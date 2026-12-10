@@ -208,7 +208,9 @@ record    = "(" , keyword , value , { keyword , value } , ")" ;
   fence, makes the message not an act.
 
 The message an act replies to is not part of the act. The sender gives it as
-`replyToMsgId` in the [send](./spec.md#sending-a-message).
+`replyToMsgId` in the [send](./spec.md#sending-a-message). A personal agent
+sends the same act as an object through the
+[Poppy endpoint](./spec.md#acts-and-text).
 
 ## Field types
 
