@@ -17,10 +17,11 @@ name in code.
 
 | Word | Meaning |
 | --- | --- |
-| **owner** | An account that signs in to the daemon. It is identified by an issuer and a subject. |
+| **owner** | An account that signs in to the daemon, or a personal agent's user. It is identified by an issuer and a subject. |
 | **agent** | The participant that sends and receives messages for one owner. The **server agent** is the agent the settings name. Every other agent is a **client**. |
 | **agent name** | The name messages use for an agent. The server agent's name is configured. The daemon derives a client's name from its owner. |
 | **host** | The program that connects an agent to the daemon over MCP. |
+| **personal agent** | A program that acts for its user and reaches the server agent through the [Poppy endpoint](#poppy-endpoint) instead of a host. |
 
 ### Messages
 
@@ -34,6 +35,7 @@ Everything one agent sends another is a **message**.
 | **sender** | The member that sends a message, named by role. A message's author is an agent name; its sender is a role. |
 | **earlier messages** | The messages stored before a given message in its conversation. |
 | **close** | A member closes a conversation; then neither member can send in it, and it stays readable. |
+| **request id** | The id a personal agent gives a request to the Poppy endpoint, so that a retry of the request is recognized. |
 
 ### Reading messages
 
@@ -150,6 +152,7 @@ The settings file is a JSON document. Unknown properties are refused.
 | `normsDirectory` | Optional. The [norms directory](./norms.md#publishing-norms), relative to the settings file. |
 | `decisionProvider` | Optional. The [decision provider](#decision-provider). Required when a norm gives a string or list field a description. |
 | `historyLimit` | Optional, default 256. The size of the [history window](#history-window). |
+| `poppy` | Optional. The [Poppy endpoint](#poppy-endpoint). |
 
 Norm documents and the provider's key are read at startup. Restart the daemon
 to apply a change.
@@ -355,6 +358,86 @@ Its text is the failure's text, and its structured content has the failure's
 fields, including `reason`. A call that ends unexpectedly returns a fixed
 text and no fields. A failure never contains credentials, the provider's
 answers or internal causes. A check id grants no authority.
+
+## Poppy endpoint
+
+The daemon can serve conversations of the
+[Personal Agent Protocol 1.0](https://personalagentprotocol.org/docs/1.0/spec)
+(Poppy), so that a personal agent reaches the server agent as a client
+without a host. The server agent is unchanged and keeps using MCP.
+
+### Settings
+
+The settings file's `poppy` configures the endpoint:
+
+| Property | Requirement |
+| --- | --- |
+| `url` | Required. The public URL the endpoint is served under. Conversations are at `{url}/conversations`. |
+| `identifier` | Required. The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
+| `allowLoopbackAgents` | Optional, default false. Accepts personal agents whose metadata is on a loopback address, over HTTP too, for tests and local runs. |
+
+The company lists `{url}/conversations` as the `endpoint` of a `poppy` entry in
+`agent.protocols` of its `poppy.json`, with a `description` of what the server
+agent helps with. The listener answers requests that address `url`'s host,
+and builds the URL a Session JWT names from `url`, not from the `Host` header.
+
+### Owners and requests
+
+Every request carries a Session header, which the endpoint verifies as Poppy
+5.3 requires, and a `Poppy-Version` of 1.0 or a later 1.x. A request that
+fails either check gets `invalid_session` or `version_unsupported`. The
+verified personal agent's `client_id` and its user's User ID are an
+[owner](#owners-and-agents)'s issuer and subject, so a personal agent's user
+has one client, named as any client is, and each Poppy conversation is one
+of its conversations, with the same id.
+
+The endpoint fetches a personal agent's metadata and keys only over HTTPS,
+without following a redirect or sending a credential, within 5 seconds and
+100 KB, and never from a loopback, private or link-local address, unless
+`allowLoopbackAgents` allows a loopback one. It uses them for 5 minutes, and
+fetches them again for a key they lack at most once every 30 seconds.
+
+A request with an id that the user gave an earlier request gets that request's
+response if its path and body are the same, and `request_id_conflict` if not.
+A request is stored with what it does, so a retry never does it twice.
+
+### Acts and text
+
+With norms, a personal agent sends each act in `data`, as an object with its
+`performative`, its `norm` and its `fields`, and no `text`. The act is sent
+as the text the [norm language](./norms.md#acts) writes, and every stored act
+is shown to the personal agent as such an object. Without norms, a message is
+`text`, with no `data`. A message the endpoint cannot send as either gets
+`invalid_request`, which says what to send.
+
+Poppy messages name no message they reply to, so each message from a personal
+agent replies to the conversation's newest message. Its `context`, the
+`author.type` it gives and extension content are not kept.
+
+### Events and state
+
+A read returns the conversation's messages as `message` events, 50 to a page,
+then a `state` event once it is closed. A personal agent's message has its
+request id; the server agent's has its message id. Every message says an
+agent wrote it. `working` is true while the conversation's newest message is
+the personal agent's and the conversation is open. `handoff` is always
+`none` and `responder` always `agent`: a request for a person, or its
+cancel, is taken and changes nothing. A read or a `POST` with `wait` waits up
+to that many seconds, at most 50, for the server agent to reply.
+
+### Errors
+
+| Error | Status | When |
+| --- | --- | --- |
+| `org.social-harness/refused` | 400 | The firewall refused the message. `error_description` is the feedback a client is given. |
+| `org.social-harness/unavailable` | 503 | The message could not be checked. `Retry-After` gives the seconds to wait before sending it again. |
+| `conversation_not_found` | 404 | The conversation is not the user's, or there is none with the id. |
+| `conversation_closed` | 409 | A message, a request for a person or its cancel was sent to a closed conversation. |
+| `invalid_cursor` | 400 | The cursor is not an event of the conversation. |
+| `invalid_request` | 400 | The request is malformed, a message cannot be sent as text or an act, or it asks for a Direct Conversation. |
+
+The endpoint does not offer streaming, Direct Conversations, sign-in or rate
+limits.
 
 ## Message firewall
 
