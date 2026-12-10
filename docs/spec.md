@@ -378,7 +378,8 @@ The settings file's `poppy` configures the endpoint:
 
 The company lists `{url}/conversations` as the `endpoint` of a `poppy` entry in
 `agent.protocols` of its `poppy.json`, with a `description` of what the server
-agent helps with. The listener answers requests that address `url`'s host,
+agent helps with, and, when the server has norms, `{url}/tasks` as
+`tasks.endpoint`. The listener answers requests that address `url`'s host,
 and builds the URL a Session JWT names from `url`, not from the `Host` header.
 
 ### Owners and requests
@@ -413,6 +414,17 @@ is shown to the personal agent as such an object. Without norms, a message is
 Poppy messages name no message they reply to, so each message from a personal
 agent replies to the conversation's newest message. Its `context`, the
 `author.type` it gives and extension content are not kept.
+
+### The norms as a skill
+
+A server with norms publishes them to personal agents as an
+[Agent Skills](https://agentskills.io) skill named `norms`, at
+`{url}/skills/norms/SKILL.md`. It says how to send an act as data and how to
+read a norm, then gives every norm document. `{url}/tasks` is the tasks
+response of Poppy 9: its `skill_index` lists the skill with the SHA-256
+digest of its bytes. Neither depends on the Session, so neither verifies one.
+A refusal and an `invalid_request` for a message that is not an act name the
+skill's URL.
 
 ### Events and state
 

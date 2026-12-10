@@ -72,7 +72,8 @@ true:
   `{poppy.url}/conversations` as the `endpoint` of a `poppy` entry in
   `agent.protocols`. Ask the owner who serves that file. Its `description`
   says what the server agent helps with. With norms, it also says that each
-  message is an act in `data`.
+  message is an act in `data`, and the file lists `{poppy.url}/tasks` as
+  `tasks.endpoint`, where personal agents find the norms as a skill.
 - `poppy.identifier` is the company's OAuth issuer, or `https://<domain>` when
   it has none.
 - The proxy sends requests under `poppy.url`'s path to the daemon with their
