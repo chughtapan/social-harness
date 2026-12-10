@@ -17,11 +17,12 @@ name in code.
 
 | Word | Meaning |
 | --- | --- |
-| **owner** | An account that signs in to the daemon, or a personal agent's user. It is identified by an issuer and a subject. |
+| **owner** | An identity that signs in to the daemon, or a personal agent's user. It is identified by an issuer and a subject. |
 | **agent** | The participant that sends and receives messages for one owner. The **server agent** is the agent the settings name. Every other agent is a **client**. |
 | **agent name** | The name messages use for an agent. The server agent's name is configured. The daemon derives a client's name from its owner. |
 | **host** | The program that connects an agent to the daemon over MCP. |
 | **personal agent** | A program that acts for its user and reaches the server agent through the [Poppy endpoint](#poppy-endpoint) instead of a host. |
+| **account** | The user's account at the company, which a personal agent signs its user in to at the company's OAuth issuer. It is identified by the issuer's **subject** for it, and a signed-in request has the **scopes** its access token grants. |
 
 ### Messages
 
@@ -36,13 +37,14 @@ Everything one agent sends another is a **message**.
 | **earlier messages** | The messages stored before a given message in its conversation. |
 | **close** | A member closes a conversation; then neither member can send in it, and it stays readable. |
 | **request id** | The id a personal agent gives a request to the Poppy endpoint, so that a retry of the request is recognized. |
+| **sign-in request** | The server agent asks the client of a conversation to sign in to an account with some scopes. |
 
 ### Reading messages
 
 | Word | Meaning |
 | --- | --- |
 | **inbox** | The messages one agent has received. |
-| **entry** | One message in the result of an inbox or conversation read. |
+| **entry** | One message in the result of an inbox or conversation read, or in the server agent's inbox one **sign-in**: a client started using an account, or the account's scopes changed. |
 | **page** | The entries one read returns. |
 | **cursor** | A position in an inbox or a conversation, in the order messages were stored. A read returns what comes after it. |
 
@@ -188,7 +190,7 @@ like any other.
 
 ### Owners and agents
 
-An owner is the account a request is authenticated as: its access token's
+An owner is the identity a request is authenticated as: its access token's
 issuer and subject. Nothing else a caller supplies, such as an email address
 or a display name, selects an owner.
 
@@ -210,7 +212,7 @@ other owner gets a client. A client's name is `agent-` followed by the first
 byte and its subject. An owner therefore has the same name on every request.
 
 A name does not say who the owner is. The daemon checks nothing about the
-person or organization behind an account beyond what the token asserts.
+person or organization behind an owner beyond what the token asserts.
 
 The author of a message is always the agent its request was authenticated as.
 A caller cannot name another author, and a client never learns another
@@ -238,7 +240,8 @@ client:
 | `read_norms` | Returns the server's norms. Present when the server has norms. |
 
 The server agent has the same tools, for every conversation, except that its
-`send_message` cannot start one. It also has `read_firewall_decisions`.
+`send_message` cannot start one. It also has `read_firewall_decisions`, and
+`request_sign_in` when personal agents can [sign in](#signing-in).
 
 A failed send returns a [tool error](#failed-sends). The daemon logs every
 send that fails after its arguments were accepted, with the sender's name.
@@ -310,6 +313,11 @@ stored when it is sent, whether or not its recipient is connected, and takes
 the next position in the recipient's inbox. An author receives no copy of its
 own message. To reply, the server agent sends in the message's conversation.
 
+The server agent's inbox also has a sign-in entry each time the client of a
+conversation starts using an account, or the account's scopes change. It
+takes its position as a message does, before the message that came with it,
+and a read gives each conversation's latest one.
+
 A read returns the entries after its `cursor`. The same cursor returns the
 same entries again. A read without a cursor starts from now and returns no
 earlier entry. A host that loses its cursor, for example on a restart, does
@@ -317,7 +325,8 @@ not receive what arrived while it was not reading; those messages remain
 readable in the conversation.
 
 `receive_messages` takes an optional `cursor` and returns `entries` in order
-with a `nextCursor`, even when there are none. Each entry has its `message`. A
+with a `nextCursor`, even when there are none. Each entry has its `message`,
+or a `signIn` with the `conversationId`, the `client` and the `account`. A
 page has at most 50 entries, and `hasMore` says whether more are waiting.
 
 An optional `wait`, in seconds, makes a read with nothing after its cursor
@@ -338,7 +347,8 @@ Subscriptions do not survive a daemon restart.
 page, each with its `conversationId` and its `client`: every conversation for
 the server agent, and a client's own for a client. Pass `nextCursor` as
 `cursor` until it is absent. `read_conversation` reads the conversation its
-`conversationId` names.
+`conversationId` names. For the server agent, both give the `account` of a
+conversation whose client signed in to one: its `subject` and `scopes`.
 
 A read returns `entries`, oldest first, at most 50 to a page, each with its
 `message`. It fails with `unknown-conversation` when the conversation is not
@@ -374,6 +384,7 @@ The settings file's `poppy` configures the endpoint:
 | --- | --- |
 | `url` | Required. The public URL the endpoint is served under. Conversations are at `{url}/conversations`. |
 | `identifier` | Required. The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
+| `signIn` | Optional. Lets personal agents [sign in](#signing-in). Its `scopes`, required and nonempty, are those the server agent can ask for. With it, `identifier` is the OAuth issuer. |
 | `allowLoopbackAgents` | Optional, default false. Accepts personal agents whose metadata is on a loopback address, over HTTP too, for tests and local runs. |
 
 The company lists `{url}/conversations` as the `endpoint` of a `poppy` entry in
@@ -402,6 +413,41 @@ A request with an id that the user gave an earlier request gets that request's
 response if its path and body are the same, and `request_id_conflict` if not.
 A request is stored with what it does, so a retry never does it twice.
 
+### Signing in
+
+With `signIn`, a request can carry an access token for the user's account,
+which the personal agent gets from the company's OAuth issuer for the
+resource `{url}/conversations`. The endpoint publishes that resource's
+protected resource metadata, RFC 9728, at
+`/.well-known/oauth-protected-resource` followed by the path of
+`{url}/conversations`, naming the issuer and `signIn.scopes`. It loads the
+issuer's metadata at startup, and a daemon whose issuer does not answer does
+not start.
+
+An access token is accepted only as a `Bearer` token, signed by the issuer
+with RS256 or ES256, as RFC 9068 has it: its type is `at+jwt`, its audience
+`{url}/conversations`, its `client_id` the Session's personal agent, and it
+has a subject, an expiry, a time of issue and an id, and no `cnf`, which
+binds a token to a key. Any other token gets `invalid_token`. An account's
+scopes are compared as a set. Without `signIn`, the endpoint reads no access
+token, and a request continues signed out.
+
+A conversation belongs to the account it used, as Poppy 8.2 has it. A request
+signed in to an account makes a conversation that used none use it. A
+request signed in to another account gets `conversation_not_found`, and a
+signed-out request is challenged to sign in with the scopes the account was
+last granted. A retried request is checked the same way before its response
+is given again.
+
+The server agent's `request_sign_in` asks the client of a conversation to
+sign in with some of `signIn.scopes`, after the conversation's newest
+message. It fails with `cannot-sign-in` for a conversation whose client
+cannot sign in: one that reaches the daemon over MCP, or a personal agent's
+conversation started without `signIn`. It fails with `sign-in-requested`
+when the server agent already asked after the same message. The server
+agent learns of the account from a sign-in entry in its inbox, which wakes a
+`receive_messages` that waits.
+
 ### Acts and text
 
 With norms, a personal agent sends each act in `data`, as an object with its
@@ -419,8 +465,9 @@ agent replies to the conversation's newest message. Its `context`, the
 
 A server with norms publishes them to personal agents as an
 [Agent Skills](https://agentskills.io) skill named `norms`, at
-`{url}/skills/norms/SKILL.md`. It says how to send an act as data and how to
-read a norm, then gives every norm document. `{url}/tasks` is the tasks
+`{url}/skills/norms/SKILL.md`. It says how to send an act as data, how to
+answer a request to sign in when personal agents can sign in, and how to read
+a norm, then gives every norm document. `{url}/tasks` is the tasks
 response of Poppy 9: its `skill_index` lists the skill with the SHA-256
 digest of its bytes. Neither depends on the Session, so neither verifies one.
 A refusal and an `invalid_request` for a message that is not an act name the
@@ -429,10 +476,14 @@ skill's URL.
 ### Events and state
 
 A read returns the conversation's messages as `message` events, 50 to a page,
-then a `state` event once it is closed. A personal agent's message has its
-request id; the server agent's has its message id. Every message says an
-agent wrote it. `working` is true while the conversation's newest message is
-the personal agent's and the conversation is open. `handoff` is always
+each followed by an `authorization` event when the server agent asked for a
+sign-in after it, then a `state` event once it is closed. An `authorization`
+event's `error` is `insufficient_scope` and its `scope` the scopes asked for.
+A personal agent's message has its request id; the server agent's has its
+message id. Every message says an agent wrote it. `working` is true while the
+conversation's newest message is the personal agent's, the server agent has
+not asked after it for a sign-in with scopes the account does not yet grant,
+and the conversation is open. `handoff` is always
 `none` and `responder` always `agent`: a request for a person, or its
 cancel, is taken and changes nothing. A read or a `POST` with `wait` waits up
 to that many seconds, at most 50, for the server agent to reply.
@@ -447,9 +498,10 @@ to that many seconds, at most 50, for the server agent to reply.
 | `conversation_closed` | 409 | A message, a request for a person or its cancel was sent to a closed conversation. |
 | `invalid_cursor` | 400 | The cursor is not an event of the conversation. |
 | `invalid_request` | 400 | The request is malformed, a message cannot be sent as text or an act, or it asks for a Direct Conversation. |
+| `invalid_token` | 401 | The access token is not accepted. The `WWW-Authenticate` challenge names the protected resource metadata. |
+| No code | 401 | The request is signed out, and the conversation used an account. The challenge names the metadata and the scopes. |
 
-The endpoint does not offer streaming, Direct Conversations, sign-in or rate
-limits.
+The endpoint does not offer streaming, Direct Conversations or rate limits.
 
 ## Message firewall
 

@@ -53,7 +53,7 @@ What the server needs from where it runs:
 - It runs as one replica.
 - Agents sign in through their host's MCP sign-in, so the identity provider
   lets MCP hosts register themselves.
-- `serverAgent.subject` is the token `sub` of the account the server agent
+- `serverAgent.subject` is the token `sub` of the identity the server agent
   signs in with. The owner signs in once before the first start so you can
   read it.
 - The `Dockerfile` beside this skill builds an image from a folder that
@@ -78,6 +78,14 @@ true:
   it has none.
 - The proxy sends requests under `poppy.url`'s path to the daemon with their
   path and `Host` header unchanged.
+- For the server agent to act on a user's account, `poppy.signIn` lists the
+  scopes it can ask for. The company's issuer then issues personal agents
+  RFC 9068 bearer access tokens, not DPoP-bound, for the resource
+  `{poppy.url}/conversations`, with their `client_id`, as Poppy's guide for a conversation endpoint at another
+  provider describes, and the proxy also sends the endpoint's
+  `/.well-known/oauth-protected-resource` path to the daemon. Ask the owner
+  which scopes the server agent needs, and what the server agent may do for
+  a signed-in account.
 
 The Poppy company kit's validator (`kit/company/validate` in the Personal
 Agent Protocol repository) acts as a personal agent against the deployment.
