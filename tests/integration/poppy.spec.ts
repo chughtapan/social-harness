@@ -2,10 +2,12 @@
 
 import {
   FetchHttpClient,
+  FileSystem,
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
 import { Effect, Schema } from "effect";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { send } from "../support/host.js";
 import { poppyAgent } from "../support/poppy-agent.js";
@@ -101,6 +103,38 @@ it(
           error_description: "The body is not JSON.",
         },
       });
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
+  "serves the tasks response and the norms skill over HTTP on a server with norms",
+  processTrace(
+    Effect.gen(function* () {
+      const sharnessd = yield* sharedServer();
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.makeDirectory(join(sharnessd.directory, "norms"));
+      yield* fs.writeFileString(
+        join(sharnessd.directory, "norms", "exchange.lisp"),
+        "(norm exchange)\n(act open :by client :starts true :ends true)\n",
+      );
+      const url = `http://${sharnessd.host}/poppy`;
+      yield* sharnessd.configure({
+        normsDirectory: "norms",
+        poppy: { url, identifier: COMPANY, allowLoopbackAgents: true },
+      });
+      yield* sharnessd.start();
+      const tasks = yield* fetched(new Request(`${url}/tasks`));
+      expect(tasks.status).toBe(200);
+      expect(JSON.stringify(tasks.body)).toContain(
+        `${url}/skills/norms/SKILL.md`,
+      );
+      const skill = yield* HttpClient.get(`${url}/skills/norms/SKILL.md`).pipe(
+        Effect.flatMap((response) => response.text),
+        Effect.provide(FetchHttpClient.layer),
+      );
+      expect(skill).toContain("(norm exchange)");
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
