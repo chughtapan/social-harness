@@ -1,11 +1,13 @@
 /**
  * @file The database. The `messages` table holds every message in the order
  * it was stored. The `firewall_checks` table holds the record of each check.
- * Once the tables are prepared, a failed query is treated as a defect, not
- * as an expected error.
+ * The `requests` table holds the requests clients identified by an id, and
+ * `closed_conversations` the conversations that were closed. Once the tables
+ * are prepared, a failed query is treated as a defect, not as an expected
+ * error.
  */
 
-import { Model, SqlClient, type Statement } from "@effect/sql";
+import { Model, SqlClient, type SqlError, type Statement } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import {
   Context,
@@ -17,6 +19,7 @@ import {
   Schema,
   String as Text,
 } from "effect";
+import type { Role } from "./norms/index.js";
 import {
   type CheckedMessage,
   type CheckRecord,
@@ -44,7 +47,8 @@ export class DatabasePreparationError extends Data.TaggedError(
 /**
  * One row of `messages`. `client` is the client of the conversation
  * `conversationId`. `fromServer` is true when the server agent wrote the
- * message and false when the client did.
+ * message and false when the client did. `storedAt` and `checkedAt` are in
+ * Unix milliseconds.
  */
 class MessageRow extends Model.Class<MessageRow>("MessageRow")({
   sequence: Model.Generated(Schema.Number),
@@ -54,16 +58,41 @@ class MessageRow extends Model.Class<MessageRow>("MessageRow")({
   msgId: MsgId,
   text: Schema.String,
   replyTo: Schema.NullOr(MsgId),
+  storedAt: Schema.NumberFromString,
   checkedAt: Schema.NullOr(Schema.NumberFromString),
 }) {}
 
 /** One row of `firewall_checks`: a check's record and the time of the check. */
-// eslint-disable-next-line agent-code-guard/max-non-trivial-classes-per-file -- Each table's row is one model class, and the two tables are one module.
+// eslint-disable-next-line agent-code-guard/max-non-trivial-classes-per-file -- The messages and firewall_checks rows are model classes for their repositories, and the tables are one module.
 class CheckRow extends Model.Class<CheckRow>("CheckRow")({
   sequence: Model.Generated(Schema.Number),
   checkedAt: Schema.NumberFromString,
   record: Model.JsonFromString(checkRecordSchema),
 }) {}
+
+/**
+ * One row of `requests`: a request that `client` identified by `requestId`,
+ * the conversation it was made in, the `digest` of its path and body, and
+ * the message it sent, if it sent one.
+ */
+const RequestRow = Schema.Struct({
+  client: AgentName,
+  requestId: Schema.String,
+  conversationId: ConversationId,
+  digest: Schema.String,
+  msgId: Schema.NullOr(MsgId),
+});
+/**
+ * A request as `requests` holds it.
+ * @useDeclaredType
+ */
+export type Request = typeof RequestRow.Type;
+
+/** One row of `closed_conversations`: a conversation, and when it was closed in Unix milliseconds. */
+const ClosedRow = Schema.Struct({
+  conversationId: ConversationId,
+  closedAt: Schema.NumberFromString,
+});
 
 /**
  * Creates the tables if the current schema is empty, in one transaction.
@@ -98,6 +127,7 @@ export const prepareTables = Effect.fn("prepareDatabase")(
             msg_id TEXT NOT NULL,
             text TEXT NOT NULL,
             reply_to TEXT,
+            stored_at BIGINT NOT NULL,
             checked_at BIGINT,
             UNIQUE(client, from_server, msg_id)
           )`,
@@ -109,6 +139,19 @@ export const prepareTables = Effect.fn("prepareDatabase")(
             record TEXT NOT NULL
           )`,
           sql`CREATE INDEX firewall_checks_time ON firewall_checks(checked_at, sequence)`,
+          sql`CREATE TABLE requests (
+            client TEXT NOT NULL,
+            request_id TEXT NOT NULL,
+            conversation_id TEXT NOT NULL,
+            digest TEXT NOT NULL,
+            msg_id TEXT,
+            PRIMARY KEY (client, request_id),
+            UNIQUE (client, msg_id)
+          )`,
+          sql`CREATE TABLE closed_conversations (
+            conversation_id TEXT PRIMARY KEY,
+            closed_at BIGINT NOT NULL
+          )`,
         ],
         { concurrency: 1, discard: true },
       ),
@@ -125,6 +168,10 @@ function columnsOfTables() {
   return [
     ...Object.keys(MessageRow.fields).map((field) => `messages.${field}`),
     ...Object.keys(CheckRow.fields).map((field) => `firewall_checks.${field}`),
+    ...Object.keys(RequestRow.fields).map((field) => `requests.${field}`),
+    ...Object.keys(ClosedRow.fields).map(
+      (field) => `closed_conversations.${field}`,
+    ),
   ]
     .map(Text.camelToSnake)
     .sort(Order.string);
@@ -139,10 +186,12 @@ const ConversationRow = Schema.Struct({
 
 /**
  * A message as stored. `sequence` is its place: its position in the order
- * messages were stored.
+ * messages were stored. `storedAt` is when it was stored, in Unix
+ * milliseconds.
  */
 export interface StoredMessage extends CheckedMessage {
   readonly sequence: number;
+  readonly storedAt: number;
 }
 
 /**
@@ -192,6 +241,7 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
   const save = (record: CheckRecord) =>
     checks.insertVoid({ checkedAt: record.checkedAt, record });
   return {
+    ...followingQueries(sql),
     /** Reads a conversation after the place `after`, oldest first. `limit` caps the count; null means no cap. */
     conversation: (
       conversationId: ConversationId,
@@ -252,23 +302,36 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
       ),
     record: save,
     /**
-     * Stores a message, and its check's record if there is one, in one
-     * transaction that holds the store lock.
+     * Stores a message, and its check's record and the request that sent it
+     * when there are, in one transaction that holds the store lock. Returns
+     * false, and stores nothing, when the request's client already made a
+     * request with its id.
      */
-    store: (message: Message, record?: CheckRecord) =>
+    store: (stored: {
+      readonly message: Message;
+      readonly storedAt: number;
+      readonly record?: CheckRecord;
+      readonly request?: Request;
+    }) =>
       sql
         .withTransaction(
           Effect.gen(function* () {
             yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
             yield* messages.insertVoid(
-              rowOf({ message, checkedAt: record?.checkedAt }, serverAgent),
+              rowOf(
+                { ...stored, checkedAt: stored.record?.checkedAt },
+                serverAgent,
+              ),
             );
-            if (record !== undefined) {
-              yield* save(record);
+            if (stored.record !== undefined) {
+              yield* save(stored.record);
+            }
+            if (stored.request !== undefined) {
+              yield* insertRequest(sql, stored.request);
             }
           }),
         )
-        .pipe(Effect.orDie, Effect.withSpan("saveMessage")),
+        .pipe(unlessRequestTaken, Effect.withSpan("saveMessage")),
     /** Reads up to 100 of the newest check records with a time of `since` or later, newest first. */
     records: (since: number) =>
       sql`SELECT * FROM firewall_checks WHERE checked_at >= ${since}
@@ -281,11 +344,144 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
   };
 });
 
+/**
+ * The queries for a client that follows a conversation and identifies its
+ * requests: where a cursor may point, who sent the newest message, its
+ * requests and whether the conversation was closed.
+ */
+function followingQueries(sql: SqlClient.SqlClient) {
+  return {
+    /** Whether `sequence` is the place of a message in the conversation. */
+    isPlaceIn: (conversationId: ConversationId, sequence: number) =>
+      sql`SELECT 1 FROM messages WHERE conversation_id = ${conversationId} AND sequence = ${sequence}`.pipe(
+        Effect.map((rows) => rows.length > 0),
+        Effect.orDie,
+        Effect.withSpan("isPlaceIn"),
+      ),
+    /** The id of the conversation's newest message and the member that sent it, or none when it has no stored message. */
+    latestIn: (conversationId: ConversationId) =>
+      sql`SELECT msg_id, from_server FROM messages WHERE conversation_id = ${conversationId}
+        ORDER BY sequence DESC LIMIT 1`.pipe(
+        Effect.flatMap(
+          Schema.decodeUnknown(
+            Schema.Array(
+              Schema.Struct({ msgId: MsgId, fromServer: Schema.Boolean }),
+            ),
+          ),
+        ),
+        Effect.map(
+          ([latest]) =>
+            latest && {
+              msgId: latest.msgId,
+              sender: senderOf(latest.fromServer),
+            },
+        ),
+        Effect.orDie,
+        Effect.withSpan("latestIn"),
+      ),
+    /** The request `client` identified by `requestId`, or none. */
+    request: (client: AgentName, requestId: string) =>
+      sql`SELECT * FROM requests WHERE client = ${client} AND request_id = ${requestId}`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(RequestRow))),
+        Effect.map(([request]) => request),
+        Effect.orDie,
+        Effect.withSpan("readRequest"),
+      ),
+    /** Stores a request. Returns false, and stores nothing, when its client already made a request with its id. */
+    saveRequest: (request: Request) =>
+      insertRequest(sql, request).pipe(
+        unlessRequestTaken,
+        Effect.withSpan("saveRequest"),
+      ),
+    /** The ids of the requests that sent `client`'s messages `msgIds`, keyed by message id. */
+    requestIds: (client: AgentName, msgIds: readonly MsgId[]) =>
+      (msgIds.length === 0
+        ? Effect.succeed([])
+        : sql`SELECT * FROM requests WHERE client = ${client} AND msg_id IN ${sql.in(msgIds)}`
+      ).pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(RequestRow))),
+        Effect.map(
+          (requests) =>
+            new Map(
+              requests.flatMap(({ msgId, requestId }) =>
+                msgId === null ? [] : [[msgId, requestId] as const],
+              ),
+            ),
+        ),
+        Effect.orDie,
+        Effect.withSpan("readRequestIds"),
+      ),
+    /**
+     * Records that a conversation was closed at `closedAt`, and the request
+     * that closed it when there is one, in one transaction. A conversation
+     * closed before keeps its first time. Returns false, and records nothing,
+     * when the request's client already made a request with its id.
+     */
+    close: (closed: {
+      readonly conversationId: ConversationId;
+      readonly closedAt: number;
+      readonly request?: Request;
+    }) =>
+      sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* sql`INSERT INTO closed_conversations ${sql.insert({
+              conversationId: closed.conversationId,
+              closedAt: closed.closedAt,
+            })} ON CONFLICT DO NOTHING`;
+            if (closed.request !== undefined) {
+              yield* insertRequest(sql, closed.request);
+            }
+          }),
+        )
+        .pipe(unlessRequestTaken, Effect.withSpan("closeConversation")),
+    /** When a conversation was closed, in Unix milliseconds, or none while it is open. */
+    closedAt: (conversationId: ConversationId) =>
+      sql`SELECT * FROM closed_conversations WHERE conversation_id = ${conversationId}`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(ClosedRow))),
+        Effect.map(([closed]) => closed?.closedAt),
+        Effect.orDie,
+        Effect.withSpan("readClosed"),
+      ),
+  };
+}
+
+/** Inserts a request's row. */
+function insertRequest(sql: SqlClient.SqlClient, request: Request) {
+  return sql`INSERT INTO requests ${sql.insert(request)}`;
+}
+
+/**
+ * Runs statements that may insert a request, succeeding with true, or with
+ * false when the request's id was taken, which rolls back their transaction.
+ * Any other failure is a defect.
+ */
+function unlessRequestTaken<R>(
+  statements: Effect.Effect<unknown, SqlError.SqlError, R>,
+) {
+  return statements.pipe(
+    Effect.as(true),
+    Effect.catchIf(isRequestTaken, () => Effect.succeed(false)),
+    Effect.orDie,
+  );
+}
+
+/** Whether a statement failed because it inserted a request whose id its client had already used. */
+function isRequestTaken({ cause }: SqlError.SqlError) {
+  return (
+    typeof cause === "object" &&
+    cause !== null &&
+    "constraint" in cause &&
+    cause.constraint === "requests_pkey"
+  );
+}
+
 /** Converts a row to a stored message. The row stores only the client's name, so the author and recipient are rebuilt from `fromServer`. */
 function storedOf(row: MessageRow, serverAgent: AgentName): StoredMessage {
   return {
     sequence: row.sequence,
-    sender: row.fromServer ? "server" : "client",
+    storedAt: row.storedAt,
+    sender: senderOf(row.fromServer),
     message: {
       author: row.fromServer ? serverAgent : row.client,
       recipient: row.fromServer ? row.client : serverAgent,
@@ -300,7 +496,11 @@ function storedOf(row: MessageRow, serverAgent: AgentName): StoredMessage {
 
 /** Converts a message to a row. */
 function rowOf(
-  { message, checkedAt }: Omit<CheckedMessage, "sender">,
+  {
+    message,
+    storedAt,
+    checkedAt,
+  }: Omit<CheckedMessage, "sender"> & { readonly storedAt: number },
   serverAgent: AgentName,
 ): typeof MessageRow.insert.Type {
   const fromServer = message.author === serverAgent;
@@ -311,6 +511,12 @@ function rowOf(
     msgId: message.msgId,
     text: message.text,
     replyTo: message.replyToMsgId ?? null,
+    storedAt,
     checkedAt: checkedAt ?? null,
   };
+}
+
+/** The member that wrote a row: the server agent when `fromServer` is true, and the client otherwise. */
+function senderOf(fromServer: boolean): Role {
+  return fromServer ? "server" : "client";
 }

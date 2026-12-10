@@ -24,7 +24,12 @@ import {
   wellFormedString,
 } from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
-import { type Failure, PAGE_SIZE, type Server } from "./server.js";
+import {
+  type Failure,
+  MAXIMUM_WAIT_SECONDS,
+  PAGE_SIZE,
+  type Server,
+} from "./server.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -102,12 +107,6 @@ const sentFields = {
       "The message id of the message this replies to. Omit it on the act that starts an instance of a norm.",
   }),
 };
-
-/**
- * The longest a `receive_messages` call may wait. Hosts and proxies commonly
- * give up on a tool call after about a minute, so this stays below that.
- */
-const MAXIMUM_WAIT_SECONDS = 50;
 
 /** How often the SDK checks the inbox for a host subscribed by push or webhook. */
 const INBOX_CHECK_MILLISECONDS = 1000;
@@ -292,6 +291,23 @@ function registerSharedTools(
           conversations,
           ...(more ? { nextCursor: next } : {}),
         }),
+      ),
+  );
+  register(
+    at,
+    "close_conversation",
+    {
+      description: `Close one of your conversations: from then on neither you nor ${
+        caller === server.name ? "its client" : "the server agent"
+      } can send in it, and it stays readable. Closing a closed conversation changes nothing. A conversationId that is not yours fails with unknown-conversation.`,
+      input: Schema.Struct({ conversationId: conversationArgument }),
+      output: Schema.Struct({ conversationId: ConversationId }),
+    },
+    ({ conversationId }) =>
+      server.close(
+        caller === server.name
+          ? { role: "server", conversationId }
+          : { role: "client", client: caller, conversationId },
       ),
   );
   if (norms !== undefined) {

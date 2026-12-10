@@ -33,6 +33,7 @@ Everything one agent sends another is a **message**.
 | **role** | Which member an agent is: `client`, or `server` for the server agent. |
 | **sender** | The member that sends a message, named by role. A message's author is an agent name; its sender is a role. |
 | **earlier messages** | The messages stored before a given message in its conversation. |
+| **close** | A member closes a conversation; then neither member can send in it, and it stays readable. |
 
 ### Reading messages
 
@@ -230,6 +231,7 @@ client:
 | `receive_messages` | Returns the inbox entries after a cursor. |
 | `list_conversations` | Lists its conversations. |
 | `read_conversation` | Reads one of its conversations. |
+| `close_conversation` | Closes one of its conversations. |
 | `read_norms` | Returns the server's norms. Present when the server has norms. |
 
 The server agent has the same tools, for every conversation, except that its
@@ -257,6 +259,11 @@ that names no conversation of the caller's fails with `unknown-conversation`,
 whether no such conversation exists or another client's does. Neither creates
 a message.
 
+Either member closes a conversation with `close_conversation`. A close waits
+for a send in progress in the conversation. Then a send in it fails with
+`conversation-closed`, and reads still return its messages. Closing a closed
+conversation changes nothing.
+
 ### Sending a message
 
 The server agent's send takes a conversation id and text. A client's takes
@@ -279,6 +286,7 @@ A failed send creates no message. The failure has a `reason` and text written fo
 | `reason` | Given to | Meaning |
 | --- | --- | --- |
 | `unknown-conversation` | Either | The conversation it named is not one of its own. `conversationId` is the id it gave. |
+| `conversation-closed` | Either | The conversation it named is closed. `conversationId` is its id. |
 | `violation`, `unsure` | Server agent | The firewall refused its message for this [reason](#refused-messages). `checkId` identifies the check and `feedback` says what does not fit the norm. |
 | `unavailable` | Server agent | The message could not be checked. `checkId` identifies the check. |
 | `refused` | Client | The firewall refused its message. `feedback` says what does not fit the norm. |
