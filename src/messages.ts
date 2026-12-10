@@ -80,13 +80,15 @@ export const wellFormedString = Schema.String.pipe(
 );
 
 /**
- * One message from its author to its recipient. A message never changes
- * after it is created. `replyToMsgId` is the id of the message it replies to,
- * if the sender gave one.
+ * One message from its author to its recipient, in the conversation
+ * `conversationId`. A message never changes after it is created.
+ * `replyToMsgId` is the id of the message it replies to, if the sender gave
+ * one.
  */
 const messageSchema = Schema.Struct({
   author: AgentName,
   recipient: AgentName,
+  conversationId: ConversationId,
   msgId: MsgId,
   replyToMsgId: Schema.optional(MsgId),
   text: wellFormedString.pipe(

@@ -1,14 +1,20 @@
 /**
- * @file The server's operations: sending a message, reading an inbox and
- * reading a conversation. A conversation is between the server agent and one
- * client, so the client's name identifies it.
+ * @file The server's operations: sending a message, reading an inbox, and
+ * listing and reading conversations. A conversation is between the server
+ * agent and one client, and its conversation id identifies it.
  */
 
 import { Duration, Effect, PubSub, Queue, type Redacted } from "effect";
 import type { Firewall } from "./firewall.js";
 import type { Role } from "./norms/index.js";
 import { openDatabase, type StoredMessage } from "./database.js";
-import { type AgentName, Message, type MsgId } from "./messages.js";
+import {
+  type AgentName,
+  type ConversationId,
+  Message,
+  type MsgId,
+  newConversationId,
+} from "./messages.js";
 
 /** The largest number of messages a read returns. */
 export const PAGE_SIZE = 50;
@@ -21,7 +27,7 @@ export const PAGE_SIZE = 50;
 export interface Failure {
   readonly reason: string;
   readonly message: string;
-  readonly name?: string;
+  readonly conversationId?: string;
   readonly checkId?: string;
   readonly feedback?: readonly string[];
 }
@@ -58,14 +64,31 @@ function refusalFor(sender: Role, refused: Refused): Failure {
     : { reason: "refused", feedback, message: errors };
 }
 
-/** The failure for a client name that has no conversation with the server agent. */
-function unknownClient(name: AgentName): Failure {
+/**
+ * The failure for a conversation id that names no conversation of the
+ * caller's. It reads the same whether the conversation does not exist or is
+ * another client's, so it does not reveal which.
+ */
+function unknownConversation(conversationId: ConversationId): Failure {
   return {
-    reason: "unknown-client",
-    name,
-    message: `No client named ${name} has written to this agent. Use list_conversations to see the clients that have.`,
+    reason: "unknown-conversation",
+    conversationId,
+    message: `You have no conversation ${conversationId}. Use list_conversations to see yours.`,
   };
 }
+
+/**
+ * Who sends or reads, and in which conversation. A client gives its name, and
+ * no conversation id when it starts a conversation. The server agent names
+ * an existing conversation.
+ */
+type Member =
+  | {
+      readonly role: "client";
+      readonly client: AgentName;
+      readonly conversationId?: ConversationId;
+    }
+  | { readonly role: "server"; readonly conversationId: ConversationId };
 
 /** Logs `logged`, then fails the send with `reads`, the failure the sender is given. For a client's refused send, `logged` is the fuller version the server agent would get. */
 function failSend(author: AgentName, logged: Failure, reads = logged) {
@@ -91,36 +114,44 @@ export const openServer = Effect.fn("openServer")(function* (
   firewall: Firewall,
 ) {
   const database = yield* openDatabase(url, name);
-  /** One lock per conversation, keyed by client name. */
-  const conversationLocks = new Map<AgentName, Effect.Semaphore>();
+  /** One lock per conversation, keyed by conversation id. */
+  const conversationLocks = new Map<ConversationId, Effect.Semaphore>();
   /** Receives an agent's name each time a new message is stored for that agent. */
   const readable = yield* PubSub.unbounded<AgentName>();
 
   /**
-   * Sends one message in `client`'s conversation. `sender` says which member
-   * is sending: the client or the server agent.
+   * Sends one message as `member`, in the conversation it names, or in a new
+   * one when a client names none. Returns the message's id and its
+   * conversation's.
    *
    * The firewall's check depends on the conversation's earlier messages, so
    * the conversation's lock is held from reading them until the new message
    * is stored. The lock blocks other sends in the same conversation. It does
    * not block reads or other conversations, and no database transaction is
-   * held open during the check. A refused message is not stored. The
-   * server agent cannot write to a client that has not written first.
+   * held open during the check. A refused message is not stored, so a
+   * refused first message starts no conversation.
    */
   const send = Effect.fn("send")(function* (
-    sender: Role,
-    client: AgentName,
+    member: Member,
     sent: { readonly text: string; readonly replyToMsgId?: MsgId },
   ) {
-    const author = sender === "server" ? name : client;
-    yield* lockConversation(conversationLocks, client);
-    const earlier = yield* database.conversation(client);
-    if (sender === "server" && earlier.length === 0) {
-      return yield* failSend(author, unknownClient(client));
+    const conversationId = member.conversationId ?? (yield* newConversationId);
+    yield* lockConversation(conversationLocks, conversationId);
+    const earlier = yield* database.conversation(conversationId);
+    const owner = earlier[0] && clientIn(earlier[0]);
+    const sender = member.role;
+    const author = member.role === "server" ? name : member.client;
+    const client = member.role === "server" ? owner : member.client;
+    if (
+      client === undefined ||
+      (member.conversationId !== undefined && owner !== client)
+    ) {
+      return yield* failSend(author, unknownConversation(conversationId));
     }
     const message = yield* Message.create({
       author,
       recipient: sender === "server" ? client : name,
+      conversationId,
       text: sent.text,
       replyToMsgId: sent.replyToMsgId,
     }).pipe(Effect.catchAll((invalid) => failSend(author, invalid)));
@@ -137,7 +168,7 @@ export const openServer = Effect.fn("openServer")(function* (
     }
     yield* database.store(message, decision.record);
     yield* PubSub.publish(readable, message.recipient);
-    return { msgId: message.msgId };
+    return { msgId: message.msgId, conversationId };
   }, Effect.scoped);
 
   /**
@@ -177,13 +208,25 @@ export const openServer = Effect.fn("openServer")(function* (
     return yield* inbox(reader, { limit: PAGE_SIZE, after: page.next });
   }, Effect.scoped);
 
-  /** Reads a page of `client`'s conversation, oldest message first. */
+  /**
+   * Reads a page of the conversation `member` names, oldest message first.
+   * Fails if it is not the member's: one with no stored message, or, for a
+   * client, another client's.
+   */
   const conversation = Effect.fn("readConversation")(function* (
-    client: AgentName,
+    member: Member & { readonly conversationId: ConversationId },
     after: number,
   ) {
+    const { conversationId } = member;
+    const client = yield* database.clientOf(conversationId);
+    if (
+      client === undefined ||
+      (member.role === "client" && client !== member.client)
+    ) {
+      return yield* Effect.fail(unknownConversation(conversationId));
+    }
     return pageOf(
-      yield* database.conversation(client, after, PAGE_SIZE + 1),
+      yield* database.conversation(conversationId, after, PAGE_SIZE + 1),
       PAGE_SIZE,
       after,
     );
@@ -196,14 +239,9 @@ export const openServer = Effect.fn("openServer")(function* (
     inbox,
     receive,
     conversation,
-    /** Reads a conversation for the server agent. Fails if `client` has not written to it. */
-    conversationWith: (client: AgentName, after: number) =>
-      Effect.flatMap(database.clients, (clients) =>
-        clients.includes(client)
-          ? conversation(client, after)
-          : Effect.fail(unknownClient(client)),
-      ),
-    clients: database.clients,
+    /** Lists the conversations `reader` is in, oldest first: every one for the server agent, and a client's own for a client. */
+    conversations: (reader: AgentName) =>
+      database.conversations(reader === name ? undefined : reader),
     records: database.records,
   };
 });
@@ -221,14 +259,19 @@ function pageOf(stored: readonly StoredMessage[], limit: number, from: number) {
   };
 }
 
-/** Locks `client`'s conversation until the scope closes, creating its lock in `locks` on first use. */
+/** The client of the conversation a stored message belongs to. */
+function clientIn({ sender, message }: StoredMessage) {
+  return sender === "client" ? message.author : message.recipient;
+}
+
+/** Locks a conversation until the scope closes, creating its lock in `locks` on first use. */
 function lockConversation(
-  locks: Map<AgentName, Effect.Semaphore>,
-  client: AgentName,
+  locks: Map<ConversationId, Effect.Semaphore>,
+  conversationId: ConversationId,
 ) {
   return Effect.sync(() => {
-    const lock = locks.get(client) ?? Effect.unsafeMakeSemaphore(1);
-    locks.set(client, lock);
+    const lock = locks.get(conversationId) ?? Effect.unsafeMakeSemaphore(1);
+    locks.set(conversationId, lock);
     return lock;
   }).pipe(
     Effect.flatMap((lock) =>

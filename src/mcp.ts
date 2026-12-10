@@ -16,7 +16,13 @@ import { Effect, JSONSchema, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
 import packageJson from "../package.json" with { type: "json" };
 import { checkRecordSchema } from "./firewall.js";
-import { AgentName, Message, MsgId, wellFormedString } from "./messages.js";
+import {
+  AgentName,
+  ConversationId,
+  Message,
+  MsgId,
+  wellFormedString,
+} from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
 import { type Failure, PAGE_SIZE, type Server } from "./server.js";
 
@@ -47,8 +53,11 @@ const ConversationPage = Schema.Struct({
   nextCursor: Schema.optional(Cursor),
 });
 
-/** The result of a send: the id of the stored message. */
-const SendReceipt = Schema.Struct({ msgId: MsgId });
+/** The result of a send: the ids of the stored message and of its conversation. */
+const SendReceipt = Schema.Struct({
+  msgId: MsgId,
+  conversationId: ConversationId,
+});
 
 /** Converts a server page to an inbox result. */
 const inboxPage = (page: Page) => ({
@@ -61,6 +70,14 @@ const inboxPage = (page: Page) => ({
 const conversationPage = (page: Page) => ({
   entries: page.messages.map((message) => ({ message })),
   ...(page.more ? { nextCursor: page.next } : {}),
+});
+
+/** The `conversationId` argument of the tools that act in one conversation. */
+const conversationArgument = Schema.propertySignature(
+  ConversationId,
+).annotations({
+  description:
+    "The conversation's id: the conversationId of a message you received, of a send's result or of a list_conversations entry.",
 });
 
 /** The optional `cursor` argument of the read tools. */
@@ -255,6 +272,28 @@ function registerSharedTools(
     ({ cursor, wait }) =>
       Effect.map(server.receive(caller, { after: cursor, wait }), inboxPage),
   );
+  register(
+    at,
+    "list_conversations",
+    {
+      description: `List ${
+        caller === server.name
+          ? "every conversation, each with the client in it"
+          : "your conversations with the server agent"
+      }, oldest first, each with its conversationId. Use read_conversation to read one.`,
+      input: noArguments,
+      output: Schema.Struct({
+        conversations: Schema.Array(
+          Schema.Struct({ conversationId: ConversationId, client: AgentName }),
+        ),
+      }),
+      readOnly: true,
+    },
+    () =>
+      Effect.map(server.conversations(caller), (conversations) => ({
+        conversations,
+      })),
+  );
   if (norms !== undefined) {
     register(
       at,
@@ -274,7 +313,7 @@ function registerSharedTools(
   }
 }
 
-/** Registers the server agent's tools. Its send and read tools take a client name, and it alone can list conversations and read firewall decisions. */
+/** Registers the server agent's tools. Its send writes only in an existing conversation, and it alone can read firewall decisions. */
 function registerServerAgentTools(at: Registration) {
   const { server } = at;
   register(
@@ -282,50 +321,34 @@ function registerServerAgentTools(at: Registration) {
     "send_message",
     {
       description:
-        "Send a message to a client. You can write only to a client that has written to you: any other name fails with unknown-client. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke and names the check. Use receive_messages to read what clients send.",
+        "Send a message to the client of a conversation. You write only in a conversation a client started: any other conversationId fails with unknown-conversation. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke and names the check. Use receive_messages to read what clients send.",
       input: Schema.Struct({
-        to: Schema.propertySignature(AgentName).annotations({
-          description:
-            "The client's name: the author of a message you received.",
-        }),
+        conversationId: conversationArgument,
         ...sentFields,
       }),
       output: SendReceipt,
     },
-    ({ to, ...sent }) => server.send("server", to, sent),
+    ({ conversationId, ...sent }) =>
+      server.send({ role: "server", conversationId }, sent),
   );
   register(
     at,
     "read_conversation",
     {
       description:
-        "Read your conversation with one client: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same client, until it is absent.",
+        "Read one conversation: the messages you sent its client and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. An id that names no conversation fails with unknown-conversation.",
       input: Schema.Struct({
-        with: Schema.propertySignature(AgentName).annotations({
-          description: "The client's name.",
-        }),
+        conversationId: conversationArgument,
         cursor: cursorArgument,
       }),
       output: ConversationPage,
       readOnly: true,
     },
-    (input) =>
+    ({ conversationId, cursor }) =>
       Effect.map(
-        server.conversationWith(input.with, input.cursor ?? 0),
+        server.conversation({ role: "server", conversationId }, cursor ?? 0),
         conversationPage,
       ),
-  );
-  register(
-    at,
-    "list_conversations",
-    {
-      description:
-        "List the name of every client that has written to you. Use read_conversation to read one client's conversation.",
-      input: noArguments,
-      output: Schema.Struct({ clients: Schema.Array(AgentName) }),
-      readOnly: true,
-    },
-    () => Effect.map(server.clients, (clients) => ({ clients })),
   );
   register(
     at,
@@ -352,24 +375,40 @@ function registerClientTools(at: Registration, client: AgentName) {
     "send_message",
     {
       description:
-        "Send a message to the server agent. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke, or says the server is unavailable, when the same message may be sent again later. Read the reply with receive_messages.",
-      input: Schema.Struct(sentFields),
+        "Send a message to the server agent. Give the conversationId of the conversation it continues; omit it only to start a new conversation. Returns msgId, the message's id, which a reply to it gives as replyToMsgId, and conversationId, the conversation's id. A refused message was not sent: its error gives the feedback of the rules it broke, or says the server is unavailable, when the same message may be sent again later. A conversationId that is not yours fails with unknown-conversation. Read the reply with receive_messages.",
+      input: Schema.Struct({
+        conversationId: Schema.optional(ConversationId).annotations({
+          description:
+            "The id of the conversation this message continues. Omit it to start a new conversation.",
+        }),
+        ...sentFields,
+      }),
       output: SendReceipt,
     },
-    (sent) => server.send("client", client, sent),
+    ({ conversationId, ...sent }) =>
+      server.send({ role: "client", client, conversationId }, sent),
   );
   register(
     at,
     "read_conversation",
     {
       description:
-        "Read your conversation with the server agent: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor until it is absent.",
-      input: Schema.Struct({ cursor: cursorArgument }),
+        "Read one of your conversations with the server agent: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. A conversationId that is not yours fails with unknown-conversation.",
+      input: Schema.Struct({
+        conversationId: conversationArgument,
+        cursor: cursorArgument,
+      }),
       output: ConversationPage,
       readOnly: true,
     },
-    ({ cursor }) =>
-      Effect.map(server.conversation(client, cursor ?? 0), conversationPage),
+    ({ conversationId, cursor }) =>
+      Effect.map(
+        server.conversation(
+          { role: "client", client, conversationId },
+          cursor ?? 0,
+        ),
+        conversationPage,
+      ),
   );
 }
 
