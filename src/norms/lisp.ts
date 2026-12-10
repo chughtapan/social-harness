@@ -17,6 +17,7 @@ import {
   type Form,
   type Format,
   FORMATS,
+  isList,
   isName,
   type Norm,
   type Relation,
@@ -121,6 +122,37 @@ export function readAct(text: string): Read<Act> {
         : readParameters(head.value, parameters);
     }),
   );
+}
+
+/**
+ * Writes an act as the text `readAct` reads back as the same act: text
+ * quoted, numbers and booleans bare, lists and records in parentheses. An
+ * empty record would read back as an empty list, so an act has none.
+ */
+export function writeAct({ performative, norm, fields }: Act): string {
+  return `(${[performative, ":norm", norm, ...writePairs(fields)].join(" ")})`;
+}
+
+/** Writes one value as `readValue` reads it. A number is written as JSON writes it, except negative zero, which JSON writes as `0`. */
+function writeValue(value: FieldValue): string {
+  if (typeof value === "boolean") {
+    return String(value);
+  }
+  if (Object.is(value, -0)) {
+    return "-0";
+  }
+  if (typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  return `(${(isList(value) ? value.map(writeValue) : writePairs(value)).join(" ")})`;
+}
+
+/** Writes each field as `:name value`. */
+function writePairs(fields: Readonly<Record<string, FieldValue>>) {
+  return Object.entries(fields).flatMap(([name, value]) => [
+    `:${name}`,
+    writeValue(value),
+  ]);
 }
 
 function readParameters(

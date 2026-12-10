@@ -13,12 +13,23 @@ import {
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
 import { Effect, JSONSchema, Runtime, Schema } from "effect";
-import { createHash } from "node:crypto";
 import packageJson from "../package.json" with { type: "json" };
 import { checkRecordSchema } from "./firewall.js";
-import { AgentName, Message, MsgId, wellFormedString } from "./messages.js";
+import {
+  AgentName,
+  clientName,
+  ConversationId,
+  Message,
+  MsgId,
+  wellFormedString,
+} from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
-import { type Failure, PAGE_SIZE, type Server } from "./server.js";
+import {
+  type Failure,
+  MAXIMUM_WAIT_SECONDS,
+  PAGE_SIZE,
+  type Server,
+} from "./server.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -34,11 +45,39 @@ const Entry = Schema.Struct({ message: Message });
 
 const pageOfEntries = Schema.Array(Entry).pipe(Schema.maxItems(PAGE_SIZE));
 
+/** An account a client signed in to through a personal agent. */
+const AccountShape = Schema.Struct({
+  subject: Schema.String,
+  scopes: Schema.Array(Schema.String),
+}).annotations({
+  description:
+    "The account the client signed in to: subject, the company's OAuth issuer's subject for it, and scopes, those its latest signed-in request was granted.",
+});
+
+/** An inbox item of the server agent's: a conversation's client started using an account, or its scopes changed. */
+const SignInEntry = Schema.Struct({
+  signIn: Schema.Struct({
+    conversationId: ConversationId,
+    client: AgentName,
+    account: AccountShape,
+  }),
+});
+
+/** One item of an inbox page: a message, or for the server agent a sign-in. */
+const InboxEntry = Schema.Union(Entry, SignInEntry);
+
 /** The result of an inbox read. `nextCursor` is always present. `hasMore` is true when more entries are already waiting. */
 const InboxPage = Schema.Struct({
-  entries: pageOfEntries,
+  entries: Schema.Array(InboxEntry).pipe(Schema.maxItems(PAGE_SIZE)),
   nextCursor: Cursor,
   hasMore: Schema.Boolean,
+});
+
+/** The result of the server agent's conversation read: a page, and the account its client signed in to, when it has. */
+const ServerConversationPage = Schema.Struct({
+  entries: pageOfEntries,
+  nextCursor: Schema.optional(Cursor),
+  account: Schema.optional(AccountShape),
 });
 
 /** The result of a conversation read. `nextCursor` is present only when there is another page. */
@@ -47,12 +86,15 @@ const ConversationPage = Schema.Struct({
   nextCursor: Schema.optional(Cursor),
 });
 
-/** The result of a send: the id of the stored message. */
-const SendReceipt = Schema.Struct({ msgId: MsgId });
+/** The result of a send: the ids of the stored message and of its conversation. */
+const SendReceipt = Schema.Struct({
+  msgId: MsgId,
+  conversationId: ConversationId,
+});
 
-/** Converts a server page to an inbox result. */
-const inboxPage = (page: Page) => ({
-  entries: page.messages.map((message) => ({ message })),
+/** Converts a server inbox page to an inbox result. */
+const inboxPage = (page: InboxRead) => ({
+  entries: page.entries.map(({ entry }) => entry),
   nextCursor: page.next,
   hasMore: page.more,
 });
@@ -61,6 +103,14 @@ const inboxPage = (page: Page) => ({
 const conversationPage = (page: Page) => ({
   entries: page.messages.map((message) => ({ message })),
   ...(page.more ? { nextCursor: page.next } : {}),
+});
+
+/** The `conversationId` argument of the tools that act in one conversation. */
+const conversationArgument = Schema.propertySignature(
+  ConversationId,
+).annotations({
+  description:
+    "The conversation's id: the conversationId of a message you received, of a send's result or of a list_conversations entry.",
 });
 
 /** The optional `cursor` argument of the read tools. */
@@ -86,12 +136,6 @@ const sentFields = {
   }),
 };
 
-/**
- * The longest a `receive_messages` call may wait. Hosts and proxies commonly
- * give up on a tool call after about a minute, so this stays below that.
- */
-const MAXIMUM_WAIT_SECONDS = 50;
-
 /** How often the SDK checks the inbox for a host subscribed by push or webhook. */
 const INBOX_CHECK_MILLISECONDS = 1000;
 
@@ -109,7 +153,9 @@ const INBOX_EVENT = "org.social-harness/inbox.pending";
  * The owner matching `admits` is the server agent. Every other owner is a
  * client, whose name is derived from its issuer and subject.
  *
- * `norms` are the server's norms, which `read_norms` returns. A tool call is
+ * `norms` are the server's norms, which `read_norms` returns.
+ * `signInScopes`, when personal agents can sign their users in to an
+ * account, are the scopes `request_sign_in` can ask for. A tool call is
  * interrupted when its request is aborted.
  */
 export const mcpHandler = Effect.fn("mcpHandler")(function* (
@@ -119,6 +165,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     readonly subject: string;
   },
   norms?: Norms,
+  signInScopes?: readonly [string, ...string[]],
 ) {
   const run = Runtime.runPromise(yield* Effect.runtime());
 
@@ -128,12 +175,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     const subject = String(authInfo?.extra?.subject);
     return issuer === admits.issuer && subject === admits.subject
       ? server.name
-      : AgentName.make(
-          `agent-${createHash("sha256")
-            .update(`${issuer}\0${subject}`)
-            .digest("hex")
-            .slice(0, 24)}`,
-        );
+      : clientName(issuer, subject);
   };
 
   /**
@@ -148,8 +190,9 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     webhookSender: nodeWebhookSender(),
   });
   events.registerEvent(INBOX_EVENT, {
-    description: "An inbox entry: its message.",
-    payloadSchema: standard(Entry),
+    description:
+      "An inbox entry: its message, or for the server agent a client's sign-in to an account.",
+    payloadSchema: standard(InboxEntry),
     check: (...[{ principal, maxEvents, signal }, , cursor]) =>
       run(inboxOccurrences(server, principal, { cursor, maxEvents }), {
         signal,
@@ -165,7 +208,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     const at = { mcp, server, run };
     registerSharedTools(at, caller, norms);
     if (caller === server.name) {
-      registerServerAgentTools(at);
+      registerServerAgentTools(at, signInScopes);
     } else {
       registerClientTools(at, caller);
     }
@@ -178,6 +221,9 @@ export type McpHandler = Effect.Effect.Success<ReturnType<typeof mcpHandler>>;
 
 /** A page as the server returns it. */
 type Page = Effect.Effect.Success<ReturnType<Server["conversation"]>>;
+
+/** An inbox page as the server returns it. */
+type InboxRead = Effect.Effect.Success<ReturnType<Server["inbox"]>>;
 
 /** What registering a tool needs: the request's MCP server object, the server whose operations the tool calls, and the function that runs an effect. */
 interface Registration {
@@ -193,18 +239,22 @@ function inboxOccurrences(
   after: { readonly cursor: string | null; readonly maxEvents?: number },
 ) {
   return Effect.gen(function* () {
-    const page = yield* Effect.flatMap(
-      server.inbox(yield* Schema.decodeUnknown(AgentName)(principal), {
+    const read = yield* server.inbox(
+      yield* Schema.decodeUnknown(AgentName)(principal),
+      {
         limit: Math.min(after.maxEvents ?? PAGE_SIZE, PAGE_SIZE),
         ...(after.cursor === null
           ? {}
           : { after: yield* Schema.decode(Cursor)(after.cursor) }),
-      }),
-      (read) => Schema.encode(InboxPage)(inboxPage(read)),
+      },
     );
+    const page = yield* Schema.encode(InboxPage)(inboxPage(read));
     return {
-      events: page.entries.map((data) => ({
-        eventId: `${data.message.author}/${data.message.msgId}`,
+      events: page.entries.map((data, index) => ({
+        eventId:
+          "message" in data
+            ? `${data.message.author}/${data.message.msgId}`
+            : `sign-in/${String(read.entries[index]?.sequence)}`,
         data,
       })),
       cursor: page.nextCursor,
@@ -236,8 +286,11 @@ function registerSharedTools(
     at,
     "receive_messages",
     {
-      description:
-        "Receive inbox entries in order, each with its message. Keep the nextCursor of every result and pass it as cursor on the next call to receive the entries after it. Without cursor the call starts from now: it returns no earlier entries. hasMore says more entries follow the page now. Pass wait to wait up to that many seconds when no entry follows the cursor; the call returns as soon as one becomes readable, or with no entries when the wait ends.",
+      description: `Receive inbox entries in order, ${
+        caller === server.name
+          ? "each a message, or a signIn when the client of a conversation starts using an account through its personal agent or the account's scopes change"
+          : "each with its message"
+      }. Keep the nextCursor of every result and pass it as cursor on the next call to receive the entries after it. Without cursor the call starts from now: it returns no earlier entries. hasMore says more entries follow the page now. Pass wait to wait up to that many seconds when no entry follows the cursor; the call returns as soon as one becomes readable, or with no entries when the wait ends.`,
       input: Schema.Struct({
         cursor: cursorArgument,
         wait: Schema.optional(
@@ -254,6 +307,54 @@ function registerSharedTools(
     },
     ({ cursor, wait }) =>
       Effect.map(server.receive(caller, { after: cursor, wait }), inboxPage),
+  );
+  register(
+    at,
+    "list_conversations",
+    {
+      description: `List ${
+        caller === server.name
+          ? "every conversation, each with the client in it and the account the client signed in to through its personal agent, if it has"
+          : "your conversations with the server agent"
+      }, oldest first, each with its conversationId. Each page gives the oldest conversations after cursor; pass nextCursor as cursor until it is absent. Use read_conversation to read one.`,
+      input: Schema.Struct({ cursor: cursorArgument }),
+      output: Schema.Struct({
+        conversations: Schema.Array(
+          Schema.Struct({
+            conversationId: ConversationId,
+            client: AgentName,
+            account: Schema.optional(AccountShape),
+          }),
+        ).pipe(Schema.maxItems(PAGE_SIZE)),
+        nextCursor: Schema.optional(Cursor),
+      }),
+      readOnly: true,
+    },
+    ({ cursor }) =>
+      Effect.map(
+        server.conversations(caller, cursor ?? 0),
+        ({ conversations, next, more }) => ({
+          conversations,
+          ...(more ? { nextCursor: next } : {}),
+        }),
+      ),
+  );
+  register(
+    at,
+    "close_conversation",
+    {
+      description: `Close one of your conversations: from then on neither you nor ${
+        caller === server.name ? "its client" : "the server agent"
+      } can send in it, and it stays readable. Closing a closed conversation changes nothing. A conversationId that is not yours fails with unknown-conversation.`,
+      input: Schema.Struct({ conversationId: conversationArgument }),
+      output: Schema.Struct({ conversationId: ConversationId }),
+    },
+    ({ conversationId }) =>
+      server.close(
+        caller === server.name
+          ? { role: "server", conversationId }
+          : { role: "client", client: caller, conversationId },
+      ),
   );
   if (norms !== undefined) {
     register(
@@ -274,59 +375,74 @@ function registerSharedTools(
   }
 }
 
-/** Registers the server agent's tools. Its send and read tools take a client name, and it alone can list conversations and read firewall decisions. */
-function registerServerAgentTools(at: Registration) {
+/**
+ * Registers the server agent's tools. Its send writes only in an existing
+ * conversation, and it alone can read firewall decisions. With
+ * `signInScopes`, it can ask a client to sign in to an account with them.
+ */
+function registerServerAgentTools(
+  at: Registration,
+  signInScopes?: readonly [string, ...string[]],
+) {
   const { server } = at;
   register(
     at,
     "send_message",
     {
       description:
-        "Send a message to a client. You can write only to a client that has written to you: any other name fails with unknown-client. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke and names the check. Use receive_messages to read what clients send.",
+        "Send a message to the client of a conversation. You write only in a conversation a client started: any other conversationId fails with unknown-conversation. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke and names the check. Use receive_messages to read what clients send.",
       input: Schema.Struct({
-        to: Schema.propertySignature(AgentName).annotations({
-          description:
-            "The client's name: the author of a message you received.",
-        }),
+        conversationId: conversationArgument,
         ...sentFields,
       }),
       output: SendReceipt,
     },
-    ({ to, ...sent }) => server.send("server", to, sent),
+    ({ conversationId, ...sent }) =>
+      server.send({ role: "server", conversationId }, sent),
   );
   register(
     at,
     "read_conversation",
     {
       description:
-        "Read your conversation with one client: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same client, until it is absent.",
+        "Read one conversation: the messages you sent its client and those you received, and account, the account its client signed in to through its personal agent, if it has. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. An id that names no conversation fails with unknown-conversation.",
       input: Schema.Struct({
-        with: Schema.propertySignature(AgentName).annotations({
-          description: "The client's name.",
-        }),
+        conversationId: conversationArgument,
         cursor: cursorArgument,
       }),
-      output: ConversationPage,
+      output: ServerConversationPage,
       readOnly: true,
     },
-    (input) =>
+    ({ conversationId, cursor }) =>
       Effect.map(
-        server.conversationWith(input.with, input.cursor ?? 0),
-        conversationPage,
+        server.conversation({ role: "server", conversationId }, cursor ?? 0),
+        (page) => ({
+          ...conversationPage(page),
+          ...(page.account === undefined ? {} : { account: page.account }),
+        }),
       ),
   );
-  register(
-    at,
-    "list_conversations",
-    {
-      description:
-        "List the name of every client that has written to you. Use read_conversation to read one client's conversation.",
-      input: noArguments,
-      output: Schema.Struct({ clients: Schema.Array(AgentName) }),
-      readOnly: true,
-    },
-    () => Effect.map(server.clients, (clients) => ({ clients })),
-  );
+  if (signInScopes !== undefined) {
+    register(
+      at,
+      "request_sign_in",
+      {
+        description:
+          "Ask the client of a conversation to sign in to an account with scopes, when what it asks needs the account. Its personal agent signs its user in at the company and continues the conversation signed in; a signIn entry in receive_messages then gives the account, and its later requests are signed in to it. Also tell the client in a message, as your norms allow. Fails with cannot-sign-in when the client cannot sign in, as a client over MCP cannot, and with sign-in-requested when you already asked after the conversation's newest message.",
+        input: Schema.Struct({
+          conversationId: conversationArgument,
+          scopes: Schema.NonEmptyArray(
+            Schema.Literal(...signInScopes),
+          ).annotations({
+            description: "The scopes the account must grant.",
+          }),
+        }),
+        output: Schema.Struct({ conversationId: ConversationId }),
+      },
+      ({ conversationId, scopes }) =>
+        server.requestSignIn(conversationId, scopes),
+    );
+  }
   register(
     at,
     "read_firewall_decisions",
@@ -352,24 +468,40 @@ function registerClientTools(at: Registration, client: AgentName) {
     "send_message",
     {
       description:
-        "Send a message to the server agent. Returns msgId, the message's id, which a reply to it gives as replyToMsgId. A refused message was not sent: its error gives the feedback of the rules it broke, or says the server is unavailable, when the same message may be sent again later. Read the reply with receive_messages.",
-      input: Schema.Struct(sentFields),
+        "Send a message to the server agent. Give the conversationId of the conversation it continues; omit it only to start a new conversation. Returns msgId, the message's id, which a reply to it gives as replyToMsgId, and conversationId, the conversation's id. A refused message was not sent: its error gives the feedback of the rules it broke, or says the server is unavailable, when the same message may be sent again later. A conversationId that is not yours fails with unknown-conversation. Read the reply with receive_messages.",
+      input: Schema.Struct({
+        conversationId: Schema.optional(ConversationId).annotations({
+          description:
+            "The id of the conversation this message continues. Omit it to start a new conversation.",
+        }),
+        ...sentFields,
+      }),
       output: SendReceipt,
     },
-    (sent) => server.send("client", client, sent),
+    ({ conversationId, ...sent }) =>
+      server.send({ role: "client", client, conversationId }, sent),
   );
   register(
     at,
     "read_conversation",
     {
       description:
-        "Read your conversation with the server agent: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor until it is absent.",
-      input: Schema.Struct({ cursor: cursorArgument }),
+        "Read one of your conversations with the server agent: the messages you sent and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. A conversationId that is not yours fails with unknown-conversation.",
+      input: Schema.Struct({
+        conversationId: conversationArgument,
+        cursor: cursorArgument,
+      }),
       output: ConversationPage,
       readOnly: true,
     },
-    ({ cursor }) =>
-      Effect.map(server.conversation(client, cursor ?? 0), conversationPage),
+    ({ conversationId, cursor }) =>
+      Effect.map(
+        server.conversation(
+          { role: "client", client, conversationId },
+          cursor ?? 0,
+        ),
+        conversationPage,
+      ),
   );
 }
 

@@ -29,7 +29,9 @@ who may take part.
 ## How it fits together
 
 - **Host.** Each agent keeps its own host, the program that runs its model,
-  tools and private context. A host connects to the daemon over MCP.
+  tools and private context. A host connects to the daemon over MCP. A
+  personal agent, such as a person's assistant, can instead reach the server
+  agent over the [Personal Agent Protocol](/spec#poppy-endpoint).
 - **Daemon.** One process, `sharnessd`, runs a server: one server agent and its
   clients. Each owner signs in to it and gets one agent.
 - **Server agent and clients.** One agent is the server agent. Every other

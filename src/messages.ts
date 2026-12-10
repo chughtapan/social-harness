@@ -1,7 +1,7 @@
-/** @file Agent names, message ids and messages, with the rules each must satisfy. */
+/** @file Agent names, conversation ids, message ids and messages, with the rules each must satisfy. */
 
 import { Data, Effect, Schema } from "effect";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 /** An agent's name. The server agent's name comes from the settings. A client's name is derived from its owner. */
 export const AgentName = Schema.String.pipe(
@@ -17,6 +17,20 @@ export const AgentName = Schema.String.pipe(
 );
 /** A string that passed {@link AgentName}. */
 export type AgentName = typeof AgentName.Type;
+
+/**
+ * The name of the client whose owner is `subject` at `issuer`: `agent-` and
+ * the first 24 hexadecimal characters of the SHA-256 of the issuer, a zero
+ * byte and the subject. An owner has the same name on every request.
+ */
+export function clientName(issuer: string, subject: string) {
+  return AgentName.make(
+    `agent-${createHash("sha256")
+      .update(`${issuer}\0${subject}`)
+      .digest("hex")
+      .slice(0, 24)}`,
+  );
+}
 
 /** A message could not be created, usually because its text is not valid Unicode or is too long. */
 class CommunicationError extends Data.TaggedError("CommunicationError")<{
@@ -46,6 +60,29 @@ export const MsgId = Schema.String.pipe(
  */
 export type MsgId = typeof MsgId.Type;
 
+/**
+ * A conversation id: `cnv_` followed by 32 random bytes in base64url, which
+ * is 43 characters, as in {@link MsgId}.
+ */
+export const ConversationId = Schema.String.pipe(
+  Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
+  Schema.brand("ConversationId"),
+  Schema.annotations({
+    identifier: "ConversationId",
+    description: "ConversationId: cnv_ then 43 base64url characters",
+  }),
+);
+/**
+ * A string that passed {@link ConversationId}.
+ * @useDeclaredType
+ */
+export type ConversationId = typeof ConversationId.Type;
+
+/** Makes the id of a new conversation. */
+export const newConversationId = Effect.sync(() =>
+  ConversationId.make(`cnv_${randomBytes(32).toString("base64url")}`),
+);
+
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const maximumTextBytes = 32_768;
 
@@ -57,13 +94,15 @@ export const wellFormedString = Schema.String.pipe(
 );
 
 /**
- * One message from its author to its recipient. A message never changes
- * after it is created. `replyToMsgId` is the id of the message it replies to,
- * if the sender gave one.
+ * One message from its author to its recipient, in the conversation
+ * `conversationId`. A message never changes after it is created.
+ * `replyToMsgId` is the id of the message it replies to, if the sender gave
+ * one.
  */
 const messageSchema = Schema.Struct({
   author: AgentName,
   recipient: AgentName,
+  conversationId: ConversationId,
   msgId: MsgId,
   replyToMsgId: Schema.optional(MsgId),
   text: wellFormedString.pipe(

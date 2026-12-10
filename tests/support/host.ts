@@ -7,7 +7,12 @@
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
 import { checkRecordSchema } from "../../src/firewall.js";
-import { AgentName, Message, MsgId } from "../../src/messages.js";
+import {
+  AgentName,
+  ConversationId,
+  Message,
+  MsgId,
+} from "../../src/messages.js";
 
 /** A signed-in owner: its agent's name and an MCP connection as it. */
 export interface SignedIn {
@@ -27,19 +32,37 @@ const entry = Schema.Struct({
 /** Reads an entry from what the inbox event delivers. */
 export const decodeEntry = Schema.decodeUnknown(entry);
 
+/** An account as the server agent's tools show it. */
+const account = Schema.Struct({
+  subject: Schema.String,
+  scopes: Schema.Array(Schema.String),
+});
+
 /** What tests read of the result of each tool they call. */
 const results = {
   status: Schema.Struct({ agentName: AgentName }),
-  send_message: Schema.Struct({ msgId: MsgId }),
+  send_message: Schema.Struct({ msgId: MsgId, conversationId: ConversationId }),
   receive_messages: Schema.Struct({
     entries: Schema.Array(entry),
     nextCursor: Schema.String,
   }),
-  list_conversations: Schema.Struct({ clients: Schema.Array(Schema.String) }),
+  list_conversations: Schema.Struct({
+    conversations: Schema.Array(
+      Schema.Struct({
+        conversationId: ConversationId,
+        client: AgentName,
+        account: Schema.optional(account),
+      }),
+    ),
+    nextCursor: Schema.optional(Schema.String),
+  }),
   read_conversation: Schema.Struct({
     entries: Schema.Array(entry),
     nextCursor: Schema.optional(Schema.String),
+    account: Schema.optional(account),
   }),
+  close_conversation: Schema.Struct({ conversationId: ConversationId }),
+  request_sign_in: Schema.Struct({ conversationId: ConversationId }),
   read_firewall_decisions: Schema.Struct({
     decisions: Schema.Array(checkRecordSchema),
   }),
@@ -85,11 +108,11 @@ export function callTool(
   );
 }
 
-/** Sends a message as `sender`. The server agent names its recipient in `to`; a client names none. */
+/** Sends a message as `sender` in the conversation `conversationId` names. A client that names none starts a conversation. */
 export const send = (
   sender: Pick<SignedIn, "mcp">,
   input: {
-    readonly to?: string;
+    readonly conversationId?: string;
     readonly text: string;
     readonly replyToMsgId?: MsgId;
   },

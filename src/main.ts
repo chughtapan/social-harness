@@ -8,6 +8,7 @@
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
  */
+import type { ErrorRequestHandler } from "express";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { FileSystem } from "@effect/platform";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
@@ -40,6 +41,11 @@ import { makeFirewall } from "./firewall.js";
 import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
 import { AgentName } from "./messages.js";
 import { compileNorms } from "./norms/index.js";
+import {
+  type PoppyEndpoint,
+  poppyEndpoint,
+  poppySetting,
+} from "./poppy/index.js";
 import { openServer } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
@@ -61,6 +67,7 @@ const settingsFile = Schema.Struct({
   normsDirectory: Schema.optional(Schema.NonEmptyString),
   decisionProvider: Schema.optional(decisionProviderSetting),
   historyLimit: Schema.optional(Schema.Int.pipe(Schema.between(1, 1024))),
+  poppy: Schema.optional(poppySetting),
 });
 
 /**
@@ -145,28 +152,45 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   };
 });
 
-/** Serves MCP behind the configured verifier and publishes issuer metadata when available. */
+/**
+ * Serves MCP behind the configured verifier, and publishes issuer metadata
+ * when available. Serves the Poppy endpoint too when the settings have one:
+ * the requests at its paths, which its own public host may address.
+ */
 const listen = Effect.fn("listen")(function* (
-  { host, port }: typeof settingsFile.Type,
+  { host, port, poppy }: typeof settingsFile.Type,
   {
     resource,
     bearerAuth,
     metadataRouter,
   }: Effect.Effect.Success<ReturnType<typeof authenticate>>,
-  handler: McpHandler,
+  handlers: { readonly mcp: McpHandler; readonly poppy?: PoppyEndpoint },
 ) {
   const app = createMcpExpressApp({
     host,
-    allowedHosts: [resource.hostname],
+    allowedHosts: [
+      resource.hostname,
+      ...(poppy === undefined ? [] : [poppy.url.hostname]),
+    ],
     allowedOrigins: [resource.hostname],
   });
   if (metadataRouter !== undefined) {
     app.use(metadataRouter);
   }
-  const node = toNodeHandler(handler);
+  const node = toNodeHandler(handlers.mcp);
   app.all("/mcp", requireBearerAuth(bearerAuth), (request, response) =>
     node(request, response, request.body),
   );
+  if (handlers.poppy !== undefined) {
+    const { paths } = handlers.poppy;
+    const answer = toNodeHandler(handlers.poppy);
+    for (const path of paths) {
+      app.all(`${path}{/*rest}`, (request, response) =>
+        answer(request, response, request.body),
+      );
+    }
+    app.use(unreadableBody(paths));
+  }
   yield* Effect.async<undefined, SettingsError>((resume) => {
     app.listen(port, host, (failed) => {
       resume(
@@ -179,6 +203,37 @@ const listen = Effect.fn("listen")(function* (
     });
   });
 });
+
+/**
+ * Answers a request under one of `paths` whose body the JSON parser refused
+ * with Poppy's `invalid_request`, instead of the framework's HTML page.
+ * Express takes a handler of four parameters for an error handler.
+ */
+function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
+  return (error: unknown, request, response, next) => {
+    if (
+      paths.some((path) => request.path.startsWith(path)) &&
+      isUnparsedJson(error)
+    ) {
+      response.status(400).json({
+        error: "invalid_request",
+        error_description: "The body is not JSON.",
+      });
+    } else {
+      next(error);
+    }
+  };
+}
+
+/** Whether an error is the JSON parser's refusal of a request body. */
+function isUnparsedJson(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.parse.failed"
+  );
+}
 
 /** The usage text, which lists the environment variables the server reads. */
 const HELP_MESSAGE = [
@@ -271,8 +326,22 @@ const serve = Effect.gen(function* () {
     server,
     { issuer: authentication.issuer, subject: serverAgent.subject },
     norms,
+    settings.poppy?.signIn?.scopes,
   );
-  yield* listen(settings, authentication, handler);
+  const poppy =
+    settings.poppy === undefined
+      ? undefined
+      : yield* poppyEndpoint({
+          server,
+          norms,
+          url: settings.poppy.url,
+          identifier: settings.poppy.identifier,
+          ...(settings.poppy.signIn === undefined
+            ? {}
+            : { signIn: settings.poppy.signIn }),
+          allowLoopbackAgents: settings.poppy.allowLoopbackAgents ?? false,
+        }).pipe(Effect.mapError(settingsError));
+  yield* listen(settings, authentication, { mcp: handler, poppy });
   yield* Console.log(
     `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
   );
