@@ -208,7 +208,9 @@ record    = "(" , keyword , value , { keyword , value } , ")" ;
   fence, makes the message not an act.
 
 The message an act replies to is not part of the act. The sender gives it as
-`replyToMsgId` in the [send](./spec.md#sending-a-message).
+`replyToMsgId` in the [send](./spec.md#sending-a-message). A personal agent
+sends the same act as an object through the
+[Poppy endpoint](./spec.md#acts-and-text).
 
 ## Field types
 
@@ -268,7 +270,7 @@ against the conversation. The stage goes into the refusal's rule id.
 | An instance is in progress and `:norm` names a different norm. | Protocol |
 | The norm has no form for the performative. | Form |
 | A required field is missing, a field is not declared, or a value does not fit its type. The feedback names every such field. | Form |
-| It does not start an instance and has no `replyToMsgId`, or its `replyToMsgId` is not a stored message. | Protocol |
+| It does not start an instance and has no `replyToMsgId` while one is in progress, or its `replyToMsgId` is not a stored message. | Protocol |
 | It starts an instance while one is in progress, or does not start one while none is. | Protocol |
 | It replies to a message outside the instance. | Protocol |
 | Its sender is not the member the form allows. | Protocol |
