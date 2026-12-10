@@ -126,6 +126,23 @@ first message." Without norms, leave out `tasks`.
 The proxy sends every request under `/poppy` to the daemon, with its path and
 `Host` header unchanged.
 
+For the server agent to act on a person's account, such as booking under
+their name, the person signs in through their personal agent at the company's
+OAuth issuer. Ask the owner which scopes the server agent needs, and what it
+may do for a signed-in account. Then:
+
+- `poppy.signIn.scopes` lists those scopes, and `poppy.identifier` is the
+  issuer.
+- The issuer gives personal agents access tokens for the resource
+  `https://<host>/poppy/conversations`: RFC 9068 JWTs (`typ` `at+jwt`) signed
+  with RS256 or ES256, carrying the agent's `client_id`, sent as bearer tokens,
+  not DPoP.
+- The proxy also sends `/.well-known/oauth-protected-resource/poppy/conversations`
+  to the daemon.
+
+The server agent asks for a sign-in with `request_sign_in`, and learns which
+account signed in from its inbox; the tools' descriptions say how.
+
 To check a deployment, Poppy's company validator (`kit/company/validate` in
 the Personal Agent Protocol repository) acts as a personal agent against it;
 its README says how to set up its test agent. Against a server with norms,
