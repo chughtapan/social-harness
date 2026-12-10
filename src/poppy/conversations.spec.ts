@@ -389,6 +389,7 @@ it("answers conversation_not_found alike for another user's conversation, an unk
       expect(yield* call("GET", path, { userId })).toEqual({
         status: 404,
         retryAfter: null,
+        challenge: null,
         body: { error: "conversation_not_found" },
       });
     }

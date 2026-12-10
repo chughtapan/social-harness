@@ -94,7 +94,7 @@
       "entrypoints": [
         "src/poppy/index.ts"
       ],
-      "reason": "The Poppy endpoint, through which personal agents reach the server agent as clients: Session verification, the conversation requests and their events"
+      "reason": "The Poppy endpoint, through which personal agents reach the server agent as clients: Session verification, sign-in, the conversation requests and their events"
     }
   ],
   "layers": [
