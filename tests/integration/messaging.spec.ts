@@ -40,11 +40,13 @@ it(
           msgId: opened.msgId,
           author: client.name,
           recipient: server.name,
+          conversationId: opened.conversationId,
           text: opening,
         },
       ]);
+      const { conversationId } = opened;
       const replied = yield* send(server, {
-        to: client.name,
+        conversationId,
         text: greeting,
         replyToMsgId: opened.msgId,
       });
@@ -54,21 +56,22 @@ it(
           replyToMsgId: opened.msgId,
           author: server.name,
           recipient: client.name,
+          conversationId,
           text: greeting,
         },
       ]);
 
       const serverHistory = yield* callTool(server, "read_conversation", {
-        with: client.name,
+        conversationId,
       });
       expect(serverHistory.entries.map(({ message }) => message.msgId)).toEqual(
         [opened.msgId, replied.msgId],
       );
-      expect(yield* callTool(client, "read_conversation")).toEqual(
-        serverHistory,
-      );
+      expect(
+        yield* callTool(client, "read_conversation", { conversationId }),
+      ).toEqual(serverHistory);
       expect(yield* callTool(server, "list_conversations")).toEqual({
-        clients: [client.name],
+        conversations: [{ conversationId, client: client.name }],
       });
     }),
   ),
@@ -83,13 +86,13 @@ it(
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const client = yield* sharnessd.signInAs("bob");
-      yield* send(client, { text: opening });
+      const { conversationId } = yield* send(client, { text: opening });
       const listed = yield* Effect.tryPromise(() => client.events.list());
       expect(listed.events).toMatchObject([
         { name: INBOX_EVENT, delivery: ["poll", "push", "webhook"] },
       ]);
-      const first = yield* send(server, { to: client.name, text: greeting });
-      const second = yield* send(server, { to: client.name, text: reply });
+      const first = yield* send(server, { conversationId, text: greeting });
+      const second = yield* send(server, { conversationId, text: reply });
       const polled = yield* inboxStream(client, "0", "poll").pipe(
         Stream.take(2),
         Stream.runCollect,
@@ -110,10 +113,10 @@ it(
       const { server, client } = yield* serverAndClient;
       const receive = (cursor: string, wait: number) =>
         callTool(client, "receive_messages", { cursor, wait });
-      yield* send(client, { text: opening });
+      const { conversationId } = yield* send(client, { text: opening });
       const start = yield* callTool(client, "receive_messages");
       const waiting = yield* Effect.fork(receive(start.nextCursor, 50));
-      const sent = yield* send(server, { to: client.name, text: greeting });
+      const sent = yield* send(server, { conversationId, text: greeting });
       const woken = yield* Fiber.join(waiting);
       expect(woken.entries.map((entry) => entry.message.msgId)).toEqual([
         sent.msgId,
@@ -136,9 +139,9 @@ it(
     Effect.gen(function* () {
       const { server, client } = yield* serverAndClient;
       const text = "a crossing message";
-      yield* send(client, { text: opening });
-      const toClient = send(server, { to: client.name, text });
-      const toServer = send(client, { text });
+      const { conversationId } = yield* send(client, { text: opening });
+      const toClient = send(server, { conversationId, text });
+      const toServer = send(client, { conversationId, text });
       for (let round = 0; round < CROSSING_ROUNDS; round += 1) {
         yield* Effect.all([toClient, toServer, toClient, toServer], {
           concurrency: 4,
@@ -151,9 +154,11 @@ it(
         );
       }
       const serverSaved = yield* callTool(server, "read_conversation", {
-        with: client.name,
+        conversationId,
       });
-      const clientSaved = yield* callTool(client, "read_conversation");
+      const clientSaved = yield* callTool(client, "read_conversation", {
+        conversationId,
+      });
       const order = serverSaved.entries.map((entry) => entry.message.msgId);
       expect(order).toHaveLength(4 * CROSSING_ROUNDS + 1);
       expect(clientSaved.entries.map((entry) => entry.message.msgId)).toEqual(

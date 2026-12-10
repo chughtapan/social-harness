@@ -64,6 +64,23 @@ When it works, a request without a token gets `401` and the server agent's
 or audience differs from the settings. A `403` means the scope is missing or
 the `Host` header is not the resource's host.
 
+To let personal agents reach the server agent without a host, add the
+`poppy` setting from `docs/spec.md` (its Poppy endpoint section). What must be
+true:
+
+- The company's `https://<domain>/.well-known/poppy.json` lists
+  `{poppy.url}/conversations` as the `endpoint` of a `poppy` entry in
+  `agent.protocols`. Ask the owner who serves that file. Its `description`
+  says what the server agent helps with. With norms, it also says that each
+  message is an act in `data`.
+- `poppy.identifier` is the company's OAuth issuer, or `https://<domain>` when
+  it has none.
+- The proxy sends requests under `poppy.url`'s path to the daemon with their
+  path and `Host` header unchanged.
+
+The Poppy company kit's validator (`kit/company/validate` in the Personal
+Agent Protocol repository) acts as a personal agent against the deployment.
+
 Finish by giving the owner a prompt for the server agent and one for
 clients. Start from these and rewrite them for the hosts they use and the
 purpose they described.
