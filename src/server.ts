@@ -114,8 +114,8 @@ export const openServer = Effect.fn("openServer")(function* (
   firewall: Firewall,
 ) {
   const database = yield* openDatabase(url, name);
-  /** One lock per conversation, keyed by conversation id. */
-  const conversationLocks = new Map<ConversationId, Effect.Semaphore>();
+  /** The lock of each conversation a send holds or waits for, keyed by conversation id. */
+  const conversationLocks = new Map<ConversationId, ConversationLock>();
   /** Receives an agent's name each time a new message is stored for that agent. */
   const readable = yield* PubSub.unbounded<AgentName>();
 
@@ -264,18 +264,42 @@ function clientIn({ sender, message }: StoredMessage) {
   return sender === "client" ? message.author : message.recipient;
 }
 
-/** Locks a conversation until the scope closes, creating its lock in `locks` on first use. */
+/** A conversation's lock, and how many sends hold it or wait for it. */
+interface ConversationLock {
+  readonly semaphore: Effect.Semaphore;
+  readonly users: number;
+}
+
+/**
+ * Locks a conversation until the scope closes. A lock is in `locks` only
+ * while a send holds it or waits for it, so the map stays as small as the
+ * sends in progress, whatever ids callers name.
+ */
 function lockConversation(
-  locks: Map<ConversationId, Effect.Semaphore>,
+  locks: Map<ConversationId, ConversationLock>,
   conversationId: ConversationId,
 ) {
-  return Effect.sync(() => {
-    const lock = locks.get(conversationId) ?? Effect.unsafeMakeSemaphore(1);
-    locks.set(conversationId, lock);
-    return lock;
-  }).pipe(
-    Effect.flatMap((lock) =>
-      Effect.acquireReleaseInterruptible(lock.take(1), () => lock.release(1)),
+  const enter = Effect.sync(() => {
+    const lock = locks.get(conversationId) ?? {
+      semaphore: Effect.unsafeMakeSemaphore(1),
+      users: 0,
+    };
+    locks.set(conversationId, { ...lock, users: lock.users + 1 });
+    return lock.semaphore;
+  });
+  const leave = Effect.sync(() => {
+    const lock = locks.get(conversationId);
+    if (lock !== undefined && lock.users > 1) {
+      locks.set(conversationId, { ...lock, users: lock.users - 1 });
+    } else {
+      locks.delete(conversationId);
+    }
+  });
+  return Effect.acquireRelease(enter, () => leave).pipe(
+    Effect.flatMap((semaphore) =>
+      Effect.acquireReleaseInterruptible(semaphore.take(1), () =>
+        semaphore.release(1),
+      ),
     ),
     Effect.asVoid,
   );
