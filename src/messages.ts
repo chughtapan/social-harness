@@ -1,4 +1,4 @@
-/** @file Agent names, message ids and messages, with the rules each must satisfy. */
+/** @file Agent names, conversation ids, message ids and messages, with the rules each must satisfy. */
 
 import { Data, Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
@@ -45,6 +45,29 @@ export const MsgId = Schema.String.pipe(
  * @useDeclaredType
  */
 export type MsgId = typeof MsgId.Type;
+
+/**
+ * A conversation id: `cnv_` followed by 32 random bytes in base64url, which
+ * is 43 characters, as in {@link MsgId}.
+ */
+export const ConversationId = Schema.String.pipe(
+  Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
+  Schema.brand("ConversationId"),
+  Schema.annotations({
+    identifier: "ConversationId",
+    description: "ConversationId: cnv_ then 43 base64url characters",
+  }),
+);
+/**
+ * A string that passed {@link ConversationId}.
+ * @useDeclaredType
+ */
+export type ConversationId = typeof ConversationId.Type;
+
+/** Makes the id of a new conversation. */
+export const newConversationId = Effect.sync(() =>
+  ConversationId.make(`cnv_${randomBytes(32).toString("base64url")}`),
+);
 
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const maximumTextBytes = 32_768;
