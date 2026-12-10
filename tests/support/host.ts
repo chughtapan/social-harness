@@ -32,6 +32,12 @@ const entry = Schema.Struct({
 /** Reads an entry from what the inbox event delivers. */
 export const decodeEntry = Schema.decodeUnknown(entry);
 
+/** An account as the server agent's tools show it. */
+const account = Schema.Struct({
+  subject: Schema.String,
+  scopes: Schema.Array(Schema.String),
+});
+
 /** What tests read of the result of each tool they call. */
 const results = {
   status: Schema.Struct({ agentName: AgentName }),
@@ -42,15 +48,21 @@ const results = {
   }),
   list_conversations: Schema.Struct({
     conversations: Schema.Array(
-      Schema.Struct({ conversationId: ConversationId, client: AgentName }),
+      Schema.Struct({
+        conversationId: ConversationId,
+        client: AgentName,
+        account: Schema.optional(account),
+      }),
     ),
     nextCursor: Schema.optional(Schema.String),
   }),
   read_conversation: Schema.Struct({
     entries: Schema.Array(entry),
     nextCursor: Schema.optional(Schema.String),
+    account: Schema.optional(account),
   }),
   close_conversation: Schema.Struct({ conversationId: ConversationId }),
+  request_sign_in: Schema.Struct({ conversationId: ConversationId }),
   read_firewall_decisions: Schema.Struct({
     decisions: Schema.Array(checkRecordSchema),
   }),

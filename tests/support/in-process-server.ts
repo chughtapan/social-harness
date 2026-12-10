@@ -28,7 +28,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
  * A server whose server agent is named `alice` and owned by the owner
  * `alice`, behind a firewall with the given norms, the provider that judges
  * their text rules and the history limit, or one that allows every message.
- * `firewall` replaces that firewall. `signInAs` gives an MCP connection as the agent of an owner:
+ * `firewall` replaces that firewall. With `signInScopes`, the server agent
+ * can ask clients to sign in with them. `signInAs` gives an MCP connection as the agent of an owner:
  * the owner a name stands for, or the owner given. `server` is the open
  * server, for the endpoints a test puts on it.
  */
@@ -38,6 +39,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     readonly provider?: Answering;
     readonly historyLimit?: number;
     readonly firewall?: Firewall;
+    readonly signInScopes?: readonly [string, ...string[]];
   } = {},
 ) {
   const database = yield* openTestDatabase();
@@ -60,6 +62,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     server,
     { issuer, subject: "alice" },
     options.norms,
+    options.signInScopes,
   );
   return {
     server,

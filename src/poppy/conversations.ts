@@ -2,16 +2,18 @@
  * @file The Poppy conversation endpoint: the conversations of the Personal
  * Agent Protocol 1.0, served to personal agents for the server agent. A
  * personal agent and its user are the owner of a client, and a Poppy
- * conversation is one of that client's conversations, with the same id.
+ * conversation is one of that client's conversations, with the same id. A
+ * conversation that used the user's account belongs to that account too.
  */
 
 import { Data, Effect, Either, ParseResult, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
-import type { StoredMessage } from "../database.js";
+import type { SignIn, SignInRequest, StoredMessage } from "../database.js";
 import { type AgentName, clientName, ConversationId } from "../messages.js";
 import { actObject, type Norms, readAct, writeAct } from "../norms/index.js";
 import { type Failure, MAXIMUM_WAIT_SECONDS, type Server } from "../server.js";
 import { PoppyId, sessionVerifier } from "./session.js";
+import { type AccountSignIn, accountSignIn, signInSetting } from "./sign-in.js";
 import { normsSkill } from "./tasks.js";
 
 /** The largest place a message can have: the largest value of the database's integer `sequence`. */
@@ -53,29 +55,43 @@ type Route =
   | { readonly kind: "events"; readonly conversationId: string }
   | { readonly kind: Action; readonly conversationId: string };
 
-/** A request's `cursor` and `wait`. A cursor is the place of a message, past the closing when it names that event. */
+/**
+ * A request's `cursor` and `wait`. A cursor is the place of a message, and
+ * what comes after that message it is `past`: the message alone, the sign-in
+ * asked for after it, or the closing.
+ */
 interface Query {
-  readonly cursor?: { readonly after: number; readonly pastClose: boolean };
+  readonly cursor?: {
+    readonly after: number;
+    readonly past: "message" | "sign-in" | "closed";
+  };
   readonly wait?: number;
 }
 
-/** A Poppy error response: its status, its `error` code and an `error_description` when there is one. */
+/**
+ * A Poppy error response: its status, its `error` code and an
+ * `error_description` when there are, and its `WWW-Authenticate` challenge
+ * when it is about an access token.
+ */
 class PoppyError extends Data.TaggedError("PoppyError")<{
   readonly status: number;
-  readonly code: string;
+  readonly code?: string;
   readonly description?: string;
   readonly retryAfter?: number;
+  readonly challenge?: string;
 }> {}
 
 /**
  * The `poppy` setting: the public `url` under which the endpoint is served,
- * the company's `identifier`, and `allowLoopbackAgents`, which lets personal
+ * the company's `identifier`, `signIn` when personal agents can sign their
+ * users in to an account, and `allowLoopbackAgents`, which lets personal
  * agents on this machine be verified, for tests and local runs.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const poppySetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
+  signIn: Schema.optional(signInSetting),
   allowLoopbackAgents: Schema.optional(Schema.Boolean),
 });
 
@@ -91,18 +107,25 @@ export const poppySetting = Schema.Struct({
  * the skill when it refuses a message. Without norms, a message is `text`.
  * Each message replies to the conversation's newest message, because Poppy
  * messages name none.
+ *
+ * With `signIn`, `identifier` is the company's OAuth issuer, a request can
+ * carry an access token for the user's account, and the endpoint serves its
+ * protected resource metadata. Without it, a request with an access token is
+ * refused.
  */
 export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   server,
   norms,
   url,
   identifier,
+  signIn,
   allowLoopbackAgents,
 }: {
   readonly server: Server;
   readonly norms?: Norms;
   readonly url: URL;
   readonly identifier: string;
+  readonly signIn?: typeof signInSetting.Type;
   readonly allowLoopbackAgents: boolean;
 }) {
   const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
@@ -112,13 +135,33 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const skill =
     norms === undefined
       ? undefined
-      : normsSkill(norms.documents, `${url.origin}${prefix}`);
+      : normsSkill(
+          norms.documents,
+          `${url.origin}${prefix}`,
+          signIn !== undefined,
+        );
+  const accounts =
+    signIn === undefined
+      ? undefined
+      : yield* accountSignIn({
+          issuer: identifier,
+          resource: new URL(base, url.origin),
+          scopes: signIn.scopes,
+        });
+  const takes: Takes =
+    skill === undefined
+      ? { kind: "text" }
+      : { kind: "acts", skillUrl: skill.skillUrl };
+  const errorOf = errorsUnder(takes, accounts);
   const answer = (request: Request) =>
     Effect.gen(function* () {
       const addressed = new URL(new URL(request.url).pathname, url.origin);
       const published = skill?.answer(request.method, addressed.href);
       if (published !== undefined) {
         return published;
+      }
+      if (addressed.pathname === accounts?.metadataPath) {
+        return accounts.metadata(request.method);
       }
       const route = routeOf(request.method, addressed.pathname, base);
       if (route === undefined) {
@@ -131,12 +174,15 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
         });
       }
       const session = yield* verify(request, addressed);
+      const signIn = yield* signInOf(request, session.clientId, accounts);
       const conversations = conversationsOf(
         server,
-        clientName(session.clientId, session.userId),
-        skill === undefined
-          ? { kind: "text" }
-          : { kind: "acts", skillUrl: skill.skillUrl },
+        {
+          client: clientName(session.clientId, session.userId),
+          ...(signIn === undefined ? {} : { signIn }),
+        },
+        takes,
+        errorOf,
       );
       const query = yield* queryOf(new URL(request.url).searchParams);
       if (route.kind === "events") {
@@ -176,6 +222,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       ...(skill === undefined
         ? []
         : [new URL(skill.tasksUrl).pathname, `${prefix}/skills`]),
+      ...(accounts === undefined ? [] : [accounts.metadataPath]),
     ],
     fetch: (request) => run(answer(request), { signal: request.signal }),
   };
@@ -187,6 +234,36 @@ export interface PoppyEndpoint {
   readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
   readonly fetch: (request: Request) => Promise<Response>;
+}
+
+/**
+ * The sign-in of a request. Where personal agents can sign in, it is the
+ * account the request's access token is for, if it has one, and a refused
+ * token is answered with a challenge. Elsewhere there is none, and an access
+ * token is not read: with no protected resource metadata to say otherwise,
+ * Poppy has a signed-in personal agent send the company's default token to
+ * every endpoint, and the Session's `ath` already covers it.
+ */
+function signInOf(
+  request: Request,
+  clientId: string,
+  accounts?: AccountSignIn,
+) {
+  if (accounts === undefined) {
+    return Effect.succeed(undefined);
+  }
+  return accounts.account(request, clientId).pipe(
+    Effect.map((account): SignIn => (account === undefined ? {} : { account })),
+    Effect.catchTag("TokenRefused", () =>
+      Effect.fail(
+        new PoppyError({
+          status: 401,
+          code: "invalid_token",
+          challenge: accounts.challenge("invalid_token"),
+        }),
+      ),
+    ),
+  );
 }
 
 /** What a request to `pathname` with `method` asks, or undefined for a path or method the endpoint does not serve. */
@@ -224,7 +301,8 @@ function routeOf(
 function queryOf(parameters: URLSearchParams) {
   const cursor = parameters.get("cursor");
   const wait = parameters.get("wait");
-  const place = cursor === null ? undefined : /^(\d+)(-closed)?$/u.exec(cursor);
+  const place =
+    cursor === null ? undefined : /^(\d+)(?:-(sign-in|closed))?$/u.exec(cursor);
   if (place === null || Number(place?.[1]) > LAST_PLACE) {
     return Effect.fail(new PoppyError({ status: 400, code: "invalid_cursor" }));
   }
@@ -237,7 +315,10 @@ function queryOf(parameters: URLSearchParams) {
       : {
           cursor: {
             after: Number(place[1]),
-            pastClose: place[2] !== undefined,
+            past:
+              place[2] === "sign-in" || place[2] === "closed"
+                ? place[2]
+                : "message",
           },
         }),
     ...(wait === null || Number(wait) === 0
@@ -258,19 +339,34 @@ type Takes =
 /**
  * The conversations of `client`, the personal agent's and user's client,
  * as the endpoint reads them and posts to them, with messages that are what
- * `takes` says. A request that asks for a read with `wait` has its cursor
- * checked before it does anything, so a bad cursor refuses the whole request.
+ * `takes` says. With `signIn`, the client can sign in to an account.
+ * `errorOf` gives the Poppy error for a failed operation. A request that
+ * asks for a read with `wait` has its cursor checked before it does
+ * anything, so a bad cursor refuses the whole request.
  */
-function conversationsOf(server: Server, client: AgentName, takes: Takes) {
+function conversationsOf(
+  server: Server,
+  { client, signIn }: { readonly client: AgentName; readonly signIn?: SignIn },
+  takes: Takes,
+  errorOf: (failure: Failure) => PoppyError,
+) {
+  const starter = {
+    role: "client",
+    client,
+    ...(signIn === undefined ? {} : { signIn }),
+  } as const;
   const member = (conversationId: ConversationId) =>
-    ({ role: "client", client, conversationId }) as const;
-  const errorOf = errorsUnder(takes);
-  const accept = acceptance(server, client, errorOf);
+    ({ ...starter, conversationId }) as const;
+  const accept = acceptance(server, client, member, errorOf);
   const read = (conversationId: string, { cursor, wait }: Query) =>
     Effect.gen(function* () {
       const id = yield* conversationIdOf(conversationId);
       const page = yield* server
-        .follow(member(id), { after: cursor?.after ?? 0, wait })
+        .follow(member(id), {
+          after: cursor?.after ?? 0,
+          pastSignIn: cursor !== undefined && cursor.past !== "message",
+          wait,
+        })
         .pipe(Effect.mapError(errorOf));
       return eventsOf(id, page, cursor, takes);
     });
@@ -324,7 +420,7 @@ function conversationsOf(server: Server, client: AgentName, takes: Takes) {
         }
         const text = yield* textOf(start.message, takes);
         const { conversationId } = yield* accept(start.id, digest, (request) =>
-          server.send({ role: "client", client }, { text }, request),
+          server.send(starter, { text }, request),
         );
         return yield* posted(201, conversationId, query, read);
       }
@@ -362,23 +458,33 @@ function directRefused(
 
 /**
  * Makes the step that does a request once: a request whose id `client` used
- * before gets that request's response if its path and body are the same,
- * and `request_id_conflict` if not. Otherwise `perform` does it and stores
- * the request with what it does.
+ * before gets that request's response if its path and body are the same and
+ * `member` may still act in its conversation, and `request_id_conflict` if
+ * they are not the same. Otherwise `perform` does it and stores the request
+ * with what it does.
  */
 function acceptance(
   server: Server,
   client: AgentName,
+  member: (conversationId: ConversationId) => Parameters<Server["state"]>[0],
   errorOf: (failure: Failure) => PoppyError,
 ) {
   const replayed = (requestId: string, digest: string) =>
-    Effect.flatMap(server.request(client, requestId), (earlier) =>
-      earlier === undefined || earlier.digest === digest
-        ? Effect.succeed(earlier)
+    Effect.flatMap(server.request(client, requestId), (earlier) => {
+      if (earlier === undefined) {
+        return Effect.succeed(earlier);
+      }
+      return earlier.digest === digest
+        ? Effect.as(
+            server
+              .state(member(earlier.conversationId))
+              .pipe(Effect.mapError(errorOf)),
+            earlier,
+          )
         : Effect.fail(
             new PoppyError({ status: 409, code: "request_id_conflict" }),
-          ),
-    );
+          );
+    });
   const repeated = (requestId: string, digest: string) =>
     Effect.flatMap(replayed(requestId, digest), (earlier) =>
       earlier === undefined
@@ -464,11 +570,17 @@ function eventsOf(
   takes: Takes,
 ) {
   const closed = page.closedAt !== undefined;
+  const askedAfter = (sequence: number) =>
+    page.signInRequests
+      .filter((request) => request.sequence === sequence)
+      .map(authorizationEvent);
   const events = [
-    ...page.messages.map((stored) =>
+    ...askedAfter(cursor?.after ?? 0),
+    ...page.messages.flatMap((stored) => [
       messageEvent(stored, page.requestIds, takes),
-    ),
-    ...(page.closedAt === undefined || page.more || cursor?.pastClose === true
+      ...askedAfter(stored.sequence),
+    ]),
+    ...(page.closedAt === undefined || page.more || cursor?.past === "closed"
       ? []
       : [
           {
@@ -486,12 +598,30 @@ function eventsOf(
     events,
     cursor:
       events.at(-1)?.id ??
-      `${cursor?.after ?? 0}${cursor?.pastClose === true ? "-closed" : ""}`,
+      (cursor === undefined || cursor.past === "message"
+        ? String(cursor?.after ?? 0)
+        : `${cursor.after}-${cursor.past}`),
     has_more: page.more,
-    working: !closed && page.latest?.sender === "client",
+    working:
+      !closed && page.latest?.sender === "client" && !page.awaitingSignIn,
     handoff: "none",
     responder: "agent",
     closed,
+  };
+}
+
+/**
+ * A sign-in the server agent asked for as an `authorization` event, placed
+ * after the message it followed. Its `error` is `insufficient_scope` whether
+ * or not the user is signed in, as Poppy has it.
+ */
+function authorizationEvent({ sequence, scopes, requestedAt }: SignInRequest) {
+  return {
+    id: `${sequence}-sign-in`,
+    type: "authorization",
+    created_at: new Date(requestedAt).toISOString(),
+    error: "insufficient_scope",
+    scope: scopes.join(" "),
   };
 }
 
@@ -550,17 +680,26 @@ function decodeBody<A, I>(schema: Schema.Schema<A, I>, body: string) {
 
 /**
  * Makes the mapping from a failed operation of the server to its Poppy
- * error. Under norms, a refusal also names the skill that teaches them.
+ * error. Under norms, a refusal also names the skill that teaches them. A
+ * signed-out request in a conversation that used an account is challenged,
+ * with no error code, to sign in with the scopes the account was granted.
  */
-function errorsUnder(takes: Takes) {
-  return (failure: Failure) =>
-    failure.reason === "refused" && takes.kind === "acts"
+function errorsUnder(takes: Takes, accounts?: AccountSignIn) {
+  return (failure: Failure) => {
+    if (failure.reason === "refused" && takes.kind === "acts") {
+      return new PoppyError({
+        status: 400,
+        code: "org.social-harness/refused",
+        description: `${failure.message}\nThe norms and their acts are in the skill ${takes.skillUrl}.`,
+      });
+    }
+    return failure.reason === "sign-in-required" && accounts !== undefined
       ? new PoppyError({
-          status: 400,
-          code: "org.social-harness/refused",
-          description: `${failure.message}\nThe norms and their acts are in the skill ${takes.skillUrl}.`,
+          status: 401,
+          challenge: accounts.challenge(failure.scopes ?? []),
         })
       : errorOf(failure);
+  };
 }
 
 /** The Poppy error for a failed operation of the server. */
@@ -605,17 +744,31 @@ function json(status: number, body: object) {
   return Response.json(body, { status });
 }
 
-/** The response for a Poppy error, with `Retry-After` when it has a wait. */
-function errorResponse({ status, code, description, retryAfter }: PoppyError) {
-  return Response.json(
-    {
-      error: code,
-      ...(description === undefined ? {} : { error_description: description }),
-    },
-    {
-      status,
-      headers:
-        retryAfter === undefined ? {} : { "retry-after": String(retryAfter) },
-    },
-  );
+/**
+ * The response for a Poppy error, with `Retry-After` when it has a wait and
+ * `WWW-Authenticate` when it has a challenge. An error without a code has no
+ * body.
+ */
+function errorResponse({
+  status,
+  code,
+  description,
+  retryAfter,
+  challenge,
+}: PoppyError) {
+  const headers = {
+    ...(retryAfter === undefined ? {} : { "retry-after": String(retryAfter) }),
+    ...(challenge === undefined ? {} : { "www-authenticate": challenge }),
+  };
+  return code === undefined
+    ? new Response(null, { status, headers })
+    : Response.json(
+        {
+          error: code,
+          ...(description === undefined
+            ? {}
+            : { error_description: description }),
+        },
+        { status, headers },
+      );
 }

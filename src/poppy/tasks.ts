@@ -33,13 +33,15 @@ const CACHE_CONTROL = "max-age=300";
  * The tasks response and the skill for a server's norm documents, served
  * under the endpoint's public `url`: the response at `{url}/tasks`, and the
  * skill at `{url}/skills/norms/SKILL.md`. Neither depends on the Session, so
- * neither verifies one, as Poppy 9 allows.
+ * neither verifies one, as Poppy 9 allows. Where personal agents can sign in,
+ * `offersSignIn` adds what to do when the agent asks for a sign-in.
  */
 export function normsSkill(
   documents: Norms["documents"],
   url: string,
+  offersSignIn = false,
 ): NormsSkill {
-  const skill = skillText(documents);
+  const skill = skillText(documents, offersSignIn);
   const skillUrl = `${url}/skills/${SKILL_NAME}/SKILL.md`;
   const tasks = {
     skill_index: {
@@ -77,6 +79,21 @@ export function normsSkill(
   };
 }
 
+/**
+ * What the skill says about signing in. The agent asks with an
+ * \`authorization\` event, and answers once the account is in use, so a
+ * personal agent that sent its act again would send a second act.
+ */
+const SIGNING_IN = `
+## Signing in
+
+Some acts need your user's account. The agent then adds an \`authorization\`
+event that names the scopes it needs, after your latest act. Sign your user in
+for those scopes, then keep reading the conversation from that event with the
+access token: the agent answers your act once the account is in use. Don't
+send the act again.
+`;
+
 /** Where the tasks response and the skill are, and the answer to a request for either. */
 export interface NormsSkill {
   readonly tasksUrl: string;
@@ -85,8 +102,11 @@ export interface NormsSkill {
   readonly answer: (method: string, addressed: string) => Response | undefined;
 }
 
-/** The skill: how to send an act as data and read a norm, then every norm's document. */
-function skillText(documents: Norms["documents"]) {
+/**
+ * The skill: how to send an act as data, how to answer a request to sign in
+ * when `offersSignIn`, and how to read a norm, then every norm's document.
+ */
+function skillText(documents: Norms["documents"], offersSignIn: boolean) {
   return [
     `---
 name: ${SKILL_NAME}
@@ -114,7 +134,7 @@ request that starts a conversation or sends a message is then:
 - Each message answers the conversation's newest message, so read the agent's
   latest act before you send the next one.
 - The agent's acts come back the same way, in \`data\`.
-
+${offersSignIn ? SIGNING_IN : ""}
 ## Reading a norm
 
 Each norm is a document in the

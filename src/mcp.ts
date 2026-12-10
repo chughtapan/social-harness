@@ -45,11 +45,39 @@ const Entry = Schema.Struct({ message: Message });
 
 const pageOfEntries = Schema.Array(Entry).pipe(Schema.maxItems(PAGE_SIZE));
 
+/** An account a client signed in to through a personal agent. */
+const AccountShape = Schema.Struct({
+  subject: Schema.String,
+  scopes: Schema.Array(Schema.String),
+}).annotations({
+  description:
+    "The account the client signed in to: subject, the company's OAuth issuer's subject for it, and scopes, those its latest signed-in request was granted.",
+});
+
+/** An inbox item of the server agent's: a conversation's client started using an account, or its scopes changed. */
+const SignInEntry = Schema.Struct({
+  signIn: Schema.Struct({
+    conversationId: ConversationId,
+    client: AgentName,
+    account: AccountShape,
+  }),
+});
+
+/** One item of an inbox page: a message, or for the server agent a sign-in. */
+const InboxEntry = Schema.Union(Entry, SignInEntry);
+
 /** The result of an inbox read. `nextCursor` is always present. `hasMore` is true when more entries are already waiting. */
 const InboxPage = Schema.Struct({
-  entries: pageOfEntries,
+  entries: Schema.Array(InboxEntry).pipe(Schema.maxItems(PAGE_SIZE)),
   nextCursor: Cursor,
   hasMore: Schema.Boolean,
+});
+
+/** The result of the server agent's conversation read: a page, and the account its client signed in to, when it has. */
+const ServerConversationPage = Schema.Struct({
+  entries: pageOfEntries,
+  nextCursor: Schema.optional(Cursor),
+  account: Schema.optional(AccountShape),
 });
 
 /** The result of a conversation read. `nextCursor` is present only when there is another page. */
@@ -64,9 +92,9 @@ const SendReceipt = Schema.Struct({
   conversationId: ConversationId,
 });
 
-/** Converts a server page to an inbox result. */
-const inboxPage = (page: Page) => ({
-  entries: page.messages.map((message) => ({ message })),
+/** Converts a server inbox page to an inbox result. */
+const inboxPage = (page: InboxRead) => ({
+  entries: page.entries.map(({ entry }) => entry),
   nextCursor: page.next,
   hasMore: page.more,
 });
@@ -125,7 +153,9 @@ const INBOX_EVENT = "org.social-harness/inbox.pending";
  * The owner matching `admits` is the server agent. Every other owner is a
  * client, whose name is derived from its issuer and subject.
  *
- * `norms` are the server's norms, which `read_norms` returns. A tool call is
+ * `norms` are the server's norms, which `read_norms` returns.
+ * `signInScopes`, when personal agents can sign their users in to an
+ * account, are the scopes `request_sign_in` can ask for. A tool call is
  * interrupted when its request is aborted.
  */
 export const mcpHandler = Effect.fn("mcpHandler")(function* (
@@ -135,6 +165,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     readonly subject: string;
   },
   norms?: Norms,
+  signInScopes?: readonly [string, ...string[]],
 ) {
   const run = Runtime.runPromise(yield* Effect.runtime());
 
@@ -159,8 +190,9 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     webhookSender: nodeWebhookSender(),
   });
   events.registerEvent(INBOX_EVENT, {
-    description: "An inbox entry: its message.",
-    payloadSchema: standard(Entry),
+    description:
+      "An inbox entry: its message, or for the server agent a client's sign-in to an account.",
+    payloadSchema: standard(InboxEntry),
     check: (...[{ principal, maxEvents, signal }, , cursor]) =>
       run(inboxOccurrences(server, principal, { cursor, maxEvents }), {
         signal,
@@ -176,7 +208,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     const at = { mcp, server, run };
     registerSharedTools(at, caller, norms);
     if (caller === server.name) {
-      registerServerAgentTools(at);
+      registerServerAgentTools(at, signInScopes);
     } else {
       registerClientTools(at, caller);
     }
@@ -189,6 +221,9 @@ export type McpHandler = Effect.Effect.Success<ReturnType<typeof mcpHandler>>;
 
 /** A page as the server returns it. */
 type Page = Effect.Effect.Success<ReturnType<Server["conversation"]>>;
+
+/** An inbox page as the server returns it. */
+type InboxRead = Effect.Effect.Success<ReturnType<Server["inbox"]>>;
 
 /** What registering a tool needs: the request's MCP server object, the server whose operations the tool calls, and the function that runs an effect. */
 interface Registration {
@@ -204,18 +239,22 @@ function inboxOccurrences(
   after: { readonly cursor: string | null; readonly maxEvents?: number },
 ) {
   return Effect.gen(function* () {
-    const page = yield* Effect.flatMap(
-      server.inbox(yield* Schema.decodeUnknown(AgentName)(principal), {
+    const read = yield* server.inbox(
+      yield* Schema.decodeUnknown(AgentName)(principal),
+      {
         limit: Math.min(after.maxEvents ?? PAGE_SIZE, PAGE_SIZE),
         ...(after.cursor === null
           ? {}
           : { after: yield* Schema.decode(Cursor)(after.cursor) }),
-      }),
-      (read) => Schema.encode(InboxPage)(inboxPage(read)),
+      },
     );
+    const page = yield* Schema.encode(InboxPage)(inboxPage(read));
     return {
-      events: page.entries.map((data) => ({
-        eventId: `${data.message.author}/${data.message.msgId}`,
+      events: page.entries.map((data, index) => ({
+        eventId:
+          "message" in data
+            ? `${data.message.author}/${data.message.msgId}`
+            : `sign-in/${String(read.entries[index]?.sequence)}`,
         data,
       })),
       cursor: page.nextCursor,
@@ -247,8 +286,11 @@ function registerSharedTools(
     at,
     "receive_messages",
     {
-      description:
-        "Receive inbox entries in order, each with its message. Keep the nextCursor of every result and pass it as cursor on the next call to receive the entries after it. Without cursor the call starts from now: it returns no earlier entries. hasMore says more entries follow the page now. Pass wait to wait up to that many seconds when no entry follows the cursor; the call returns as soon as one becomes readable, or with no entries when the wait ends.",
+      description: `Receive inbox entries in order, ${
+        caller === server.name
+          ? "each a message, or a signIn when the client of a conversation starts using an account through its personal agent or the account's scopes change"
+          : "each with its message"
+      }. Keep the nextCursor of every result and pass it as cursor on the next call to receive the entries after it. Without cursor the call starts from now: it returns no earlier entries. hasMore says more entries follow the page now. Pass wait to wait up to that many seconds when no entry follows the cursor; the call returns as soon as one becomes readable, or with no entries when the wait ends.`,
       input: Schema.Struct({
         cursor: cursorArgument,
         wait: Schema.optional(
@@ -272,13 +314,17 @@ function registerSharedTools(
     {
       description: `List ${
         caller === server.name
-          ? "every conversation, each with the client in it"
+          ? "every conversation, each with the client in it and the account the client signed in to through its personal agent, if it has"
           : "your conversations with the server agent"
       }, oldest first, each with its conversationId. Each page gives the oldest conversations after cursor; pass nextCursor as cursor until it is absent. Use read_conversation to read one.`,
       input: Schema.Struct({ cursor: cursorArgument }),
       output: Schema.Struct({
         conversations: Schema.Array(
-          Schema.Struct({ conversationId: ConversationId, client: AgentName }),
+          Schema.Struct({
+            conversationId: ConversationId,
+            client: AgentName,
+            account: Schema.optional(AccountShape),
+          }),
         ).pipe(Schema.maxItems(PAGE_SIZE)),
         nextCursor: Schema.optional(Cursor),
       }),
@@ -329,8 +375,15 @@ function registerSharedTools(
   }
 }
 
-/** Registers the server agent's tools. Its send writes only in an existing conversation, and it alone can read firewall decisions. */
-function registerServerAgentTools(at: Registration) {
+/**
+ * Registers the server agent's tools. Its send writes only in an existing
+ * conversation, and it alone can read firewall decisions. With
+ * `signInScopes`, it can ask a client to sign in to an account with them.
+ */
+function registerServerAgentTools(
+  at: Registration,
+  signInScopes?: readonly [string, ...string[]],
+) {
   const { server } = at;
   register(
     at,
@@ -352,20 +405,44 @@ function registerServerAgentTools(at: Registration) {
     "read_conversation",
     {
       description:
-        "Read one conversation: the messages you sent its client and those you received. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. An id that names no conversation fails with unknown-conversation.",
+        "Read one conversation: the messages you sent its client and those you received, and account, the account its client signed in to through its personal agent, if it has. Each page gives the oldest entries after cursor, each with its message; pass nextCursor as cursor, with the same conversationId, until it is absent. An id that names no conversation fails with unknown-conversation.",
       input: Schema.Struct({
         conversationId: conversationArgument,
         cursor: cursorArgument,
       }),
-      output: ConversationPage,
+      output: ServerConversationPage,
       readOnly: true,
     },
     ({ conversationId, cursor }) =>
       Effect.map(
         server.conversation({ role: "server", conversationId }, cursor ?? 0),
-        conversationPage,
+        (page) => ({
+          ...conversationPage(page),
+          ...(page.account === undefined ? {} : { account: page.account }),
+        }),
       ),
   );
+  if (signInScopes !== undefined) {
+    register(
+      at,
+      "request_sign_in",
+      {
+        description:
+          "Ask the client of a conversation to sign in to an account with scopes, when what it asks needs the account. Its personal agent signs its user in at the company and continues the conversation signed in; a signIn entry in receive_messages then gives the account, and its later requests are signed in to it. Also tell the client in a message, as your norms allow. Fails with cannot-sign-in when the client cannot sign in, as a client over MCP cannot, and with sign-in-requested when you already asked after the conversation's newest message.",
+        input: Schema.Struct({
+          conversationId: conversationArgument,
+          scopes: Schema.NonEmptyArray(
+            Schema.Literal(...signInScopes),
+          ).annotations({
+            description: "The scopes the account must grant.",
+          }),
+        }),
+        output: Schema.Struct({ conversationId: ConversationId }),
+      },
+      ({ conversationId, scopes }) =>
+        server.requestSignIn(conversationId, scopes),
+    );
+  }
   register(
     at,
     "read_firewall_decisions",

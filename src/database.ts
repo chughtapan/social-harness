@@ -2,9 +2,11 @@
  * @file The database. The `messages` table holds every message in the order
  * it was stored. The `firewall_checks` table holds the record of each check.
  * The `requests` table holds the requests clients identified by an id, and
- * `closed_conversations` the conversations that were closed. Once the tables
- * are prepared, a failed query is treated as a defect, not as an expected
- * error.
+ * `closed_conversations` the conversations that were closed. `sign_ins`
+ * holds the conversations whose client can sign in to an account, and
+ * `sign_in_requests` the server agent's requests that it does. Once the
+ * tables are prepared, a failed query is treated as a defect, not as an
+ * expected error.
  */
 
 import { Model, SqlClient, type SqlError, type Statement } from "@effect/sql";
@@ -95,6 +97,62 @@ const ClosedRow = Schema.Struct({
 });
 
 /**
+ * One row of `sign_ins`: a conversation whose `client` can sign in to an
+ * account, and once it has, the account's `subject`, the space-separated
+ * `scopes` of its latest signed-in request, and `sequence`, the place in
+ * the order of messages at which the account or its scopes last changed.
+ */
+const SignInRow = Schema.Struct({
+  conversationId: ConversationId,
+  client: AgentName,
+  subject: Schema.NullOr(Schema.String),
+  scopes: Schema.NullOr(Schema.String),
+  sequence: Schema.NullOr(Schema.Number),
+});
+
+/**
+ * One row of `sign_in_requests`: the server agent asked the client of a
+ * conversation to sign in with the space-separated `scopes`, when the
+ * message at `sequence` was the conversation's newest, at `requestedAt` in
+ * Unix milliseconds.
+ */
+const SignInRequestRow = Schema.Struct({
+  conversationId: ConversationId,
+  sequence: Schema.Number,
+  scopes: Schema.String,
+  requestedAt: Schema.NumberFromString,
+});
+
+/** An account a client signed in to: the issuer's `subject` for it, and the `scopes` its latest signed-in request was granted. */
+export interface Account {
+  readonly subject: string;
+  readonly scopes: readonly string[];
+}
+
+/** A client that can sign in to an account, and the account it signed in to, when it has. */
+export interface SignIn {
+  readonly account?: Account;
+}
+
+/**
+ * The client of a conversation started using an account, or the account's
+ * scopes changed, at the place `sequence` in the order of messages.
+ */
+interface StoredSignIn {
+  readonly sequence: number;
+  readonly conversationId: ConversationId;
+  readonly client: AgentName;
+  readonly account: Account;
+}
+
+/** A sign-in the server agent asked a conversation's client for, after the message at `sequence`. */
+export interface SignInRequest {
+  readonly sequence: number;
+  readonly scopes: readonly string[];
+  readonly requestedAt: number;
+}
+
+/**
  * Creates the tables if the current schema is empty, in one transaction.
  *
  * If the schema already has exactly these tables and column names, nothing
@@ -152,6 +210,20 @@ export const prepareTables = Effect.fn("prepareDatabase")(
             conversation_id TEXT PRIMARY KEY,
             closed_at BIGINT NOT NULL
           )`,
+          sql`CREATE TABLE sign_ins (
+            conversation_id TEXT PRIMARY KEY,
+            client TEXT NOT NULL,
+            subject TEXT,
+            scopes TEXT,
+            sequence INTEGER UNIQUE
+          )`,
+          sql`CREATE TABLE sign_in_requests (
+            conversation_id TEXT NOT NULL,
+            sequence INTEGER NOT NULL,
+            scopes TEXT NOT NULL,
+            requested_at BIGINT NOT NULL,
+            PRIMARY KEY (conversation_id, sequence)
+          )`,
         ],
         { concurrency: 1, discard: true },
       ),
@@ -172,16 +244,22 @@ function columnsOfTables() {
     ...Object.keys(ClosedRow.fields).map(
       (field) => `closed_conversations.${field}`,
     ),
+    ...Object.keys(SignInRow.fields).map((field) => `sign_ins.${field}`),
+    ...Object.keys(SignInRequestRow.fields).map(
+      (field) => `sign_in_requests.${field}`,
+    ),
   ]
     .map(Text.camelToSnake)
     .sort(Order.string);
 }
 
-/** One conversation as `conversations` lists it. */
+/** One conversation as `conversations` lists it, with its account's columns from `sign_ins`. */
 const ConversationRow = Schema.Struct({
   conversationId: ConversationId,
   client: AgentName,
   sequence: Schema.Number,
+  subject: Schema.NullOr(Schema.String),
+  scopes: Schema.NullOr(Schema.String),
 });
 
 /**
@@ -201,6 +279,15 @@ export interface StoredMessage extends CheckedMessage {
  * past 7, and never read it.
  */
 const STORE_LOCK = 1;
+
+/**
+ * The next place in the order of messages, drawn from the sequence that
+ * numbers them, for a change of an account to take its place among them.
+ * Take it while holding the store lock, as a message does.
+ */
+function nextPlace(sql: SqlClient.SqlClient) {
+  return sql.literal("nextval(pg_get_serial_sequence('messages', 'sequence'))");
+}
 
 /**
  * Connects to the database at `url`, prepares the tables and returns the
@@ -241,7 +328,9 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
   const save = (record: CheckRecord) =>
     checks.insertVoid({ checkedAt: record.checkedAt, record });
   return {
+    ...conversationQueries(sql),
     ...followingQueries(sql),
+    ...signInQueries(sql),
     /** Reads a conversation after the place `after`, oldest first. `limit` caps the count; null means no cap. */
     conversation: (
       conversationId: ConversationId,
@@ -251,20 +340,6 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
       read(
         sql`conversation_id = ${conversationId} AND sequence > ${after}`,
         limit,
-      ),
-    /** The client of a conversation, or none when the conversation has no stored message. */
-    clientOf: (conversationId: ConversationId) =>
-      sql<{
-        client: string;
-      }>`SELECT client FROM messages WHERE conversation_id = ${conversationId} LIMIT 1`.pipe(
-        Effect.flatMap((rows) =>
-          Schema.decodeUnknown(Schema.Array(AgentName))(
-            rows.map((row) => row.client),
-          ),
-        ),
-        Effect.map(([client]) => client),
-        Effect.orDie,
-        Effect.withSpan("clientOf"),
       ),
     /**
      * Reads the messages sent to `reader` after the place `after`, oldest
@@ -278,45 +353,42 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
           : sql`client = ${reader} AND from_server AND sequence > ${after}`,
         limit,
       ),
-    /** The place of the newest message, or zero if there are no messages. */
+    /** The place of the newest message or change of an account, or zero if there are none. */
     newest: sql<{
       sequence: number;
-    }>`SELECT COALESCE(MAX(sequence), 0) AS sequence FROM messages`.pipe(
+    }>`SELECT GREATEST(
+        (SELECT COALESCE(MAX(sequence), 0) FROM messages),
+        (SELECT COALESCE(MAX(sequence), 0) FROM sign_ins)
+      ) AS sequence`.pipe(
       Effect.map(([newest]) => newest?.sequence ?? 0),
       Effect.orDie,
     ),
-    /**
-     * Lists the conversations that have a stored message, `client`'s or, with
-     * no client, every one, oldest first. A conversation's `sequence` is the
-     * place of its first message, and the list starts after the place
-     * `after`.
-     */
-    conversations: (after: number, limit: number, client?: AgentName) =>
-      sql`SELECT conversation_id, client, MIN(sequence) AS sequence FROM messages
-        WHERE ${client === undefined ? sql`TRUE` : sql`client = ${client}`}
-        GROUP BY conversation_id, client HAVING MIN(sequence) > ${after}
-        ORDER BY sequence LIMIT ${limit}`.pipe(
-        Effect.flatMap(Schema.decodeUnknown(Schema.Array(ConversationRow))),
-        Effect.orDie,
-        Effect.withSpan("conversationsOf"),
-      ),
     record: save,
     /**
      * Stores a message, and its check's record and the request that sent it
-     * when there are, in one transaction that holds the store lock. Returns
-     * false, and stores nothing, when the request's client already made a
-     * request with its id.
+     * when there are, in one transaction that holds the store lock. A
+     * conversation's first message from a client that can sign in also stores
+     * its `signIn`. Returns false, and stores nothing, when the request's
+     * client already made a request with its id.
      */
     store: (stored: {
       readonly message: Message;
       readonly storedAt: number;
       readonly record?: CheckRecord;
       readonly request?: Request;
+      readonly signIn?: SignIn;
     }) =>
       sql
         .withTransaction(
           Effect.gen(function* () {
             yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
+            if (stored.signIn !== undefined) {
+              const { account } = stored.signIn;
+              yield* sql`INSERT INTO sign_ins (conversation_id, client, subject, scopes, sequence)
+                VALUES (${stored.message.conversationId}, ${stored.message.author},
+                  ${account?.subject ?? null}, ${account?.scopes.join(" ") ?? null},
+                  ${account === undefined ? null : nextPlace(sql)})`;
+            }
             yield* messages.insertVoid(
               rowOf(
                 { ...stored, checkedAt: stored.record?.checkedAt },
@@ -344,6 +416,50 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
   };
 });
 
+/** The queries for a conversation as a whole: its client, and the list of conversations. */
+function conversationQueries(sql: SqlClient.SqlClient) {
+  return {
+    /** The client of a conversation, or none when the conversation has no stored message. */
+    clientOf: (conversationId: ConversationId) =>
+      sql<{
+        client: string;
+      }>`SELECT client FROM messages WHERE conversation_id = ${conversationId} LIMIT 1`.pipe(
+        Effect.flatMap((rows) =>
+          Schema.decodeUnknown(Schema.Array(AgentName))(
+            rows.map((row) => row.client),
+          ),
+        ),
+        Effect.map(([client]) => client),
+        Effect.orDie,
+        Effect.withSpan("clientOf"),
+      ),
+    /**
+     * Lists the conversations that have a stored message, `client`'s or, with
+     * no client, every one, oldest first, each with the account its client
+     * signed in to, if it has. A conversation's `sequence` is the place of its
+     * first message, and the list starts after the place `after`.
+     */
+    conversations: (after: number, limit: number, client?: AgentName) =>
+      sql`SELECT m.conversation_id, m.client, MIN(m.sequence) AS sequence, s.subject, s.scopes
+        FROM messages m LEFT JOIN sign_ins s ON s.conversation_id = m.conversation_id
+        WHERE ${client === undefined ? sql`TRUE` : sql`m.client = ${client}`}
+        GROUP BY m.conversation_id, m.client, s.subject, s.scopes
+        HAVING MIN(m.sequence) > ${after} ORDER BY sequence LIMIT ${limit}`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(ConversationRow))),
+        Effect.map((rows) =>
+          rows.map(({ conversationId, client, sequence, ...signedIn }) => ({
+            conversationId,
+            client,
+            sequence,
+            account: accountOf(signedIn),
+          })),
+        ),
+        Effect.orDie,
+        Effect.withSpan("conversationsOf"),
+      ),
+  };
+}
+
 /**
  * The queries for a client that follows a conversation and identifies its
  * requests: where a cursor may point, who sent the newest message, its
@@ -358,20 +474,25 @@ function followingQueries(sql: SqlClient.SqlClient) {
         Effect.orDie,
         Effect.withSpan("isPlaceIn"),
       ),
-    /** The id of the conversation's newest message and the member that sent it, or none when it has no stored message. */
+    /** The id and place of the conversation's newest message and the member that sent it, or none when it has no stored message. */
     latestIn: (conversationId: ConversationId) =>
-      sql`SELECT msg_id, from_server FROM messages WHERE conversation_id = ${conversationId}
+      sql`SELECT sequence, msg_id, from_server FROM messages WHERE conversation_id = ${conversationId}
         ORDER BY sequence DESC LIMIT 1`.pipe(
         Effect.flatMap(
           Schema.decodeUnknown(
             Schema.Array(
-              Schema.Struct({ msgId: MsgId, fromServer: Schema.Boolean }),
+              Schema.Struct({
+                sequence: Schema.Number,
+                msgId: MsgId,
+                fromServer: Schema.Boolean,
+              }),
             ),
           ),
         ),
         Effect.map(
           ([latest]) =>
             latest && {
+              sequence: latest.sequence,
               msgId: latest.msgId,
               sender: senderOf(latest.fromServer),
             },
@@ -444,6 +565,134 @@ function followingQueries(sql: SqlClient.SqlClient) {
         Effect.withSpan("readClosed"),
       ),
   };
+}
+
+/**
+ * The queries for clients that sign in to an account: which account a
+ * conversation uses, and the sign-ins the server agent asked for.
+ */
+function signInQueries(sql: SqlClient.SqlClient) {
+  return {
+    /** The sign-in of a conversation's client, or none when its client cannot sign in. */
+    signInOf: (conversationId: ConversationId) =>
+      sql`SELECT * FROM sign_ins WHERE conversation_id = ${conversationId}`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(SignInRow))),
+        Effect.map((rows): SignIn | undefined => {
+          const [row] = rows;
+          const account = row && accountOf(row);
+          return row && (account === undefined ? {} : { account });
+        }),
+        Effect.orDie,
+        Effect.withSpan("readSignIn"),
+      ),
+    /**
+     * Makes `client`'s conversation use `account`, unless it already uses
+     * another, and keeps the account's latest scopes. A change takes the next
+     * place, in a transaction that holds the store lock. Returns whether it
+     * `changed` the conversation's account or scopes, found them `unchanged`,
+     * or `refused`, changing nothing, because the conversation uses another
+     * account.
+     */
+    useAccount: (
+      conversationId: ConversationId,
+      client: AgentName,
+      account: Account,
+    ) =>
+      sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
+            const scopes = account.scopes.join(" ");
+            const [used] = yield* sql`SELECT * FROM sign_ins
+              WHERE conversation_id = ${conversationId}`.pipe(
+              Effect.flatMap(Schema.decodeUnknown(Schema.Array(SignInRow))),
+            );
+            const subject = used === undefined ? null : used.subject;
+            if (subject !== null && subject !== account.subject) {
+              return "refused";
+            }
+            if (subject !== null && used?.scopes === scopes) {
+              return "unchanged";
+            }
+            yield* sql`INSERT INTO sign_ins (conversation_id, client, subject, scopes, sequence)
+              VALUES (${conversationId}, ${client}, ${account.subject}, ${scopes}, ${nextPlace(sql)})
+              ON CONFLICT (conversation_id) DO UPDATE SET subject = EXCLUDED.subject,
+                scopes = EXCLUDED.scopes, sequence = EXCLUDED.sequence`;
+            return "changed";
+          }),
+        )
+        .pipe(Effect.orDie, Effect.withSpan("useAccount")),
+    /** Reads the changes of accounts after the place `after`, oldest first, up to `limit`. */
+    signInsAfter: (after: number, limit: number) =>
+      sql`SELECT * FROM sign_ins WHERE sequence > ${after} ORDER BY sequence LIMIT ${limit}`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(SignInRow))),
+        Effect.map((rows) =>
+          rows.flatMap(({ conversationId, client, sequence, ...signedIn }) => {
+            const account = accountOf(signedIn);
+            return sequence === null || account === undefined
+              ? []
+              : [
+                  {
+                    sequence,
+                    conversationId,
+                    client,
+                    account,
+                  } satisfies StoredSignIn,
+                ];
+          }),
+        ),
+        Effect.orDie,
+        Effect.withSpan("readSignIns"),
+      ),
+    /**
+     * Stores the server agent's request that a conversation's client sign
+     * in. Returns false, and stores nothing, when it already asked after the
+     * same message.
+     */
+    requestSignIn: (request: typeof SignInRequestRow.Type) =>
+      sql`INSERT INTO sign_in_requests ${sql.insert(request)} ON CONFLICT DO NOTHING RETURNING 1`.pipe(
+        Effect.map((rows) => rows.length > 0),
+        Effect.orDie,
+        Effect.withSpan("requestSignIn"),
+      ),
+    /** The sign-ins asked for in a conversation after the messages at the places `from` to `through`, oldest first. */
+    signInRequests: (
+      conversationId: ConversationId,
+      from: number,
+      through: number,
+    ) =>
+      sql`SELECT * FROM sign_in_requests WHERE conversation_id = ${conversationId}
+        AND sequence BETWEEN ${from} AND ${through} ORDER BY sequence`.pipe(
+        Effect.flatMap(Schema.decodeUnknown(Schema.Array(SignInRequestRow))),
+        Effect.map((rows) =>
+          rows.map(
+            ({ sequence, scopes, requestedAt }): SignInRequest => ({
+              sequence,
+              scopes: scopes.split(" "),
+              requestedAt,
+            }),
+          ),
+        ),
+        Effect.orDie,
+        Effect.withSpan("readSignInRequests"),
+      ),
+  };
+}
+
+/** The account in a row's `subject` and `scopes` columns, or none when they are null. */
+function accountOf({
+  subject,
+  scopes,
+}: {
+  readonly subject: string | null;
+  readonly scopes: string | null;
+}): Account | undefined {
+  return subject === null
+    ? undefined
+    : {
+        subject,
+        scopes: scopes === null || scopes === "" ? [] : scopes.split(" "),
+      };
 }
 
 /** Inserts a request's row. */
