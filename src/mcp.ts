@@ -13,11 +13,11 @@ import {
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
 import { Effect, JSONSchema, Runtime, Schema } from "effect";
-import { createHash } from "node:crypto";
 import packageJson from "../package.json" with { type: "json" };
 import { checkRecordSchema } from "./firewall.js";
 import {
   AgentName,
+  clientName,
   ConversationId,
   Message,
   MsgId,
@@ -145,12 +145,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     const subject = String(authInfo?.extra?.subject);
     return issuer === admits.issuer && subject === admits.subject
       ? server.name
-      : AgentName.make(
-          `agent-${createHash("sha256")
-            .update(`${issuer}\0${subject}`)
-            .digest("hex")
-            .slice(0, 24)}`,
-        );
+      : clientName(issuer, subject);
   };
 
   /**
