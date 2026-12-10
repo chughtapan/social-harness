@@ -155,7 +155,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
 /**
  * Serves MCP behind the configured verifier, and publishes issuer metadata
  * when available. Serves the Poppy endpoint too when the settings have one:
- * the requests at its path, which its own public host may address.
+ * the requests at its paths, which its own public host may address.
  */
 const listen = Effect.fn("listen")(function* (
   { host, port, poppy }: typeof settingsFile.Type,
@@ -182,12 +182,14 @@ const listen = Effect.fn("listen")(function* (
     node(request, response, request.body),
   );
   if (handlers.poppy !== undefined) {
-    const { path } = handlers.poppy;
+    const { paths } = handlers.poppy;
     const answer = toNodeHandler(handlers.poppy);
-    app.all(`${path}{/*rest}`, (request, response) =>
-      answer(request, response, request.body),
-    );
-    app.use(unreadableBody(path));
+    for (const path of paths) {
+      app.all(`${path}{/*rest}`, (request, response) =>
+        answer(request, response, request.body),
+      );
+    }
+    app.use(unreadableBody(paths));
   }
   yield* Effect.async<undefined, SettingsError>((resume) => {
     app.listen(port, host, (failed) => {
@@ -203,13 +205,16 @@ const listen = Effect.fn("listen")(function* (
 });
 
 /**
- * Answers a request under `path` whose body the JSON parser refused with
- * Poppy's `invalid_request`, instead of the framework's HTML page. Express
- * takes a handler of four parameters for an error handler.
+ * Answers a request under one of `paths` whose body the JSON parser refused
+ * with Poppy's `invalid_request`, instead of the framework's HTML page.
+ * Express takes a handler of four parameters for an error handler.
  */
-function unreadableBody(path: string): ErrorRequestHandler {
+function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
   return (error: unknown, request, response, next) => {
-    if (request.path.startsWith(path) && isUnparsedJson(error)) {
+    if (
+      paths.some((path) => request.path.startsWith(path)) &&
+      isUnparsedJson(error)
+    ) {
       response.status(400).json({
         error: "invalid_request",
         error_description: "The body is not JSON.",

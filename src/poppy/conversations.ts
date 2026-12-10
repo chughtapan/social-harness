@@ -12,6 +12,7 @@ import { type AgentName, clientName, ConversationId } from "../messages.js";
 import { actObject, type Norms, readAct, writeAct } from "../norms/index.js";
 import { type Failure, MAXIMUM_WAIT_SECONDS, type Server } from "../server.js";
 import { PoppyId, sessionVerifier } from "./session.js";
+import { normsSkill } from "./tasks.js";
 
 /** The largest place a message can have: the largest value of the database's integer `sequence`. */
 const LAST_PLACE = 2_147_483_647;
@@ -85,7 +86,9 @@ export const poppySetting = Schema.Struct({
  * Session JWTs name as their audience.
  *
  * With norms, a message is an act in `data`, as `actObject` decodes it, and
- * every stored act is shown as `data`. Without norms, a message is `text`.
+ * every stored act is shown as `data`; the endpoint also serves the tasks
+ * response and the skill that teach a personal agent the norms, and names
+ * the skill when it refuses a message. Without norms, a message is `text`.
  * Each message replies to the conversation's newest message, because Poppy
  * messages name none.
  */
@@ -104,10 +107,19 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
 }) {
   const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
   const run = Runtime.runPromise(yield* Effect.runtime());
-  const base = `${url.pathname.replace(/\/$/u, "")}/conversations`;
+  const prefix = url.pathname.replace(/\/$/u, "");
+  const base = `${prefix}/conversations`;
+  const skill =
+    norms === undefined
+      ? undefined
+      : normsSkill(norms.documents, `${url.origin}${prefix}`);
   const answer = (request: Request) =>
     Effect.gen(function* () {
       const addressed = new URL(new URL(request.url).pathname, url.origin);
+      const published = skill?.answer(request.method, addressed.href);
+      if (published !== undefined) {
+        return published;
+      }
       const route = routeOf(request.method, addressed.pathname, base);
       if (route === undefined) {
         return new Response(null, { status: 404 });
@@ -122,7 +134,9 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       const conversations = conversationsOf(
         server,
         clientName(session.clientId, session.userId),
-        norms,
+        skill === undefined
+          ? { kind: "text" }
+          : { kind: "acts", skillUrl: skill.skillUrl },
       );
       const query = yield* queryOf(new URL(request.url).searchParams);
       if (route.kind === "events") {
@@ -157,15 +171,20 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       ),
     );
   const endpoint: PoppyEndpoint = {
-    path: base,
+    paths: [
+      base,
+      ...(skill === undefined
+        ? []
+        : [new URL(skill.tasksUrl).pathname, `${prefix}/skills`]),
+    ],
     fetch: (request) => run(answer(request), { signal: request.signal }),
   };
   return endpoint;
 });
 
-/** The endpoint: the path of its requests and the fetch handler that answers them. */
+/** The endpoint: the paths of its requests, each with the paths under it, and the fetch handler that answers them. */
 export interface PoppyEndpoint {
-  readonly path: string;
+  readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
   readonly fetch: (request: Request) => Promise<Response>;
 }
@@ -229,22 +248,31 @@ function queryOf(parameters: URLSearchParams) {
 }
 
 /**
- * The conversations of `client`, the personal agent's and user's client,
- * as the endpoint reads them and posts to them. A request that asks for a
- * read with `wait` has its cursor checked before it does anything, so a bad
- * cursor refuses the whole request.
+ * What a conversation's messages are: text, on a server without norms, or
+ * acts of the server's norms, which the skill at `skillUrl` teaches.
  */
-function conversationsOf(server: Server, client: AgentName, norms?: Norms) {
+type Takes =
+  | { readonly kind: "text" }
+  | { readonly kind: "acts"; readonly skillUrl: string };
+
+/**
+ * The conversations of `client`, the personal agent's and user's client,
+ * as the endpoint reads them and posts to them, with messages that are what
+ * `takes` says. A request that asks for a read with `wait` has its cursor
+ * checked before it does anything, so a bad cursor refuses the whole request.
+ */
+function conversationsOf(server: Server, client: AgentName, takes: Takes) {
   const member = (conversationId: ConversationId) =>
     ({ role: "client", client, conversationId }) as const;
-  const accept = acceptance(server, client);
+  const errorOf = errorsUnder(takes);
+  const accept = acceptance(server, client, errorOf);
   const read = (conversationId: string, { cursor, wait }: Query) =>
     Effect.gen(function* () {
       const id = yield* conversationIdOf(conversationId);
       const page = yield* server
         .follow(member(id), { after: cursor?.after ?? 0, wait })
         .pipe(Effect.mapError(errorOf));
-      return eventsOf(id, page, cursor, norms);
+      return eventsOf(id, page, cursor, takes);
     });
   const acted = (
     kind: Action,
@@ -262,7 +290,7 @@ function conversationsOf(server: Server, client: AgentName, norms?: Norms) {
         );
       }
       const sent = yield* decodeBody(MessageBody, body);
-      const text = yield* textOf(sent.message, norms);
+      const text = yield* textOf(sent.message, takes);
       return yield* accept(sent.id, digest, (request) =>
         server.send(
           member(conversationId),
@@ -291,9 +319,10 @@ function conversationsOf(server: Server, client: AgentName, norms?: Norms) {
             server,
             member,
             start.parent_conversation_id,
+            errorOf,
           );
         }
-        const text = yield* textOf(start.message, norms);
+        const text = yield* textOf(start.message, takes);
         const { conversationId } = yield* accept(start.id, digest, (request) =>
           server.send({ role: "client", client }, { text }, request),
         );
@@ -318,6 +347,7 @@ function directRefused(
   server: Server,
   member: (conversationId: ConversationId) => Parameters<Server["state"]>[0],
   parent: unknown,
+  errorOf: (failure: Failure) => PoppyError,
 ) {
   return Effect.gen(function* () {
     const id = yield* conversationIdOf(String(parent));
@@ -336,7 +366,11 @@ function directRefused(
  * and `request_id_conflict` if not. Otherwise `perform` does it and stores
  * the request with what it does.
  */
-function acceptance(server: Server, client: AgentName) {
+function acceptance(
+  server: Server,
+  client: AgentName,
+  errorOf: (failure: Failure) => PoppyError,
+) {
   const replayed = (requestId: string, digest: string) =>
     Effect.flatMap(server.request(client, requestId), (earlier) =>
       earlier === undefined || earlier.digest === digest
@@ -394,7 +428,7 @@ function posted(
  * in `data`, written as an act's text, and the message has no `text`.
  * Without norms it is `text`, and the message has no `data`.
  */
-function textOf(message: typeof PoppyMessage.Type, norms?: Norms) {
+function textOf(message: typeof PoppyMessage.Type, takes: Takes) {
   if (
     [message.text, message.data, message.context, message.extensions].every(
       (part) => part === undefined,
@@ -402,15 +436,14 @@ function textOf(message: typeof PoppyMessage.Type, norms?: Norms) {
   ) {
     return Effect.fail(invalidRequest("The message has no content."));
   }
-  if (norms === undefined) {
+  if (takes.kind === "text") {
     return message.text === undefined || message.data !== undefined
       ? Effect.fail(
           invalidRequest("This conversation takes text, and no data."),
         )
       : Effect.succeed(message.text);
   }
-  const actsOnly =
-    'This conversation takes acts: send each act in data, as {"performative": ..., "norm": ..., "fields": {...}}, with no text.';
+  const actsOnly = `This conversation takes acts: send each act in data, as {"performative": ..., "norm": ..., "fields": {...}}, with no text. The norms and their acts are in the skill ${takes.skillUrl}.`;
   return message.text !== undefined || message.data === undefined
     ? Effect.fail(invalidRequest(actsOnly))
     : Schema.decodeUnknown(actObject, { onExcessProperty: "error" })(
@@ -428,12 +461,12 @@ function eventsOf(
   conversationId: ConversationId,
   page: Effect.Effect.Success<ReturnType<Server["follow"]>>,
   cursor: Query["cursor"],
-  norms?: Norms,
+  takes: Takes,
 ) {
   const closed = page.closedAt !== undefined;
   const events = [
     ...page.messages.map((stored) =>
-      messageEvent(stored, page.requestIds, norms),
+      messageEvent(stored, page.requestIds, takes),
     ),
     ...(page.closedAt === undefined || page.more || cursor?.pastClose === true
       ? []
@@ -465,15 +498,15 @@ function eventsOf(
 /**
  * One stored message as a `message` event. A message the personal agent sent
  * has its request's id; the server agent's has its message id. Both say an
- * agent wrote them. With norms, an act is shown as `data`.
+ * agent wrote them. An act is shown as `data` where messages are acts.
  */
 function messageEvent(
   { sequence, storedAt, sender, message }: StoredMessage,
   requestIds: ReadonlyMap<string, string>,
-  norms?: Norms,
+  takes: Takes,
 ) {
   const content =
-    norms === undefined
+    takes.kind === "text"
       ? { text: message.text }
       : Either.match(readAct(message.text), {
           onLeft: () => ({ text: message.text }),
@@ -513,6 +546,21 @@ function decodeBody<A, I>(schema: Schema.Schema<A, I>, body: string) {
       Effect.fail(invalidRequest(problems(error))),
     ),
   );
+}
+
+/**
+ * Makes the mapping from a failed operation of the server to its Poppy
+ * error. Under norms, a refusal also names the skill that teaches them.
+ */
+function errorsUnder(takes: Takes) {
+  return (failure: Failure) =>
+    failure.reason === "refused" && takes.kind === "acts"
+      ? new PoppyError({
+          status: 400,
+          code: "org.social-harness/refused",
+          description: `${failure.message}\nThe norms and their acts are in the skill ${takes.skillUrl}.`,
+        })
+      : errorOf(failure);
 }
 
 /** The Poppy error for a failed operation of the server. */
