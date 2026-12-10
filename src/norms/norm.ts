@@ -164,6 +164,11 @@ export function isName(text: string): boolean {
   return /^[a-z][a-z0-9-]{0,63}$/u.test(text);
 }
 
+/** Whether a value is a list, rather than a record or a single value. */
+export function isList(value: FieldValue): value is readonly FieldValue[] {
+  return Array.isArray(value);
+}
+
 /** Finds a form's field by name, or returns undefined. */
 export function fieldOf(form: Form, name: string): Field | undefined {
   return form.fields.find((field) => field.name === name);

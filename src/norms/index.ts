@@ -9,11 +9,15 @@
 import { Either, Schema } from "effect";
 import { compileNorm } from "./compiler.js";
 import { readAct } from "./lisp.js";
-import { judgedFields } from "./norm.js";
+import { type FieldValue, isName, judgedFields } from "./norm.js";
 import { type Finding, type Sent, structureCheck } from "./structure-check.js";
 
 /** Instructions for writing an act, addressed to an agent. */
 export { ACT_SYNTAX } from "./lisp.js";
+/** Reading an act from a message's text, and writing one as that text. */
+export { readAct, writeAct } from "./lisp.js";
+/** One act: a performative, a norm name and field values. */
+export type { Act } from "./norm.js";
 /** The member of a conversation that sends a message: `client` or `server`. */
 export type { Role } from "./norm.js";
 /** A rule about a field's text, which the decision provider judges. */
@@ -25,6 +29,59 @@ export const normDocument = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
   document: Schema.String,
+});
+
+/** A name of a norm, performative, field or fact. */
+const name = Schema.String.pipe(
+  Schema.filter(isName, {
+    message: () =>
+      "a name is a lowercase letter, then lowercase letters, digits or hyphens, at most 64 characters",
+  }),
+);
+
+/**
+ * Values by name, every name valid. The names are checked on the whole
+ * record because a record's key schema drops a key it does not accept rather
+ * than refuse it.
+ */
+const named = <A, I>(value: Schema.Schema<A, I>) =>
+  Schema.Record({ key: Schema.String, value }).pipe(
+    Schema.filter((record) => Object.keys(record).every(isName), {
+      message: () =>
+        "each name is a lowercase letter, then lowercase letters, digits or hyphens, at most 64 characters",
+    }),
+  );
+
+/** A field's value: text, a finite number, a boolean, a list of values, or a record of named values with at least one. */
+const fieldValue: Schema.Schema<FieldValue> = Schema.Union(
+  Schema.String,
+  Schema.Number.pipe(Schema.finite()),
+  Schema.Boolean,
+  Schema.Array(Schema.suspend(() => fieldValue)),
+  named(Schema.suspend(() => fieldValue)).pipe(
+    Schema.filter((record) => Object.keys(record).length > 0, {
+      message: () => "a record has at least one field",
+    }),
+  ),
+);
+
+/**
+ * An act written as an object: its `performative`, its `norm`, and its
+ * `fields` by name, none of them named `norm`. It decodes to an act that
+ * `writeAct` writes as text `readAct` reads back as the same act.
+ */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The Poppy endpoint decodes acts that personal agents send in this shape.
+export const actObject = Schema.Struct({
+  performative: name,
+  norm: name,
+  fields: Schema.optionalWith(
+    named(fieldValue).pipe(
+      Schema.filter((fields) => !Object.hasOwn(fields, "norm"), {
+        message: () => "no field is named norm",
+      }),
+    ),
+    { default: () => ({}) },
+  ),
 });
 
 /**

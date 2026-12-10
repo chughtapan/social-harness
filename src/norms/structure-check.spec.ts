@@ -4,7 +4,7 @@ import { Either, FastCheck as fc, Option } from "effect";
 import { expect, it } from "vitest";
 import type { FieldValue, Role } from "./norm.js";
 import { compileNorm } from "./compiler.js";
-import { readAct } from "./lisp.js";
+import { readAct, writeAct } from "./lisp.js";
 import { type Sent, structureCheck } from "./structure-check.js";
 
 const client: Role = "client";
@@ -15,30 +15,13 @@ const members = [client, server] as const;
 const normFrom = (document: string) => Either.getOrThrow(compileNorm(document));
 type Norm = ReturnType<typeof normFrom>;
 
-/** The text of an act: its performative, its norm and each field, with strings quoted and a selection as a list. */
+/** The text of an act with its performative, its norm and its fields. */
 function actText(
-  name: string,
+  performative: string,
   norm: string,
   fields: Readonly<Record<string, FieldValue>> = {},
 ) {
-  const stated = Object.entries(fields).map(
-    ([field, value]) => ` :${field} ${valueText(value)}`,
-  );
-  return `(${name} :norm ${norm}${stated.join("")})`;
-}
-
-/** A value as an act writes it: text quoted, and a list or a record in parentheses. */
-function valueText(value: FieldValue): string {
-  if (typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  const parts =
-    value instanceof Array
-      ? value.map((item: FieldValue) => valueText(item))
-      : Object.entries(value).map(
-          ([field, item]) => `:${field} ${valueText(item)}`,
-        );
-  return `(${parts.join(" ")})`;
+  return writeAct({ performative, norm, fields });
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   type FieldValue,
   type Form,
   type Format,
+  isList,
   judgedFields,
   type Norm,
   type Relation,
@@ -724,11 +725,6 @@ function formProblem(feedback: string): Problem {
 
 function protocolProblem(feedback: string): Problem {
   return { stage: "protocol", feedback };
-}
-
-/** Whether a value is a list. */
-function isList(value: FieldValue): value is readonly FieldValue[] {
-  return Array.isArray(value);
 }
 
 /** Whether a value is a record, not a list or a single value. */
