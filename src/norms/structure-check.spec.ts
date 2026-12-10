@@ -379,6 +379,32 @@ it("refuses an act from the member whose role may not send it, to start an insta
   ).toMatchObject({ kind: "refused", ruleId: "exchange-protocol" });
 });
 
+it("refuses an act that does not start an instance, sent while none is in progress, as out of turn whether or not it replies", () => {
+  const opened = message(client, actText("open", "exchange", { value: "x" }));
+  const closed = message(server, actText("close", "exchange"), {
+    replyToMsgId: opened.msgId,
+  });
+  const history = [opened, closed].map((sent) => ({ ...sent, checkedAt: 1 }));
+  const close = actText("close", "exchange");
+
+  expect(check(exchange, message(server, close))).toEqual({
+    kind: "refused",
+    ruleId: "exchange-protocol",
+    feedback: "close is not valid for exchange.",
+  });
+  expect(
+    check(
+      exchange,
+      message(server, close, { replyToMsgId: closed.msgId }),
+      history,
+    ),
+  ).toEqual({
+    kind: "refused",
+    ruleId: "exchange-protocol",
+    feedback: "close is not valid after close for exchange.",
+  });
+});
+
 it.each([
   { checked: { checkedAt: 1 }, continues: "passed" },
   { checked: {}, continues: "refused" },

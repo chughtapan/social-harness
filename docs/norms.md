@@ -268,7 +268,7 @@ against the conversation. The stage goes into the refusal's rule id.
 | An instance is in progress and `:norm` names a different norm. | Protocol |
 | The norm has no form for the performative. | Form |
 | A required field is missing, a field is not declared, or a value does not fit its type. The feedback names every such field. | Form |
-| It does not start an instance and has no `replyToMsgId`, or its `replyToMsgId` is not a stored message. | Protocol |
+| It does not start an instance and has no `replyToMsgId` while one is in progress, or its `replyToMsgId` is not a stored message. | Protocol |
 | It starts an instance while one is in progress, or does not start one while none is. | Protocol |
 | It replies to a message outside the instance. | Protocol |
 | Its sender is not the member the form allows. | Protocol |

@@ -363,14 +363,19 @@ function turnProblem(
   );
 }
 
-/** Checks the reply reference. Only an act that starts an instance may omit it, and a reference must name a stored message of this conversation. */
+/**
+ * Checks the reply reference. While an instance is in progress, only an act
+ * that starts one may omit it; with none in progress, an act that does not
+ * start one is out of turn, which a reference would not change. A reference
+ * must name a stored message of this conversation.
+ */
 function checkReference(
   progress: Progress,
   form: Form,
   { replyToMsgId }: Sent,
 ): Either.Either<void, Problem> {
   if (replyToMsgId === undefined) {
-    return form.starts
+    return form.starts || progress.instance === undefined
       ? Either.void
       : Either.left(
           protocolProblem("replyToMsgId is required for a continuation act."),
