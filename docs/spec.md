@@ -323,10 +323,11 @@ Subscriptions do not survive a daemon restart.
 
 ### Reading conversations
 
-`list_conversations` returns `conversations`, oldest first, each with its
-`conversationId` and its `client`: every conversation for the server agent,
-and a client's own for a client. `read_conversation` reads the conversation
-its `conversationId` names.
+`list_conversations` returns `conversations`, oldest first, at most 50 to a
+page, each with its `conversationId` and its `client`: every conversation for
+the server agent, and a client's own for a client. Pass `nextCursor` as
+`cursor` until it is absent. `read_conversation` reads the conversation its
+`conversationId` names.
 
 A read returns `entries`, oldest first, at most 50 to a page, each with its
 `message`. It fails with `unknown-conversation` when the conversation is not

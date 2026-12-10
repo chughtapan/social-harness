@@ -134,6 +134,7 @@ function columnsOfTables() {
 const ConversationRow = Schema.Struct({
   conversationId: ConversationId,
   client: AgentName,
+  sequence: Schema.Number,
 });
 
 /**
@@ -234,11 +235,17 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
       Effect.map(([newest]) => newest?.sequence ?? 0),
       Effect.orDie,
     ),
-    /** Lists the conversations that have a stored message, oldest first: every one, or only `client`'s. */
-    conversations: (client?: AgentName) =>
-      sql`SELECT conversation_id, client FROM messages
+    /**
+     * Lists the conversations that have a stored message, `client`'s or, with
+     * no client, every one, oldest first. A conversation's `sequence` is the
+     * place of its first message, and the list starts after the place
+     * `after`.
+     */
+    conversations: (after: number, limit: number, client?: AgentName) =>
+      sql`SELECT conversation_id, client, MIN(sequence) AS sequence FROM messages
         WHERE ${client === undefined ? sql`TRUE` : sql`client = ${client}`}
-        GROUP BY conversation_id, client ORDER BY MIN(sequence)`.pipe(
+        GROUP BY conversation_id, client HAVING MIN(sequence) > ${after}
+        ORDER BY sequence LIMIT ${limit}`.pipe(
         Effect.flatMap(Schema.decodeUnknown(Schema.Array(ConversationRow))),
         Effect.orDie,
         Effect.withSpan("conversationsOf"),

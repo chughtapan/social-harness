@@ -280,19 +280,24 @@ function registerSharedTools(
         caller === server.name
           ? "every conversation, each with the client in it"
           : "your conversations with the server agent"
-      }, oldest first, each with its conversationId. Use read_conversation to read one.`,
-      input: noArguments,
+      }, oldest first, each with its conversationId. Each page gives the oldest conversations after cursor; pass nextCursor as cursor until it is absent. Use read_conversation to read one.`,
+      input: Schema.Struct({ cursor: cursorArgument }),
       output: Schema.Struct({
         conversations: Schema.Array(
           Schema.Struct({ conversationId: ConversationId, client: AgentName }),
-        ),
+        ).pipe(Schema.maxItems(PAGE_SIZE)),
+        nextCursor: Schema.optional(Cursor),
       }),
       readOnly: true,
     },
-    () =>
-      Effect.map(server.conversations(caller), (conversations) => ({
-        conversations,
-      })),
+    ({ cursor }) =>
+      Effect.map(
+        server.conversations(caller, cursor ?? 0),
+        ({ conversations, next, more }) => ({
+          conversations,
+          ...(more ? { nextCursor: next } : {}),
+        }),
+      ),
   );
   if (norms !== undefined) {
     register(

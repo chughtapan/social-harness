@@ -44,6 +44,7 @@ const results = {
     conversations: Schema.Array(
       Schema.Struct({ conversationId: ConversationId, client: AgentName }),
     ),
+    nextCursor: Schema.optional(Schema.String),
   }),
   read_conversation: Schema.Struct({
     entries: Schema.Array(entry),

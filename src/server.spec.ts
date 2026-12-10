@@ -595,6 +595,33 @@ it("lists every conversation once, oldest first, with its client, and a client o
     });
   }));
 
+it("lists conversations a page of fifty at a time, continuing after the cursor a page returned", () =>
+  Effect.gen(function* () {
+    const { alice, bob } = yield* aliceAndBob();
+    const started = yield* Effect.forEach(
+      Array.from({ length: 51 }),
+      () =>
+        Effect.map(
+          send(bob, { text: "Hello" }),
+          ({ conversationId }) => conversationId,
+        ),
+      { concurrency: 1 },
+    );
+
+    const first = yield* callTool(alice, "list_conversations");
+    const rest = yield* callTool(alice, "list_conversations", {
+      cursor: first.nextCursor,
+    });
+
+    expect(
+      [...first.conversations, ...rest.conversations].map(
+        ({ conversationId }) => conversationId,
+      ),
+    ).toEqual(started);
+    expect(first.conversations).toHaveLength(50);
+    expect(rest.nextCursor).toBeUndefined();
+  }));
+
 it("prepares an empty database and leaves a prepared one as it is", () =>
   Effect.gen(function* () {
     const database = yield* openTestDatabase();

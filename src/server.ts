@@ -239,9 +239,30 @@ export const openServer = Effect.fn("openServer")(function* (
     inbox,
     receive,
     conversation,
-    /** Lists the conversations `reader` is in, oldest first: every one for the server agent, and a client's own for a client. */
-    conversations: (reader: AgentName) =>
-      database.conversations(reader === name ? undefined : reader),
+    /**
+     * Lists a page of the conversations `reader` is in, oldest first, after
+     * the place `after`: every one for the server agent, and a client's own
+     * for a client. A conversation's place is that of its first message.
+     */
+    conversations: (reader: AgentName, after: number) =>
+      Effect.map(
+        database.conversations(
+          after,
+          PAGE_SIZE + 1,
+          reader === name ? undefined : reader,
+        ),
+        (listed) => {
+          const page = listed.slice(0, PAGE_SIZE);
+          return {
+            conversations: page.map(({ conversationId, client }) => ({
+              conversationId,
+              client,
+            })),
+            next: page.at(-1)?.sequence ?? after,
+            more: listed.length > PAGE_SIZE,
+          };
+        },
+      ),
     records: database.records,
   };
 });
