@@ -105,6 +105,7 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
 {
   "protocol_version": "1.0",
   "organization": { "name": "<company>", "domain": "<domain>" },
+  "tasks": { "endpoint": "https://<host>/poppy/tasks" },
   "agent": {
     "protocols": [
       {
@@ -117,8 +118,10 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
 }
 ```
 
-With norms, the `description` also says that every message is an act of the
-norms, sent as `data`.
+With norms, `https://<host>/poppy/tasks` lists the norms as a skill that
+personal agents read, and the `description` ends: "Every message is an act of
+the norms, sent as data; read the skill the tasks endpoint lists before the
+first message." Without norms, leave out `tasks`.
 
 The proxy sends every request under `/poppy` to the daemon, with its path and
 `Host` header unchanged.
