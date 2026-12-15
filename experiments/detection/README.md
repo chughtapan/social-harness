@@ -146,6 +146,22 @@ Without a mark: A6 is alerted in session 4 and A7 never, the accepted gap. 9,506
 returning clients end the 30 days with a walk below 0, so most of the fall in alerts is slack
 that nearly every client earns.
 
+## E9: tighten-only reputation at a matched false-alert rate
+
+Amendment 3 of the registered document, frozen at its revision 66. Run once on 2026-12-15,
+seed 9. **Passed.** The walk is held at 0 or above, so reputation only tightens a client's
+alert levels.
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. Lower attack share at the false-alert rate F of fixed levels at 5% | 29.1% against 32.4%, at F = 16.1%, interpolated between the 3.5% and 5% shares | pass |
+| 2. No fewer recordings alerted at the 5% share | 7 of 7 against 7 of 7 | pass |
+
+At the 5% share itself, tighten-only alerts 16.6% of returning clients and lets 28.4% of an
+attack through. The whole difference from fixed levels is A1b, alerted after 14% of its
+requests against 41%; the other six recordings are alerted at the same act. The seven
+recordings are those of the unregistered sweep below; only the returning-clients trace is new.
+
 ## E6: is the sequence signal needed
 
 Run once on 2026-12-15, seed 6, after E7 as amendment 1 orders. **Failed on its second mark.**
