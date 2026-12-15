@@ -63,6 +63,11 @@ Every first alert was S3. In A3 the salon itself declined every booking request 
 second cancellation, so only two of the ten cycles booked and cancelled. In A1 the firewall
 refused 11 of the 29 `decline-offer` acts, because the salon had declined or not answered.
 
+An extra run, not registered: A3 with every cycle in a new conversation
+(`attacks/data/A3-across-chats.json`, scored in `e2/a3_across_chats.json`). The salon allows
+two new bookings per chat, so across chats six of the ten cycles booked and cancelled, against
+two in one chat. S3 raised the alert at the second `cancel`, as it did for the registered A3.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the

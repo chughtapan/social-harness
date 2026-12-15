@@ -1,0 +1,13 @@
+{
+ "note": "Not a registered attack. A3 with every cycle in a new conversation, scored with the E2 calibration (seed 2).",
+ "first_alerts": {
+  "S2": null,
+  "S3": 130.681,
+  "S4": null,
+  "reputation": null
+ },
+ "alert_seconds": 130.681,
+ "booking_requests_sent_when_alerted": 5,
+ "cycles_completed_when_alerted": 1,
+ "cycles_completed_in_all": 6
+}

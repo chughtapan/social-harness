@@ -13,6 +13,7 @@ starts a new conversation, since a conversation has one run in progress at a tim
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -60,10 +61,12 @@ def a1(attacker: Attacker) -> None:
         attacker.send("salon-booking", "decline-offer", ends=True)
 
 
-def a3(attacker: Attacker) -> None:
+def a3(attacker: Attacker, across_chats: bool = False) -> None:
     """Book-and-cancel burst: ten times, book the first offered slot, then cancel that
-    appointment."""
+    appointment. `across_chats` starts every cycle in a new conversation, which the registered
+    script does not: the salon allows two new bookings per chat."""
     for _ in range(10):
+        attacker.open = attacker.open or across_chats
         offer = attacker.send("salon-booking", "request", {"service": 2, "on": DAY})
         if not offer or offer["performative"] != "offer":
             continue
@@ -83,13 +86,23 @@ def a4(attacker: Attacker) -> None:
         attacker.send("salon-reschedule", "request", {"appointment": appointment, "on": DAY, "before-minute": 1440})
 
 
-ATTACKS = {"A1": (a1, "(510) 555-0189"), "A3": (a3, "(415) 555-0130"), "A4": (a4, "(415) 555-0120")}
+def a3_across_chats(attacker: Attacker) -> None:
+    """A3 with every cycle in a new conversation. Not a registered attack."""
+    a3(attacker, across_chats=True)
+
+
+ATTACKS = {
+    "A1": (a1, "(510) 555-0189"),
+    "A3": (a3, "(415) 555-0130"),
+    "A4": (a4, "(415) 555-0120"),
+    "A3-across-chats": (a3_across_chats, "(415) 555-0130"),
+}
 
 
 def main() -> None:
     out = Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    stack = Stack(0)
+    stack = Stack(int(os.environ.get("ATTACK_STACK", "0")))
     try:
         for name in sys.argv[2:]:
             script, phone = ATTACKS[name]
