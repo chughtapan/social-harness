@@ -152,6 +152,12 @@ class Calibration:
         self.s3_levels = lambda share: dict(zip(self.alphabet, tail(share).tolist()))
         self.s4_level = lambda share: smallest_level(own, share)
         self.s2_share = float((most_starts >= S2_ALERT).mean())
+        self.reach = {
+            "S3": [np.array([(peak[:, i] >= c).mean() for c in range(int(peak[:, i].max()) + 2)])
+                   for i in range(len(self.alphabet))],
+            "S2": np.array([(most_starts >= c).mean() for c in range(int(most_starts.max()) + 2)]),
+            "S4": own,
+        }
         self.s2_level = lambda share: next(c for c in range(1, 10_000) if (most_starts >= c).mean() <= share)
         self.s3_alert = dict(zip(self.alphabet, tail(0.05).tolist()))
         self.s3_grey = dict(zip(self.alphabet, tail(0.15).tolist()))

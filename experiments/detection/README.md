@@ -166,6 +166,26 @@ A3 with every cycle in a new conversation
 two new bookings per chat, so across chats six of the ten cycles booked and cancelled, against
 two in one chat. S3 raised the alert at the second `cancel`, as it did for the registered A3.
 
+The trade between false alerts and detection (`roc/`). `roc/sweep.py` sweeps the neutral alert
+share from 0.2% to 80% for three detectors on the seed-8 returning-clients trace: fixed levels,
+amendment 2's reputation, and reputation with the walk never below 0. `roc/tradeoff.png` plots,
+against the share of returning clients that draw a false alert, how much of an attack is sent
+before its first alert and how many of the seven single-client recordings are alerted.
+
+| False alerts | Detector | Attack sent before the alert, mean | Attacks alerted |
+| --- | --- | --- | --- |
+| about 8% | Fixed levels (share 2%) | 43% | 6 of 7 |
+| about 7% | Reputation (share 20%) | 46% | 5 of 7 |
+| about 9% | Tighten only (share 3.5%) | 39% | 6 of 7 |
+| about 16% | Fixed levels (share 5%) | 32% | 7 of 7 |
+| about 16% | Reputation (share 80%) | 45% | 5 of 7 |
+| about 16% | Tighten only (share 5%) | 28% | 7 of 7 |
+
+At equal false alerts, amendment 2's reputation detects less than fixed levels at every point:
+its fall in alerts in E8 was slack, and A3 and A7 are never alerted at any share. Reputation
+that only tightens is level with fixed levels or a little ahead, the gain coming from A1b.
+About 1.9% of clients alert at every share, on tokens calibration never saw.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
