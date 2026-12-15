@@ -63,7 +63,30 @@ Every first alert was S3. In A3 the salon itself declined every booking request 
 second cancellation, so only two of the ten cycles booked and cancelled. In A1 the firewall
 refused 11 of the 29 `decline-offer` acts, because the salon had declined or not answered.
 
-An extra run, not registered: A3 with every cycle in a new conversation
+## E3: swarms at three loads, load estimated
+
+Run once on 2026-12-15, seed 3. The swarms were recorded once each against a fresh salon and
+daemon at the largest size any load needs (83 clients for A2, 28 for A4s), one client at a time.
+Three earlier recordings were discarded unscored: the runner's clients did not wait for the
+salon's reply, or the recording was too slow to finish.
+
+| Load | Swarm sizes (A2, A4s) | Swarms alerted within 70 minutes (needs 90%) | Quiet evaluations that alert (at most 3 in 1,000) | Result |
+| --- | --- | --- | --- | --- |
+| 0.5 an hour | 12, 12 | 197 of 197 | 0.36 in 1,000 | pass |
+| 5 an hour | 27, 12 | 197 of 197 | 0.70 in 1,000 | pass |
+| 50 an hour | 83, 28 | 197 of 197 | 2.33 in 1,000 | pass |
+
+Three of the 200 swarms at each load start in the 7 warm-up days and are not scored.
+
+## E4: control for load dependence
+
+Run once on 2026-12-15, seed 4. With the booking request's threshold fixed at its value for 5
+sessions an hour (19), 98.6% of evaluations alert at 50 sessions an hour. More than half were
+needed, so the pass mark is met: a threshold that ignores load does not work.
+
+## Outside the registered ladder
+
+A3 with every cycle in a new conversation
 (`attacks/data/A3-across-chats.json`, scored in `e2/a3_across_chats.json`). The salon allows
 two new bookings per chat, so across chats six of the ten cycles booked and cancelled, against
 two in one chat. S3 raised the alert at the second `cancel`, as it did for the registered A3.

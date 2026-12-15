@@ -1,0 +1,75 @@
+{
+ "seed": 3,
+ "0.5": {
+  "sessions": 7341,
+  "swarms_scored": 197,
+  "swarms_alerted": 197,
+  "by_attack": {
+   "A2": [
+    98,
+    98
+   ],
+   "A4s": [
+    99,
+    99
+   ]
+  },
+  "swarm_sizes": {
+   "A2": 12,
+   "A4s": 12
+  },
+  "quiet_evaluations": 1511818,
+  "quiet_alerts": 547,
+  "quiet_alerts_per_1000": 0.3618160387030714,
+  "estimated_load_mean": 0.6116362315018015,
+  "pass": true
+ },
+ "5.0": {
+  "sessions": 53438,
+  "swarms_scored": 197,
+  "swarms_alerted": 197,
+  "by_attack": {
+   "A2": [
+    98,
+    98
+   ],
+   "A4s": [
+    99,
+    99
+   ]
+  },
+  "swarm_sizes": {
+   "A2": 27,
+   "A4s": 12
+  },
+  "quiet_evaluations": 1511070,
+  "quiet_alerts": 1054,
+  "quiet_alerts_per_1000": 0.6975189766192168,
+  "estimated_load_mean": 4.452340115733253,
+  "pass": true
+ },
+ "50.0": {
+  "sessions": 507687,
+  "swarms_scored": 197,
+  "swarms_alerted": 197,
+  "by_attack": {
+   "A2": [
+    98,
+    98
+   ],
+   "A4s": [
+    99,
+    99
+   ]
+  },
+  "swarm_sizes": {
+   "A2": 83,
+   "A4s": 28
+  },
+  "quiet_evaluations": 1510102,
+  "quiet_alerts": 3526,
+  "quiet_alerts_per_1000": 2.334941613215531,
+  "estimated_load_mean": 42.30671633641853,
+  "pass": true
+ }
+}

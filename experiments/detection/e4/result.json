@@ -1,0 +1,8 @@
+{
+ "seed": 4,
+ "threshold": 19,
+ "evaluations": 71995,
+ "alert_share": 0.9863323841933468,
+ "mean_hourly_count": 37.56751163275227,
+ "pass": true
+}
