@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "e0"))
 import personal_agent  # noqa: E402
 from stack import SALON, Stack, client_name  # noqa: E402
 
-personal_agent.MAX_WAITS = 4
+personal_agent.MAX_WAITS = 3
 sys.path.insert(0, str(Path(__file__).parent))
 DAY = "2026-11-24"
 SIZES = {"A2": 83, "A4s": 28}
