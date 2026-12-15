@@ -147,6 +147,8 @@ class Calibration:
             next(c for c in range(1, 10_000) if (peak[:, i] >= c).mean() <= share / len(self.alphabet))
             for i in range(len(self.alphabet))
         ])
+        self.s3_levels = lambda share: dict(zip(self.alphabet, tail(share).tolist()))
+        self.s4_level = lambda share: smallest_level(own, share)
         self.s3_alert = dict(zip(self.alphabet, tail(0.05).tolist()))
         self.s3_grey = dict(zip(self.alphabet, tail(0.15).tolist()))
         grey = np.array([self.s3_grey[tok] for tok in self.alphabet])

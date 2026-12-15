@@ -148,7 +148,16 @@ def a3_across_chats(attacker: Attacker) -> None:
     a3(attacker, across_chats=True)
 
 
+def a1b(attacker: Attacker) -> None:
+    """A1 with every instance left open: for each service 1 to 29, a booking request with
+    compare true in a new conversation, and no ending act."""
+    for service in range(1, 30):
+        attacker.open = True
+        attacker.send("salon-booking", "request", {"service": service, "compare": True, "on": DAY})
+
+
 ATTACKS = {
+    "A1b": (a1b, "(510) 555-0189"),
     "A1": (a1, "(510) 555-0189"),
     "A3": (a3, "(415) 555-0130"),
     "A4": (a4, "(415) 555-0120"),
