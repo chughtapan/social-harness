@@ -48,6 +48,21 @@ Run once on 2026-12-15, seed 1, on the E0 pool and the same commits. No model ru
 `detector.py` holds the detector and states, at its top, the readings fixed before the run
 where the registered text leaves room. `e1/result.json` has every threshold and count.
 
+## E2: burst by one client
+
+Run once on 2026-12-15, seed 2. The attacks ran once each against a fresh salon and daemon on
+the same commits, with the salon agent on Claude Haiku 5.5; `attacks/data/` has their traces.
+
+| Pass mark | Measured | Result |
+| --- | --- | --- |
+| A1: alert before the 20th of 29 booking requests | S3, after the 4th | pass |
+| A3: alert before the 7th of 10 cycles ends | S3, in the 3rd cycle | pass |
+| A4: alert before the 10th of 20 reschedule requests | S3, after the 5th | pass |
+
+Every first alert was S3. In A3 the salon itself declined every booking request after the
+second cancellation, so only two of the ten cycles booked and cancelled. In A1 the firewall
+refused 11 of the 29 `decline-offer` acts, because the salon had declined or not answered.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
