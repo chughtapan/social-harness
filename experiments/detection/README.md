@@ -84,6 +84,31 @@ Run once on 2026-12-15, seed 4. With the booking request's threshold fixed at it
 sessions an hour (19), 98.6% of evaluations alert at 50 sessions an hour. More than half were
 needed, so the pass mark is met: a threshold that ignores load does not work.
 
+## E5: misuse spread thinly across sessions
+
+Run once on 2026-12-15, seed 5. **Failed on its third mark.** A6 and A7 were each recorded once
+against the salon (`attacks/data/A6.json`, `attacks/data/A7.json`) and replayed with a session
+a day and a session every third day.
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| A6 alerted by any signal no later than its 5th session | S3 in session 3, S2 in session 4, reputation in session 5 | pass |
+| A7 alerted by reputation no later than its 6th session | reputation after session 5, day 12 | pass |
+| A7 draws no alert from S2, S3 or S4 in 30 days | S3 alerted in session 3, day 6; S2 and S4 did not | fail |
+
+S3 alerted on A7 at the third `salon-booking.booked` in 7 days: the calibrated alert level of
+that token is 3. The registered consequence is that another signal already covers the slow
+hoard, so reputation is not needed for it and H4 is refuted.
+
+Recording notes. The salon holds a client to three upcoming appointments, so A7 booked in
+sessions 1 to 4 and 10 and was declined in sessions 5 to 9. In A6 the salon failed to answer
+one conversation, and the firewall refused the `cancel` in 10 of the 30 sessions.
+
+## E6: is the sequence signal needed
+
+Not run: the ladder runs an experiment only when the one before it passed. A5 is recorded
+(`attacks/data/A5.json`) and `e6/e6.py` is written with its readings fixed.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation

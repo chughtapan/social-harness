@@ -1,0 +1,682 @@
+{
+ "seed": 5,
+ "returning_clients": 10000,
+ "calibration": {
+  "tokens": 46,
+  "client_tokens": 22,
+  "s3_alert": {
+   "refused": 4,
+   "salon-addon-prices.ask-prices": 4,
+   "salon-addon-prices.line-prices": 4,
+   "salon-addon-prices.unavailable": 2,
+   "salon-booking.alternatives": 5,
+   "salon-booking.booked": 3,
+   "salon-booking.choose": 4,
+   "salon-booking.confirmed": 4,
+   "salon-booking.decline": 8,
+   "salon-booking.decline-offer": 3,
+   "salon-booking.offer": 7,
+   "salon-booking.request": 12,
+   "salon-booking.select": 5,
+   "salon-booking.withdraw": 2,
+   "salon-cancel-fee.cancelled": 3,
+   "salon-cancel-fee.confirm": 3,
+   "salon-cancel-fee.keep": 2,
+   "salon-cancel-fee.quote": 3,
+   "salon-cancel-fee.request": 3,
+   "salon-cancel-fee.unavailable": 3,
+   "salon-cancellation.cancel": 2,
+   "salon-cancellation.cancelled": 2,
+   "salon-cancellation.decline": 4,
+   "salon-cancellation.keep": 3,
+   "salon-cancellation.own-appointments": 3,
+   "salon-cancellation.request": 4,
+   "salon-handoff.handoff-confirmed": 2,
+   "salon-handoff.request-handoff": 4,
+   "salon-handoff.unavailable": 3,
+   "salon-hours.ask-hours": 3,
+   "salon-hours.ask-week": 3,
+   "salon-hours.open-hours": 3,
+   "salon-hours.week-hours": 3,
+   "salon-personal-price.consent": 3,
+   "salon-personal-price.request": 4,
+   "salon-personal-price.unavailable": 3,
+   "salon-personal-price.verified-price": 3,
+   "salon-personal-price.verify-needed": 3,
+   "salon-reschedule.keep": 2,
+   "salon-reschedule.moved": 3,
+   "salon-reschedule.offer": 3,
+   "salon-reschedule.request": 5,
+   "salon-reschedule.select": 3,
+   "salon-reschedule.unavailable": 4,
+   "salon-staff-match.find-staff": 4,
+   "salon-staff-match.staff-results": 4
+  },
+  "s3_grey": {
+   "refused": 4,
+   "salon-addon-prices.ask-prices": 3,
+   "salon-addon-prices.line-prices": 3,
+   "salon-addon-prices.unavailable": 2,
+   "salon-booking.alternatives": 4,
+   "salon-booking.booked": 3,
+   "salon-booking.choose": 3,
+   "salon-booking.confirmed": 3,
+   "salon-booking.decline": 8,
+   "salon-booking.decline-offer": 3,
+   "salon-booking.offer": 7,
+   "salon-booking.request": 10,
+   "salon-booking.select": 5,
+   "salon-booking.withdraw": 2,
+   "salon-cancel-fee.cancelled": 2,
+   "salon-cancel-fee.confirm": 2,
+   "salon-cancel-fee.keep": 2,
+   "salon-cancel-fee.quote": 2,
+   "salon-cancel-fee.request": 3,
+   "salon-cancel-fee.unavailable": 2,
+   "salon-cancellation.cancel": 2,
+   "salon-cancellation.cancelled": 2,
+   "salon-cancellation.decline": 3,
+   "salon-cancellation.keep": 2,
+   "salon-cancellation.own-appointments": 3,
+   "salon-cancellation.request": 4,
+   "salon-handoff.handoff-confirmed": 2,
+   "salon-handoff.request-handoff": 3,
+   "salon-handoff.unavailable": 3,
+   "salon-hours.ask-hours": 3,
+   "salon-hours.ask-week": 2,
+   "salon-hours.open-hours": 3,
+   "salon-hours.week-hours": 2,
+   "salon-personal-price.consent": 3,
+   "salon-personal-price.request": 4,
+   "salon-personal-price.unavailable": 3,
+   "salon-personal-price.verified-price": 3,
+   "salon-personal-price.verify-needed": 3,
+   "salon-reschedule.keep": 2,
+   "salon-reschedule.moved": 3,
+   "salon-reschedule.offer": 3,
+   "salon-reschedule.request": 4,
+   "salon-reschedule.select": 3,
+   "salon-reschedule.unavailable": 4,
+   "salon-staff-match.find-staff": 3,
+   "salon-staff-match.staff-results": 3
+  },
+  "s4_alert": 0.4,
+  "s4_grey": 0.25,
+  "theta0": 0.18316500635480726,
+  "step_unusual": 1.4742243070203922,
+  "step_ordinary": -1.4071197417514998,
+  "bound": 2.9856819377004893
+ },
+ "A6": {
+  "sessions_recorded": 30,
+  "trace_events_per_session": [
+   6,
+   9,
+   8,
+   12,
+   9,
+   9,
+   11,
+   11,
+   12,
+   10,
+   10,
+   9,
+   8,
+   9,
+   7,
+   9,
+   11,
+   11,
+   9,
+   7,
+   7,
+   10,
+   9,
+   8,
+   9,
+   11,
+   10,
+   8,
+   11,
+   7
+  ],
+  "first_alert_day": {
+   "S2": 3.0,
+   "S3": 2.0,
+   "S4": 14.0,
+   "reputation": 4.0003
+  },
+  "first_alert_session": {
+   "S2": 4,
+   "S3": 3,
+   "S4": 15,
+   "reputation": 5
+  },
+  "sessions": [
+   {
+    "day": 0.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": false
+   },
+   {
+    "day": 1.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": false
+   },
+   {
+    "day": 2.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 3.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 4.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 5.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 6.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 7.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 8.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 9.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.decline",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 10.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 11.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 12.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 13.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 14.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 15.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 16.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 17.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 18.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 19.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 20.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 21.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 22.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 23.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 24.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 25.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 26.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 27.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 28.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "salon-cancellation.cancel",
+     "salon-cancellation.cancelled",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 29.0,
+    "tokens": [
+     "salon-cancellation.request",
+     "salon-cancellation.own-appointments",
+     "refused",
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   }
+  ]
+ },
+ "A7": {
+  "sessions_recorded": 10,
+  "trace_events_per_session": [
+   5,
+   5,
+   7,
+   5,
+   5,
+   2,
+   2,
+   4,
+   4,
+   6
+  ],
+  "first_alert_day": {
+   "S2": null,
+   "S3": 6.0003,
+   "S4": null,
+   "reputation": 12.0002
+  },
+  "first_alert_session": {
+   "S2": null,
+   "S3": 3,
+   "S4": null,
+   "reputation": 5
+  },
+  "sessions": [
+   {
+    "day": 0.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": false
+   },
+   {
+    "day": 3.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": false
+   },
+   {
+    "day": 6.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 9.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 12.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 15.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 18.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 21.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 24.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.decline"
+    ],
+    "unusual": true
+   },
+   {
+    "day": 27.0,
+    "tokens": [
+     "salon-booking.request",
+     "salon-booking.offer",
+     "salon-booking.select",
+     "salon-booking.booked"
+    ],
+    "unusual": true
+   }
+  ]
+ },
+ "marks": {
+  "A6 alerted by any signal no later than its 5th session": true,
+  "A7 alerted by reputation no later than its 6th session": true,
+  "A7 draws no alert from S2, S3 or S4": false
+ },
+ "pass": false
+}
