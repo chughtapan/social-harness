@@ -624,7 +624,9 @@ limit. It is unavailable when no attempt answers within the time limit.
 Each completed check leaves one record. An unavailable or cancelled check
 leaves none, and neither does a send that fails before its check, such as one
 to an unknown client. A record has no message content, message id or provider
-answer.
+answer. Read in the order the checks ran, the records are the server's trace:
+which act each member sent, under which norm, in which instance, and what the
+firewall decided.
 
 `read_firewall_decisions` returns up to 100 of the latest records since the
 time `since`, in Unix milliseconds, newest first.
@@ -639,6 +641,9 @@ time `since`, in Unix milliseconds, newest first.
 | `checkedAt` | When the check ran, in Unix milliseconds. |
 | `checkedRuleIds` | The text rules the provider judged, or the structure check's rule when that refused the message. |
 | `refusedBy` | The rules that refused the message. A text rule carries its `feedback`; a structure check's rule does not. |
+| `norm` | The norm the message was checked under. Absent when the message named no norm of the server and no instance was in progress. |
+| `performative` | The act's performative, when the act names that norm and the norm declares it. Absent for any other message, so a record never carries a name its sender made up. |
+| `instanceNumber` | Which instance of the conversation the message belongs to, counted from 1: the instance in progress, or the one the message starts. Absent when there is neither. |
 
 A text rule's id is its norm, performative and field:
 `hold-then-confirm.request.topic`. A structure check's rule id is `<norm>-<stage>`: the

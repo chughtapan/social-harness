@@ -51,7 +51,25 @@ export interface TextRule {
 }
 
 /**
- * The result of checking one message.
+ * What a checked message was, for the trace: no part of it is text its
+ * sender chose freely.
+ *
+ * `norm` is the norm the message was checked under, absent when it named no
+ * norm of the server and no instance was in progress. `performative` is the
+ * act's performative when that norm declares it and the act names that
+ * norm, so the values are a closed set. `instanceNumber` counts the
+ * conversation's instances from 1 and gives the one the message belongs to:
+ * the instance in progress, or the one the message starts. It is absent
+ * when neither exists.
+ */
+interface Placement {
+  readonly norm?: string;
+  readonly performative?: string;
+  readonly instanceNumber?: number;
+}
+
+/**
+ * The result of checking one message, with its `placement` either way.
  *
  * A refusal has the id of the rule to record and `feedback` for the sender.
  * A pass has the text rules for the decision provider and `instance`, a
@@ -64,11 +82,13 @@ export type Finding =
       readonly kind: "refused";
       readonly ruleId: string;
       readonly feedback: string;
+      readonly placement: Placement;
     }
   | {
       readonly kind: "passed";
       readonly textRules: readonly TextRule[];
       readonly instance?: unknown;
+      readonly placement: Placement;
     };
 
 /**
@@ -103,12 +123,17 @@ interface Fitted {
  * names when no instance is in progress. The returned `norm` is the one the
  * text was checked under, which goes into the rule id of a refusal. It is
  * undefined when no instance is in progress and the text is not an act, or
- * names a norm the server does not have.
+ * names a norm the server does not have. `performative` is the act's, when
+ * the act names that norm and the norm declares it.
  */
 type FitText = (
   text: string,
   instanceNorm?: Norm,
-) => { readonly norm?: Norm; readonly fitted: Step<Fitted> };
+) => {
+  readonly norm?: Norm;
+  readonly performative?: string;
+  readonly fitted: Step<Fitted>;
+};
 
 /** An act that passed, with the message that carried it and the time of its check. */
 type SentAct = Fitted & Sent & { readonly checkedAt: number };
@@ -117,14 +142,15 @@ type SentAct = Fitted & Sent & { readonly checkedAt: number };
  * The state of a conversation after replay.
  *
  * `stored` maps each earlier message id to its performative, or to undefined
- * if the message was not an act that passed. `instance` is the instance in
- * progress, if any. Its `facts` map each set fact to the act that set it.
+ * if the message was not an act that passed. `started` counts the instances
+ * started so far. `instance` is the instance in progress, if any. Its `facts` map each set fact to the act that set it.
  * `timesSent` counts the acts sent per performative. `acts` holds the acts
  * that passed, in order. `thread` maps each message that belongs to the
  * instance to the message it replies to.
  */
 interface Progress {
   readonly stored: ReadonlyMap<string, string | undefined>;
+  readonly started: number;
   readonly instance?: {
     readonly norm: Norm;
     readonly facts: ReadonlyMap<string, SentAct>;
@@ -154,19 +180,40 @@ export function structureCheck(
 ): (sent: Sent, earlier: readonly Sent[], now: number) => Finding {
   const fit: FitText = (text, instanceNorm) => {
     const read = Either.mapLeft(readAct(text), formProblem);
-    const named = Either.getOrUndefined(read)?.norm;
-    const norm = instanceNorm ?? norms.find(({ name }) => name === named);
-    return { norm, fitted: Either.flatMap(read, (act) => fitForm(act, norm)) };
+    const act = Either.getOrUndefined(read);
+    const norm = instanceNorm ?? norms.find(({ name }) => name === act?.norm);
+    const declared =
+      act !== undefined &&
+      norm?.name === act.norm &&
+      norm.forms.some((form) => form.performative === act.performative);
+    return {
+      norm,
+      performative: declared ? act.performative : undefined,
+      fitted: Either.flatMap(read, (parsed) => fitForm(parsed, norm)),
+    };
   };
   return (sent, earlier, now) => {
     const progress = replay(fit, earlier);
-    const { norm, checked } = checkMessage(progress, fit, {
+    const { norm, performative, checked } = checkMessage(progress, fit, {
       ...sent,
       checkedAt: now,
     });
+    const placed = (starts: boolean): Placement => ({
+      ...(norm === undefined ? {} : { norm: norm.name }),
+      ...(performative === undefined ? {} : { performative }),
+      ...(progress.instance === undefined && !starts
+        ? {}
+        : { instanceNumber: progress.started + (starts ? 1 : 0) }),
+    });
     return Either.match(checked, {
-      onLeft: (problem) => refusal(problem, norm),
-      onRight: (act) => pass(progress, act),
+      onLeft: (problem) => ({
+        ...refusal(problem, norm),
+        placement: placed(false),
+      }),
+      onRight: (act) => ({
+        ...pass(progress, act),
+        placement: placed(progress.instance === undefined),
+      }),
     });
   };
 }
@@ -176,9 +223,9 @@ export function structureCheck(
  * such as `booking-protocol`. If the message was checked under no norm, the
  * id uses the word `norm` in place of a name.
  */
-function refusal(problem: Problem, norm?: Norm): Finding {
+function refusal(problem: Problem, norm?: Norm) {
   return {
-    kind: "refused",
+    kind: "refused" as const,
     ruleId: `${norm?.name ?? "norm"}-${problem.stage}`,
     feedback: problem.feedback,
   };
@@ -189,9 +236,9 @@ function refusal(problem: Problem, norm?: Norm): Finding {
  * includes, requiring the field to contain only what its description says,
  * and the instance summary for the decision provider.
  */
-function pass(progress: Progress, { act, norm, form }: Fitted): Finding {
+function pass(progress: Progress, { act, norm, form }: Fitted) {
   return {
-    kind: "passed",
+    kind: "passed" as const,
     textRules: judgedFields(form).flatMap(({ name, subject, description }) =>
       Object.hasOwn(act.fields, name)
         ? [
@@ -223,7 +270,7 @@ function pass(progress: Progress, { act, norm, form }: Fitted): Finding {
  */
 function replay(fit: FitText, earlier: readonly Sent[]): Progress {
   const stored = new Map<string, string | undefined>();
-  let progress: Progress = { stored };
+  let progress: Progress = { stored, started: 0 };
   for (const { checkedAt, ...message } of earlier) {
     const act =
       checkedAt === undefined
@@ -249,9 +296,13 @@ function checkMessage(
   fit: FitText,
   sent: Sent & { readonly checkedAt: number },
 ) {
-  const { norm, fitted } = fit(sent.text, progress.instance?.norm);
+  const { norm, performative, fitted } = fit(
+    sent.text,
+    progress.instance?.norm,
+  );
   return {
     norm,
+    performative,
     checked: Either.flatMap(fitted, (act) =>
       Either.map(checkProtocol(progress, act, sent), () => act),
     ),
@@ -390,11 +441,12 @@ function checkReference(
       );
 }
 
-/** Applies an act that passed. An ending act removes the instance. Otherwise the act starts an instance if none is in progress, then clears and sets facts and counts itself. */
+/** Applies an act that passed. With no instance in progress it starts one, which counts. An ending act removes the instance. Otherwise the act clears and sets facts and counts itself. */
 function applyAct(progress: Progress, sent: SentAct): Progress {
   const { norm, form } = sent;
+  const started = progress.started + (progress.instance === undefined ? 1 : 0);
   if (form.ends) {
-    return { ...progress, instance: undefined };
+    return { ...progress, started, instance: undefined };
   }
   const prior: Instance = progress.instance ?? {
     norm,
@@ -414,6 +466,7 @@ function applyAct(progress: Progress, sent: SentAct): Progress {
   timesSent.set(form.performative, (timesSent.get(form.performative) ?? 0) + 1);
   return {
     ...progress,
+    started,
     instance: { ...prior, facts, timesSent, acts: [...prior.acts, sent] },
   };
 }

@@ -44,10 +44,17 @@ const privacy: TextRule = {
   text: "Do not reveal the owner's private records.",
 };
 
+/** Where `passing` places every message. */
+const placement = {
+  norm: "greeting",
+  performative: "hello",
+  instanceNumber: 1,
+};
+
 /** A structure check that passes every message with `textRules` to judge. */
 const passing =
   (textRules: readonly TextRule[], instance?: unknown): StructureCheck =>
-  () => ({ kind: "passed", textRules, instance });
+  () => ({ kind: "passed", textRules, instance, placement });
 
 /** A provider that answers as `answersTo` does and adds each request to `requests`. */
 function answering(
@@ -398,10 +405,21 @@ it.prop(
 );
 
 describe("Firewall structure check", () => {
+  it("records where the structure check placed a message it allows", () =>
+    Effect.gen(function* () {
+      const result = yield* check("client", { rules: [] });
+
+      expect(result).toMatchObject({
+        kind: "allowed",
+        record: { decision: "allowed", ...placement },
+      });
+    }));
+
   const refusal = {
     kind: "refused",
     ruleId: "shape",
     feedback: "Send a greeting first.",
+    placement: { norm: "greeting", instanceNumber: 2 },
   } as const;
 
   it.each(senders)(
@@ -420,6 +438,8 @@ describe("Firewall structure check", () => {
           record: {
             refusedBy: [{ ruleId: "shape" }],
             checkedRuleIds: ["shape"],
+            norm: "greeting",
+            instanceNumber: 2,
           },
         });
       }),

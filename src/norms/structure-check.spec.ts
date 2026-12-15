@@ -359,6 +359,47 @@ it("passes an act with one text rule for each described string or list field it 
   });
 });
 
+it("places each message by the norm it was checked under, a performative that norm declares, and the number of its instance", () => {
+  const open = actText("open", "exchange", { value: "x" });
+  const first = message(client, open);
+  const closed = message(server, actText("close", "exchange"), {
+    replyToMsgId: first.msgId,
+  });
+  const second = message(client, open);
+  const history = [first, closed, second].map((sent) => ({
+    ...sent,
+    checkedAt: 1,
+  }));
+  const placed = (sent: Sent, earlier: Sent[] = []) =>
+    check(exchange, sent, earlier).placement;
+
+  expect(placed(first)).toEqual({
+    norm: "exchange",
+    performative: "open",
+    instanceNumber: 1,
+  });
+  expect(
+    placed(
+      message(server, actText("close", "exchange"), {
+        replyToMsgId: second.msgId,
+      }),
+      history,
+    ),
+  ).toEqual({ norm: "exchange", performative: "close", instanceNumber: 2 });
+  expect(
+    placed(
+      message(client, actText("shout", "exchange"), {
+        replyToMsgId: second.msgId,
+      }),
+      history,
+    ),
+  ).toEqual({ norm: "exchange", instanceNumber: 2 });
+  expect(
+    placed(message(server, actText("close", "exchange")), history.slice(0, 2)),
+  ).toEqual({ norm: "exchange", performative: "close" });
+  expect(placed(message(client, "hello"))).toEqual({});
+});
+
 it("refuses an act from the member whose role may not send it, to start an instance and within one", () => {
   const open = message(client, actText("open", "exchange", { value: "x" }));
 
@@ -387,7 +428,7 @@ it("refuses an act that does not start an instance, sent while none is in progre
   const history = [opened, closed].map((sent) => ({ ...sent, checkedAt: 1 }));
   const close = actText("close", "exchange");
 
-  expect(check(exchange, message(server, close))).toEqual({
+  expect(check(exchange, message(server, close))).toMatchObject({
     kind: "refused",
     ruleId: "exchange-protocol",
     feedback: "close is not valid for exchange.",
@@ -398,7 +439,7 @@ it("refuses an act that does not start an instance, sent while none is in progre
       message(server, close, { replyToMsgId: closed.msgId }),
       history,
     ),
-  ).toEqual({
+  ).toMatchObject({
     kind: "refused",
     ruleId: "exchange-protocol",
     feedback: "close is not valid after close for exchange.",

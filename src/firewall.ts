@@ -23,7 +23,9 @@ import { AgentName, type Message } from "./messages.js";
  * `reason`: it broke a rule (`violation`) or the provider could not settle a
  * rule (`unsure`). `refusedBy` lists the rules that refused it.
  * `checkedRuleIds` lists the text rules the provider judged, or the
- * structure check's rule when that refused the message.
+ * structure check's rule when that refused the message. `norm`,
+ * `performative` and `instanceNumber` say which act the message was and
+ * where in the conversation it came, each absent when the message had none.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The firewall owns this grammar, which the server stores and returns from read_firewall_decisions.
 export const checkRecordSchema = Schema.Struct({
@@ -40,6 +42,9 @@ export const checkRecordSchema = Schema.Struct({
     }),
   ),
   checkedRuleIds: Schema.Array(Schema.NonEmptyString),
+  norm: Schema.optional(Schema.NonEmptyString),
+  performative: Schema.optional(Schema.NonEmptyString),
+  instanceNumber: Schema.optional(Schema.Positive.pipe(Schema.int())),
 });
 /**
  * A decoded check record.
@@ -128,16 +133,6 @@ export function makeFirewall(applies: {
   ): Effect.fn.Return<Allowed | Refused> {
     const now = yield* Clock.currentTimeMillis;
     const checkId = `chk_${randomBytes(32).toString("hex")}`;
-    const record = (
-      decided: Pick<CheckRecord, "reason" | "refusedBy" | "checkedRuleIds">,
-    ): CheckRecord => ({
-      checkId,
-      sender,
-      client: sender === "client" ? message.author : message.recipient,
-      decision: decided.reason === undefined ? "allowed" : "refused",
-      checkedAt: now,
-      ...decided,
-    });
     const found = yield* Effect.sync(() =>
       norms.structureCheck(
         sentBy(sender, message),
@@ -147,6 +142,17 @@ export function makeFirewall(applies: {
         now,
       ),
     ).pipe(Effect.withSpan("structureCheck"));
+    const record = (
+      decided: Pick<CheckRecord, "reason" | "refusedBy" | "checkedRuleIds">,
+    ): CheckRecord => ({
+      checkId,
+      sender,
+      client: sender === "client" ? message.author : message.recipient,
+      decision: decided.reason === undefined ? "allowed" : "refused",
+      checkedAt: now,
+      ...decided,
+      ...found.placement,
+    });
     if (found.kind === "refused") {
       return {
         kind: "refused",
