@@ -1,0 +1,223 @@
+{
+ "seed": 8,
+ "left_open_rate": 0.022792022792022793,
+ "calibration_instances": {
+  "left_open": 8,
+  "ended": 343
+ },
+ "steps": {
+  "left_open": 3.55820113047182,
+  "ended": -1.5863821361341748
+ },
+ "thresholds": {
+  "low": 2.9856819377004893,
+  "high": -4.553876891600541
+ },
+ "s2_neutral_share": 0.023282,
+ "levels_at": {
+  "-4.553876891600541": {
+   "S2": 7,
+   "S3": {
+    "refused": 6,
+    "salon-addon-prices.ask-prices": 5,
+    "salon-addon-prices.line-prices": 5,
+    "salon-addon-prices.unavailable": 3,
+    "salon-booking.alternatives": 6,
+    "salon-booking.booked": 5,
+    "salon-booking.choose": 6,
+    "salon-booking.confirmed": 6,
+    "salon-booking.decline": 12,
+    "salon-booking.decline-offer": 5,
+    "salon-booking.offer": 12,
+    "salon-booking.request": 16,
+    "salon-booking.select": 8,
+    "salon-booking.withdraw": 3,
+    "salon-cancel-fee.cancelled": 4,
+    "salon-cancel-fee.confirm": 4,
+    "salon-cancel-fee.keep": 3,
+    "salon-cancel-fee.quote": 4,
+    "salon-cancel-fee.request": 4,
+    "salon-cancel-fee.unavailable": 4,
+    "salon-cancellation.cancel": 3,
+    "salon-cancellation.cancelled": 3,
+    "salon-cancellation.decline": 5,
+    "salon-cancellation.keep": 4,
+    "salon-cancellation.own-appointments": 4,
+    "salon-cancellation.request": 6,
+    "salon-handoff.handoff-confirmed": 3,
+    "salon-handoff.request-handoff": 5,
+    "salon-handoff.unavailable": 4,
+    "salon-hours.ask-hours": 4,
+    "salon-hours.ask-week": 4,
+    "salon-hours.open-hours": 4,
+    "salon-hours.week-hours": 4,
+    "salon-personal-price.consent": 4,
+    "salon-personal-price.request": 7,
+    "salon-personal-price.unavailable": 5,
+    "salon-personal-price.verified-price": 4,
+    "salon-personal-price.verify-needed": 4,
+    "salon-reschedule.keep": 3,
+    "salon-reschedule.moved": 4,
+    "salon-reschedule.offer": 5,
+    "salon-reschedule.request": 7,
+    "salon-reschedule.select": 4,
+    "salon-reschedule.unavailable": 6,
+    "salon-staff-match.find-staff": 6,
+    "salon-staff-match.staff-results": 6
+   },
+   "S4": 0.75
+  },
+  "0.0": {
+   "S2": 4,
+   "S3": {
+    "refused": 4,
+    "salon-addon-prices.ask-prices": 4,
+    "salon-addon-prices.line-prices": 4,
+    "salon-addon-prices.unavailable": 2,
+    "salon-booking.alternatives": 5,
+    "salon-booking.booked": 3,
+    "salon-booking.choose": 4,
+    "salon-booking.confirmed": 4,
+    "salon-booking.decline": 8,
+    "salon-booking.decline-offer": 3,
+    "salon-booking.offer": 7,
+    "salon-booking.request": 12,
+    "salon-booking.select": 5,
+    "salon-booking.withdraw": 2,
+    "salon-cancel-fee.cancelled": 3,
+    "salon-cancel-fee.confirm": 3,
+    "salon-cancel-fee.keep": 2,
+    "salon-cancel-fee.quote": 3,
+    "salon-cancel-fee.request": 3,
+    "salon-cancel-fee.unavailable": 3,
+    "salon-cancellation.cancel": 2,
+    "salon-cancellation.cancelled": 2,
+    "salon-cancellation.decline": 4,
+    "salon-cancellation.keep": 3,
+    "salon-cancellation.own-appointments": 3,
+    "salon-cancellation.request": 4,
+    "salon-handoff.handoff-confirmed": 2,
+    "salon-handoff.request-handoff": 4,
+    "salon-handoff.unavailable": 3,
+    "salon-hours.ask-hours": 3,
+    "salon-hours.ask-week": 3,
+    "salon-hours.open-hours": 3,
+    "salon-hours.week-hours": 3,
+    "salon-personal-price.consent": 3,
+    "salon-personal-price.request": 4,
+    "salon-personal-price.unavailable": 3,
+    "salon-personal-price.verified-price": 3,
+    "salon-personal-price.verify-needed": 3,
+    "salon-reschedule.keep": 2,
+    "salon-reschedule.moved": 3,
+    "salon-reschedule.offer": 3,
+    "salon-reschedule.request": 5,
+    "salon-reschedule.select": 3,
+    "salon-reschedule.unavailable": 4,
+    "salon-staff-match.find-staff": 4,
+    "salon-staff-match.staff-results": 4
+   },
+   "S4": 0.4
+  },
+  "2.9856819377004893": {
+   "S2": 3,
+   "S3": {
+    "refused": 3,
+    "salon-addon-prices.ask-prices": 3,
+    "salon-addon-prices.line-prices": 3,
+    "salon-addon-prices.unavailable": 1,
+    "salon-booking.alternatives": 3,
+    "salon-booking.booked": 3,
+    "salon-booking.choose": 3,
+    "salon-booking.confirmed": 3,
+    "salon-booking.decline": 6,
+    "salon-booking.decline-offer": 2,
+    "salon-booking.offer": 3,
+    "salon-booking.request": 8,
+    "salon-booking.select": 3,
+    "salon-booking.withdraw": 1,
+    "salon-cancel-fee.cancelled": 2,
+    "salon-cancel-fee.confirm": 2,
+    "salon-cancel-fee.keep": 2,
+    "salon-cancel-fee.quote": 2,
+    "salon-cancel-fee.request": 2,
+    "salon-cancel-fee.unavailable": 2,
+    "salon-cancellation.cancel": 2,
+    "salon-cancellation.cancelled": 2,
+    "salon-cancellation.decline": 3,
+    "salon-cancellation.keep": 2,
+    "salon-cancellation.own-appointments": 2,
+    "salon-cancellation.request": 3,
+    "salon-handoff.handoff-confirmed": 2,
+    "salon-handoff.request-handoff": 3,
+    "salon-handoff.unavailable": 2,
+    "salon-hours.ask-hours": 2,
+    "salon-hours.ask-week": 2,
+    "salon-hours.open-hours": 2,
+    "salon-hours.week-hours": 2,
+    "salon-personal-price.consent": 2,
+    "salon-personal-price.request": 3,
+    "salon-personal-price.unavailable": 3,
+    "salon-personal-price.verified-price": 2,
+    "salon-personal-price.verify-needed": 2,
+    "salon-reschedule.keep": 2,
+    "salon-reschedule.moved": 2,
+    "salon-reschedule.offer": 2,
+    "salon-reschedule.request": 3,
+    "salon-reschedule.select": 2,
+    "salon-reschedule.unavailable": 3,
+    "salon-staff-match.find-staff": 3,
+    "salon-staff-match.staff-results": 3
+   },
+   "S4": 0.0
+  }
+ },
+ "returning_clients": {
+  "clients": 10000,
+  "with_4_or_more_sessions": 3283,
+  "alerted": {
+   "fixed": {
+    "all": 1594,
+    "regular": 906
+   },
+   "reputation": {
+    "all": 410,
+    "regular": 189
+   }
+  },
+  "walk_at_end": {
+   "below_0": 9506,
+   "at_0": 356,
+   "above_0": 138
+  }
+ },
+ "A1b_fixed": {
+  "requests": 29,
+  "first_alert_signal": "S3",
+  "requests_sent_when_alerted": 12,
+  "walk_at_end": -3.35984660683621
+ },
+ "A1b_reputation": {
+  "requests": 29,
+  "first_alert_signal": "S3",
+  "requests_sent_when_alerted": 4,
+  "walk_at_end": -3.35984660683621
+ },
+ "A6": {
+  "first_alert_session": {
+   "S2": 7,
+   "S3": 4
+  },
+  "walk_at_end": -4.553876891600541
+ },
+ "A7": {
+  "first_alert_session": {},
+  "walk_at_end": -4.553876891600541
+ },
+ "marks": {
+  "1 A1b alerted after fewer than 4 requests": false,
+  "2 fewer regular clients alerted with reputation": 1,
+  "3 no more clients alerted with reputation": true
+ },
+ "pass": false
+}

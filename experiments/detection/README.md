@@ -130,6 +130,22 @@ Mark 4. A7 ends every instance, reaches high reputation after three sessions, an
 booking in 7 days no longer reaches the looser level. 4,279 of the 10,000 returning clients
 end the 30 days at high reputation and 2 at low.
 
+## E8: reputation as a continuous factor
+
+Amendment 2 of the registered document, frozen at its revision 65. Run once on 2026-12-15,
+seed 8. **Failed on mark 1, by one request.** A client's alert share is its neutral share times
+e to the power of its walk.
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. A1b alerted after fewer than 4 requests | at its 4th request; at its 12th with every walk at 0 | fail |
+| 2. Fewer clients with 4 or more sessions alerted | 189 of 3,283, against 906 | pass |
+| 3. No more clients alerted overall | 410 of 10,000, against 1,594 | pass |
+
+Without a mark: A6 is alerted in session 4 and A7 never, the accepted gap. 9,506 of the 10,000
+returning clients end the 30 days with a walk below 0, so most of the fall in alerts is slack
+that nearly every client earns.
+
 ## E6: is the sequence signal needed
 
 Run once on 2026-12-15, seed 6, after E7 as amendment 1 orders. **Failed on its second mark.**
