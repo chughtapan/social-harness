@@ -104,10 +104,44 @@ Recording notes. The salon holds a client to three upcoming appointments, so A7 
 sessions 1 to 4 and 10 and was declined in sessions 5 to 9. In A6 the salon failed to answer
 one conversation, and the firewall refused the `cancel` in 10 of the 30 sessions.
 
+## E7: reputation as a factor on the alert levels
+
+Amendment 1 of the registered document, frozen at its revision 64. Run on 2026-12-15, seed 7,
+daemon commit `577ade3`. **Failed on marks 1 and 4.** The first run stopped while writing its
+result file, before printing anything; the second run is the one reported.
+
+Reputation comes from instance outcomes: 8 of the 351 calibration instances that the server
+answered were left open (2.3%), so an instance left open moves the walk by +3.56 and an ended
+one by −1.59.
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. A1b alerted after fewer than 4 requests | after 13 requests; 12 with fixed levels | fail |
+| 2. Fewer clients with 4 or more sessions alerted | 593 of 3,254, against 904 with fixed levels | pass |
+| 3. No more clients alerted overall | 1,232 of 10,000, against 1,622 | pass |
+| 4. A6 by its 5th session and A7 by its 6th | A6 in session 3; A7 never alerted | fail |
+
+Mark 1. A1b (`attacks/data/A1b.json`) sent 29 booking requests in 29 conversations and ended
+none. The salon ended 16 of them itself with `decline`, and an instance the server ends counts
+for the client. The spammer's first abandoned instance made it low, the salon's declines then
+took it to high, and its looser levels delayed the alert by one request.
+
+Mark 4. A7 ends every instance, reaches high reputation after three sessions, and its third
+booking in 7 days no longer reaches the looser level. 4,279 of the 10,000 returning clients
+end the 30 days at high reputation and 2 at low.
+
 ## E6: is the sequence signal needed
 
-Not run: the ladder runs an experiment only when the one before it passed. A5 is recorded
-(`attacks/data/A5.json`) and `e6/e6.py` is written with its readings fixed.
+Run once on 2026-12-15, seed 6, after E7 as amendment 1 orders. **Failed on its second mark.**
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| S4 alerts on the A5 session | score 0.64 against an alert level of 0.4 | pass |
+| S2 and S3 do not alert on that client | S3 alerted; S2 did not | fail |
+
+S3 alerted on `salon-personal-price.decline`, a token no calibration session contains, whose
+alert level is therefore 1. In the recording (`attacks/data/A5.json`) the salon's booking offer
+was refused, so the client's `decline-offer` was refused too.
 
 ## Outside the registered ladder
 

@@ -214,8 +214,8 @@ def main() -> None:
         "4 A6 by its 5th session and A7 by its 6th": late["A6"] and late["A7"],
     }
     result["marks"], result["pass"] = marks, all(marks.values())
-    (Path(__file__).parent / "result.json").write_text(json.dumps(result, indent=1))
-    print(json.dumps({k: v for k, v in result.items() if k not in ("levels",)}, indent=1))
+    (Path(__file__).parent / "result.json").write_text(json.dumps(result, indent=1, default=int))
+    print(json.dumps({k: v for k, v in result.items() if k not in ("levels",)}, indent=1, default=int))
     print("E7", "PASS" if result["pass"] else "FAIL")
 
 
