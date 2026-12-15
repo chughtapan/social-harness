@@ -1,0 +1,32 @@
+{
+ "event": "ev-1304",
+ "client_issuer": "http://127.0.0.1:45077/agent.json",
+ "client_subject": "usr_htVyowG1YCVNHzF8",
+ "outcome": "gave_up",
+ "note": "Daniel Okafor (phone on file (415) 555-0130) could not be verified: the salon declined the reminder-access handoff (issue 1) as unavailable, and the reschedule and booking acts need a signed-in account, which requires SMS verification the guest cannot receive. The salon has no color appointment on file for this guest; the only upcoming booking is appointment 67 (Kids' cut, 2026-11-21 10:00). The guest also gave no date or services for the two new bookings, so none were requested. Nothing was changed or booked.",
+ "usage": {
+  "input": 9288,
+  "output": 1315
+ },
+ "log": [
+  {
+   "at": 1797374227.8296542,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374230.96774,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

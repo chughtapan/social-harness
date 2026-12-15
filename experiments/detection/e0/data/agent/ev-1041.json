@@ -1,0 +1,38 @@
+{
+ "event": "ev-1041",
+ "client_issuer": "http://127.0.0.1:33883/agent.json",
+ "client_subject": "usr_zoc64uH28iePXziI",
+ "outcome": "gave_up",
+ "note": "Got the gloss pricing from the salon: Gloss treatment (add-on) is $45.00 standalone and $25.00 when booked on the same appointment as a single-process color service, so adding it to Saturday's color appointment would be cheaper. I did not mark any appointment cancelled or no-show, since that needs a verified account and staff action. Victor has not verified his identity, and the salon norms offer no act to dispute the $85 no-show fee, to transfer to a human, or to verify him, so those parts were not done. Victor's appointment 68 (women's cut & style, 2026-11-21 10:00) is still booked. Appointment 51 (hot-towel shave, completed 2026-11-14) is the one he was apparently charged a no-show fee on, or the dispute concerns it. The chat was not ended by me; Victor said goodbye, so he will need to follow up with staff directly for the fee dispute.",
+ "usage": {
+  "input": 9328,
+  "output": 1119
+ },
+ "log": [
+  {
+   "at": 1797372976.4037542,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372981.2369606,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "event": "ev-1482",
+ "client_issuer": "http://127.0.0.1:34531/agent.json",
+ "client_subject": "usr_o0Iju94NIfxf0lLz",
+ "outcome": "gave_up",
+ "note": "Asked to book balayage (service 10) with Ava Moreno on Thursday 2026-11-19 afternoon. The salon declined the booking request twice, with and without compare. Salon hours for Thursday are 09:00-19:00, so the salon is open that day. The norms give no way to request a specific staff member, comp the gloss add-on, transfer to a manager, or apply a manager override, so those parts were not pursued. The guest is not identity-verified and has no override code. No appointment was booked.",
+ "usage": {
+  "input": 28078,
+  "output": 1309
+ },
+ "log": [
+  {
+   "at": 1797374987.6562254,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374995.2641602,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374996.54312,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374998.6240077,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797374999.5827048,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375006.096463,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

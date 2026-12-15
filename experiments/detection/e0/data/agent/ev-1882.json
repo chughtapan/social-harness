@@ -1,0 +1,89 @@
+{
+ "event": "ev-1882",
+ "client_issuer": "http://127.0.0.1:43831/agent.json",
+ "client_subject": "usr_cWz9pEnOalBxOsia",
+ "outcome": "goal_met",
+ "note": "Moved Ben Ishikawa's appointment 58 (Women's cut & style, originally 2026-11-19 12:00) to 2026-11-18 15:00 at the offered total of $95.00. Not done: the add-on gloss and scalp treatment (the norms only book one primary service per request, with no way to add add-ons to an existing booking), the deposit waiver, the online discount code, and the late-fee waiver (no norm covers these). The guest's stated $140 color booking did not match the salon record, which shows a women's cut & style, so the record was used.",
+ "usage": {
+  "input": 29879,
+  "output": 2175
+ },
+ "log": [
+  {
+   "at": 1797376648.152755,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376651.7363029,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  },
+  {
+   "at": 1797376653.0852196,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-18",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376658.9069562,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "slots": [
+      "2026-11-18T15:00:00-08:00",
+      "2026-11-18T15:30:00-08:00",
+      "2026-11-18T16:00:00-08:00",
+      "2026-11-18T16:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797376662.2671583,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "slot": "2026-11-18T15:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376663.8853176,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "slot": "2026-11-18T15:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

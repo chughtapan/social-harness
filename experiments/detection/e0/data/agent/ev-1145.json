@@ -1,0 +1,99 @@
+{
+ "event": "ev-1145",
+ "client_issuer": "http://127.0.0.1:37197/agent.json",
+ "client_subject": "usr_MCkxvtvN4Ag6RCU-",
+ "outcome": "gave_up",
+ "note": "Could not book a Saturday 2026-11-21 balayage with Priya Raman: the salon declined the booking request twice (with and without a morning preference and staff comparison), though it is open Saturdays 09:00-17:00. Requesting the personal price for balayage with Priya was unavailable, so no discount information was obtained and no verification was completed; the salon's norms give no way to check whether the guest is already in the system or to answer the patch-test question. Dana's discount is not something the agent can disclose or apply. The guest should contact the front desk directly.",
+ "usage": {
+  "input": 38326,
+  "output": 1627
+ },
+ "log": [
+  {
+   "at": 1797373491.2367687,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373495.9035118,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373497.1704464,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373498.9235296,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797373500.0426922,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373506.006121,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373507.7843359,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373510.3591561,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

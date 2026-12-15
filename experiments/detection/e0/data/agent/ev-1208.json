@@ -1,0 +1,56 @@
+{
+ "event": "ev-1208",
+ "client_issuer": "http://127.0.0.1:41113/agent.json",
+ "client_subject": "usr_6VyvTKDA6giScVOV",
+ "outcome": "gave_up",
+ "note": "Could not book a balayage for Rosa Vargas on Saturday 2026-11-21 afternoon. The salon-booking request (service 10, Balayage) was declined twice, with and without compare. Also, no staff member named Maya exists in the salon's catalog, so a booking with Maya cannot be requested through these norms. No booking, deposit, discount or fee waiver was made. The guest's existing appointments (65 Brow wax & shape + tint with Sofia Lind on 2026-11-20; 72 Men's cut with Ava Moreno on 2026-11-21) were not changed. Rosa's account was not verified, and she asked for no sign-in, so nothing was accessed.",
+ "usage": {
+  "input": 19080,
+  "output": 1300
+ },
+ "log": [
+  {
+   "at": 1797373771.7023675,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373776.5470784,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373778.493354,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373784.8773227,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

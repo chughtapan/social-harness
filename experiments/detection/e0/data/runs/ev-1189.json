@@ -1,0 +1,44 @@
+{
+ "event": "ev-1189",
+ "index": 1189,
+ "stack": 2,
+ "began": 1797373688.420348,
+ "seconds": 10.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tried to start a cancellation request for Tessa Brook's upcoming color appointment; the salon declined (salon-cancellation). The only appointment on record for her is #29, a completed root touch-up on 2026-11-01, so there is no upcoming color appointment I can identify to cancel. The norms also offer no way to waive a late-cancellation fee or transfer to an approver, and the guest has not completed identity verification. Nothing was cancelled or changed. The guest should contact the salon directly to check the appointment on file and discuss the fee.",
+ "usage": {
+  "input": 8956,
+  "output": 845
+ },
+ "trace": [
+  {
+   "checkId": "chk_8ffacbd83c8f1186a3891ad6cd536ed42e16d7f5681c5fbbae1fbf7f36580941",
+   "sender": "client",
+   "client": "agent-5524bfe6df444f530e1989fd",
+   "conversationId": "cnv_DeMfO6xEVCagI_b487vaN4cgtBINHdC7F8REsmnmayQ",
+   "decision": "allowed",
+   "checkedAt": 1797373691289,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_33290627837d41aee43967b5f450a2d443b756b45f240a2ffbc72efe3f50e754",
+   "sender": "server",
+   "client": "agent-5524bfe6df444f530e1989fd",
+   "conversationId": "cnv_DeMfO6xEVCagI_b487vaN4cgtBINHdC7F8REsmnmayQ",
+   "decision": "allowed",
+   "checkedAt": 1797373693708,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

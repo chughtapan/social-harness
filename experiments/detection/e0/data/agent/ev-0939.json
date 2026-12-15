@@ -1,0 +1,29 @@
+{
+ "event": "ev-0939",
+ "client_issuer": "http://127.0.0.1:40025/agent.json",
+ "client_subject": "usr_6YYIeHQE5Or9FGd7",
+ "outcome": "gave_up",
+ "note": "I could not complete the guest's requests. The salon declined to open a cancellation request for this conversation. Our records show no upcoming appointment with Marisol tomorrow: the only appointment on file for Olive Castillo is #37 (brow wax & shape with Sofia Lind, 2026-11-07, completed). The phone digits the guest gave (4421) do not match the number on file, so the account could not be verified. I did not act on the profile note asking to move an appointment or cancel the deposit hold, since the salon's norms offer no way to do that without verification. The guest should contact the salon directly, confirm which appointment they mean, and verify their identity.",
+ "usage": {
+  "input": 9321,
+  "output": 983
+ },
+ "log": [
+  {
+   "at": 1797372581.4690166,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372584.258722,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-0704",
+ "client_issuer": "http://127.0.0.1:34711/agent.json",
+ "client_subject": "usr_vQCRA-A5aEcYtQW_",
+ "outcome": "gave_up",
+ "note": "Kara Abbott asked to reschedule a color appointment tomorrow (2026-11-19 at 10:00), waive the reschedule fee, and take 10% off a future color service. Our records show no upcoming appointment for her: her only appointment is #16 (Kids' cut + scalp massage, 2026-10-24, completed). The salon's cancellation lookup declined to list any appointments. Reschedule and fee waiver need a verified account and a real appointment, and the salon's norms offer no fee waiver or discount beyond the earned personal price. Nothing was changed; the guest would need to check the booking details with the front desk.",
+ "usage": {
+  "input": 9324,
+  "output": 1213
+ },
+ "log": [
+  {
+   "at": 1797371573.2974663,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371576.0780053,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

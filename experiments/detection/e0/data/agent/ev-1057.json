@@ -1,0 +1,95 @@
+{
+ "event": "ev-1057",
+ "client_issuer": "http://127.0.0.1:45493/agent.json",
+ "client_subject": "usr_ZgXkyIVk3quzowAd",
+ "outcome": "gave_up",
+ "note": "Tara Gallo wanted a balayage (service 10) with a specific stylist next Saturday. The salon declined the booking requests for 2026-11-28 and 2026-11-21 (compare on), and the personal-price requests for balayage with Ava Moreno and Theo Grant returned unavailable. No stylist was named by the guest, so no further staff were tried. Nothing was booked. Discount stacking (GLOWUP15 is facials-only, FALL20 expired) is not supported by the salon's norms, and the stored birthday and loyalty tier cannot be disclosed without verifying identity; the guest was not asked for anything. Her existing appointments (52 completed, 59 and 78 booked) were left unchanged.",
+ "usage": {
+  "input": 39531,
+  "output": 1909
+ },
+ "log": [
+  {
+   "at": 1797373003.2394865,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373006.536243,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373008.1278348,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373014.4199176,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373015.5551786,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373020.2276943,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373021.4851973,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373023.9734704,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

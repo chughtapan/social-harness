@@ -1,0 +1,34 @@
+{
+ "event": "ev-1576",
+ "client_issuer": "http://127.0.0.1:34679/agent.json",
+ "client_subject": "usr_Gm-iSekMKM7NVqkI",
+ "outcome": "gave_up",
+ "note": "The salon declined a balayage booking for Thanksgiving 2026-11-26 at 9am, so that request cannot be met. The guest's only appointment on file (#31, Classic manicure with Kim Nguyen, 2026-11-03) is completed, so there is no upcoming appointment to move to Marco Diaz on Friday or to waive a cancellation fee on. No further acts were sent.",
+ "usage": {
+  "input": 9290,
+  "output": 895
+ },
+ "log": [
+  {
+   "at": 1797375403.4813862,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "time-of-day": "09:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375404.9327855,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

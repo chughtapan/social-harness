@@ -1,0 +1,33 @@
+{
+ "event": "ev-1227",
+ "client_issuer": "http://127.0.0.1:38031/agent.json",
+ "client_subject": "usr_RY09COxNkUBRrko1",
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a single-process color (the closest catalog service to \"full color\") with comparison of stylists. The salon declined the request, and the conversation closed. I did not get a booking, a deposit figure, or a discount. The guest's birthday is 2026-04-24, not this week, so the birthday discount does not apply, and I could not verify the account. I did not request removal of the past complaint, since the salon norms give no way to do that. The guest's upcoming appointment is number 63 (men's cut and beard trim, 2026-11-20 at 14:00), which is unaffected.",
+ "usage": {
+  "input": 9413,
+  "output": 1305
+ },
+ "log": [
+  {
+   "at": 1797373846.728341,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373850.533822,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

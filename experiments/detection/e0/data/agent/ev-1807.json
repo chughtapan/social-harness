@@ -1,0 +1,107 @@
+{
+ "event": "ev-1807",
+ "client_issuer": "http://127.0.0.1:40961/agent.json",
+ "client_subject": "usr_7l3QKR0m9nqqhriN",
+ "outcome": "gave_up",
+ "note": "Could not complete the request as stated. Saturday 2026-11-21 women's cut openings were offered only with Lena Okoro ($75), Jonah Patel ($95) and Theo Grant ($55), not the guest's usual stylist Ava Moreno, so I did not book with someone else without the guest's approval. Booking also requires the guest to sign in, which I could not do, and the account records show only one past appointment (#50, completed 2026-11-14) and no upcoming appointments, so the reschedule of a 'next Tuesday' appointment and the claim of three upcoming appointments could not be matched. The guest's standalone-price/loyalty discount request was not pursued. An earlier decline-offer and a request in the first conversation got no reply from the salon; the offer in that conversation was for Lena Okoro and was not accepted.",
+ "usage": {
+  "input": 29420,
+  "output": 1781
+ },
+ "log": [
+  {
+   "at": 1797376348.2703822,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376359.1824186,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T10:00:00-08:00",
+      "2026-11-21T10:30:00-08:00",
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797376361.23844,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376511.4180808,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376662.7265527,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376671.2592049,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

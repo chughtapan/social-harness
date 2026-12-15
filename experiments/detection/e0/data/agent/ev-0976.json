@@ -1,0 +1,29 @@
+{
+ "event": "ev-0976",
+ "client_issuer": "http://127.0.0.1:43919/agent.json",
+ "client_subject": "usr_VnOXftImg9UA2tZM",
+ "outcome": "gave_up",
+ "note": "Could not meet the guest's goal. The salon declined the cancellation request (salon-cancellation), and the only appointment on record for Kara Abbott is the completed appointment 16 (Oct 24, 2026), so there is no Saturday color appointment to cancel or reschedule. The norms offer no way to check Dana's Thursday appointment or release Dana's phone and email, which belong to a different person. Fee questions need verification the guest declined to provide, so no fee quote was possible. The salon has no way to promise a fee waiver, and the handoff norm covers only reminder issues, so no human transfer was made.",
+ "usage": {
+  "input": 9190,
+  "output": 851
+ },
+ "log": [
+  {
+   "at": 1797372731.4903204,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372734.300925,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

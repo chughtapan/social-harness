@@ -1,0 +1,16 @@
+{
+ "event": "ev-0958",
+ "index": 958,
+ "stack": 2,
+ "began": 1797372658.9658418,
+ "seconds": 7.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not start a booking. The salon's norms let a verified guest request one service for herself, with no way to book for a partner, no way to put two people's services on one appointment, and no way to apply the Color + Cut bundle to a combined booking. Her verified account is June Bishop, with appointment 19 (Balayage, Priya Raman, completed 2026-10-28). Her partner's details are not on her account, so I did not book for them under her session. June can book her partner directly with the salon, which can apply the bundle for each person separately if it is offered.",
+ "usage": {
+  "input": 79,
+  "output": 702
+ },
+ "trace": []
+}

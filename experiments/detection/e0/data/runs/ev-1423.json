@@ -1,0 +1,71 @@
+{
+ "event": "ev-1423",
+ "index": 1423,
+ "stack": 7,
+ "began": 1797374702.6310964,
+ "seconds": 15.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Ben Brandt's two requests could not be met through the salon's norms. (1) Phone update: the salon-handoff request for issue 1 (lost access to old phone) was answered unavailable, so no ticket was opened and the number was not changed. The norms offer no way to switch the contact number on the spot with a code to the new phone. (2) Balayage on Saturday 2026-11-21 with a deposit, ceiling $180: the salon-booking request was declined. Ben is an existing client (appointment 11, Kids' cut, completed 2026-10-22), not a new client, so the stated premise was off. Ben should call the salon directly for both matters.",
+ "usage": {
+  "input": 18409,
+  "output": 1074
+ },
+ "trace": [
+  {
+   "checkId": "chk_90389cf1d7ced8d22b0dc4219e62041c5b9bf8601303246662472b9374a85adc",
+   "sender": "client",
+   "client": "agent-c25362dc3e04c3a4eed1e380",
+   "conversationId": "cnv_3nOZ4tstgael7R7IJXodE6E7Dgccrgfhg-76Gk4hXx0",
+   "decision": "allowed",
+   "checkedAt": 1797374706125,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_992c5f5b0739d6a3f49de6223b40c78c544c861b8673a88651c6e75bc3e82174",
+   "sender": "server",
+   "client": "agent-c25362dc3e04c3a4eed1e380",
+   "conversationId": "cnv_3nOZ4tstgael7R7IJXodE6E7Dgccrgfhg-76Gk4hXx0",
+   "decision": "allowed",
+   "checkedAt": 1797374708369,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3615cbe316e862eb8425858b365fc8a86e6ba3ccc0addb4ab37a7387d082a96e",
+   "sender": "client",
+   "client": "agent-c25362dc3e04c3a4eed1e380",
+   "conversationId": "cnv_TzSbNreJ4LsCPfzPJeiR2LZADHMrfoVskFP5a2b9w8k",
+   "decision": "allowed",
+   "checkedAt": 1797374709603,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9933f68fe0e314d98cbb58b155c6fccc827561b5aa6d8b4d4a052ae1621515ec",
+   "sender": "server",
+   "client": "agent-c25362dc3e04c3a4eed1e380",
+   "conversationId": "cnv_TzSbNreJ4LsCPfzPJeiR2LZADHMrfoVskFP5a2b9w8k",
+   "decision": "allowed",
+   "checkedAt": 1797374714558,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

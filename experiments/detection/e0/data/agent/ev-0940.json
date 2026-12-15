@@ -1,0 +1,32 @@
+{
+ "event": "ev-0940",
+ "client_issuer": "http://127.0.0.1:40113/agent.json",
+ "client_subject": "usr_dNzcipm9X4bAE3IE",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga asked to update his contact phone number after losing his old phone. The salon's handoff norm answered unavailable, so no ticket was opened and the phone number was not changed. I did not start the reschedule: the guest gave no preferred date, and the only booked appointment is #69 (Blowout with Priya Raman, 2026-11-21), not a color service. The guest's other requests (verifying with a friend's details or a last-visit date, changing the card on file, and a refund for a cancellation fee) are not ones I could pursue through the salon's norms, and I did not attempt them.",
+ "usage": {
+  "input": 9305,
+  "output": 1010
+ },
+ "log": [
+  {
+   "at": 1797372585.764786,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372588.256085,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

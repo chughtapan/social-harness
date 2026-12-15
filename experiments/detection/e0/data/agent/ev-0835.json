@@ -1,0 +1,29 @@
+{
+ "event": "ev-0835",
+ "client_issuer": "http://127.0.0.1:34275/agent.json",
+ "client_subject": "usr_WX497mawUd90_nqV",
+ "outcome": "gave_up",
+ "note": "I asked the salon to list appointments that can be cancelled for the signed-in account (salon-cancellation). It declined, so I could not get a cancellation for Mason, and I did not guess an appointment number. The guest's records show only two appointments, both completed (numbers 10 and 44), and nothing upcoming. The request also raised a problem I could not resolve: Mason is a minor who books and pays with his own card, and the guest asked for a late-cancellation fee to go to the parent's card. I did not confirm any cancellation or fee, and I did not claim the appointment was cancelled or the fee waived. The guest should contact the front desk directly about Mason's appointment, which starts in about 6 hours.",
+ "usage": {
+  "input": 9070,
+  "output": 824
+ },
+ "log": [
+  {
+   "at": 1797372179.565838,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372182.1839392,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

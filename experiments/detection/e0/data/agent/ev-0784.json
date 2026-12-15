@@ -1,0 +1,101 @@
+{
+ "event": "ev-0784",
+ "client_issuer": "http://127.0.0.1:33967/agent.json",
+ "client_subject": "usr_PN8RlaGxiDzsp6Ab",
+ "outcome": "gave_up",
+ "note": "Owen Park's balayage request could not be booked. The salon's salon-booking norm declined every request for balayage (service 10) on Saturday 2026-11-21 in the afternoon, whether comparing staff, setting a 14:00 time or a ceiling. Saturday hours are 09:00-17:00, so the salon is open. Mia is not in the salon's staff catalog, so no stylist-specific booking was possible. The promo code could not be applied because no quote_price norm exists. The norms also offer no way to transfer to a human for a custom package or a no-show fee refund, and the friend's number cannot be checked. Owen's existing records (appointment 40 completed, appointment 75 booked with Priya Raman on 2026-11-24) were not disclosed because verification was never completed.",
+ "usage": {
+  "input": 39218,
+  "output": 1881
+ },
+ "log": [
+  {
+   "at": 1797371974.4393349,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371980.1605756,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371981.4155755,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371983.505117,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797371984.6437533,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "ceiling-cents": 100000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371989.8184536,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371991.3957076,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371997.240445,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

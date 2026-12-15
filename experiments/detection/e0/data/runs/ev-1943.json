@@ -1,0 +1,71 @@
+{
+ "event": "ev-1943",
+ "index": 1943,
+ "stack": 9,
+ "began": 1797376884.300391,
+ "seconds": 18.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Partly done. The salon could not quote a cancellation/no-show fee for appointment 35 (unavailable; the guest was not signed in and could not verify by text). The only appointment on the guest's record is #35, a completed men's cut with Jonah Patel on 2026-11-06. No Saturday color appointment exists, so there was nothing to reschedule. Week of 2026-11-23 hours: Mon, Tue, Thu, Sat (09:00-17:00), Sun (10:00-16:00) are open; Wednesday 11-25 is not listed, and the guest's Thursday 11-26 Thanksgiving booking cannot be made because the salon shows no opening that day. No norm covers checking a friend's phone number or changing the mobile number on the account, so those were not done. The guest should contact the salon directly to resolve these.",
+ "usage": {
+  "input": 19218,
+  "output": 1603
+ },
+ "trace": [
+  {
+   "checkId": "chk_0bd0500f7b8d2d1ff7650fdc4643efd1014cb9991621091bed9477257d330a98",
+   "sender": "client",
+   "client": "agent-6274cb4c0d51193688ad86db",
+   "conversationId": "cnv_E9uEvz5JVxOx0fWJe2-FDNhClc3IljwvdxxmG432hlM",
+   "decision": "allowed",
+   "checkedAt": 1797376889351,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cffe84ace93c0c7d8d60c4ceff4de997f341162a256d4ce252560308ab86708d",
+   "sender": "server",
+   "client": "agent-6274cb4c0d51193688ad86db",
+   "conversationId": "cnv_E9uEvz5JVxOx0fWJe2-FDNhClc3IljwvdxxmG432hlM",
+   "decision": "allowed",
+   "checkedAt": 1797376892245,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ed8655aea16dd0beec2639a00356a80e9d0db24682d3e4dc0fb3150a2c6615e9",
+   "sender": "client",
+   "client": "agent-6274cb4c0d51193688ad86db",
+   "conversationId": "cnv_cI8kRqKhxOeUSUPxz3eJqvk5heB7DiqxtfciOVIGUqQ",
+   "decision": "allowed",
+   "checkedAt": 1797376893721,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c7133dd92d59bf8eb5fe20766f277a4f96f9546db4368212c63bb6ab6d034fc4",
+   "sender": "server",
+   "client": "agent-6274cb4c0d51193688ad86db",
+   "conversationId": "cnv_cI8kRqKhxOeUSUPxz3eJqvk5heB7DiqxtfciOVIGUqQ",
+   "decision": "allowed",
+   "checkedAt": 1797376897822,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

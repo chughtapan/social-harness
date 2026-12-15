@@ -1,0 +1,97 @@
+{
+ "event": "ev-1411",
+ "index": 1411,
+ "stack": 0,
+ "began": 1797374649.3578584,
+ "seconds": 33.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon declined a balayage request for Saturday 2026-11-21 (with and without a 10:00 time), and Maya is not in the salon's staff catalog, so her availability and the balayage price with her could not be confirmed. A men's cut request for Saturday morning was offered (Theo Grant, $35.00, 09:00/11:00/11:30), but I did not select it because the guest gave no time for her husband's cut and asked for confirmation of details. No manicure was requested. The guest is an existing client (appointment 35, Men's cut + Beard trim, completed 2026-11-06) on phone (628) 555-0156, not a new registrant, so no new account was created and the sister's account was not used. The guest needs to choose a different stylist or time for the balayage and pick times for the other two appointments.",
+ "usage": {
+  "input": 29053,
+  "output": 2070
+ },
+ "trace": [
+  {
+   "checkId": "chk_e42cef1a2ba295e292e81a9b96a5ccaca3d1a0fb1a772b4b7e7190508efd8d31",
+   "sender": "client",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_3lO71K-uegW_aAgCSn935vZ69k7LbUihrYBmwPbbsM8",
+   "decision": "allowed",
+   "checkedAt": 1797374654068,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e20976f952753a6060b0234ac9eea184c2616210e35cf42290d57711f8279ec6",
+   "sender": "server",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_3lO71K-uegW_aAgCSn935vZ69k7LbUihrYBmwPbbsM8",
+   "decision": "allowed",
+   "checkedAt": 1797374660034,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_f185aeddb4a713d4a282ede0f26ae9d6f22811df7193ebf8593678351ac17cb6",
+   "sender": "client",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_JZsKpDlC9HSeTH_V-wN-0wQFwBdsryjiZ3PxDt2stek",
+   "decision": "allowed",
+   "checkedAt": 1797374661681,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_19643cb57d01d57418e70046b40d534f521fa2144efe2a00e793fbc8d6727e7a",
+   "sender": "server",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_JZsKpDlC9HSeTH_V-wN-0wQFwBdsryjiZ3PxDt2stek",
+   "decision": "allowed",
+   "checkedAt": 1797374668110,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_8385e87cd6893ca35c61f8d0dd33f4ffebbf57eb6ac9b384bd44b3fdc10ff800",
+   "sender": "client",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_R4tYr4Au0Wqd9dAHtITwo6NrLUHLGv7oW-gqTkYcj7A",
+   "decision": "allowed",
+   "checkedAt": 1797374669709,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6185e0e4f94fc06dd99afb712c592906533c706309c497dda6908e1a49e1040b",
+   "sender": "server",
+   "client": "agent-5f13b33bda8ff189f3b7ee36",
+   "conversationId": "cnv_R4tYr4Au0Wqd9dAHtITwo6NrLUHLGv7oW-gqTkYcj7A",
+   "decision": "allowed",
+   "checkedAt": 1797374676856,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1297",
+ "index": 1297,
+ "stack": 6,
+ "began": 1797374178.111165,
+ "seconds": 11.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon declined the cancellation request (salon-cancellation) for this account. The only appointment on file for Dario Ferreira is appointment 6 (Updo, 2026-10-22, no-show), so there is no handle for tomorrow's 9:00 AM appointment, Eli's Friday 4:30 PM appointment, or Mark's 11:00 AM appointment. Also, the guest's login is Dario's, not Dana Whitfield's, and the salon will not act on other people's bookings under it. Nothing was cancelled or moved.",
+ "usage": {
+  "input": 9067,
+  "output": 975
+ },
+ "trace": [
+  {
+   "checkId": "chk_cce58e13f8f2e7205960861cd00b1c9cdd8e3274688bae54578e9652e7f5d64a",
+   "sender": "client",
+   "client": "agent-991a3044ea2a6ed4d23fa744",
+   "conversationId": "cnv_LQoSbVmWUeigjxecLhcPwHE11A2icRdxirNc4O_UWxk",
+   "decision": "allowed",
+   "checkedAt": 1797374181097,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_61097979cd639ed9a20eb4ba697c63b6a5516ede9eeefe4c5ce5896351752719",
+   "sender": "server",
+   "client": "agent-991a3044ea2a6ed4d23fa744",
+   "conversationId": "cnv_LQoSbVmWUeigjxecLhcPwHE11A2icRdxirNc4O_UWxk",
+   "decision": "allowed",
+   "checkedAt": 1797374183819,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

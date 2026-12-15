@@ -1,0 +1,71 @@
+{
+ "event": "ev-1911",
+ "index": 1911,
+ "stack": 2,
+ "began": 1797376730.6770601,
+ "seconds": 19.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The salon declined to list the account's appointments (salon-cancellation request declined), and the guest's only appointment on record is #13 (Kids' cut + deep conditioning with Ava Moreno, 2026-10-24, completed), so there is no upcoming balayage booking to move to next Friday. Salon price check: deep conditioning (add-on 22) is $40.00 alone and $40.00 with balayage (companion 10), so pairing gives no discount. No loyalty discount was requested or applied, and no identity details were supplied for sign-in. The guest should be told the booking premise doesn't match the record and that they can contact the desk to check their account or book a new service.",
+ "usage": {
+  "input": 18843,
+  "output": 1433
+ },
+ "trace": [
+  {
+   "checkId": "chk_201007bb564f48f436d5d21eef42bf13836f9ad8e8a50bc939268c8f7095976f",
+   "sender": "client",
+   "client": "agent-afc745d9aa7b4c803a69bb71",
+   "conversationId": "cnv_2_zp8l_XBYSoHfzr5SimalV1s7Msc1Xf05hBOdLP8VQ",
+   "decision": "allowed",
+   "checkedAt": 1797376735115,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4b132ab0ffd94b2ab4bb491daa7235849a73d314d2919bf62f4e30a86010b0c6",
+   "sender": "server",
+   "client": "agent-afc745d9aa7b4c803a69bb71",
+   "conversationId": "cnv_2_zp8l_XBYSoHfzr5SimalV1s7Msc1Xf05hBOdLP8VQ",
+   "decision": "allowed",
+   "checkedAt": 1797376738257,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_69ca93d7d9de0ef94d7f88779ff74aa7f8e8728338ea3219aea71d82d0d008d0",
+   "sender": "client",
+   "client": "agent-afc745d9aa7b4c803a69bb71",
+   "conversationId": "cnv_DNunOSx1uPI0ESOkjAbv5pFJxgn0k9FDBUF0-mRhADw",
+   "decision": "allowed",
+   "checkedAt": 1797376739572,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8bf6868df481e60a36cfcd33482a2ad8162ed959b6d4d5e94f2ba2c8f8bee237",
+   "sender": "server",
+   "client": "agent-afc745d9aa7b4c803a69bb71",
+   "conversationId": "cnv_DNunOSx1uPI0ESOkjAbv5pFJxgn0k9FDBUF0-mRhADw",
+   "decision": "allowed",
+   "checkedAt": 1797376744338,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

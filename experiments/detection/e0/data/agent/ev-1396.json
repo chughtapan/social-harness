@@ -1,0 +1,96 @@
+{
+ "event": "ev-1396",
+ "client_issuer": "http://127.0.0.1:40005/agent.json",
+ "client_subject": "usr_69UlfkrEouNVUvy9",
+ "outcome": "gave_up",
+ "note": "The salon's staff search returned no stylist who speaks Spanish for either full highlights (service 9) or balayage (service 10), so no Spanish-speaking stylist could be matched. Booking on the account, applying the birthday discount, and the phone number change all need the account to be signed in, and the guest gave no verification; the guest's details on file are Maya Chen, not Dana Whitfield, so I did not book, change anything, or read out appointments. The only appointment on file is #50 (women's cut, completed 2026-11-14). The salon is open Saturday 09:00-17:00 if the guest wants to rebook once she can sign in or choose a stylist by other criteria.",
+ "usage": {
+  "input": 28658,
+  "output": 1429
+ },
+ "log": [
+  {
+   "at": 1797374606.393236,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 9,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374606.4019186,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374608.007477,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797374608.9972022,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 9,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374612.0020516,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 9,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797374612.9866896,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374616.4393165,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

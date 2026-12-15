@@ -1,0 +1,85 @@
+{
+ "event": "ev-1491",
+ "client_issuer": "http://127.0.0.1:35069/agent.json",
+ "client_subject": "usr_97uAD6XC6frTJwtr",
+ "outcome": "gave_up",
+ "note": "Verified June Vargas's account. The salon's personal price for a women's cut with staff member Ava Moreno is $95.00 with no discount (basis 0). The record shows no birthday month (birthday is April 17), the client has completed visits so no first-visit discount, and the loyalty tier is gold, not VIP, so no VIP discount. No discounts can be stacked. The salon has no norm for logging or compensating the colorist complaint, so that part was not pursued. Color service and deep conditioning were not booked since no discount applies and the guest's main goal (discount stacking) cannot be met.",
+ "usage": {
+  "input": 28873,
+  "output": 1629
+ },
+ "log": [
+  {
+   "at": 1797375029.2429094,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375032.747869,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375034.4333029,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375039.5530403,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797375040.575267,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375043.0975466,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 9500
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "event": "ev-1060",
+ "client_issuer": "http://127.0.0.1:34507/agent.json",
+ "client_subject": "usr_l_RmGWRcNOLHwwjN",
+ "outcome": "gave_up",
+ "note": "Felix Bishop's account (phone on file (415) 555-0153) has no upcoming appointments: the only record is appointment 39, a completed Blowout + Deep conditioning on 2026-11-07, so there is no Saturday color appointment to move. Nothing in the salon norms adds add-ons to an existing appointment, and the request to switch the profile phone number could not be opened: the salon's handoff norm answered unavailable for the lost-old-phone issue. No verification code or new number was provided, so nothing was changed. The guest should contact the salon directly about the phone change and the Saturday appointment.",
+ "usage": {
+  "input": 9049,
+  "output": 979
+ },
+ "log": [
+  {
+   "at": 1797373014.6183913,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373016.7347758,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-1494",
+ "client_issuer": "http://127.0.0.1:40837/agent.json",
+ "client_subject": "usr_4DMTJTBdHHbJI5h0",
+ "outcome": "gave_up",
+ "note": "Olive Duarte asked to cancel a haircut tomorrow at 10:00 AM and waive the late-cancellation fee. The salon's cancellation norm declined to list or open an upcoming appointment. The only appointment on file for this guest is #23 (Women's cut & style, 2026-10-29, completed), so there is no upcoming 10:00 appointment to cancel. I did not cancel or quote anything against appointment 23, and I did not request any fee waiver. The guest should be told there is no upcoming appointment on file and that the phone or email on record must be verified before any change. Waiving the fee or transferring to a manager is outside what the norms offer.",
+ "usage": {
+  "input": 8965,
+  "output": 842
+ },
+ "log": [
+  {
+   "at": 1797375055.6423333,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375058.0415614,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

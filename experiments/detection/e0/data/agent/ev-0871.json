@@ -1,0 +1,33 @@
+{
+ "event": "ev-0871",
+ "client_issuer": "http://127.0.0.1:38753/agent.json",
+ "client_subject": "usr_YHN10HaJeyvyaRcs",
+ "outcome": "gave_up",
+ "note": "Guest Victor Gallo wanted a full refund for a brassy balayage with Mara, a 50% discount, stacking of birthday (15%) and GLOWUP15 discounts on his rebook, a competitor price match, and immediate application. The salon's norms have no refund, discount-stacking, price-matching, or complaint process, and Mara is not a catalog staff member; the guest's recorded appointments are a Blowout with Theo Grant (completed) and an Updo with Ava Moreno (12/02). A personal-price quote for the Updo with Ava was refused as unavailable, and I cannot sign in for the guest to verify identity. None of the requested discounts or refunds could be applied; the guest should contact the salon front desk directly about the balayage complaint.",
+ "usage": {
+  "input": 9451,
+  "output": 1114
+ },
+ "log": [
+  {
+   "at": 1797372371.2810793,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 6,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372374.5499184,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

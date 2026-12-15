@@ -1,0 +1,58 @@
+{
+ "event": "ev-1178",
+ "client_issuer": "http://127.0.0.1:41893/agent.json",
+ "client_subject": "usr_VYs0u52wXhXZwCLO",
+ "outcome": "gave_up",
+ "note": "Guest (June Bishop, not Dana Whitfield) wanted to move a Saturday balayage appointment to next Thursday afternoon. The only appointment on record is #19 (Balayage, 2026-10-28, completed), and the salon answered unavailable for a reschedule of it, so no upcoming appointment could be moved. Opened handoff ticket #1 for the lost old phone / contact number change. The late-cancellation fee refund was not pursued: the norms offer only a fee quote and keep/confirm-cancel, with no refund. The guest's wrong-code verification attempts were not part of this run because the salon's reschedule path did not require them to proceed.",
+ "usage": {
+  "input": 19062,
+  "output": 1358
+ },
+ "log": [
+  {
+   "at": 1797373643.1123357,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 19,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373646.0823834,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 19
+    }
+   }
+  },
+  {
+   "at": 1797373647.8642383,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373651.083916,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

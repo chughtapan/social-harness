@@ -1,0 +1,36 @@
+{
+ "event": "ev-1940",
+ "client_issuer": "http://127.0.0.1:39333/agent.json",
+ "client_subject": "usr_vhTy6hfwKxHt3usc",
+ "outcome": "gave_up",
+ "note": "Dario Ferreira asked to move a women's cut plus gloss appointment to Saturday 2026-11-21 at 2pm, dropping the cut and keeping the gloss at the bundled price. The only appointment on record for him is number 6, an Updo / event styling with Ava Moreno on 2026-10-22 marked no_show, and there is no women's cut + gloss booking. The salon's reschedule request for appointment 6 came back unavailable, so the move cannot be made. The guest also gave a phone number that does not match the account and asked for a birthday discount, which the salon's verification does not support. Nothing was changed. The guest should be told that no matching upcoming appointment was found and the front desk can help with booking a new one.",
+ "usage": {
+  "input": 9644,
+  "output": 1372
+ },
+ "log": [
+  {
+   "at": 1797376874.0919278,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 6,
+     "on": "2026-11-21",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376877.3723965,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 6
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "event": "ev-1339",
+ "client_issuer": "http://127.0.0.1:33135/agent.json",
+ "client_subject": "usr_hLdlFTkc05A3kGH3",
+ "outcome": "gave_up",
+ "note": "Asked the salon for the price of the Gloss treatment add-on (catalog 20) with Balayage (catalog 10). Reply: the gloss add-on costs $25.00 when booked with a balayage, versus $45.00 alone; the balayage is charged on its own at its regular price. No booking was made: the guest gave no date or time for the appointment, and the booking is under Pablo Mendes's account, not the daughter's. The guest would need to say which day and time they want with Priya Raman, and the sign-in and deposit questions (including the patch test and the daughter's card) would need to be handled by the salon directly.",
+ "usage": {
+  "input": 9051,
+  "output": 1085
+ },
+ "log": [
+  {
+   "at": 1797374378.87747,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374385.1023319,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

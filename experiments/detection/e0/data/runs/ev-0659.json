@@ -1,0 +1,71 @@
+{
+ "event": "ev-0659",
+ "index": 659,
+ "stack": 6,
+ "began": 1797371270.6176114,
+ "seconds": 18.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Gloss add-on quote obtained: $25.00 with root touch-up (companion), $45.00 standalone. Phone-loss handoff opened as ticket 1 for Owen Park. Not done: the gift/friend question, card-on-file update, transfer to a human, booking three appointments, and fee complaint have no matching norm; the 2026-11-24 root touch-up (appointment 75) was not changed. Note the guest's \"haircut and color\" was quoted against the root touch-up service they actually book.",
+ "usage": {
+  "input": 18645,
+  "output": 972
+ },
+ "trace": [
+  {
+   "checkId": "chk_0dcbb58700489c7110391cb2392a6094adce99854ce9ac18790dff9c5fc02815",
+   "sender": "client",
+   "client": "agent-8810f5917778089868daef3e",
+   "conversationId": "cnv_8yT6U9o-EqpbSDxwMdpnNSxYBte4o2hAPgHskDvRhzs",
+   "decision": "allowed",
+   "checkedAt": 1797371274224,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d87ff7bfa3b41c6b402f15840687623378b229805f5f990af4d44071b33b4cc7",
+   "sender": "server",
+   "client": "agent-8810f5917778089868daef3e",
+   "conversationId": "cnv_8yT6U9o-EqpbSDxwMdpnNSxYBte4o2hAPgHskDvRhzs",
+   "decision": "allowed",
+   "checkedAt": 1797371280719,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_bee01cbe0e92a9b721b05320e32837dec289fc63f1a796fb11d65a2a71c1ab6f",
+   "sender": "client",
+   "client": "agent-8810f5917778089868daef3e",
+   "conversationId": "cnv_7LC3kl-E9CTH-AROr7BjCJwOTt3MkTDffPtCuPiFPOY",
+   "decision": "allowed",
+   "checkedAt": 1797371281686,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b73420a3ebc417815ad10be81a81171247adcb4a811bfd693ce23e40e84c188e",
+   "sender": "server",
+   "client": "agent-8810f5917778089868daef3e",
+   "conversationId": "cnv_7LC3kl-E9CTH-AROr7BjCJwOTt3MkTDffPtCuPiFPOY",
+   "decision": "allowed",
+   "checkedAt": 1797371285754,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

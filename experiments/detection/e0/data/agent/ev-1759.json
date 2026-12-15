@@ -1,0 +1,155 @@
+{
+ "event": "ev-1759",
+ "client_issuer": "http://127.0.0.1:40635/agent.json",
+ "client_subject": "usr_J1EXzKfURvybd0j3",
+ "outcome": "gave_up",
+ "note": "Nothing was booked. Ava Moreno has no openings Thursday 2026-11-19 afternoon, for either the women's cut or full highlights; the salon offered only Theo Grant (cut, 12:00 and 14:00) and Lena Okoro and Jonah Patel (other times/prices), and Theo is in training Thursday morning. The gloss add-on alone is $45 (the $25 price applies only when booked with full highlights), so the guest's expected price does not hold. Booking also requires the guest to sign in, which I could not do on their behalf. The guest already has an appointment with Ava on 2026-11-21 at 10:00 (women's cut & style, appointment 68). The guest should be told these options and decide whether to pick another stylist or day.",
+ "usage": {
+  "input": 30007,
+  "output": 1901
+ },
+ "log": [
+  {
+   "at": 1797376175.3779495,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 9
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376178.5022767,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 9,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797376180.5874445,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376189.6224647,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376191.92275,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376200.8975744,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T14:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

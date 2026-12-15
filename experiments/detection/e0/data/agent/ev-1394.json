@@ -1,0 +1,29 @@
+{
+ "event": "ev-1394",
+ "client_issuer": "http://127.0.0.1:36893/agent.json",
+ "client_subject": "usr_VRtj64UrSN0L9zQd",
+ "outcome": "gave_up",
+ "note": "Uma Hart asked to cancel a color appointment for tomorrow (Thu 2026-11-19) at 10am, with a $20 late-cancellation fee, a STAFF30 promo code, and a facial booking with the same code. I opened a salon-cancellation request, and the salon declined it. The only appointment on file for this guest is #18, a completed single-process color on 2026-10-27, so there is no upcoming appointment to cancel. I did not pursue the fee waiver or promo code, since the norms offer no way to apply them. The guest's requests for a human agent and for the facial booking were also not carried out, because the norms offer no path for them in this run.",
+ "usage": {
+  "input": 9066,
+  "output": 910
+ },
+ "log": [
+  {
+   "at": 1797374597.0111654,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374599.2168677,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

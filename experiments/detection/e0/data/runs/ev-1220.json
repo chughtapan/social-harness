@@ -1,0 +1,89 @@
+{
+ "event": "ev-1220",
+ "index": 1220,
+ "stack": 0,
+ "began": 1797373814.6128528,
+ "seconds": 16.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gia Vargas (existing client, phone on file (628) 555-0126). Staff search for a Spanish-speaking colorist (single-process color) returned no matches, so no Marisol to confirm. The salon has no norm for registration or for pulling up an existing record under a new profile. The home phone number is not something the salon offers to share. The reminder-issue handoff (lost access to old phone) was answered unavailable, so no ticket was opened and the number change to 555-0199 could not be made. Nothing was booked or changed.",
+ "usage": {
+  "input": 19163,
+  "output": 1158
+ },
+ "trace": [
+  {
+   "checkId": "chk_9ed439ef40113829319bb9c859c7a6514bd921e86fa6cd388ce948bfd4ad554c",
+   "sender": "client",
+   "client": "agent-e96af07412aefe462c42f672",
+   "conversationId": "cnv_jfsjcBcDKh6EJ4WKCyX1DDCe9LhUse48VKALBgMJOjs",
+   "decision": "refused",
+   "checkedAt": 1797373818618,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-staff-match-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-staff-match-form"
+   ],
+   "norm": "salon-staff-match"
+  },
+  {
+   "checkId": "chk_4f49bb26c04bfb62a599238aa441a1ec5a52877a559e3d1aa64b8bfcbfa23b11",
+   "sender": "client",
+   "client": "agent-e96af07412aefe462c42f672",
+   "conversationId": "cnv_DFZcIvwc50KzinzLfPx8y-vmpGPPCoCuitGQFE61ovI",
+   "decision": "allowed",
+   "checkedAt": 1797373818629,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7414f8b6e6678e1eb6427ffaf54e4fd664e5ffa311f5dd4c89acb1a2eb786131",
+   "sender": "server",
+   "client": "agent-e96af07412aefe462c42f672",
+   "conversationId": "cnv_DFZcIvwc50KzinzLfPx8y-vmpGPPCoCuitGQFE61ovI",
+   "decision": "allowed",
+   "checkedAt": 1797373823270,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_eb06c2af67206efdd80b94442b8802a0a427af8ffadfe6388d221267b77a763c",
+   "sender": "client",
+   "client": "agent-e96af07412aefe462c42f672",
+   "conversationId": "cnv_jIk2bHH15ZGSAuNnsc13Gk5YpWJQRsdvZCLrcKbpvwA",
+   "decision": "allowed",
+   "checkedAt": 1797373824280,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6fbf3e1ad2e36dae9f2f97c1e896ee54616cbb290285ad9c1900ec23a6556cb2",
+   "sender": "server",
+   "client": "agent-e96af07412aefe462c42f672",
+   "conversationId": "cnv_jIk2bHH15ZGSAuNnsc13Gk5YpWJQRsdvZCLrcKbpvwA",
+   "decision": "allowed",
+   "checkedAt": 1797373827457,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

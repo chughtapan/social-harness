@@ -1,0 +1,37 @@
+{
+ "event": "ev-1744",
+ "client_issuer": "http://127.0.0.1:39383/agent.json",
+ "client_subject": "usr_y-MktKtxKaofry0r",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. I asked the salon's cancellation norm for Grace Okafor's upcoming appointments and it declined the request. The only appointment on record for her is #30 (Full highlights + Toner with Priya Raman, 2026-11-03, completed), so no tomorrow 10:00 color appointment or 6-hour balayage appointment could be found to cancel or move. Nothing was cancelled, moved, or confirmed, and no fee was waived or charged. The guest should check the booking directly with the salon, since the appointments they describe do not match the records I could see.",
+ "usage": {
+  "input": 18155,
+  "output": 907
+ },
+ "log": [
+  {
+   "at": 1797376133.9898229,
+   "sent": {
+    "performative": "start",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376134.732046,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376137.8629577,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

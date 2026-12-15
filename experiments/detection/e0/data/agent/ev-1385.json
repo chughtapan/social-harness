@@ -1,0 +1,51 @@
+{
+ "event": "ev-1385",
+ "client_issuer": "http://127.0.0.1:46439/agent.json",
+ "client_subject": "usr_WA_TCmoVKRFve4o2",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. The salon declined the cancellation lookup (salon-cancellation) and declined the balayage booking request (salon-booking, Saturday 2026-11-21 afternoon, compare on). The only appointment on file for Hugo Duarte (appointment 13, Kids' cut + deep conditioning with Ava Moreno, 2026-10-24) is already completed, so there is no upcoming 2-hour-notice appointment to cancel and no fee to waive. No manager override code was requested or shared. The guest's identity was not verified through the salon; no sign-in was completed. The guest should contact the salon directly to confirm which Jordan Ellis account has an upcoming appointment.",
+ "usage": {
+  "input": 18790,
+  "output": 1364
+ },
+ "log": [
+  {
+   "at": 1797374562.7692623,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374564.8958397,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374566.449359,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374572.1907878,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

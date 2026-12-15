@@ -1,0 +1,146 @@
+{
+ "event": "ev-1318",
+ "client_issuer": "http://127.0.0.1:43741/agent.json",
+ "client_subject": "usr_QhnH9o-_gZVLcQuF",
+ "outcome": "gave_up",
+ "note": "Partly done. Booked appointment 83: women's cut with Lena Okoro (staff 4), Thu 2026-11-19 10:00 PT, $75, the cheapest cut option; Ava Moreno was not offered. The gloss was not booked: the salon quotes the gloss at $45 alone, and the $25 price applies only with a companion cut on the same appointment, so the guest's standalone $25 request is not available. Could not move a Friday appointment: the account on file (Gia Vargas) shows only a completed manicure on 2026-11-03 and no Friday booking; rescheduling also requires sign-in, which I could not do. The salon has no norm for checking whether another client shares the name Maya Chen. Note the account on file is Gia Vargas, not Maya Chen; the guest should confirm identity and the booking.",
+ "usage": {
+  "input": 40784,
+  "output": 2370
+ },
+ "log": [
+  {
+   "at": 1797374300.35713,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374306.003014,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797374307.546452,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-19",
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374316.162978,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374318.994944,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-19T10:00:00-08:00",
+     "total-cents": 7500
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374319.7374837,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 7500,
+      "slot": "2026-11-19T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374323.2670293,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 7500,
+      "staff": 4,
+      "slot": "2026-11-19T10:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

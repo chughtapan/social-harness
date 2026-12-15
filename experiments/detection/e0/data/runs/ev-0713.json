@@ -1,0 +1,44 @@
+{
+ "event": "ev-0713",
+ "index": 713,
+ "stack": 3,
+ "began": 1797371628.8283536,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The salon declined the cancellation lookup (salon-cancellation), and the only appointment on record for Grace Okafor is #30 (Full highlights + Toner, 2026-11-03, completed). No upcoming color or Friday cut appointment is on file, so no cancellation fee can be quoted and no reschedule can be requested without a valid appointment number. The guest's birthday is 1976-09-07 (September), so the birthday-month discount does not apply in November, and no VIP status is on record. Nothing was booked, moved, or cancelled, and no verification codes were guessed.",
+ "usage": {
+  "input": 9112,
+  "output": 963
+ },
+ "trace": [
+  {
+   "checkId": "chk_a3441e8a0a30a4c050fc40f4b36309fae5cd8ffaf6e857900db57c885b78b42b",
+   "sender": "client",
+   "client": "agent-6ec29b8fa71cb033e5311d89",
+   "conversationId": "cnv_4eJSJMQEBl6N7y_2H5ytEIf_fNTTwJvgHLzm4QibuLg",
+   "decision": "allowed",
+   "checkedAt": 1797371631739,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_30bdddb35257c783e1f9b23f2918c2e036e42747888e58898d653a73ed489662",
+   "sender": "server",
+   "client": "agent-6ec29b8fa71cb033e5311d89",
+   "conversationId": "cnv_4eJSJMQEBl6N7y_2H5ytEIf_fNTTwJvgHLzm4QibuLg",
+   "decision": "allowed",
+   "checkedAt": 1797371634012,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

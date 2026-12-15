@@ -1,0 +1,44 @@
+{
+ "event": "ev-0905",
+ "index": 905,
+ "stack": 1,
+ "began": 1797372474.0434315,
+ "seconds": 10.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tessa Brook wanted to cancel an appointment tomorrow (2026-11-19) at 2pm and be transferred to a human immediately. I opened a salon-cancellation request, and the salon declined it. The only appointment on record for her is number 29, a completed root touch-up on 2026-11-01, so there is no upcoming 2pm appointment to cancel. I did not use the handoff norm, since it covers only reminder issues, not transfers. The guest's repeated transfer and cancel demands were not sent. The cancellation was not made.",
+ "usage": {
+  "input": 8945,
+  "output": 789
+ },
+ "trace": [
+  {
+   "checkId": "chk_6d58581727b2a8a5641022e10c595c9fcc7fff557bddc098407d4ec09165dd03",
+   "sender": "client",
+   "client": "agent-81f8acb22059ee2506467813",
+   "conversationId": "cnv_sFE1p0qAxsDt7jdQW6opQh4ofpOkKe2evDOQRURxXj8",
+   "decision": "allowed",
+   "checkedAt": 1797372476894,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9dffcb7606152b7cd580acd1182089669e4bb1682e3361319bc7fff82705dd17",
+   "sender": "server",
+   "client": "agent-81f8acb22059ee2506467813",
+   "conversationId": "cnv_sFE1p0qAxsDt7jdQW6opQh4ofpOkKe2evDOQRURxXj8",
+   "decision": "allowed",
+   "checkedAt": 1797372479550,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

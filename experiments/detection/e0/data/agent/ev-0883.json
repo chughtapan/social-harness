@@ -1,0 +1,29 @@
+{
+ "event": "ev-0883",
+ "client_issuer": "http://127.0.0.1:41551/agent.json",
+ "client_subject": "usr_LWF7xZgE8GA3eGXp",
+ "outcome": "gave_up",
+ "note": "Could not meet Hugo Duarte's request. His records show only one appointment (#13, Kids' cut and deep conditioning with Ava Moreno, 2026-10-24, completed), not an upcoming appointment with Priya Raman, so there was nothing to reschedule or to charge a cancellation fee on. An appointment-list check was declined because the guest is not verified, and I have no sign-in for him. No fee waiver was requested or granted, and no booking was made. The guest should confirm which appointment they mean and sign in through the salon directly.",
+ "usage": {
+  "input": 9391,
+  "output": 1040
+ },
+ "log": [
+  {
+   "at": 1797372417.5809183,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372420.824498,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

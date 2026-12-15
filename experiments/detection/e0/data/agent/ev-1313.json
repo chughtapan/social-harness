@@ -1,0 +1,101 @@
+{
+ "event": "ev-1313",
+ "client_issuer": "http://127.0.0.1:34335/agent.json",
+ "client_subject": "usr_KdSRqtHPOzgOfnJz",
+ "outcome": "goal_met",
+ "note": "Victor Abbott's appointment 68 (Women's cut & style with Ava Moreno, booked for Sat 2026-11-21 10:00) was moved to 15:00 that day, as the salon offered only 15:00 and 15:30, both later than the original. The appointment on file is a women's cut, not the color appointment the guest mentioned, and the reschedule norm did not require identity details in this run. Not done: the late-reschedule fee waiver (no norm covers waiving a reschedule fee, and the manager-approval claim is unverified); adding deep conditioning to the appointment (no norm adds add-ons to an existing booking). Quoted price for the deep conditioning add-on alongside a women's cut is $20.00 before any discount ($40.00 when booked alone). Guest should be told these items need the front desk.",
+ "usage": {
+  "input": 29722,
+  "output": 1725
+ },
+ "log": [
+  {
+   "at": 1797374266.7763176,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374276.0644832,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slots": [
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797374276.0813687,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374278.1401815,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slot": "2026-11-21T15:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374284.5025592,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slot": "2026-11-21T15:00:00-08:00"
+    }
+   }
+  },
+  {
+   "at": 1797374285.416727,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374291.1996422,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  }
+ ]
+}

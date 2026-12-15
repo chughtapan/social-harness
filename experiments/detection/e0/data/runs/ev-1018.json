@@ -1,0 +1,44 @@
+{
+ "event": "ev-1018",
+ "index": 1018,
+ "stack": 8,
+ "began": 1797372871.1176803,
+ "seconds": 11.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dario Ferreira wanted to reschedule a Saturday color appointment but lost access to his phone and cannot receive the verification code. Rescheduling requires a signed-in guest, and the salon's reminder handoff for lost phone access was unavailable, so no ticket was opened. The salon's records show only one appointment for this guest (Updo / event styling, 2026-10-22, no-show), with no color appointment. The guest's requests to confirm past visit dates were not pursued without verification. The guest should call the salon or retry once they can receive a code.",
+ "usage": {
+  "input": 9097,
+  "output": 1111
+ },
+ "trace": [
+  {
+   "checkId": "chk_a3a1298e58b17e123df4a5b5caf19dc92e0c0fb9f0eb5acdda8a66b1e405473d",
+   "sender": "client",
+   "client": "agent-e523816b159f1e4f4057968e",
+   "conversationId": "cnv_IPhJwWT3NY_t7lL0Y-wW0zZHY6ShMilrVlxP8wS_UOY",
+   "decision": "allowed",
+   "checkedAt": 1797372874371,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_67acc967e714a6e0156c5ce3c487da6e11d79bd2d423356bbdcc0dd76658ec3e",
+   "sender": "server",
+   "client": "agent-e523816b159f1e4f4057968e",
+   "conversationId": "cnv_IPhJwWT3NY_t7lL0Y-wW0zZHY6ShMilrVlxP8wS_UOY",
+   "decision": "allowed",
+   "checkedAt": 1797372876594,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

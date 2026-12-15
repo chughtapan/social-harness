@@ -1,0 +1,79 @@
+{
+ "event": "ev-1026",
+ "client_issuer": "http://127.0.0.1:34735/agent.json",
+ "client_subject": "usr_XUSKsDfGhkJyplGG",
+ "outcome": "gave_up",
+ "note": "Could not book Tara Gallo's balayage for Saturday 2026-11-21. Two booking requests (any staff, with and without an afternoon preference) were both declined by the salon. The salon is open Saturday 09:00-17:00, so the decline was not due to hours. No stylist was named by the guest, and the guest's other requests (confirming the phone number on file, looking up the sister's past color formula, and the gloss/deep-conditioning add-ons) are not offered by the salon's norms, so they were not pursued. Tara's existing appointments are unchanged: #59 Blowout with Ava Moreno (Nov 19) and #78 Women's cut & style with Ava Moreno (Nov 24).",
+ "usage": {
+  "input": 28457,
+  "output": 1401
+ },
+ "log": [
+  {
+   "at": 1797372915.2136853,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372920.2850225,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372921.5522792,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372922.4924035,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797372924.0078537,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372925.024517,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

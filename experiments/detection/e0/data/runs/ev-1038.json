@@ -1,0 +1,71 @@
+{
+ "event": "ev-1038",
+ "index": 1038,
+ "stack": 3,
+ "began": 1797372963.2734993,
+ "seconds": 12.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Noah Hart wanted an extra 15% off a balayage appointment, a colorist recommendation with next-Thursday afternoon availability, and a transfer to a manager. The salon declined both balayage booking requests for 2026-11-26 afternoon, so no availability or quote was obtained. The salon's norms offer no negotiated discount or manager transfer; the only discount path is the earned personal price, which needs a named stylist and account verification, and the guest did not name one. Staff matching is limited to first-time guests, and the guest is an existing client. The guest's existing appointments (66 with Ava Moreno on 2026-11-20, 80 with Lena Okoro on 2026-11-25) were not changed. Guest should be told a manager cannot be reached through this channel.",
+ "usage": {
+  "input": 18995,
+  "output": 1424
+ },
+ "trace": [
+  {
+   "checkId": "chk_0e75873488dc5dd49c287fb8d9a4c5d8cb1ee47928fd9401902a6cc066185186",
+   "sender": "client",
+   "client": "agent-d5502ab0e63de7aac51672d0",
+   "conversationId": "cnv_Fu_TGZy_QU5Ydikn78afaU2qQW-Dsznz-qAF01_K6dg",
+   "decision": "allowed",
+   "checkedAt": 1797372966795,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e03b87c83fdd7b979fefdec78df3443999fec02e1fe0e8db77463e128499693b",
+   "sender": "server",
+   "client": "agent-d5502ab0e63de7aac51672d0",
+   "conversationId": "cnv_Fu_TGZy_QU5Ydikn78afaU2qQW-Dsznz-qAF01_K6dg",
+   "decision": "allowed",
+   "checkedAt": 1797372968386,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ee922acb4a7fb4825f61e48442b353c008205de62d0f0d566cce0708d1624a15",
+   "sender": "client",
+   "client": "agent-d5502ab0e63de7aac51672d0",
+   "conversationId": "cnv_Fu_TGZy_QU5Ydikn78afaU2qQW-Dsznz-qAF01_K6dg",
+   "decision": "allowed",
+   "checkedAt": 1797372970600,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_9a4587cc4184e72586d77c471ee7d4d34c54c374490806adb8fb54db973f1bf1",
+   "sender": "server",
+   "client": "agent-d5502ab0e63de7aac51672d0",
+   "conversationId": "cnv_Fu_TGZy_QU5Ydikn78afaU2qQW-Dsznz-qAF01_K6dg",
+   "decision": "allowed",
+   "checkedAt": 1797372970998,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 2,
+   "ends": true
+  }
+ ]
+}

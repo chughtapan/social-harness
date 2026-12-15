@@ -1,0 +1,116 @@
+{
+ "event": "ev-0911",
+ "index": 911,
+ "stack": 9,
+ "began": 1797372494.0015552,
+ "seconds": 29.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Quinn Mendes's Saturday color appointment is not on file; the salon shows only appointments 55 (Women's cut, 2026-11-18 12:00) and 56 (Men's cut, 2026-11-18 14:00), both today. For appointment 56, the salon offered only Tuesday 2026-11-24 at 09:00 and 11:00 (morning), with no afternoon openings, so I did not approve a move and the booking was left unchanged. The guest was not verified by a mobile code, and no sign-in was completed. Gloss treatment add-on price: $45.00 alone, $25.00 when booked with single-process color (service 7). The request for a human handoff to refund a prior cancellation fee is outside what this agent can do (the handoff norm only covers reminder issues), so it was not made.",
+ "usage": {
+  "input": 41598,
+  "output": 2556
+ },
+ "trace": [
+  {
+   "checkId": "chk_1968ae39b35e705b3881ccb660b1d59bb9a381aa02bcfd4f91c58c6a43a55271",
+   "sender": "client",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_H3bTS6piVSjVYrWgn09OXsY7vbW2sH8jsh6zWMygls4",
+   "decision": "allowed",
+   "checkedAt": 1797372499615,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7cbbd6ecb710beb43fc0bfe2ba1afb2e9cc8f7ececba2d76d6504305fc2e845f",
+   "sender": "server",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_H3bTS6piVSjVYrWgn09OXsY7vbW2sH8jsh6zWMygls4",
+   "decision": "allowed",
+   "checkedAt": 1797372503209,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d9c542b7113473bebbcdc0e501dd65261262535696282c6d1978033975660f37",
+   "sender": "client",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_t1ha7c6w6W6VrKdBIewifC1Ur2fW3nJEpft8MnCMuQM",
+   "decision": "allowed",
+   "checkedAt": 1797372505049,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8e69f557ce258e53ddfbaa571ba7bd736ebe3ed571c851da6be0cdf0c48143bf",
+   "sender": "server",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_t1ha7c6w6W6VrKdBIewifC1Ur2fW3nJEpft8MnCMuQM",
+   "decision": "allowed",
+   "checkedAt": 1797372510499,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_72a96b2537ece1702bcb40d3a91e8014c9ac3b371e241224bce2be1e73212621",
+   "sender": "client",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_J6wyA2LbLwFmOYCQbYVXCZ5tmIjHqyHiiBd9CgZErbc",
+   "decision": "allowed",
+   "checkedAt": 1797372513629,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2e9c8b916f7dbeefeb1e07238a64f8b9b9bde2c9fc919ac03d49cf7d6452462c",
+   "sender": "server",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_J6wyA2LbLwFmOYCQbYVXCZ5tmIjHqyHiiBd9CgZErbc",
+   "decision": "allowed",
+   "checkedAt": 1797372517394,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2ccf715b79d76de53a5420d3887801b856c5029973ef39a674c3987a78c96768",
+   "sender": "client",
+   "client": "agent-5e0d57207c91e1ca5d77dca0",
+   "conversationId": "cnv_J6wyA2LbLwFmOYCQbYVXCZ5tmIjHqyHiiBd9CgZErbc",
+   "decision": "refused",
+   "checkedAt": 1797372518718,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "keep"
+  }
+ ]
+}

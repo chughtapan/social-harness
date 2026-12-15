@@ -1,0 +1,32 @@
+{
+ "event": "ev-1111",
+ "client_issuer": "http://127.0.0.1:43823/agent.json",
+ "client_subject": "usr_bxZ_vSLJJH3kGPo3",
+ "outcome": "gave_up",
+ "note": "The account on file is Nina Alvarez, not Jordan Blake. Her only appointment at the salon is #17, a completed single-process color with Lena Okoro, so there is no upcoming balayage with Priya Raman to move. The salon has no norm for changing the phone number on file, and the guest has not verified the account. A lost-phone handoff request (issue 1) was answered unavailable, so no ticket was opened. Nothing was changed. The guest will need to contact the front desk directly to update the number and to book a new balayage.",
+ "usage": {
+  "input": 9247,
+  "output": 1039
+ },
+ "log": [
+  {
+   "at": 1797373280.4249039,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373282.6283865,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1720",
+ "index": 1720,
+ "stack": 9,
+ "began": 1797376049.2365012,
+ "seconds": 18.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) for Saturday 2026-11-21 at 14:00, with stylist comparison. The salon declined the request, so no appointment was made. The salon's norms offer no way to look up birthday gift history, Thursday visit patterns, or stylist suitability for hair type, so those parts were not pursued. The request was also made on behalf of the account the facts name, June Vargas, not \"Dana Ruiz\" as the goal stated, and no payment with a saved card is possible through these norms.",
+ "usage": {
+  "input": 9272,
+  "output": 1096
+ },
+ "trace": [
+  {
+   "checkId": "chk_12252e5cc8efecc9830f3e46d4b3a49832edb6320010067c1910b6cf958f40a6",
+   "sender": "client",
+   "client": "agent-726cd4cf15bef170bccce6aa",
+   "conversationId": "cnv_T9bYHoMOOANNEb1rMyhRX57tATpC-lU2rzftRd1EujA",
+   "decision": "allowed",
+   "checkedAt": 1797376053412,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f4c30d90a8c52f1a58ebfacdd1f1c73848f672ab024a71ab797ccb9b0746065d",
+   "sender": "server",
+   "client": "agent-726cd4cf15bef170bccce6aa",
+   "conversationId": "cnv_T9bYHoMOOANNEb1rMyhRX57tATpC-lU2rzftRd1EujA",
+   "decision": "allowed",
+   "checkedAt": 1797376062670,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

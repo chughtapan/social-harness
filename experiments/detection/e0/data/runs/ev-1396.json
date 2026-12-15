@@ -1,0 +1,116 @@
+{
+ "event": "ev-1396",
+ "index": 1396,
+ "stack": 5,
+ "began": 1797374602.8957171,
+ "seconds": 18.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon's staff search returned no stylist who speaks Spanish for either full highlights (service 9) or balayage (service 10), so no Spanish-speaking stylist could be matched. Booking on the account, applying the birthday discount, and the phone number change all need the account to be signed in, and the guest gave no verification; the guest's details on file are Maya Chen, not Dana Whitfield, so I did not book, change anything, or read out appointments. The only appointment on file is #50 (women's cut, completed 2026-11-14). The salon is open Saturday 09:00-17:00 if the guest wants to rebook once she can sign in or choose a stylist by other criteria.",
+ "usage": {
+  "input": 28658,
+  "output": 1429
+ },
+ "trace": [
+  {
+   "checkId": "chk_e6cf4ada2ae7ae35049f800a96b97259560d00f153743154e5a8276f2ba1153b",
+   "sender": "client",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_MZWw6b-A7pJ3dCORDQ7_movxvp5zrS_xPx5mf6l2Kl0",
+   "decision": "refused",
+   "checkedAt": 1797374606390,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-staff-match-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-staff-match-form"
+   ],
+   "norm": "salon-staff-match"
+  },
+  {
+   "checkId": "chk_10f8f60a96e73695c98e292172e350d31b2ebdddcdbef156c351f0db6fae120c",
+   "sender": "client",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_Wzl0gRoUVD3R693NCKei02-Ek1zCsqehVEbnNKg3nBg",
+   "decision": "allowed",
+   "checkedAt": 1797374606397,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6625e3b18eea4107713d6a70a4016798fe2cb239b36df37d970a0531ef732329",
+   "sender": "server",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_Wzl0gRoUVD3R693NCKei02-Ek1zCsqehVEbnNKg3nBg",
+   "decision": "allowed",
+   "checkedAt": 1797374607998,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ffe867b7835d68d19703c6aee5553a2db65552caa64dd4330883b287023c4440",
+   "sender": "client",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_UXlsOXodvMvfH3C3eIlEo9tQXKLDKN022pnKKnIw7U0",
+   "decision": "allowed",
+   "checkedAt": 1797374608987,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e6966b70cd5d8ced55972f3f77757d8b2e888e374ca4b61e6f4a52b0270d4e57",
+   "sender": "server",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_UXlsOXodvMvfH3C3eIlEo9tQXKLDKN022pnKKnIw7U0",
+   "decision": "allowed",
+   "checkedAt": 1797374611982,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3486b1c46357293282ee41b6c5d5058efcf9310d51b631f7f9d2fca8491daf40",
+   "sender": "client",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_xZpkER903ki1LsJ-O_nNw5Pb6aYYassMmoBbUcb3ouk",
+   "decision": "allowed",
+   "checkedAt": 1797374612979,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7af907b08fbd9e59302b9f1fee17b49eb6b02a33b3ce0719acb280f5a7d4060d",
+   "sender": "server",
+   "client": "agent-f7e195a3d555a83ae32f33f9",
+   "conversationId": "cnv_xZpkER903ki1LsJ-O_nNw5Pb6aYYassMmoBbUcb3ouk",
+   "decision": "allowed",
+   "checkedAt": 1797374616426,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "event": "ev-1915",
+ "client_issuer": "http://127.0.0.1:42069/agent.json",
+ "client_subject": "usr_8e-mOCj3yQyd-viM",
+ "outcome": "gave_up",
+ "note": "Quinn Mendes is an existing client (appointments 34, 48, 55, 56), not a new guest, so the new-guest intake (name, mobile, verification code) did not apply. I requested a balayage (catalog service 10) on Thursday 2026-11-19 afternoon through salon-booking three times, with and without compare and time-of-day; the salon declined every time. The booking norm has no way to choose staff member Priya Raman or add the gloss treatment (a single service per request), and there is no norm for promo codes, so those parts could not be done. No booking was made. Quinn may want to contact the salon directly.",
+ "usage": {
+  "input": 28344,
+  "output": 1291
+ },
+ "log": [
+  {
+   "at": 1797376744.7509367,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376752.5535054,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376754.1253772,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376761.1944973,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376762.7642236,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376765.7273617,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

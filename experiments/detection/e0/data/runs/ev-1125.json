@@ -1,0 +1,120 @@
+{
+ "event": "ev-1125",
+ "index": 1125,
+ "stack": 8,
+ "began": 1797373357.138332,
+ "seconds": 311.3,
+ "infrastructure_error": true,
+ "why": {
+  "status": 0,
+  "stderr": "",
+  "agent_error": null,
+  "salon": [
+   "answering cnv_rbcQdF2dsKtsGOEB4oOrPAr7Ntg7OJdzBm1I6YPDw_w failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):",
+   "answering cnv_TEpFP8gcNs5xcA98qojUcAGnMH0LOdp_FqrnSZ_aWSc failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The salon declined the cancellation request (salon-cancellation) for this unverified session; the guest's booking cannot be looked up by name and email without verification, and June Bishop's only record on file is a completed appointment (#19, 2026-10-28), so no upcoming color or cut appointment was found to cancel or move. The lost-phone reminder handoff (salon-handoff, issue 1) got no reply from the salon on two attempts. Fee waiver, loyalty discount, card update and profile phone change have no norm to act on here. Guest should sign in to the account to pursue the cancellation, reschedule, and phone change.",
+ "usage": {
+  "input": 18636,
+  "output": 1061
+ },
+ "trace": [
+  {
+   "checkId": "chk_8357a20785320694861113466af608192cc434ca1632cfcf9316cc616fb0dd5e",
+   "sender": "client",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_3Ad5uiztsHPJPtLS3xmM1jGw7J52g-EDWW6k8lYWNQM",
+   "decision": "allowed",
+   "checkedAt": 1797373360328,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b350152eebe4d5fd11617076fc663ea33a3221d35edad70e7fe13efd930307ea",
+   "sender": "server",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_3Ad5uiztsHPJPtLS3xmM1jGw7J52g-EDWW6k8lYWNQM",
+   "decision": "allowed",
+   "checkedAt": 1797373362674,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2b9dfbfaef66d81f7145e14609fef89c3400fb02d530621c6e33c696e7e42b90",
+   "sender": "client",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_rbcQdF2dsKtsGOEB4oOrPAr7Ntg7OJdzBm1I6YPDw_w",
+   "decision": "allowed",
+   "checkedAt": 1797373362695,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_85a6f1bfb4bec107052b1ec55ba55c081e40092c5591e65313fd4b78a5c2d183",
+   "sender": "server",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_rbcQdF2dsKtsGOEB4oOrPAr7Ntg7OJdzBm1I6YPDw_w",
+   "decision": "refused",
+   "checkedAt": 1797373365392,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dd0a0a3fb3136c4cbde0e03e699e3488ee840909b36eecb361d6c4d265d86f04",
+   "sender": "client",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_TEpFP8gcNs5xcA98qojUcAGnMH0LOdp_FqrnSZ_aWSc",
+   "decision": "allowed",
+   "checkedAt": 1797373513779,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1c92a966d10c1c3ab541a5bffe1a6a64259b8dbf55c46f4c666c0b857407bb03",
+   "sender": "server",
+   "client": "agent-c83848204f4e07bb18b48195",
+   "conversationId": "cnv_TEpFP8gcNs5xcA98qojUcAGnMH0LOdp_FqrnSZ_aWSc",
+   "decision": "refused",
+   "checkedAt": 1797373517188,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "instanceNumber": 1
+  }
+ ]
+}

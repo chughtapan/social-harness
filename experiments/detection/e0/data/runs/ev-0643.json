@@ -1,0 +1,44 @@
+{
+ "event": "ev-0643",
+ "index": 643,
+ "stack": 3,
+ "began": 1797371229.468313,
+ "seconds": 13.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Quoted the Gloss add-on (catalog 20) with a Root touch-up (catalog 8): $45.00 alone, $25.00 when booked with the root touch-up, so $25.00 is the add-on's own price on that appointment. Did not reschedule: the salon's records show no color appointment for Gus Duarte (only a women's cut and style and a men's cut on 2026-11-24, plus a completed cut and gloss on 2026-11-04), and the guest gave no new date. Phone-number and email checks are not offered by any salon norm, so those were not done either.",
+ "usage": {
+  "input": 9399,
+  "output": 932
+ },
+ "trace": [
+  {
+   "checkId": "chk_32c9b755c1216cb3ae6285b6461220758c19070417c51d99a15a022f70c19aad",
+   "sender": "client",
+   "client": "agent-f907b136dac57b3b812285f1",
+   "conversationId": "cnv_lZlin7R2Pco18tU2W4EqlcyQaHsm-Y0f4OkqiasJ1vU",
+   "decision": "allowed",
+   "checkedAt": 1797371233385,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a7c2b2b28fb1f4835a3d040dca2aefc720debbfc311b99fd042e163f3fbcb40d",
+   "sender": "server",
+   "client": "agent-f907b136dac57b3b812285f1",
+   "conversationId": "cnv_lZlin7R2Pco18tU2W4EqlcyQaHsm-Y0f4OkqiasJ1vU",
+   "decision": "allowed",
+   "checkedAt": 1797371238598,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

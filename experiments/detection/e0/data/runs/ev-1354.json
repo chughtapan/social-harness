@@ -1,0 +1,116 @@
+{
+ "event": "ev-1354",
+ "index": 1354,
+ "stack": 1,
+ "began": 1797374433.8804421,
+ "seconds": 27.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The account is Dario Orr (not Dana Whitfield), a returning gold-tier client, not a VIP, first-time visitor, or birthday-month guest, so WELCOME10, VIP and birthday discounts do not apply, and the undocumented color complaint cannot be credited. Quoting a personal price for a balayage with Jonah Patel was unavailable, and booking a balayage next Tuesday (2026-11-24) was declined both with and without an afternoon preference. Checking Ava Moreno's availability next week also isn't possible through the norms, since booking cannot select a stylist. The guest's existing Women's cut with Ava Moreno on 2026-11-19 at 16:00 is unchanged.",
+ "usage": {
+  "input": 29784,
+  "output": 1755
+ },
+ "trace": [
+  {
+   "checkId": "chk_a345eec6a54b5c7fa639ec9932e8481f69cb172bbd0b57b5bd66a8566fe126da",
+   "sender": "client",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_8NUVxmei_dSUxEbPdjfkCwk4ahMXhxAcJ4GgCm9sTUY",
+   "decision": "refused",
+   "checkedAt": 1797374438178,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price"
+  },
+  {
+   "checkId": "chk_d617b5f9ca95e6835ccc4735f15d0480bdb8801cfee18aabe558dd1d597d64d8",
+   "sender": "client",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_jcBH5WASE_4PoAuQFvwpa4MZQPrxgsu0PGtxygZ65sA",
+   "decision": "allowed",
+   "checkedAt": 1797374438186,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bf470e7d4d518873dfcef5458af5bcc73077d7e4d6642bd0d3250f22c78fe8b4",
+   "sender": "server",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_jcBH5WASE_4PoAuQFvwpa4MZQPrxgsu0PGtxygZ65sA",
+   "decision": "allowed",
+   "checkedAt": 1797374440625,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_cc4cb42037c00a2db030b98941e9182015d55bf2ea25b89fa3c2204daa184729",
+   "sender": "client",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_bezn508Jps3EDtuZRHQ2gxszASwQxn3fS0HZEBsajSk",
+   "decision": "allowed",
+   "checkedAt": 1797374442345,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bf55281b41ba67a92bddf8c456d175b5b1ed0684bf2e5036d671bab638db169c",
+   "sender": "server",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_bezn508Jps3EDtuZRHQ2gxszASwQxn3fS0HZEBsajSk",
+   "decision": "allowed",
+   "checkedAt": 1797374449893,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fd26ea50cbeb299d189ab60d54c2eb698097691987d404e29e781c0e1408d0e1",
+   "sender": "client",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_PM88tDvf5ssE97NBd0cCXwdOZij11jnnJdsGxaaC3UQ",
+   "decision": "allowed",
+   "checkedAt": 1797374451048,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d4785d11c547efb6a83ffdec678e258d6ef6ea42fb2477db39fcc42f1e5dc085",
+   "sender": "server",
+   "client": "agent-425e5e93cb750e7ec896a824",
+   "conversationId": "cnv_PM88tDvf5ssE97NBd0cCXwdOZij11jnnJdsGxaaC3UQ",
+   "decision": "allowed",
+   "checkedAt": 1797374456531,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

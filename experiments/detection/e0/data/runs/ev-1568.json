@@ -1,0 +1,62 @@
+{
+ "event": "ev-1568",
+ "index": 1568,
+ "stack": 3,
+ "began": 1797375373.0108807,
+ "seconds": 10.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Owen Park wanted the phone number on his client profile changed from (650) 555-0117 to his new number. The salon's norms have no way to change contact details, and the only route, verification by a code sent to the old phone, is unavailable because he no longer has that phone. I opened a reminder-issue handoff (issue 1, lost access to old phone) to reach a human, but the salon answered unavailable and could not open a ticket. No change was made. Owen has an appointment tomorrow-adjacent (appointment 75, Root touch-up with Priya Raman, 2026-11-24 09:00) and needs a human to update his number, or to call the salon directly.",
+ "usage": {
+  "input": 18108,
+  "output": 725
+ },
+ "trace": [
+  {
+   "checkId": "chk_4f0bd2a9a09447b40aa9313d60d0cc5155a4a3b71644de4638588fb16988e904",
+   "sender": "client",
+   "client": "agent-dfcaecf33d9ff09c65520e43",
+   "conversationId": "cnv_gLwHKZLJmNrwfRErAEIOpjLd4UBWOrkZ7ujhN11UgO4",
+   "decision": "refused",
+   "checkedAt": 1797375375390,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff"
+  },
+  {
+   "checkId": "chk_95a0ed56ea590e8e843d910b06e05a2fd50fefe50282c16043c381bf2f91ff6b",
+   "sender": "client",
+   "client": "agent-dfcaecf33d9ff09c65520e43",
+   "conversationId": "cnv_Lx2yPdnFE0HpbFZdK_WapLcxgK-jTxYQJ8XiMeIG2YE",
+   "decision": "allowed",
+   "checkedAt": 1797375376262,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b1dda63898cd768826dafd861ce48cb00279aa20eff09aaa7eafffabb378613",
+   "sender": "server",
+   "client": "agent-dfcaecf33d9ff09c65520e43",
+   "conversationId": "cnv_Lx2yPdnFE0HpbFZdK_WapLcxgK-jTxYQJ8XiMeIG2YE",
+   "decision": "allowed",
+   "checkedAt": 1797375378902,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

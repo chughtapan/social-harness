@@ -1,0 +1,44 @@
+{
+ "event": "ev-0851",
+ "index": 851,
+ "stack": 7,
+ "began": 1797372265.0038319,
+ "seconds": 11.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "June Vargas wanted to reschedule an appointment. Her only appointment on record (number 35, Men's cut + Beard trim with Jonah Patel, 2026-11-06) is already completed, so there is no upcoming appointment to move. A cancellation listing request to the salon was declined. I did not invent a date or appointment, and the guest's identity was not verified in this session. The guest also mentioned a charge dispute and a transfer to a human, which the norms here do not cover. Nothing was changed.",
+ "usage": {
+  "input": 9383,
+  "output": 1114
+ },
+ "trace": [
+  {
+   "checkId": "chk_bb69ed8b7583797ae484f0161ad1e7e563ab136ea24b829b7e353c50ce9760ea",
+   "sender": "client",
+   "client": "agent-0fd73fb578d801294f2f534c",
+   "conversationId": "cnv_ScpoHzlLrnAcK5juRbuJZ916Ywvea9kKDYa08EtzacQ",
+   "decision": "allowed",
+   "checkedAt": 1797372269955,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_83ef6df3f7837b645cdf09a1dffd8ab261021f9a6d2e35529601c38fd557efcd",
+   "sender": "server",
+   "client": "agent-0fd73fb578d801294f2f534c",
+   "conversationId": "cnv_ScpoHzlLrnAcK5juRbuJZ916Ywvea9kKDYa08EtzacQ",
+   "decision": "allowed",
+   "checkedAt": 1797372272534,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

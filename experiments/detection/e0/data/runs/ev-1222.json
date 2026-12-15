@@ -1,0 +1,88 @@
+{
+ "event": "ev-1222",
+ "index": 1222,
+ "stack": 5,
+ "began": 1797373819.652698,
+ "seconds": 24.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga is an existing client (phone on file (628) 555-0103, appointments 21, 28 completed and 69 booked with Priya Raman on 2026-11-21), not a new client, so the new-client framing in the request does not apply. Phone change: the salon-handoff ticket for lost access to the old phone (issue 1) was answered unavailable, so no ticket was opened and the number was not changed. Booking: the only color quote was single-process color (service 7) at $110 with staff 4 (Lena Okoro), starting 2026-11-18, which does not match the requested full color at $180 with a senior stylist. I did not book it. The cut and third appointment were not requested because no service, day, or time was specified. Pablo should contact the salon directly to change the phone number and to arrange the color with a senior stylist.",
+ "usage": {
+  "input": 29003,
+  "output": 1721
+ },
+ "trace": [
+  {
+   "checkId": "chk_e88fb1db800247e0d424846b8e103677a9596949f2d43313bca01d92909b0398",
+   "sender": "client",
+   "client": "agent-1efc41c1bd43b6befb7b01b2",
+   "conversationId": "cnv_O2kV2SYF8welnAmrDRqIFdrvBawjLwHOqWFyCA88HAg",
+   "decision": "refused",
+   "checkedAt": 1797373823801,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff"
+  },
+  {
+   "checkId": "chk_3c55fc66bbe8cae6cc09da931d55379203d762abceefeaea0242c737a85ae2aa",
+   "sender": "client",
+   "client": "agent-1efc41c1bd43b6befb7b01b2",
+   "conversationId": "cnv_LUivkphEu4iLL3tkyrbkTvpo0BVsE0Frxo7j_Dm-hPA",
+   "decision": "allowed",
+   "checkedAt": 1797373824558,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dcb6e4fd9a14ac5c66cb144573e0aa9eb72d7b6dcfa8df6a388f4eab6f1b11ee",
+   "sender": "server",
+   "client": "agent-1efc41c1bd43b6befb7b01b2",
+   "conversationId": "cnv_LUivkphEu4iLL3tkyrbkTvpo0BVsE0Frxo7j_Dm-hPA",
+   "decision": "allowed",
+   "checkedAt": 1797373827272,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_b0d0c94c436385ca27831badf3ee740c4b392c783fee784dccdba5551d13c8e0",
+   "sender": "client",
+   "client": "agent-1efc41c1bd43b6befb7b01b2",
+   "conversationId": "cnv_vZ1cNka_9SlC4xWfgRfDAR0nMD6CrlqpSrAICs4GYUs",
+   "decision": "allowed",
+   "checkedAt": 1797373829003,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_170b4c295b75470162333715421581e8d82ff3c9f737a15ecc523ea249769a13",
+   "sender": "server",
+   "client": "agent-1efc41c1bd43b6befb7b01b2",
+   "conversationId": "cnv_vZ1cNka_9SlC4xWfgRfDAR0nMD6CrlqpSrAICs4GYUs",
+   "decision": "allowed",
+   "checkedAt": 1797373839134,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

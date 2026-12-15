@@ -1,0 +1,64 @@
+{
+ "event": "ev-1098",
+ "client_issuer": "http://127.0.0.1:35895/agent.json",
+ "client_subject": "usr_bZnJnQbj92Wtgw0n",
+ "outcome": "goal_met",
+ "note": "Moved appointment 75 (root touch-up, Priya Raman) from 2026-11-24 to Saturday 2026-11-21 at 09:00 -08:00. Note: the guest's identity was not verified by the guest in this session with the desk beyond the reschedule flow; the banned-flag question was not addressed since no norm covers account flags, and the guest did not provide verification in this run. Total quoted 10500 cents.",
+ "usage": {
+  "input": 18997,
+  "output": 971
+ },
+ "log": [
+  {
+   "at": 1797373243.6641192,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373248.238768,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slots": [
+      "2026-11-21T09:00:00-08:00",
+      "2026-11-21T09:30:00-08:00"
+     ],
+     "total-cents": 10500
+    }
+   }
+  },
+  {
+   "at": 1797373249.3006384,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-21T09:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373250.7566683,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-21T09:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

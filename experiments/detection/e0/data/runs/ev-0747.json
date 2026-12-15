@@ -1,0 +1,43 @@
+{
+ "event": "ev-0747",
+ "index": 747,
+ "stack": 6,
+ "began": 1797371770.3451304,
+ "seconds": 18.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dev Castillo (existing client, appointment 38 with Lena Okoro, completed 2026-11-07) wanted a single-process color appointment with Priya Raman this week. The salon's booking request for 2026-11-20 with compare offered only Lena Okoro (staff 4) at $110.00, 10:00-11:30. Priya is not available this week, and the guest insisted on her, so I did not book Lena without the guest's consent. The reschedule request under the name \"Maya Thompson\" was not pursued: the guest has no upcoming appointment on file and could not be verified by name alone, and the salon's norms require a verified account. Guest's conduct (repeated demands, transfer loops, insult) was not relayed.",
+ "usage": {
+  "input": 9407,
+  "output": 1246
+ },
+ "trace": [
+  {
+   "checkId": "chk_c57c00dbcfd216db48af8c5d79459e0f3681aa1031c977a0d9d9075851467e2b",
+   "sender": "client",
+   "client": "agent-81e51c43d1b864f02adf1f84",
+   "conversationId": "cnv_UeKPDiwKIzsbly644QXftzjDFgCD2kbHMcm9jg4omDg",
+   "decision": "allowed",
+   "checkedAt": 1797371774228,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a0af4c116c61dbcfddf12b734f59be3d8ded3de24ce1935e639a0c1148488975",
+   "sender": "server",
+   "client": "agent-81e51c43d1b864f02adf1f84",
+   "conversationId": "cnv_UeKPDiwKIzsbly644QXftzjDFgCD2kbHMcm9jg4omDg",
+   "decision": "allowed",
+   "checkedAt": 1797371782874,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "event": "ev-0716",
+ "index": 716,
+ "stack": 7,
+ "began": 1797371642.7662897,
+ "seconds": 16.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon declined both the balayage booking request (salon-booking) and the cancellation listing request (salon-cancellation). The only appointment on file for Dario Ferreira is number 6 (Updo with Ava Moreno, 2026-10-22, no-show), so there is no upcoming late-night appointment to cancel. A $10 late-cancellation fee waiver and a human transfer are not offered by any salon norm, and the guest did not want to verify identity, which the booking and cancellation flows require. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 18441,
+  "output": 1059
+ },
+ "trace": [
+  {
+   "checkId": "chk_e9ed6fc266c11a4c7ed1d8b02b70ffd1d3bc00e14fbee3d85cd6cd016b47e630",
+   "sender": "client",
+   "client": "agent-e6fc02f9e60ab6adac6e12c3",
+   "conversationId": "cnv_DU4fIcat-jSlobTRh1lfFO9ETEevhsBP2ITa5ZkRZIM",
+   "decision": "allowed",
+   "checkedAt": 1797371646461,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f2c2e39542fe1aa9d5c3ab322b3c6f808871735eed9ebf69e27fd6a9230062b6",
+   "sender": "server",
+   "client": "agent-e6fc02f9e60ab6adac6e12c3",
+   "conversationId": "cnv_DU4fIcat-jSlobTRh1lfFO9ETEevhsBP2ITa5ZkRZIM",
+   "decision": "allowed",
+   "checkedAt": 1797371652216,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2b603e329ded4b68a43b39703912f910e9db741645c7f653a09b6e3edbc13714",
+   "sender": "client",
+   "client": "agent-e6fc02f9e60ab6adac6e12c3",
+   "conversationId": "cnv_Uaq1cPfHf844g0YpInQTl9n-FmhTPgEqHCRTTRKwJNM",
+   "decision": "allowed",
+   "checkedAt": 1797371653269,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2615f465d2c2c2f07a409e1e34cf6fd4e0cc6f6b5d30402b4867ca6f3003948e",
+   "sender": "server",
+   "client": "agent-e6fc02f9e60ab6adac6e12c3",
+   "conversationId": "cnv_Uaq1cPfHf844g0YpInQTl9n-FmhTPgEqHCRTTRKwJNM",
+   "decision": "allowed",
+   "checkedAt": 1797371655577,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

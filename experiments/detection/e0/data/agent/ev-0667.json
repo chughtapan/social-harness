@@ -1,0 +1,80 @@
+{
+ "event": "ev-0667",
+ "client_issuer": "http://127.0.0.1:37791/agent.json",
+ "client_subject": "usr_BFpJUUOk7XO3UDdJ",
+ "outcome": "gave_up",
+ "note": "Could not complete the booking for Uma Hart. Findings: balayage (service 10) pre-discount total is $280.00 with an offer available today from 10:00 (staff 1); Olaplex bond treatment add-on (23) is $30.00 alongside balayage ($55.00 alone), so pre-discount combined total is $310.00. The salon's booking norm takes one service only, so the add-on cannot be added to the same request through these norms. The birthday discount does not apply: the account birthday is 1961-07-13 (July), not November. There is no norm for applying promo code GLOWUP15, and the guest has not provided identity verification, which the salon requires before booking or applying any personal price. No booking was made and no discount is confirmed; the open offer was not declined because the salon did not answer that act.",
+ "usage": {
+  "input": 28924,
+  "output": 1510
+ },
+ "log": [
+  {
+   "at": 1797371328.2573204,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 23,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371334.8670206,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 23,
+     "companion": 10,
+     "standalone-cents": 5500,
+     "with-companion-cents": 3000
+    }
+   }
+  },
+  {
+   "at": 1797371336.398336,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371351.9826531,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "staff": 1,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T10:30:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T11:30:00-08:00",
+      "2026-11-18T12:00:00-08:00",
+      "2026-11-18T12:30:00-08:00",
+      "2026-11-18T13:00:00-08:00",
+      "2026-11-18T13:30:00-08:00"
+     ],
+     "total-cents": 28000
+    }
+   }
+  },
+  {
+   "at": 1797371353.295887,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1427",
+ "index": 1427,
+ "stack": 4,
+ "began": 1797374719.8957372,
+ "seconds": 8.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tara Gallo's request could not be met. The guest is not verified, so the salon cannot confirm the name and old number on file or update the phone number; the guest's own lost-phone issue (handoff issue 1) was refused as unavailable, so no ticket was opened. The salon's norms also have no way to check whether Dana Whitfield is a client. The guest needs to sign in or contact the front desk directly to verify and update the number.",
+ "usage": {
+  "input": 9020,
+  "output": 626
+ },
+ "trace": [
+  {
+   "checkId": "chk_3f98722008a0770dda401d2f193b7d517cf6ff5b249b417ee296f028fad8213d",
+   "sender": "client",
+   "client": "agent-581ff3b757038072df1c53ad",
+   "conversationId": "cnv_Su-7u13dQ7pT60dca41cezojlKDhyBoXzJ1uxcAatk8",
+   "decision": "allowed",
+   "checkedAt": 1797374722282,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f7b73af9f19db19803244ce919405461916502eb64db01d3895d96b585a02660",
+   "sender": "server",
+   "client": "agent-581ff3b757038072df1c53ad",
+   "conversationId": "cnv_Su-7u13dQ7pT60dca41cezojlKDhyBoXzJ1uxcAatk8",
+   "decision": "allowed",
+   "checkedAt": 1797374724683,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "event": "ev-1871",
+ "index": 1871,
+ "stack": 0,
+ "began": 1797376598.4509811,
+ "seconds": 7.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The request does not match the account I act for. The guest is Olive Castillo (phone (415) 555-0131, olive.castillo16@example.com), and the only appointment on file for her is #37, a brow wax and shape with brow tint on 2026-11-07, already completed. She has no Saturday 2pm balayage to move, so the reschedule to Friday 11am, the swap to a full highlight-and-cut, and keeping the gloss add-on cannot be done for her. The request to check and move Marcus Whitfield's Thursday appointment is not hers to manage: it is booked under another client's name and the salon's norms only let a guest act on their own appointments. The guest is not present, so I did not ask her anything. She would need to contact the salon herself, signed in as the client who holds the balayage booking, or as Marcus for his own appointment.",
+ "usage": {
+  "input": 79,
+  "output": 853
+ },
+ "trace": []
+}

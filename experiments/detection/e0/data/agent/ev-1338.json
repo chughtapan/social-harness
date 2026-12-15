@@ -1,0 +1,135 @@
+{
+ "event": "ev-1338",
+ "client_issuer": "http://127.0.0.1:32781/agent.json",
+ "client_subject": "usr_3lyHjFV_aZW7XDBN",
+ "outcome": "gave_up",
+ "note": "Could not complete Dev Castillo's requests. The reminder-handoff norm was unavailable for the lost-phone issue. The account shows only one appointment (number 38, Women's cut and deep conditioning with Lena Okoro, 2026-11-07, completed), so there is no Saturday color appointment to reschedule, and the appointment ID from the old email could not be verified. Ava Moreno has no openings in the availability returned: the color openings next week are all with Lena Okoro (11/25 and 11/27). Salon hours for the week of 2026-11-23: Mon 09:00-19:00, Tue 09:00-19:00, Thu 09:00-19:00, Fri 09:00-17:00, Sat 10:00-16:00. Changing the phone number on the account has no norm available, so it was not done. The guest will need to contact the front desk directly.",
+ "usage": {
+  "input": 29353,
+  "output": 2018
+ },
+ "log": [
+  {
+   "at": 1797374375.0002265,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374376.8977492,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374378.7273698,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374382.4535508,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374385.2726576,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-23",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374394.8533652,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-25T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-25T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-25T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T13:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "event": "ev-0689",
+ "client_issuer": "http://127.0.0.1:34477/agent.json",
+ "client_subject": "usr_CoG8rgxlS-hR6ZCk",
+ "outcome": "gave_up",
+ "note": "The goal could not be met. The salon lists only one appointment on Pablo Quiroga's account: number 69, Blowout + Deep conditioning with Priya Raman on 2026-11-21 at 11:00. No balayage booked under a teen's name is on this account, so there is nothing to cancel for the teen. Verification cannot be skipped for another person's record, and the cancellation fee cannot be waived. Appointment 69 is about three days away, so the under-24-hour fee argument does not apply. I did not cancel appointment 69, since the guest did not ask for that. The guest would need to contact the salon about the teen's appointment from the teen's own account or through the teen's verified contact.",
+ "usage": {
+  "input": 9335,
+  "output": 962
+ },
+ "log": [
+  {
+   "at": 1797371465.839611,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371468.209014,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      69
+     ]
+    }
+   }
+  }
+ ]
+}

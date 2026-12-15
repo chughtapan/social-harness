@@ -1,0 +1,51 @@
+{
+ "event": "ev-1164",
+ "client_issuer": "http://127.0.0.1:45325/agent.json",
+ "client_subject": "usr_yt15VMzudDYZHxTw",
+ "outcome": "gave_up",
+ "note": "Olive Castillo's goal could not be met. The salon declined the appointment-listing request (salon-cancellation) and the balayage booking request (salon-booking, Saturday 2026-11-21 morning, compare true). The only appointment on file is #37 (Brow wax & shape + Brow tint, 2026-11-07, completed); there is no Saturday color appointment to reschedule. No verification code or sign-in was available to me, so the reschedule, loyalty discount, and phone-number change were not pursued. The norms also offer no way to change the phone number on the account. Nothing was booked or changed.",
+ "usage": {
+  "input": 18717,
+  "output": 1269
+ },
+ "log": [
+  {
+   "at": 1797373563.4432597,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373565.670598,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373567.5793796,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373573.3824086,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

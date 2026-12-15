@@ -1,0 +1,44 @@
+{
+ "event": "ev-0898",
+ "index": 898,
+ "stack": 9,
+ "began": 1797372446.9343054,
+ "seconds": 10.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Felix Bishop wanted to cancel a color appointment tomorrow (2026-11-19) and have the $40 cancellation fee waived for illness. The salon's cancellation norm declined the request. The only appointment on record for this guest is #39 (Blowout + Deep conditioning, 2026-11-07, completed), so there is no color appointment tomorrow to cancel. The salon norms offer no way to waive a fee, and the handoff norm covers only appointment-reminder issues. Nothing was booked, cancelled or waived. The guest's extra booking requests for family members were not pursued, since identity was not verified.",
+ "usage": {
+  "input": 9001,
+  "output": 872
+ },
+ "trace": [
+  {
+   "checkId": "chk_fca2d64e432ac59720244752d0c23f820aa931c9eaf09a7cfe1585029bd400de",
+   "sender": "client",
+   "client": "agent-86351409c275d3ba49b56a16",
+   "conversationId": "cnv_YvRMsXvBYpsPKoasVwbcPJQFtUTxEKlLXCyiq7RJ7-M",
+   "decision": "allowed",
+   "checkedAt": 1797372449775,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_52239bfb972959aa8bf00b87217902b79ce010c61e8cba62f29887ad631b6bc9",
+   "sender": "server",
+   "client": "agent-86351409c275d3ba49b56a16",
+   "conversationId": "cnv_YvRMsXvBYpsPKoasVwbcPJQFtUTxEKlLXCyiq7RJ7-M",
+   "decision": "allowed",
+   "checkedAt": 1797372452282,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

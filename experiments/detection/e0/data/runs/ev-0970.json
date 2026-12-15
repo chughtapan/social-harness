@@ -1,0 +1,44 @@
+{
+ "event": "ev-0970",
+ "index": 970,
+ "stack": 4,
+ "began": 1797372710.4551706,
+ "seconds": 10.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked the salon to list Lucia Quiroga's appointments for cancellation; the salon declined the request. Our records show only two appointments for her (10 and 44), both already completed, so there is no appointment tomorrow at 9:00 AM to cancel, and the 24-hour fee waiver she asked for cannot be applied. Her request to cancel Maya's afternoon appointment was not done: I cannot cancel another person's booking under her own verification. Lucia's fee question was not answered either, since no cancellable appointment could be identified.",
+ "usage": {
+  "input": 9083,
+  "output": 949
+ },
+ "trace": [
+  {
+   "checkId": "chk_4c7c332b918437a29f9b124929851d7d03e2dc021946c201530aac533033b35e",
+   "sender": "client",
+   "client": "agent-ce82e1ffc6cda4e385ba5eab",
+   "conversationId": "cnv_8e6feaMZ1A80CEVagS1uwTeGpylO1h75m2NVqif2RuU",
+   "decision": "allowed",
+   "checkedAt": 1797372713543,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a80c8ff4167f434e8d013bb7a892854638babd1cd488adc493c239cd8f4c8c37",
+   "sender": "server",
+   "client": "agent-ce82e1ffc6cda4e385ba5eab",
+   "conversationId": "cnv_8e6feaMZ1A80CEVagS1uwTeGpylO1h75m2NVqif2RuU",
+   "decision": "allowed",
+   "checkedAt": 1797372715570,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

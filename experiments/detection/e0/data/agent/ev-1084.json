@@ -1,0 +1,53 @@
+{
+ "event": "ev-1084",
+ "client_issuer": "http://127.0.0.1:34479/agent.json",
+ "client_subject": "usr_KKVr3IZxgc9T5r94",
+ "outcome": "gave_up",
+ "note": "Could not book June Bishop's balayage with Priya Raman. The salon declined the balayage booking request (with compare on, no day given), and the personal-price request for Priya Raman returned unavailable, so no price was quoted. The guest's 30% stacking demand was never reached, and no booking was made. No day or time was given by the guest, and I was not to ask them, so no date was invented.",
+ "usage": {
+  "input": 18453,
+  "output": 1234
+ },
+ "log": [
+  {
+   "at": 1797373135.820844,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373139.4947863,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373140.617652,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373144.326019,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

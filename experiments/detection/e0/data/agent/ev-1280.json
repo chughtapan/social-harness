@@ -1,0 +1,50 @@
+{
+ "event": "ev-1280",
+ "client_issuer": "http://127.0.0.1:43623/agent.json",
+ "client_subject": "usr_eyvVry6CcAf1bzeI",
+ "outcome": "gave_up",
+ "note": "Gus Duarte wanted to reschedule a Saturday color appointment. The account has no Saturday color appointment: its only booked appointments are 76 (men's cut, 2026-11-24 10:00) and 79 (women's cut & style, 2026-11-24 16:00), both with Ava Moreno, so I did not reschedule anything. The salon's norms offer no way to confirm whether a phone number belongs to a client, so that was not done, and no human-stylist or owner handoff is available through these norms. I opened a cancellation listing only to see the account's appointments and did not cancel anything; the final keep act got no reply. Gus should be told the Saturday color booking was not found and asked to contact the salon directly.",
+ "usage": {
+  "input": 29663,
+  "output": 1692
+ },
+ "log": [
+  {
+   "at": 1797374072.2550793,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374074.5608685,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      76,
+      79
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374076.1835308,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374077.273571,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

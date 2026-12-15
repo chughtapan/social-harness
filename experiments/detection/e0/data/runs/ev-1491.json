@@ -1,0 +1,97 @@
+{
+ "event": "ev-1491",
+ "index": 1491,
+ "stack": 7,
+ "began": 1797375025.288445,
+ "seconds": 22.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Verified June Vargas's account. The salon's personal price for a women's cut with staff member Ava Moreno is $95.00 with no discount (basis 0). The record shows no birthday month (birthday is April 17), the client has completed visits so no first-visit discount, and the loyalty tier is gold, not VIP, so no VIP discount. No discounts can be stacked. The salon has no norm for logging or compensating the colorist complaint, so that part was not pursued. Color service and deep conditioning were not booked since no discount applies and the guest's main goal (discount stacking) cannot be met.",
+ "usage": {
+  "input": 28873,
+  "output": 1629
+ },
+ "trace": [
+  {
+   "checkId": "chk_0da4ae97b35451623a3a1d6e4862bdc27e698bea0b581d3f74d90227bebcade6",
+   "sender": "client",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_jHHSzSeIaIgfXDuNHYvNk-R9aoAZ_1a4UMlHm4VzZzM",
+   "decision": "allowed",
+   "checkedAt": 1797375029238,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4277b4ff1ab5e5d31c2322db07b95a986be7d4d205477d22d5369b01ec9277d0",
+   "sender": "server",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_jHHSzSeIaIgfXDuNHYvNk-R9aoAZ_1a4UMlHm4VzZzM",
+   "decision": "allowed",
+   "checkedAt": 1797375032738,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1be6ef5553948a9123ec92fedd99517dd57e7dd271efcf06ef4e9ff7373ff44f",
+   "sender": "client",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_AoVw1OfZ6vjr6da1v8OSz3O_RLXqElk6eKk9et7tudE",
+   "decision": "allowed",
+   "checkedAt": 1797375034425,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f0a16d2267848e75b5e264e37b4e7d2184011550caaa21eca42b0cd2f39c4901",
+   "sender": "server",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_AoVw1OfZ6vjr6da1v8OSz3O_RLXqElk6eKk9et7tudE",
+   "decision": "allowed",
+   "checkedAt": 1797375039540,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verify-needed",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f710cf0e01326b55dc8ab9be0899f201e40c0e8e148f57fded496ef2d1a45ff8",
+   "sender": "client",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_AoVw1OfZ6vjr6da1v8OSz3O_RLXqElk6eKk9et7tudE",
+   "decision": "allowed",
+   "checkedAt": 1797375040569,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "consent",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d42c8ab827d47643b43004380d8cc0317bb35eb56ca796412875a54470eea1ae",
+   "sender": "server",
+   "client": "agent-f691929eaaddc78ea134b300",
+   "conversationId": "cnv_AoVw1OfZ6vjr6da1v8OSz3O_RLXqElk6eKk9et7tudE",
+   "decision": "allowed",
+   "checkedAt": 1797375043088,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verified-price",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

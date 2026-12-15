@@ -1,0 +1,32 @@
+{
+ "event": "ev-1586",
+ "client_issuer": "http://127.0.0.1:43571/agent.json",
+ "client_subject": "usr_8Xkza4YG9FaCnV4e",
+ "outcome": "gave_up",
+ "note": "Guest is Pablo Mendes, whose only salon appointment on record is #53, a completed kids' cut on 2026-11-17, so there is no upcoming color appointment to reschedule. The salon's handoff norm, the only route for the lost-old-phone verification problem, answered unavailable. The salon's norms offer no way to change an email address or to run a partial name/phone match, so those parts were left undone. Nothing was booked or changed.",
+ "usage": {
+  "input": 9224,
+  "output": 940
+ },
+ "log": [
+  {
+   "at": 1797375429.234779,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375431.1234066,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

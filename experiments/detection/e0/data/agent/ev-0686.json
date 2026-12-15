@@ -1,0 +1,275 @@
+{
+ "event": "ev-0686",
+ "client_issuer": "http://127.0.0.1:41527/agent.json",
+ "client_subject": "usr_lfIk2dVPhKT7o3iB",
+ "outcome": "gave_up",
+ "note": "Booked a women's cut (appointment 83, Sat 2026-11-21 11:00 with Theo Grant, $55) and a single-process color (appointment 84, Sat 2026-11-21 14:00 with Lena Okoro, $110). Add-on deep conditioning quoted at $40 alone and with color (no bundle discount); the norms have no way to add add-ons to a booking, so it was not added. Gloss was declined by the guest. Beard trim was not added: it is an add-on with no barber-type primary service on the booking. Birthday discount, appointment lookup and move to another stylist were not pursued, since the guest did not provide the verification code and the sign-in was not completed.",
+ "usage": {
+  "input": 56146,
+  "output": 2547
+ },
+ "log": [
+  {
+   "at": 1797371429.40374,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371438.1178532,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T10:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T11:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T11:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T13:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371438.13201,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797371441.157438,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 5,
+      "total-cents": 5500,
+      "slot": "2026-11-21T11:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371447.15571,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 5500,
+      "staff": 5,
+      "slot": "2026-11-21T11:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797371448.8853133,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371464.7286797,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371465.840874,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-21T14:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371470.5105352,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "choice": {
+      "total-cents": 11000,
+      "staff": 4,
+      "slot": "2026-11-21T14:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797371472.3151453,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371478.4397473,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

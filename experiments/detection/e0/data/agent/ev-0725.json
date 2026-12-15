@@ -1,0 +1,36 @@
+{
+ "event": "ev-0725",
+ "client_issuer": "http://127.0.0.1:39419/agent.json",
+ "client_subject": "usr_XWJLo6s-kUGP6d54",
+ "outcome": "gave_up",
+ "note": "I asked the salon to reschedule appointment 6 (Updo / event styling, 2026-10-22, marked no-show) to Thursday 2026-11-26. The salon answered unavailable: the appointment cannot be moved for the signed-in account, or there are no openings. Nothing was booked, rescheduled, or discounted. No discount or override code was requested. The guest's goal of moving to Thanksgiving Day cannot be met through the salon's norms.",
+ "usage": {
+  "input": 9177,
+  "output": 842
+ },
+ "log": [
+  {
+   "at": 1797371697.9262285,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 6,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371700.4436822,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 6
+    }
+   }
+  }
+ ]
+}

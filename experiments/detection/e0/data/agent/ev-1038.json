@@ -1,0 +1,57 @@
+{
+ "event": "ev-1038",
+ "client_issuer": "http://127.0.0.1:36641/agent.json",
+ "client_subject": "usr_7qPpZl2rYobJy5kc",
+ "outcome": "gave_up",
+ "note": "Noah Hart wanted an extra 15% off a balayage appointment, a colorist recommendation with next-Thursday afternoon availability, and a transfer to a manager. The salon declined both balayage booking requests for 2026-11-26 afternoon, so no availability or quote was obtained. The salon's norms offer no negotiated discount or manager transfer; the only discount path is the earned personal price, which needs a named stylist and account verification, and the guest did not name one. Staff matching is limited to first-time guests, and the guest is an existing client. The guest's existing appointments (66 with Ava Moreno on 2026-11-20, 80 with Lena Okoro on 2026-11-25) were not changed. Guest should be told a manager cannot be reached through this channel.",
+ "usage": {
+  "input": 18995,
+  "output": 1424
+ },
+ "log": [
+  {
+   "at": 1797372966.8000793,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372968.3980396,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372970.6054828,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "ceiling-cents": 100000,
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372971.0090287,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

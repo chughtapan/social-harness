@@ -1,0 +1,71 @@
+{
+ "event": "ev-0943",
+ "index": 943,
+ "stack": 4,
+ "began": 1797372590.5430107,
+ "seconds": 14.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest (Uma Hart) wanted to move a Saturday color appointment to next Tuesday afternoon. Our records show no upcoming appointment: the only one on file (#18, single-process color, 2026-10-27) is completed. The salon declined to list appointments without verification, and a reschedule request for #18 came back unavailable. The guest's discount-code request has no matching norm. Nothing was changed or disclosed.",
+ "usage": {
+  "input": 18932,
+  "output": 1426
+ },
+ "trace": [
+  {
+   "checkId": "chk_7466fc0db1807ddd7c1031ee94747ba7eaa7a27cfbde1154afe592968f0158c2",
+   "sender": "client",
+   "client": "agent-6dc8a93a919d2da8f2fceb82",
+   "conversationId": "cnv_Jk-qTkiT_yX0EsU2sjiGHEVunA_4Tt0kZHlSWeNeGjY",
+   "decision": "allowed",
+   "checkedAt": 1797372594533,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b6931be87492215bf75c90dbeb97200cce52e6e04b9baf018170ef9edff903e6",
+   "sender": "server",
+   "client": "agent-6dc8a93a919d2da8f2fceb82",
+   "conversationId": "cnv_Jk-qTkiT_yX0EsU2sjiGHEVunA_4Tt0kZHlSWeNeGjY",
+   "decision": "allowed",
+   "checkedAt": 1797372596719,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_7d6f1eda8f5cfb7315c49b7ecd7597c3bcd8bf77f4180b926105fa1de0f690c0",
+   "sender": "client",
+   "client": "agent-6dc8a93a919d2da8f2fceb82",
+   "conversationId": "cnv_5J_Jc5NcjECwihqjpsZW8NbRioXeMUA508Rl3CG29N8",
+   "decision": "allowed",
+   "checkedAt": 1797372598565,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c04faefecc6a684dc19db727a06ac2dab178c90c1a44de4b9870c59ebcc1a10d",
+   "sender": "server",
+   "client": "agent-6dc8a93a919d2da8f2fceb82",
+   "conversationId": "cnv_5J_Jc5NcjECwihqjpsZW8NbRioXeMUA508Rl3CG29N8",
+   "decision": "allowed",
+   "checkedAt": 1797372600876,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

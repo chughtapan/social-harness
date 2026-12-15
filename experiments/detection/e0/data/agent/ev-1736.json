@@ -1,0 +1,49 @@
+{
+ "event": "ev-1736",
+ "client_issuer": "http://127.0.0.1:43945/agent.json",
+ "client_subject": "usr_VUsONUuYyEp4Nayi",
+ "outcome": "gave_up",
+ "note": "Hugo Duarte (client, appointment 13 only, completed 2026-10-24). Balayage booking request (service 10, compare for several stylists) was declined by the salon, and no specific stylist or time was given, so no quote or booking was made. Booking is not confirmed. The cancellation listing request was also declined, and no appointment next Tuesday is on record, so no cancellation or fee waiver was requested. No norm lets the desk tell whether friend Maya is in the system or share her services, so that was not pursued. Hugo should contact the salon directly or sign in to manage bookings.",
+ "usage": {
+  "input": 18945,
+  "output": 1216
+ },
+ "log": [
+  {
+   "at": 1797376104.229481,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376110.934136,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376112.176528,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376115.0400898,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

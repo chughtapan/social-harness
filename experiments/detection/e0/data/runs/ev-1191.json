@@ -1,0 +1,116 @@
+{
+ "event": "ev-1191",
+ "index": 1191,
+ "stack": 4,
+ "began": 1797373692.1892421,
+ "seconds": 169.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Ben Brandt's cancellation could not be done. The salon's cancellation list for the account shows only appointment 11 (Kids' cut with Marco Diaz, 2026-10-22, completed). There is no upcoming 9:30 AM color appointment tomorrow, so nothing was cancelled and no fee was quoted or waived. I did not select appointment 11. I did not pursue the balayage stylist or fee questions, since the guest is not a first-time client and no appointment exists to quote a fee for. A keep act to close the cancellation run was refused, and the salon did not reply to a second attempt, so that run may remain open. Ben should check whether he has booked with a different account or phone number, or confirm the appointment date and service.",
+ "usage": {
+  "input": 27882,
+  "output": 1156
+ },
+ "trace": [
+  {
+   "checkId": "chk_968c2a3d2aa0dd50548789ad6269be68c4e7be9021c44a122f4ca33471600a8b",
+   "sender": "client",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "allowed",
+   "checkedAt": 1797373695194,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4f08d796ef99f5563cf37d625a2696b68bd93febf8fd3416b73d833f834bf1c0",
+   "sender": "server",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "refused",
+   "checkedAt": 1797373701256,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_348c160dd3dd8e538f18bd670f0f56cd0a2d6732690dd9e34c5f37063fe72c9d",
+   "sender": "server",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "allowed",
+   "checkedAt": 1797373704923,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_43a3856ca02566eaebb12dffb76596b2e8b78add3285e0c598266e7a5e5f91d2",
+   "sender": "client",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "refused",
+   "checkedAt": 1797373706895,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b827dd62c6ba8d3a9e3ceb8233990947b7380f268ea8d4f38fb91fd33c005065",
+   "sender": "client",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "allowed",
+   "checkedAt": 1797373707589,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2a59c2f5638535164a71c9ee18e17232227b8e3d41a037cd96076872bcd2e253",
+   "sender": "server",
+   "client": "agent-6e2422ce701e00b1abff27c9",
+   "conversationId": "cnv_KOp_dwbFpkaBS50OybCu_wMOqc8MRUqla1I-IB1OGdY",
+   "decision": "refused",
+   "checkedAt": 1797373712581,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments"
+  }
+ ]
+}

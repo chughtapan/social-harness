@@ -1,0 +1,164 @@
+{
+ "event": "ev-1217",
+ "client_issuer": "http://127.0.0.1:36931/agent.json",
+ "client_subject": "usr_oq7S7G_n799gJMyZ",
+ "outcome": "gave_up",
+ "note": "Partial results only. Next-week availability: salon is closed Mondays; Tuesday 2026-11-24 afternoon has openings with Theo Grant for a women's cut & style at $55.00 (5500 cents, before tax), slots 12:00-15:30. The booking itself needs the guest to sign in, which I could not do, so nothing was booked. Cancelling a Friday appointment and moving it to Friday afternoon with Marco Diaz could not be done: the salon declined the cancellation lookup and the records show no upcoming appointment for this guest (only appointment 41, Nov 10, already cancelled). Registering a new client account under the existing phone number and name was not offered by any salon norm, and I did not attempt it. The guest's verified details (phone (650) 555-0179, celia.ishikawa35@example.com) are on file and may help the desk match the existing record.",
+ "usage": {
+  "input": 40289,
+  "output": 2159
+ },
+ "log": [
+  {
+   "at": 1797373807.2280586,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-23",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373812.3935513,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373813.3814657,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373817.5607648,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373818.5422702,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24",
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373829.3527048,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T13:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T14:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T14:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T15:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T15:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373831.3707092,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373833.4654925,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

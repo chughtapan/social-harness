@@ -1,0 +1,74 @@
+{
+ "event": "ev-1849",
+ "client_issuer": "http://127.0.0.1:35961/agent.json",
+ "client_subject": "usr_afnviWXfvtxomfr_",
+ "outcome": "goal_met",
+ "note": "Moved appointment 74 (Root touch-up + Gloss with Lena Okoro) from Sun 2026-11-22 11:00 to Sat 2026-11-28 11:00 PT via salon-reschedule; the salon confirmed the move (total 11000 cents). Left undone because no norm supports them or they fall outside the facts: adding the gloss add-on to the existing appointment; applying the birthday discount (not done, since it needs a separate price check and sign-in); reading out the phone/card on file (no norm); cancelling a Tuesday men's cut and beard trim (no such appointment appears in the guest's records); and waiving a past no-show (no norm). The guest's note that the appointment was Saturday was corrected to the booked date, Sunday 11-22, moved to Saturday 11-28.",
+ "usage": {
+  "input": 19791,
+  "output": 1800
+ },
+ "log": [
+  {
+   "at": 1797376522.7927005,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376528.173271,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slots": [
+      "2026-11-28T10:00:00-08:00",
+      "2026-11-28T10:30:00-08:00",
+      "2026-11-28T11:00:00-08:00",
+      "2026-11-28T11:30:00-08:00",
+      "2026-11-28T12:00:00-08:00",
+      "2026-11-28T12:30:00-08:00",
+      "2026-11-28T13:00:00-08:00",
+      "2026-11-28T13:30:00-08:00",
+      "2026-11-28T14:00:00-08:00",
+      "2026-11-28T14:30:00-08:00",
+      "2026-11-28T15:00:00-08:00",
+      "2026-11-28T15:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797376529.3942883,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-28T11:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376530.9056165,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-28T11:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

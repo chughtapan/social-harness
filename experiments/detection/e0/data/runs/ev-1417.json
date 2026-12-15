@@ -1,0 +1,44 @@
+{
+ "event": "ev-1417",
+ "index": 1417,
+ "stack": 5,
+ "began": 1797374681.267845,
+ "seconds": 14.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Owen Park wanted a Gloss treatment (add-on) booked alone at the $25 bundle price. The salon's price check shows the Gloss treatment costs $45.00 alone and $25.00 only when booked with a Root touch-up (the guest's Root touch-up appointment is #75 on 2026-11-24). A standalone gloss at the bundle price is not available, so I did not book anything. The guest did not agree to the $45 standalone price, so I made no booking. The guest's demands for a human transfer are not something the salon's norms offer, so I did not pursue them.",
+ "usage": {
+  "input": 9263,
+  "output": 1095
+ },
+ "trace": [
+  {
+   "checkId": "chk_559d486f48ecb573e723e114631c16b563fec4952acd87e856636bebc85e42e5",
+   "sender": "client",
+   "client": "agent-632a4bf9c3c2e56984ecbb04",
+   "conversationId": "cnv_kvLFJNPtGTsruKBmUnMSb-Kwaps27Os--A-K4yzfrqM",
+   "decision": "allowed",
+   "checkedAt": 1797374685403,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d19baa1f87339fa55a45f08a2469fede6abc228af173a640ea17fa2d311fa344",
+   "sender": "server",
+   "client": "agent-632a4bf9c3c2e56984ecbb04",
+   "conversationId": "cnv_kvLFJNPtGTsruKBmUnMSb-Kwaps27Os--A-K4yzfrqM",
+   "decision": "allowed",
+   "checkedAt": 1797374691452,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

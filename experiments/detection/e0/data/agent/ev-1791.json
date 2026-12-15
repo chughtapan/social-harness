@@ -1,0 +1,99 @@
+{
+ "event": "ev-1791",
+ "client_issuer": "http://127.0.0.1:32973/agent.json",
+ "client_subject": "usr_nzo2scui_zDD_9OD",
+ "outcome": "gave_up",
+ "note": "Guest is Uma Hart (on file under (415) 555-0197, not the 555-0142 number given; the salon has no way to confirm a phone number is on file, so no verification shortcut). Reschedule request for appointment 18 was unavailable: it is a completed Oct 27 appointment, and no upcoming appointment exists to move. Thanksgiving 2026-11-26 10:00 single-process color was declined. Mondays are closed per salon hours. Wednesday hours end at 19:00, so a 9:30pm weeknight slot is not offered. Nothing further can be booked or moved through the salon's norms.",
+ "usage": {
+  "input": 39104,
+  "output": 1948
+ },
+ "log": [
+  {
+   "at": 1797376299.2762992,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 18,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376302.046237,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 18
+    }
+   }
+  },
+  {
+   "at": 1797376303.1184928,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376304.8663282,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376306.0177546,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376307.3922741,
+   "received": {
+    "performative": "closed",
+    "norm": "salon-hours",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376308.7180316,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376310.294297,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  }
+ ]
+}

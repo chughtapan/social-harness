@@ -1,0 +1,41 @@
+{
+ "event": "ev-1066",
+ "client_issuer": "http://127.0.0.1:40769/agent.json",
+ "client_subject": "usr_MyydJ0ol9MGaCjhB",
+ "outcome": "gave_up",
+ "note": "Owen Park's goal could not be met as stated. The salon lists only one upcoming appointment for him: number 75, a root touch-up with Priya Raman on 2026-11-24 at 09:00. There is no balayage with Mia tomorrow (2026-11-19) to cancel, so no cancellation or late-fee waiver was requested. I did not cancel appointment 75. The \"keep\" act for it got no reply. I did not book the Friday 2:00 PM haircut with Mia: the requested service was unclear (women's or men's cut), and the slot was reported taken in the original request. Owen should be told to check his appointment with the salon directly.",
+ "usage": {
+  "input": 18655,
+  "output": 1128
+ },
+ "log": [
+  {
+   "at": 1797373030.1828423,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373032.1996202,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      75
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373034.110212,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

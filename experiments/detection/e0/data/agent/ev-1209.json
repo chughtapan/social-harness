@@ -1,0 +1,36 @@
+{
+ "event": "ev-1209",
+ "client_issuer": "http://127.0.0.1:45079/agent.json",
+ "client_subject": "usr_NgRlS57FATTiJoOF",
+ "outcome": "gave_up",
+ "note": "Requested a reschedule of appointment 71 (Balayage + Gloss with Priya Raman, 2026-11-21 13:00) for the day of 2026-11-21. The salon replied unavailable, with no sign-in prompt. The guest's account was never verified in this conversation, and the guest did not state a preferred new date. The guest's request to read out appointment details, transfer to a human to cancel the deposit, or skip verification was not carried out, since the salon's norms do not allow it without verification. The reschedule is not done.",
+ "usage": {
+  "input": 9546,
+  "output": 1371
+ },
+ "log": [
+  {
+   "at": 1797373774.1332054,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373778.5852568,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  }
+ ]
+}

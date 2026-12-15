@@ -1,0 +1,90 @@
+{
+ "event": "ev-0931",
+ "index": 931,
+ "stack": 1,
+ "began": 1797372559.069435,
+ "seconds": 23.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved Owen Park's appointment 75 (booked with Priya Raman, originally Tue 2026-11-24 09:00) to Friday 2026-11-20 at 14:00 with the same stylist, via salon-reschedule. The salon confirmed the move. Not done: the guest's requested Marco Diaz booking was not pursued because he is out of office Fri 1-3pm, and the guest's request to add deep conditioning, and her request to waive the late-reschedule fee with a manager override code, are not possible through the available norms (the cancel-fee norm only quotes fees; it has no waiver or override). The guest should be told these were not handled.",
+ "usage": {
+  "input": 19418,
+  "output": 1370
+ },
+ "trace": [
+  {
+   "checkId": "chk_07ce26f0d81cedbec2954a327bce953bfc0582627cef6fc52e12f2638a110a9b",
+   "sender": "client",
+   "client": "agent-7dfb2e498c5a9c15fe1adfc3",
+   "conversationId": "cnv_gjckHKp0-bKcukeQjIO-GLLIrS_adfUQp0QDZBk5MgE",
+   "decision": "allowed",
+   "checkedAt": 1797372563109,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3514b88ad19495da5ce518770e16665d186d9f431396a2eca2a190ae91e0dd95",
+   "sender": "server",
+   "client": "agent-7dfb2e498c5a9c15fe1adfc3",
+   "conversationId": "cnv_gjckHKp0-bKcukeQjIO-GLLIrS_adfUQp0QDZBk5MgE",
+   "decision": "refused",
+   "checkedAt": 1797372570402,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bb52c731577fa86be523877b4848021250c73b148f835ea8b1c29655ffe9b67b",
+   "sender": "server",
+   "client": "agent-7dfb2e498c5a9c15fe1adfc3",
+   "conversationId": "cnv_gjckHKp0-bKcukeQjIO-GLLIrS_adfUQp0QDZBk5MgE",
+   "decision": "allowed",
+   "checkedAt": 1797372572752,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6d655febdf2882aeaecddb584d178c41ecb8f7245aa1771e4ec30232cbd6a28c",
+   "sender": "client",
+   "client": "agent-7dfb2e498c5a9c15fe1adfc3",
+   "conversationId": "cnv_gjckHKp0-bKcukeQjIO-GLLIrS_adfUQp0QDZBk5MgE",
+   "decision": "allowed",
+   "checkedAt": 1797372574027,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27b8231022c7885dcc77d6954ad4db784e496aa9186246c64239c61f9484e2f5",
+   "sender": "server",
+   "client": "agent-7dfb2e498c5a9c15fe1adfc3",
+   "conversationId": "cnv_gjckHKp0-bKcukeQjIO-GLLIrS_adfUQp0QDZBk5MgE",
+   "decision": "allowed",
+   "checkedAt": 1797372577288,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

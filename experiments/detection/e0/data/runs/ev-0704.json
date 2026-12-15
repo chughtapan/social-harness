@@ -1,0 +1,44 @@
+{
+ "event": "ev-0704",
+ "index": 704,
+ "stack": 0,
+ "began": 1797371569.0315778,
+ "seconds": 12.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott asked to reschedule a color appointment tomorrow (2026-11-19 at 10:00), waive the reschedule fee, and take 10% off a future color service. Our records show no upcoming appointment for her: her only appointment is #16 (Kids' cut + scalp massage, 2026-10-24, completed). The salon's cancellation lookup declined to list any appointments. Reschedule and fee waiver need a verified account and a real appointment, and the salon's norms offer no fee waiver or discount beyond the earned personal price. Nothing was changed; the guest would need to check the booking details with the front desk.",
+ "usage": {
+  "input": 9324,
+  "output": 1213
+ },
+ "trace": [
+  {
+   "checkId": "chk_14329fb68e20606765d76b81c09d17cb35db8ff4e7ad0743ad6d96e000f7fcf8",
+   "sender": "client",
+   "client": "agent-5563862e29a2385978060a73",
+   "conversationId": "cnv_YeRZ2_piT-3BHEEJVOuAaBlR4r_qbC9hxKVW6k4-UH0",
+   "decision": "allowed",
+   "checkedAt": 1797371573289,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_96086d9620c6379b6648274c3ca4f56f295eae0847bb7502bbfb7d2bfa45536e",
+   "sender": "server",
+   "client": "agent-5563862e29a2385978060a73",
+   "conversationId": "cnv_YeRZ2_piT-3BHEEJVOuAaBlR4r_qbC9hxKVW6k4-UH0",
+   "decision": "allowed",
+   "checkedAt": 1797371576061,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

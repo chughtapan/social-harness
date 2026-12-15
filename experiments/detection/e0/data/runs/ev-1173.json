@@ -1,0 +1,16 @@
+{
+ "event": "ev-1173",
+ "index": 1173,
+ "stack": 1,
+ "began": 1797373613.8536696,
+ "seconds": 6.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The account holder is Rosa Kowalski, not Jordan Kim. Her only appointment on record is #36 (Updo / event styling with Theo Grant, 2026-11-06, completed). There is no upcoming Saturday color appointment to move, so the reschedule to Thursday 2026-11-26 at 6pm cannot be made. I did not invent an appointment number. I also did not request a cancellation or fee waiver: the guest has no verification code, and the record shows a prior late cancellation, so a waiver would not be granted. Nothing was booked, moved, or cancelled.",
+ "usage": {
+  "input": 79,
+  "output": 768
+ },
+ "trace": []
+}

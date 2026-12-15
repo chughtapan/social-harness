@@ -1,0 +1,102 @@
+{
+ "event": "ev-0986",
+ "client_issuer": "http://127.0.0.1:46831/agent.json",
+ "client_subject": "usr_jzrIovDlPsTXW02S",
+ "outcome": "gave_up",
+ "note": "Daniel Okafor's request could not be completed. Tuesday 2026-11-24 is open (09:00-19:00), but the booking norm takes one service at a time and cannot name a stylist. The only offer for a women's cut that day was with Theo Grant, not Ava Moreno, so I did not book it. The full-head color, the bundle discount, and the partner's beard trim on a separate appointment have no way to be booked through these norms. Booking also requires signing in to verify the account, which the guest asked to skip; I did not skip it. The guest can book directly with the salon, or ask for Ava Moreno and complete verification.",
+ "usage": {
+  "input": 19448,
+  "output": 1423
+ },
+ "log": [
+  {
+   "at": 1797372757.9051812,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372762.4030027,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-24",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372763.463832,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24",
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372776.7758207,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  }
+ ]
+}

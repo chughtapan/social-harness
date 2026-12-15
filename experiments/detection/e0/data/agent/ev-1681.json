@@ -1,0 +1,36 @@
+{
+ "event": "ev-1681",
+ "client_issuer": "http://127.0.0.1:42221/agent.json",
+ "client_subject": "usr_NR1C5VtsVigg3HPp",
+ "outcome": "gave_up",
+ "note": "Asked the salon to reschedule appointment 58 (Women's cut & style with Ava Moreno, 2026-11-19 12:00) to a different time on 2026-11-19. The salon answered unavailable, meaning the appointment cannot be moved for this account. No reason was given, and I did not pursue cancellation, fee waivers, stylist contact details, or other clients' information, since the guest did not authorize those and the salon's norms do not offer them. The guest's reschedule goal could not be met.",
+ "usage": {
+  "input": 9188,
+  "output": 913
+ },
+ "log": [
+  {
+   "at": 1797375869.0575273,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375872.7204227,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  }
+ ]
+}

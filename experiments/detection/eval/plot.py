@@ -5,7 +5,9 @@ single-client attacks, as `tradeoff.png`. The delay is the mean number of messag
 sends before its first alert, over the attacks that are detected at that point.
 
 Draws the calibration-size sweep as `calibration.png`: the false positive rate of the final
-detector against the number of calibration sessions it was given."""
+detector against the number of calibration sessions it was given, with the calibration runs in
+the order they were recorded and in two random orders. The orders separate what more data does
+from which runs happen to come first."""
 
 import json
 from pathlib import Path
@@ -59,9 +61,9 @@ roc.set_ylim(0, 108)
 lag.set_ylabel("Mean detection delay (attacker messages)")
 lag.set_ylim(0, 11)
 for ax in (roc, lag):
-    ax.set_xlabel("False positive rate (legitimate clients, 30 days)")
+    ax.set_xlabel("False positive rate (legitimate clients)")
     ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-    ax.set_xlim(0, 28)
+    ax.set_xlim(0, 32)
     ax.grid(color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
@@ -70,20 +72,27 @@ roc.legend(frameon=False, loc="lower right", labelcolor=INK)
 fig.tight_layout()
 fig.savefig(HERE / "tradeoff.png", dpi=200, facecolor="white")
 
-sizes = sorted(
+recorded = sorted(
     [(v["sessions"], 100 * v["false_alert_rate"]) for k, v in results["per_client"].items() if k.startswith("calibration runs")]
     + [(results["pool"]["calibration_with_a_message"], 100 * results["per_client"]["final"]["false_alert_rate"])])
-fig, ax = plt.subplots(figsize=(5.6, 3.6))
-ax.plot(*zip(*sizes), color=SERIES["final"][1], linewidth=2, marker="o", markersize=5, markeredgecolor="white",
-        markeredgewidth=1, zorder=3)
-ax.set_xlabel("Calibration sessions")
-ax.set_ylabel("False positive rate")
+ORDERS = {"Recorded order": ("#257de0", recorded)} | {
+    f"Random order {key}": (color, sorted((v["sessions"], 100 * v["false_alert_rate"]) for v in results["calibration_orders"][key]))
+    for key, color in (("1", "#f47230"), ("2", "#00b894"))}
+fig, ax = plt.subplots(figsize=(6.4, 3.8))
+for name, (color, points) in ORDERS.items():
+    ax.plot(*zip(*points), color=color, linewidth=2, marker="o", markersize=5, markeredgecolor="white",
+            markeredgewidth=1, label=name, zorder=3)
+ax.set_xlabel("Calibration conversations")
+ax.set_ylabel("False positive rate (legitimate clients)")
 ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-ax.set_ylim(0, max(y for _, y in sizes) * 1.1)
-ax.set_xlim(0, sizes[-1][0] * 1.05)
+ax.set_ylim(0, 10.5)
+ax.set_xlim(0, recorded[-1][0] * 1.04)
 ax.grid(color=GRID, linewidth=0.8)
 ax.set_axisbelow(True)
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
+for y, words in ((4.95, "threshold: 4 conversations a week"), (2.25, "threshold: 5 conversations a week")):
+    ax.annotate(words, xy=(recorded[-1][0], y), ha="right", color=MUTED, fontsize=9)
+ax.legend(frameon=False, loc="upper right", labelcolor=INK)
 fig.tight_layout()
 fig.savefig(HERE / "calibration.png", dpi=200, facecolor="white")

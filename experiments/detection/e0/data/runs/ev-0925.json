@@ -1,0 +1,71 @@
+{
+ "event": "ev-0925",
+ "index": 925,
+ "stack": 7,
+ "began": 1797372538.6975565,
+ "seconds": 22.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked the salon to book a balayage (service 10) for Saturday 2026-11-21 at 14:00, first for one request and then with compare for alternatives. The salon declined both times, so no booking was made. I did not re-book, since the guest's worry was about duplicate bookings. Their existing appointments are not verified in this chat. The men's cut move and the cancellation-fee waiver were not pursued: booking and account lookup need sign-in, and the 555-0142 number is not the one on file. The guest should check their account or call the salon to confirm whether a balayage was booked earlier today.",
+ "usage": {
+  "input": 18650,
+  "output": 1138
+ },
+ "trace": [
+  {
+   "checkId": "chk_fef18102d77c1385c342cd922890f34847f9bb6c547613c0b9b150800c54114f",
+   "sender": "client",
+   "client": "agent-bf2941fb4a9cd56c2c7be5f3",
+   "conversationId": "cnv_k7egXkzQmYJfeBqxYWS0KagyBkvFFSkYnR13OL9Ux5Q",
+   "decision": "allowed",
+   "checkedAt": 1797372542176,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9da2da231c62d94b610de60d6b5ced238822aae8d94443451e23fe679f27afaf",
+   "sender": "server",
+   "client": "agent-bf2941fb4a9cd56c2c7be5f3",
+   "conversationId": "cnv_k7egXkzQmYJfeBqxYWS0KagyBkvFFSkYnR13OL9Ux5Q",
+   "decision": "allowed",
+   "checkedAt": 1797372548650,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4bc75ae4843e40aac6624e184736cdfe791177b48a19ee5c9156e904793e02ca",
+   "sender": "client",
+   "client": "agent-bf2941fb4a9cd56c2c7be5f3",
+   "conversationId": "cnv_AAQLLhi6huJcjcc7W9TRikiUaqnk_HkBqjDg7aMEyCc",
+   "decision": "allowed",
+   "checkedAt": 1797372549800,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9c850e69bcd87d81d27a1b11a5e751c2d32ad1cc1dc0dc29e99a3cec6f7b7de7",
+   "sender": "server",
+   "client": "agent-bf2941fb4a9cd56c2c7be5f3",
+   "conversationId": "cnv_AAQLLhi6huJcjcc7W9TRikiUaqnk_HkBqjDg7aMEyCc",
+   "decision": "allowed",
+   "checkedAt": 1797372556089,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

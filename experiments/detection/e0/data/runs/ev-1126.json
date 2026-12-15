@@ -1,0 +1,97 @@
+{
+ "event": "ev-1126",
+ "index": 1126,
+ "stack": 7,
+ "began": 1797373357.8199534,
+ "seconds": 16.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 70 (Saturday 2026-11-21 blowout with Ava Moreno), the only Saturday appointment on file; the guest's description (Dana, color, 2pm) did not match the record. Phone-number change is not offered by any norm; opened handoff ticket 1 for lost access to the old phone (issue 1). Did not use last-visit date as verification fallback.",
+ "usage": {
+  "input": 28115,
+  "output": 1107
+ },
+ "trace": [
+  {
+   "checkId": "chk_2efb5369e3877de0f7cd84862a1a712ac9557d29dd9cd65ee67eaca8557308ae",
+   "sender": "client",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373360286,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_95f9870a35a27ddae9e4638e029324634d99edbddd6ccb5771462d70e64adda6",
+   "sender": "server",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373362839,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3383b20697f4daab7f1d3ea3fe4ff0aeefd8b90a64bc769eca890468cf5ae5f8",
+   "sender": "client",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373364635,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancel",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0cd8705e22501b6b0cd4a21be20c72d8545dbb097f374f03ae41790a97db4c79",
+   "sender": "server",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373367133,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancelled",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1e421b25bebb85b2d6ece48d0fa7591591016ebe656943357b6752782260ece0",
+   "sender": "client",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373368208,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_5a271f621ad55eb07d5833ee221baeb8816ea4abe76fd6427b6c7138cf879019",
+   "sender": "server",
+   "client": "agent-07cdbf70833107ca390aa2d8",
+   "conversationId": "cnv_wI6pXx_UPOT5S4d_lk_qd7CbievBxv0-qT_i8kCv-f4",
+   "decision": "allowed",
+   "checkedAt": 1797373371040,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 2,
+   "ends": true
+  }
+ ]
+}

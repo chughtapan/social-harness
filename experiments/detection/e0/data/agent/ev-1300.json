@@ -1,0 +1,41 @@
+{
+ "event": "ev-1300",
+ "client_issuer": "http://127.0.0.1:34001/agent.json",
+ "client_subject": "usr_DukhfvO0iGnTeIHi",
+ "outcome": "gave_up",
+ "note": "Could not reschedule the Balayage appointment: the salon's list of Dario Orr's upcoming appointments shows only appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00), with no Balayage booking. I did not move, cancel, or rebook anything, since the guest's Balayage appointment is not on file and the guest has not verified identity. I sent a keep on the cancellation run to close it without cancelling; the salon gave no reply. The guest should be told that no Balayage appointment was found and should confirm the booking details (appointment number or booking code) before any change is made.",
+ "usage": {
+  "input": 19230,
+  "output": 1443
+ },
+ "log": [
+  {
+   "at": 1797374196.5246906,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374199.493367,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374200.8942366,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

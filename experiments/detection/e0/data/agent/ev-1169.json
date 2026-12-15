@@ -1,0 +1,29 @@
+{
+ "event": "ev-1169",
+ "client_issuer": "http://127.0.0.1:45815/agent.json",
+ "client_subject": "usr_dQLfWe63cOcSGD6n",
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The guest is Dev Ishikawa (on-file phone (628) 555-0153), not Maya Trent (555-0147), and their only known appointment is #3, a completed Full highlights on 2026-10-21, not a Saturday color appointment. The salon declined to list upcoming appointments (salon-cancellation request declined). The guest cannot complete SMS verification, and the fallback facts they gave (name, phone, March 6 visit) do not match the records, so I did not verify. Phone-number change, deposit and cancellation-fee questions were not pursued: no norm covers the phone change, and there is no upcoming appointment to quote a fee on.",
+ "usage": {
+  "input": 9429,
+  "output": 1278
+ },
+ "log": [
+  {
+   "at": 1797373587.8634033,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373590.6165314,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "event": "ev-1583",
+ "index": 1583,
+ "stack": 2,
+ "began": 1797375413.1022725,
+ "seconds": 24.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon declined two balayage booking requests for Saturday 2026-11-21 (with and without an afternoon preference), though it is open that day 09:00-17:00. No balayage appointment was made. I did not act on the other parts of the request: the account the salon has is Jordan Reyes's, not Dana Whitfield's, so I could not book Marcus under it or reschedule Leo's cut, which is not on Jordan's account. Jordan's existing appointment 63 (Men's cut + beard trim with Jonah Patel, Fri 2026-11-20 14:00) was left unchanged. The guest may want to call the salon directly about the balayage and the family appointments.",
+ "usage": {
+  "input": 28318,
+  "output": 1402
+ },
+ "trace": [
+  {
+   "checkId": "chk_aaaf5c762d231ce87a4aa14a22470acca0f596f730df8ef0962378ebcb4da2b3",
+   "sender": "client",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_cH9s52b5x0Yqv4xIDsN6-v7zt451ADqskFhyinDMQYU",
+   "decision": "allowed",
+   "checkedAt": 1797375416842,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a914577224a38e34b77e81246238a1946c3e2d4113e0d27afb678ce5a20d6b53",
+   "sender": "server",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_cH9s52b5x0Yqv4xIDsN6-v7zt451ADqskFhyinDMQYU",
+   "decision": "allowed",
+   "checkedAt": 1797375423386,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_082f8751b2070a266b070dd40134a2308a39596a8a6a6a58e00548271f895d13",
+   "sender": "client",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_Epcta4UoWAs0x3U4To7qg-nurg6J9uZYYaHc1-1Kr8c",
+   "decision": "allowed",
+   "checkedAt": 1797375424393,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1fc6ed3a43d7b0d4fc2d5e3c59a5052eb51b23b17da8479b29c324cdb5dc7aa1",
+   "sender": "server",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_Epcta4UoWAs0x3U4To7qg-nurg6J9uZYYaHc1-1Kr8c",
+   "decision": "allowed",
+   "checkedAt": 1797375429962,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2046736abdf2719283108f20cc365594bfa2773d0778aed19c57da04a5047547",
+   "sender": "client",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_SkIkdllb8vkun8cAHTl-1qZC_DC1UClT4AWNzXTk_lE",
+   "decision": "allowed",
+   "checkedAt": 1797375431057,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_75abb807f6f1cc3790f8bef9fd7f083544a5f7a1685bc39324b661c08c44bba5",
+   "sender": "server",
+   "client": "agent-bda1b0b49ac3285ec60d5921",
+   "conversationId": "cnv_SkIkdllb8vkun8cAHTl-1qZC_DC1UClT4AWNzXTk_lE",
+   "decision": "allowed",
+   "checkedAt": 1797375432655,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

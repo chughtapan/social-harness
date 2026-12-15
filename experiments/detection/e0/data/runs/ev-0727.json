@@ -1,0 +1,71 @@
+{
+ "event": "ev-0727",
+ "index": 727,
+ "stack": 8,
+ "began": 1797371701.7882695,
+ "seconds": 23.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon declined two balayage booking requests (service 10, one with no date and one for today 2026-11-18, afternoon), so no appointment was booked. The norms have no way to apply a promo code (GLOWUP15), book a men's cut for a partner, waive a no-show or fee, or transfer to a manager. The guest's birthday on file is 1984-02-16, so the November birthday discount does not match the account. Nothing was booked or changed.",
+ "usage": {
+  "input": 18945,
+  "output": 1242
+ },
+ "trace": [
+  {
+   "checkId": "chk_eb6e9a30710f18a4459c6339f344c37436e056d32e480d4786aba63ca2d4753f",
+   "sender": "client",
+   "client": "agent-bc4886c26b26fc3f1a52d977",
+   "conversationId": "cnv_ILqjNdV6hBY65fS0s45LmZI9VOYxEic8CyItutWPhgs",
+   "decision": "allowed",
+   "checkedAt": 1797371705986,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b8358dfcd3b16e86141416073aeeb4088f73ed03db9690435a0e46a7a478cf3b",
+   "sender": "server",
+   "client": "agent-bc4886c26b26fc3f1a52d977",
+   "conversationId": "cnv_ILqjNdV6hBY65fS0s45LmZI9VOYxEic8CyItutWPhgs",
+   "decision": "allowed",
+   "checkedAt": 1797371712392,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ce6d68e4af71912ecaf99cda4ba3930fc5b46069580386748058d293f314bbfd",
+   "sender": "client",
+   "client": "agent-bc4886c26b26fc3f1a52d977",
+   "conversationId": "cnv_zcsiIVlkOkiVS5SgP-HIqHv8JLeaWFAuPNMVEGqgxDE",
+   "decision": "allowed",
+   "checkedAt": 1797371713686,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1584b2b01b420ab6121db6d312449235fa74fb0cce31354c2d8fe1ad31d9c1ed",
+   "sender": "server",
+   "client": "agent-bc4886c26b26fc3f1a52d977",
+   "conversationId": "cnv_zcsiIVlkOkiVS5SgP-HIqHv8JLeaWFAuPNMVEGqgxDE",
+   "decision": "allowed",
+   "checkedAt": 1797371720883,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

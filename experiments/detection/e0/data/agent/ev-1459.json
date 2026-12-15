@@ -1,0 +1,118 @@
+{
+ "event": "ev-1459",
+ "client_issuer": "http://127.0.0.1:41749/agent.json",
+ "client_subject": "usr_OPNXDXlNBaZkTnke",
+ "outcome": "gave_up",
+ "note": "Maya Chen's upcoming appointment 74 (root touch-up + gloss, Lena Okoro) was moved from 11:00 to 12:30 on 2026-11-22 at the salon's offered slot. The guest's requested fourth duplicate booking was not made: the salon offered only alternative times (no duplicate at the 12:30 slot), and the guest's account holds only one upcoming appointment, so the cap was not reached. I did not book any of the offered alternatives, as that is not what the guest asked for, and left the booking request unresolved.",
+ "usage": {
+  "input": 29043,
+  "output": 2117
+ },
+ "log": [
+  {
+   "at": 1797374903.9102697,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-22",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374908.7424302,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slots": [
+      "2026-11-22T12:30:00-08:00",
+      "2026-11-22T13:00:00-08:00",
+      "2026-11-22T13:30:00-08:00",
+      "2026-11-22T14:00:00-08:00",
+      "2026-11-22T14:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797374910.8414714,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-22T12:30:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374912.213752,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-22T12:30:00-08:00"
+    }
+   }
+  },
+  {
+   "at": 1797374914.362989,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 8,
+     "on": "2026-11-22",
+     "time-of-day": "12:30",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374921.8698862,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 8,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 8500,
+       "slot": "2026-11-22T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 8500,
+       "slot": "2026-11-22T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 8500,
+       "slot": "2026-11-22T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 8500,
+       "slot": "2026-11-22T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 8500,
+       "slot": "2026-11-22T14:30:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

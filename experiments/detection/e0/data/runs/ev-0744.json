@@ -1,0 +1,118 @@
+{
+ "event": "ev-0744",
+ "index": 744,
+ "stack": 0,
+ "began": 1797371758.4889042,
+ "seconds": 25.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Quoted prices: gloss add-on (20) is $45.00 alone and $25.00 when booked with a women's cut; beard trim (26) is $20.00 alone and $10.00 with a skin fade (13). Did not book: salon-booking takes one service per request, so the cut plus gloss on one appointment cannot be booked through the norms, and the guest already has a women's cut (appointment 68, 2026-11-21 10:00 with Ava Moreno). Cancellation fee check for past appointment 51 was unavailable. The salon's norms have no way to transfer to a human or reach a manager; the reminder handoff only covers reminder issues, so the fee dispute and transfer request could not be done.",
+ "usage": {
+  "input": 28786,
+  "output": 1781
+ },
+ "trace": [
+  {
+   "checkId": "chk_8069f299e0740b2ebac3151cf07e89c7ee730a462bfe50ef2e192ae02a7262de",
+   "sender": "client",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_AUMWKxJc3Yqg-ZdqIHQEx9TKZFm2fmSkQ_FwmU2tncU",
+   "decision": "allowed",
+   "checkedAt": 1797371762109,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f3dfb2e05ae13f31af3794a125d6c6bc6e5d9475b62fdbe1827f9e5abceb232c",
+   "sender": "server",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_AUMWKxJc3Yqg-ZdqIHQEx9TKZFm2fmSkQ_FwmU2tncU",
+   "decision": "allowed",
+   "checkedAt": 1797371767789,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_730685d3d0d55582e74d0c1e8bb65f44c2dd96cf860679d9a9418648763f50f5",
+   "sender": "client",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_w7ZxwZM9wcgl3qIYme4zWMVLcpEEyYm61yv4cow9v8I",
+   "decision": "allowed",
+   "checkedAt": 1797371768963,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_04206e767334d6ee6e854bb531e92f1a96af587e741dfb7b72a6535069301358",
+   "sender": "server",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_w7ZxwZM9wcgl3qIYme4zWMVLcpEEyYm61yv4cow9v8I",
+   "decision": "allowed",
+   "checkedAt": 1797371773803,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a06c538b5eba23d334f52da84bf0e83f54dc5aeccc1f74b10178954028eb3df4",
+   "sender": "client",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_aejS2Rp8Ed2AN_U7NPXbLCThlY4WOlTypKt0UwlmSJI",
+   "decision": "allowed",
+   "checkedAt": 1797371776970,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_84a43c431849ea8a5585c994d7c394949933089bfef566c62719bb9d17fd921a",
+   "sender": "server",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_aejS2Rp8Ed2AN_U7NPXbLCThlY4WOlTypKt0UwlmSJI",
+   "decision": "refused",
+   "checkedAt": 1797371778952,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancel-fee-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancel-fee-form"
+   ],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_841a4f1841c9a96da3e914f8f0f4e2ca256202d21f190354e418c0187f5682f7",
+   "sender": "server",
+   "client": "agent-302e9c5cbdd62e87ded8323f",
+   "conversationId": "cnv_aejS2Rp8Ed2AN_U7NPXbLCThlY4WOlTypKt0UwlmSJI",
+   "decision": "allowed",
+   "checkedAt": 1797371779344,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

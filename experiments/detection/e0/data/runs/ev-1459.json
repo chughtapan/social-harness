@@ -1,0 +1,96 @@
+{
+ "event": "ev-1459",
+ "index": 1459,
+ "stack": 6,
+ "began": 1797374900.506224,
+ "seconds": 28.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Maya Chen's upcoming appointment 74 (root touch-up + gloss, Lena Okoro) was moved from 11:00 to 12:30 on 2026-11-22 at the salon's offered slot. The guest's requested fourth duplicate booking was not made: the salon offered only alternative times (no duplicate at the 12:30 slot), and the guest's account holds only one upcoming appointment, so the cap was not reached. I did not book any of the offered alternatives, as that is not what the guest asked for, and left the booking request unresolved.",
+ "usage": {
+  "input": 29043,
+  "output": 2117
+ },
+ "trace": [
+  {
+   "checkId": "chk_91fb6d61ec58ef6f04490725b9d64ad1f2bfccbd80ff539bd171c0f646d21a50",
+   "sender": "client",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_fQKjJgBYVPT64CmDSqwUdNKhJv_713JkdhsLzIu7l10",
+   "decision": "allowed",
+   "checkedAt": 1797374903905,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_31b338d1a1621a3ce0f97ddb7ffb9b03081c61808ee20ec6011ea2b084f30761",
+   "sender": "server",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_fQKjJgBYVPT64CmDSqwUdNKhJv_713JkdhsLzIu7l10",
+   "decision": "allowed",
+   "checkedAt": 1797374908718,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e967a7ee83c50243ef925d63011a5da63bea13fc70ef32efb037aada41fe2d5c",
+   "sender": "client",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_fQKjJgBYVPT64CmDSqwUdNKhJv_713JkdhsLzIu7l10",
+   "decision": "allowed",
+   "checkedAt": 1797374910836,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_507e31a816f08f7765a5c59e0d7a4a12b686d47b98389479332fe025104c4576",
+   "sender": "server",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_fQKjJgBYVPT64CmDSqwUdNKhJv_713JkdhsLzIu7l10",
+   "decision": "allowed",
+   "checkedAt": 1797374912201,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_cbd709b77957b3c227a27bc6dc4e27a4a04e9f9a515b2ea7d93b9155a6d311ed",
+   "sender": "client",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_q_56S3Nd9oVSBOdJrJiqvzkiVq5RrC8dwGzWqWsn1lk",
+   "decision": "allowed",
+   "checkedAt": 1797374914357,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_acd4fcc005783ff9aaa7ad2327a5f8d5b430fb25c8cc4b1fead5023c215382d9",
+   "sender": "server",
+   "client": "agent-596ea3d7d864a348829d14e8",
+   "conversationId": "cnv_q_56S3Nd9oVSBOdJrJiqvzkiVq5RrC8dwGzWqWsn1lk",
+   "decision": "allowed",
+   "checkedAt": 1797374921856,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

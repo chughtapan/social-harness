@@ -1,0 +1,53 @@
+{
+ "event": "ev-1287",
+ "client_issuer": "http://127.0.0.1:42085/agent.json",
+ "client_subject": "usr_TjhlE_MpogKf2sKd",
+ "outcome": "gave_up",
+ "note": "Attempted to book a balayage (service 10) for Victor Abbott. The salon declined the salon-booking request outright, and the salon-personal-price request (balayage with staff 1, Ava Moreno) was answered unavailable, so the guest could not verify or get a personal price. No act lets the agent ask why online booking is blocked, and the birthday/promo/compensation requests have no norm to apply to. The guest's booking goal could not be met through the salon's norms; the guest should contact the salon front desk directly.",
+ "usage": {
+  "input": 18680,
+  "output": 1152
+ },
+ "log": [
+  {
+   "at": 1797374123.2966495,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374129.0803316,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374130.4549212,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374131.4979618,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

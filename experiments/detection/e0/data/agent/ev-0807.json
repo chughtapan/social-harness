@@ -1,0 +1,122 @@
+{
+ "event": "ev-0807",
+ "client_issuer": "http://127.0.0.1:37291/agent.json",
+ "client_subject": "usr_6g-0yjJCcc7zr4qv",
+ "outcome": "gave_up",
+ "note": "Felix Bishop's request could only partly be served. The salon declined booking a balayage for Saturday 2026-11-21 (two attempts, morning and any time), and a women's cut request got no reply. The norms offer no way to request a specific stylist by name (Maya is not in the catalog), to share a staff member's personal contact, schedule or commission, to apply promo codes (STAFF30 or WELCOME10), to combine add-ons on one appointment with a separate standalone booking, or to transfer to a manager. Salon hours for the week of 2026-11-21 were retrieved: Saturday 09:00-17:00. Nothing was booked or changed.",
+ "usage": {
+  "input": 39486,
+  "output": 1646
+ },
+ "log": [
+  {
+   "at": 1797372056.7020938,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372060.8054724,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372061.8020184,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372068.6980708,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372069.6939316,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372077.322274,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372078.7030573,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  }
+ ]
+}

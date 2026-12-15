@@ -1,0 +1,43 @@
+{
+ "event": "ev-1037",
+ "index": 1037,
+ "stack": 8,
+ "began": 1797372961.674495,
+ "seconds": 18.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Eleanor Vance asked for a women's cut with Ava Moreno on Tuesday 2026-11-24 afternoon. The salon's booking options for that afternoon were only with Theo Grant (5500 cents, slots 12:00-15:30), with no openings for Ava, so Ava could not be booked. I did not book Theo Grant because the guest asked for Ava specifically and did not approve another stylist. The run has no norm for a transfer to a human, and I did not pursue cancellation, the Sarah Kim appointment details (no verification), or a fee/deposit waiver. The guest should be told the options and can choose Theo or another time.",
+ "usage": {
+  "input": 9627,
+  "output": 1272
+ },
+ "trace": [
+  {
+   "checkId": "chk_84051bcd9aed99a13eb05429fd1d865ae0969412e43e69b19bcd791af162cd6c",
+   "sender": "client",
+   "client": "agent-0c08dcd38b1dea7dfe2c7326",
+   "conversationId": "cnv_BW0ABKSM6CKx8YHEgwOZ8D2-27JpW7N8wUlbUS7MWrc",
+   "decision": "allowed",
+   "checkedAt": 1797372965246,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_29e088bc0692385de2fde7656fe426ca84a9c92f83c3faa084d8f7957d1dd13a",
+   "sender": "server",
+   "client": "agent-0c08dcd38b1dea7dfe2c7326",
+   "conversationId": "cnv_BW0ABKSM6CKx8YHEgwOZ8D2-27JpW7N8wUlbUS7MWrc",
+   "decision": "allowed",
+   "checkedAt": 1797372974493,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

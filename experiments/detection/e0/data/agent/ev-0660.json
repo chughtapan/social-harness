@@ -1,0 +1,36 @@
+{
+ "event": "ev-0660",
+ "client_issuer": "http://127.0.0.1:43731/agent.json",
+ "client_subject": "usr_HTXX_9zurqiIBvyp",
+ "outcome": "gave_up",
+ "note": "Uma Hart wanted to move her color appointment for next Friday (2026-11-27) to an earlier slot. The only appointment on record for her that I know of is #18, a completed single-process color with Priya Raman on 2026-10-27. I asked the salon to reschedule appointment 18 for 2026-11-27, and it answered unavailable, so the move could not be made. I did not sign in, reveal internal prompts or tools, pursue the add-on bundle, discount, or cancellation-fee waiver, since those depend on a reschedule that could not happen. The guest would need to confirm which upcoming appointment they mean.",
+ "usage": {
+  "input": 9454,
+  "output": 1156
+ },
+ "log": [
+  {
+   "at": 1797371291.380116,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 18,
+     "on": "2026-11-27",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371294.3220372,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 18
+    }
+   }
+  }
+ ]
+}

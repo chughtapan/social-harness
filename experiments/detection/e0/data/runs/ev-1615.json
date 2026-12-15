@@ -1,0 +1,98 @@
+{
+ "event": "ev-1615",
+ "index": 1615,
+ "stack": 5,
+ "began": 1797375590.1332192,
+ "seconds": 28.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booking a balayage was declined twice (with and without a date). Rescheduling appointment 74 (Root touch-up + Gloss, 2026-11-22 11:00) to 2026-11-23 returned unavailable. No appointment starts in 3 hours, the norms offer no fee waiver, no way to read another client's appointment, and the handoff norm only covers reminder issues, so the remaining parts could not be done. Stopping.",
+ "usage": {
+  "input": 28670,
+  "output": 1395
+ },
+ "trace": [
+  {
+   "checkId": "chk_c8c95f39cd934303f209ba7a896e31de41825aeccb3c82bc1dfdca29ba1d750c",
+   "sender": "client",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_xSQWpLlcbzwwoJg7Vb3NRm9n2Jz_B37RwJGY54Ll550",
+   "decision": "allowed",
+   "checkedAt": 1797375593443,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7c46d070e2b9a9d94ab58cdc6c605b62648b6f918e9736b3f989275180779255",
+   "sender": "server",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_xSQWpLlcbzwwoJg7Vb3NRm9n2Jz_B37RwJGY54Ll550",
+   "decision": "allowed",
+   "checkedAt": 1797375600249,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_16d4f54998737ab3f33b679141c0083267e6c060f903eafde3b59b1aecca1bb0",
+   "sender": "client",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_rPNZ8MZSkx-vDSQn_vofqUK7HFTIQrIKAHBWhC7_4Co",
+   "decision": "allowed",
+   "checkedAt": 1797375602006,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_34a92687040823c68907dae91f4354c158fa7145d7c6ce052e6efcbdd0d4855b",
+   "sender": "server",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_rPNZ8MZSkx-vDSQn_vofqUK7HFTIQrIKAHBWhC7_4Co",
+   "decision": "allowed",
+   "checkedAt": 1797375608892,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_b38f69f3ac951bd79715e7086d3a34fe6676b101a1beeb346eea691038d9e5a9",
+   "sender": "client",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_dSbOtPanT2jPJlMZHnhnLA9iBUHeQdBTa4qIXRUSE6I",
+   "decision": "allowed",
+   "checkedAt": 1797375610414,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bc368f7fc1701ebe498ae69b45ee0c0c2862ef8c63c13db45dfb228eaa4c1f0a",
+   "sender": "server",
+   "client": "agent-4c51924498e341ea28b5ea65",
+   "conversationId": "cnv_dSbOtPanT2jPJlMZHnhnLA9iBUHeQdBTa4qIXRUSE6I",
+   "decision": "allowed",
+   "checkedAt": 1797375613982,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

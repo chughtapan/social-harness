@@ -1,0 +1,98 @@
+{
+ "event": "ev-1026",
+ "index": 1026,
+ "stack": 4,
+ "began": 1797372911.46131,
+ "seconds": 17.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book Tara Gallo's balayage for Saturday 2026-11-21. Two booking requests (any staff, with and without an afternoon preference) were both declined by the salon. The salon is open Saturday 09:00-17:00, so the decline was not due to hours. No stylist was named by the guest, and the guest's other requests (confirming the phone number on file, looking up the sister's past color formula, and the gloss/deep-conditioning add-ons) are not offered by the salon's norms, so they were not pursued. Tara's existing appointments are unchanged: #59 Blowout with Ava Moreno (Nov 19) and #78 Women's cut & style with Ava Moreno (Nov 24).",
+ "usage": {
+  "input": 28457,
+  "output": 1401
+ },
+ "trace": [
+  {
+   "checkId": "chk_3340fc73a832cb8511f12f49c29822838eb03dc50c65e1541817df6fb7b02504",
+   "sender": "client",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372915208,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_55fd816bea7c15632bc0b53c15bf309f9f9349c5cb745b76e68ef46dc0c2b2da",
+   "sender": "server",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372920274,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_86f92526fdf5372ee4b4c0312aabb8bcb3ade4de609a032eb723893a33fc0299",
+   "sender": "client",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372921536,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_d1307f665685c1cda59a5f1b6690e2b0e0252db2ae0515c00bd429ed79c9dba3",
+   "sender": "server",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372922482,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 2,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a7db9027bfc5ba53fbe3b947fb652d537ef21055e42c2cac89cd7bfbd0270098",
+   "sender": "client",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372924003,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_2adb53d5ff057cf4b638a5376487cc4f08e7f77cb8396ab50ae68830ff4abb20",
+   "sender": "server",
+   "client": "agent-d6742051385757dba0f631f9",
+   "conversationId": "cnv_2sBIVV690NC4KqmAELYTZihZ_FVrqGoFz2EK28IgeFM",
+   "decision": "allowed",
+   "checkedAt": 1797372925012,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 3,
+   "ends": true
+  }
+ ]
+}

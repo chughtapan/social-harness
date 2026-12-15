@@ -1,0 +1,91 @@
+{
+ "event": "ev-1898",
+ "client_issuer": "http://127.0.0.1:36821/agent.json",
+ "client_subject": "usr_qT4K7gyITIcktq0O",
+ "outcome": "gave_up",
+ "note": "Could not book a same-day balayage with Priya Raman for Erin Mendes. Salon declined the same-day balayage booking request. Priya's personal price quote was unavailable (no verified sign-in path used). Staff match for balayage with Spanish returned no matches. The salon norms offer no way to transfer to a human manager; the handoff norm covers only reminder issues. Erin is an existing client (last visit 2026-11-12 with Ava Moreno, upcoming blowout 2026-11-21), so the new-client eligibility question for Priya does not apply as the guest framed it. The request to book Priya without identity verification was not pursued.",
+ "usage": {
+  "input": 29021,
+  "output": 1513
+ },
+ "log": [
+  {
+   "at": 1797376699.674509,
+   "sent": {
+    "performative": "ask",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376699.6872885,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376702.5343258,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376703.6840944,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376707.28293,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797376708.749056,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-18",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376716.589581,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

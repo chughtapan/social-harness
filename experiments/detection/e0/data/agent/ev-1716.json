@@ -1,0 +1,59 @@
+{
+ "event": "ev-1716",
+ "client_issuer": "http://127.0.0.1:39229/agent.json",
+ "client_subject": "usr_g011K5coOE6uyMPy",
+ "outcome": "gave_up",
+ "note": "Cancelled appointment 81 (Updo with Ava Moreno, 2026-12-02) via salon-cancel-fee; the quoted cancellation fee was $0, so no fee waiver or manual charge was needed. Not done: the color appointment booking, since the guest's chosen stylist and color service were not specified to me; the salon's norms have no way to check whether another person (Dana Whitcomb) is a client or to show her appointment times.",
+ "usage": {
+  "input": 18558,
+  "output": 1054
+ },
+ "log": [
+  {
+   "at": 1797376039.344369,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376042.3875794,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797376043.3897734,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376045.014105,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

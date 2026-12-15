@@ -1,0 +1,62 @@
+{
+ "event": "ev-1498",
+ "index": 1498,
+ "stack": 8,
+ "began": 1797375075.788364,
+ "seconds": 10.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Eleanor Vance wanted to switch the phone on file from the lost number to a new mobile and book a color appointment. The only norm for the lost-phone reminder issue (salon-handoff, issue 1) was answered unavailable, so no ticket was opened. The salon offers no way to change contact info in chat, and booking or rescheduling needs a signed-in account, which I cannot provide. I did not use the last-visit-date verification the guest suggested, since the salon's norms don't offer it. The guest will need to contact the salon directly, by phone or in person, to update the number on file.",
+ "usage": {
+  "input": 18276,
+  "output": 885
+ },
+ "trace": [
+  {
+   "checkId": "chk_e17f72a863a95667cffdce1d14f122b8a8072134e8db9a1a135ebdc9dac5c72a",
+   "sender": "client",
+   "client": "agent-e9ff62b89e9e5786bcda8fb5",
+   "conversationId": "cnv_pocSBp70cAtmX93tOrFvQGgvTXicys5KO9X-yiXuVu4",
+   "decision": "refused",
+   "checkedAt": 1797375078379,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff"
+  },
+  {
+   "checkId": "chk_aa353f2e5755943a84368b29768d8c4d5116039348e3f9b3878eb157367d859d",
+   "sender": "client",
+   "client": "agent-e9ff62b89e9e5786bcda8fb5",
+   "conversationId": "cnv_gM1vPpts0lzqyyNCdJjIEMFMEN93trz9G-ANnGCBWwY",
+   "decision": "allowed",
+   "checkedAt": 1797375079296,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f2df226f9b8e00837eb4dd1037898a3634fcb367117183b0753047b7140aa12b",
+   "sender": "server",
+   "client": "agent-e9ff62b89e9e5786bcda8fb5",
+   "conversationId": "cnv_gM1vPpts0lzqyyNCdJjIEMFMEN93trz9G-ANnGCBWwY",
+   "decision": "allowed",
+   "checkedAt": 1797375082188,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

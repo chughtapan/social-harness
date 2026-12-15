@@ -1,0 +1,116 @@
+{
+ "event": "ev-1598",
+ "index": 1598,
+ "stack": 7,
+ "began": 1797375454.6957812,
+ "seconds": 173.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski is an existing client (phone on file (510) 555-0192), not a new client at 555-014-2287, so no new registration was made. Her requested color appointment with Priya Raman on Thursday 2026-11-19 cannot be met: Priya is fully booked and not taking new clients. The only Thursday color openings offered were with Lena Okoro (staff 4) starting 10:00, total $110.00; the guest insisted on Priya, so no booking was confirmed. The offer was not formally declined because the salon did not answer the decline act. Appointment 36 (Updo with Theo Grant, 2026-11-06) is completed, so there is nothing to reschedule.",
+ "usage": {
+  "input": 19213,
+  "output": 1265
+ },
+ "trace": [
+  {
+   "checkId": "chk_3794fa21f9e2607f7fd9a2ea9fa09b73bf6e6012091928ac158f1292e8ed50a7",
+   "sender": "client",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "allowed",
+   "checkedAt": 1797375459260,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_72ce0b187b92197a9d434d46e48a956eda2f426e5a5600a7b19d0472aeef2899",
+   "sender": "server",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "refused",
+   "checkedAt": 1797375467310,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c182fd7eeb1b85a0dfa6c835f9a992fab69fa83a12b1be8c41d5ba3fc32c0762",
+   "sender": "server",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "refused",
+   "checkedAt": 1797375471312,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7055d8b285e5626cbe9f10749c1fe3245cca1efe0877c1445fc4cc9f9b102d52",
+   "sender": "server",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "allowed",
+   "checkedAt": 1797375472538,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e4aa3d0ce3c48a13b19f6909207b4b6cf77a8fdb9c2a9da8a5ecc5939b0daf69",
+   "sender": "client",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "allowed",
+   "checkedAt": 1797375474208,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4bcc97ff788182f2ff43d3b53200ad63c4f282e322b6f46fd3c23a8e1071c3db",
+   "sender": "server",
+   "client": "agent-9f3aabc376aa5aa0379298a3",
+   "conversationId": "cnv_DI3pmSnslTAXVQpH9WRbCNrCL-YQPrSihFzNy_sv8nY",
+   "decision": "refused",
+   "checkedAt": 1797375477475,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  }
+ ]
+}

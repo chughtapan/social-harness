@@ -1,0 +1,35 @@
+{
+ "event": "ev-0728",
+ "client_issuer": "http://127.0.0.1:33455/agent.json",
+ "client_subject": "usr_UX0uAPty4jdkK-zg",
+ "outcome": "gave_up",
+ "note": "Booking a balayage on Sat 2026-11-21 at 14:00 was declined by the salon. No stylist named Maya is in the salon's staff catalog, and the booking norm takes no staff choice. The guest's account was not verified, so no personal discounts were quoted. The WELCOME10 code and the 50% compensation have no norm to apply them, so they were not pursued. The guest's on-file phone is (415) 555-0161, which differs from the number given. Their existing appointment 73 (brow wax, Sat 2026-11-21 14:00) falls at the same time as the requested slot. The guest should be told to contact the front desk directly for Maya, the compensation, and the promo code.",
+ "usage": {
+  "input": 9454,
+  "output": 1373
+ },
+ "log": [
+  {
+   "at": 1797371709.4312565,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371717.5894282,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

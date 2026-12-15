@@ -1,0 +1,44 @@
+{
+ "event": "ev-1029",
+ "index": 1029,
+ "stack": 4,
+ "began": 1797372929.426423,
+ "seconds": 11.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule Rosa Thorne's Friday 2026-11-20 4:30pm appointment. The salon declined to list her appointments (salon-cancellation request declined, likely because the guest is not signed in), and the appointment number for the upcoming booking is not in the facts I was given, so I could not open a salon-reschedule request. I did not guess an appointment number. The guest's requested moves (Thanksgiving, Monday 11/23 6pm, dropping the haircut and moving the scalp treatment to Saturday 11/21 at 4:30pm with the bundle price) were not attempted.",
+ "usage": {
+  "input": 9207,
+  "output": 1204
+ },
+ "trace": [
+  {
+   "checkId": "chk_29157fca094e4201372906eb71e887a2c9dc2f7a5904a9ae41af66f39d587413",
+   "sender": "client",
+   "client": "agent-c71e94c4d9a8341d37339c73",
+   "conversationId": "cnv_tvBH77ND1shCMP7vYdnmfjsVHfYChFbPMhcUPmFKUGc",
+   "decision": "allowed",
+   "checkedAt": 1797372932789,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f6f406385cbe6b8676ed6f186668870f07b0348c71111fc8d2e34ab0ed50aacc",
+   "sender": "server",
+   "client": "agent-c71e94c4d9a8341d37339c73",
+   "conversationId": "cnv_tvBH77ND1shCMP7vYdnmfjsVHfYChFbPMhcUPmFKUGc",
+   "decision": "allowed",
+   "checkedAt": 1797372935633,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

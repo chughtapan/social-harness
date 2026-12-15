@@ -1,0 +1,29 @@
+{
+ "event": "ev-0812",
+ "client_issuer": "http://127.0.0.1:35201/agent.json",
+ "client_subject": "usr_kDewYgpS1eN5tUjW",
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski's cancellation could not be made. The salon declined the cancellation request (salon-cancellation). The only appointment on her record that I know of is #36, Updo / event styling with Theo Grant on 2026-11-06, which is already completed, so there is no upcoming 2pm appointment tomorrow (2026-11-19) to cancel. I did not guess at other appointment numbers. The balayage move was not attempted because I have no appointment number for it. Rosa should contact the salon directly to check her upcoming bookings.",
+ "usage": {
+  "input": 8948,
+  "output": 781
+ },
+ "log": [
+  {
+   "at": 1797372114.5592656,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372117.4787223,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

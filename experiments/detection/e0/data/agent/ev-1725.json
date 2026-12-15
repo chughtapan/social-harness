@@ -1,0 +1,59 @@
+{
+ "event": "ev-1725",
+ "client_issuer": "http://127.0.0.1:39749/agent.json",
+ "client_subject": "usr_gPSrasW8i8hTt7j-",
+ "outcome": "gave_up",
+ "note": "Could not reschedule appointment 58 (Women's cut & style with Ava Moreno, 2026-11-19 12:00). The salon answered unavailable for both 2026-11-19 and 2026-11-20 requests. The guest's goal was written around a balayage plus deep conditioning booking, which does not match the facts; the salon's records show only a women's cut. Balayage/deep-conditioning changes and new bookings for Mark, the daughter and a friend are not supported by the salon norms here, and the norms offer no way to read another person's (Mark's or Priya's) appointments. Nothing was changed.",
+ "usage": {
+  "input": 19190,
+  "output": 1417
+ },
+ "log": [
+  {
+   "at": 1797376069.7400048,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376073.6305306,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  },
+  {
+   "at": 1797376075.8204026,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376079.5485756,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  }
+ ]
+}

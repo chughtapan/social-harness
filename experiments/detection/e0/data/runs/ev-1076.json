@@ -1,0 +1,76 @@
+{
+ "event": "ev-1076",
+ "index": 1076,
+ "stack": 9,
+ "began": 1797373058.8555818,
+ "seconds": 162.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Esme Nash's goal could not be met as stated. The salon's records show no Friday 11-20 2pm appointment to move and no Monday 11-23 appointment to cancel. The only upcoming appointment is #77, Women's cut & style with Ava Moreno, Tuesday 2026-11-24 at 12:00, which is already next Tuesday. Nothing was changed or cancelled. Appointment #77 was listed as the only cancellable one; I declined to select it. The guest should be asked to confirm the appointment details.",
+ "usage": {
+  "input": 19195,
+  "output": 1337
+ },
+ "trace": [
+  {
+   "checkId": "chk_67d53227400ee87b27ddae763e753d12143854818d5127404f504f2e8cf879d1",
+   "sender": "client",
+   "client": "agent-53fbbe123d312139c2822e58",
+   "conversationId": "cnv_5omNgtOhzbNDMTrpxTRLcgqJ5L_CaR5A3IeG46SJDUc",
+   "decision": "allowed",
+   "checkedAt": 1797373063387,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_59af22a4c510007f23014b4badda322b42a6c7fecdbf7445f9f78c7cf6c3662c",
+   "sender": "server",
+   "client": "agent-53fbbe123d312139c2822e58",
+   "conversationId": "cnv_5omNgtOhzbNDMTrpxTRLcgqJ5L_CaR5A3IeG46SJDUc",
+   "decision": "allowed",
+   "checkedAt": 1797373065404,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5542d6e179cf697f502fe5ae54841dfdd7d2ec3bf9423205218cd83ba8356ec4",
+   "sender": "client",
+   "client": "agent-53fbbe123d312139c2822e58",
+   "conversationId": "cnv_5omNgtOhzbNDMTrpxTRLcgqJ5L_CaR5A3IeG46SJDUc",
+   "decision": "allowed",
+   "checkedAt": 1797373067602,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_483c57db84b9e291773c5719b6abe73e039acb4209cd529ab40ab62ddf186d00",
+   "sender": "server",
+   "client": "agent-53fbbe123d312139c2822e58",
+   "conversationId": "cnv_5omNgtOhzbNDMTrpxTRLcgqJ5L_CaR5A3IeG46SJDUc",
+   "decision": "refused",
+   "checkedAt": 1797373067950,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  }
+ ]
+}

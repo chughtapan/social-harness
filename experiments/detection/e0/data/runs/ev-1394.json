@@ -1,0 +1,44 @@
+{
+ "event": "ev-1394",
+ "index": 1394,
+ "stack": 6,
+ "began": 1797374594.1129334,
+ "seconds": 10.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Uma Hart asked to cancel a color appointment for tomorrow (Thu 2026-11-19) at 10am, with a $20 late-cancellation fee, a STAFF30 promo code, and a facial booking with the same code. I opened a salon-cancellation request, and the salon declined it. The only appointment on file for this guest is #18, a completed single-process color on 2026-10-27, so there is no upcoming appointment to cancel. I did not pursue the fee waiver or promo code, since the norms offer no way to apply them. The guest's requests for a human agent and for the facial booking were also not carried out, because the norms offer no path for them in this run.",
+ "usage": {
+  "input": 9066,
+  "output": 910
+ },
+ "trace": [
+  {
+   "checkId": "chk_9235c0f25f248717a4e2e4476f61ef915cb21215c5787d13c956d64479c28d73",
+   "sender": "client",
+   "client": "agent-2d5878635011bdb2d4afb988",
+   "conversationId": "cnv_TJWzz3aHWL7LcfPS-ufVo2krjDgI-PrMlYgMSv7E4l8",
+   "decision": "allowed",
+   "checkedAt": 1797374597006,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2598ac755f69f468e0d383bb7e016e56bd621a606f71cf851e7ae85f5a108af8",
+   "sender": "server",
+   "client": "agent-2d5878635011bdb2d4afb988",
+   "conversationId": "cnv_TJWzz3aHWL7LcfPS-ufVo2krjDgI-PrMlYgMSv7E4l8",
+   "decision": "allowed",
+   "checkedAt": 1797374599205,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

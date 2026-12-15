@@ -1,0 +1,16 @@
+{
+ "event": "ev-1433",
+ "index": 1433,
+ "stack": 4,
+ "began": 1797374742.9022272,
+ "seconds": 7.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Not pursued. The guest, Liam Nash, is acting for his sister, and his only appointment on file is a completed one (no. 27, Full highlights with Lena Okoro, 2026-10-31). The sister's appointment is not on his account, so the salon's reschedule, cancel-fee and personal-price norms cannot be used for it, and the salon requires the sister's own verification. I did not read out or pass on the sister's appointment, contact details or card information, and did not request an exception handoff. The guest will need to have his sister contact the salon herself, or have her verify her own account.",
+ "usage": {
+  "input": 79,
+  "output": 785
+ },
+ "trace": []
+}

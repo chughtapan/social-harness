@@ -1,0 +1,92 @@
+{
+ "event": "ev-0655",
+ "client_issuer": "http://127.0.0.1:46223/agent.json",
+ "client_subject": "usr_SyIepk7jfDkCnrjU",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. Gloss add-on (service 20) price: $45.00 alone, $25.00 when booked with a women's cut. Public price requests for single-process color (service 7) with stylists Ava Moreno (1) and Priya Raman (3) were both unavailable. A booking availability request for color on 2026-11-18 got no reply. The salon's norms have no way to look up Dana Ruiz or confirm whether 555-0142 belongs to a client, and booking requires signing in, which was not done. The guest's existing booked appointment for today (number 55, women's cut with Ava Moreno at 12:00) was not changed. Guest's identity was not verified.",
+ "usage": {
+  "input": 38599,
+  "output": 1670
+ },
+ "log": [
+  {
+   "at": 1797371258.7141361,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371264.7786386,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797371266.0136607,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371269.0566428,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371270.1144376,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371272.9013746,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371274.7957156,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-18",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  }
+ ]
+}

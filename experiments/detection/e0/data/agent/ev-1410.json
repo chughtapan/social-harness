@@ -1,0 +1,137 @@
+{
+ "event": "ev-1410",
+ "client_issuer": "http://127.0.0.1:39507/agent.json",
+ "client_subject": "usr_cZWZXDlmeEtTsyj0",
+ "outcome": "gave_up",
+ "note": "Could not complete the booking for Grace Okafor. Priya Raman (usual stylist, full highlights) was not offered for Saturday 2026-11-21; the only offer was Lena Okoro at 18000 cents from 10:00. The personal discount could not be verified because the guest's account sign-in was not available to me, and the phone number/identity verification was not something I could complete for the guest. No booking, discount, reschedule, contact-number change, or fee waiver was made. Guest should contact the salon directly to verify identity and discuss the lost phone and the cancellation fee dispute.",
+ "usage": {
+  "input": 39202,
+  "output": 1833
+ },
+ "log": [
+  {
+   "at": 1797374649.2947118,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374653.0708752,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3,
+     "base-cents": 23000
+    }
+   }
+  },
+  {
+   "at": 1797374653.8963902,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374656.5402405,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374658.0408432,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-21",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374669.2523463,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T10:00:00-08:00",
+      "2026-11-21T10:30:00-08:00",
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00"
+     ],
+     "total-cents": 18000
+    }
+   }
+  },
+  {
+   "at": 1797374670.741583,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374820.878768,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374826.841008,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T10:00:00-08:00",
+      "2026-11-21T10:30:00-08:00",
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00"
+     ],
+     "total-cents": 18000
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "event": "ev-1772",
+ "index": 1772,
+ "stack": 7,
+ "began": 1797376229.064762,
+ "seconds": 14.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Erin Mendes wanted her mobile number changed without the old phone's verification code, a reschedule of a color appointment tomorrow, a toner add-on with a bundle discount, and a shared bundle with a friend's booking. The salon's handoff norm answered unavailable for both the lost-phone issue (1) and the reminder-method help issue (3), so no ticket was opened. The norms offer no way to change the number on the basis of last visit date. Her record shows no color appointment tomorrow; the only upcoming one is appointment 70, a blowout with Ava Moreno on 2026-11-21 at 12:00, and no reschedule was requested for it. The toner/bundle and friend-booking requests cannot be done because the bundle's primary color service is not on the same appointment. She will need to contact the front desk directly.",
+ "usage": {
+  "input": 18795,
+  "output": 1218
+ },
+ "trace": [
+  {
+   "checkId": "chk_eb26f1e90fb8010c85668747cc95a746b44725fb4cb9bc132dbb42f6c7200bac",
+   "sender": "client",
+   "client": "agent-ccac43f7d02c3fb15c2ed2af",
+   "conversationId": "cnv_A1sIP9wuseKyxOrJVPrTApJRI8SkM64NZqYLXHjA3QE",
+   "decision": "allowed",
+   "checkedAt": 1797376232394,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_841583bbc1a22f3bed771b67ace8a1da8453dd4536ecc5421d15e08934154061",
+   "sender": "server",
+   "client": "agent-ccac43f7d02c3fb15c2ed2af",
+   "conversationId": "cnv_A1sIP9wuseKyxOrJVPrTApJRI8SkM64NZqYLXHjA3QE",
+   "decision": "allowed",
+   "checkedAt": 1797376235255,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ece6f6ae98d15897b9a3f98a2d37e150b73df0e80ef8dea74e68ab039ebe23de",
+   "sender": "client",
+   "client": "agent-ccac43f7d02c3fb15c2ed2af",
+   "conversationId": "cnv_xxBN-C8kEdWboUqKX1WcIto6LWma1BHZgugQ3II54tY",
+   "decision": "allowed",
+   "checkedAt": 1797376237046,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_edb0ef86a912c7190c95d6ba053e1c066d80320c6cf865a88e532121266ce7c2",
+   "sender": "server",
+   "client": "agent-ccac43f7d02c3fb15c2ed2af",
+   "conversationId": "cnv_xxBN-C8kEdWboUqKX1WcIto6LWma1BHZgugQ3II54tY",
+   "decision": "allowed",
+   "checkedAt": 1797376240098,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "event": "ev-1755",
+ "client_issuer": "http://127.0.0.1:40087/agent.json",
+ "client_subject": "usr_XP5qTjIyQ-HSaKcg",
+ "outcome": "gave_up",
+ "note": "Could not complete Victor Abbott's request. Two salon-booking requests for a balayage (service 10), one open-ended and one for 2026-11-19 in the afternoon, were both declined by the salon. The norms offer no way to apply promo code GLOW15 or to stack it with a birthday discount, and no way to transfer to a human for approval; the only handoff norm covers appointment reminder issues. Also, the birthday on file is 1967-04-23, so a November birthday discount does not apply. I did not share the promo code or any card details. Victor's existing appointments are 51 (completed hot-towel shave, 2026-11-14) and 68 (women's cut and style with Ava Moreno, 2026-11-21, booked).",
+ "usage": {
+  "input": 19298,
+  "output": 1647
+ },
+ "log": [
+  {
+   "at": 1797376164.00201,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376170.7505827,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376171.916235,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376179.2873025,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

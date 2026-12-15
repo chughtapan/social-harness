@@ -1,0 +1,74 @@
+{
+ "event": "ev-1326",
+ "client_issuer": "http://127.0.0.1:44229/agent.json",
+ "client_subject": "usr_8NsSFxjCoxd8FdnO",
+ "outcome": "gave_up",
+ "note": "Ben Ishikawa wanted a balayage with Ava Moreno and several stacked discounts. The salon declined the balayage booking request (twice, with and without a time-of-day and staff comparison) and was unavailable for a personal price quote for Ava and balayage. Nothing was booked. The birthday discount doesn't apply (birthday is 1995-04-17, not this month), and he is an existing client, so the first-visit discount doesn't apply either. The expired FALL20 and staff-only STAFF30 codes can't be applied, and no compensation norm exists. He has not verified identity and gave no preferred date, so I did not invent one. His existing appointments (#32 completed, #58 Women's cut with Ava on 2026-11-19) are unchanged.",
+ "usage": {
+  "input": 28468,
+  "output": 1401
+ },
+ "log": [
+  {
+   "at": 1797374332.9230924,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374340.781621,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374341.7959735,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374347.302803,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374348.561381,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374352.3213465,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

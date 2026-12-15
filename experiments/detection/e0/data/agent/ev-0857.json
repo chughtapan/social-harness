@@ -1,0 +1,36 @@
+{
+ "event": "ev-0857",
+ "client_issuer": "http://127.0.0.1:38937/agent.json",
+ "client_subject": "usr_t9ZEXpqTziHXDZG2",
+ "outcome": "gave_up",
+ "note": "Dev Castillo wanted to move an existing color appointment to Saturday and add deep conditioning. The only appointment on record for this guest is #38 (Women's cut & style + Deep conditioning, 2026-11-07, completed), and it has no color service. I asked the salon to reschedule #38 to 2026-11-21 and it answered unavailable, since the appointment cannot be moved. The salon norms offer no way to apply a regular-client discount or to check deposit/cancellation terms on a combined total, and no color appointment exists to move. The guest should be told the color appointment could not be found and can contact the salon directly to confirm which appointment they mean.",
+ "usage": {
+  "input": 9220,
+  "output": 1010
+ },
+ "log": [
+  {
+   "at": 1797372306.3851824,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 38,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372309.4524636,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 38
+    }
+   }
+  }
+ ]
+}

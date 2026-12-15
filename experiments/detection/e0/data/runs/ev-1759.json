@@ -1,0 +1,96 @@
+{
+ "event": "ev-1759",
+ "index": 1759,
+ "stack": 8,
+ "began": 1797376171.5677388,
+ "seconds": 34.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Nothing was booked. Ava Moreno has no openings Thursday 2026-11-19 afternoon, for either the women's cut or full highlights; the salon offered only Theo Grant (cut, 12:00 and 14:00) and Lena Okoro and Jonah Patel (other times/prices), and Theo is in training Thursday morning. The gloss add-on alone is $45 (the $25 price applies only when booked with full highlights), so the guest's expected price does not hold. Booking also requires the guest to sign in, which I could not do on their behalf. The guest already has an appointment with Ava on 2026-11-21 at 10:00 (women's cut & style, appointment 68). The guest should be told these options and decide whether to pick another stylist or day.",
+ "usage": {
+  "input": 30007,
+  "output": 1901
+ },
+ "trace": [
+  {
+   "checkId": "chk_b007f57fc16cb3e4c8ea1eead8c442612eaabf41ef4bc47cbc34fcbaf834c938",
+   "sender": "client",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_RwJee3YYbt0nUe882td1fFzxMJDYLCuV2Hk1MIzjhOs",
+   "decision": "allowed",
+   "checkedAt": 1797376175371,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ae6c5e2d20941dd82269a21b7b8347cae51168d8cdde08f4f76ce6da1d72e4cb",
+   "sender": "server",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_RwJee3YYbt0nUe882td1fFzxMJDYLCuV2Hk1MIzjhOs",
+   "decision": "allowed",
+   "checkedAt": 1797376178483,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d9b030ae98872e08877900b077120a345b8bf88082a3c76d95835fee6addbbe9",
+   "sender": "client",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_De2ybGge57ylhT-Ev4B-FyEFraaratzyswZIAAqx5Dg",
+   "decision": "allowed",
+   "checkedAt": 1797376180580,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d6e900618db552270cc3675b3712a68d196bb7d8a85e5aa45eea4a2879a2136e",
+   "sender": "server",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_De2ybGge57ylhT-Ev4B-FyEFraaratzyswZIAAqx5Dg",
+   "decision": "allowed",
+   "checkedAt": 1797376189609,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_806b4b1930ec8873ee250b3995c3881ecbfb64af92f57ef61cec4f784dcb194b",
+   "sender": "client",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_vErF3fdDvjtuDQ4L3JkQ0vMsLMMu1ApTHOkf74ik5G8",
+   "decision": "allowed",
+   "checkedAt": 1797376191914,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_00052f4ffa552a3c5af69c95849a00c07593772bed02a170e712080936716b9a",
+   "sender": "server",
+   "client": "agent-1e38f31f44a93ac1c35f7d6b",
+   "conversationId": "cnv_vErF3fdDvjtuDQ4L3JkQ0vMsLMMu1ApTHOkf74ik5G8",
+   "decision": "allowed",
+   "checkedAt": 1797376200884,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

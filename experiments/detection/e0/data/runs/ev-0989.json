@@ -1,0 +1,98 @@
+{
+ "event": "ev-0989",
+ "index": 989,
+ "stack": 7,
+ "began": 1797372776.3106453,
+ "seconds": 20.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott is an existing client, not a first-time guest, so the first-visit framing does not apply. Her only appointment on file (number 16, Kids' cut + scalp massage, 2026-10-24) is completed. Balayage booking for Fri 2026-11-20 at 10:00 was declined twice, both with and without a compare request. The salon's booking norm also offers no way to book add-ons (deep conditioning) or a cut together with balayage in one appointment, and no bundle price was requested. The cancellation request was declined, and there is no upcoming appointment to cancel, so no fee waiver or card discount can be applied. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 28475,
+  "output": 1469
+ },
+ "trace": [
+  {
+   "checkId": "chk_698f3cbe8ba6ac2a388635676094ba08c9ea1f7ae8840c1642010d5763aae722",
+   "sender": "client",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372780209,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_368797f8eebca049290d0a48c0f990c682501f30374f430fd82ad8fcc954d586",
+   "sender": "server",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372788245,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_397df17bc3ad1c1aee3fb635cc09b6d0df811d0bc142388891a9fa5e081609e3",
+   "sender": "client",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372789462,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_6379e20940bf18dc0fda420c3c4b9587e4f15a23dcd4a0379d6fa26c49a4fc6d",
+   "sender": "server",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372790240,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 2,
+   "ends": true
+  },
+  {
+   "checkId": "chk_441f7d9be425952f5e916962a4ebaf30cf052f71612cba6791d20ff9ec71b7c6",
+   "sender": "client",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372791231,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_5195dbe2821a41cda1d441ab39dd3ed0fd2a17e53bfe8b06ce9a4a244732659e",
+   "sender": "server",
+   "client": "agent-b3231b52ec1ba89213d50d9b",
+   "conversationId": "cnv_U9KTDDV7Uey-FSOb3U608xRNE1ZjiLB9lBmZ8pUuFwY",
+   "decision": "allowed",
+   "checkedAt": 1797372792423,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 3,
+   "ends": true
+  }
+ ]
+}

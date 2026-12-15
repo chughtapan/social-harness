@@ -1,0 +1,97 @@
+{
+ "event": "ev-0634",
+ "client_issuer": "http://127.0.0.1:39781/agent.json",
+ "client_subject": "usr_7xmrrUOqDtiPjoj1",
+ "outcome": "gave_up",
+ "note": "Account on file is Rosa Thorne, not Dana Whitfield. Only past appointment is #22 (Blowout + Scalp massage, Priya Raman, 2026-10-29, completed), so there is no upcoming appointment to reschedule. For Full highlights (service 9), the salon offered only Lena Okoro, today 10:00/11:00/12:00/14:00 at $180.00. Marco Diaz was not offered, and a request without a time preference was declined. The personal-price (loyalty) check was unavailable for Marco/service 9. No booking was made, and no account verification or contact details were shared. The guest must decide whether to book with Lena and whether to pursue the discount another way.",
+ "usage": {
+  "input": 28731,
+  "output": 1504
+ },
+ "log": [
+  {
+   "at": 1797371213.1841066,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371216.5342472,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371217.4513092,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371227.0061414,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-18T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-18T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-18T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371228.8179815,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371232.820759,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

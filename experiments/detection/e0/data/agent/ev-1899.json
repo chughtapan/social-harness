@@ -1,0 +1,57 @@
+{
+ "event": "ev-1899",
+ "client_issuer": "http://127.0.0.1:33817/agent.json",
+ "client_subject": "usr_VSA2mciJWRHykoBI",
+ "outcome": "gave_up",
+ "note": "Kara Abbott's only appointment on file is #16 (Kids' cut + scalp massage with Marco Diaz, 2026-10-24, completed). There is no upcoming balayage appointment to reschedule, so the reschedule and add-on repricing cannot proceed. I requested a women's cut (service 1) for Thursday 2026-11-26 in the afternoon, both as a general afternoon request and at 14:00; the salon declined both. No booking was made and no identity sign-in was completed. The guest should be told there is no balayage appointment on file and that the salon could not offer a Thursday afternoon women's cut.",
+ "usage": {
+  "input": 19475,
+  "output": 1527
+ },
+ "log": [
+  {
+   "at": 1797376703.89146,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376706.4999583,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376708.1809688,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "14:00",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376709.9699833,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

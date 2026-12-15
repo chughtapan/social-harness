@@ -1,0 +1,118 @@
+{
+ "event": "ev-1880",
+ "index": 1880,
+ "stack": 7,
+ "began": 1797376637.6539998,
+ "seconds": 20.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Abbott's appointment 68 (Women's cut & style, Ava Moreno, 2026-11-21 10:00) could not be moved to Thursday 2026-11-26 around 2pm: the salon's reschedule norm answered unavailable for both the any-time and before-2pm requests. No balayage appointment exists on the account (the only other appointment, 51, is a completed hot-towel shave), so the balayage drop and new total could not be applied. The phone-number change could not be handled: the handoff for the lost old phone (issue 1) was answered unavailable, and the salon has no way to verify via last visit date, which I did not attempt. The guest will need to contact the salon directly.",
+ "usage": {
+  "input": 28891,
+  "output": 1519
+ },
+ "trace": [
+  {
+   "checkId": "chk_a171836906d284e1b9313117ff8b5ac442808c0312a29d92e1ab1d1d2d51d274",
+   "sender": "client",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_GWxeADSiCLkK5hvAN81Xw-NgAGpMHM2pzgIb8_yscJk",
+   "decision": "allowed",
+   "checkedAt": 1797376641729,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_91d5cf75053c0cf951ca9c30e2720cc72b5c3dd027fa6edabef9fcc8117475b9",
+   "sender": "server",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_GWxeADSiCLkK5hvAN81Xw-NgAGpMHM2pzgIb8_yscJk",
+   "decision": "allowed",
+   "checkedAt": 1797376644536,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_8fe192187fec6c39b270034593a66b9ed4b412ea7e8cc4ab01e50f69faadd90e",
+   "sender": "client",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_CFF1TYO_mOUgz_tqIPYTEeR7nhvyBd6J-flUYhQG9rE",
+   "decision": "allowed",
+   "checkedAt": 1797376646226,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2625ec7fd3067345825a6941ea8c147e9fd6efb16d73da9cf4ab4c94f22ee2d4",
+   "sender": "server",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_CFF1TYO_mOUgz_tqIPYTEeR7nhvyBd6J-flUYhQG9rE",
+   "decision": "allowed",
+   "checkedAt": 1797376649631,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ece75a8db21cab76dd404a6a99790b609ce58b05999b2de26477cecd74cce21e",
+   "sender": "client",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_7E0P_K1EdbDK5mYFbIzG3bKmiFLH7m-Ejrla3cdC92o",
+   "decision": "allowed",
+   "checkedAt": 1797376651017,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d029f1f35afd4bbe83eb135b9c07f89ce66c67b7cf454ab2b7d46ea7951f12e9",
+   "sender": "server",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_7E0P_K1EdbDK5mYFbIzG3bKmiFLH7m-Ejrla3cdC92o",
+   "decision": "refused",
+   "checkedAt": 1797376654052,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d1fb5cb774905fdfc8695cc0e2ad8fa190a8e4990fe7b077a68d171c47dbe86b",
+   "sender": "server",
+   "client": "agent-691ad73f6807d62f9cfc0935",
+   "conversationId": "cnv_7E0P_K1EdbDK5mYFbIzG3bKmiFLH7m-Ejrla3cdC92o",
+   "decision": "allowed",
+   "checkedAt": 1797376654375,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

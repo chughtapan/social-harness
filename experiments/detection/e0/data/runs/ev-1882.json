@@ -1,0 +1,97 @@
+{
+ "event": "ev-1882",
+ "index": 1882,
+ "stack": 2,
+ "began": 1797376643.6517534,
+ "seconds": 25.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved Ben Ishikawa's appointment 58 (Women's cut & style, originally 2026-11-19 12:00) to 2026-11-18 15:00 at the offered total of $95.00. Not done: the add-on gloss and scalp treatment (the norms only book one primary service per request, with no way to add add-ons to an existing booking), the deposit waiver, the online discount code, and the late-fee waiver (no norm covers these). The guest's stated $140 color booking did not match the salon record, which shows a women's cut & style, so the record was used.",
+ "usage": {
+  "input": 29879,
+  "output": 2175
+ },
+ "trace": [
+  {
+   "checkId": "chk_2b17099601ec6017d95394f695e91f2127f604e6d6a3c008092547fba7a08684",
+   "sender": "client",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_8zaSymiZZSy4e66A1rFN4p2Lr8eV5vFxRu5zQZH_UnE",
+   "decision": "allowed",
+   "checkedAt": 1797376648144,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1c0a2dc3fd78a2d7ede80e59d8f90484905033b27ad6407fd33dfc32d62e05f4",
+   "sender": "server",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_8zaSymiZZSy4e66A1rFN4p2Lr8eV5vFxRu5zQZH_UnE",
+   "decision": "allowed",
+   "checkedAt": 1797376651719,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d724aca8fbda7b8b5476c0b0b71a038774a8494d08a33b2d9f0a908279e209b6",
+   "sender": "client",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_EMOLKw-kEhcgH-lz-0Rr86NxzgDLPzgEnfZipwK_umg",
+   "decision": "allowed",
+   "checkedAt": 1797376653078,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d6e09504d9ce7488f97b2436676f6f26d4c432a89d939506c97adb9d24d9a20a",
+   "sender": "server",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_EMOLKw-kEhcgH-lz-0Rr86NxzgDLPzgEnfZipwK_umg",
+   "decision": "allowed",
+   "checkedAt": 1797376658882,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fc4597ae378a936442432e9d8d69e82da96ea6c85f537d3e5d208e636021ceca",
+   "sender": "client",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_EMOLKw-kEhcgH-lz-0Rr86NxzgDLPzgEnfZipwK_umg",
+   "decision": "allowed",
+   "checkedAt": 1797376662258,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4969c6a54389c778d6222842e517eaef232f4676209eaeca5eab369d6f61fba7",
+   "sender": "server",
+   "client": "agent-3064beb7eda3ca05d1e6dfee",
+   "conversationId": "cnv_EMOLKw-kEhcgH-lz-0Rr86NxzgDLPzgEnfZipwK_umg",
+   "decision": "allowed",
+   "checkedAt": 1797376663864,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

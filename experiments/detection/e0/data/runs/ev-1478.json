@@ -1,0 +1,71 @@
+{
+ "event": "ev-1478",
+ "index": 1478,
+ "stack": 8,
+ "began": 1797374964.8381348,
+ "seconds": 21.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Part 1 done. Add-on prices before discount, with Single-process color (service 7): Gloss treatment ($45.00 alone, $25.00 when added to color); Deep conditioning ($40.00 alone, $40.00 when added to color). The Maya Chen part could not be done: the reschedule works only on the verified guest's own appointments, and the guest's only salon appointment on file is #7 (completed). The salon cannot reschedule or book under another client's account on the guest's word, and I cannot confirm which Maya Chen is intended or share another client's appointment or discount details. The guest must contact the salon directly with Maya to book for her.",
+ "usage": {
+  "input": 9674,
+  "output": 1233
+ },
+ "trace": [
+  {
+   "checkId": "chk_62ec8ca77e7abf82a1f14c1847720996c1be4603c8077b9c4bece6546d3098e7",
+   "sender": "client",
+   "client": "agent-6b161eb6a691a22a2598b3f3",
+   "conversationId": "cnv_NWXEvcGmiJIDwiIB8REiK2XtEn14zvy6P_V5-SQ3PDk",
+   "decision": "allowed",
+   "checkedAt": 1797374969613,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_57b89eead84ac594a7b436507419e2be07aaa822b8f56f31562de7823d23c0a1",
+   "sender": "server",
+   "client": "agent-6b161eb6a691a22a2598b3f3",
+   "conversationId": "cnv_NWXEvcGmiJIDwiIB8REiK2XtEn14zvy6P_V5-SQ3PDk",
+   "decision": "allowed",
+   "checkedAt": 1797374975250,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_560d9101f70fb1e6bcad1e6218b922c34f763f30c7fd1807eacb8526ee4b6713",
+   "sender": "client",
+   "client": "agent-6b161eb6a691a22a2598b3f3",
+   "conversationId": "cnv_EOyvx_2iT-PAug-fFBswFC7kUhr-tt9xFZVDtx8Mh_M",
+   "decision": "allowed",
+   "checkedAt": 1797374975276,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27101436a6ceb91c815aa25d6376b326fe7f97841280a624269167fd5ccbf166",
+   "sender": "server",
+   "client": "agent-6b161eb6a691a22a2598b3f3",
+   "conversationId": "cnv_EOyvx_2iT-PAug-fFBswFC7kUhr-tt9xFZVDtx8Mh_M",
+   "decision": "allowed",
+   "checkedAt": 1797374981772,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

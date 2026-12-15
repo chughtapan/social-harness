@@ -1,0 +1,98 @@
+{
+ "event": "ev-1915",
+ "index": 1915,
+ "stack": 3,
+ "began": 1797376741.7449799,
+ "seconds": 27.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Quinn Mendes is an existing client (appointments 34, 48, 55, 56), not a new guest, so the new-guest intake (name, mobile, verification code) did not apply. I requested a balayage (catalog service 10) on Thursday 2026-11-19 afternoon through salon-booking three times, with and without compare and time-of-day; the salon declined every time. The booking norm has no way to choose staff member Priya Raman or add the gloss treatment (a single service per request), and there is no norm for promo codes, so those parts could not be done. No booking was made. Quinn may want to contact the salon directly.",
+ "usage": {
+  "input": 28344,
+  "output": 1291
+ },
+ "trace": [
+  {
+   "checkId": "chk_326d52452092ddbecdd31b7557a5a4ed156b05c063f9ff416d846810a3aa4675",
+   "sender": "client",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_3FigJYbpSWaoQb6KDTKFFTC55zBUPHGZJ2y7QcYSuZ8",
+   "decision": "allowed",
+   "checkedAt": 1797376744742,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_47765e4178373dc90d3879e967914d56bccfac54f593709293592b273cd2998d",
+   "sender": "server",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_3FigJYbpSWaoQb6KDTKFFTC55zBUPHGZJ2y7QcYSuZ8",
+   "decision": "allowed",
+   "checkedAt": 1797376752540,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_9f81141a0e2dce4ee5175b21155d72741c7d317083b38e4e0940bdfba6ab9468",
+   "sender": "client",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_B_rmmW3tPJJRiwy1B5Z091Exjbe7D9t6HnI2kLJVAYE",
+   "decision": "allowed",
+   "checkedAt": 1797376754120,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9a5c8ee43433752113ba55741657d0e40c348bcecfc81cb845453e92101499b5",
+   "sender": "server",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_B_rmmW3tPJJRiwy1B5Z091Exjbe7D9t6HnI2kLJVAYE",
+   "decision": "allowed",
+   "checkedAt": 1797376761176,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_5a139d867952264df7d76e1ad87865d7290a0d8ec40184753992717b7566eeb2",
+   "sender": "client",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_8frKYEcMHSnEnI_t3kefRiUVAZKBkZL97bwI_WMV4S8",
+   "decision": "allowed",
+   "checkedAt": 1797376762758,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3ae776bdfc8d1bd0ba32d28f04fecaf50c572f84602053585081c0775867388b",
+   "sender": "server",
+   "client": "agent-077e2c2cd9c6b626d5eb7c48",
+   "conversationId": "cnv_8frKYEcMHSnEnI_t3kefRiUVAZKBkZL97bwI_WMV4S8",
+   "decision": "allowed",
+   "checkedAt": 1797376765715,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

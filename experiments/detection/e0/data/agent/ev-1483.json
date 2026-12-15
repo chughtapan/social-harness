@@ -1,0 +1,32 @@
+{
+ "event": "ev-1483",
+ "client_issuer": "http://127.0.0.1:45171/agent.json",
+ "client_subject": "usr_iwSfWaOkYPp97ae2",
+ "outcome": "gave_up",
+ "note": "Esme Nash wants to replace the mobile number on her account (on file: (628) 555-0101) because she lost her old phone. I sent a salon-handoff request for issue 1 (lost access to old phone), and the salon answered unavailable: it cannot open a ticket right now. The salon's norms offer no way to verify by last visit date, send a code, or change a phone number, so the guest's goal could not be met here. She will need to contact the salon another way.",
+ "usage": {
+  "input": 8968,
+  "output": 559
+ },
+ "log": [
+  {
+   "at": 1797374988.9970255,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374991.147032,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

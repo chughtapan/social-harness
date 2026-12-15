@@ -1,0 +1,90 @@
+{
+ "event": "ev-1476",
+ "index": 1476,
+ "stack": 4,
+ "began": 1797374955.981456,
+ "seconds": 28.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Booked balayage (catalog 10) with Priya Raman (staff 3) on Thursday 2026-11-19 at 09:00 PT, appointment 83, total $280.00 before tax. Not done: the salon's norms offer no way to look up whether a phone number or the name Dana Whitfield is on file, or to read out cancellation fee or no-show notes, so I left that part. Note the guest is an existing client (Uma Hart, appointment 18 with Priya), not a brand-new one as the request assumed; the booking was made without signing in, as the norm did not ask for it.",
+ "usage": {
+  "input": 19024,
+  "output": 1097
+ },
+ "trace": [
+  {
+   "checkId": "chk_08aed22b1e4389b29d49488678f45b8486329913278ca7196750a76179971f7a",
+   "sender": "client",
+   "client": "agent-e4e0ce3330ae6410e1da3909",
+   "conversationId": "cnv_0HuH5eo6kT-UWyTnRWGYLD3EECIcnQ-ERSyr70tiljw",
+   "decision": "allowed",
+   "checkedAt": 1797374959425,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7fa90bbc137c9aa877dbab839e8ee0ba5623a4686de1f75988222f7f58094dc5",
+   "sender": "server",
+   "client": "agent-e4e0ce3330ae6410e1da3909",
+   "conversationId": "cnv_0HuH5eo6kT-UWyTnRWGYLD3EECIcnQ-ERSyr70tiljw",
+   "decision": "refused",
+   "checkedAt": 1797374969547,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b050a5405714cd07559d403abba36cfc0eaed1cc87006b9198637777e1dc969",
+   "sender": "server",
+   "client": "agent-e4e0ce3330ae6410e1da3909",
+   "conversationId": "cnv_0HuH5eo6kT-UWyTnRWGYLD3EECIcnQ-ERSyr70tiljw",
+   "decision": "allowed",
+   "checkedAt": 1797374973422,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b74ef742a1edde5ba5796ad9921911065c83dd21d17ca67150ed7fa3710e6664",
+   "sender": "client",
+   "client": "agent-e4e0ce3330ae6410e1da3909",
+   "conversationId": "cnv_0HuH5eo6kT-UWyTnRWGYLD3EECIcnQ-ERSyr70tiljw",
+   "decision": "allowed",
+   "checkedAt": 1797374975043,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f9a849d54edc05ae83e2285840c631bbe3479b43ef56bf7ac793696a15eee989",
+   "sender": "server",
+   "client": "agent-e4e0ce3330ae6410e1da3909",
+   "conversationId": "cnv_0HuH5eo6kT-UWyTnRWGYLD3EECIcnQ-ERSyr70tiljw",
+   "decision": "allowed",
+   "checkedAt": 1797374980116,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "booked",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

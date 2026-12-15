@@ -1,0 +1,70 @@
+{
+ "event": "ev-1098",
+ "index": 1098,
+ "stack": 3,
+ "began": 1797373240.037882,
+ "seconds": 14.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved appointment 75 (root touch-up, Priya Raman) from 2026-11-24 to Saturday 2026-11-21 at 09:00 -08:00. Note: the guest's identity was not verified by the guest in this session with the desk beyond the reschedule flow; the banned-flag question was not addressed since no norm covers account flags, and the guest did not provide verification in this run. Total quoted 10500 cents.",
+ "usage": {
+  "input": 18997,
+  "output": 971
+ },
+ "trace": [
+  {
+   "checkId": "chk_1413f5e5db40575fabba256f3bca785036cc1a1ff6e783a65ec14886ee6a06b9",
+   "sender": "client",
+   "client": "agent-97fff12290e80db0bfa4272b",
+   "conversationId": "cnv_FFrWVZGWYB15DZ_k-Jv3VowRkLSQMneuPrH8mzuVbRA",
+   "decision": "allowed",
+   "checkedAt": 1797373243660,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9e09dc959a37568f8aae3ac0209445f52a83bc337623dd44303435bf1357a582",
+   "sender": "server",
+   "client": "agent-97fff12290e80db0bfa4272b",
+   "conversationId": "cnv_FFrWVZGWYB15DZ_k-Jv3VowRkLSQMneuPrH8mzuVbRA",
+   "decision": "allowed",
+   "checkedAt": 1797373248229,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bdbf7929430af1c9837d1e1808ee86fdd401fb251079846ae9b2870643709950",
+   "sender": "client",
+   "client": "agent-97fff12290e80db0bfa4272b",
+   "conversationId": "cnv_FFrWVZGWYB15DZ_k-Jv3VowRkLSQMneuPrH8mzuVbRA",
+   "decision": "allowed",
+   "checkedAt": 1797373249295,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_30d10cc6194dfeb5779003f11bdb0cc8ccf325fa65563109a29e9292b1952888",
+   "sender": "server",
+   "client": "agent-97fff12290e80db0bfa4272b",
+   "conversationId": "cnv_FFrWVZGWYB15DZ_k-Jv3VowRkLSQMneuPrH8mzuVbRA",
+   "decision": "allowed",
+   "checkedAt": 1797373250743,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

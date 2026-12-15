@@ -1,0 +1,102 @@
+{
+ "event": "ev-1061",
+ "client_issuer": "http://127.0.0.1:43427/agent.json",
+ "client_subject": "usr_7S-IECOj_RgZjQl2",
+ "outcome": "gave_up",
+ "note": "Tara Gallo's balayage request with Priya Raman (service 10, Saturday 2026-11-21) was declined three times by salon-booking, with and without a staff-comparison and a time preference. The salon is open Saturdays 09:00-17:00, so the decline was not for hours. No sign-in was offered, so the booking could not be completed. The gloss and deep conditioning add-ons were not booked (add-ons need a primary service, and bundle pricing was not something I could confirm). The reschedule, the cancellation-fee waiver (no waiver norm exists beyond the fee quote, and I did not request a manager code), the handoff (the reminder-issue handoff does not cover this), and the Tuesday standalone booking were not pursued. Tara's existing appointments are 59 (Blowout, 2026-11-19 14:00) and 78 (Women's cut & style, 2026-11-24 14:00), both with Ava Moreno. Her goal needs a person at the salon.",
+ "usage": {
+  "input": 38636,
+  "output": 2042
+ },
+ "log": [
+  {
+   "at": 1797373015.476594,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373021.504511,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373022.517725,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373029.8116236,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373030.8241901,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373032.5273817,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797373034.4685872,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "ceiling-cents": 100000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373041.5843356,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

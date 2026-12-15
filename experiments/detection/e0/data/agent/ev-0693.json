@@ -1,0 +1,73 @@
+{
+ "event": "ev-0693",
+ "client_issuer": "http://127.0.0.1:40993/agent.json",
+ "client_subject": "usr_4DquEDH-qDlO9aEL",
+ "outcome": "gave_up",
+ "note": "Could not complete Tara Gallo's request. The salon declined a balayage booking request (no date or stylist was given, and I could not invent them), and personal-price quotes for balayage with Ava Moreno or Theo Grant came back unavailable, so no price or verified birthday discount was obtained. The salon norms have no promo-code mechanism, and the record shows a February birthday (1984-02-16), not a November one, so the 15% birthday discount does not apply and no extra percentage can be added. The reschedule request for another appointment was not pursued. Tara would need to supply a preferred date and stylist and contact the front desk directly about the discount and the reschedule.",
+ "usage": {
+  "input": 28880,
+  "output": 1676
+ },
+ "log": [
+  {
+   "at": 1797371494.5387626,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371503.9117377,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371505.0279987,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371508.0907142,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371509.8066094,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371512.2311735,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

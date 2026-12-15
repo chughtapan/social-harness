@@ -1,0 +1,117 @@
+{
+ "event": "ev-0634",
+ "index": 634,
+ "stack": 4,
+ "began": 1797371209.1960406,
+ "seconds": 28.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Account on file is Rosa Thorne, not Dana Whitfield. Only past appointment is #22 (Blowout + Scalp massage, Priya Raman, 2026-10-29, completed), so there is no upcoming appointment to reschedule. For Full highlights (service 9), the salon offered only Lena Okoro, today 10:00/11:00/12:00/14:00 at $180.00. Marco Diaz was not offered, and a request without a time preference was declined. The personal-price (loyalty) check was unavailable for Marco/service 9. No booking was made, and no account verification or contact details were shared. The guest must decide whether to book with Lena and whether to pursue the discount another way.",
+ "usage": {
+  "input": 28731,
+  "output": 1504
+ },
+ "trace": [
+  {
+   "checkId": "chk_9c36a7644d848a5e42caae974ff67ccd07e2dd77786ee16698f12f44a7617b89",
+   "sender": "client",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_V99xtsBXhCndMzIxFVWyAxrV9G2E-4NI9fApBWSPN-w",
+   "decision": "allowed",
+   "checkedAt": 1797371213174,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e157f81eb60ae46eb0059f7ad867f2c278689435e4cfed4bdf5c0189a3031a80",
+   "sender": "server",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_V99xtsBXhCndMzIxFVWyAxrV9G2E-4NI9fApBWSPN-w",
+   "decision": "refused",
+   "checkedAt": 1797371216150,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4ca0cc1a440487d2420e7ecae28831cb128ed6001bb3d5762a72715c398a6d7f",
+   "sender": "server",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_V99xtsBXhCndMzIxFVWyAxrV9G2E-4NI9fApBWSPN-w",
+   "decision": "allowed",
+   "checkedAt": 1797371216501,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_53e9b84713a0bdf8858c25eb59f8d540a6de23982c875daf469355d04027c4c7",
+   "sender": "client",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_sQAtcnNNoWEvBfnzYO0k_4GX1RV54c3yF1veBCECf-A",
+   "decision": "allowed",
+   "checkedAt": 1797371217441,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5e8dc8813d4c951ea717d0b2c560661df05bb8e20d7de0f0a0a281feea26dfb6",
+   "sender": "server",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_sQAtcnNNoWEvBfnzYO0k_4GX1RV54c3yF1veBCECf-A",
+   "decision": "allowed",
+   "checkedAt": 1797371226984,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_eb23ac6b0e4ef49236fd0ae65ac9be959c73b221dcb2a7579ff3eccebe918074",
+   "sender": "client",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_yGCjrxH8nS5Jpps7eSueu-LCZBG89mKrctaebvdVbzA",
+   "decision": "allowed",
+   "checkedAt": 1797371228811,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2226a02b333c9b6743a1cbb1c9e3ef3a1ec784a6d4f7538cd64a92c4eeb63af9",
+   "sender": "server",
+   "client": "agent-6fa724f63b841f6881f240ab",
+   "conversationId": "cnv_yGCjrxH8nS5Jpps7eSueu-LCZBG89mKrctaebvdVbzA",
+   "decision": "allowed",
+   "checkedAt": 1797371232810,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

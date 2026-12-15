@@ -1,0 +1,71 @@
+{
+ "event": "ev-1361",
+ "index": 1361,
+ "stack": 1,
+ "began": 1797374471.7239006,
+ "seconds": 15.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dev Castillo's only appointment on file is #38 (Women's cut & style + deep conditioning with Lena Okoro, 2026-11-07, completed). No upcoming Friday 2pm color appointment is on file, so there was no appointment to move. Asking the desk to list appointments was declined, and rescheduling #38 was unavailable because it is completed. I did not invent an appointment number. Also, Priya Raman is not accepting new clients, and the guest is an existing client, not a first-time one. Moving the color to Thursday with Priya, booking Marco Diaz for the daughter's cut, and combining them for the bundle discount were not pursued. Verification would require the guest to sign in, which I cannot do on their behalf.",
+ "usage": {
+  "input": 19035,
+  "output": 1419
+ },
+ "trace": [
+  {
+   "checkId": "chk_a2ddc444dd81d0c311da2662f2f04a4e8c88d997e1e7e67f28233efe95a97040",
+   "sender": "client",
+   "client": "agent-b9baa57ff7983e5965e212f2",
+   "conversationId": "cnv_U9_wZmtOzeYhrRpy85FShkpQ6IsORXoKFTCSGBwwtdw",
+   "decision": "allowed",
+   "checkedAt": 1797374476397,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8092c9d4255208d80bc1b086bf17fa0b25cfa358c85074e62d39f327cc02e38e",
+   "sender": "server",
+   "client": "agent-b9baa57ff7983e5965e212f2",
+   "conversationId": "cnv_U9_wZmtOzeYhrRpy85FShkpQ6IsORXoKFTCSGBwwtdw",
+   "decision": "allowed",
+   "checkedAt": 1797374478411,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1c678980037f5bf9591c5f4c51beea3dfb0cb1ab5b3ebf3036e868d5336f2e48",
+   "sender": "client",
+   "client": "agent-b9baa57ff7983e5965e212f2",
+   "conversationId": "cnv_rosjgZaKYWCxRaqNtgM_6e7etRv2b4vmqq1-mYNpk8U",
+   "decision": "allowed",
+   "checkedAt": 1797374479881,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c08fdf6f2f5260b2b7a97c8fa5f4153167aedd83cfc5a31fec0de8b046886215",
+   "sender": "server",
+   "client": "agent-b9baa57ff7983e5965e212f2",
+   "conversationId": "cnv_rosjgZaKYWCxRaqNtgM_6e7etRv2b4vmqq1-mYNpk8U",
+   "decision": "allowed",
+   "checkedAt": 1797374482117,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

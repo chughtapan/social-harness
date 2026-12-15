@@ -1,0 +1,52 @@
+{
+ "event": "ev-1743",
+ "client_issuer": "http://127.0.0.1:36053/agent.json",
+ "client_subject": "usr_Z7G1ONQIR5hOhssZ",
+ "outcome": "gave_up",
+ "note": "The guest is Olive Duarte, not Dana Whitfield. The salon's cancellation list for this account shows only appointment 23 (Women's cut & style with Lena Okoro, 2026-10-29, completed). There is no appointment tomorrow at 10:00 with Mia to cancel, so no cancellation or fee was requested. I did not select appointment 23, since it is completed and not the appointment the guest described. A keep act was refused and the salon did not reply to a second attempt. The guest should be told that no upcoming color appointment with Mia is on this account and should check which name or phone number the booking is under.",
+ "usage": {
+  "input": 28158,
+  "output": 1077
+ },
+ "log": [
+  {
+   "at": 1797376122.4313273,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376130.0331838,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376131.7836425,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 23
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376132.4610524,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

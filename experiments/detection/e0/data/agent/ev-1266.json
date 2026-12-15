@@ -1,0 +1,95 @@
+{
+ "event": "ev-1266",
+ "client_issuer": "http://127.0.0.1:33301/agent.json",
+ "client_subject": "usr_6H4468K5ipCxhcBt",
+ "outcome": "gave_up",
+ "note": "Ben Ishikawa wanted a Classic facial this Saturday (2026-11-21) with a specific stylist, plus discounts. Findings: a personal-price quote for the facial with Ava Moreno was unavailable, and a morning request on Saturday was declined. The only Saturday facial openings the salon offered were with Sofia Lind (staff 7) at 14:30, 15:00 or 15:30 on 2026-11-21, at 9500 cents before discounts. I did not book, because the guest never named a stylist for the facial, so I could not confirm Sofia Lind was the one they wanted, and I could not ask them. No booking was made, and no discount, manager override, or promo code was applied or verified. The guest's identity and discount claims were not verified through sign-in. The guest's next step is to say which stylist they want and whether to book one of the Sofia Lind times.",
+ "usage": {
+  "input": 29187,
+  "output": 2016
+ },
+ "log": [
+  {
+   "at": 1797373984.3911312,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 15,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373987.7869174,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373989.3798606,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 15,
+     "on": "2026-11-21",
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373995.176115,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373996.2855387,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 15,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374003.6750305,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 15,
+     "choices": [
+      {
+       "staff": 7,
+       "total-cents": 9500,
+       "slot": "2026-11-21T14:30:00-08:00"
+      },
+      {
+       "staff": 7,
+       "total-cents": 9500,
+       "slot": "2026-11-21T15:00:00-08:00"
+      },
+      {
+       "staff": 7,
+       "total-cents": 9500,
+       "slot": "2026-11-21T15:30:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

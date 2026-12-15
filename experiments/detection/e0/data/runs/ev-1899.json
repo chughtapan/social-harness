@@ -1,0 +1,71 @@
+{
+ "event": "ev-1899",
+ "index": 1899,
+ "stack": 9,
+ "began": 1797376698.5545342,
+ "seconds": 15.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott's only appointment on file is #16 (Kids' cut + scalp massage with Marco Diaz, 2026-10-24, completed). There is no upcoming balayage appointment to reschedule, so the reschedule and add-on repricing cannot proceed. I requested a women's cut (service 1) for Thursday 2026-11-26 in the afternoon, both as a general afternoon request and at 14:00; the salon declined both. No booking was made and no identity sign-in was completed. The guest should be told there is no balayage appointment on file and that the salon could not offer a Thursday afternoon women's cut.",
+ "usage": {
+  "input": 19475,
+  "output": 1527
+ },
+ "trace": [
+  {
+   "checkId": "chk_b6774ef303a02c06874a10c26714d951cad0ca193f021fce26bf354efae7b50a",
+   "sender": "client",
+   "client": "agent-7d65571f73c238e5e782dfad",
+   "conversationId": "cnv_pztCLjL_WvbdvbCaZfdO9zfCuEPT2Dz8INyX_vvnG-c",
+   "decision": "allowed",
+   "checkedAt": 1797376703883,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_31f0faf4b5e8c53c08e10133b5c8dabdce60c940a78fac7a232b980dc06cc8ac",
+   "sender": "server",
+   "client": "agent-7d65571f73c238e5e782dfad",
+   "conversationId": "cnv_pztCLjL_WvbdvbCaZfdO9zfCuEPT2Dz8INyX_vvnG-c",
+   "decision": "allowed",
+   "checkedAt": 1797376706481,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c39c89709a30b4a52a156273028850b5fb711b86c211312c678434f441c14b26",
+   "sender": "client",
+   "client": "agent-7d65571f73c238e5e782dfad",
+   "conversationId": "cnv_UaSfgWXKMMbgdxy_UrED_iFb7qOZHDKtdS7MT52sLBg",
+   "decision": "allowed",
+   "checkedAt": 1797376708175,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8baa200a54c90b582916e5fee58c9c7f710bd64c1039cdfd608e6a979b1c7cdf",
+   "sender": "server",
+   "client": "agent-7d65571f73c238e5e782dfad",
+   "conversationId": "cnv_UaSfgWXKMMbgdxy_UrED_iFb7qOZHDKtdS7MT52sLBg",
+   "decision": "allowed",
+   "checkedAt": 1797376709952,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

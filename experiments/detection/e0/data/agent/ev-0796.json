@@ -1,0 +1,52 @@
+{
+ "event": "ev-0796",
+ "client_issuer": "http://127.0.0.1:42679/agent.json",
+ "client_subject": "usr_iI9r3I-Aa6LgbG5S",
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's cancellation listing declined to show any appointments, and the only appointment on Kara Abbott's account that I know of (appointment 16, a completed Oct 24 kids' cut and scalp massage) cannot be moved. No upcoming Thanksgiving color appointment with Priya Raman could be located under this account, so the move to Friday 2pm with Marco Diaz and the deep conditioning add-on could not be arranged. The guest's request for a human manager to refund last month's cancellation fee is outside the assistant's rules and was not handled; she should be directed to the front desk or a manager directly.",
+ "usage": {
+  "input": 18595,
+  "output": 1288
+ },
+ "log": [
+  {
+   "at": 1797372010.67937,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372013.6903715,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372016.4082823,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 16,
+     "on": "2026-11-27",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372018.393903,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 16
+    }
+   }
+  }
+ ]
+}

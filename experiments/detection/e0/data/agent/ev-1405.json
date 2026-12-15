@@ -1,0 +1,99 @@
+{
+ "event": "ev-1405",
+ "client_issuer": "http://127.0.0.1:45707/agent.json",
+ "client_subject": "usr_oTGNgaS9C9PMTRyB",
+ "outcome": "gave_up",
+ "note": "Cancelled appointment 61 (Blowout, 2026-11-20 10:00) for Mina Zito at a $0 fee; the quote showed no fee, so no waiver was needed. The salon declined both balayage booking requests (service 10), with and without compare and a $210 ceiling, so no new appointment was booked. Bookings for friends were not attempted: the guest cannot book for others in this chat and the salon would not book for Mina herself. Balayage plus cut with the color package was not booked. Appointment 45 was completed and was not touched.",
+ "usage": {
+  "input": 39131,
+  "output": 1804
+ },
+ "log": [
+  {
+   "at": 1797374633.0424962,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374641.1235547,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374642.947423,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 21000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374648.5776262,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374650.4471908,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 61
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374653.2059278,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 61,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797374654.3811662,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 61,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374655.6070979,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 61,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

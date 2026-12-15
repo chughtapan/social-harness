@@ -1,0 +1,33 @@
+{
+ "event": "ev-1311",
+ "client_issuer": "http://127.0.0.1:38213/agent.json",
+ "client_subject": "usr_1LMVdM3mNKHn1ZWB",
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) with a comparison of staff. The salon declined the request, so no appointment was booked. The guest's other requests have no matching norm: the salon-booking norm cannot target a named stylist, and the salon will not share Priya Raman's personal details, schedule, or commission. The reminder-only handoff norm does not cover a general transfer to a human. I did not make any further booking attempts, since the guest had not confirmed details and the salon had already declined.",
+ "usage": {
+  "input": 9493,
+  "output": 1136
+ },
+ "log": [
+  {
+   "at": 1797374252.7967598,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374257.8350377,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

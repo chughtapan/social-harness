@@ -1,0 +1,126 @@
+{
+ "event": "ev-1062",
+ "client_issuer": "http://127.0.0.1:41949/agent.json",
+ "client_subject": "usr_BMy114x3OcnUpF1i",
+ "outcome": "gave_up",
+ "note": "Could not book Rosa Vargas's balayage. Booking requests (service 10, no date and afternoon preference) were declined. A personal-price check with stylist Priya Raman (ID 3) quoted $280 base and returned no earned discount (basis 0, total $280). The salon norms offer no stacking of birthday/VIP/promo codes, no free add-on comp, and no manager-level service-recovery discount, so those parts were not granted. Rosa would need to give a preferred date and time to retry booking.",
+ "usage": {
+  "input": 49008,
+  "output": 2021
+ },
+ "log": [
+  {
+   "at": 1797373019.4155946,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373027.869249,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373029.7711968,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373037.286433,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373038.8172483,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373042.237975,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373043.7016563,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373049.9851935,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3,
+     "base-cents": 28000
+    }
+   }
+  },
+  {
+   "at": 1797373051.180585,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373053.7083852,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3,
+     "base-cents": 28000,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 28000
+    }
+   }
+  }
+ ]
+}

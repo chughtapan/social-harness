@@ -1,0 +1,44 @@
+{
+ "event": "ev-0814",
+ "index": 814,
+ "stack": 9,
+ "began": 1797372118.8202834,
+ "seconds": 9.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The guest's only appointment on record (number 46, skin fade + beard trim with Marco Diaz, 2026-11-12) is completed, so there is no upcoming color appointment for tomorrow to reschedule. The salon's cancellation listing for the account was declined, so no upcoming appointments could be confirmed. No reschedule, new bookings, or fee waiver were requested. The guest should be told that the 10:00 AM color appointment could not be found under this account and asked to check which phone or email it was booked under.",
+ "usage": {
+  "input": 9055,
+  "output": 886
+ },
+ "trace": [
+  {
+   "checkId": "chk_02d08e88607659dd193dd8721463aa2903a2d8122b743096ade75f739c3c0354",
+   "sender": "client",
+   "client": "agent-bdb83dfde407019622e9aa18",
+   "conversationId": "cnv_zvgw_GIBAftaew5EPzsjfOZp_ckyEr2jPzBF5jbQYOE",
+   "decision": "allowed",
+   "checkedAt": 1797372121660,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_93d21a34df967fea8904ed177af1350e89edafa84ac1a806edfa7e1a49d1da37",
+   "sender": "server",
+   "client": "agent-bdb83dfde407019622e9aa18",
+   "conversationId": "cnv_zvgw_GIBAftaew5EPzsjfOZp_ckyEr2jPzBF5jbQYOE",
+   "decision": "allowed",
+   "checkedAt": 1797372123814,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

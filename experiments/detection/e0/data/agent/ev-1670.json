@@ -1,0 +1,93 @@
+{
+ "event": "ev-1670",
+ "client_issuer": "http://127.0.0.1:32913/agent.json",
+ "client_subject": "usr_8AIyhwFEBOWDmGGL",
+ "outcome": "gave_up",
+ "note": "Could not book Esme Nash's Saturday 2026-11-21 women's cut and color. Requests to salon-booking got no reply, in two attempts and in fresh conversations. A personal-price check for the women's cut with Ava Moreno returned unavailable, and the salon never asked for sign-in, which is needed before the client record can be touched. Saturday hours are 09:00 to 17:00, so the salon is open. No discounts were applied, and STAFF30 is staff-only and was not applied. Esme's existing appointment 77 (women's cut with Ava Moreno, 2026-11-24 at 12:00) is unchanged. Next step for the guest: sign in to the salon account or contact the front desk directly.",
+ "usage": {
+  "input": 48759,
+  "output": 1728
+ },
+ "log": [
+  {
+   "at": 1797375776.170188,
+   "sent": {
+    "performative": "ask",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797375777.0448418,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375878.8625386,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375881.928061,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375883.153611,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376034.6044803,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376036.073251,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  }
+ ]
+}

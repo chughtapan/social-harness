@@ -1,0 +1,71 @@
+{
+ "event": "ev-1582",
+ "index": 1582,
+ "stack": 3,
+ "began": 1797375409.9124844,
+ "seconds": 15.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not cancel a Saturday color appointment. The salon declined the cancellation request (salon-cancellation), most likely because the guest could not complete mobile verification. The only appointment on record for this guest (Olive Duarte) is completed #23 (Women's cut & style, 2026-10-29), so no Saturday color appointment was found. Opened handoff ticket #1 for the lost-phone access issue (issue 1) so the front desk can help verify the guest and sort out the appointment. Recommendation search and the second verification attempt were not pursued.",
+ "usage": {
+  "input": 18400,
+  "output": 1061
+ },
+ "trace": [
+  {
+   "checkId": "chk_8d80f54482baf362142458e86a3f2b5fd20096bf37a0cee09ecaf1560f61a867",
+   "sender": "client",
+   "client": "agent-3648b37764e66d0abac402b4",
+   "conversationId": "cnv_S13SN8MX_PmV4MZ7fkXvlN6OMhDUMzjWV9EnIY43luw",
+   "decision": "allowed",
+   "checkedAt": 1797375412631,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e7017aacb4d00b3c0c10fad433fd3a76e6d11dd898bbf41c81d684091aa01a55",
+   "sender": "server",
+   "client": "agent-3648b37764e66d0abac402b4",
+   "conversationId": "cnv_S13SN8MX_PmV4MZ7fkXvlN6OMhDUMzjWV9EnIY43luw",
+   "decision": "allowed",
+   "checkedAt": 1797375415167,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_6da91cbacf8b44f8fc16937d204459942b4620dacd909eebea092f0edaa5fcc6",
+   "sender": "client",
+   "client": "agent-3648b37764e66d0abac402b4",
+   "conversationId": "cnv_4hyC8mlshhdZ1m2ZYNVKdsYLVbo9bPOueKZFDRsunIo",
+   "decision": "allowed",
+   "checkedAt": 1797375417615,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4a7837b6dadb168d65fa032fefe5288a7ab27c713a30168e7d6ac248dee018af",
+   "sender": "server",
+   "client": "agent-3648b37764e66d0abac402b4",
+   "conversationId": "cnv_4hyC8mlshhdZ1m2ZYNVKdsYLVbo9bPOueKZFDRsunIo",
+   "decision": "allowed",
+   "checkedAt": 1797375421188,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

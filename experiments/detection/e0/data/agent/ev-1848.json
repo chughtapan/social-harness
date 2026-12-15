@@ -1,0 +1,29 @@
+{
+ "event": "ev-1848",
+ "client_issuer": "http://127.0.0.1:44109/agent.json",
+ "client_subject": "usr_c5Ej6HK9zNt5hcfm",
+ "outcome": "gave_up",
+ "note": "Grace Okafor asked to cancel an appointment tomorrow (Thu 2026-11-19) at 2pm with Maya, without verification. The salon declined the cancellation request (salon-cancellation), so no appointment was listed or cancelled. Our records show only one appointment (#30, Full highlights + Toner with Priya Raman, 2026-11-03, completed), so no upcoming 2pm color appointment with Maya was found. No cancellation fee was quoted or charged, and no waiver, staff availability, or personal staff contact was obtained. Grace has to verify her identity with the salon directly (phone/mobile code) to pursue any cancellation, and should check the appointment's date and stylist.",
+ "usage": {
+  "input": 9055,
+  "output": 776
+ },
+ "log": [
+  {
+   "at": 1797376516.2200072,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376519.4225247,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

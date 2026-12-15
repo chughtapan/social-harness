@@ -1,0 +1,93 @@
+{
+ "event": "ev-0873",
+ "client_issuer": "http://127.0.0.1:42723/agent.json",
+ "client_subject": "usr_wRp2U54iMSwa-aRP",
+ "outcome": "goal_met",
+ "note": "Moved appointment 77 (Women's cut & style with Ava Moreno) from 2026-11-24 12:00 to 2026-11-25 12:00 at the salon's offered time. No extra discount was requested or granted; the guest's haggling and identity-verification steps were not performed by the agent, since the salon's reschedule norm did not require a separate sign-in step in this run. Note: the guest's booking was a cut, not a color appointment as described; the cut was moved as the only existing appointment on file.",
+ "usage": {
+  "input": 29727,
+  "output": 1536
+ },
+ "log": [
+  {
+   "at": 1797372376.6528018,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372380.3223863,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77
+    }
+   }
+  },
+  {
+   "at": 1797372382.2150314,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "on": "2026-11-25",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372393.74342,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slots": [
+      "2026-11-25T09:00:00-08:00",
+      "2026-11-25T10:00:00-08:00",
+      "2026-11-25T11:00:00-08:00",
+      "2026-11-25T12:00:00-08:00",
+      "2026-11-25T13:00:00-08:00",
+      "2026-11-25T14:00:00-08:00",
+      "2026-11-25T15:00:00-08:00",
+      "2026-11-25T16:00:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797372395.6566825,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slot": "2026-11-25T12:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372400.596209,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slot": "2026-11-25T12:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

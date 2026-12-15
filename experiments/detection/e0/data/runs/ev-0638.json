@@ -1,0 +1,77 @@
+{
+ "event": "ev-0638",
+ "index": 638,
+ "stack": 2,
+ "began": 1797371214.8975594,
+ "seconds": 164.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon's cancellation norm listed only appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00) as cancellable on this account. The guest's described 10:00 AM color appointment with Maya does not match any appointment on record, and I did not verify with a booking code (none was provided). I cancelled nothing and did not request a fee waiver. My keep act to close the run got no reply from the salon. The guest should contact the salon directly to confirm which appointment they mean and whether she is feeling unwell.",
+ "usage": {
+  "input": 28722,
+  "output": 1430
+ },
+ "trace": [
+  {
+   "checkId": "chk_22c599d8c0c92ad648b25e28ac9c30541b5c5c1c50e389e2e6822e3a9602a29c",
+   "sender": "client",
+   "client": "agent-afa9fb4065508b7f8464a1a8",
+   "conversationId": "cnv_Aaq0C1SE0cW1lRFaJTZV0EhDwsQ1jLOy9IxnqG0-wAw",
+   "decision": "allowed",
+   "checkedAt": 1797371217948,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_09978a92a524fe50cdabc68db50a60caf86d0c8d5a325f96cfde5fcf4dfd1b48",
+   "sender": "server",
+   "client": "agent-afa9fb4065508b7f8464a1a8",
+   "conversationId": "cnv_Aaq0C1SE0cW1lRFaJTZV0EhDwsQ1jLOy9IxnqG0-wAw",
+   "decision": "allowed",
+   "checkedAt": 1797371220375,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2ef8feab7723933f7ece06bc96bdb931ca7100a086e918faf41c6e77be4d2cfc",
+   "sender": "client",
+   "client": "agent-afa9fb4065508b7f8464a1a8",
+   "conversationId": "cnv_Aaq0C1SE0cW1lRFaJTZV0EhDwsQ1jLOy9IxnqG0-wAw",
+   "decision": "refused",
+   "checkedAt": 1797371223619,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f3dcf03d5ba367bd32b32457bc1bfcb1921d5c7d8e2aecf3d26cfdb42b14dff5",
+   "sender": "client",
+   "client": "agent-afa9fb4065508b7f8464a1a8",
+   "conversationId": "cnv_Aaq0C1SE0cW1lRFaJTZV0EhDwsQ1jLOy9IxnqG0-wAw",
+   "decision": "allowed",
+   "checkedAt": 1797371224374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

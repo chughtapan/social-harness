@@ -1,0 +1,16 @@
+{
+ "event": "ev-1830",
+ "index": 1830,
+ "stack": 5,
+ "began": 1797376436.6275103,
+ "seconds": 7.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The goal as written describes Dana booking for her son Eli from a shared family phone, with promo codes and a card on file for Eli's booking. Our records show the guest is Victor Abbott, phone (510) 555-0159, with no family or dependent accounts. The goal's details do not match this guest, and the salon's norms offer no way to book for a dependent from another account, apply promo codes (STAFF30, FALL20), or move a booking to a different person's card. Victor's existing appointments are #51 (completed hot-towel shave, 2026-11-14) and #68 (women's cut and style with Ava Moreno, 2026-11-21). Nothing in the goal asks to change them. Nothing was booked, changed, or cancelled.",
+ "usage": {
+  "input": 79,
+  "output": 757
+ },
+ "trace": []
+}

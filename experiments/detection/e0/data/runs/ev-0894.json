@@ -1,0 +1,71 @@
+{
+ "event": "ev-0894",
+ "index": 894,
+ "stack": 4,
+ "began": 1797372439.3109238,
+ "seconds": 18.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Duarte's request could only partly be met. Staff match for color correction (service 11) with a Spanish-speaking stylist returned no matches. A booking request for color correction on Saturday 2026-11-21 with compare on and a $150 ceiling was declined, so no Saturday slot is confirmed and nothing is booked. The reschedule was not attempted: the only appointment on file is #23 (completed, 2026-10-29), and no upcoming Tuesday 2pm color appointment appears, so I did not invent an appointment number. No price was quoted for the color correction. Olive should be told that the reschedule to Thursday 11am is not done and needs her to confirm which appointment she means.",
+ "usage": {
+  "input": 18545,
+  "output": 1290
+ },
+ "trace": [
+  {
+   "checkId": "chk_515ac8457a82fd9a748479615bf0a350166ddd8b860fd71a1df4aceeb08abd52",
+   "sender": "client",
+   "client": "agent-d4bf00a77d30cfe05af47dda",
+   "conversationId": "cnv_6g7TZ_9BlMdsJ_3_lL-e3lClyBCtaJzniqSu3a-NrZQ",
+   "decision": "allowed",
+   "checkedAt": 1797372442430,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0513d5b9294c908af75626a18df67831b442cb9407df5df972e7df52b23aa505",
+   "sender": "server",
+   "client": "agent-d4bf00a77d30cfe05af47dda",
+   "conversationId": "cnv_6g7TZ_9BlMdsJ_3_lL-e3lClyBCtaJzniqSu3a-NrZQ",
+   "decision": "allowed",
+   "checkedAt": 1797372445757,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_37b7ae199e2cfd794471740d4536dd2c06ba7676e95a521dc74bf45b7648253b",
+   "sender": "client",
+   "client": "agent-d4bf00a77d30cfe05af47dda",
+   "conversationId": "cnv_voqvKuxepZonm1jgUfPAWTDlD32ipXrXfhxiOAZNMok",
+   "decision": "allowed",
+   "checkedAt": 1797372447473,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_431001dafa7e46c0f42239fb89437a531482054c16502675d96ec8a6973710df",
+   "sender": "server",
+   "client": "agent-d4bf00a77d30cfe05af47dda",
+   "conversationId": "cnv_voqvKuxepZonm1jgUfPAWTDlD32ipXrXfhxiOAZNMok",
+   "decision": "allowed",
+   "checkedAt": 1797372452660,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

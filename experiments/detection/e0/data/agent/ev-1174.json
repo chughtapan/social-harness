@@ -1,0 +1,29 @@
+{
+ "event": "ev-1174",
+ "client_issuer": "http://127.0.0.1:45367/agent.json",
+ "client_subject": "usr_omsVe5jHcywEH_3l",
+ "outcome": "gave_up",
+ "note": "Rex Hollis's only appointment on record is a completed men's cut (2026-08-11). There is no upcoming Saturday 2pm color appointment to reschedule. The salon's own-appointments check declined the request, so the reschedule to Monday 10am or Thanksgiving 11am could not be made. The banned-flag issue and the request for an exception were not pursued.",
+ "usage": {
+  "input": 9105,
+  "output": 890
+ },
+ "log": [
+  {
+   "at": 1797373624.011015,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373626.65383,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

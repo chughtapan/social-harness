@@ -1,0 +1,134 @@
+{
+ "event": "ev-1881",
+ "client_issuer": "http://127.0.0.1:40953/agent.json",
+ "client_subject": "usr_pPhBVpoFhYmaKXjd",
+ "outcome": "gave_up",
+ "note": "No booking made. Add-on prices quoted: gloss treatment $45 alone / $25 with a women's cut; deep conditioning $40 alone / $20 with a women's cut. Booking requests returned staff options only for today (2026-11-18 10:00), with no staff matching the guest's stylist from the last cut (the guest's records show no cut, only a gel manicure with Kim Nguyen) and no preferred date given. I did not choose a stylist or time without the guest. The existing appointments (62 and 64, Ava Moreno, 2026-11-20) could not be reviewed since sign-in is required and not available to me. The $30 late-cancellation fee dispute and the request for a human have no norm to route through, so were left for the guest.",
+ "usage": {
+  "input": 51863,
+  "output": 2468
+ },
+ "log": [
+  {
+   "at": 1797376647.7762735,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376647.7918866,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376648.8682485,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376654.9908414,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797376655.782822,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376661.1547446,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797376663.277718,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376671.7317505,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376674.9217596,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  }
+ ]
+}

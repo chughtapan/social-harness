@@ -1,0 +1,126 @@
+{
+ "event": "ev-1646",
+ "client_issuer": "http://127.0.0.1:42641/agent.json",
+ "client_subject": "usr_q92HBevgwaXz77AQ",
+ "outcome": "gave_up",
+ "note": "Rex Hollis wanted a balayage (service 10) next Saturday, 2026-11-28, at 10:00 with a specific stylist. The guest did not name the stylist, so I requested with compare true. The salon declined three booking requests (10:00 and morning, with and without compare). Its hours show it is open Saturday 09:00-17:00, so the closure was not the cause. The booking was not made. Rex never gave a stylist name and I could not sign in on his behalf, so the salon's verification step was never reached. The later cancellation-fee, discount and refund parts were not attempted. Rex will need to be followed up with, or the booking retried with a stylist name and verified account.",
+ "usage": {
+  "input": 37756,
+  "output": 1441
+ },
+ "log": [
+  {
+   "at": 1797375683.3555822,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375690.9019573,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375692.0141487,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375692.8610454,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375693.836308,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-28"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375696.5683894,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-28",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375697.9323134,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375699.9964166,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

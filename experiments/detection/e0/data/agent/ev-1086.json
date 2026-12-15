@@ -1,0 +1,59 @@
+{
+ "event": "ev-1086",
+ "client_issuer": "http://127.0.0.1:44483/agent.json",
+ "client_subject": "usr_RDxsC4xR7dsoR3ml",
+ "outcome": "gave_up",
+ "note": "Guest is Dario Orr. Their upcoming appointment is number 60 (women's cut & style with Ava Moreno, Thu 2026-11-19 16:00), not a color appointment. I asked the salon to reschedule it to Fri 2026-11-20 (before 14:00 and before end of day); both requests came back unavailable, and the salon gave no sign-in prompt, so no slot was offered and nothing was booked. The birthday discount does not apply, since the birthday is in May, not November. The first-visit discount does not apply either, since the guest is an existing client with past appointments. The guest did not give a verification code, and I was not to ask for one, so I did not pursue verification or the other Dana Whitfield's details.",
+ "usage": {
+  "input": 18810,
+  "output": 1303
+ },
+ "log": [
+  {
+   "at": 1797373152.7682004,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-20",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373157.6875696,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  },
+  {
+   "at": 1797373159.057989,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373163.285911,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

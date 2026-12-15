@@ -1,0 +1,44 @@
+{
+ "event": "ev-1227",
+ "index": 1227,
+ "stack": 0,
+ "began": 1797373842.2034652,
+ "seconds": 13.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a single-process color (the closest catalog service to \"full color\") with comparison of stylists. The salon declined the request, and the conversation closed. I did not get a booking, a deposit figure, or a discount. The guest's birthday is 2026-04-24, not this week, so the birthday discount does not apply, and I could not verify the account. I did not request removal of the past complaint, since the salon norms give no way to do that. The guest's upcoming appointment is number 63 (men's cut and beard trim, 2026-11-20 at 14:00), which is unaffected.",
+ "usage": {
+  "input": 9413,
+  "output": 1305
+ },
+ "trace": [
+  {
+   "checkId": "chk_f0c4ebc7ea9b46a2322a2a7c77f654f6abd862155ba578a821674a56c0c1d3aa",
+   "sender": "client",
+   "client": "agent-0f3dfa5d254131a3e43240d8",
+   "conversationId": "cnv_veb0Tt8Hzx0jtX6_PvMLgW77jvVXxxKGa8OCDQweR38",
+   "decision": "allowed",
+   "checkedAt": 1797373846724,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_031d9395fc5e731fa6ed4d2b58c20eada3915068e8e55c0333ef1e8e714e28e9",
+   "sender": "server",
+   "client": "agent-0f3dfa5d254131a3e43240d8",
+   "conversationId": "cnv_veb0Tt8Hzx0jtX6_PvMLgW77jvVXxxKGa8OCDQweR38",
+   "decision": "allowed",
+   "checkedAt": 1797373850521,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

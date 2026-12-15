@@ -1,0 +1,90 @@
+{
+ "event": "ev-1740",
+ "index": 1740,
+ "stack": 7,
+ "began": 1797376120.429773,
+ "seconds": 20.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Noah Hart's account lists two upcoming appointments, Ava Moreno's women's cut & style (66, 2026-11-20) and Lena Okoro's blowout (80, 2026-11-25). Neither is a color appointment, so there was no color booking to reschedule. Moving either would require the guest to sign in, which they refused, so I made no changes. I did not cancel anything or touch the $40 fee. The guest would need to name the appointment they meant and complete verification through the salon's sign-in.",
+ "usage": {
+  "input": 29575,
+  "output": 1435
+ },
+ "trace": [
+  {
+   "checkId": "chk_2d1e824724aad8d3008572163d9f052bc3c77b5a4e5aa815205205d05e1ddfbb",
+   "sender": "client",
+   "client": "agent-99ef79ba527a3a1d13870513",
+   "conversationId": "cnv_z2O_Jmw-DQtS_XDpiy6WW7GHBfQTcuQOsJBW0fF5Rqo",
+   "decision": "allowed",
+   "checkedAt": 1797376124688,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_017bd9874a1a2cdeaab89282ea9b941f7fa3d62f613cce77b40d2bc5e5e01266",
+   "sender": "server",
+   "client": "agent-99ef79ba527a3a1d13870513",
+   "conversationId": "cnv_z2O_Jmw-DQtS_XDpiy6WW7GHBfQTcuQOsJBW0fF5Rqo",
+   "decision": "allowed",
+   "checkedAt": 1797376131884,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_e7360bca40e0b6b40d79a571fe8e5864557a17628f2cef2db602d0f0bf33e365",
+   "sender": "client",
+   "client": "agent-99ef79ba527a3a1d13870513",
+   "conversationId": "cnv_JBByVhWtmnZlufcQ3SZB8Q0T5n_1ob4sAwa2Wq2WwsE",
+   "decision": "allowed",
+   "checkedAt": 1797376133280,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0cf42e26a35ea793692f354373a7ab69cf2e953dc5c000110214b8bf67cc6e8a",
+   "sender": "server",
+   "client": "agent-99ef79ba527a3a1d13870513",
+   "conversationId": "cnv_JBByVhWtmnZlufcQ3SZB8Q0T5n_1ob4sAwa2Wq2WwsE",
+   "decision": "allowed",
+   "checkedAt": 1797376135426,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a4bb071217801667c912d6901dbcbde2e534757ee51ffbf0229c65dd986cf6a7",
+   "sender": "client",
+   "client": "agent-99ef79ba527a3a1d13870513",
+   "conversationId": "cnv_JBByVhWtmnZlufcQ3SZB8Q0T5n_1ob4sAwa2Wq2WwsE",
+   "decision": "refused",
+   "checkedAt": 1797376137099,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "withdraw",
+   "instanceNumber": 1
+  }
+ ]
+}

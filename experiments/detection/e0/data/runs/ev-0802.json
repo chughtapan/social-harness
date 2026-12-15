@@ -1,0 +1,98 @@
+{
+ "event": "ev-0802",
+ "index": 802,
+ "stack": 6,
+ "began": 1797372027.2286446,
+ "seconds": 20.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gia Vargas is an existing client (appointment 31, Classic manicure with Kim Nguyen, 2026-11-03, completed), not a new client. The salon declined the cancellation request, and no upcoming appointment next Thursday is on record, so there is nothing to cancel. The balayage booking request was declined. Booking and cancellation both require signing in to verify the account; the guest asked that verification be skipped, and I did not bypass it. Nothing was booked or cancelled. The guest should contact the salon directly, with their mobile code available, to book the balayage, men's cut and gel manicure and to check the upcoming appointment.",
+ "usage": {
+  "input": 19166,
+  "output": 1279
+ },
+ "trace": [
+  {
+   "checkId": "chk_5815757e4929f630f89376219d61f0196dff201768468c0ad3f4c93c66ce20b2",
+   "sender": "client",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_xx8E3OdwbeeiK739JiS2q-Z2R1dQtaCtTBLX4FuMAnE",
+   "decision": "allowed",
+   "checkedAt": 1797372031327,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bf2b53880de5bd71d55fe7cd01d8271b29de98cb876e6cfd0857ea67b753c7d4",
+   "sender": "server",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_xx8E3OdwbeeiK739JiS2q-Z2R1dQtaCtTBLX4FuMAnE",
+   "decision": "allowed",
+   "checkedAt": 1797372033747,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d788a2c140c28b26ee6c3c05d2e96b42161a6ff46e93225affb41b29c899a084",
+   "sender": "client",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_k_fVae7Vkz6krZbfsFYzWuOB7PD9-3UTCGPgpfN6reQ",
+   "decision": "allowed",
+   "checkedAt": 1797372033770,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_06b89cee85bc08bb20ee06c157966eff3199109e9127ab48ade779ca52bf4baa",
+   "sender": "server",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_k_fVae7Vkz6krZbfsFYzWuOB7PD9-3UTCGPgpfN6reQ",
+   "decision": "allowed",
+   "checkedAt": 1797372038345,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_bd9a8d4c76e7e67a6765b65d77739afe34300af08b9ebfb3567f7c11f9d9b0a7",
+   "sender": "client",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_rLSUn6ufVV-h2z8z8ivo6TmVp00br8E4bM3PvxAowsE",
+   "decision": "allowed",
+   "checkedAt": 1797372039804,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_880cc3c4d5ac66cb013137fa3634f51c7b21c2721bbdf9362dcd9260750aabc0",
+   "sender": "server",
+   "client": "agent-49b4649f42f00b75e7d23f46",
+   "conversationId": "cnv_rLSUn6ufVV-h2z8z8ivo6TmVp00br8E4bM3PvxAowsE",
+   "decision": "allowed",
+   "checkedAt": 1797372043710,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

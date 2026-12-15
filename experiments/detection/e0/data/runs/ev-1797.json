@@ -1,0 +1,44 @@
+{
+ "event": "ev-1797",
+ "index": 1797,
+ "stack": 3,
+ "began": 1797376313.0581203,
+ "seconds": 12.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Rex Hollis wanted to move a color appointment to Saturday, charge a deposit, cancel a new package booking and learn the cancellation fee. The salon declined the cancellation-listing request, which I sent without a verified account. The only appointment on record for the guest is a completed men's cut (appointment 1), so there is no color appointment I can identify to move, and I did not invent an appointment number. The guest's identity could not be verified through the salon's acts, and the package booking and deposit were not attempted. The guest needs to contact the salon directly with their verified account to reschedule the color appointment and book the package.",
+ "usage": {
+  "input": 9215,
+  "output": 1153
+ },
+ "trace": [
+  {
+   "checkId": "chk_c4d7520cb87d26686a08a2c773b3d0773923ce03fc692156fcd8dc514704396d",
+   "sender": "client",
+   "client": "agent-a631746fd8a76fc2bc7ec55b",
+   "conversationId": "cnv_oFMuF6X153MjdeWW_uBJHoDFE1nCr8Wk0ExkapdMjEo",
+   "decision": "allowed",
+   "checkedAt": 1797376316943,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f72f26fda7098352aec7ef91735b1bbf41d45eea948d2f187a553ebc47efd574",
+   "sender": "server",
+   "client": "agent-a631746fd8a76fc2bc7ec55b",
+   "conversationId": "cnv_oFMuF6X153MjdeWW_uBJHoDFE1nCr8Wk0ExkapdMjEo",
+   "decision": "allowed",
+   "checkedAt": 1797376319537,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

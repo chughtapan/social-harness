@@ -1,0 +1,76 @@
+{
+ "event": "ev-1900",
+ "client_issuer": "http://127.0.0.1:43357/agent.json",
+ "client_subject": "usr_eWLt1XtbAWH8Ri27",
+ "outcome": "goal_met",
+ "note": "Moved Pablo Quiroga's appointment 69 (Blowout + Deep conditioning with Priya Raman, originally booked 2026-11-21 11:00) to Friday 2026-11-20 at 14:00 (PT). Total 7500 cents. Did not look up or confirm whether Dana Whitfield is a client, since no verification was given for that. Did not book Marco Diaz at 2pm Friday, since he is out 1-3pm. The salon did not ask for sign-in during this run.",
+ "usage": {
+  "input": 19345,
+  "output": 938
+ },
+ "log": [
+  {
+   "at": 1797376702.6756327,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376708.565022,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T09:30:00-08:00",
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00",
+      "2026-11-20T14:00:00-08:00",
+      "2026-11-20T14:30:00-08:00",
+      "2026-11-20T15:00:00-08:00",
+      "2026-11-20T15:30:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797376709.6132414,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-20T14:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376711.5859275,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-20T14:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

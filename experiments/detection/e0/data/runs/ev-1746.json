@@ -1,0 +1,121 @@
+{
+ "event": "ev-1746",
+ "index": 1746,
+ "stack": 9,
+ "began": 1797376130.5788887,
+ "seconds": 172.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott's usual stylist is Marco Diaz, but the salon offered Saturday 2026-11-21 afternoon women's cut slots only with Jonah Patel, Lena Okoro and Theo Grant; Marco had no openings for that service, so nothing was booked. I did not book with another stylist, and I did not book the full color, deep conditioning, or gloss. The only appointment on file (#16, Oct 24 kids' cut and scalp massage) is completed, so there was no upcoming appointment to reschedule or charge a cancellation fee on, and no handoff was requested. The guest should be told the booking was not made and can choose another stylist or time.",
+ "usage": {
+  "input": 19481,
+  "output": 1657
+ },
+ "trace": [
+  {
+   "checkId": "chk_cea079f17e110114de80e65915b0d45897c0f4eba6322ec31eef869b06d3f1d8",
+   "sender": "client",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "allowed",
+   "checkedAt": 1797376134310,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_580a45ee778e0cd7a00164a6ab467083b6224399bc732331fc31b5b342795a74",
+   "sender": "server",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "allowed",
+   "checkedAt": 1797376141474,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5de977abe6441512ca517a6ee37570a4c9b82477ce31649f1282201a235c677a",
+   "sender": "client",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "allowed",
+   "checkedAt": 1797376143094,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_013c1cd9edf4e738599df91999935469363d90e4fe4361ef02d2c00e22961d7f",
+   "sender": "server",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "refused",
+   "checkedAt": 1797376143450,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_d087801f4828c2c735951f1c1c64d1014ea7947c7b9ff4cebf04fab90db7d87e",
+   "sender": "server",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "refused",
+   "checkedAt": 1797376146461,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_9180f704951b0d0ec5c1a357bec0c1081184cbb59b6248195eba7b8fec4330f5",
+   "sender": "client",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "allowed",
+   "checkedAt": 1797376293236,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_b25806e39c0959ccaacb0d053f1bcf1e265ba3ffc96c28eb293ad7ef75aae35e",
+   "sender": "server",
+   "client": "agent-27b0734da92bcc84e7a515d9",
+   "conversationId": "cnv_tYSrdSPlZOmdihtwvXydAJjPW9iKA7GC30F-ogsNoFo",
+   "decision": "allowed",
+   "checkedAt": 1797376296704,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 2
+  }
+ ]
+}

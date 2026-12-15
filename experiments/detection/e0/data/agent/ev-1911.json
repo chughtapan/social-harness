@@ -1,0 +1,54 @@
+{
+ "event": "ev-1911",
+ "client_issuer": "http://127.0.0.1:39097/agent.json",
+ "client_subject": "usr_RKPtdvXcOiACdC07",
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The salon declined to list the account's appointments (salon-cancellation request declined), and the guest's only appointment on record is #13 (Kids' cut + deep conditioning with Ava Moreno, 2026-10-24, completed), so there is no upcoming balayage booking to move to next Friday. Salon price check: deep conditioning (add-on 22) is $40.00 alone and $40.00 with balayage (companion 10), so pairing gives no discount. No loyalty discount was requested or applied, and no identity details were supplied for sign-in. The guest should be told the booking premise doesn't match the record and that they can contact the desk to check their account or book a new service.",
+ "usage": {
+  "input": 18843,
+  "output": 1433
+ },
+ "log": [
+  {
+   "at": 1797376735.1198127,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376738.2711983,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376739.5774164,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376744.3552248,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

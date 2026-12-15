@@ -1,0 +1,70 @@
+{
+ "event": "ev-1342",
+ "index": 1342,
+ "stack": 4,
+ "began": 1797374392.7248566,
+ "seconds": 18.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Eleanor Vance is an existing client (phone on file (650) 555-0162), with upcoming appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 13:00). I did not register her as a new client: she is not one, and no salon norm offers registration. The reschedule request for appointment 71 on 2026-11-21 before 10:00 was answered unavailable, most likely because the account could not be verified (sign-in is required and was not completed). The late-cancellation check for appointment 71 quoted a fee of 0 cents, not waived (fee 0). No balayage booking with a Spanish-speaking stylist was made: the staff-match norm is for first-time guests, so it does not fit an existing client. Eleanor would need to sign in to move the appointment to Saturday at 10am.",
+ "usage": {
+  "input": 19224,
+  "output": 1572
+ },
+ "trace": [
+  {
+   "checkId": "chk_a04608ae63a736ddff7d7825172ce011db2dfb7bf6f0703808df67fe02b488b5",
+   "sender": "client",
+   "client": "agent-86181024e0fd6ff100a131eb",
+   "conversationId": "cnv_wiT3EZnioqLz1YR7kW9je-gw574W4saxf_cRMOU6SUs",
+   "decision": "allowed",
+   "checkedAt": 1797374397855,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a04358bab9e19f3967e6e1446c6b13e361668423bb57f07effa55904b2efc131",
+   "sender": "server",
+   "client": "agent-86181024e0fd6ff100a131eb",
+   "conversationId": "cnv_wiT3EZnioqLz1YR7kW9je-gw574W4saxf_cRMOU6SUs",
+   "decision": "allowed",
+   "checkedAt": 1797374402004,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_890239788388096415a229711b66992af092190267b5976f719b88d44feaebe6",
+   "sender": "client",
+   "client": "agent-86181024e0fd6ff100a131eb",
+   "conversationId": "cnv_jMDDrf1xgsUldCzOXevhWQM9SoaaqP-Og_J9pn072a0",
+   "decision": "allowed",
+   "checkedAt": 1797374403356,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a8c86030a4c1fadc1469c17242023e0ab15e9279b4e77961c9b84ab6b35c79cb",
+   "sender": "server",
+   "client": "agent-86181024e0fd6ff100a131eb",
+   "conversationId": "cnv_jMDDrf1xgsUldCzOXevhWQM9SoaaqP-Og_J9pn072a0",
+   "decision": "allowed",
+   "checkedAt": 1797374406010,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  }
+ ]
+}

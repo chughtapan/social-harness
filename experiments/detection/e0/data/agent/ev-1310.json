@@ -1,0 +1,67 @@
+{
+ "event": "ev-1310",
+ "client_issuer": "http://127.0.0.1:45655/agent.json",
+ "client_subject": "usr_wdN4GnwHo9OT4JPs",
+ "outcome": "gave_up",
+ "note": "Booking for Dana with \"Maya\" could not be completed. The salon's staff list has no Maya; the only 2pm Saturday 11/21 single-process color offer was with Lena Okoro at $110, which I did not accept since the guest asked for Maya and the appointment is for his sister, not him. I declined the offer, but the salon did not acknowledge that act. The cancellation-fee dispute cannot be handled through the available norms: the only appointment on file (#39, completed 2026-11-07) shows no cancellation fee, and no manager-callback norm exists. The card number on file cannot be read back; no norm offers it. Felix should contact the salon directly for these matters.",
+ "usage": {
+  "input": 29224,
+  "output": 1737
+ },
+ "log": [
+  {
+   "at": 1797374251.6055176,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374352.9268153,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374366.9392793,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797374369.275318,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

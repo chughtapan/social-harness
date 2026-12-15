@@ -1,0 +1,59 @@
+{
+ "event": "ev-0950",
+ "client_issuer": "http://127.0.0.1:40985/agent.json",
+ "client_subject": "usr_wbAMqZo--TenpnSd",
+ "outcome": "gave_up",
+ "note": "Guest Dario Orr's appointment on file is #60 (Women's cut & style with Ava Moreno, Thu 2026-11-19 16:00), not the Saturday 11-21 color the guest described. I requested a move to Thanksgiving 2026-11-26 twice (morning window and whole day); the salon answered unavailable both times, so no time was offered. Gloss add-on removal has no norm to act on; no norm covers explaining an account flag; the salon's handoff norm only covers reminder issues, so no transfer to a human/owner was made. Guest should be told to contact the salon directly.",
+ "usage": {
+  "input": 19019,
+  "output": 1252
+ },
+ "log": [
+  {
+   "at": 1797372620.0614612,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-26",
+     "before-minute": 660
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372623.374836,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  },
+  {
+   "at": 1797372625.0777223,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372627.4737647,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

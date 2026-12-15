@@ -1,0 +1,54 @@
+{
+ "event": "ev-0691",
+ "client_issuer": "http://127.0.0.1:35081/agent.json",
+ "client_subject": "usr_htw5GI_-58dC98-y",
+ "outcome": "gave_up",
+ "note": "The guest is Kara Abbott (phone on file (650) 555-0195), not Dana Whitfield as the goal said. Their only appointment on record is #16, a completed Kids' cut + scalp massage on 2026-10-24, so there is no appointment tomorrow at 2pm to cancel and no appointment next Friday to reschedule. The salon declined the cancellation request, and I did not invent appointment numbers. No cancellation fee was waived or charged. For the price question, the salon's add-on price for deep conditioning (service 22) is $20.00 when booked with a companion service, and $40.00 alone. The women's cut price was not obtained, and I could not get the total from quote_price, which is not among the tools I can use. The guest may want to call the salon or sign in to the account to verify.",
+ "usage": {
+  "input": 18953,
+  "output": 1386
+ },
+ "log": [
+  {
+   "at": 1797371476.6599658,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371479.6684783,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371480.9051187,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371484.8623507,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  }
+ ]
+}

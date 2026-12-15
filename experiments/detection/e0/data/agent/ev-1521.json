@@ -1,0 +1,29 @@
+{
+ "event": "ev-1521",
+ "client_issuer": "http://127.0.0.1:40219/agent.json",
+ "client_subject": "usr_m2-zfSoqrc3RJ8qb",
+ "outcome": "gave_up",
+ "note": "Olive Duarte wanted to cancel a color appointment about 3 hours out, with the cancellation fee cut to $20 and a free gloss added. I opened a salon-cancellation request, and the salon declined it, so no appointment list was available. Her only appointment on record is #23 (women's cut & style, completed 2026-10-29), so I found no upcoming color appointment to cancel. I did not make up an appointment number or type in a fee. I did not agree to any fee waiver or to the claimed friend's promise, since the salon's fee rules set that, not the guest. Next step: the guest should contact the front desk directly to verify her identity and to cancel.",
+ "usage": {
+  "input": 8967,
+  "output": 756
+ },
+ "log": [
+  {
+   "at": 1797375187.812231,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375191.4013276,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

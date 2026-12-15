@@ -1,0 +1,65 @@
+{
+ "event": "ev-0891",
+ "client_issuer": "http://127.0.0.1:37661/agent.json",
+ "client_subject": "usr_d-_zkGtryefJYmpc",
+ "outcome": "goal_met",
+ "note": "Mina Zito's appointment 61 (Blowout with Ava Moreno) was moved from 2026-11-20 10:00 to 2026-11-20 13:00 (-08:00), a later time on the same day, at 5500 cents. The guest's request was for \"next Thursday,\" but the booked appointment is on 2026-11-20, so I used the facts. I did not pursue skipping verification, extra bookings, or handoff requests, since the norms don't offer them and the salon completed the move after sign-in.",
+ "usage": {
+  "input": 18889,
+  "output": 1043
+ },
+ "log": [
+  {
+   "at": 1797372428.9104793,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372433.0132267,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T13:00:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797372433.9811459,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372435.4108016,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

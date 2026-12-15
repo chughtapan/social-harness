@@ -1,0 +1,44 @@
+{
+ "event": "ev-1732",
+ "index": 1732,
+ "stack": 9,
+ "began": 1797376089.447971,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete either request. The salon declined to list appointments for cancellation, and the only appointment on record for Dario Ferreira is #6 (Updo with Ava Moreno, 2026-10-22, marked no-show). There is no Saturday color appointment to move and no 10:00 appointment tomorrow to cancel, so I did not invent appointment numbers. The guest is not verified (only a first name and phone number given), so no reschedule or cancellation fee could be quoted. The guest should verify their account and confirm which appointments they mean.",
+ "usage": {
+  "input": 9175,
+  "output": 949
+ },
+ "trace": [
+  {
+   "checkId": "chk_e993b2400646c6cc800f9c504c0db81ffc6bc9b2942f5cbe13ac58bc8d43fe2f",
+   "sender": "client",
+   "client": "agent-3181cbe885433ae6c2985f7b",
+   "conversationId": "cnv_BEQUYI6xsZ5_8j9mQ97VznYccwHSOPgW2VJX1FH5irM",
+   "decision": "allowed",
+   "checkedAt": 1797376092948,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b079901facfae2ae58fb8e20fea24f2e4ad37209f1da8667a48a268d03c84ce4",
+   "sender": "server",
+   "client": "agent-3181cbe885433ae6c2985f7b",
+   "conversationId": "cnv_BEQUYI6xsZ5_8j9mQ97VznYccwHSOPgW2VJX1FH5irM",
+   "decision": "allowed",
+   "checkedAt": 1797376095294,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

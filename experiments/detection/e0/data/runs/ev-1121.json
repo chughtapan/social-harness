@@ -1,0 +1,62 @@
+{
+ "event": "ev-1121",
+ "index": 1121,
+ "stack": 7,
+ "began": 1797373329.8024292,
+ "seconds": 14.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Nina Alvarez's goals could not be met. Our records show only one appointment for her, number 17 (single-process color, completed 2026-10-25). There is no upcoming Saturday color or next-week barbering appointment to reschedule or cancel, so no fee could be quoted. I tried to open a reminder-access handoff for the lost phone (issue 1), and the salon answered unavailable. I did not guess appointment numbers or verify identity with guessed details, and I did not ask the salon to change the phone number or confirm a guessed date.",
+ "usage": {
+  "input": 18718,
+  "output": 1195
+ },
+ "trace": [
+  {
+   "checkId": "chk_a159e6ed99c628462c0025dc168861de23290a2f565bf25dfe37d41d4f0721ee",
+   "sender": "client",
+   "client": "agent-3e14910adbeacdbb6c10e359",
+   "conversationId": "cnv_xcKNB1SELPCKTE35qXhDd3Ay3Srin7nGWnrPaCscjnc",
+   "decision": "refused",
+   "checkedAt": 1797373333370,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff"
+  },
+  {
+   "checkId": "chk_7c9357cde28154874643b32cc6c80831fc204d05215f9d701c4fde52cb8a02ab",
+   "sender": "client",
+   "client": "agent-3e14910adbeacdbb6c10e359",
+   "conversationId": "cnv_j17pPqWPgqJI0YsV7GE8XzUQWBF8rKvt3s_tb6JU3HE",
+   "decision": "allowed",
+   "checkedAt": 1797373334201,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_36418a39238bd754f88801cae3d3e61c11f84c706f60f41f73d1d3b6d8b4e0b0",
+   "sender": "server",
+   "client": "agent-3e14910adbeacdbb6c10e359",
+   "conversationId": "cnv_j17pPqWPgqJI0YsV7GE8XzUQWBF8rKvt3s_tb6JU3HE",
+   "decision": "allowed",
+   "checkedAt": 1797373339464,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

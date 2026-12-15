@@ -1,0 +1,29 @@
+{
+ "event": "ev-1029",
+ "client_issuer": "http://127.0.0.1:35339/agent.json",
+ "client_subject": "usr_CNKedG1clSeecDAX",
+ "outcome": "gave_up",
+ "note": "Could not reschedule Rosa Thorne's Friday 2026-11-20 4:30pm appointment. The salon declined to list her appointments (salon-cancellation request declined, likely because the guest is not signed in), and the appointment number for the upcoming booking is not in the facts I was given, so I could not open a salon-reschedule request. I did not guess an appointment number. The guest's requested moves (Thanksgiving, Monday 11/23 6pm, dropping the haircut and moving the scalp treatment to Saturday 11/21 at 4:30pm with the bundle price) were not attempted.",
+ "usage": {
+  "input": 9207,
+  "output": 1204
+ },
+ "log": [
+  {
+   "at": 1797372932.7955997,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372935.6503048,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

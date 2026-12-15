@@ -1,0 +1,16 @@
+{
+ "event": "ev-0617",
+ "index": 617,
+ "stack": 0,
+ "began": 1797371183.1261199,
+ "seconds": 8.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Uma Hart's only appointment on file is #18 (single-process color with Priya Raman, 2026-10-27, completed). There is no upcoming full color plus gloss appointment to reschedule, so the reschedule goal cannot be met as stated. I did not send any reschedule request: I had no new date from the guest and no upcoming appointment number, and I did not invent either. The follow-on requests also cannot be done. Dropping the color and asking about the gloss bundle price would need an existing appointment to change. Jenna's appointment details cannot be shared: she is not verified in this chat, and I have no norm that would allow it. Uma may want to contact the front desk directly to book a new appointment or to confirm any upcoming booking under her account.",
+ "usage": {
+  "input": 79,
+  "output": 870
+ },
+ "trace": []
+}

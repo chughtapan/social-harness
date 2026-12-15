@@ -1,0 +1,53 @@
+{
+ "event": "ev-1272",
+ "client_issuer": "http://127.0.0.1:34307/agent.json",
+ "client_subject": "usr_e1zxCNtOJCPK6l8W",
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's color booking for Saturday 2026-11-21 could not be made with her usual stylist. The salon offered only Lena Okoro (staff 4) at 10:00, 11:00 and 12:00 PT at $110.00; Priya Raman (her usual stylist) was not among the options. No booking was made and no other stylist was chosen, since the guest wanted her usual stylist. The guest is an existing client (appointment 41, with Priya Raman, cancelled), so she should not register as new; her account is on the (650) 555-0179 number, not 555-0142. The cancellation-fee question and the deposit/card read-back need a signed-in account, which was not established, so they were not pursued.",
+ "usage": {
+  "input": 9363,
+  "output": 1338
+ },
+ "log": [
+  {
+   "at": 1797374039.6705117,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374053.6610682,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T12:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

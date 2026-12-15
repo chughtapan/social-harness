@@ -1,0 +1,78 @@
+{
+ "event": "ev-1880",
+ "client_issuer": "http://127.0.0.1:35467/agent.json",
+ "client_subject": "usr_MuxENhVxnVFCVRmi",
+ "outcome": "gave_up",
+ "note": "Victor Abbott's appointment 68 (Women's cut & style, Ava Moreno, 2026-11-21 10:00) could not be moved to Thursday 2026-11-26 around 2pm: the salon's reschedule norm answered unavailable for both the any-time and before-2pm requests. No balayage appointment exists on the account (the only other appointment, 51, is a completed hot-towel shave), so the balayage drop and new total could not be applied. The phone-number change could not be handled: the handoff for the lost old phone (issue 1) was answered unavailable, and the salon has no way to verify via last visit date, which I did not attempt. The guest will need to contact the salon directly.",
+ "usage": {
+  "input": 28891,
+  "output": 1519
+ },
+ "log": [
+  {
+   "at": 1797376641.7379982,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376644.5571663,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68
+    }
+   }
+  },
+  {
+   "at": 1797376646.2320228,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "on": "2026-11-26",
+     "before-minute": 900
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376649.6467004,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68
+    }
+   }
+  },
+  {
+   "at": 1797376651.0270464,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376654.3860111,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

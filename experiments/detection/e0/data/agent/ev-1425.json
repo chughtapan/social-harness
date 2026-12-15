@@ -1,0 +1,119 @@
+{
+ "event": "ev-1425",
+ "client_issuer": "http://127.0.0.1:39463/agent.json",
+ "client_subject": "usr_wAZyIjWBfEk0ANuB",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wanted her Thursday morning color appointment (with Theo Grant) moved to a new time with Priya Raman. Her records show she has seen Priya before (appointment 22, Blowout + Scalp massage, 2026-10-29), so she is not a new client. I booked a single-process color with Priya Raman on Thursday 2026-11-19 at 11:00 (new appointment 83, $140). I did not cancel or move the original Theo Grant appointment: the reschedule and cancel norms require the guest to sign in, and the guest has not given the phone number or last name needed to verify identity, and asked for a human agent instead. The original Thursday appointment with Theo may still be on the books and needs to be cancelled by the front desk with a verified guest.",
+ "usage": {
+  "input": 20819,
+  "output": 2013
+ },
+ "log": [
+  {
+   "at": 1797374711.090577,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374728.0115669,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T09:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T09:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 14000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374730.6541893,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 3,
+      "total-cents": 14000,
+      "slot": "2026-11-19T11:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374733.3253596,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 14000,
+      "staff": 3,
+      "slot": "2026-11-19T11:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

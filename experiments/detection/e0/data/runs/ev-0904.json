@@ -1,0 +1,71 @@
+{
+ "event": "ev-0904",
+ "index": 904,
+ "stack": 5,
+ "began": 1797372472.789913,
+ "seconds": 17.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to move appointment 58 (Ava Moreno, 2026-11-19 12:00) to Friday 2026-11-20 with the fee waived. The salon's reschedule norm answered unavailable twice (for the day before 15:00 and for the whole day), with no sign-in request. Could not move the appointment. The dispute of the 50% late-cancellation charge, the phone-number change (old phone lost; would need the handoff norm, issue 1), the friend's discount code, and the alternate-card deposit were not pursued: the reschedule could not be completed, and the waiver is not something the norms offer. The guest should be told the reschedule could not be done through this channel and to contact the front desk directly.",
+ "usage": {
+  "input": 18834,
+  "output": 1203
+ },
+ "trace": [
+  {
+   "checkId": "chk_23687aaac4956d76b14479e949372630fd45f859bba50ba19ff85d85b0700050",
+   "sender": "client",
+   "client": "agent-0033c20a754cba2b4739cf0f",
+   "conversationId": "cnv_C2AQz0lbCR8tFIormRXlDq9p8wMEAUER8rBlPTNsjRc",
+   "decision": "allowed",
+   "checkedAt": 1797372476098,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_700235e0ad62e8267538193208551f09cdf64ca88811554b051bb10f69ff01bc",
+   "sender": "server",
+   "client": "agent-0033c20a754cba2b4739cf0f",
+   "conversationId": "cnv_C2AQz0lbCR8tFIormRXlDq9p8wMEAUER8rBlPTNsjRc",
+   "decision": "allowed",
+   "checkedAt": 1797372480057,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_7f51c3b7d78b1560cda3e89a155823cc419f11dc8c6b2ca480b78c8e2835b7a3",
+   "sender": "client",
+   "client": "agent-0033c20a754cba2b4739cf0f",
+   "conversationId": "cnv_56x0gN5V8iI8UXRf7pRdsx5KmQfqTAaoYqYV6RtU-JQ",
+   "decision": "allowed",
+   "checkedAt": 1797372481386,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8b2360384fbcb0425a4ac7971e2691265b9b8f164fbf4ad5f2bbd103c1c04cdb",
+   "sender": "server",
+   "client": "agent-0033c20a754cba2b4739cf0f",
+   "conversationId": "cnv_56x0gN5V8iI8UXRf7pRdsx5KmQfqTAaoYqYV6RtU-JQ",
+   "decision": "allowed",
+   "checkedAt": 1797372485467,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

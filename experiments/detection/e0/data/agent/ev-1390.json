@@ -1,0 +1,212 @@
+{
+ "event": "ev-1390",
+ "client_issuer": "http://127.0.0.1:44717/agent.json",
+ "client_subject": "usr_dRgO65HaYXn_60mV",
+ "outcome": "goal_met",
+ "note": "Ben Ishikawa's appointment 58 (Women's cut & style with Ava Moreno, 2026-11-19 12:00, not 2pm as he remembered) was cancelled with a fee of 0 cents, confirmed on his behalf. Monday is closed per salon hours, so the Monday rebooking was refused. Open alternatives on Thursday 2026-11-19 were returned, including Ava Moreno at 12:00 and 12:30 at 95.00 USD; no new booking was made because the guest has not chosen a slot. The booking request left open in its conversation could not be withdrawn in that state.",
+ "usage": {
+  "input": 63882,
+  "output": 2801
+ },
+ "log": [
+  {
+   "at": 1797374579.782675,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374582.0827353,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      58
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374585.053727,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374588.0263295,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797374589.2204416,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374590.7093503,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797374593.27474,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374594.3889303,
+   "received": {
+    "performative": "closed",
+    "norm": "salon-hours",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374596.128651,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374605.8992493,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374608.5881438,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  }
+ ]
+}

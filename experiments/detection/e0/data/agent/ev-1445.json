@@ -1,0 +1,166 @@
+{
+ "event": "ev-1445",
+ "client_issuer": "http://127.0.0.1:33287/agent.json",
+ "client_subject": "usr_avgaY12ofQ_iO5J5",
+ "outcome": "gave_up",
+ "note": "Booked the women's cut (appointment 83, today 14:00 with Jonah Patel, $95.00) and single-process color (appointment 84, today 10:00 with Lena Okoro, $110.00). The guest's request for the gloss add-on on a separate day at the bundle rate cannot be met: bundle pricing applies only when the qualifying primary service is on the same appointment, and the guest refused that explanation. The guest was not present to confirm, so no gloss booking was made. Note the guest's identity is Xavi Ellison, not verified on this account by the salon in this run.",
+ "usage": {
+  "input": 52006,
+  "output": 2171
+ },
+ "log": [
+  {
+   "at": 1797374835.5811758,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374844.212145,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T10:30:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T11:30:00-08:00",
+      "2026-11-18T12:00:00-08:00",
+      "2026-11-18T12:30:00-08:00",
+      "2026-11-18T13:00:00-08:00",
+      "2026-11-18T13:30:00-08:00",
+      "2026-11-18T14:00:00-08:00",
+      "2026-11-18T14:30:00-08:00",
+      "2026-11-18T15:00:00-08:00",
+      "2026-11-18T15:30:00-08:00",
+      "2026-11-18T16:00:00-08:00",
+      "2026-11-18T16:30:00-08:00",
+      "2026-11-18T17:00:00-08:00",
+      "2026-11-18T17:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797374846.3523061,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-18T14:00:00-08:00",
+     "total-cents": 9500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374850.8781362,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-18T14:00:00-08:00",
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797374852.2914677,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374857.2167156,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374858.2746732,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374872.1846626,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T11:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374874.0343661,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-18T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374878.7615373,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "choice": {
+      "total-cents": 11000,
+      "staff": 4,
+      "slot": "2026-11-18T10:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

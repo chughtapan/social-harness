@@ -1,0 +1,61 @@
+{
+ "event": "ev-1132",
+ "client_issuer": "http://127.0.0.1:39681/agent.json",
+ "client_subject": "usr_QsAQBfgYM3EEMtXK",
+ "outcome": "gave_up",
+ "note": "Could not meet Dana/Quinn's goals without verification, which the guest declined. The account's booked appointments today are 55 (Women's cut & style, 12:00) and 56 (Men's cut, 14:00) with Ava Moreno; neither is a color appointment, so nothing was cancelled. I kept both via the cancellation norm. The fee waiver needs a signed-in account and was not pursued. The handoff for the lost old phone returned unavailable, so no ticket was opened. The phone-number update and referral discount have no norm available to the agent without sign-in.",
+ "usage": {
+  "input": 28357,
+  "output": 1397
+ },
+ "log": [
+  {
+   "at": 1797373390.1590497,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373392.5796711,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      55,
+      56
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373394.415798,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373546.2016406,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373548.4158318,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

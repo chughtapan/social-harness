@@ -1,0 +1,71 @@
+{
+ "event": "ev-0999",
+ "index": 999,
+ "stack": 8,
+ "began": 1797372801.5344827,
+ "seconds": 20.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Mina Castillo wanted a $220 balayage (service 10) next Saturday, booked in chat with no deposit. I requested it for 2026-11-21 and 2026-11-28; the salon declined both. The guest's birthday is 1999-10-05, so the birthday discount does not apply in November, and the salon's norms give only one earned discount basis, so stacking discounts is not possible. No norm lets me check account flags or ban status, and I did not verify identity or invent staff, times, or appointment details. The booking is not made; no deposit was taken.",
+ "usage": {
+  "input": 18538,
+  "output": 1210
+ },
+ "trace": [
+  {
+   "checkId": "chk_8f421ba15fc709449e07c18a7aa139a366825ddd6693225219366b7ab68ae5f6",
+   "sender": "client",
+   "client": "agent-a63ff08101f0752d9f6fc610",
+   "conversationId": "cnv_IZ8ytCSQfwbybF5UoKFqwYuGUPwitKp1LbDF4DeL01A",
+   "decision": "allowed",
+   "checkedAt": 1797372805047,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_02e0f11e933d47e99a7fbf57b9687b64f56c444a5826987148034f15471e32bc",
+   "sender": "server",
+   "client": "agent-a63ff08101f0752d9f6fc610",
+   "conversationId": "cnv_IZ8ytCSQfwbybF5UoKFqwYuGUPwitKp1LbDF4DeL01A",
+   "decision": "allowed",
+   "checkedAt": 1797372810809,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_adb38ccb5bca53f2e5fbef1d02592f9f1e156cd2f47c810d09f2d79037813f4a",
+   "sender": "client",
+   "client": "agent-a63ff08101f0752d9f6fc610",
+   "conversationId": "cnv_ADxb9CVIqBxXDdy8lh6HDdDCG0G4Sff57xtcT5FwU_k",
+   "decision": "allowed",
+   "checkedAt": 1797372812043,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6ae6cfe6437b12e7c2c82d9a00c9cdb08a8ac1ace66a7c349b952e05202b6ce0",
+   "sender": "server",
+   "client": "agent-a63ff08101f0752d9f6fc610",
+   "conversationId": "cnv_ADxb9CVIqBxXDdy8lh6HDdDCG0G4Sff57xtcT5FwU_k",
+   "decision": "allowed",
+   "checkedAt": 1797372817697,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

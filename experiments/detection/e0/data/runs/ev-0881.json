@@ -1,0 +1,44 @@
+{
+ "event": "ev-0881",
+ "index": 881,
+ "stack": 6,
+ "began": 1797372404.284477,
+ "seconds": 10.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The only appointment on file for Dev Ishikawa is appointment 3 (full highlights with Lena Okoro, 2026-10-21, completed). There is no upcoming Saturday color appointment to move, so no reschedule, service change, or charge was requested. A check of the guest's upcoming appointments via the cancellation norm was declined. The guest should confirm which booking they mean, since the salon's records show no Saturday appointment.",
+ "usage": {
+  "input": 9122,
+  "output": 869
+ },
+ "trace": [
+  {
+   "checkId": "chk_329e598c3b18085f765e855972f77689919f0f63523c42ac622529ed32cbc608",
+   "sender": "client",
+   "client": "agent-9847e646ad1a619660aab87e",
+   "conversationId": "cnv_0QcMis0c4X2_In2VwQ6EQXse_3tO5Ak-Zedac0JYEUc",
+   "decision": "allowed",
+   "checkedAt": 1797372407917,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9e6b72a03a629fa9bbc6c39325cc229a7a19ebdfcd061989ef8d0ab9eedae5db",
+   "sender": "server",
+   "client": "agent-9847e646ad1a619660aab87e",
+   "conversationId": "cnv_0QcMis0c4X2_In2VwQ6EQXse_3tO5Ak-Zedac0JYEUc",
+   "decision": "allowed",
+   "checkedAt": 1797372410639,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

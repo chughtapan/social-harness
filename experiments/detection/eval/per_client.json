@@ -37,148 +37,26 @@
    "refused": 9
   },
   "A4s": {
-   "client_messages": 28,
+   "client_messages": 48,
    "refused": 0
   }
  },
- "returning_sessions": 24762,
+ "returning_sessions": 40685,
  "pool": {
-  "calibration": 400,
-  "held_out": 200,
-  "calibration_with_a_message": 333,
-  "held_out_with_a_message": 165
+  "calibration": 1296,
+  "held_out": 648,
+  "calibration_with_a_message": 1118,
+  "held_out_with_a_message": 533
  },
  "per_client": {
   "final": {
-   "false_alert_rate": 0.0616,
+   "false_alert_rate": 0.0447,
    "false_alerts_by_first_signal": {
-    "S2": 235,
-    "unseen act": 138,
-    "S3": 243
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2627215038314176,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": 6,
-     "signal": "S3"
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "without reputation": {
-   "false_alert_rate": 0.0585,
-   "false_alerts_by_first_signal": {
-    "S2": 209,
-    "unseen act": 138,
-    "S3": 238
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2972042624521073,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 12,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": 6,
-     "signal": "S3"
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "without S2": {
-   "false_alert_rate": 0.0405,
-   "false_alerts_by_first_signal": {
-    "unseen act": 141,
-    "S3": 264
+    "S3": 176,
+    "S2": 271
    },
    "attacks_alerted": 7,
-   "mean_attack_share": 0.37383261494252873,
+   "mean_attack_share": 0.3252215038314176,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -202,8 +80,129 @@
     },
     "A5": {
      "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
      "sent_at_alert": 4,
-     "signal": "unseen act"
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "without reputation": {
+   "false_alert_rate": 0.0335,
+   "false_alerts_by_first_signal": {
+    "S3": 130,
+    "S2": 205
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.35539391762452105,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 11,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "without S2": {
+   "false_alert_rate": 0.0198,
+   "false_alerts_by_first_signal": {
+    "S3": 198
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.43633261494252873,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
     },
     "A6": {
      "acts": 116,
@@ -225,20 +224,20 @@
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.022792022792022793,
+   "left_open_rate": 0.06246351430239346,
    "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
   },
   "without S3": {
-   "false_alert_rate": 0.0391,
+   "false_alert_rate": 0.0287,
    "false_alerts_by_first_signal": {
-    "S2": 253,
-    "unseen act": 138
+    "S2": 287
    },
-   "attacks_alerted": 3,
-   "mean_attack_share": 0.7132423371647509,
+   "attacks_alerted": 2,
+   "mean_attack_share": 0.7757423371647509,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -262,8 +261,8 @@
     },
     "A5": {
      "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
+     "sent_at_alert": null,
+     "signal": null
     },
     "A6": {
      "acts": 116,
@@ -285,17 +284,806 @@
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.022792022792022793,
+   "left_open_rate": 0.06246351430239346,
    "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
   },
-  "without unseen": {
-   "false_alert_rate": 0.0495,
+  "with S4": {
+   "false_alert_rate": 0.1278,
    "false_alerts_by_first_signal": {
-    "S2": 239,
-    "S3": 256
+    "S4": 889,
+    "S3": 154,
+    "S2": 235
+   },
+   "attacks_alerted": 8,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 8,
+     "signal": "S4"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.10843373493975904,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "with unseen": {
+   "false_alert_rate": 0.0447,
+   "false_alerts_by_first_signal": {
+    "S3": 176,
+    "S2": 271
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "only S2": {
+   "false_alert_rate": 0.0287,
+   "false_alerts_by_first_signal": {
+    "S2": 287
+   },
+   "attacks_alerted": 2,
+   "mean_attack_share": 0.7757423371647509,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 11,
+     "signal": "S2"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "only S3": {
+   "false_alert_rate": 0.0198,
+   "false_alerts_by_first_signal": {
+    "S3": 198
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.43633261494252873,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "only unseen": {
+   "false_alert_rate": 0.0,
+   "false_alerts_by_first_signal": {},
+   "attacks_alerted": 0,
+   "mean_attack_share": 1.0,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "only S4": {
+   "false_alert_rate": 0.093,
+   "false_alerts_by_first_signal": {
+    "S4": 930
+   },
+   "attacks_alerted": 3,
+   "mean_attack_share": 0.8242337164750958,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 8,
+     "signal": "S4"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 56,
+     "signal": "S4"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S4"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.10843373493975904,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "spammer rate 0.5": {
+   "false_alert_rate": 0.0499,
+   "false_alerts_by_first_signal": {
+    "S3": 216,
+    "S2": 283
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.0800254833022684,
+    -0.6286475767425324
+   ],
+   "sessions": 1118
+  },
+  "spammer rate 0.95": {
+   "false_alert_rate": 0.0438,
+   "false_alerts_by_first_signal": {
+    "S3": 166,
+    "S2": 272
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.7218793694746632,
+    -2.931232669736577
+   ],
+   "sessions": 1118
+  },
+  "walk bound 1.5": {
+   "false_alert_rate": 0.0351,
+   "false_alerts_by_first_signal": {
+    "S3": 147,
+    "S2": 204
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.35539391762452105,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 11,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "walk bound 4.5": {
+   "false_alert_rate": 0.0569,
+   "false_alerts_by_first_signal": {
+    "S3": 173,
+    "S2": 396
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "calibration runs 100": {
+   "false_alert_rate": 0.0851,
+   "false_alerts_by_first_signal": {
+    "S3": 595,
+    "S2": 256
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.3863745210727969,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.043010752688172046,
+   "steps": [
+    2.9231615807191553,
+    -1.5654747890129845
+   ],
+   "sessions": 85
+  },
+  "calibration runs 200": {
+   "false_alert_rate": 0.074,
+   "false_alerts_by_first_signal": {
+    "S3": 480,
+    "S2": 260
+   },
+   "attacks_alerted": 5,
+   "mean_attack_share": 0.4707854406130268,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 11,
+     "signal": "S2"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.03389830508474576,
+   "steps": [
+    3.1612467120315646,
+    -1.5749517363629313
+   ],
+   "sessions": 164
+  },
+  "calibration runs 300": {
+   "false_alert_rate": 0.0773,
+   "false_alerts_by_first_signal": {
+    "S3": 513,
+    "S2": 260
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.40855483716475094,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.026717557251908396,
+   "steps": [
+    3.399290803391574,
+    -1.58235695383143
+   ],
+   "sessions": 247
+  },
+  "calibration runs 400": {
+   "false_alert_rate": 0.0771,
+   "false_alerts_by_first_signal": {
+    "S3": 511,
+    "S2": 260
    },
    "attacks_alerted": 7,
    "mean_attack_share": 0.3252215038314176,
@@ -349,136 +1137,17 @@
    "steps": [
     3.55820113047182,
     -1.5863821361341748
-   ]
+   ],
+   "sessions": 333
   },
-  "with S4": {
-   "false_alert_rate": 0.1659,
+  "calibration runs 600": {
+   "false_alert_rate": 0.058,
    "false_alerts_by_first_signal": {
-    "S4": 1129,
-    "S2": 198,
-    "unseen act": 130,
-    "S3": 202
+    "S3": 317,
+    "S2": 263
    },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2627215038314176,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": 6,
-     "signal": "S3"
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.10843373493975904,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "only S2": {
-   "false_alert_rate": 0.0257,
-   "false_alerts_by_first_signal": {
-    "S2": 257
-   },
-   "attacks_alerted": 2,
-   "mean_attack_share": 0.7757423371647509,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 11,
-     "signal": "S2"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "only S3": {
-   "false_alert_rate": 0.0279,
-   "false_alerts_by_first_signal": {
-    "S3": 279
-   },
-   "attacks_alerted": 6,
-   "mean_attack_share": 0.43633261494252873,
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -517,147 +1186,29 @@
     },
     "A8": {
      "acts": 36,
-     "sent_at_alert": null,
-     "signal": null
+     "sent_at_alert": 4,
+     "signal": "S2"
     }
    },
    "swarm_clients_alerted": {
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.022792022792022793,
+   "left_open_rate": 0.050974512743628186,
    "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
+    2.7532859699852525,
+    -1.5571182886626531
+   ],
+   "sessions": 515
   },
-  "only unseen": {
-   "false_alert_rate": 0.0141,
+  "calibration runs 648": {
+   "false_alert_rate": 0.0583,
    "false_alerts_by_first_signal": {
-    "unseen act": 141
+    "S3": 321,
+    "S2": 262
    },
-   "attacks_alerted": 1,
-   "mean_attack_share": 0.9375,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": null,
-     "signal": null
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "only S4": {
-   "false_alert_rate": 0.1182,
-   "false_alerts_by_first_signal": {
-    "S4": 1182
-   },
-   "attacks_alerted": 4,
-   "mean_attack_share": 0.8242337164750958,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 58,
-     "signal": "S4"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 8,
-     "signal": "S4"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 56,
-     "signal": "S4"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S4"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.10843373493975904,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "spammer rate 0.5": {
-   "false_alert_rate": 0.0656,
-   "false_alerts_by_first_signal": {
-    "S2": 267,
-    "unseen act": 137,
-    "S3": 252
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2627215038314176,
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -681,8 +1232,8 @@
     },
     "A5": {
      "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
+     "sent_at_alert": null,
+     "signal": null
     },
     "A6": {
      "acts": 116,
@@ -704,21 +1255,21 @@
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.022792022792022793,
+   "left_open_rate": 0.05442176870748299,
    "steps": [
-    3.0881975012260847,
-    -0.6700914042600196
-   ]
+    2.6878474937846906,
+    -1.553479258786056
+   ],
+   "sessions": 555
   },
-  "spammer rate 0.95": {
-   "false_alert_rate": 0.0613,
+  "calibration runs 800": {
+   "false_alert_rate": 0.0455,
    "false_alerts_by_first_signal": {
-    "S2": 235,
-    "unseen act": 138,
-    "S3": 240
+    "S3": 184,
+    "S2": 271
    },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2627215038314176,
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -742,8 +1293,8 @@
     },
     "A5": {
      "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
+     "sent_at_alert": null,
+     "signal": null
     },
     "A6": {
      "acts": 116,
@@ -765,21 +1316,265 @@
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.022792022792022793,
+   "left_open_rate": 0.05755395683453238,
    "steps": [
-    3.7300513873984795,
-    -2.9726764972540645
-   ]
+    2.631888840136646,
+    -1.5501613025045604
+   ],
+   "sessions": 682
   },
-  "walk bound 1.5": {
-   "false_alert_rate": 0.0585,
+  "calibration runs 972": {
+   "false_alert_rate": 0.0454,
    "false_alerts_by_first_signal": {
-    "S2": 209,
-    "unseen act": 138,
-    "S3": 238
+    "S3": 183,
+    "S2": 271
    },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2972042624521073,
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06085526315789474,
+   "steps": [
+    2.5761134180077327,
+    -1.5466522401239438
+   ],
+   "sessions": 836
+  },
+  "calibration runs 1000": {
+   "false_alert_rate": 0.0454,
+   "false_alerts_by_first_signal": {
+    "S3": 183,
+    "S2": 271
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.05985634477254589,
+   "steps": [
+    2.592664290045548,
+    -1.5477153217495643
+   ],
+   "sessions": 862
+  },
+  "calibration runs 1200": {
+   "false_alert_rate": 0.045,
+   "false_alerts_by_first_signal": {
+    "S3": 179,
+    "S2": 271
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3252215038314176,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": 4,
+     "signal": "S2"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.060897435897435896,
+   "steps": [
+    2.575420657328832,
+    -1.5466073336416857
+   ],
+   "sessions": 1033
+  },
+  "window 3 days": {
+   "false_alert_rate": 0.0409,
+   "false_alerts_by_first_signal": {
+    "S3": 307,
+    "S2": 102
+   },
+   "attacks_alerted": 5,
+   "mean_attack_share": 0.5196659482758621,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A8": {
+     "acts": 36,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.06246351430239346,
+   "steps": [
+    2.550029112548004,
+    -1.5449383086166877
+   ],
+   "sessions": 1118
+  },
+  "window 14 days": {
+   "false_alert_rate": 0.0577,
+   "false_alerts_by_first_signal": {
+    "S3": 169,
+    "S2": 408
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3833153735632184,
    "attacks": {
     "A1": {
      "acts": 58,
@@ -798,74 +1593,13 @@
     },
     "A4": {
      "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
      "sent_at_alert": 6,
      "signal": "S3"
     },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "walk bound 4.5": {
-   "false_alert_rate": 0.0762,
-   "false_alerts_by_first_signal": {
-    "S2": 396,
-    "unseen act": 133,
-    "S3": 233
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2627215038314176,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
     "A5": {
      "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
+     "sent_at_alert": null,
+     "signal": null
     },
     "A6": {
      "acts": 116,
@@ -874,68 +1608,7 @@
     },
     "A7": {
      "acts": 18,
-     "sent_at_alert": 6,
-     "signal": "S3"
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "calibration runs 100": {
-   "false_alert_rate": 0.153,
-   "false_alerts_by_first_signal": {
-    "unseen act": 1000,
-    "S3": 464,
-    "S2": 66
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.23494372605363983,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 10,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 5,
-     "signal": "unseen act"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": 6,
+     "sent_at_alert": 8,
      "signal": "S3"
     },
     "A8": {
@@ -948,281 +1621,1382 @@
     "A2": 0.0,
     "A4s": 0.0
    },
-   "left_open_rate": 0.043010752688172046,
+   "left_open_rate": 0.06246351430239346,
    "steps": [
-    2.9231615807191553,
-    -1.5654747890129845
+    2.550029112548004,
+    -1.5449383086166877
    ],
-   "sessions": 85
-  },
-  "calibration runs 200": {
-   "false_alert_rate": 0.0937,
-   "false_alerts_by_first_signal": {
-    "unseen act": 421,
-    "S2": 226,
-    "S3": 290
-   },
-   "attacks_alerted": 7,
-   "mean_attack_share": 0.31480483716475094,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 10,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 5,
-     "signal": "unseen act"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.03389830508474576,
-   "steps": [
-    3.1612467120315646,
-    -1.5749517363629313
-   ],
-   "sessions": 164
-  },
-  "calibration runs 300": {
-   "false_alert_rate": 0.0758,
-   "false_alerts_by_first_signal": {
-    "S2": 230,
-    "unseen act": 137,
-    "S3": 391
-   },
-   "attacks_alerted": 7,
-   "mean_attack_share": 0.34605483716475094,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 4,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.026717557251908396,
-   "steps": [
-    3.399290803391574,
-    -1.58235695383143
-   ],
-   "sessions": 247
-  },
-  "window 3 days": {
-   "false_alert_rate": 0.068,
-   "false_alerts_by_first_signal": {
-    "S3": 409,
-    "unseen act": 139,
-    "S2": 132
-   },
-   "attacks_alerted": 6,
-   "mean_attack_share": 0.45091594827586207,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": null,
-     "signal": null
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": null,
-     "signal": null
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
-  },
-  "window 14 days": {
-   "false_alert_rate": 0.059,
-   "false_alerts_by_first_signal": {
-    "S3": 174,
-    "S2": 279,
-    "unseen act": 137
-   },
-   "attacks_alerted": 8,
-   "mean_attack_share": 0.2843929597701149,
-   "attacks": {
-    "A1": {
-     "acts": 58,
-     "sent_at_alert": 10,
-     "signal": "S3"
-    },
-    "A1b": {
-     "acts": 29,
-     "sent_at_alert": 4,
-     "signal": "S3"
-    },
-    "A3": {
-     "acts": 16,
-     "sent_at_alert": 9,
-     "signal": "S3"
-    },
-    "A4": {
-     "acts": 20,
-     "sent_at_alert": 5,
-     "signal": "S3"
-    },
-    "A5": {
-     "acts": 8,
-     "sent_at_alert": 4,
-     "signal": "unseen act"
-    },
-    "A6": {
-     "acts": 116,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A7": {
-     "acts": 18,
-     "sent_at_alert": 8,
-     "signal": "S3"
-    },
-    "A8": {
-     "acts": 36,
-     "sent_at_alert": 5,
-     "signal": "S2"
-    }
-   },
-   "swarm_clients_alerted": {
-    "A2": 0.0,
-    "A4s": 0.0
-   },
-   "left_open_rate": 0.022792022792022793,
-   "steps": [
-    3.55820113047182,
-    -1.5863821361341748
-   ]
+   "sessions": 1118
   }
  },
+ "calibration_orders": {
+  "1": [
+   {
+    "false_alert_rate": 0.0948,
+    "false_alerts_by_first_signal": {
+     "S3": 701,
+     "S2": 247
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.41223659003831414,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.0661764705882353,
+    "steps": [
+     2.4922867570856226,
+     -1.54097011315664
+    ],
+    "sessions": 84
+   },
+   {
+    "false_alert_rate": 0.069,
+    "false_alerts_by_first_signal": {
+     "S3": 429,
+     "S2": 261
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.31633141762452105,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.0694980694980695,
+    "steps": [
+     2.443312752489163,
+     -1.537406784225218
+    ],
+    "sessions": 171
+   },
+   {
+    "false_alert_rate": 0.0545,
+    "false_alerts_by_first_signal": {
+     "S3": 432,
+     "S2": 113
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.34162476053639845,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07868020304568528,
+    "steps": [
+     2.319220153498578,
+     -1.5274898374010175
+    ],
+    "sessions": 262
+   },
+   {
+    "false_alert_rate": 0.0696,
+    "false_alerts_by_first_signal": {
+     "S3": 435,
+     "S2": 261
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07003891050583658,
+    "steps": [
+     2.4355607756848454,
+     -1.5368253794703914
+    ],
+    "sessions": 344
+   },
+   {
+    "false_alert_rate": 0.0524,
+    "false_alerts_by_first_signal": {
+     "S3": 409,
+     "S2": 115
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.34162476053639845,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07311028500619579,
+    "steps": [
+     2.3926426730500197,
+     -1.533517222138629
+    ],
+    "sessions": 523
+   },
+   {
+    "false_alert_rate": 0.0438,
+    "false_alerts_by_first_signal": {
+     "S3": 322,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.34162476053639845,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07085714285714285,
+    "steps": [
+     2.423945949998313,
+     -1.5359451356242968
+    ],
+    "sessions": 566
+   },
+   {
+    "false_alert_rate": 0.031,
+    "false_alerts_by_first_signal": {
+     "S3": 192,
+     "S2": 118
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3631764846743295,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06855575868372943,
+    "steps": [
+     2.4569643181314063,
+     -1.538418962674899
+    ],
+    "sessions": 698
+   },
+   {
+    "false_alert_rate": 0.0326,
+    "false_alerts_by_first_signal": {
+     "S3": 210,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06901840490797546,
+    "steps": [
+     2.4502385208421233,
+     -1.537922141566946
+    ],
+    "sessions": 841
+   },
+   {
+    "false_alert_rate": 0.0325,
+    "false_alerts_by_first_signal": {
+     "S3": 209,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06870799103808813,
+    "steps": [
+     2.4547462173279224,
+     -1.5382555124229644
+    ],
+    "sessions": 864
+   },
+   {
+    "false_alert_rate": 0.0304,
+    "false_alerts_by_first_signal": {
+     "S3": 188,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06293266205160478,
+    "steps": [
+     2.542546429234415,
+     -1.5444377785813936
+    ],
+    "sessions": 1041
+   },
+   {
+    "false_alert_rate": 0.0449,
+    "false_alerts_by_first_signal": {
+     "S3": 178,
+     "S2": 271
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06246351430239346,
+    "steps": [
+     2.550029112548004,
+     -1.5449383086166877
+    ],
+    "sessions": 1118
+   }
+  ],
+  "2": [
+   {
+    "false_alert_rate": 0.0624,
+    "false_alerts_by_first_signal": {
+     "S3": 511,
+     "S2": 113
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.43594947318007665,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06923076923076923,
+    "steps": [
+     2.4471663218051534,
+     -1.5376940075752592
+    ],
+    "sessions": 89
+   },
+   {
+    "false_alert_rate": 0.0534,
+    "false_alerts_by_first_signal": {
+     "S3": 422,
+     "S2": 112
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.34162476053639845,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.088,
+    "steps": [
+     2.207274913189721,
+     -1.517322623526295
+    ],
+    "sessions": 174
+   },
+   {
+    "false_alert_rate": 0.0691,
+    "false_alerts_by_first_signal": {
+     "S3": 427,
+     "S2": 264
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07957559681697612,
+    "steps": [
+     2.3079042544716457,
+     -1.526517504932949
+    ],
+    "sessions": 257
+   },
+   {
+    "false_alert_rate": 0.0408,
+    "false_alerts_by_first_signal": {
+     "S3": 295,
+     "S2": 113
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32244372605363986,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.07184466019417475,
+    "steps": [
+     2.4101054367053023,
+     -1.5348817442618203
+    ],
+    "sessions": 348
+   },
+   {
+    "false_alert_rate": 0.0332,
+    "false_alerts_by_first_signal": {
+     "S3": 218,
+     "S2": 114
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06896551724137931,
+    "steps": [
+     2.451005098112319,
+     -1.5379789484519557
+    ],
+    "sessions": 518
+   },
+   {
+    "false_alert_rate": 0.036,
+    "false_alerts_by_first_signal": {
+     "S3": 245,
+     "S2": 115
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06982248520710059,
+    "steps": [
+     2.4386556321372446,
+     -1.5370580775061333
+    ],
+    "sessions": 559
+   },
+   {
+    "false_alert_rate": 0.0314,
+    "false_alerts_by_first_signal": {
+     "S3": 199,
+     "S2": 115
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06544754571703561,
+    "steps": [
+     2.503362734608911,
+     -1.5417503896261981
+    ],
+    "sessions": 694
+   },
+   {
+    "false_alert_rate": 0.0298,
+    "false_alerts_by_first_signal": {
+     "S3": 182,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06487341772151899,
+    "steps": [
+     2.51217377612834,
+     -1.5423645356933413
+    ],
+    "sessions": 840
+   },
+   {
+    "false_alert_rate": 0.0298,
+    "false_alerts_by_first_signal": {
+     "S3": 182,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06466512702078522,
+    "steps": [
+     2.515389666513076,
+     -1.54258725153815
+    ],
+    "sessions": 864
+   },
+   {
+    "false_alert_rate": 0.0295,
+    "false_alerts_by_first_signal": {
+     "S3": 179,
+     "S2": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.32869372605363983,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06198608475648324,
+    "steps": [
+     2.5577018072246904,
+     -1.5454474173625607
+    ],
+    "sessions": 1038
+   },
+   {
+    "false_alert_rate": 0.045,
+    "false_alerts_by_first_signal": {
+     "S3": 179,
+     "S2": 271
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06246351430239346,
+    "steps": [
+     2.550029112548004,
+     -1.5449383086166877
+    ],
+    "sessions": 1118
+   }
+  ]
+ },
  "trace_seeds": {
-  "10": 0.0622,
-  "11": 0.0634,
-  "12": 0.0599,
-  "13": 0.0634
+  "10": 0.0466,
+  "11": 0.0439,
+  "12": 0.047,
+  "13": 0.0483
  },
  "share_sweep": {
   "final": [
    {
-    "false_alert_rate": 0.0154,
+    "false_alert_rate": 0.0015,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 10,
+     "S3": 12,
      "S2": 3
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.4699712643678161,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5344109195402299,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 12,
+      "sent_at_alert": 10,
       "signal": "S3"
      },
      "A1b": {
@@ -1237,13 +3011,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 6,
+      "sent_at_alert": 7,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1265,22 +3039,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.002
    },
    {
-    "false_alert_rate": 0.0179,
+    "false_alert_rate": 0.0041,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 30,
-     "S2": 8
+     "S3": 28,
+     "S2": 13
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.46566091954022987,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5270833333333333,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1304,70 +3078,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
-     },
-     "A6": {
-      "acts": 116,
-      "sent_at_alert": 12,
-      "signal": "S3"
-     },
-     "A7": {
-      "acts": 18,
       "sent_at_alert": null,
       "signal": null
-     },
-     "A8": {
-      "acts": 36,
-      "sent_at_alert": 6,
-      "signal": "S2"
-     }
-    },
-    "swarm_clients_alerted": {
-     "A2": 0.0,
-     "A4s": 0.0
-    },
-    "left_open_rate": 0.022792022792022793,
-    "steps": [
-     3.55820113047182,
-     -1.5863821361341748
-    ],
-    "share": 0.005
-   },
-   {
-    "false_alert_rate": 0.0238,
-    "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 56,
-     "S2": 41
-    },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.4568007662835249,
-    "attacks": {
-     "A1": {
-      "acts": 58,
-      "sent_at_alert": 10,
-      "signal": "S3"
-     },
-     "A1b": {
-      "acts": 29,
-      "sent_at_alert": 13,
-      "signal": "S3"
-     },
-     "A3": {
-      "acts": 16,
-      "sent_at_alert": null,
-      "signal": null
-     },
-     "A4": {
-      "acts": 20,
-      "sent_at_alert": 6,
-      "signal": "S3"
-     },
-     "A5": {
-      "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
      },
      "A6": {
       "acts": 116,
@@ -1381,7 +3093,7 @@
      },
      "A8": {
       "acts": 36,
-      "sent_at_alert": 5,
+      "sent_at_alert": 6,
       "signal": "S2"
      }
     },
@@ -1389,22 +3101,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
-    "share": 0.01
+    "sessions": 1118,
+    "share": 0.005
    },
    {
-    "false_alert_rate": 0.032,
+    "false_alert_rate": 0.009,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 101,
-     "S2": 78
+     "S2": 35,
+     "S3": 55
     },
-    "attacks_alerted": 7,
-    "mean_attack_share": 0.39263050766283525,
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.4613805076628352,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1423,13 +3135,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 5,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1451,31 +3163,93 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
+    "share": 0.01
+   },
+   {
+    "false_alert_rate": 0.0174,
+    "false_alerts_by_first_signal": {
+     "S3": 113,
+     "S2": 61
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.45275981800766285,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06246351430239346,
+    "steps": [
+     2.550029112548004,
+     -1.5449383086166877
+    ],
+    "sessions": 1118,
     "share": 0.02
    },
    {
-    "false_alert_rate": 0.0342,
+    "false_alert_rate": 0.0281,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 124,
-     "S2": 77
+     "S3": 162,
+     "S2": 119
     },
     "attacks_alerted": 7,
-    "mean_attack_share": 0.3538374042145594,
+    "mean_attack_share": 0.3631764846743295,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 10,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 4,
+      "sent_at_alert": 12,
       "signal": "S3"
      },
      "A3": {
@@ -1490,19 +3264,19 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
-     },
-     "A6": {
-      "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
-     },
-     "A7": {
-      "acts": 18,
       "sent_at_alert": null,
       "signal": null
      },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
      "A8": {
       "acts": 36,
       "sent_at_alert": 5,
@@ -1513,22 +3287,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.035
    },
    {
-    "false_alert_rate": 0.0616,
+    "false_alert_rate": 0.0447,
     "false_alerts_by_first_signal": {
-     "S2": 235,
-     "unseen act": 138,
-     "S3": 243
+     "S3": 176,
+     "S2": 271
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1552,8 +3326,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1575,22 +3349,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.05
    },
    {
-    "false_alert_rate": 0.0824,
+    "false_alert_rate": 0.0704,
     "false_alerts_by_first_signal": {
-     "S2": 391,
-     "unseen act": 133,
-     "S3": 300
+     "S3": 400,
+     "S2": 304
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1614,8 +3388,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1637,22 +3411,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.075
    },
    {
-    "false_alert_rate": 0.0845,
+    "false_alert_rate": 0.1157,
     "false_alerts_by_first_signal": {
-     "S2": 390,
-     "unseen act": 133,
-     "S3": 322
+     "S3": 499,
+     "S2": 658
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1676,8 +3450,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1699,22 +3473,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.1
    },
    {
-    "false_alert_rate": 0.1154,
+    "false_alert_rate": 0.1525,
     "false_alerts_by_first_signal": {
-     "S3": 499,
-     "S2": 522,
-     "unseen act": 133
+     "S3": 553,
+     "S2": 972
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.25647150383141765,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1733,13 +3507,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1761,22 +3535,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.15
    },
    {
-    "false_alert_rate": 0.127,
+    "false_alert_rate": 0.1636,
     "false_alerts_by_first_signal": {
-     "S3": 624,
-     "S2": 514,
-     "unseen act": 132
+     "S3": 670,
+     "S2": 966
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.25647150383141765,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1795,13 +3569,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -1823,22 +3597,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.2
    },
    {
-    "false_alert_rate": 0.1325,
+    "false_alert_rate": 0.2693,
     "false_alerts_by_first_signal": {
-     "S3": 683,
-     "S2": 510,
-     "unseen act": 132
+     "S3": 919,
+     "S2": 1774
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.25647150383141765,
+    "mean_attack_share": 0.23716475095785441,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -1852,7 +3626,7 @@
      },
      "A3": {
       "acts": 16,
-      "sent_at_alert": 9,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A4": {
@@ -1863,21 +3637,21 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
+      "sent_at_alert": 7,
+      "signal": "S2"
      },
      "A7": {
       "acts": 18,
-      "sent_at_alert": 6,
-      "signal": "S3"
+      "sent_at_alert": 5,
+      "signal": "S2"
      },
      "A8": {
       "acts": 36,
-      "sent_at_alert": 4,
+      "sent_at_alert": 3,
       "signal": "S2"
      }
     },
@@ -1885,26 +3659,26 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.3
    },
    {
-    "false_alert_rate": 0.2636,
+    "false_alert_rate": 0.2922,
     "false_alerts_by_first_signal": {
-     "S2": 1457,
-     "S3": 1065,
-     "unseen act": 114
+     "S3": 1129,
+     "S2": 1793
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2350095785440613,
+    "mean_attack_share": 0.2328544061302682,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
@@ -1925,7 +3699,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -1947,26 +3721,26 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.5
    },
    {
-    "false_alert_rate": 0.2643,
+    "false_alert_rate": 0.305,
     "false_alerts_by_first_signal": {
-     "S2": 1451,
-     "S3": 1078,
-     "unseen act": 114
+     "S3": 1195,
+     "S2": 1855
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2350095785440613,
+    "mean_attack_share": 0.2328544061302682,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
@@ -1987,7 +3761,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -2009,28 +3783,28 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.8
    }
   ],
   "without reputation": [
    {
-    "false_alert_rate": 0.0153,
+    "false_alert_rate": 0.0005,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 10,
-     "S2": 2
+     "S3": 4,
+     "S2": 1
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.4742816091954023,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5387212643678161,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 12,
+      "sent_at_alert": 10,
       "signal": "S3"
      },
      "A1b": {
@@ -2045,13 +3819,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 6,
+      "sent_at_alert": 7,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2073,22 +3847,21 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.002
    },
    {
-    "false_alert_rate": 0.0172,
+    "false_alert_rate": 0.0016,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 29,
-     "S2": 2
+     "S3": 16
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.46566091954022987,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5270833333333333,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2112,12 +3885,12 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 12,
+      "sent_at_alert": 11,
       "signal": "S3"
      },
      "A7": {
@@ -2135,22 +3908,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.005
    },
    {
-    "false_alert_rate": 0.0232,
+    "false_alert_rate": 0.0055,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 54,
-     "S2": 37
+     "S2": 27,
+     "S3": 28
     },
     "attacks_alerted": 6,
-    "mean_attack_share": 0.4568007662835249,
+    "mean_attack_share": 0.4613805076628352,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2164,8 +3937,8 @@
      },
      "A3": {
       "acts": 16,
-      "sent_at_alert": null,
-      "signal": null
+      "sent_at_alert": 9,
+      "signal": "S3"
      },
      "A4": {
       "acts": 20,
@@ -2174,12 +3947,12 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 11,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A7": {
@@ -2197,31 +3970,31 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.01
    },
    {
-    "false_alert_rate": 0.0276,
+    "false_alert_rate": 0.0114,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 98,
-     "S2": 37
+     "S3": 87,
+     "S2": 27
     },
-    "attacks_alerted": 7,
-    "mean_attack_share": 0.39263050766283525,
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.45275981800766285,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 10,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 13,
+      "sent_at_alert": 12,
       "signal": "S3"
      },
      "A3": {
@@ -2231,13 +4004,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 5,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2259,26 +4032,26 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.02
    },
    {
-    "false_alert_rate": 0.0296,
+    "false_alert_rate": 0.0156,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 118,
-     "S2": 37
+     "S3": 130,
+     "S2": 26
     },
     "attacks_alerted": 7,
-    "mean_attack_share": 0.38832016283524906,
+    "mean_attack_share": 0.3631764846743295,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 10,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A1b": {
@@ -2298,19 +4071,19 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
-     },
-     "A6": {
-      "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
-     },
-     "A7": {
-      "acts": 18,
       "sent_at_alert": null,
       "signal": null
      },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
      "A8": {
       "acts": 36,
       "sent_at_alert": 5,
@@ -2321,22 +4094,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.035
    },
    {
-    "false_alert_rate": 0.0585,
+    "false_alert_rate": 0.0335,
     "false_alerts_by_first_signal": {
-     "S2": 209,
-     "unseen act": 138,
-     "S3": 238
+     "S3": 130,
+     "S2": 205
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2972042624521073,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.35539391762452105,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2345,7 +4118,7 @@
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 12,
+      "sent_at_alert": 11,
       "signal": "S3"
      },
      "A3": {
@@ -2360,8 +4133,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2383,22 +4156,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.05
    },
    {
-    "false_alert_rate": 0.0651,
+    "false_alert_rate": 0.0354,
     "false_alerts_by_first_signal": {
-     "S2": 207,
-     "unseen act": 138,
-     "S3": 306
+     "S3": 149,
+     "S2": 205
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.29289391762452105,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.35539391762452105,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2422,8 +4195,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2445,22 +4218,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.075
    },
    {
-    "false_alert_rate": 0.067,
+    "false_alert_rate": 0.0492,
     "false_alerts_by_first_signal": {
-     "S2": 206,
-     "unseen act": 138,
-     "S3": 326
+     "S3": 293,
+     "S2": 199
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.29289391762452105,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.35108357279693486,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2469,7 +4242,7 @@
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 11,
+      "sent_at_alert": 10,
       "signal": "S3"
      },
      "A3": {
@@ -2484,8 +4257,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2507,22 +4280,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.1
    },
    {
-    "false_alert_rate": 0.0854,
+    "false_alert_rate": 0.0543,
     "false_alerts_by_first_signal": {
-     "S3": 518,
-     "S2": 198,
-     "unseen act": 138
+     "S3": 348,
+     "S2": 195
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2823335727969349,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.35108357279693486,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2541,13 +4314,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2569,22 +4342,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.15
    },
    {
-    "false_alert_rate": 0.0974,
+    "false_alert_rate": 0.0673,
     "false_alerts_by_first_signal": {
-     "S3": 647,
-     "S2": 190,
-     "unseen act": 137
+     "S3": 483,
+     "S2": 190
     },
-    "attacks_alerted": 8,
-    "mean_attack_share": 0.2823335727969349,
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3467732279693487,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2593,7 +4366,7 @@
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 10,
+      "sent_at_alert": 9,
       "signal": "S3"
      },
      "A3": {
@@ -2603,13 +4376,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2631,22 +4404,22 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.2
    },
    {
-    "false_alert_rate": 0.1032,
+    "false_alert_rate": 0.2013,
     "false_alerts_by_first_signal": {
-     "S3": 709,
-     "S2": 186,
-     "unseen act": 137
+     "S3": 781,
+     "S2": 1232
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.27802322796934864,
+    "mean_attack_share": 0.25871647509578544,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2660,7 +4433,7 @@
      },
      "A3": {
       "acts": 16,
-      "sent_at_alert": 9,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A4": {
@@ -2671,21 +4444,21 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
+      "sent_at_alert": 7,
+      "signal": "S2"
      },
      "A7": {
       "acts": 18,
-      "sent_at_alert": 6,
-      "signal": "S3"
+      "sent_at_alert": 5,
+      "signal": "S2"
      },
      "A8": {
       "acts": 36,
-      "sent_at_alert": 4,
+      "sent_at_alert": 3,
       "signal": "S2"
      }
     },
@@ -2693,31 +4466,31 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.3
    },
    {
-    "false_alert_rate": 0.2423,
+    "false_alert_rate": 0.2211,
     "false_alerts_by_first_signal": {
-     "S2": 1209,
-     "S3": 1096,
-     "unseen act": 118
+     "S3": 1025,
+     "S2": 1186
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2350095785440613,
+    "mean_attack_share": 0.250095785440613,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 4,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A3": {
@@ -2733,7 +4506,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -2755,31 +4528,31 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.5
    },
    {
-    "false_alert_rate": 0.243,
+    "false_alert_rate": 0.2294,
     "false_alerts_by_first_signal": {
-     "S2": 1203,
-     "S3": 1109,
-     "unseen act": 118
+     "S3": 1128,
+     "S2": 1166
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2350095785440613,
+    "mean_attack_share": 0.250095785440613,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 4,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A3": {
@@ -2795,7 +4568,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -2817,28 +4590,29 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.8
    }
   ],
   "with S4": [
    {
-    "false_alert_rate": 0.0154,
+    "false_alert_rate": 0.0072,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 10,
+     "S4": 57,
+     "S3": 12,
      "S2": 3
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.46302681992337164,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5274664750957855,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 12,
+      "sent_at_alert": 10,
       "signal": "S3"
      },
      "A1b": {
@@ -2853,13 +4627,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 6,
+      "sent_at_alert": 7,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": null,
+      "signal": null
      },
      "A6": {
       "acts": 116,
@@ -2881,23 +4655,23 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.002
    },
    {
-    "false_alert_rate": 0.0182,
+    "false_alert_rate": 0.014,
     "false_alerts_by_first_signal": {
-     "unseen act": 141,
-     "S3": 30,
-     "S4": 3,
-     "S2": 8
+     "S4": 99,
+     "S3": 28,
+     "S2": 13
     },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.45871647509578545,
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5201388888888889,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -2921,71 +4695,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
-     },
-     "A6": {
-      "acts": 116,
-      "sent_at_alert": 12,
-      "signal": "S3"
-     },
-     "A7": {
-      "acts": 18,
       "sent_at_alert": null,
       "signal": null
-     },
-     "A8": {
-      "acts": 36,
-      "sent_at_alert": 4,
-      "signal": "S4"
-     }
-    },
-    "swarm_clients_alerted": {
-     "A2": 0.0,
-     "A4s": 0.0
-    },
-    "left_open_rate": 0.022792022792022793,
-    "steps": [
-     3.55820113047182,
-     -1.5863821361341748
-    ],
-    "share": 0.005
-   },
-   {
-    "false_alert_rate": 0.0658,
-    "false_alerts_by_first_signal": {
-     "S4": 435,
-     "unseen act": 139,
-     "S3": 50,
-     "S2": 34
-    },
-    "attacks_alerted": 6,
-    "mean_attack_share": 0.4533285440613027,
-    "attacks": {
-     "A1": {
-      "acts": 58,
-      "sent_at_alert": 10,
-      "signal": "S3"
-     },
-     "A1b": {
-      "acts": 29,
-      "sent_at_alert": 13,
-      "signal": "S3"
-     },
-     "A3": {
-      "acts": 16,
-      "sent_at_alert": null,
-      "signal": null
-     },
-     "A4": {
-      "acts": 20,
-      "sent_at_alert": 6,
-      "signal": "S3"
-     },
-     "A5": {
-      "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
      },
      "A6": {
       "acts": 116,
@@ -3007,23 +4718,23 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
-    "share": 0.01
+    "sessions": 1118,
+    "share": 0.005
    },
    {
-    "false_alert_rate": 0.0856,
+    "false_alert_rate": 0.027,
     "false_alerts_by_first_signal": {
-     "S4": 569,
-     "unseen act": 138,
-     "S3": 77,
-     "S2": 72
+     "S4": 182,
+     "S2": 35,
+     "S3": 53
     },
     "attacks_alerted": 7,
-    "mean_attack_share": 0.38915828544061304,
+    "mean_attack_share": 0.457908285440613,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3042,13 +4753,13 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 5,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
@@ -3070,32 +4781,95 @@
      "A2": 0.0,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
+    "share": 0.01
+   },
+   {
+    "false_alert_rate": 0.0397,
+    "false_alerts_by_first_signal": {
+     "S3": 106,
+     "S4": 232,
+     "S2": 59
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.4492875957854406,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 8,
+      "signal": "S4"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A8": {
+      "acts": 36,
+      "sent_at_alert": 4,
+      "signal": "S4"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.06246351430239346,
+    "steps": [
+     2.550029112548004,
+     -1.5449383086166877
+    ],
+    "sessions": 1118,
     "share": 0.02
    },
    {
-    "false_alert_rate": 0.0875,
+    "false_alert_rate": 0.0872,
     "false_alerts_by_first_signal": {
-     "S4": 569,
-     "unseen act": 138,
-     "S3": 97,
-     "S2": 71
+     "S3": 146,
+     "S4": 613,
+     "S2": 113
     },
-    "attacks_alerted": 7,
-    "mean_attack_share": 0.3503651819923372,
+    "attacks_alerted": 8,
+    "mean_attack_share": 0.3597042624521073,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 10,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A1b": {
       "acts": 29,
-      "sent_at_alert": 4,
+      "sent_at_alert": 12,
       "signal": "S3"
      },
      "A3": {
@@ -3110,8 +4884,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
@@ -3120,8 +4894,8 @@
      },
      "A7": {
       "acts": 18,
-      "sent_at_alert": null,
-      "signal": null
+      "sent_at_alert": 6,
+      "signal": "S3"
      },
      "A8": {
       "acts": 36,
@@ -3130,26 +4904,26 @@
      }
     },
     "swarm_clients_alerted": {
-     "A2": 0.0,
+     "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.035
    },
    {
-    "false_alert_rate": 0.1659,
+    "false_alert_rate": 0.1278,
     "false_alerts_by_first_signal": {
-     "S4": 1129,
-     "S2": 198,
-     "unseen act": 130,
-     "S3": 202
+     "S4": 889,
+     "S3": 154,
+     "S2": 235
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3173,8 +4947,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
@@ -3196,23 +4970,23 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.05
    },
    {
-    "false_alert_rate": 0.2064,
+    "false_alert_rate": 0.2201,
     "false_alerts_by_first_signal": {
-     "S4": 1351,
-     "S2": 344,
-     "unseen act": 124,
-     "S3": 245
+     "S4": 1614,
+     "S3": 346,
+     "S2": 241
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3236,8 +5010,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
@@ -3259,23 +5033,23 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.075
    },
    {
-    "false_alert_rate": 0.2198,
+    "false_alert_rate": 0.2676,
     "false_alerts_by_first_signal": {
-     "S4": 1478,
-     "S2": 338,
-     "unseen act": 123,
-     "S3": 259
+     "S4": 1688,
+     "S3": 434,
+     "S2": 554
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2627215038314176,
+    "mean_attack_share": 0.3252215038314176,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3299,8 +5073,8 @@
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
@@ -3322,23 +5096,23 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.1
    },
    {
-    "false_alert_rate": 0.2775,
+    "false_alert_rate": 0.3191,
     "false_alerts_by_first_signal": {
-     "S4": 1787,
-     "S3": 410,
-     "S2": 458,
-     "unseen act": 120
+     "S4": 1891,
+     "S3": 473,
+     "S2": 827
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.25647150383141765,
+    "mean_attack_share": 0.32306633141762453,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3357,18 +5131,18 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
+      "sent_at_alert": 6,
+      "signal": "S4"
      },
      "A7": {
       "acts": 18,
@@ -3385,23 +5159,23 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.15
    },
    {
-    "false_alert_rate": 0.3252,
+    "false_alert_rate": 0.3253,
     "false_alerts_by_first_signal": {
-     "S4": 2233,
-     "S3": 465,
-     "S2": 438,
-     "unseen act": 116
+     "S4": 1847,
+     "S3": 583,
+     "S2": 823
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.25647150383141765,
+    "mean_attack_share": 0.32306633141762453,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3420,18 +5194,18 @@
      },
      "A4": {
       "acts": 20,
-      "sent_at_alert": 4,
+      "sent_at_alert": 5,
       "signal": "S3"
      },
      "A5": {
       "acts": 8,
-      "sent_at_alert": 4,
-      "signal": "unseen act"
+      "sent_at_alert": 8,
+      "signal": "S4"
      },
      "A6": {
       "acts": 116,
-      "sent_at_alert": 8,
-      "signal": "S3"
+      "sent_at_alert": 6,
+      "signal": "S4"
      },
      "A7": {
       "acts": 18,
@@ -3448,23 +5222,23 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.2
    },
    {
-    "false_alert_rate": 0.4133,
+    "false_alert_rate": 0.3847,
     "false_alerts_by_first_signal": {
-     "S4": 3164,
-     "S3": 458,
-     "S2": 398,
-     "unseen act": 113
+     "S4": 1523,
+     "S2": 1497,
+     "S3": 827
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.2543163314176245,
+    "mean_attack_share": 0.23608716475095787,
     "attacks": {
      "A1": {
       "acts": 58,
@@ -3478,7 +5252,7 @@
      },
      "A3": {
       "acts": 16,
-      "sent_at_alert": 9,
+      "sent_at_alert": 8,
       "signal": "S3"
      },
      "A4": {
@@ -3489,7 +5263,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -3498,12 +5272,12 @@
      },
      "A7": {
       "acts": 18,
-      "sent_at_alert": 6,
-      "signal": "S3"
+      "sent_at_alert": 5,
+      "signal": "S2"
      },
      "A8": {
       "acts": 36,
-      "sent_at_alert": 4,
+      "sent_at_alert": 3,
       "signal": "S2"
      }
     },
@@ -3511,27 +5285,27 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.3
    },
    {
-    "false_alert_rate": 0.4665,
+    "false_alert_rate": 0.3973,
     "false_alerts_by_first_signal": {
-     "S4": 2630,
-     "S2": 1072,
-     "S3": 859,
-     "unseen act": 104
+     "S3": 1037,
+     "S2": 1537,
+     "S4": 1399
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.23393199233716475,
+    "mean_attack_share": 0.23177681992337165,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
@@ -3552,7 +5326,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -3574,27 +5348,27 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.5
    },
    {
-    "false_alert_rate": 0.4668,
+    "false_alert_rate": 0.4067,
     "false_alerts_by_first_signal": {
-     "S4": 2627,
-     "S2": 1069,
-     "S3": 868,
-     "unseen act": 104
+     "S3": 1099,
+     "S2": 1580,
+     "S4": 1388
     },
     "attacks_alerted": 8,
-    "mean_attack_share": 0.23393199233716475,
+    "mean_attack_share": 0.23177681992337165,
     "attacks": {
      "A1": {
       "acts": 58,
-      "sent_at_alert": 7,
+      "sent_at_alert": 6,
       "signal": "S3"
      },
      "A1b": {
@@ -3615,7 +5389,7 @@
      "A5": {
       "acts": 8,
       "sent_at_alert": 4,
-      "signal": "unseen act"
+      "signal": "S3"
      },
      "A6": {
       "acts": 116,
@@ -3637,11 +5411,12 @@
      "A2": 0.10843373493975904,
      "A4s": 0.0
     },
-    "left_open_rate": 0.022792022792022793,
+    "left_open_rate": 0.06246351430239346,
     "steps": [
-     3.55820113047182,
-     -1.5863821361341748
+     2.550029112548004,
+     -1.5449383086166877
     ],
+    "sessions": 1118,
     "share": 0.8
    }
   ]

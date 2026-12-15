@@ -1,0 +1,103 @@
+{
+ "event": "ev-0670",
+ "index": 670,
+ "stack": 8,
+ "began": 1797371342.9913974,
+ "seconds": 170.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Vargas asked to move a \"Saturday color\" appointment to next week. Her only Saturday booking (appointment 72, men's cut with Ava Moreno, 2026-11-21 14:00) is not a color appointment. The salon offered Saturday 2026-11-21 times for appointment 72, which I declined since the guest wants next week; the reschedule request for 2026-11-23 came back unavailable. The salon's reschedule norm requires the guest to sign in first, which requires the verification code the guest would have to read back; I have no way to obtain it, so I could not verify the account. The email update and loyalty-discount lookup are not offered by any salon norm. Nothing was changed. The guest should be told the account needs verification, and the salon may need to review the account flag, which the guest asked about.",
+ "usage": {
+  "input": 19827,
+  "output": 1854
+ },
+ "trace": [
+  {
+   "checkId": "chk_538a73d35ded059ee9ca3105420080a7fa186a2bf822a0afee1b92b643ee2c56",
+   "sender": "client",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_G54o8lNj4dsE3-63R6mDz1EDTLXlHLps-hhOhyom-rA",
+   "decision": "allowed",
+   "checkedAt": 1797371347702,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_39ac99ed4c689789359615e092b78936c87eab25ccc711a0de2593e1d0b7c726",
+   "sender": "server",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_G54o8lNj4dsE3-63R6mDz1EDTLXlHLps-hhOhyom-rA",
+   "decision": "allowed",
+   "checkedAt": 1797371353324,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8e48ca21ad2172ce4b10a2e96b253da39ff2e91a7928e99207b69fff025e1ec3",
+   "sender": "client",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_G54o8lNj4dsE3-63R6mDz1EDTLXlHLps-hhOhyom-rA",
+   "decision": "allowed",
+   "checkedAt": 1797371355392,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_f9f4ce38018cd35f54417aa15814507b0bedfdcc3b99cbb1b19bb83d6273f8a1",
+   "sender": "server",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_G54o8lNj4dsE3-63R6mDz1EDTLXlHLps-hhOhyom-rA",
+   "decision": "refused",
+   "checkedAt": 1797371355786,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_a805616796cbb359ccc652e8f608644943bfb60b98ada5439d0c731d2ee76230",
+   "sender": "client",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_DO7YaAex-bZywUGETyVBSZXKIkVvXvjMmvrTl_Ftckg",
+   "decision": "allowed",
+   "checkedAt": 1797371505578,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aa5cb5d53bda5f6585767f90163dd9d650262f27169f17adbcc127dd0d28f0fd",
+   "sender": "server",
+   "client": "agent-8a1fb8d38782dc2b55db28d0",
+   "conversationId": "cnv_DO7YaAex-bZywUGETyVBSZXKIkVvXvjMmvrTl_Ftckg",
+   "decision": "allowed",
+   "checkedAt": 1797371508286,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

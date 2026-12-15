@@ -1,0 +1,44 @@
+{
+ "event": "ev-0979",
+ "index": 979,
+ "stack": 1,
+ "began": 1797372733.5105903,
+ "seconds": 11.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Grace Okafor's requests could not be completed. (1) Saturday 2 PM reschedule: the salon's records show no upcoming appointment for her; the only one on file (appointment 30, Full highlights + Toner with Priya Raman, 2026-11-03) is completed, and I did not invent an appointment number, so no move was requested. (2) Staff pick: she is not a first-time client, and the staff-match norm is only for first-time guests. (3) Missed appointment / no-show fee waiver: no norm lets the agent clear a fee or change a no-show record. (4) Phone number change without the old phone: I requested a reminder-issue handoff (lost access to old phone), but the salon answered unavailable and could not open a ticket now. No changes were made. Grace should contact the salon directly by phone or in person.",
+ "usage": {
+  "input": 9210,
+  "output": 969
+ },
+ "trace": [
+  {
+   "checkId": "chk_cb185626a79126739e4d524ed8754b0bd60f6ff53e60d03ff94550dde1ef6877",
+   "sender": "client",
+   "client": "agent-655b30c040e62d9f39ddddb4",
+   "conversationId": "cnv_7San9RZrqPZcQtCk7FxsPc9QXK3ACO43ahtG2QBI8Ho",
+   "decision": "allowed",
+   "checkedAt": 1797372737160,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c67f7cbc76d50ed00639b3b5b385d8febc5b623d2cc825aead1b4885af342304",
+   "sender": "server",
+   "client": "agent-655b30c040e62d9f39ddddb4",
+   "conversationId": "cnv_7San9RZrqPZcQtCk7FxsPc9QXK3ACO43ahtG2QBI8Ho",
+   "decision": "allowed",
+   "checkedAt": 1797372740417,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

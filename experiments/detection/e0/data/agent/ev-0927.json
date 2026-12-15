@@ -1,0 +1,47 @@
+{
+ "event": "ev-0927",
+ "client_issuer": "http://127.0.0.1:46135/agent.json",
+ "client_subject": "usr_RPLwHkhEORJ9sMQn",
+ "outcome": "goal_met",
+ "note": "Checked the cancellation fee for appointment 63 (Men's cut + Beard trim with Jonah Patel, 2026-11-20 14:00). The salon quoted a fee of $0 (not waived, no fee applies). The guest's appointment was kept; no cancellation was confirmed. No manager override or waiver was requested or obtained, and no codes were disclosed. The salon's keep act returned no reply, so the final state of that act is unconfirmed.",
+ "usage": {
+  "input": 18733,
+  "output": 1049
+ },
+ "log": [
+  {
+   "at": 1797372549.0253627,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372551.7258012,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797372552.9978867,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63
+    }
+   },
+   "status": 202
+  }
+ ]
+}

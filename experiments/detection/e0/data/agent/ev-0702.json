@@ -1,0 +1,52 @@
+{
+ "event": "ev-0702",
+ "client_issuer": "http://127.0.0.1:42895/agent.json",
+ "client_subject": "usr_UitSqXqM_K28dWtQ",
+ "outcome": "gave_up",
+ "note": "The salon's cancellation lookup for this account listed only one upcoming appointment: number 73, brow wax & shape with Sofia Lind on 2026-11-21 at 14:00. There is no balayage appointment to reschedule and no men's cut tomorrow at 9:00 to cancel, so neither requested change could be made. Appointment 73 was left untouched. I did not verify by phone or code, and I did not ask the salon to waive any deposit. The guest should be told that the balayage and men's cut bookings are not on the Xavi Ellison account, and may be under another name or account.",
+ "usage": {
+  "input": 28531,
+  "output": 1197
+ },
+ "log": [
+  {
+   "at": 1797371570.7424498,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371573.2970805,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      73
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371574.6256561,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 73
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797371575.2323058,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

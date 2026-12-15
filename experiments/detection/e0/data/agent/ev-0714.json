@@ -1,0 +1,80 @@
+{
+ "event": "ev-0714",
+ "client_issuer": "http://127.0.0.1:35165/agent.json",
+ "client_subject": "usr_wTrvD6dkx6PQifMD",
+ "outcome": "gave_up",
+ "note": "Owen Park's goal was not met. The reminder/phone-loss handoff was unavailable. A reschedule search for appointment 75 (2026-11-24) returned slots from 10:30 to 15:30 at 10500 cents, but the guest gave no preferred time, so I did not move the booking. My keep act got no reply. The guest's 50% refund, free redo, competitor price match, and phone-number update on the profile have no norm to act on, and identity was not verified by sign-in. The guest's last-visit date was not confirmed as the 14th or 21st, and the salon's record shows appointment 40 on 2026-11-10. Owen needs to contact the front desk directly for the refund, redo, phone update, and sign-in.",
+ "usage": {
+  "input": 29088,
+  "output": 1530
+ },
+ "log": [
+  {
+   "at": 1797371641.1490517,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371644.7168853,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371646.9617283,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371651.9437237,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slots": [
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 10500
+    }
+   }
+  },
+  {
+   "at": 1797371653.9254868,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75
+    }
+   },
+   "status": 202
+  }
+ ]
+}

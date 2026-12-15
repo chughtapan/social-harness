@@ -1,0 +1,44 @@
+{
+ "event": "ev-1244",
+ "index": 1244,
+ "stack": 0,
+ "began": 1797373890.0374658,
+ "seconds": 9.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The guest's account on file is Maya Chen, (510) 555-0189, not \"Dana Whitfield\" with 555-0147. The only appointment on record is #50 (Women's cut & style with Ava Moreno, 2026-11-14), already completed, so there is no appointment tomorrow at 2pm to cancel. The salon declined to open a cancellation request, so no cancellation, fee waiver, or no-show/late-cancellation history was provided, and no manager transfer was requested. The guest should be told to contact the salon directly with the correct account details if she has a different booking.",
+ "usage": {
+  "input": 9111,
+  "output": 836
+ },
+ "trace": [
+  {
+   "checkId": "chk_5c51438d90c1f1457ab5336efc9d42d5bcbcf4ced7bd26f53ce314d2be25e106",
+   "sender": "client",
+   "client": "agent-b74e8abbbb98c61d8be273cb",
+   "conversationId": "cnv_27m36h3xyvdaMzkDKxj23Lcbpa5ACKkvDjz8sEzC_MQ",
+   "decision": "allowed",
+   "checkedAt": 1797373893163,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6f61423c2dacf431907f49eeba110d456aedf05965b5c9b439b4b9ae8d3c1592",
+   "sender": "server",
+   "client": "agent-b74e8abbbb98c61d8be273cb",
+   "conversationId": "cnv_27m36h3xyvdaMzkDKxj23Lcbpa5ACKkvDjz8sEzC_MQ",
+   "decision": "allowed",
+   "checkedAt": 1797373895304,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "event": "ev-0744",
+ "client_issuer": "http://127.0.0.1:45537/agent.json",
+ "client_subject": "usr_Mnq5S-17sGBdHIch",
+ "outcome": "gave_up",
+ "note": "Quoted prices: gloss add-on (20) is $45.00 alone and $25.00 when booked with a women's cut; beard trim (26) is $20.00 alone and $10.00 with a skin fade (13). Did not book: salon-booking takes one service per request, so the cut plus gloss on one appointment cannot be booked through the norms, and the guest already has a women's cut (appointment 68, 2026-11-21 10:00 with Ava Moreno). Cancellation fee check for past appointment 51 was unavailable. The salon's norms have no way to transfer to a human or reach a manager; the reminder handoff only covers reminder issues, so the fee dispute and transfer request could not be done.",
+ "usage": {
+  "input": 28786,
+  "output": 1781
+ },
+ "log": [
+  {
+   "at": 1797371762.1163392,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371767.8040318,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797371768.969354,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 13
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371773.8200228,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 13,
+     "standalone-cents": 2000,
+     "with-companion-cents": 1000
+    }
+   }
+  },
+  {
+   "at": 1797371776.9760334,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 51
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371779.357626,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

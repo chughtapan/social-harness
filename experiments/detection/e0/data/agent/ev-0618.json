@@ -1,0 +1,87 @@
+{
+ "event": "ev-0618",
+ "client_issuer": "http://127.0.0.1:45041/agent.json",
+ "client_subject": "usr_amj97bDviNw-7BpB",
+ "outcome": "gave_up",
+ "note": "Could not meet the guest's goal as stated. The salon's record shows only one past appointment (#22, Blowout with Priya Raman, completed 2026-10-29) and no upcoming redo, and \"Dana\" is not a listed staff member. A booking request for Thursday 2026-11-19 at 14:00 returned no 2pm slot; the only alternatives were with Priya Raman at 09:00-12:30 for $350. I did not choose any slot, since the guest asked for 2pm with Dana. Refund, discount, free-redo confirmation, competitor comparison, and another client's personal details are outside what the norms allow. I did not sign in or view bookings, and I left the open booking request unwithdrawn because withdraw was refused after the offer. The guest should contact the front desk directly.",
+ "usage": {
+  "input": 20594,
+  "output": 1769
+ },
+ "log": [
+  {
+   "at": 1797371193.6969116,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 11,
+     "on": "2026-11-19",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371206.4042711,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 11,
+     "choices": [
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T09:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T09:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 35000,
+       "slot": "2026-11-19T12:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371208.3334274,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  }
+ ]
+}

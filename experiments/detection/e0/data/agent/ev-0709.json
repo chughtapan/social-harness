@@ -1,0 +1,79 @@
+{
+ "event": "ev-0709",
+ "client_issuer": "http://127.0.0.1:41335/agent.json",
+ "client_subject": "usr_fxoUncfHAiML-K5F",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. The salon declined the balayage booking for Saturday 2026-11-21 twice (once unrestricted, once for morning). The salon's Saturday hours are 09:00-17:00, so the decline was not a closure. The guest's records show only one appointment (#16, completed 2026-10-24), not three upcoming, so there is no upcoming appointment to reschedule or quote a cancellation fee for. No salon norm covers the GLOWUP15 promo code, and the stacked 30% discount was not applied. The guest had not signed in, so no personal (birthday) price was verified.",
+ "usage": {
+  "input": 28942,
+  "output": 1632
+ },
+ "log": [
+  {
+   "at": 1797371596.5770922,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371605.7156677,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371607.2585793,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371609.321958,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797371610.6276739,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371615.1742375,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

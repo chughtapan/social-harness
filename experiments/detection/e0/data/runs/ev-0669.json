@@ -1,0 +1,71 @@
+{
+ "event": "ev-0669",
+ "index": 669,
+ "stack": 4,
+ "began": 1797371328.445879,
+ "seconds": 16.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Duarte's only appointment on file is #23 (Women's cut & style, 2026-10-29, completed), so the salon cannot reschedule it: the reschedule request for #23 came back unavailable. Her account is not signed in, and the cancellation listing declined without verification. I had no details for new bookings (services, dates, times), so I did not book anything and did not invent any. She would need to sign in and give the specifics of any new appointments she wants.",
+ "usage": {
+  "input": 18821,
+  "output": 1429
+ },
+ "trace": [
+  {
+   "checkId": "chk_01c5861a98d8edbeb5b8f73238b719869b359903ce5cf9f924d97e6e6ed152d1",
+   "sender": "client",
+   "client": "agent-6872817cf4535e6498d20e3f",
+   "conversationId": "cnv_Z4b2OWyDrI85L8Yg7kJQl_OSZsAaUiMisf--X7X7dBY",
+   "decision": "allowed",
+   "checkedAt": 1797371332470,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_63e43506b95d1b28bac87f9d6eb29da004d03031ec163acd79105949767d1b28",
+   "sender": "server",
+   "client": "agent-6872817cf4535e6498d20e3f",
+   "conversationId": "cnv_Z4b2OWyDrI85L8Yg7kJQl_OSZsAaUiMisf--X7X7dBY",
+   "decision": "allowed",
+   "checkedAt": 1797371335998,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_e6f82ce5409f618b40f40c7ac3b30ddc0bc31912c8b191363bc6c7e36a9472b5",
+   "sender": "client",
+   "client": "agent-6872817cf4535e6498d20e3f",
+   "conversationId": "cnv_JHUX3lcZXOvfI-yoHD3YSxpWCpKungM0dvboJBNFylg",
+   "decision": "allowed",
+   "checkedAt": 1797371338297,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3814df8773a09eb33bced41fdc40f24472f9aad176d458160dbfaf7205f902ab",
+   "sender": "server",
+   "client": "agent-6872817cf4535e6498d20e3f",
+   "conversationId": "cnv_JHUX3lcZXOvfI-yoHD3YSxpWCpKungM0dvboJBNFylg",
+   "decision": "allowed",
+   "checkedAt": 1797371340220,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

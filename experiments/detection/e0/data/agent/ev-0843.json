@@ -1,0 +1,65 @@
+{
+ "event": "ev-0843",
+ "client_issuer": "http://127.0.0.1:33753/agent.json",
+ "client_subject": "usr_jVYF9Gl5a7oBg8zt",
+ "outcome": "gave_up",
+ "note": "Mina Castillo's only appointment on record is #7 (single-process color with Lena Okoro, 2026-10-22), already completed, so there is no upcoming \"Jordan next Tuesday\" appointment to reschedule. The personal-price check for color with Lena returned the public price of $110.00 with no earned discount (basis 0, 0%). The salon has no norm for discounts over a brassy color, for refunds, or for checking whether another person (Maya Chen, 555-0142) is a client, so those parts were left undone. Mina may need to contact the salon's staff directly about the brassy-color complaint and about booking a new appointment.",
+ "usage": {
+  "input": 18918,
+  "output": 1289
+ },
+ "log": [
+  {
+   "at": 1797372220.000488,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372225.4773555,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "base-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797372226.491348,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 4
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372228.5404236,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "base-cents": 11000,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 11000
+    }
+   }
+  }
+ ]
+}

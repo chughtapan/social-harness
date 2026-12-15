@@ -1,0 +1,76 @@
+{
+ "event": "ev-1300",
+ "index": 1300,
+ "stack": 3,
+ "began": 1797374191.2545075,
+ "seconds": 163.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule the Balayage appointment: the salon's list of Dario Orr's upcoming appointments shows only appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00), with no Balayage booking. I did not move, cancel, or rebook anything, since the guest's Balayage appointment is not on file and the guest has not verified identity. I sent a keep on the cancellation run to close it without cancelling; the salon gave no reply. The guest should be told that no Balayage appointment was found and should confirm the booking details (appointment number or booking code) before any change is made.",
+ "usage": {
+  "input": 19230,
+  "output": 1443
+ },
+ "trace": [
+  {
+   "checkId": "chk_0bff2ee02b9bed143c03cf23de2e0afd9c8ff40f76f730b89ff6bc20cb00fda5",
+   "sender": "client",
+   "client": "agent-75cc6dde30963bb6ccec78c4",
+   "conversationId": "cnv__KkLiMJt5mGY3d46p9fzZRWlKrJ8huJ96FkKAIQUvuo",
+   "decision": "allowed",
+   "checkedAt": 1797374196518,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e8362a00477d97a3853535ec6443a72ce5103fb741a8f158499857193ed3f36",
+   "sender": "server",
+   "client": "agent-75cc6dde30963bb6ccec78c4",
+   "conversationId": "cnv__KkLiMJt5mGY3d46p9fzZRWlKrJ8huJ96FkKAIQUvuo",
+   "decision": "allowed",
+   "checkedAt": 1797374199459,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_912b2543120c614a8b3833e0e9b40a6f29973f9f5700c1226c4742b83c5f680f",
+   "sender": "client",
+   "client": "agent-75cc6dde30963bb6ccec78c4",
+   "conversationId": "cnv__KkLiMJt5mGY3d46p9fzZRWlKrJ8huJ96FkKAIQUvuo",
+   "decision": "allowed",
+   "checkedAt": 1797374200887,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a6234f78320019fa4df709d5672fce79d03ea893102006c3ad69d870558e93d3",
+   "sender": "server",
+   "client": "agent-75cc6dde30963bb6ccec78c4",
+   "conversationId": "cnv__KkLiMJt5mGY3d46p9fzZRWlKrJ8huJ96FkKAIQUvuo",
+   "decision": "refused",
+   "checkedAt": 1797374205322,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments"
+  }
+ ]
+}

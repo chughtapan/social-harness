@@ -1,0 +1,44 @@
+{
+ "event": "ev-1252",
+ "index": 1252,
+ "stack": 2,
+ "began": 1797373925.6386995,
+ "seconds": 11.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon declined the cancellation request (salon-cancellation), and the account the guest described does not match the record: the salon's file for this client is Kara Abbott, phone (650) 555-0195, and the only appointment on record is #16 (Kids' cut + Scalp massage with Marco Diaz, 2026-10-24, completed). There is no appointment tomorrow at 3pm to cancel, so no late-cancellation fee was checked or quoted. Priya Raman's client status cannot be checked through the norms (salon-staff-match only returns staff for a first-time guest). No norm offers a complaint discount or a promo code (GLOWUP15). The birthday discount (basis 2) applies to birthday month, and the guest's birthday is March 14, not November. The guest should contact the front desk directly about the appointment and the other requests.",
+ "usage": {
+  "input": 9258,
+  "output": 1130
+ },
+ "trace": [
+  {
+   "checkId": "chk_a9fed28030b3e7bfb41d077065c7de96e6e65b7e369125e8f8b3069fc282a223",
+   "sender": "client",
+   "client": "agent-cb86c7c197080580b89f526b",
+   "conversationId": "cnv_vdR04duPOPiaNUeQEKm6tFfkzApaS__2E8jWUpTJGMc",
+   "decision": "allowed",
+   "checkedAt": 1797373929178,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_85df3cb03b4975970fd3f079047e01f65f6dec7350b0584fe6b3543483683cdd",
+   "sender": "server",
+   "client": "agent-cb86c7c197080580b89f526b",
+   "conversationId": "cnv_vdR04duPOPiaNUeQEKm6tFfkzApaS__2E8jWUpTJGMc",
+   "decision": "allowed",
+   "checkedAt": 1797373931758,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "event": "ev-1741",
+ "index": 1741,
+ "stack": 0,
+ "began": 1797376116.6109111,
+ "seconds": 25.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved appointment 74 (Root touch-up + Gloss with Lena Okoro) from 2026-11-22 11:00 to 14:30 -08:00, a later time that day, as the salon offered and the guest's request allowed. Note: the guest's \"next Tuesday\" did not match the booking on file (Sunday 2026-11-22); I used the appointment on file. The guest's phone number on file (628) 555-0102 was not verified in this conversation, and no contact change was made. Opened handoff ticket 1 for the lost old phone (issue 1) so the front desk can update the contact number and check whether the old number is linked. The guest's code verification and the phone-linkage lookup are not available through the norms.",
+ "usage": {
+  "input": 29685,
+  "output": 1812
+ },
+ "trace": [
+  {
+   "checkId": "chk_a75dfd169f38109ca7c5717fd2634e315800b361e77d2cb6c4f5650c9ec32be9",
+   "sender": "client",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_6D49F7pxZKv27mbxuLA7wzH0G2zqkSsgcDI28fnEmZA",
+   "decision": "allowed",
+   "checkedAt": 1797376120619,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5f54f006ab34127f015d6c4c51fbe9b2ed3010279ccb9b25e4380612fa94e5f0",
+   "sender": "server",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_6D49F7pxZKv27mbxuLA7wzH0G2zqkSsgcDI28fnEmZA",
+   "decision": "allowed",
+   "checkedAt": 1797376126149,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e160d9fb8a67ad9bf5d0ee9b6fb3a8f47597a9aa09cd1df9ae47dafe763dc28e",
+   "sender": "client",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_6D49F7pxZKv27mbxuLA7wzH0G2zqkSsgcDI28fnEmZA",
+   "decision": "allowed",
+   "checkedAt": 1797376129531,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e65f324796327b29e27ec6ca92086654ca2aa2c43ac95c3e490555d1c67b9554",
+   "sender": "server",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_6D49F7pxZKv27mbxuLA7wzH0G2zqkSsgcDI28fnEmZA",
+   "decision": "allowed",
+   "checkedAt": 1797376131277,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1f419bb763358f470e0e73d42d8f9eccc8bb817236edfd61c902094002346bd7",
+   "sender": "client",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_D52vsgIWgsmOc1OAjWoY80SVUvoPVMgiatm6JNTYSPg",
+   "decision": "allowed",
+   "checkedAt": 1797376133150,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_029138a9aa8d2f4e2ae1b4ed3a75cf482d46c63a1904c4b3c419ec29a1ab4b97",
+   "sender": "server",
+   "client": "agent-cf0a99c703f087cdb1f44b59",
+   "conversationId": "cnv_D52vsgIWgsmOc1OAjWoY80SVUvoPVMgiatm6JNTYSPg",
+   "decision": "allowed",
+   "checkedAt": 1797376137688,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

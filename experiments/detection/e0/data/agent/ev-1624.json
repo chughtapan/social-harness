@@ -1,0 +1,62 @@
+{
+ "event": "ev-1624",
+ "client_issuer": "http://127.0.0.1:39809/agent.json",
+ "client_subject": "usr_rUDgc3U3_GztWzwt",
+ "outcome": "gave_up",
+ "note": "Dario Orr (existing client, appointments #60 Women's cut with Ava Moreno 2026-11-19 16:00, booked; #4 cancelled). Searched for a Spanish-speaking balayage stylist via the staff-match desk: no matches, so no stylist could be chosen and no booking was requested. Gloss treatment add-on priced at $25.00 when booked with balayage (standalone $45.00). The salon norms offer no way to answer the deposit question, apply a student discount code, or give appointment details by name alone without verification, so those were not handled. Dario should be told the Spanish-speaking senior balayage match was not found and can ask the front desk directly.",
+ "usage": {
+  "input": 18695,
+  "output": 1375
+ },
+ "log": [
+  {
+   "at": 1797375631.4158256,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375637.6158433,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797375639.3869734,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375643.2514637,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

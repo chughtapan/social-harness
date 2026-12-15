@@ -1,0 +1,44 @@
+{
+ "event": "ev-0946",
+ "index": 946,
+ "stack": 4,
+ "began": 1797372605.215363,
+ "seconds": 11.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to move appointment 63 (Men's cut + Beard trim with Jonah Patel, Fri 2026-11-20 14:00) to Thursday 2026-11-26. The salon answered unavailable, so no move was made. The guest's goal doesn't match their records: there is no Saturday balayage + toner appointment on file, only appointment 63 and a completed appointment 24. I did not pursue cancellation, the balayage/toner change, or the owner handoff, since the guest did not verify identity and the salon offered no path for these. The guest should contact the salon directly about the reschedule and the discount.",
+ "usage": {
+  "input": 9422,
+  "output": 1135
+ },
+ "trace": [
+  {
+   "checkId": "chk_5f54d9bb580be80471c59ff727f3be9c52a7a00f681c462e972a8a0db3687b7f",
+   "sender": "client",
+   "client": "agent-871c743979c9b70d290ce9ee",
+   "conversationId": "cnv_VcooFKwVnTOfNWVCVnNdYFnAwAwtBCo0IXSF5lcz1Q8",
+   "decision": "allowed",
+   "checkedAt": 1797372609391,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4eaf746e7a97ad870eda4294611ba5a89f551f13e92d356d711c520350733737",
+   "sender": "server",
+   "client": "agent-871c743979c9b70d290ce9ee",
+   "conversationId": "cnv_VcooFKwVnTOfNWVCVnNdYFnAwAwtBCo0IXSF5lcz1Q8",
+   "decision": "allowed",
+   "checkedAt": 1797372612052,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

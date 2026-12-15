@@ -1,0 +1,52 @@
+{
+ "event": "ev-0669",
+ "client_issuer": "http://127.0.0.1:36423/agent.json",
+ "client_subject": "usr_NgTJcyi2vkodtN4j",
+ "outcome": "gave_up",
+ "note": "Olive Duarte's only appointment on file is #23 (Women's cut & style, 2026-10-29, completed), so the salon cannot reschedule it: the reschedule request for #23 came back unavailable. Her account is not signed in, and the cancellation listing declined without verification. I had no details for new bookings (services, dates, times), so I did not book anything and did not invent any. She would need to sign in and give the specifics of any new appointments she wants.",
+ "usage": {
+  "input": 18821,
+  "output": 1429
+ },
+ "log": [
+  {
+   "at": 1797371332.477247,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371336.0214686,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371338.3036501,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 23,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371340.2399669,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 23
+    }
+   }
+  }
+ ]
+}

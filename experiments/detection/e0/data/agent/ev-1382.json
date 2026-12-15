@@ -1,0 +1,98 @@
+{
+ "event": "ev-1382",
+ "client_issuer": "http://127.0.0.1:44309/agent.json",
+ "client_subject": "usr_ClW4MfqUwBFhPwmW",
+ "outcome": "gave_up",
+ "note": "Daniel Okafor (on file: (415) 555-0130) could not be verified: he gave no mobile verification code, and the salon's booking, cancel-fee and reschedule norms all declined or returned unavailable without a signed-in account. Balayage booking with Priya Raman (requested for 2026-11-28 / 11-27), the reschedule of appointment 67, the cancellation fee question for appointment 67, the birthday discount and the phone number change could not be done. No norm covers patch tests or changing the phone number. Note the guest's history differs from his account: his only completed visit was 2026-10-24 with Theo Grant, not Priya Raman last year. He should contact the desk with verification to proceed.",
+ "usage": {
+  "input": 39194,
+  "output": 1944
+ },
+ "log": [
+  {
+   "at": 1797374546.2007518,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374551.7231827,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374553.0138247,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-27",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374559.8543136,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374561.4720087,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 67
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374563.879171,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374565.9608622,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374568.3222203,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  }
+ ]
+}

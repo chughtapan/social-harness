@@ -1,0 +1,52 @@
+{
+ "event": "ev-0638",
+ "client_issuer": "http://127.0.0.1:42227/agent.json",
+ "client_subject": "usr_jYKhZ9R4sGVM-wcf",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon's cancellation norm listed only appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00) as cancellable on this account. The guest's described 10:00 AM color appointment with Maya does not match any appointment on record, and I did not verify with a booking code (none was provided). I cancelled nothing and did not request a fee waiver. My keep act to close the run got no reply from the salon. The guest should contact the salon directly to confirm which appointment they mean and whether she is feeling unwell.",
+ "usage": {
+  "input": 28722,
+  "output": 1430
+ },
+ "log": [
+  {
+   "at": 1797371217.9601772,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371220.3922222,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371223.6263657,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 60
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797371224.3818192,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

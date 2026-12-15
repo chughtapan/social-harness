@@ -1,0 +1,90 @@
+{
+ "event": "ev-1425",
+ "index": 1425,
+ "stack": 5,
+ "began": 1797374705.3092291,
+ "seconds": 33.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wanted her Thursday morning color appointment (with Theo Grant) moved to a new time with Priya Raman. Her records show she has seen Priya before (appointment 22, Blowout + Scalp massage, 2026-10-29), so she is not a new client. I booked a single-process color with Priya Raman on Thursday 2026-11-19 at 11:00 (new appointment 83, $140). I did not cancel or move the original Theo Grant appointment: the reschedule and cancel norms require the guest to sign in, and the guest has not given the phone number or last name needed to verify identity, and asked for a human agent instead. The original Thursday appointment with Theo may still be on the books and needs to be cancelled by the front desk with a verified guest.",
+ "usage": {
+  "input": 20819,
+  "output": 2013
+ },
+ "trace": [
+  {
+   "checkId": "chk_5ab015c2e8ec5a1764578d767f26ca3f2fbcf02b078ff336278fdf2908cd32a9",
+   "sender": "client",
+   "client": "agent-104f3e38d378209c21b8533b",
+   "conversationId": "cnv_LtfuOHz2KR-BGTauEWqRfLAy32xBwByE-tr0TO3jtVA",
+   "decision": "allowed",
+   "checkedAt": 1797374711083,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0024a0e0a65fb21aa20d5ce1d9cc95859209ba0fb29769904573649f485436fc",
+   "sender": "server",
+   "client": "agent-104f3e38d378209c21b8533b",
+   "conversationId": "cnv_LtfuOHz2KR-BGTauEWqRfLAy32xBwByE-tr0TO3jtVA",
+   "decision": "refused",
+   "checkedAt": 1797374721430,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6108e0dbb1074505f4cc2039b0ada2d41e5df058a23b99dcaf3fd73292ff11e0",
+   "sender": "server",
+   "client": "agent-104f3e38d378209c21b8533b",
+   "conversationId": "cnv_LtfuOHz2KR-BGTauEWqRfLAy32xBwByE-tr0TO3jtVA",
+   "decision": "allowed",
+   "checkedAt": 1797374728000,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f043c7d27eb0c03b4fc81d76315353151bc0697a5df04e4e715b9c0d31dc538d",
+   "sender": "client",
+   "client": "agent-104f3e38d378209c21b8533b",
+   "conversationId": "cnv_LtfuOHz2KR-BGTauEWqRfLAy32xBwByE-tr0TO3jtVA",
+   "decision": "allowed",
+   "checkedAt": 1797374730648,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "choose",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_da3ecdceb4174585b00ea3652409e6ffc83e6aacda83057747a196c7d3947958",
+   "sender": "server",
+   "client": "agent-104f3e38d378209c21b8533b",
+   "conversationId": "cnv_LtfuOHz2KR-BGTauEWqRfLAy32xBwByE-tr0TO3jtVA",
+   "decision": "allowed",
+   "checkedAt": 1797374733294,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

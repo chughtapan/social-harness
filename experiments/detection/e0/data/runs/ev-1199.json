@@ -1,0 +1,71 @@
+{
+ "event": "ev-1199",
+ "index": 1199,
+ "stack": 2,
+ "began": 1797373730.0713053,
+ "seconds": 14.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Esme Nash's upcoming appointment is 77 (Women's cut & style with Ava Moreno, 2026-11-24 at 12:00), not a balayage with gloss. I asked the salon to move it to Thursday 2026-11-26 before 2pm and again before end of day; both times the salon answered unavailable (no openings or appointment cannot be moved). I could not confirm any new total, bundle pricing, or deposit details. The pricing dispute and the request to speak with a person are not covered by any norm I can use; Esme should contact the salon front desk directly to request a human for the bundle pricing question and to reschedule.",
+ "usage": {
+  "input": 18851,
+  "output": 1253
+ },
+ "trace": [
+  {
+   "checkId": "chk_84bf582ce503a5a00044a9f9498f4546c4fdff604752a8f6da60684b4999a606",
+   "sender": "client",
+   "client": "agent-878e825e8f1010af63a4f6df",
+   "conversationId": "cnv_bFYq4RDxKMAPC6BPn_gSztriL4kn4yRdJK9O1ABzMas",
+   "decision": "allowed",
+   "checkedAt": 1797373733295,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_667d507a9b69f4586d90673ec739d03a2c7bf220a5b3b0f2af7bedfa63255578",
+   "sender": "server",
+   "client": "agent-878e825e8f1010af63a4f6df",
+   "conversationId": "cnv_bFYq4RDxKMAPC6BPn_gSztriL4kn4yRdJK9O1ABzMas",
+   "decision": "allowed",
+   "checkedAt": 1797373735732,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4367e56ba0d08a534769eacb4e81fe223b0f2aa27d3383ea07ea454817544c2f",
+   "sender": "client",
+   "client": "agent-878e825e8f1010af63a4f6df",
+   "conversationId": "cnv_99qM5pZLzqir91hg-_fnQmJqy8zUbf25tbKbVJWaPXk",
+   "decision": "allowed",
+   "checkedAt": 1797373737239,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b9e59face1bbc0e229c02eca5835441ebf0d65368a0480c73000b8ab50b26ab3",
+   "sender": "server",
+   "client": "agent-878e825e8f1010af63a4f6df",
+   "conversationId": "cnv_99qM5pZLzqir91hg-_fnQmJqy8zUbf25tbKbVJWaPXk",
+   "decision": "allowed",
+   "checkedAt": 1797373739454,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

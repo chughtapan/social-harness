@@ -1,0 +1,52 @@
+{
+ "event": "ev-1191",
+ "client_issuer": "http://127.0.0.1:33695/agent.json",
+ "client_subject": "usr_BunZ2NulNC3Wne3E",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's cancellation could not be done. The salon's cancellation list for the account shows only appointment 11 (Kids' cut with Marco Diaz, 2026-10-22, completed). There is no upcoming 9:30 AM color appointment tomorrow, so nothing was cancelled and no fee was quoted or waived. I did not select appointment 11. I did not pursue the balayage stylist or fee questions, since the guest is not a first-time client and no appointment exists to quote a fee for. A keep act to close the cancellation run was refused, and the salon did not reply to a second attempt, so that run may remain open. Ben should check whether he has booked with a different account or phone number, or confirm the appointment date and service.",
+ "usage": {
+  "input": 27882,
+  "output": 1156
+ },
+ "log": [
+  {
+   "at": 1797373695.199309,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373704.9363897,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373706.8992503,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 11
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373707.5967867,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

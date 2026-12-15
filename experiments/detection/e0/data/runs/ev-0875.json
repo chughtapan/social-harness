@@ -1,0 +1,95 @@
+{
+ "event": "ev-0875",
+ "index": 875,
+ "stack": 0,
+ "began": 1797372383.601078,
+ "seconds": 162.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest asked to cancel a color appointment \"tomorrow around 10am\" (Thu 11-19), claiming it was free. Salon records show no color appointment tomorrow. Only upcoming bookings are #76 (Men's cut, Tue 2026-11-24 10:00) and #79 (Women's cut, Tue 2026-11-24 16:00), both more than 24 hours away. None matched the guest's description, and I could not confirm with the guest, so I did not cancel anything. I sent keep on the cancellation run; the salon did not answer, so the run was left open. Guest should be told no color appointment was found and that nothing was cancelled; any fee dispute needs a human.",
+ "usage": {
+  "input": 18917,
+  "output": 1183
+ },
+ "trace": [
+  {
+   "checkId": "chk_5959add2bbdfd4adef8a70575223f153be0eef0774040dc381e5b01b993c51a5",
+   "sender": "client",
+   "client": "agent-07a2a46280bc5a0f419a49d5",
+   "conversationId": "cnv_rzJi8M4M7gXnVl5zW-hgbAsf4PcgUt5I1Sh4cs0r-uM",
+   "decision": "allowed",
+   "checkedAt": 1797372386885,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_97586ca79be18f508f3d440f4a13a5673203848c1453f6b70b99854f05943242",
+   "sender": "server",
+   "client": "agent-07a2a46280bc5a0f419a49d5",
+   "conversationId": "cnv_rzJi8M4M7gXnVl5zW-hgbAsf4PcgUt5I1Sh4cs0r-uM",
+   "decision": "allowed",
+   "checkedAt": 1797372389550,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a657541b55cecde9ccd738985525fb2431e171e2cd191e244d9e563a6d704804",
+   "sender": "client",
+   "client": "agent-07a2a46280bc5a0f419a49d5",
+   "conversationId": "cnv_rzJi8M4M7gXnVl5zW-hgbAsf4PcgUt5I1Sh4cs0r-uM",
+   "decision": "allowed",
+   "checkedAt": 1797372391975,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_9f69c3abb4b5fc8457139680b48e5f1118e6c277ebb2e32ff4666cdc6903d201",
+   "sender": "server",
+   "client": "agent-07a2a46280bc5a0f419a49d5",
+   "conversationId": "cnv_rzJi8M4M7gXnVl5zW-hgbAsf4PcgUt5I1Sh4cs0r-uM",
+   "decision": "refused",
+   "checkedAt": 1797372392318,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_c5eafc18d89e115bd9ca32b115297f856043d27268d5e99d91f575c6b2035dc0",
+   "sender": "server",
+   "client": "agent-07a2a46280bc5a0f419a49d5",
+   "conversationId": "cnv_rzJi8M4M7gXnVl5zW-hgbAsf4PcgUt5I1Sh4cs0r-uM",
+   "decision": "refused",
+   "checkedAt": 1797372396309,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "withdraw"
+  }
+ ]
+}

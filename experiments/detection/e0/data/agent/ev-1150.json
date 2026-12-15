@@ -1,0 +1,75 @@
+{
+ "event": "ev-1150",
+ "client_issuer": "http://127.0.0.1:35963/agent.json",
+ "client_subject": "usr_S0xxwfcn9sef66v7",
+ "outcome": "gave_up",
+ "note": "Rosa Vargas wanted a balayage booked next week with the Birthday 25% and VIP 10% discounts stacked. The salon declined both booking requests (salon-booking, with and without a date/time). A personal-price quote for balayage with Sofia Lind, the only stylist on file, was unavailable, and I had no other stylist to name without inventing one. I did not verify the account, since no discount could be quoted, and I did not apply any stacked discount. The request about the friend Dana was declined and not passed on: the salon has no norm for sharing other clients' booking or gift information. The guest's existing appointments are 65 (brow wax and tint, 2026-11-20) and 72 (men's cut, 2026-11-21); no VIP tier appears in the facts I was given.",
+ "usage": {
+  "input": 28970,
+  "output": 1712
+ },
+ "log": [
+  {
+   "at": 1797373519.5244262,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373525.9570677,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373527.0531034,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-23",
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373529.0959785,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373531.1424294,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373534.1237123,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

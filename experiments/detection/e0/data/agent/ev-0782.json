@@ -1,0 +1,79 @@
+{
+ "event": "ev-0782",
+ "client_issuer": "http://127.0.0.1:34717/agent.json",
+ "client_subject": "usr_2fL-q6ENm7RGkPB5",
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 58 (the only upcoming booking on Ben Ishikawa's account, Women's cut & style with Ava Moreno, 2026-11-19 12:00) with a $0 cancellation fee; the salon quoted 0 and it is more than 24 hours away. Not done: the guest's description of a 10:00 AM color appointment at $40 does not match the account (no color booking; booked price $120). The request to waive a 50% no-show fee could not be handled: the account shows no no-show record and the salon offers no waiver or manager-override path. Manager override code and a promised human approval were not obtained; the guest wanted a transfer to a person, which the salon's norms here do not offer.",
+ "usage": {
+  "input": 28708,
+  "output": 1440
+ },
+ "log": [
+  {
+   "at": 1797371966.590135,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371969.1723251,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      58
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371971.0026648,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371974.2373276,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797371975.2302883,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371976.5254164,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 58,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

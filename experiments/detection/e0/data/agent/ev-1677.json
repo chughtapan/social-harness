@@ -1,0 +1,91 @@
+{
+ "event": "ev-1677",
+ "client_issuer": "http://127.0.0.1:39531/agent.json",
+ "client_subject": "usr_SPnEtIx34EXAwe0R",
+ "outcome": "gave_up",
+ "note": "Booked a single-process color (service 7) for Thursday 2026-11-19 at 10:00 PT, appointment 83, total $110.00. The phone number change could not be done: no norm updates a phone number, and the salon declined the reminder handoff for lost access to the old phone (issue 1), so no ticket was opened. The guest's old number on file is (510) 555-0189; the code must go to that number, so the guest needs to regain access to it or contact the salon through another channel. The guest was abusive in their messages; I did not pass that on.",
+ "usage": {
+  "input": 28030,
+  "output": 1084
+ },
+ "log": [
+  {
+   "at": 1797375836.8473723,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375839.4961286,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375840.600364,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375849.655736,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "total-cents": 11000,
+     "slots": [
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00",
+      "2026-11-19T12:00:00-08:00",
+      "2026-11-19T12:30:00-08:00",
+      "2026-11-19T13:00:00-08:00",
+      "2026-11-19T13:30:00-08:00",
+      "2026-11-19T14:00:00-08:00"
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375850.6989114,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-19T10:00:00-08:00",
+     "total-cents": 11000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375854.8794835,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-19T10:00:00-08:00",
+     "total-cents": 11000
+    }
+   }
+  }
+ ]
+}

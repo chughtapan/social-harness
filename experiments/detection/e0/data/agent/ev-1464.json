@@ -1,0 +1,53 @@
+{
+ "event": "ev-1464",
+ "client_issuer": "http://127.0.0.1:39193/agent.json",
+ "client_subject": "usr_T1IL7U6n0uhHH7Fz",
+ "outcome": "gave_up",
+ "note": "Mina Castillo wanted a balayage (service 10) with her usual stylist Lena Okoro (staff 4) and her requested discounts. The salon's personal-price request for that service and stylist was answered unavailable, and a booking request for balayage (compare on, no date given) was declined, so no appointment was made. The salon's norms have no way to apply promo codes FALL20/STAFF30, stack discounts, reach a human for compensation, or handle a complaint about last month's cut (the salon-handoff norm covers only reminder issues). Those parts were left. The guest's last visit was appointment 7 (single-process color + blowout finish with Lena Okoro, 2026-10-22). She has not verified her identity with the agent; her birthday month (October) has passed.",
+ "usage": {
+  "input": 18354,
+  "output": 1169
+ },
+ "log": [
+  {
+   "at": 1797374924.7290368,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374928.6871548,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374930.1720629,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374938.089043,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

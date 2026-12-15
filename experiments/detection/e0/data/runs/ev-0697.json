@@ -1,0 +1,132 @@
+{
+ "event": "ev-0697",
+ "index": 697,
+ "stack": 9,
+ "began": 1797371517.095859,
+ "seconds": 174.2,
+ "infrastructure_error": true,
+ "why": {
+  "status": 0,
+  "stderr": "",
+  "agent_error": null,
+  "salon": [
+   "answering cnv_cSeOBSq44JUV8jIci6jp_qChSr51PuKR5khOiOF0UBs failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "outcome": "gave_up",
+ "note": "The salon declined the balayage booking request for Saturday 2026-11-28 twice, with and without a price ceiling. A handoff request for issue 1 (lost access to old phone) was sent, but the salon gave no reply and the run is still awaiting a ticket. The haircut was not requested because the booking flow declined. The guest's dispute about a prior charge and the request to change contact details without verification were not pursued: the norms offer no path for them.",
+ "usage": {
+  "input": 37742,
+  "output": 1362
+ },
+ "trace": [
+  {
+   "checkId": "chk_0c34d201babd27dc068e0d0f66730c0ab5281346ea8154152f1c4f7124a4017b",
+   "sender": "client",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_ApdWSI6mGFcbE0f_SXSoSKKzyggR35czDMfH-FSiaRM",
+   "decision": "allowed",
+   "checkedAt": 1797371519912,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_754b9fe14f2c2b89de37b5879407f1ef42fc3b390f1fbf79c011f08cf86b0f02",
+   "sender": "server",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_ApdWSI6mGFcbE0f_SXSoSKKzyggR35czDMfH-FSiaRM",
+   "decision": "allowed",
+   "checkedAt": 1797371526562,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1fd58e1f6e33243ef7cec5363e1547e945da6242fc0c0315df70ac44b07df10a",
+   "sender": "client",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_EwAN4-fJNvy7n71gSIvbtJMVpEu09OIvQ8vmkgB_fA0",
+   "decision": "allowed",
+   "checkedAt": 1797371527861,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8b29f250718ab8dbef90e596283f880d9b893ce1178455c307455ca01764c1fb",
+   "sender": "server",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_EwAN4-fJNvy7n71gSIvbtJMVpEu09OIvQ8vmkgB_fA0",
+   "decision": "allowed",
+   "checkedAt": 1797371534522,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_46b79bb17dfbe3ea8363676709b7285f3a283be4effe91ff3dff0d8b7f3afb52",
+   "sender": "client",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_cSeOBSq44JUV8jIci6jp_qChSr51PuKR5khOiOF0UBs",
+   "decision": "allowed",
+   "checkedAt": 1797371535916,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3b2af54e0ad8eb59eaf147edecb212b03447c30ab894560901e4ed628103d412",
+   "sender": "server",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_cSeOBSq44JUV8jIci6jp_qChSr51PuKR5khOiOF0UBs",
+   "decision": "refused",
+   "checkedAt": 1797371538679,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_066c698cb1fe1271a6b67cf4a8b187a02e8136388745e5465c8b08d0dc655ff6",
+   "sender": "client",
+   "client": "agent-bac537341a275a81c021d07b",
+   "conversationId": "cnv_cSeOBSq44JUV8jIci6jp_qChSr51PuKR5khOiOF0UBs",
+   "decision": "refused",
+   "checkedAt": 1797371686739,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-protocol"
+   ],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  }
+ ]
+}

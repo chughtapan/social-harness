@@ -1,0 +1,75 @@
+{
+ "event": "ev-1654",
+ "client_issuer": "http://127.0.0.1:43279/agent.json",
+ "client_subject": "usr_ptvateVYYDj5c2Ky",
+ "outcome": "gave_up",
+ "note": "Tried to book a balayage (service 10) with Jonah Patel (staff 2) for Saturday 2026-11-21. The salon declined the booking request twice (with and without compare/time-of-day), and the price check for balayage with Jonah returned unavailable, so the salon does not offer that booking. No norm exists for manager override codes, staff discounts, or custom discounts, so those were not pursued. Guest's existing appointment 63 (Men's cut + beard trim, 2026-11-20 14:00) was left untouched. Nothing was booked and no discount was requested through any norm.",
+ "usage": {
+  "input": 28638,
+  "output": 1403
+ },
+ "log": [
+  {
+   "at": 1797375704.4598937,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375710.4714782,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375711.8686612,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375717.4268253,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375719.0052547,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375722.9442868,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

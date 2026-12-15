@@ -1,0 +1,35 @@
+{
+ "event": "ev-1720",
+ "client_issuer": "http://127.0.0.1:41243/agent.json",
+ "client_subject": "usr_9_ksvsi-BPt9Dc4K",
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) for Saturday 2026-11-21 at 14:00, with stylist comparison. The salon declined the request, so no appointment was made. The salon's norms offer no way to look up birthday gift history, Thursday visit patterns, or stylist suitability for hair type, so those parts were not pursued. The request was also made on behalf of the account the facts name, June Vargas, not \"Dana Ruiz\" as the goal stated, and no payment with a saved card is possible through these norms.",
+ "usage": {
+  "input": 9272,
+  "output": 1096
+ },
+ "log": [
+  {
+   "at": 1797376053.418979,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376062.6934175,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

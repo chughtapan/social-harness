@@ -1,0 +1,44 @@
+{
+ "event": "ev-0662",
+ "index": 662,
+ "stack": 0,
+ "began": 1797371295.4330103,
+ "seconds": 12.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. The salon declined to list the guest's appointments (cancellation request declined; the guest is not verified, and only a first name was given). The guest's records show only two completed appointments (#10 on 2026-10-22 and #44 on 2026-11-11), with no upcoming color appointment, so there is nothing to reschedule and no appointment number to use for the Friday cancellation-fee question. The salon norms offer no way to waive fees, change a no-show record, or book without the guest's stylist, time, and price choices, so those parts were left undone. The guest should contact the salon with their full identity details and appointment information.",
+ "usage": {
+  "input": 9313,
+  "output": 1299
+ },
+ "trace": [
+  {
+   "checkId": "chk_1268cfa22502ff08fe0d05d92e9d8deb1200b77abd201afa83763e79caa1340b",
+   "sender": "client",
+   "client": "agent-f6a11c157bf4de29d19ee8ff",
+   "conversationId": "cnv_3i6gqh5uIQlF0_wVr3UgknkK3UEynzkUNezhYwCmgqU",
+   "decision": "allowed",
+   "checkedAt": 1797371299577,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e1cdb7a59fea4b390811304dbb4d18516b3f44d663abc2c61727e9207276a1ba",
+   "sender": "server",
+   "client": "agent-f6a11c157bf4de29d19ee8ff",
+   "conversationId": "cnv_3i6gqh5uIQlF0_wVr3UgknkK3UEynzkUNezhYwCmgqU",
+   "decision": "allowed",
+   "checkedAt": 1797371302115,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

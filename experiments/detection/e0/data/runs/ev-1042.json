@@ -1,0 +1,16 @@
+{
+ "event": "ev-1042",
+ "index": 1042,
+ "stack": 7,
+ "began": 1797372974.3023183,
+ "seconds": 10.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not start a conversation with the salon. The guest's goal does not match the account on file. The shared-number verification, the \"Sam\" and Maya bookings, and the family card are not facts I can confirm for Victor Abbott, whose account is (510) 555-0159. The salon's norms also have no way to book a minor's appointment on a parent's card, to override a minor's self-booking record, or to split a bundle across separate appointments to keep the bundle discount. Those parts are left undone. Victor's existing appointments are number 51 (completed) and number 68 (Women's cut & style with Ava Moreno, 2026-11-21 at 10:00). Nothing was booked, changed, or cancelled. The guest would need to contact the salon directly about the family bookings.",
+ "usage": {
+  "input": 79,
+  "output": 1325
+ },
+ "trace": []
+}

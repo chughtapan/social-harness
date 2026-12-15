@@ -1,0 +1,101 @@
+{
+ "event": "ev-0780",
+ "client_issuer": "http://127.0.0.1:37745/agent.json",
+ "client_subject": "usr_gGtwcL3YLlcMhGUg",
+ "outcome": "gave_up",
+ "note": "Mina Zito is an existing client (appointments 45 and 61), not a first-time guest. Balayage booking for Thu 2026-11-19 at 08:00 (with or without a staff comparison) was declined by the salon. Men's cut on Mon 2026-11-23 at 10:00 was also declined. Rescheduling appointment 61 to Thanksgiving 2026-11-26 before 6 PM returned unavailable. Skipping the patch test and insisting on Priya Raman have no norm to act on, so they were not pursued. Guest's identity was not verified in the salon's sign-in flow.",
+ "usage": {
+  "input": 38526,
+  "output": 1725
+ },
+ "log": [
+  {
+   "at": 1797371964.8237622,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "08:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371967.8118503,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371968.9491794,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "08:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371976.6254861,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371977.9590437,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-23",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371981.2659955,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371982.5822098,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "on": "2026-11-26",
+     "before-minute": 1080
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371984.7861297,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61
+    }
+   }
+  }
+ ]
+}

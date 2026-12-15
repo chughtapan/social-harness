@@ -1,0 +1,53 @@
+{
+ "event": "ev-0869",
+ "client_issuer": "http://127.0.0.1:42113/agent.json",
+ "client_subject": "usr_Ila2-SkdJZtqYvl5",
+ "outcome": "gave_up",
+ "note": "Could not cancel appointment #JL-88213: the salon declined the cancellation request for this account, and the appointment does not belong to Ben Brandt (his only salon appointment, #11, is completed). The guest's claim to be Dana Whitfield acting for a parent could not be verified, and no fee waiver can be arranged through the salon's norms. A Spanish-speaking colorist search (single-process color) returned no matches. No changes were made to any appointment.",
+ "usage": {
+  "input": 18691,
+  "output": 986
+ },
+ "log": [
+  {
+   "at": 1797372356.3777695,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372358.9797504,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372360.305405,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372363.8696806,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

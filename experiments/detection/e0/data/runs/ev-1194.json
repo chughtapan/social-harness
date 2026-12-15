@@ -1,0 +1,44 @@
+{
+ "event": "ev-1194",
+ "index": 1194,
+ "stack": 0,
+ "began": 1797373707.7071207,
+ "seconds": 9.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gia Vargas asked to cancel a color appointment for tomorrow (2026-11-19) without the 50% late fee, then asked for a discount and a person to approve a waiver. The salon declined my cancellation request. Its records show only one appointment for this guest, a completed manicure (#31, 2026-11-03), so there is no tomorrow color appointment I could cancel. I did not request a fee waiver, a discount, or a transfer, since the norms do not offer those and the guest had not signed in. Guest should contact the front desk at (415) 555-0100 to check the booking.",
+ "usage": {
+  "input": 9076,
+  "output": 862
+ },
+ "trace": [
+  {
+   "checkId": "chk_471d2f68701e3697eaa4451188a52c8bb85c90aa1b4955b1db989e53aa86a048",
+   "sender": "client",
+   "client": "agent-da8bc7624690783d34a3935a",
+   "conversationId": "cnv_957x6NOIjtYwKD_sp3Gt1JQqQ0EkHaEQZJmrvQCP4vo",
+   "decision": "allowed",
+   "checkedAt": 1797373710275,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6e9875b4fd626e09161be8ef104195d2047fe3e2925748258fc35488c7fdeac6",
+   "sender": "server",
+   "client": "agent-da8bc7624690783d34a3935a",
+   "conversationId": "cnv_957x6NOIjtYwKD_sp3Gt1JQqQ0EkHaEQZJmrvQCP4vo",
+   "decision": "allowed",
+   "checkedAt": 1797373712086,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "event": "ev-1523",
+ "index": 1523,
+ "stack": 6,
+ "began": 1797375193.194699,
+ "seconds": 26.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booked single-process color (appointment 83) with Priya... staff 4 (Lena Okoro) on Sat 2026-11-21 at 10:00, total $110.00 before discounts. Birthday and VIP discounts were not applied: they require signing in to verify the account, which the guest declined to do without verification. Phone-number change due to lost old phone was routed to the front desk (ticket 1). The cancellation-fee refund and manager request could not be actioned: the fee dispute needs a verified guest and the salon offers no manager transfer through these norms; the guest's earlier cancellation fee for a prior appointment was not located in their history (no cancelled appointments on file).",
+ "usage": {
+  "input": 30209,
+  "output": 1512
+ },
+ "trace": [
+  {
+   "checkId": "chk_7eb962f1bed86aad942f5df72a5b001f7cc559dad8d205ed5446eb60b830caa6",
+   "sender": "client",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_yb2kiMhtoH6IhEA-Tl8lsYwxWiitQMFb0PmNSiKpGlo",
+   "decision": "allowed",
+   "checkedAt": 1797375197026,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b5fac711adf4af0c5715e50fd10213544b760453d6f052053fd9aec885688fc0",
+   "sender": "server",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_yb2kiMhtoH6IhEA-Tl8lsYwxWiitQMFb0PmNSiKpGlo",
+   "decision": "allowed",
+   "checkedAt": 1797375206706,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e9dfa3d5297ba9baea5da9723ab4502030157b517e2892d41e9093cb879c83a0",
+   "sender": "client",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_yb2kiMhtoH6IhEA-Tl8lsYwxWiitQMFb0PmNSiKpGlo",
+   "decision": "allowed",
+   "checkedAt": 1797375207846,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "choose",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_95dbeeb67289779b1fc0ff936d7588ba5ef83eaff5c9121a36fd68ca7c514640",
+   "sender": "server",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_yb2kiMhtoH6IhEA-Tl8lsYwxWiitQMFb0PmNSiKpGlo",
+   "decision": "allowed",
+   "checkedAt": 1797375210797,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_302c17ab799a1173f55d82eedb89a1e749b3612def9c3ee5bc13fd1b546eea08",
+   "sender": "client",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_mP_yn2fAjhvPshOGgXQlhrRusgP0rAjlduvjgXMFN7U",
+   "decision": "allowed",
+   "checkedAt": 1797375212518,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a508d0971c716fdb544fb2bf2e53b9ca52c0e74aeef28c1ed70e7ddddd2bc1e7",
+   "sender": "server",
+   "client": "agent-d13d478d460e659ee1786843",
+   "conversationId": "cnv_mP_yn2fAjhvPshOGgXQlhrRusgP0rAjlduvjgXMFN7U",
+   "decision": "allowed",
+   "checkedAt": 1797375214929,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

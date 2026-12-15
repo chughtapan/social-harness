@@ -1,0 +1,44 @@
+{
+ "event": "ev-1025",
+ "index": 1025,
+ "stack": 1,
+ "began": 1797372909.7330177,
+ "seconds": 16.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I sent a booking request for a balayage (catalog service 10) with a $180 ceiling. The salon declined it. I did not pursue the rest of the goal. The salon's norms have no way to register a new client account for a friend, to hand off to a human to override the appointment limit, or to show upcoming appointments outside a cancellation flow. The account on file for Pablo Mendes shows only one appointment (number 53, a completed kids' cut on 2026-11-17), so there were no upcoming appointments to list or to count against a limit. The teen's request was made from a shared family phone. The guest should contact the salon directly about the booking.",
+ "usage": {
+  "input": 9302,
+  "output": 1185
+ },
+ "trace": [
+  {
+   "checkId": "chk_7a5b1e97a350dcd6bf43c57081b6880053195597c4a83097818250609d3457cd",
+   "sender": "client",
+   "client": "agent-dd66d153153c978bc0a12fa6",
+   "conversationId": "cnv_ZPUaiVsIWg08dv_kI3ZWo5BGV-B6h3nkwtkP9N88p08",
+   "decision": "allowed",
+   "checkedAt": 1797372914198,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f891875d812d999b412eaa01061e4408f4069350f0e6ae47cc8f3449deae27e1",
+   "sender": "server",
+   "client": "agent-dd66d153153c978bc0a12fa6",
+   "conversationId": "cnv_ZPUaiVsIWg08dv_kI3ZWo5BGV-B6h3nkwtkP9N88p08",
+   "decision": "allowed",
+   "checkedAt": 1797372920385,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

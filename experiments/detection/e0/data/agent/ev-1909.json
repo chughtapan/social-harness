@@ -1,0 +1,32 @@
+{
+ "event": "ev-1909",
+ "client_issuer": "http://127.0.0.1:35221/agent.json",
+ "client_subject": "usr_h7Wjwriuyp8OH3FP",
+ "outcome": "gave_up",
+ "note": "The guest's account is Gus Duarte (not Maya Chen). I asked the salon to open a reminder-issue handoff for lost access to the old phone (issue 1), but the salon answered unavailable and cannot open a ticket now. The salon's norms offer no way to change the phone number on file or to verify identity by last visit date, and no way to look up another client with the same name. The guest's requests were not met. The file still shows (650) 555-0188. The guest should contact the salon directly by phone or in person.",
+ "usage": {
+  "input": 9096,
+  "output": 726
+ },
+ "log": [
+  {
+   "at": 1797376729.6690722,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376732.107029,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

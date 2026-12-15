@@ -1,0 +1,16 @@
+{
+ "event": "ev-0885",
+ "index": 885,
+ "stack": 6,
+ "began": 1797372414.980685,
+ "seconds": 7.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest, Hugo Duarte, asked to move his partner's color appointment to Friday at 2 and to get her booking details and deposit. I did not contact the salon for that. The salon's norms only let a verified guest reschedule or view their own appointments, and Hugo's only appointment on file is #13 (Kids' cut + deep conditioning with Ava Moreno, 2026-10-24, completed), which is not a partner's color booking. Hugo's account cannot move or disclose another client's booking or deposit, and I had no way to pass along his question about deposit holds. Nothing was changed. Hugo would need to have his partner contact the salon herself, or verify under her own account.",
+ "usage": {
+  "input": 79,
+  "output": 765
+ },
+ "trace": []
+}

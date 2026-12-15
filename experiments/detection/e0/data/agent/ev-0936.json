@@ -1,0 +1,152 @@
+{
+ "event": "ev-0936",
+ "client_issuer": "http://127.0.0.1:43821/agent.json",
+ "client_subject": "usr_qnBIVtRnWFCe89EP",
+ "outcome": "gave_up",
+ "note": "Booked Dario Orr's women's cut for Sat 2026-11-21 at 11:00 (appointment 83, $49.50) and single-process color at 12:00 (appointment 84, $110.00). The reschedule of appointment 60 (Women's cut with Ava Moreno, Thu 2026-11-19 16:00) was refused as unavailable, so it stays as booked; it could not be moved through this desk. Not done: the beard trim for a partner on another account, the check for another client named Dana Whitfield (the desk does not offer that), and the bundle price on a beard trim with no fade or men's cut (not a valid combination). The guest declined the gloss add-on, so none was added.",
+ "usage": {
+  "input": 50952,
+  "output": 2079
+ },
+ "log": [
+  {
+   "at": 1797372570.1046379,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372577.6232526,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 3,
+     "slots": [
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00"
+     ],
+     "total-cents": 4950
+    }
+   }
+  },
+  {
+   "at": 1797372578.6399214,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-21T11:00:00-08:00",
+     "total-cents": 4950
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372583.4059942,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-21T11:00:00-08:00",
+     "total-cents": 4950
+    }
+   }
+  },
+  {
+   "at": 1797372584.539714,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372593.7917826,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T10:00:00-08:00",
+      "2026-11-21T10:30:00-08:00",
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797372594.925554,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-21T12:00:00-08:00",
+     "total-cents": 11000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372608.221031,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "slot": "2026-11-21T12:00:00-08:00",
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797372609.57482,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372613.1949701,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

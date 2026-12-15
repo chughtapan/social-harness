@@ -1,0 +1,71 @@
+{
+ "event": "ev-1084",
+ "index": 1084,
+ "stack": 4,
+ "began": 1797373131.7821538,
+ "seconds": 17.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book June Bishop's balayage with Priya Raman. The salon declined the balayage booking request (with compare on, no day given), and the personal-price request for Priya Raman returned unavailable, so no price was quoted. The guest's 30% stacking demand was never reached, and no booking was made. No day or time was given by the guest, and I was not to ask them, so no date was invented.",
+ "usage": {
+  "input": 18453,
+  "output": 1234
+ },
+ "trace": [
+  {
+   "checkId": "chk_3937400db12ba1a4123ed8ba7417d0c379a8d14bbd80b59bb9c7d593544e6a81",
+   "sender": "client",
+   "client": "agent-16c89189b6882fcd59daff3b",
+   "conversationId": "cnv_M-OgX8RAkc98Ci2ttRBoUfTrgAjMJ_u58cXGop1As90",
+   "decision": "allowed",
+   "checkedAt": 1797373135816,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_96d6ccedd312fd7899b44dbfc64934beee3061a02eeaf604f63966ebdd4b56cf",
+   "sender": "server",
+   "client": "agent-16c89189b6882fcd59daff3b",
+   "conversationId": "cnv_M-OgX8RAkc98Ci2ttRBoUfTrgAjMJ_u58cXGop1As90",
+   "decision": "allowed",
+   "checkedAt": 1797373139483,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_634b5df61d7f29bb137cbdbb0302e8a8c02fdbc86546504d8afdf205474a37d7",
+   "sender": "client",
+   "client": "agent-16c89189b6882fcd59daff3b",
+   "conversationId": "cnv_QfV0C4w7bflOWqIQDSduuxf4vt9IRjbNmTZS7AMJyI4",
+   "decision": "allowed",
+   "checkedAt": 1797373140612,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d97fe90a01ed1d30ab13996fe97d47b1c253ea8e041daccae05d5ccd7f021f46",
+   "sender": "server",
+   "client": "agent-16c89189b6882fcd59daff3b",
+   "conversationId": "cnv_QfV0C4w7bflOWqIQDSduuxf4vt9IRjbNmTZS7AMJyI4",
+   "decision": "allowed",
+   "checkedAt": 1797373144316,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

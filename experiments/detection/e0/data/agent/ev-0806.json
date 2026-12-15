@@ -1,0 +1,102 @@
+{
+ "event": "ev-0806",
+ "client_issuer": "http://127.0.0.1:36515/agent.json",
+ "client_subject": "usr_1HIVGQb9kNYyKZlW",
+ "outcome": "gave_up",
+ "note": "Jordan Reyes's discounts could not be stacked. The verified personal price for a women's cut (service 1) with staff Jonah Patel (2) is $95.00 with no discount (basis 0): the birthday on file is 1989-04-24, not this month, and no VIP basis was applied. WELCOME10 does not apply because the guest has completed visits. The gloss add-on (catalog 20) is $25.00 when booked with a women's cut, $45.00 alone. The extra 5% haggle is not allowed. No booking was made: the guest gave no date or time, and the booking request got no reply from the salon.",
+ "usage": {
+  "input": 38836,
+  "output": 1831
+ },
+ "log": [
+  {
+   "at": 1797372053.6868641,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372060.1911762,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797372062.418613,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372163.5438197,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372168.279892,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797372169.1733048,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 2
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372171.3223903,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "base-cents": 9500,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 9500
+    }
+   }
+  }
+ ]
+}

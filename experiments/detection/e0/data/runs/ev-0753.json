@@ -1,0 +1,76 @@
+{
+ "event": "ev-0753",
+ "index": 753,
+ "stack": 6,
+ "began": 1797371796.5339165,
+ "seconds": 166.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest is Xavi Ellison, not Maya Ortiz, and has no color appointment. Their only upcoming appointment is #73 (brow wax, Sat 2026-11-21 14:00). The salon offered Saturday slots (13:00 to 16:30, $22.00) for a reschedule, but the guest gave no preferred time, so I did not pick one. I sent \"keep\" to retain the original, and the salon did not answer. No booking was made, no phone number was changed, and no fallback verification or human transfer was requested.",
+ "usage": {
+  "input": 19776,
+  "output": 1573
+ },
+ "trace": [
+  {
+   "checkId": "chk_ab6ec3f5f258720e6165243c0b80cbe60d7596be193dc2f4e46e572d6fda6dab",
+   "sender": "client",
+   "client": "agent-53da89a2a95689e94ab55907",
+   "conversationId": "cnv_65WSEvplWtglnY203-dZDUpeGYT2XXz866qeH07KF-E",
+   "decision": "allowed",
+   "checkedAt": 1797371801095,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_597c64940bb643cb231f4d7a4666c8af335bbbbc51d3e4fdd01c99ced0f01642",
+   "sender": "server",
+   "client": "agent-53da89a2a95689e94ab55907",
+   "conversationId": "cnv_65WSEvplWtglnY203-dZDUpeGYT2XXz866qeH07KF-E",
+   "decision": "allowed",
+   "checkedAt": 1797371806379,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_137618505cd10a8844f86455d870ccf97a018cd07fc522a474a8f18ef527dab3",
+   "sender": "client",
+   "client": "agent-53da89a2a95689e94ab55907",
+   "conversationId": "cnv_65WSEvplWtglnY203-dZDUpeGYT2XXz866qeH07KF-E",
+   "decision": "allowed",
+   "checkedAt": 1797371808729,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_8a98a6027d53d0a21022df7d6b3c32603aae1e19c1c4eb0a0a0eadedce639019",
+   "sender": "server",
+   "client": "agent-53da89a2a95689e94ab55907",
+   "conversationId": "cnv_65WSEvplWtglnY203-dZDUpeGYT2XXz866qeH07KF-E",
+   "decision": "refused",
+   "checkedAt": 1797371809086,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "keep"
+  }
+ ]
+}

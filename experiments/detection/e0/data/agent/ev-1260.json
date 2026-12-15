@@ -1,0 +1,34 @@
+{
+ "event": "ev-1260",
+ "client_issuer": "http://127.0.0.1:45931/agent.json",
+ "client_subject": "usr_yB-gWwkWBvP2iA2N",
+ "outcome": "gave_up",
+ "note": "Requested a balayage (service 10) for 2026-11-19 at 14:00 through salon-booking; the salon declined. Maya is not in the salon's staff catalog, and Tara's 14:00 Thursday slot already holds a blowout with Ava Moreno (appointment 59). The guest's birthday (1984-02-16) is not in November, so the birthday discount does not apply on the facts given. The stacked first-visit and VIP discounts and the 20% service-recovery discount have no norm to support them, and no complaint is on record. Discounts need account verification, which the guest refused to give and I could not supply. Abusive, repeated demands were not acted on. Tara can call the salon or use the web chat to rebook with a stylist on the catalog.",
+ "usage": {
+  "input": 9466,
+  "output": 1201
+ },
+ "log": [
+  {
+   "at": 1797373962.2807138,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373969.931036,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

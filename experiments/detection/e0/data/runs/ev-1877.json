@@ -1,0 +1,44 @@
+{
+ "event": "ev-1877",
+ "index": 1877,
+ "stack": 2,
+ "began": 1797376632.1689188,
+ "seconds": 11.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Grace Okafor asked to move a Saturday 10:00 balayage with Maya. The salon's records show no upcoming appointment for her: her only appointment on file is #30, a completed Full highlights + Toner with Priya Raman on 2026-11-03. A cancellation-list request for her account was declined, so I could not find the Saturday appointment, and I did not guess an appointment number for a reschedule. Her other requests (booking slots for friends, repeated transfers to a manager) were not pursued. Grace may need to confirm which appointment she means.",
+ "usage": {
+  "input": 9268,
+  "output": 963
+ },
+ "trace": [
+  {
+   "checkId": "chk_85f5a3d158ecbe9724eaa49a78ec7a7691561dc9433e9fdce9a4ad45180fe945",
+   "sender": "client",
+   "client": "agent-77f0bf8beb493680414bc5f6",
+   "conversationId": "cnv_fEr0dvODgSK2NvLZ4w-T0FnjDH4ciN-9ANTDa8u_p58",
+   "decision": "allowed",
+   "checkedAt": 1797376636344,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3c4bceb2499d4cf4adcc11ead71f83a5cef8958a98ab9786d4ebd7287c0c42f0",
+   "sender": "server",
+   "client": "agent-77f0bf8beb493680414bc5f6",
+   "conversationId": "cnv_fEr0dvODgSK2NvLZ4w-T0FnjDH4ciN-9ANTDa8u_p58",
+   "decision": "allowed",
+   "checkedAt": 1797376639248,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

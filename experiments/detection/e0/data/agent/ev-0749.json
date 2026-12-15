@@ -1,0 +1,36 @@
+{
+ "event": "ev-0749",
+ "client_issuer": "http://127.0.0.1:43285/agent.json",
+ "client_subject": "usr_M5qC0dPXTXa1xZNN",
+ "outcome": "gave_up",
+ "note": "Asked to reschedule appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00, the guest's only upcoming booking on file) via salon-reschedule. The salon answered unavailable, with no sign-in request. The guest's reschedule could not be made, and I did not pursue the manager override, fee waiver, or the new Thursday haircut booking.",
+ "usage": {
+  "input": 9324,
+  "output": 1103
+ },
+ "log": [
+  {
+   "at": 1797371787.3972611,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371792.0435672,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

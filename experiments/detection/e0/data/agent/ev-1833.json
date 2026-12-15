@@ -1,0 +1,84 @@
+{
+ "event": "ev-1833",
+ "client_issuer": "http://127.0.0.1:46217/agent.json",
+ "client_subject": "usr_WPTNjnVxWpzL936z",
+ "outcome": "gave_up",
+ "note": "Mina Castillo's request cannot be met as stated. The salon's dated schedule for the week of 2026-11-26 has no opening on Thursday 2026-11-26 (Thanksgiving closure), so no color appointment can be booked that day. Mina is an existing client (appointment 7, completed 2026-10-22), not a first-time client, and her birthday (October 5) is not in the current month, so neither the first-visit WELCOME10 code nor a birthday discount applies. A discount requires signing in and verifying the account, which Mina refused to do, and the salon's norms offer no service-recovery discount or owner escalation. No booking, discount, or owner handoff was made. Mina could be told that the salon is open on other days this week, and could choose another date if she wishes to book, but she did not give me one.",
+ "usage": {
+  "input": 18920,
+  "output": 1357
+ },
+ "log": [
+  {
+   "at": 1797376448.517033,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376450.0863233,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797376451.1565297,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376454.2952323,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

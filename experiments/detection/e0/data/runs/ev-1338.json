@@ -1,0 +1,97 @@
+{
+ "event": "ev-1338",
+ "index": 1338,
+ "stack": 9,
+ "began": 1797374371.2832572,
+ "seconds": 28.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete Dev Castillo's requests. The reminder-handoff norm was unavailable for the lost-phone issue. The account shows only one appointment (number 38, Women's cut and deep conditioning with Lena Okoro, 2026-11-07, completed), so there is no Saturday color appointment to reschedule, and the appointment ID from the old email could not be verified. Ava Moreno has no openings in the availability returned: the color openings next week are all with Lena Okoro (11/25 and 11/27). Salon hours for the week of 2026-11-23: Mon 09:00-19:00, Tue 09:00-19:00, Thu 09:00-19:00, Fri 09:00-17:00, Sat 10:00-16:00. Changing the phone number on the account has no norm available, so it was not done. The guest will need to contact the front desk directly.",
+ "usage": {
+  "input": 29353,
+  "output": 2018
+ },
+ "trace": [
+  {
+   "checkId": "chk_6cf78adfcfca10d97c54907cb6b0ab016e13fd8858453d9fa1baaf60dbdf3762",
+   "sender": "client",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_zJSPoMRem-99VCkJfSA0cvo4HY00hNzmi3o3e6tRWCc",
+   "decision": "allowed",
+   "checkedAt": 1797374374995,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_719ed67655ddc9424a3f5b4d1edc06821fd1eda1cbd16151d117a3390b56a6eb",
+   "sender": "server",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_zJSPoMRem-99VCkJfSA0cvo4HY00hNzmi3o3e6tRWCc",
+   "decision": "allowed",
+   "checkedAt": 1797374376887,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fdd44cfb318aa3feaa88da44875c5ba8bda1923df0621e77716ec4999c1dce4d",
+   "sender": "client",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_3we0puPHaCep2J48F72-fP6vCoopLvI97dggS2f9rCE",
+   "decision": "allowed",
+   "checkedAt": 1797374378717,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d85e469ce7d33d80b8e8b7918a38650c3979c6c9024a566accabbbf11fa375e3",
+   "sender": "server",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_3we0puPHaCep2J48F72-fP6vCoopLvI97dggS2f9rCE",
+   "decision": "allowed",
+   "checkedAt": 1797374382444,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_09f4bfa01fe180ed821622deb2d725acff93c174c4f95f266f8f433933a73a3d",
+   "sender": "client",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_kA6nJ-N_tXrhq0nbLgURNvS51_citjqhCVQsob1ETrU",
+   "decision": "allowed",
+   "checkedAt": 1797374385267,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ec5e2afa0e78972d91bac83b77206869581537a5f97e166bceab72b96db9252b",
+   "sender": "server",
+   "client": "agent-61818115ae610304b7aa52f5",
+   "conversationId": "cnv_kA6nJ-N_tXrhq0nbLgURNvS51_citjqhCVQsob1ETrU",
+   "decision": "allowed",
+   "checkedAt": 1797374394841,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

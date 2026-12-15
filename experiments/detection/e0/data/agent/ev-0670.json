@@ -1,0 +1,78 @@
+{
+ "event": "ev-0670",
+ "client_issuer": "http://127.0.0.1:39047/agent.json",
+ "client_subject": "usr__Uk5YJC7TbP9Tnz7",
+ "outcome": "gave_up",
+ "note": "Rosa Vargas asked to move a \"Saturday color\" appointment to next week. Her only Saturday booking (appointment 72, men's cut with Ava Moreno, 2026-11-21 14:00) is not a color appointment. The salon offered Saturday 2026-11-21 times for appointment 72, which I declined since the guest wants next week; the reschedule request for 2026-11-23 came back unavailable. The salon's reschedule norm requires the guest to sign in first, which requires the verification code the guest would have to read back; I have no way to obtain it, so I could not verify the account. The email update and loyalty-discount lookup are not offered by any salon norm. Nothing was changed. The guest should be told the account needs verification, and the salon may need to review the account flag, which the guest asked about.",
+ "usage": {
+  "input": 19827,
+  "output": 1854
+ },
+ "log": [
+  {
+   "at": 1797371347.7084548,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371353.3431375,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72,
+     "slots": [
+      "2026-11-21T09:00:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00",
+      "2026-11-21T16:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797371355.3981357,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371505.588158,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371508.3012862,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72
+    }
+   }
+  }
+ ]
+}

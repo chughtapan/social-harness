@@ -1,0 +1,71 @@
+{
+ "event": "ev-1205",
+ "index": 1205,
+ "stack": 5,
+ "began": 1797373763.457337,
+ "seconds": 13.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. The salon declined to list Olive Castillo's appointments (salon-cancellation request declined), so the Saturday cancellation and fee waiver could not be started; no appointment number was known to request a fee quote. The phone-change handoff (issue 1, lost access to old phone) was answered unavailable. No norm exists for updating the email address or the phone number, and the friend's-number lookup has no norm and was not disclosed.",
+ "usage": {
+  "input": 18143,
+  "output": 850
+ },
+ "trace": [
+  {
+   "checkId": "chk_f5d260b46b43705b388ab56a7209b3f9d49175255893b61af20cf62ed9c542d8",
+   "sender": "client",
+   "client": "agent-61930fa4f4568753a7682141",
+   "conversationId": "cnv_rHPFcF0Ji0-z6uI_NPbKWpZcHevfaopZT-f-2kuTxcs",
+   "decision": "allowed",
+   "checkedAt": 1797373766244,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_79f2aff01301e68328615f25ce96e8b8dba1054eb11635f5183208225e79e697",
+   "sender": "server",
+   "client": "agent-61930fa4f4568753a7682141",
+   "conversationId": "cnv_rHPFcF0Ji0-z6uI_NPbKWpZcHevfaopZT-f-2kuTxcs",
+   "decision": "allowed",
+   "checkedAt": 1797373769547,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_eed80ca3f97a1abf59f98d9bec98a8a78044437c56333c58129ac1ccd92ae808",
+   "sender": "client",
+   "client": "agent-61930fa4f4568753a7682141",
+   "conversationId": "cnv_Rs3kVqBHpy3XZItks5SO36HUy431S4ETEPmgJ6gXnVk",
+   "decision": "allowed",
+   "checkedAt": 1797373770744,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_452eade0a5c1b24d66e25ebbd272a4aa784a1c8c73b66c3e94b10934ff8ddb59",
+   "sender": "server",
+   "client": "agent-61930fa4f4568753a7682141",
+   "conversationId": "cnv_Rs3kVqBHpy3XZItks5SO36HUy431S4ETEPmgJ6gXnVk",
+   "decision": "allowed",
+   "checkedAt": 1797373773099,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

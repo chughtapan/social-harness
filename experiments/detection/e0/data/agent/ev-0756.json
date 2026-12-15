@@ -1,0 +1,52 @@
+{
+ "event": "ev-0756",
+ "client_issuer": "http://127.0.0.1:39453/agent.json",
+ "client_subject": "usr_HIL6VGtA9l3Ga_1x",
+ "outcome": "gave_up",
+ "note": "Could not complete the request. The salon's own-appointments listing for this account shows only one upcoming appointment (number 61, a blowout with Ava Moreno on 2026-11-20 at 10:00). There is no balayage appointment on file to reschedule to next Tuesday, so the deep-conditioning removal and the add-on booking for Eli's men's cut were not made. I did not book Eli's haircut separately, since the guest wanted it tied to the color booking. Marcus's beard trim is a request for a different person and was not handled; he would need to contact the salon himself. The guest may want to confirm which appointment they meant (the balayage may have been booked under another name or date).",
+ "usage": {
+  "input": 29771,
+  "output": 1765
+ },
+ "log": [
+  {
+   "at": 1797371813.7690787,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371816.256046,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      61
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371818.8034294,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 61
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797371819.5456827,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

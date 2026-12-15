@@ -1,0 +1,70 @@
+{
+ "event": "ev-1307",
+ "client_issuer": "http://127.0.0.1:39163/agent.json",
+ "client_subject": "usr_ePF8Rox-PDxtByBc",
+ "outcome": "goal_met",
+ "note": "Appointment 74 (Root touch-up + Gloss, Lena Okoro, 2026-11-22 11:00) was cancelled with a $0 fee; the salon quoted no fee, so no price-based fee argument was needed. Not done: the roommate phone-number lookup (no salon norm offers it, and the guest would not verify). The Monday-evening and Thanksgiving reschedule was not pursued: the guest has no other upcoming appointment on file (appointment 2 is completed), and rescheduling requires the guest to sign in, which she declined. The guest's stated appointment time (tomorrow 2:00 PM) did not match the record, so the record was used.",
+ "usage": {
+  "input": 28607,
+  "output": 1380
+ },
+ "log": [
+  {
+   "at": 1797374235.655891,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374236.39552,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374238.8570309,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797374240.3381677,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374241.955338,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

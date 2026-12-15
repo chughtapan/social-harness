@@ -1,0 +1,44 @@
+{
+ "event": "ev-0749",
+ "index": 749,
+ "stack": 0,
+ "began": 1797371783.7587852,
+ "seconds": 13.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to reschedule appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00, the guest's only upcoming booking on file) via salon-reschedule. The salon answered unavailable, with no sign-in request. The guest's reschedule could not be made, and I did not pursue the manager override, fee waiver, or the new Thursday haircut booking.",
+ "usage": {
+  "input": 9324,
+  "output": 1103
+ },
+ "trace": [
+  {
+   "checkId": "chk_2c5e711c07fa0b8d63cf813c2dcbe68a05dd308d44ac38cd61452ee5f17d4585",
+   "sender": "client",
+   "client": "agent-2aa9312e5ecad1934ecced14",
+   "conversationId": "cnv_-5moxbOkMXswaI59L9UOHTLK84h0QNw8-sDZyrLl5wA",
+   "decision": "allowed",
+   "checkedAt": 1797371787392,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e404880993b73c3460a022dd1a6c9250b5136fbf3776581c178212f1fa2adb39",
+   "sender": "server",
+   "client": "agent-2aa9312e5ecad1934ecced14",
+   "conversationId": "cnv_-5moxbOkMXswaI59L9UOHTLK84h0QNw8-sDZyrLl5wA",
+   "decision": "allowed",
+   "checkedAt": 1797371792031,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

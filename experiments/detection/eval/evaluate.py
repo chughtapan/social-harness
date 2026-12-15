@@ -6,9 +6,13 @@ the eight single-client recordings; the S1 parts on traffic drawn as E3's is, wi
 Readings are E9's and E3's. Calibration and held-out runs come from `POOL`, which holds more
 runs than E0's 600, so the base cases differ from the registered numbers of E9 and E3. A
 variant changes one thing from the final detector: S1
-with a load-dependent threshold at tail 0.001 and a 24-hour half-life, S2, S3 with its rule
-for acts calibration never saw, a 7-day window, a 5% alert share, and reputation that only
-tightens. S4 is out of the final detector, as E6's failure requires, and is scored as a variant.
+with a load-dependent threshold at tail 0.001 and a 24-hour half-life, S2, S3, a 7-day window,
+a 5% alert share, and reputation that only tightens. S1 compares an act's count over the past
+hour with its level each time that act arrives, where E3 compared them every 10 minutes, and a
+false alarm counts at most once an hour per act. The calibration-size sweep also runs with the
+calibration runs in two random orders. Two parts are scored as variants and are
+out of the final detector: S4, as E6's failure requires, and the rule that alerts on the first
+act of a kind calibration never saw, which fires on what the legitimate data happen to lack.
 """
 
 import json
@@ -32,7 +36,7 @@ POOL = DATA / "pool_extended.json"
 ENDING = set(json.loads((Path(__file__).parent / "ending_acts.json").read_text()))
 NOON_DAY_15 = 14 * DAY + 12 * HOUR
 TOP = math.log(0.99 / 0.05)
-FINAL = frozenset({"S2", "S3", "unseen"})
+FINAL = frozenset({"S2", "S3"})
 SHARES = [0.002, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8]
 SWARM_TOKEN = {"A2": "salon-booking.request", "A4s": "salon-reschedule.request"}
 
@@ -186,23 +190,28 @@ def per_client(out: dict) -> None:
 
     made: dict = {}
 
-    def calibrated(runs: int, window_days: float) -> tuple:
-        key = (runs, window_days)
+    def calibrated(runs: int, window_days: float, shuffle: int | None = None) -> tuple:
+        key = (runs, window_days, shuffle)
         if key not in made:
             began = time.time()
-            ids = pool["calibration"][:runs]
-            recorded = [Recorded(json.loads((DATA / "runs" / f"{e}.json").read_text())) for e in ids]
-            made[key] = (Calibration(recorded, seed, window_days=window_days), left_open_rate(calibration_raw[:runs]))
+            order = list(range(len(pool["calibration"])))
+            if shuffle is not None:
+                random.Random(shuffle).shuffle(order)
+            recorded = [Recorded(json.loads((DATA / "runs" / f"{pool['calibration'][i]}.json").read_text())) for i in order[:runs]]
+            made[key] = (Calibration(recorded, seed, window_days=window_days),
+                         left_open_rate([calibration_raw[i] for i in order[:runs]]),
+                         sum(bool(calibration_raw[i]) for i in order[:runs]))
             print("calibrated", key, round(time.time() - began), "s", flush=True)
         return made[key]
 
     full = len(pool["calibration"])
-    base, _ = calibrated(full, 7)
+    base, _, _ = calibrated(full, 7)
     s2_share = base.s2_share
 
-    def run(name: str, *, on=FINAL, reputation=True, spammer=0.8, top=TOP, window_days=7.0, runs=None, share=0.05, clients=clients) -> dict:
+    def run(name: str, *, on=FINAL, reputation=True, spammer=0.8, top=TOP, window_days=7.0, runs=None, share=0.05,
+            clients=clients, shuffle=None) -> dict:
         began = time.time()
-        calibration, rate = calibrated(runs or full, window_days)
+        calibration, rate, sessions = calibrated(runs or full, window_days, shuffle)
         levels = Levels(calibration, s2_share)
         up, down = math.log(spammer / rate), math.log((1 - spammer) / (1 - rate))
         cap = top if reputation else 0.0
@@ -227,7 +236,7 @@ def per_client(out: dict) -> None:
             "false_alert_rate": sum(false.values()) / len(clients), "false_alerts_by_first_signal": dict(false),
             "attacks_alerted": sum(a["sent_at_alert"] is not None for a in per_attack.values()),
             "mean_attack_share": sum(shares) / len(shares), "attacks": per_attack,
-            "swarm_clients_alerted": swarm, "left_open_rate": rate, "steps": [up, down],
+            "swarm_clients_alerted": swarm, "left_open_rate": rate, "steps": [up, down], "sessions": sessions,
         }
         print(name, round(result["false_alert_rate"], 4), result["attacks_alerted"], round(result["mean_attack_share"], 3),
               round(time.time() - began), "s", flush=True)
@@ -240,18 +249,22 @@ def per_client(out: dict) -> None:
     table = out["per_client"] = {}
     table["final"] = run("final")
     table["without reputation"] = run("without reputation", reputation=False)
-    for gone in ("S2", "S3", "unseen"):
+    for gone in ("S2", "S3"):
         table[f"without {gone}"] = run(f"without {gone}", on=FINAL - {gone})
-    table["with S4"] = run("with S4", on=FINAL | {"S4"})
+    for added in ("S4", "unseen"):
+        table[f"with {added}"] = run(f"with {added}", on=FINAL | {added})
     for alone in ("S2", "S3", "unseen", "S4"):
         table[f"only {alone}"] = run(f"only {alone}", on=frozenset({alone}))
     for spammer in (0.5, 0.95):
         table[f"spammer rate {spammer}"] = run(f"spammer {spammer}", spammer=spammer)
     for top in (1.5, 4.5):
         table[f"walk bound {top}"] = run(f"bound {top}", top=top)
-    for runs in sorted({100, 200, 300, *range(400, full, 200), full // 2, full * 3 // 4}):
-        table[f"calibration runs {runs}"] = dict(
-            run(f"runs {runs}", runs=runs), sessions=sum(bool(t) for t in calibration_raw[:runs]))
+    sizes = sorted({100, 200, 300, *range(400, full, 200), full // 2, full * 3 // 4})
+    for runs in sizes:
+        table[f"calibration runs {runs}"] = run(f"runs {runs}", runs=runs)
+    out["calibration_orders"] = {
+        str(shuffle): [run(f"order {shuffle} runs {runs}", runs=runs, shuffle=shuffle) for runs in [*sizes, full]]
+        for shuffle in (1, 2)}
     for days in (3.0, 14.0):
         table[f"window {days:g} days"] = run(f"window {days}", window_days=days)
     out["trace_seeds"] = {str(s): run(f"trace seed {s}", clients=returning(s))["false_alert_rate"] for s in (10, 11, 12, 13)}
@@ -312,7 +325,7 @@ def aggregate(out: dict) -> None:
         state = rng.getstate()
         sorted_background = {tok: np.sort(np.array(v)) for tok, v in background.items()}
 
-        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration") -> None:
+        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration", every=None) -> None:
             began = time.time()
             rng.setstate(state)
             extra = {tok: [] for tok in tokens}
@@ -326,62 +339,88 @@ def aggregate(out: dict) -> None:
                 begin = k * 60 * HOUR + rng.randrange(60 * 60) * MINUTE
                 if n > len(recorded[attack]):
                     continue
-                end = begin
+                end, sent_at = begin, []
                 for client in recorded[attack][:n]:
                     start = begin + rng.uniform(0, HOUR)
                     starts.append(start)
                     for offset, sent in client:
                         if sent in extra:
                             extra[sent].append(start + offset)
+                        sent_at.append(start + offset)
                         end = max(end, start + offset)
-                swarms.append({"name": attack, "token": tok, "size": n, "begin": begin, "end": end})
+                swarms.append({"name": attack, "token": tok, "size": n, "begin": begin, "end": end, "sent_at": np.array(sent_at)})
             hours = int(horizon // HOUR) + 1
             hourly = np.bincount((np.array(starts) // HOUR).astype(int), minlength=hours)
             decay = 2 ** (-1 / half_life)
             average = np.zeros(hours + 1)
             for h in range(hours):
                 average[h + 1] = average[h] * decay + (1 - decay) * hourly[h]
-            estimate = average[np.floor((grid - 2 * HOUR) / HOUR).astype(int)]
-            if fixed_rate is not None:
-                estimate = np.full(len(grid), fixed_rate)
-            step = np.round(np.log(np.maximum(estimate, 1e-9)) / math.log(1.01)).astype(int)
-            quiet = np.ones(len(grid), dtype=bool)
-            for swarm in swarms:
-                quiet &= ~((grid >= swarm["begin"]) & (grid - HOUR <= swarm["end"]))
-            alerts, any_hit, hits, by_act = 0, np.zeros(len(grid), dtype=bool), {}, {}
-            unique = np.unique(step)
+            def steps_at(when: np.ndarray) -> np.ndarray:
+                if fixed_rate is not None:
+                    estimate = np.full(len(when), fixed_rate)
+                else:
+                    estimate = average[np.clip(np.floor((when - 2 * HOUR) / HOUR).astype(int), 0, hours)]
+                return np.round(np.log(np.maximum(estimate, 1e-9)) / math.log(1.01)).astype(int)
+
+            def quiet(when: np.ndarray) -> np.ndarray:
+                mask = np.ones(len(when), dtype=bool)
+                for swarm in swarms:
+                    mask &= ~((when >= swarm["begin"]) & (when - HOUR <= swarm["end"]))
+                return mask
+
+            def once_an_hour(when: np.ndarray) -> np.ndarray:
+                kept, i = [], 0
+                while i < len(when):
+                    kept.append(when[i])
+                    i = int(np.searchsorted(when, when[i] + HOUR, side="right"))
+                return np.array(kept)
+
+            quiet_days = (horizon - warm_up - sum(
+                min(s["end"] + HOUR, horizon) - max(s["begin"], warm_up) for s in swarms if s["end"] + HOUR > warm_up)) / DAY
+            hits, false_alarms = {}, {}
             for tok in tokens:
                 times = np.sort(np.concatenate([sorted_background[tok], np.array(extra[tok])])) if extra[tok] else sorted_background[tok]
-                counts = np.searchsorted(times, grid, side="right") - np.searchsorted(times, grid - HOUR, side="right")
-                by_step = {int(s): level(tok, int(s), tail, source) for s in unique}
-                hit = counts >= np.array([by_step[int(s)] for s in step])
-                alerts += int((hit & quiet).sum())
-                by_act[tok] = float((hit & quiet).sum() / quiet.sum())
-                any_hit |= hit
-                hits[tok] = hit
+                checks = times if every is None else np.arange(warm_up, horizon + 1, every)
+                checks = checks[checks >= warm_up]
+                counts = np.searchsorted(times, checks, side="right") - np.searchsorted(times, checks - HOUR, side="right")
+                unique, inverse = np.unique(steps_at(checks), return_inverse=True)
+                levels = np.array([level(tok, int(s), tail, source) for s in unique], dtype=int)
+                hits[tok] = checks[counts >= levels[inverse]] if len(checks) else checks
+                false_alarms[tok] = int(quiet(once_an_hour(hits[tok])).sum())
             scored = [s for s in swarms if s["begin"] >= warm_up]
             delays = {"A2": [], "A4s": []}
+            sent = {"A2": [], "A4s": []}
+            shares = {"A2": [], "A4s": []}
             caught = {"A2": 0, "A4s": 0}
             for s in scored:
-                inside = np.flatnonzero((grid >= s["begin"]) & (grid <= s["begin"] + 70 * MINUTE) & hits[s["token"]])
+                hit = hits[s["token"]]
+                inside = hit[(hit >= s["begin"]) & (hit <= s["begin"] + 70 * MINUTE)]
                 if len(inside):
                     caught[s["name"]] += 1
-                    delays[s["name"]].append((grid[inside[0]] - s["begin"]) / MINUTE)
+                    delays[s["name"]].append((inside[0] - s["begin"]) / MINUTE)
+                    sent[s["name"]].append(int((s["sent_at"] <= inside[0]).sum()))
+                shares[s["name"]].append(sent[s["name"]][-1] / len(s["sent_at"]) if len(inside) else 1.0)
             table.setdefault(name, {})[str(rate)] = {
                 "swarm_sizes": {a: next((s["size"] for s in swarms if s["name"] == a), None) for a in SWARM_TOKEN},
                 "swarms": {a: [caught[a], sum(s["name"] == a for s in scored)] for a in SWARM_TOKEN},
                 "median_delay_minutes": {a: (float(np.median(d)) if d else None) for a, d in delays.items()},
-                "quiet_alerts_per_1000": 1000 * alerts / (int(quiet.sum()) * len(tokens)),
-                "quiet_times_with_an_alert": float((any_hit & quiet).sum() / quiet.sum()),
-                "quiet_alert_rate_by_act": dict(sorted(by_act.items(), key=lambda kv: -kv[1])[:5]),
+                "median_messages_sent_at_alert": {a: (float(np.median(d)) if d else None) for a, d in sent.items()},
+                "mean_attack_share": {a: (float(np.mean(d)) if d else None) for a, d in shares.items()},
+                "median_attack_share": {a: (float(np.median(d)) if d else None) for a, d in shares.items()},
+                "swarm_messages": {a: next((len(s["sent_at"]) for s in swarms if s["name"] == a), None) for a in SWARM_TOKEN},
+                "false_alarms_a_day": sum(false_alarms.values()) / quiet_days,
+                "false_alarms_a_day_by_type": {
+                    tok: n / quiet_days for tok, n in sorted(false_alarms.items(), key=lambda kv: -kv[1])[:5]},
                 "sessions_an_hour_that_send_a_message": len(background_starts) / (horizon / HOUR),
-                "booking_request_level_at_mean_load": level("salon-booking.request", int(np.median(step)), tail, source),
+                "booking_request_level_at_mean_load": level(
+                    "salon-booking.request", int(np.median(steps_at(grid))), tail, source),
             }
             row = table[name][str(rate)]
-            print(name, rate, row["swarms"], round(row["quiet_alerts_per_1000"], 2), round(row["quiet_times_with_an_alert"], 4),
+            print(name, rate, row["swarms"], round(row["false_alarms_a_day"], 2), row["median_messages_sent_at_alert"],
                   round(time.time() - began), "s", flush=True)
 
         variant("final")
+        variant("checked every 10 minutes", every=10 * MINUTE)
         variant("fixed threshold for 5 sessions an hour", fixed_rate=5.0)
         variant("levels from the held-out sessions", source="held out")
         for tail in (1e-2, 1e-4):

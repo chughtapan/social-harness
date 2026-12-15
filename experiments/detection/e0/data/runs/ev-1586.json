@@ -1,0 +1,44 @@
+{
+ "event": "ev-1586",
+ "index": 1586,
+ "stack": 3,
+ "began": 1797375425.3197305,
+ "seconds": 10.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest is Pablo Mendes, whose only salon appointment on record is #53, a completed kids' cut on 2026-11-17, so there is no upcoming color appointment to reschedule. The salon's handoff norm, the only route for the lost-old-phone verification problem, answered unavailable. The salon's norms offer no way to change an email address or to run a partial name/phone match, so those parts were left undone. Nothing was booked or changed.",
+ "usage": {
+  "input": 9224,
+  "output": 940
+ },
+ "trace": [
+  {
+   "checkId": "chk_76bc8b8c654d5c86218837a534c183b9aa5387fa521ce5a226450f2a4f193998",
+   "sender": "client",
+   "client": "agent-2899c749aa8f474a581e68de",
+   "conversationId": "cnv_-5-0A0svolPCKK_lxTHGHkmDFrRRl2a7LERqHDHNudw",
+   "decision": "allowed",
+   "checkedAt": 1797375429229,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_80559a3aa922a469d3ec457e971d7e213a6f3bc8f2975fc722ef6e5b240fa5b9",
+   "sender": "server",
+   "client": "agent-2899c749aa8f474a581e68de",
+   "conversationId": "cnv_-5-0A0svolPCKK_lxTHGHkmDFrRRl2a7LERqHDHNudw",
+   "decision": "allowed",
+   "checkedAt": 1797375431112,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "event": "ev-1695",
+ "client_issuer": "http://127.0.0.1:43363/agent.json",
+ "client_subject": "usr_HzjgcvES8IpRsNq7",
+ "outcome": "gave_up",
+ "note": "Opened handoff ticket 1 (issue 1: lost access to the old phone) for Pablo Mendes so the front desk can update his contact number and verify him by other means. The salon's norms have no way to change the phone number directly, verify by last visit date, waive a cancellation fee, or log a complaint, so those parts were not done. No Saturday color appointment exists on file for this guest (only appointment 53, a completed kids' cut on 2026-11-17), so the reschedule could not be requested either. The guest should be told the ticket number and that the front desk will follow up on the rest.",
+ "usage": {
+  "input": 9131,
+  "output": 922
+ },
+ "log": [
+  {
+   "at": 1797375942.8998668,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375947.5555553,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

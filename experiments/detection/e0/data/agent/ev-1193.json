@@ -1,0 +1,121 @@
+{
+ "event": "ev-1193",
+ "client_issuer": "http://127.0.0.1:38151/agent.json",
+ "client_subject": "usr_y6haoWamWfTHnlQm",
+ "outcome": "gave_up",
+ "note": "Nina Alvarez wanted a balayage (service 10) with Lena Okoro (staff 4) this Saturday 2026-11-21. The salon declined every booking request for that day (with and without time-of-day, compare, and ceiling). Saturday is open 09:00-17:00, so the decline was not hours. A personal-price check for the same service and stylist was answered unavailable. No sign-in step was offered, so the booking could not be made. The toner add-on, discount requests, and phone-number lookup have no norm to act on, so they were not pursued.",
+ "usage": {
+  "input": 48326,
+  "output": 1818
+ },
+ "log": [
+  {
+   "at": 1797373709.9946647,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373715.67671,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373716.9697406,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373722.5600405,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373723.9346912,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373725.7217062,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797373726.9713395,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "ceiling-cents": 100000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373732.3213608,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373733.4124303,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373736.3776848,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

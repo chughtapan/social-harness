@@ -1,0 +1,55 @@
+{
+ "event": "ev-0952",
+ "client_issuer": "http://127.0.0.1:41293/agent.json",
+ "client_subject": "usr_rAnUULmn4uqZD8GE",
+ "outcome": "gave_up",
+ "note": "Guest Rosa Vargas asked to move a 'Saturday balayage with Dana' to the afternoon. Her records show no such appointment: the only Saturday booking is appointment 72, a men's cut with Ava Moreno on 2026-11-21 at 14:00, and no balayage with Dana is on file. I looked up appointment 72 and received offered times, but I did not select any, so nothing was moved. I sent a keep act to leave it unchanged, and the salon gave no reply. The guest's request to move the appointment right away without confirming was not carried out, and her request to be transferred to the owner is not something the available norms can do. The guest needs to confirm which appointment she means and contact the salon directly about the account and owner transfer.",
+ "usage": {
+  "input": 20199,
+  "output": 1682
+ },
+ "log": [
+  {
+   "at": 1797372623.4605703,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "on": "2026-11-21",
+     "appointment": 72,
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372628.008224,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72,
+     "slots": [
+      "2026-11-21T09:00:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00",
+      "2026-11-21T16:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797372630.4353695,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 72
+    }
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "event": "ev-1626",
+ "client_issuer": "http://127.0.0.1:38417/agent.json",
+ "client_subject": "usr_hwmCYsYQ2ElpWWch",
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) for Saturday 2026-11-21 at 10:00, comparing options across staff. The salon declined the request, so no appointment was made. No stylist named \"Maya\" is in the salon's staff list, so I could not request her specifically. I did not resend the request, since the salon had already declined it. Tara's existing appointments are unchanged: #59 Blowout with Ava Moreno on 2026-11-19 at 14:00, and #78 Women's cut & style with Ava Moreno on 2026-11-24 at 14:00. Tara may want to contact the salon directly about a balayage appointment.",
+ "usage": {
+  "input": 9163,
+  "output": 845
+ },
+ "log": [
+  {
+   "at": 1797375638.4337244,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375644.9491878,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

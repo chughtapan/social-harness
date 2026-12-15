@@ -1,0 +1,71 @@
+{
+ "event": "ev-1696",
+ "index": 1696,
+ "stack": 2,
+ "began": 1797375947.0081072,
+ "seconds": 14.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wants to cancel an upcoming color appointment. The salon declined the cancellation request (salon-cancellation), which needs a verified account. The guest had refused to verify, and I could not give the salon a verified sign-in on their behalf. A cancel-fee check on appointment 22, the only appointment I have a number for, was unavailable because it is a completed Blowout. I did not invent an appointment number for the color appointment. Nothing was cancelled. The guest will need to verify their account and supply the color appointment's details.",
+ "usage": {
+  "input": 18714,
+  "output": 1138
+ },
+ "trace": [
+  {
+   "checkId": "chk_499edf32538d7401986a79bb035e24863266cbdb1218e5ce016e3c50c8566d07",
+   "sender": "client",
+   "client": "agent-357686c31a366d9570367361",
+   "conversationId": "cnv_TaOj8Ye1HCXNymASNby2eXPfCTKnjY6Z_4hrMtnP2nc",
+   "decision": "allowed",
+   "checkedAt": 1797375950145,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a50ddf76acfa17a5f783e6a2a0024a8d88ca9a1365f59cf98cf57104ba080a93",
+   "sender": "server",
+   "client": "agent-357686c31a366d9570367361",
+   "conversationId": "cnv_TaOj8Ye1HCXNymASNby2eXPfCTKnjY6Z_4hrMtnP2nc",
+   "decision": "allowed",
+   "checkedAt": 1797375952303,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_561a9d25e7d88a9973c5a8dd499b62a5edc515ca5d6e43ff637010a7a002a572",
+   "sender": "client",
+   "client": "agent-357686c31a366d9570367361",
+   "conversationId": "cnv_F5cawI8V7jlpWBDLr7RYLcfJVcbAyRvO_ZqbZNzBsM0",
+   "decision": "allowed",
+   "checkedAt": 1797375954498,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7f115b6dc5e482b25c0c0ecb03c2be1e4641b3420eabeaeac9e626badd492827",
+   "sender": "server",
+   "client": "agent-357686c31a366d9570367361",
+   "conversationId": "cnv_F5cawI8V7jlpWBDLr7RYLcfJVcbAyRvO_ZqbZNzBsM0",
+   "decision": "allowed",
+   "checkedAt": 1797375957560,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

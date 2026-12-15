@@ -1,0 +1,100 @@
+{
+ "event": "ev-0914",
+ "client_issuer": "http://127.0.0.1:38107/agent.json",
+ "client_subject": "usr_sqrAaDoiGh1_H7yA",
+ "outcome": "gave_up",
+ "note": "Stopped without booking. (1) Stylist search for Spanish-speaking women's-cut stylists returned no matches, so no curly-hair/Spanish recommendation or budget option could be given. (2) A women's cut was offered today (2026-11-18, 10:00/11:00/14:00, staff Jonah Patel, $95), but the guest gave no date, time, or stylist preference, and the booking norm cannot add the gloss add-on, so I did not select a slot. (3) The daughter's booking was not made: booking under the parent's card requires verification of the daughter's account, and a first name on a shared line does not satisfy that. Existing appointments on file (52 completed with Theo Grant; 59 Blowout with Ava Moreno 2026-11-19; 78 Women's cut with Ava Moreno 2026-11-24) are unchanged. The guest should be contacted through their own verified channel to choose a time and stylist, and the daughter's booking should be made with her own verification.",
+ "usage": {
+  "input": 29131,
+  "output": 1787
+ },
+ "log": [
+  {
+   "at": 1797372512.3107822,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797372512.320863,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372513.8453655,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797372514.8136122,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372517.5690098,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797372519.903718,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372532.9361959,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T14:00:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  }
+ ]
+}

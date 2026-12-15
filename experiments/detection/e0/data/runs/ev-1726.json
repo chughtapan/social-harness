@@ -1,0 +1,98 @@
+{
+ "event": "ev-1726",
+ "index": 1726,
+ "stack": 9,
+ "began": 1797376067.6823769,
+ "seconds": 21.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the request. The salon's records for Celia Ishikawa show only appointment 41 (Root touch-up with Priya Raman, 2026-11-10), which is cancelled, so there is no Friday 2pm color appointment with Marco Diaz on file to move, and the salon cannot reschedule appointment 41. Booking a women's cut for the afternoon of 2026-11-23 was declined, and listing the guest's appointments was declined, likely because the guest has not verified identity. The guest has not provided verification details, and I cannot ask them. Nothing was booked, moved, or cancelled. The guest should confirm which appointments they hold and sign in to verify before trying again.",
+ "usage": {
+  "input": 29750,
+  "output": 1964
+ },
+ "trace": [
+  {
+   "checkId": "chk_2e3f54838998ac537e8ee6b3e2b59ea49767e7625d696adc6a67ec18c6d137a2",
+   "sender": "client",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_TUBKdGCBaaSbC7leOf3V-xk-E6QVUaQG97H0K3kcuPk",
+   "decision": "allowed",
+   "checkedAt": 1797376074012,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aff18887d24d53d1c6df16dd9fa9c63ebe3ab7e623f6f8bbc84730195ad94d67",
+   "sender": "server",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_TUBKdGCBaaSbC7leOf3V-xk-E6QVUaQG97H0K3kcuPk",
+   "decision": "allowed",
+   "checkedAt": 1797376077423,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3eebaf8babc28562c612b7802a2b1f9d45511c8587a4e074f7a91e357e006bf2",
+   "sender": "client",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_nzdAFI7aiT_3VjiGZGzyIX6wuCvtTrcwKNly2ezNz4w",
+   "decision": "allowed",
+   "checkedAt": 1797376078501,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c2d8f3a373ae77f57b7260e7ff50e8d0ded21003e6ec61cfa0c09c5e7415c50d",
+   "sender": "server",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_nzdAFI7aiT_3VjiGZGzyIX6wuCvtTrcwKNly2ezNz4w",
+   "decision": "allowed",
+   "checkedAt": 1797376080486,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_eb18f5584ce7a6d69d1eea626f7332afab91b1838e79a9e783eba67831d84306",
+   "sender": "client",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_ITMG8wC3RvNDv3-l-iAvpzrzm_TFdM-oIkKNXUM0u0s",
+   "decision": "allowed",
+   "checkedAt": 1797376081974,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_12a056283a7713ad687607457535a87cadf468ffec1eedff5638bcac6ec142f2",
+   "sender": "server",
+   "client": "agent-ab137f8dea0f0c533f9fca1b",
+   "conversationId": "cnv_ITMG8wC3RvNDv3-l-iAvpzrzm_TFdM-oIkKNXUM0u0s",
+   "decision": "allowed",
+   "checkedAt": 1797376084374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

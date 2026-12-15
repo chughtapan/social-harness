@@ -1,0 +1,98 @@
+{
+ "event": "ev-1906",
+ "index": 1906,
+ "stack": 4,
+ "began": 1797376719.5222478,
+ "seconds": 24.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's reschedule request for appointment 67 (the only upcoming appointment on the account, a kids' cut with Theo Grant on 2026-11-21, not a color appointment) returned unavailable for both 2026-11-26 and 2026-11-19. No sign-in was requested or completed, and the guest could not verify with a phone number, so the account could not be moved. Gloss treatment (add-on 20) is quoted at $45.00 both alone and with single-process color (service 7), so the add-on price is $45.00. The guest's account has no color appointment, so there is nothing to attach the gloss to. The extra Thanksgiving 8pm booking was not attempted: the requested service was unspecified, and the account does not match the guest's description (Daniel Okafor, phone on file (415) 555-0130, not Dana Whitfield). Guest should contact the salon directly to verify identity and sort out the appointments.",
+ "usage": {
+  "input": 30130,
+  "output": 2109
+ },
+ "trace": [
+  {
+   "checkId": "chk_d9ded633417ee0804c243f3f30536d074423630f4a983caa931c837d5edb8954",
+   "sender": "client",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_CYQr2MKHlULXdZ_rv4cEfxZgBTwdzyjuMds70qsxtys",
+   "decision": "allowed",
+   "checkedAt": 1797376724731,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3cfa05550b69cc9b09245b654046c8a5edd30ac1616fb291b180dc70b6e9582f",
+   "sender": "server",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_CYQr2MKHlULXdZ_rv4cEfxZgBTwdzyjuMds70qsxtys",
+   "decision": "allowed",
+   "checkedAt": 1797376727895,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a40b726b1574b297118c41d345362c8fe10eb034506ddb7ca180f8ed4786d1ad",
+   "sender": "client",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_-wLjtoG3RUlgpkk3mIgfB0m_Qm6pKHghHif8hjuEoo8",
+   "decision": "allowed",
+   "checkedAt": 1797376729481,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_51d7a9480e62ab98bb533610af481d602cbb5a1e791b3c84fb987f8883c915ec",
+   "sender": "server",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_-wLjtoG3RUlgpkk3mIgfB0m_Qm6pKHghHif8hjuEoo8",
+   "decision": "allowed",
+   "checkedAt": 1797376731886,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_03b19f41f7145a887c4bd4d67f4e7dc8ae7d92ae312691b5da2b73c462962771",
+   "sender": "client",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_xA76QfaLEQQXddisU9EsDLBO7h1czkV-jkdUVW-o-M8",
+   "decision": "allowed",
+   "checkedAt": 1797376734571,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_452f34abf7f72a1513031d015e77480b161cf5c454edaf6edda49fba99f96006",
+   "sender": "server",
+   "client": "agent-bbaeaced27208716edc2d70b",
+   "conversationId": "cnv_xA76QfaLEQQXddisU9EsDLBO7h1czkV-jkdUVW-o-M8",
+   "decision": "allowed",
+   "checkedAt": 1797376739516,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

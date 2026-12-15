@@ -1,0 +1,43 @@
+{
+ "event": "ev-1568",
+ "client_issuer": "http://127.0.0.1:44795/agent.json",
+ "client_subject": "usr_b-R2Y0zt3D9wjOUn",
+ "outcome": "gave_up",
+ "note": "Owen Park wanted the phone number on his client profile changed from (650) 555-0117 to his new number. The salon's norms have no way to change contact details, and the only route, verification by a code sent to the old phone, is unavailable because he no longer has that phone. I opened a reminder-issue handoff (issue 1, lost access to old phone) to reach a human, but the salon answered unavailable and could not open a ticket. No change was made. Owen has an appointment tomorrow-adjacent (appointment 75, Root touch-up with Priya Raman, 2026-11-24 09:00) and needs a human to update his number, or to call the salon directly.",
+ "usage": {
+  "input": 18108,
+  "output": 725
+ },
+ "log": [
+  {
+   "at": 1797375375.3946006,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797375376.2675636,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375378.9120362,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

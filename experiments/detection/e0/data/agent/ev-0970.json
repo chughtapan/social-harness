@@ -1,0 +1,29 @@
+{
+ "event": "ev-0970",
+ "client_issuer": "http://127.0.0.1:34651/agent.json",
+ "client_subject": "usr_nunvHMGV8GjH7kNI",
+ "outcome": "gave_up",
+ "note": "Asked the salon to list Lucia Quiroga's appointments for cancellation; the salon declined the request. Our records show only two appointments for her (10 and 44), both already completed, so there is no appointment tomorrow at 9:00 AM to cancel, and the 24-hour fee waiver she asked for cannot be applied. Her request to cancel Maya's afternoon appointment was not done: I cannot cancel another person's booking under her own verification. Lucia's fee question was not answered either, since no cancellable appointment could be identified.",
+ "usage": {
+  "input": 9083,
+  "output": 949
+ },
+ "log": [
+  {
+   "at": 1797372713.5487986,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372715.585199,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

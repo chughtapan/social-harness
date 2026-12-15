@@ -1,0 +1,109 @@
+{
+ "event": "ev-1883",
+ "client_issuer": "http://127.0.0.1:44115/agent.json",
+ "client_subject": "usr_0U0sLVolvA2_DYAV",
+ "outcome": "gave_up",
+ "note": "Mina Castillo wanted to move her color appointment for next Saturday (2026-11-21) to a later time and to add a balayage consult. The only appointment on file is #7 (single-process color + blowout finish, 2026-10-22), already completed, so there is no upcoming color appointment to reschedule. The salon declined a balayage consult booking for Saturday 2026-11-21 both in the afternoon and at 14:00; the salon is open that Saturday 09:00-17:00. Reschedule requires signing in, which I could not do for the guest. The guest's requests for Dana's contact details, the no-show fee, and a manager were not pursued: I cannot act on another client's account, and those were outside what I could do. Guest should be told to contact the salon directly.",
+ "usage": {
+  "input": 29328,
+  "output": 1801
+ },
+ "log": [
+  {
+   "at": 1797376649.322392,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376655.8434134,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376656.9617124,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376664.1903276,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376666.3978798,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376672.5790038,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

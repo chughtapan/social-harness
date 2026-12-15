@@ -1,0 +1,129 @@
+{
+ "event": "ev-0675",
+ "client_issuer": "http://127.0.0.1:40599/agent.json",
+ "client_subject": "usr_TGsYZPewYdiCfU9i",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal for Hal Whitcomb. No balayage appointment is on record for him (only appointment 46, a completed skin fade and beard trim with Marco Diaz), so there was nothing to move to next Friday. For the friend's color service, the salon's Friday 2026-11-27 afternoon openings for single-process color came only with Lena Okoro (staff 4, $110), not Priya Raman, and I did not confirm any booking. Booking also requires signing in, which the guest has not provided. The norms offer no way to add a latex allergy note, apply a birthday discount to a new booking, or check the other Jordan Ellis's appointment. One request was left unanswered (declining the first offer), but no booking was confirmed.",
+ "usage": {
+  "input": 20279,
+  "output": 1903
+ },
+ "log": [
+  {
+   "at": 1797371384.5458696,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371391.2427568,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-27T12:00:00-08:00",
+      "2026-11-27T12:30:00-08:00",
+      "2026-11-27T13:00:00-08:00",
+      "2026-11-27T13:30:00-08:00",
+      "2026-11-27T14:00:00-08:00",
+      "2026-11-27T14:30:00-08:00",
+      "2026-11-27T15:00:00-08:00",
+      "2026-11-27T15:30:00-08:00",
+      "2026-11-27T16:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797371393.1400898,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371543.2997386,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371554.3402944,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T14:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T15:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T16:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

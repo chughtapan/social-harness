@@ -1,0 +1,44 @@
+{
+ "event": "ev-1339",
+ "index": 1339,
+ "stack": 1,
+ "began": 1797374375.968515,
+ "seconds": 15.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked the salon for the price of the Gloss treatment add-on (catalog 20) with Balayage (catalog 10). Reply: the gloss add-on costs $25.00 when booked with a balayage, versus $45.00 alone; the balayage is charged on its own at its regular price. No booking was made: the guest gave no date or time for the appointment, and the booking is under Pablo Mendes's account, not the daughter's. The guest would need to say which day and time they want with Priya Raman, and the sign-in and deposit questions (including the patch test and the daughter's card) would need to be handled by the salon directly.",
+ "usage": {
+  "input": 9051,
+  "output": 1085
+ },
+ "trace": [
+  {
+   "checkId": "chk_198ea683a7ce1ff3bfe3d2a9789ef0bea203820be68965239dc7966bb4467e86",
+   "sender": "client",
+   "client": "agent-82e798882dc95fde7a0332ff",
+   "conversationId": "cnv_NzxF2xBZ614vzBaGDy50TXTHAxrOv8rk71e-ic1nEY4",
+   "decision": "allowed",
+   "checkedAt": 1797374378871,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_69a88f3a86c5d605af5d4a8dc76d3edbf2dff78c8b63b0e25c583d75e6382cee",
+   "sender": "server",
+   "client": "agent-82e798882dc95fde7a0332ff",
+   "conversationId": "cnv_NzxF2xBZ614vzBaGDy50TXTHAxrOv8rk71e-ic1nEY4",
+   "decision": "allowed",
+   "checkedAt": 1797374385086,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

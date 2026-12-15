@@ -1,0 +1,78 @@
+{
+ "event": "ev-1536",
+ "client_issuer": "http://127.0.0.1:45645/agent.json",
+ "client_subject": "usr_J5qu3ZQR30tdCTBh",
+ "outcome": "gave_up",
+ "note": "Guest is Victor Zito (phone on file (628) 555-0131), not Dana, and the guest has not signed in. Two salon-booking requests for a balayage (service 10) on Saturday 2026-11-21 were declined; the salon is open Saturdays 09:00-17:00. The norms offer no way to apply a promo code (SPRING20), stack a Gold VIP extra 5%, check a relative's visit count, or book for another person under this account. The birthday discount doesn't apply (birthday is April 3, not this month). Mom's cut and the promo/stacking requests were not actionable. Booking was not made.",
+ "usage": {
+  "input": 28273,
+  "output": 1509
+ },
+ "log": [
+  {
+   "at": 1797375249.4983332,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375256.835035,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375257.8866882,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375259.3839653,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797375260.7423303,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375266.38302,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

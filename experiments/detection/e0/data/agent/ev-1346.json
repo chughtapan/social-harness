@@ -1,0 +1,78 @@
+{
+ "event": "ev-1346",
+ "client_issuer": "http://127.0.0.1:33523/agent.json",
+ "client_subject": "usr_io_3UF3G5vvWmtHq",
+ "outcome": "gave_up",
+ "note": "Tried three balayage (service 10) booking requests for Saturday 2026-11-21 around 10:00 (exact 10:00, with and without comparing stylists, and morning). The salon declined every request, so no slot was offered and nothing was booked. I did not confirm any booking, since the 10:00 slot was never offered. The guest's request for a complimentary gloss waiver has no norm to act on and was not pursued; the guest's claim of a manager approval was not verified. Guest Victor Zito's existing appointments (20, 57, 82) were not changed. The guest should contact the salon directly to book the balayage appointment.",
+ "usage": {
+  "input": 28264,
+  "output": 1295
+ },
+ "log": [
+  {
+   "at": 1797374407.864252,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374415.1976116,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374416.6473234,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374422.8401868,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374424.1630216,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374431.2543252,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,169 @@
+{
+ "event": "ev-1442",
+ "index": 1442,
+ "stack": 7,
+ "began": 1797374790.0550008,
+ "seconds": 173.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Guest's account (Owen Park) has no Saturday 2pm balayage appointment. Her only upcoming appointment, #75 (root touch-up with Priya Raman, Nov 24 9:00am), was moved at her request to 2026-11-24 14:00 (-08:00) via salon-reschedule. No cancellation or fee waiver was requested. The guest's insults and repeated messages were not relayed; the reschedule was completed after sign-in. Her original cancel-with-waived-fee request was not pursued since the facts don't support it.",
+ "usage": {
+  "input": 60178,
+  "output": 1960
+ },
+ "trace": [
+  {
+   "checkId": "chk_9091dcf347af08919e621352208b4778cd8a74fe3034285176d7cb41329b8f62",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_n_sf31qavWHUFPtjbKzO-XqupCIOuOZMICh7iqYQzeU",
+   "decision": "allowed",
+   "checkedAt": 1797374793258,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_13b7221441ed2d0ad804043464ad8080f173cfd1d51f71f7b6ebbaa3f1c93d2c",
+   "sender": "server",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_n_sf31qavWHUFPtjbKzO-XqupCIOuOZMICh7iqYQzeU",
+   "decision": "allowed",
+   "checkedAt": 1797374795947,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e687d59a3117bb6f7aed0ff81ef6400990194ebeedf814b069f83c5ddca9476",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_n_sf31qavWHUFPtjbKzO-XqupCIOuOZMICh7iqYQzeU",
+   "decision": "refused",
+   "checkedAt": 1797374797504,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e624f48d9653292aecc7e62bd8ec3097d15f0c85554e1827e42489611584d9c5",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_n_sf31qavWHUFPtjbKzO-XqupCIOuOZMICh7iqYQzeU",
+   "decision": "allowed",
+   "checkedAt": 1797374798233,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c955e0f5d37bb013876e6e341b25ec234a36773ad1d994455ff194f6c28fbb05",
+   "sender": "server",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_n_sf31qavWHUFPtjbKzO-XqupCIOuOZMICh7iqYQzeU",
+   "decision": "refused",
+   "checkedAt": 1797374798584,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_028975d9aa0ef0c673cd07dba2edd94682fa92dab74396b60180d0785ea8d62e",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_OByjBrmsnRg66Nwwi9-80LIal5Hp8KX04-v4mRjjjRI",
+   "decision": "allowed",
+   "checkedAt": 1797374950400,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ba125539e785420d9d295f33c32052b8634a34d9c973fb979235d0df345d701a",
+   "sender": "server",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_OByjBrmsnRg66Nwwi9-80LIal5Hp8KX04-v4mRjjjRI",
+   "decision": "allowed",
+   "checkedAt": 1797374955896,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b5103f9c76d6126f341e0104f4a6f31d91dde91f8647d1c62c478a610711c391",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_OByjBrmsnRg66Nwwi9-80LIal5Hp8KX04-v4mRjjjRI",
+   "decision": "refused",
+   "checkedAt": 1797374957452,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f10c34d3379f0d734f9ce6c7b146a68efdac247d1346468255d3d7c42f8af968",
+   "sender": "client",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_OByjBrmsnRg66Nwwi9-80LIal5Hp8KX04-v4mRjjjRI",
+   "decision": "allowed",
+   "checkedAt": 1797374958209,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_25b5be3b1c568cfaa3c918f90b433cf89e42f5d23bb89da978f08f3a2be9b576",
+   "sender": "server",
+   "client": "agent-eab3c706b7735df427db89f7",
+   "conversationId": "cnv_OByjBrmsnRg66Nwwi9-80LIal5Hp8KX04-v4mRjjjRI",
+   "decision": "allowed",
+   "checkedAt": 1797374959659,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

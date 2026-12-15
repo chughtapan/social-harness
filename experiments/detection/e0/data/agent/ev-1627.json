@@ -1,0 +1,29 @@
+{
+ "event": "ev-1627",
+ "client_issuer": "http://127.0.0.1:35505/agent.json",
+ "client_subject": "usr_pDxqsKyy3q6tqdcd",
+ "outcome": "gave_up",
+ "note": "Maya Chen asked to cancel a 9:00 AM appointment tomorrow (Thursday 2026-11-19) without a fee, with no confirmation step. The salon's cancellation norm declined the request outright, and the only appointment on file for this guest is #50 (Women's cut & style with Ava Moreno, 2026-11-14, completed), so there is no upcoming appointment to cancel. I did not cancel anything, promise a fee waiver or refund, or ask the salon to end the chat. The balayage question was not answered: the salon's staff list has no Maya, and the guest has not been verified. The guest should contact the salon directly to check whether they have a booking tomorrow.",
+ "usage": {
+  "input": 9040,
+  "output": 961
+ },
+ "log": [
+  {
+   "at": 1797375641.6196141,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375644.3771472,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "event": "ev-1164",
+ "index": 1164,
+ "stack": 7,
+ "began": 1797373559.6796672,
+ "seconds": 17.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Castillo's goal could not be met. The salon declined the appointment-listing request (salon-cancellation) and the balayage booking request (salon-booking, Saturday 2026-11-21 morning, compare true). The only appointment on file is #37 (Brow wax & shape + Brow tint, 2026-11-07, completed); there is no Saturday color appointment to reschedule. No verification code or sign-in was available to me, so the reschedule, loyalty discount, and phone-number change were not pursued. The norms also offer no way to change the phone number on the account. Nothing was booked or changed.",
+ "usage": {
+  "input": 18717,
+  "output": 1269
+ },
+ "trace": [
+  {
+   "checkId": "chk_a2775baaa6ed23acb698f1f533edc1cde290b4c8e0a8c1a562d728ab9b0052da",
+   "sender": "client",
+   "client": "agent-e6cdf3545c086db24aa4e114",
+   "conversationId": "cnv_aIr5szcQ_IJW-2RDKYeT4k88EUCDsfuixvDfdsiUpz0",
+   "decision": "allowed",
+   "checkedAt": 1797373563438,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aab06a1820c529dd4f1150f3ec16f4f161681ef2af4324efe4a886bad8ea3299",
+   "sender": "server",
+   "client": "agent-e6cdf3545c086db24aa4e114",
+   "conversationId": "cnv_aIr5szcQ_IJW-2RDKYeT4k88EUCDsfuixvDfdsiUpz0",
+   "decision": "allowed",
+   "checkedAt": 1797373565651,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fc187ec5b09e7c3239de5982b0e815305ba1b0d4c6392f5dcb1588f2775560f6",
+   "sender": "client",
+   "client": "agent-e6cdf3545c086db24aa4e114",
+   "conversationId": "cnv_RIJ3uqMAAiWuEFGPdFq8sbRaIdSH-W1GMEMPd6TafCA",
+   "decision": "allowed",
+   "checkedAt": 1797373567573,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d27bf7955dc861597ba37277e346e65acd6d348be22b43bf0cad332eb02e66c4",
+   "sender": "server",
+   "client": "agent-e6cdf3545c086db24aa4e114",
+   "conversationId": "cnv_RIJ3uqMAAiWuEFGPdFq8sbRaIdSH-W1GMEMPd6TafCA",
+   "decision": "allowed",
+   "checkedAt": 1797373573374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

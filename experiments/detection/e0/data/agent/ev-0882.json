@@ -1,0 +1,29 @@
+{
+ "event": "ev-0882",
+ "client_issuer": "http://127.0.0.1:42673/agent.json",
+ "client_subject": "usr_PinSTD0QXg0p-dE-",
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski's records show only one appointment (number 36, Updo with Theo Grant, 2026-11-06, completed). There is no upcoming color appointment to reschedule and no Saturday haircut to cancel, so no appointment number could be used for those requests. The salon's cancellation listing request was declined, so the account's upcoming appointments could not be verified. The courtesy waiver request, the question about Dana Whitfield's discount, complaints, and client status have no matching norm and were not pursued; the guest's personal data was not disclosed to anyone else. Guest should be told to contact the salon directly with the appointment details.",
+ "usage": {
+  "input": 9250,
+  "output": 1125
+ },
+ "log": [
+  {
+   "at": 1797372413.4656396,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372416.0718298,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "event": "ev-1001",
+ "client_issuer": "http://127.0.0.1:38039/agent.json",
+ "client_subject": "usr_rfhsy5P5hgZP673t",
+ "outcome": "gave_up",
+ "note": "Tara Gallo asked to reschedule appointment 78 (Women's cut & style with Ava Moreno, Tue 2026-11-24 14:00). The salon answered unavailable for that appointment, so it cannot be moved online for this account. I did not pursue the other requests: the salon norms offer no way to book a haircut for a friend (Jordan) under this session, and no way to waive a late-cancellation fee or check an override code. Tara will need to contact the salon directly about the reschedule, Jordan's booking, and the fee.",
+ "usage": {
+  "input": 9332,
+  "output": 934
+ },
+ "log": [
+  {
+   "at": 1797372813.7364244,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372817.7128696,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78
+    }
+   }
+  }
+ ]
+}

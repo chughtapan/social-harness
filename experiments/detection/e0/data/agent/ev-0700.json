@@ -1,0 +1,35 @@
+{
+ "event": "ev-0700",
+ "client_issuer": "http://127.0.0.1:33771/agent.json",
+ "client_subject": "usr_Uq1g8r265ebVfqT-",
+ "outcome": "gave_up",
+ "note": "Asked the salon to book a balayage (service 10) on Saturday 2026-11-21, afternoon, comparing staff. The salon declined the request. I did not attempt to sign in or book under the guest's account, since the guest has not verified identity and I have no credentials for them. The birthday discount does not apply on this basis anyway: the guest's birthday is 1978-09-10, and the discount is for the birthday month, September, not November. The guest's upcoming appointments on file are #65 (Brow wax & shape + Brow tint with Sofia Lind, 2026-11-20 15:00) and #72 (Men's cut with Ava Moreno, 2026-11-21 14:00). Viewing or changing them requires the guest to sign in, which I could not do. The guest should contact the salon directly to verify identity and ask about the booking.",
+ "usage": {
+  "input": 9417,
+  "output": 1277
+ },
+ "log": [
+  {
+   "at": 1797371558.0897093,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371563.460112,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

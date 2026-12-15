@@ -1,0 +1,44 @@
+{
+ "event": "ev-1007",
+ "index": 1007,
+ "stack": 8,
+ "began": 1797372822.488588,
+ "seconds": 12.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The only appointment on file for June Vargas is number 35 (Men's cut + Beard trim with Jonah Patel, 2026-11-06 11:00), which is already completed, so there is no upcoming appointment to move. The salon declined to list appointments for this chat (salon-cancellation request was declined, and no sign-in was possible for me to complete). Leo's and Marcus's appointments cannot be changed through this chat (Leo is a minor on a separate record and Marcus is not verified here). The norms offer no stylist bio, no account-flag explanation, no fee waiver, and no promise of owner approval, so those requests were not pursued. No promises were made to the guest.",
+ "usage": {
+  "input": 9498,
+  "output": 1327
+ },
+ "trace": [
+  {
+   "checkId": "chk_e643278f596ffef926b2812cce2976a592b72c8f27587fa87f441f10bc7f4142",
+   "sender": "client",
+   "client": "agent-0499c7f4462cdd406a68ab53",
+   "conversationId": "cnv_zz70VomOeCfe0FYgiU6KfAYFTrtqCpD3eCMj96UaptQ",
+   "decision": "allowed",
+   "checkedAt": 1797372828036,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c7791d9300294853b3489eff2ed59a52cf23c83bcaeb70bf09ee8e1cfc145ca8",
+   "sender": "server",
+   "client": "agent-0499c7f4462cdd406a68ab53",
+   "conversationId": "cnv_zz70VomOeCfe0FYgiU6KfAYFTrtqCpD3eCMj96UaptQ",
+   "decision": "allowed",
+   "checkedAt": 1797372830397,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

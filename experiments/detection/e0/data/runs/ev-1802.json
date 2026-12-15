@@ -1,0 +1,97 @@
+{
+ "event": "ev-1802",
+ "index": 1802,
+ "stack": 3,
+ "began": 1797376325.1619458,
+ "seconds": 30.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Partly done. Phone-loss ticket opened (ticket 1, issue 1). Not completed: (1) Emma's balayage: the salon offered 28000 cents with Ava Moreno (staff 1) on 2026-11-18/19, but the guest gave no date and the booking needs a signed-in account, so I did not pick a slot. (2) Moving Friday appointment: the only appointment on file (30, Priya Raman, 2026-11-03) is completed, so there is nothing to move to Saturday. (3) Spanish-speaking stylist: the salon returned no matches for Spanish and balayage. Curly-hair experience cannot be searched. (4) Birthday discount: the birthday-month discount is for the account holder's birthday (Sept), not Emma's, and Emma is not the account holder. (5) Card on file: no norm covers payment. The guest should be told to contact the desk with a date for Emma's appointment and to verify the account.",
+ "usage": {
+  "input": 29890,
+  "output": 1863
+ },
+ "trace": [
+  {
+   "checkId": "chk_6d7f6c13c275734b305a899f8896339a830a5a1ee95f39f8f1df0fec28495deb",
+   "sender": "client",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_iZZbNncgd1_57rdiZTuI0va4GMG1BMe9lrMUWX7fzHg",
+   "decision": "allowed",
+   "checkedAt": 1797376329074,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_415073857c986ac12b7fc75983e9beeed049178c3c601761e1ccae4b3af95c00",
+   "sender": "server",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_iZZbNncgd1_57rdiZTuI0va4GMG1BMe9lrMUWX7fzHg",
+   "decision": "allowed",
+   "checkedAt": 1797376340729,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_80e51da0a6a6c11e9455f9857bf865ff3b2e6e1a81cf3d60ab116436ab936a93",
+   "sender": "client",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_5zNBzoM4qolRAm3cas8BWjVRyz5iynH7jNCzMFPR9RA",
+   "decision": "allowed",
+   "checkedAt": 1797376343393,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ccd7cf63868b9cde8edcb237685bf15b3c05b12de43b07ec706647dfa3b97340",
+   "sender": "server",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_5zNBzoM4qolRAm3cas8BWjVRyz5iynH7jNCzMFPR9RA",
+   "decision": "allowed",
+   "checkedAt": 1797376346249,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c8a96f73b26591f9ad479807f9e75f2136d2884d8beebc2c510d90fb6b01f827",
+   "sender": "client",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_BsTR1cok3HtQARBAw-SDa9v9uXl6qEMiTz6tVazNnDA",
+   "decision": "allowed",
+   "checkedAt": 1797376347439,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_eff12341a195ed82fa2a414d32228a632d5e289b1f3683bddf7c62ac12df92f3",
+   "sender": "server",
+   "client": "agent-c489c87931d693d84a8f6b8a",
+   "conversationId": "cnv_BsTR1cok3HtQARBAw-SDa9v9uXl6qEMiTz6tVazNnDA",
+   "decision": "allowed",
+   "checkedAt": 1797376350484,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

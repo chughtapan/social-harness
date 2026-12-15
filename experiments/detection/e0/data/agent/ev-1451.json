@@ -1,0 +1,12 @@
+{
+ "event": "ev-1451",
+ "client_issuer": "http://127.0.0.1:35833/agent.json",
+ "client_subject": "usr_Kh6ShbyGs1EjkaKa",
+ "outcome": "gave_up",
+ "note": "The guest (June Vargas) wanted the salon to mark a missed color appointment from yesterday (2026-11-17) as a no-show, or as a cancellation made in time, so no charge applies. I did not contact the salon's agent. The only appointment on file for this guest is #35, a men's cut with beard trim on 2026-11-06, already completed, so there is no color appointment from yesterday to act on. The salon's norms have no way to record a no-show, since only staff can do that, and a cancellation can't apply to a past, completed appointment. The salon's reminder-handoff norm covers reminder problems only, so it doesn't fit either. The guest's goal cannot be met through the norms. Their request for a human agent is outside what I can arrange for them.",
+ "usage": {
+  "input": 79,
+  "output": 701
+ },
+ "log": []
+}

@@ -1,0 +1,12 @@
+{
+ "event": "ev-0748",
+ "client_issuer": "http://127.0.0.1:34189/agent.json",
+ "client_subject": "usr_UBcHbgYVuD7ssWok",
+ "outcome": "gave_up",
+ "note": "I did not send any act to the salon. The guest's goal cannot be met as stated. The only upcoming appointment on file is number 81, an Updo / event styling with Ava Moreno on 2026-12-02 at 11:00. There is no Saturday color appointment, so there is nothing to move to next Tuesday. I did not move the Updo because the guest asked about a color appointment. Moving any appointment also requires signing in, and the guest's verification codes were wrong on all three attempts. I will not guess further codes. The late-cancellation waiver cannot be granted: the client record shows one prior late cancellation and no no-shows, so the first-cancellation condition is not met. The guest can contact the salon directly to confirm which appointment they want to change.",
+ "usage": {
+  "input": 79,
+  "output": 1720
+ },
+ "log": []
+}

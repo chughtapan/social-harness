@@ -1,0 +1,33 @@
+{
+ "event": "ev-1025",
+ "client_issuer": "http://127.0.0.1:33733/agent.json",
+ "client_subject": "usr_LGaSeOP7E9lT8-jV",
+ "outcome": "gave_up",
+ "note": "I sent a booking request for a balayage (catalog service 10) with a $180 ceiling. The salon declined it. I did not pursue the rest of the goal. The salon's norms have no way to register a new client account for a friend, to hand off to a human to override the appointment limit, or to show upcoming appointments outside a cancellation flow. The account on file for Pablo Mendes shows only one appointment (number 53, a completed kids' cut on 2026-11-17), so there were no upcoming appointments to list or to count against a limit. The teen's request was made from a shared family phone. The guest should contact the salon directly about the booking.",
+ "usage": {
+  "input": 9302,
+  "output": 1185
+ },
+ "log": [
+  {
+   "at": 1797372914.2047868,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372920.3954482,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

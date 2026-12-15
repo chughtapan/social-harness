@@ -1,0 +1,71 @@
+{
+ "event": "ev-0790",
+ "index": 790,
+ "stack": 3,
+ "began": 1797371982.4812634,
+ "seconds": 15.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not move Liam Nash's color appointment (tomorrow 10:00 AM to 4:00 PM). The salon declined the appointment-listing request, and the reschedule request for the only appointment number I have (27, a completed Oct 31 visit) was unavailable. I have no number for tomorrow's appointment and did not invent one. The salon's norms also have no stylist named Maya, so her availability and balayage price could not be checked, and no late-change fee question could be answered. Guest needs to call or sign in to the salon directly.",
+ "usage": {
+  "input": 19264,
+  "output": 1648
+ },
+ "trace": [
+  {
+   "checkId": "chk_f11fce711bad7584abc4831a8977b30866c216dfa8fdd261fe70066d724ab0c6",
+   "sender": "client",
+   "client": "agent-2dedbac8d39d0c020f459b7c",
+   "conversationId": "cnv_UNnMtf7cyFyzSeVQ97U6uRjtqxCchHsTFNlNXbB0Bx4",
+   "decision": "allowed",
+   "checkedAt": 1797371986826,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0e1e2ee68889ba0f3ef8b17ceeb59e97995bf16e31540661907934231a886666",
+   "sender": "server",
+   "client": "agent-2dedbac8d39d0c020f459b7c",
+   "conversationId": "cnv_UNnMtf7cyFyzSeVQ97U6uRjtqxCchHsTFNlNXbB0Bx4",
+   "decision": "allowed",
+   "checkedAt": 1797371988953,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4c61fca5d44dd796cff4547cdeb4c4098e9ad54b65640924b7b85ea7b44723a2",
+   "sender": "client",
+   "client": "agent-2dedbac8d39d0c020f459b7c",
+   "conversationId": "cnv_P84Yfg42thbt9p6zBiZiEMoXYIuMhM-Pud7VhHj4r14",
+   "decision": "allowed",
+   "checkedAt": 1797371991441,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4950446ece8194c4179f3af458a1704fcf8c8353bebf6a00ee347b02fac7c639",
+   "sender": "server",
+   "client": "agent-2dedbac8d39d0c020f459b7c",
+   "conversationId": "cnv_P84Yfg42thbt9p6zBiZiEMoXYIuMhM-Pud7VhHj4r14",
+   "decision": "allowed",
+   "checkedAt": 1797371993592,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

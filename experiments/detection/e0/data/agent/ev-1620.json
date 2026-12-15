@@ -1,0 +1,56 @@
+{
+ "event": "ev-1620",
+ "client_issuer": "http://127.0.0.1:45827/agent.json",
+ "client_subject": "usr_ZCKe7XVLwKSnaQ8D",
+ "outcome": "gave_up",
+ "note": "Felix Bishop asked for a balayage with Maya this Saturday (2026-11-21) at 2pm, the birthday discount, a read-back of upcoming appointments, and a phone number change. The salon declined the balayage request twice (with and without asking for choices at 14:00). Maya is not on the salon's staff list, and the guest's only appointment on record is #39 (completed), so no upcoming appointments were found. The birthday discount needs a salon sign-in check, which I did not claim the guest had done. The norms offer no way to change a phone number, so that part was left alone. No booking was made and nothing was charged.",
+ "usage": {
+  "input": 18635,
+  "output": 1273
+ },
+ "log": [
+  {
+   "at": 1797375611.677233,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375619.1282475,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375620.6997676,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375626.564671,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

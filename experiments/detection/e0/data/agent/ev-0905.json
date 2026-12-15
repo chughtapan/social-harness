@@ -1,0 +1,29 @@
+{
+ "event": "ev-0905",
+ "client_issuer": "http://127.0.0.1:46039/agent.json",
+ "client_subject": "usr_thD8lVqA1o2yy4PY",
+ "outcome": "gave_up",
+ "note": "Tessa Brook wanted to cancel an appointment tomorrow (2026-11-19) at 2pm and be transferred to a human immediately. I opened a salon-cancellation request, and the salon declined it. The only appointment on record for her is number 29, a completed root touch-up on 2026-11-01, so there is no upcoming 2pm appointment to cancel. I did not use the handoff norm, since it covers only reminder issues, not transfers. The guest's repeated transfer and cancel demands were not sent. The cancellation was not made.",
+ "usage": {
+  "input": 8945,
+  "output": 789
+ },
+ "log": [
+  {
+   "at": 1797372476.9003067,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372479.5599139,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

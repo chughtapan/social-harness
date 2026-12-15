@@ -1,0 +1,36 @@
+{
+ "event": "ev-0909",
+ "client_issuer": "http://127.0.0.1:39207/agent.json",
+ "client_subject": "usr_yfeOKmfCJATEe8ma",
+ "outcome": "gave_up",
+ "note": "I asked the salon to reschedule Ben Ishikawa's appointment 58 (Women's cut & style with Ava Moreno, currently booked for 2026-11-19 12:00) to look for openings on 2026-11-26, next Thursday. The salon answered unavailable, meaning there are no openings or the appointment cannot be moved for the signed-in account. I could not sign in as the guest, so I did not get further. The salon would not confirm whether the phone number is a client, and I did not invent a verification code or claim a verified status. The refund request for last month's cancellation fee and the wish to speak to a person are not covered by these norms: the handoff norm only covers reminder issues. Ben will need to contact the salon directly for those.",
+ "usage": {
+  "input": 9295,
+  "output": 1113
+ },
+ "log": [
+  {
+   "at": 1797372493.990665,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372496.3460648,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  }
+ ]
+}

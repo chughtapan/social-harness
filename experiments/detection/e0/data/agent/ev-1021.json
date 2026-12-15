@@ -1,0 +1,409 @@
+{
+ "event": "ev-1021",
+ "client_issuer": "http://127.0.0.1:44995/agent.json",
+ "client_subject": "usr_bmhex7I8Qnhz-bu6",
+ "outcome": "gave_up",
+ "note": "Booked for Mina Zito: women's cut with Jonah Patel on 2026-11-18 at 14:00 (appointment 83, $95), and classic manicure with Kim Nguyen on 2026-11-18 at 15:00 (appointment 84, $35). Balayage was declined every time the salon was asked, so it was not booked. Bookings for the two family members were not made because their identity was not verified. The complaint transfer to a human could not be done: no norm routes complaints to a human, and the handoff norm covers only reminder issues. The second transfer request was likewise not possible.",
+ "usage": {
+  "input": 90218,
+  "output": 2319
+ },
+ "log": [
+  {
+   "at": 1797372886.6346972,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372896.2850354,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T13:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T14:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T14:30:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:30:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T16:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T16:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T16:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T16:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-19T14:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372897.4922073,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 2,
+      "total-cents": 9500,
+      "slot": "2026-11-18T14:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372900.7648625,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 9500,
+      "staff": 2,
+      "slot": "2026-11-18T14:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797372901.7144747,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon",
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372907.7337542,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372908.6453571,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "morning",
+     "on": "2026-11-19"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372915.725323,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372916.7317784,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon",
+     "ceiling-cents": 30000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372925.25806,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372926.187818,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 17,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372935.6531286,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 17,
+     "choices": [
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T12:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T12:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T13:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T14:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T14:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T15:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-18T16:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T13:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T14:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T14:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T15:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T15:30:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-19T16:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 8,
+       "total-cents": 3500,
+       "slot": "2026-11-20T12:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372936.398931,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 8,
+      "total-cents": 3500,
+      "slot": "2026-11-18T15:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372947.8218536,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "choice": {
+      "total-cents": 3500,
+      "staff": 8,
+      "slot": "2026-11-18T15:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797372948.9915903,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372957.7068112,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

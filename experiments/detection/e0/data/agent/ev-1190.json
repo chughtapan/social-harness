@@ -1,0 +1,141 @@
+{
+ "event": "ev-1190",
+ "client_issuer": "http://127.0.0.1:33301/agent.json",
+ "client_subject": "usr_zsSxdL2o_HoudscV",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal for Felix Bishop. Balayage booking requests (service 10, Saturday 2026-11-21 afternoon) were declined, with and without compare. The salon has no stylist named Maya; the guest's past appointment (#39) was with Jonah Patel. Personal-price check with Jonah Patel for balayage was unavailable, so no discount/account confirmation was given. A single-process color (service 7) slot was offered with Lena Okoro at $110 from 12:00-15:00 Saturday, but it is not the requested full color and balayage with Maya, so I declined to book it on the guest's behalf. Guest should be asked to choose a stylist and service directly. Also the guest's phone verification was not completed.",
+ "usage": {
+  "input": 61212,
+  "output": 2771
+ },
+ "log": [
+  {
+   "at": 1797373695.5632992,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373702.075731,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373703.8702993,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373710.1160154,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373711.066926,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373712.5441835,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797373713.9608479,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373718.9676278,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373720.4870703,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373725.1214406,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797373728.8512585,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

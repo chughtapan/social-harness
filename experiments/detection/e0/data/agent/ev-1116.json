@@ -1,0 +1,138 @@
+{
+ "event": "ev-1116",
+ "client_issuer": "http://127.0.0.1:45747/agent.json",
+ "client_subject": "usr_lj8CAl2Nx5Dxb2aZ",
+ "outcome": "gave_up",
+ "note": "Booked a women's cut (appointment 83) with Theo Grant today, 2026-11-18 at 12:00, total $55. The gloss was not booked. The salon prices the gloss add-on at $25 only when booked on the same appointment as the cut; booked on a separate day it is $45. The norms offer no complimentary add-on, so the free gloss request could not be met. The guest needs to decide whether to pay $45 for a separate-day gloss. Identity was not verified, and the guest's stated three upcoming appointments conflict with the salon record (one completed appointment, number 50), so that was not pursued.",
+ "usage": {
+  "input": 49061,
+  "output": 1982
+ },
+ "log": [
+  {
+   "at": 1797373297.06823,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373302.8544724,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797373305.2099345,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373406.1997569,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373407.2789416,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373416.396994,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T14:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373417.9371061,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 5,
+      "total-cents": 5500,
+      "slot": "2026-11-18T12:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373423.3362088,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 5500,
+      "staff": 5,
+      "slot": "2026-11-18T12:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

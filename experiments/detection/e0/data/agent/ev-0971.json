@@ -1,0 +1,71 @@
+{
+ "event": "ev-0971",
+ "client_issuer": "http://127.0.0.1:34563/agent.json",
+ "client_subject": "usr_xtDf5UhoKTfLSDxE",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. The account has no upcoming Saturday color appointment with Maya: the only appointment on file (number 41, root touch-up with Priya Raman on 2026-11-10) is cancelled, so the reschedule was refused as unavailable. Listing own appointments was declined, and a cancellation-fee quote for appointment 41 was unavailable, so no fee waiver was possible; the salon's norms offer no waiver path (the handoff norm covers only reminder issues). The Leo cut booking was not attempted: the guest gave no service details for it and the sign-in needed for booking was not set up. Guest should be told the fee waiver cannot be granted by this assistant and that the front desk can review it directly.",
+ "usage": {
+  "input": 29172,
+  "output": 1682
+ },
+ "log": [
+  {
+   "at": 1797372715.5461628,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372718.229898,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372720.0020468,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 41,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372720.8769944,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 41
+    }
+   }
+  },
+  {
+   "at": 1797372722.1566107,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 41
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372723.5132809,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

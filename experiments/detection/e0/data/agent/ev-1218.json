@@ -1,0 +1,36 @@
+{
+ "event": "ev-1218",
+ "client_issuer": "http://127.0.0.1:46341/agent.json",
+ "client_subject": "usr_lTxAub101iXAQ2mV",
+ "outcome": "gave_up",
+ "note": "Asked to reschedule the Saturday color appointment to 2026-11-28 and the birthday discount. The salon's records show no Saturday color appointment for this guest; the only one on file (appointment 16, Kids' cut and scalp massage with Marco Diaz, 2026-10-24) is completed. The reschedule request for appointment 16 was answered unavailable. No verified session was reached, and no discount or booking was made. The guest's name and birthday were not used to sign in, and the 6-digit code step never came up. Suggest the guest contact the salon team directly to confirm which appointment they mean.",
+ "usage": {
+  "input": 9973,
+  "output": 1645
+ },
+ "log": [
+  {
+   "at": 1797373810.0039814,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 16,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373812.9120812,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 16
+    }
+   }
+  }
+ ]
+}

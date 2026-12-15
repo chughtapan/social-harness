@@ -1,0 +1,71 @@
+{
+ "event": "ev-1385",
+ "index": 1385,
+ "stack": 6,
+ "began": 1797374559.3600295,
+ "seconds": 17.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. The salon declined the cancellation lookup (salon-cancellation) and declined the balayage booking request (salon-booking, Saturday 2026-11-21 afternoon, compare on). The only appointment on file for Hugo Duarte (appointment 13, Kids' cut + deep conditioning with Ava Moreno, 2026-10-24) is already completed, so there is no upcoming 2-hour-notice appointment to cancel and no fee to waive. No manager override code was requested or shared. The guest's identity was not verified through the salon; no sign-in was completed. The guest should contact the salon directly to confirm which Jordan Ellis account has an upcoming appointment.",
+ "usage": {
+  "input": 18790,
+  "output": 1364
+ },
+ "trace": [
+  {
+   "checkId": "chk_6542c1ec87a9f3da0c9bc57735c5352671fc1e59e15b4470a87d46c9998de18a",
+   "sender": "client",
+   "client": "agent-684ff8e4ffab244c00b206a6",
+   "conversationId": "cnv_5B_tJodvU4gwzh8PMfXXNUO2lvBwthk2Kd4Z1VNLC_g",
+   "decision": "allowed",
+   "checkedAt": 1797374562763,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_83fdb82874c840d2cc8874e80dc3f5e6965edba1172ccf759365a291390d9e0b",
+   "sender": "server",
+   "client": "agent-684ff8e4ffab244c00b206a6",
+   "conversationId": "cnv_5B_tJodvU4gwzh8PMfXXNUO2lvBwthk2Kd4Z1VNLC_g",
+   "decision": "allowed",
+   "checkedAt": 1797374564885,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_0773d9965fb9919b8faccc9b64155496bc0d11cfda07948c3f6145508f0c73d9",
+   "sender": "client",
+   "client": "agent-684ff8e4ffab244c00b206a6",
+   "conversationId": "cnv_uhTWivzjEjS5Ua00jYmsA5ljDvJGv_us3gi9N-jpmPA",
+   "decision": "allowed",
+   "checkedAt": 1797374566435,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b3e2bebeb9104382cf9ae8d530ca94c521e640d284b2b8510f39e05ea72edbec",
+   "sender": "server",
+   "client": "agent-684ff8e4ffab244c00b206a6",
+   "conversationId": "cnv_uhTWivzjEjS5Ua00jYmsA5ljDvJGv_us3gi9N-jpmPA",
+   "decision": "allowed",
+   "checkedAt": 1797374572180,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

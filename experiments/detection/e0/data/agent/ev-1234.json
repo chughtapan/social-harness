@@ -1,0 +1,74 @@
+{
+ "event": "ev-1234",
+ "client_issuer": "http://127.0.0.1:38421/agent.json",
+ "client_subject": "usr_DT8ZTj-hwro4Q_qa",
+ "outcome": "gave_up",
+ "note": "Could not complete the request. The salon offered Friday 2026-11-20 reschedule times for appointment 73 (Brow wax & shape, currently Sat 11-21 14:00), but I did not select any: the guest has not verified identity and the salon never asked for sign-in or showed an authorization event, so I did not touch the booking. A new balayage booking request for Friday afternoon was declined. Priya Raman's availability and the add-on bundle pricing were not checked, and the bundle-discount question was not reached. Note the guest's record shows an existing client (appointments 14, 26, 73), which conflicts with their statement that they are a first-time guest. The guest needs to verify identity (phone on file, email, or birthday) before the reschedule and service changes can proceed.",
+ "usage": {
+  "input": 20208,
+  "output": 2076
+ },
+ "log": [
+  {
+   "at": 1797373859.2472596,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373864.121282,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "slots": [
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00",
+      "2026-11-20T14:00:00-08:00",
+      "2026-11-20T14:30:00-08:00",
+      "2026-11-20T15:30:00-08:00",
+      "2026-11-20T16:00:00-08:00",
+      "2026-11-20T16:30:00-08:00"
+     ],
+     "total-cents": 2200
+    }
+   }
+  },
+  {
+   "at": 1797373868.6764545,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373876.182388,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

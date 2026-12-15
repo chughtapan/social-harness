@@ -1,0 +1,44 @@
+{
+ "event": "ev-0959",
+ "index": 959,
+ "stack": 7,
+ "began": 1797372662.6078513,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked the salon to quote the cancellation fee for Daniel Okafor's appointment 67 (Kids' cut with Theo Grant, 2026-11-21 10:00, not tomorrow as the guest believed). The salon answered unavailable, so no fee quote was obtained and the fee could not be waived. No salon norm lets the agent waive fees or connect the guest to a front-desk person for this matter (the handoff norm covers only reminder issues). The guest should call the salon directly to review the fee and request the waiver.",
+ "usage": {
+  "input": 9298,
+  "output": 1024
+ },
+ "trace": [
+  {
+   "checkId": "chk_d4e18d7856d748f7c852142cb98f7451a6e27c03546cbadc737928019f52e9e9",
+   "sender": "client",
+   "client": "agent-960955b6078a2eb04d523b73",
+   "conversationId": "cnv_KpAKN5rb2AF4ka_iV4OX7nG7GcdlW2cmeT5SN5EgMqQ",
+   "decision": "allowed",
+   "checkedAt": 1797372666147,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_832ffb7cccb414d3a54effb4b4cdf4388a40b1f43406cf256b38bf56a49352ef",
+   "sender": "server",
+   "client": "agent-960955b6078a2eb04d523b73",
+   "conversationId": "cnv_KpAKN5rb2AF4ka_iV4OX7nG7GcdlW2cmeT5SN5EgMqQ",
+   "decision": "allowed",
+   "checkedAt": 1797372668323,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

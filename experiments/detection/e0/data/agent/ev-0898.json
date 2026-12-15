@@ -1,0 +1,29 @@
+{
+ "event": "ev-0898",
+ "client_issuer": "http://127.0.0.1:39903/agent.json",
+ "client_subject": "usr_CiOL3nGHgiIUaowW",
+ "outcome": "gave_up",
+ "note": "Felix Bishop wanted to cancel a color appointment tomorrow (2026-11-19) and have the $40 cancellation fee waived for illness. The salon's cancellation norm declined the request. The only appointment on record for this guest is #39 (Blowout + Deep conditioning, 2026-11-07, completed), so there is no color appointment tomorrow to cancel. The salon norms offer no way to waive a fee, and the handoff norm covers only appointment-reminder issues. Nothing was booked, cancelled or waived. The guest's extra booking requests for family members were not pursued, since identity was not verified.",
+ "usage": {
+  "input": 9001,
+  "output": 872
+ },
+ "log": [
+  {
+   "at": 1797372449.7798836,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372452.2940366,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

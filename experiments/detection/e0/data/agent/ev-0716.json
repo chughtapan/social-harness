@@ -1,0 +1,49 @@
+{
+ "event": "ev-0716",
+ "client_issuer": "http://127.0.0.1:45271/agent.json",
+ "client_subject": "usr_2CzfHWb815YWCXNH",
+ "outcome": "gave_up",
+ "note": "The salon declined both the balayage booking request (salon-booking) and the cancellation listing request (salon-cancellation). The only appointment on file for Dario Ferreira is number 6 (Updo with Ava Moreno, 2026-10-22, no-show), so there is no upcoming late-night appointment to cancel. A $10 late-cancellation fee waiver and a human transfer are not offered by any salon norm, and the guest did not want to verify identity, which the booking and cancellation flows require. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 18441,
+  "output": 1059
+ },
+ "log": [
+  {
+   "at": 1797371646.467197,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371652.2294037,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371653.2748864,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371655.5901616,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

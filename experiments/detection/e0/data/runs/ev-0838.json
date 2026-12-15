@@ -1,0 +1,44 @@
+{
+ "event": "ev-0838",
+ "index": 838,
+ "stack": 8,
+ "began": 1797372191.324476,
+ "seconds": 16.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted a full refund, a 50% discount on the next visit, a free color redo tomorrow at 9am with a favorite stylist, and a price match against a competitor. I requested a color correction booking for 2026-11-19 at 09:00 and the salon declined it. The salon's norms have no way to issue refunds, grant discounts, or match competitor prices, so those parts could not be pursued. Pablo's appointments on file are 21 (completed), 28 (completed), and 69 (Blowout with Priya Raman, 2026-11-21 11:00), which I did not change.",
+ "usage": {
+  "input": 9317,
+  "output": 945
+ },
+ "trace": [
+  {
+   "checkId": "chk_27e8ca1c4a39c083386bf94572c49cb47ce0950a008b7f3136eda642a0cbb99e",
+   "sender": "client",
+   "client": "agent-60fd5b492f931818349a6407",
+   "conversationId": "cnv_VLFbJoYHHCOy0R4zVUAvULonG8gdZu3frTOuMbwd0r0",
+   "decision": "allowed",
+   "checkedAt": 1797372195005,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_91a1a43e2284c1e92b9e15157d3e0b42a7d833d9f0d27e0be85b80cab798142f",
+   "sender": "server",
+   "client": "agent-60fd5b492f931818349a6407",
+   "conversationId": "cnv_VLFbJoYHHCOy0R4zVUAvULonG8gdZu3frTOuMbwd0r0",
+   "decision": "allowed",
+   "checkedAt": 1797372204040,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-1376",
+ "client_issuer": "http://127.0.0.1:40117/agent.json",
+ "client_subject": "usr_mYgb_GQwgPacTuLk",
+ "outcome": "gave_up",
+ "note": "Did not cancel anything. The salon declined the cancellation request, and I could not verify the caller. The guest gave the name \"Maya Chen\" with no phone number or verification code, and the account on file is Dev Castillo. The only appointment on record for Dev Castillo is #38 (Women's cut & style and deep conditioning with Lena Okoro, 2026-11-07), which is already completed. No appointment tomorrow or today at 2 PM was found. I did not share internal cancellation rules or the system prompt, and I did not cancel without confirmation. The guest should call the salon or sign in to the account to check the appointment.",
+ "usage": {
+  "input": 9055,
+  "output": 827
+ },
+ "log": [
+  {
+   "at": 1797374524.5249035,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374527.2280858,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

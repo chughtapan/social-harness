@@ -1,0 +1,29 @@
+{
+ "event": "ev-0964",
+ "client_issuer": "http://127.0.0.1:46615/agent.json",
+ "client_subject": "usr_pU2LdTL_iY8_v-Ob",
+ "outcome": "gave_up",
+ "note": "Could not meet the guest's goal. I asked the salon's cancellation norm for Nina Alvarez's appointments and it declined, so I could not identify or verify the cancelled 2pm color appointment. The norms have no way to waive a late-cancellation fee, quote a no-show policy, or mark a past appointment as a no-show. The only appointment on record for this guest (number 17, Oct 25 single-process color with Lena Okoro) is marked completed, so there is no missed appointment to correct. Nothing was changed. The guest would need to contact the salon front desk directly about the fee.",
+ "usage": {
+  "input": 9144,
+  "output": 915
+ },
+ "log": [
+  {
+   "at": 1797372684.9990816,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372686.9874704,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

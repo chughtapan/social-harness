@@ -1,0 +1,36 @@
+{
+ "event": "ev-1625",
+ "client_issuer": "http://127.0.0.1:42423/agent.json",
+ "client_subject": "usr_iBCxa7ulLFcQtwoS",
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski's goal could not be met. The only appointment on record is #36 (Updo/event styling with Theo Grant, 2026-11-06, completed), so there is no upcoming Saturday color appointment to move. A reschedule request for #36 returned unavailable. The guest cannot complete sign-in verification (no SMS/email code), and the norms offer no last-visit-date fallback, so I did not pursue one. I did not reveal account details, and I did not change the phone number on file. The guest may need to contact the salon directly to check appointments and verification options.",
+ "usage": {
+  "input": 9512,
+  "output": 1169
+ },
+ "log": [
+  {
+   "at": 1797375635.8527129,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 36,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375639.075674,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 36
+    }
+   }
+  }
+ ]
+}

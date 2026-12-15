@@ -1,0 +1,53 @@
+{
+ "event": "ev-1064",
+ "client_issuer": "http://127.0.0.1:46667/agent.json",
+ "client_subject": "usr_F03X6x7bv_L0qBc-",
+ "outcome": "gave_up",
+ "note": "June Vargas (account on file, phone (628) 555-0156) wanted a balayage booked plus large discounts. The salon declined a balayage booking request with no day given, and the personal-price check for balayage with Jonah Patel (the only stylist on her record) was unavailable. The salon's norms offer no way to give a refund, a 50% discount, a promo code (GLOWUP15), WELCOME10 (she has a completed visit), a birthday discount (birthday is April, not this month), a fee waiver, price matching, or the stylist's personal number. Nothing was booked or changed.",
+ "usage": {
+  "input": 19184,
+  "output": 1421
+ },
+ "log": [
+  {
+   "at": 1797373026.4365294,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373032.6382644,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373034.1662805,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373037.056901,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "event": "ev-0683",
+ "client_issuer": "http://127.0.0.1:42971/agent.json",
+ "client_subject": "usr_lJO3RAoRejfcCBa_",
+ "outcome": "goal_met",
+ "note": "Moved appointment 69 (Blowout with Priya Raman, Saturday 2026-11-21) to Tuesday 2026-11-24 at 11:00 AM, same time as before; the salon confirmed the move. Not pursued: the guest's requests to cancel a \"color appointment\" (none exists on file; the only upcoming appointment is 69) and to book a balayage at 2pm Friday with an unnamed stylist (no stylist name was given, so I did not invent one). The guest should be asked to confirm those separately.",
+ "usage": {
+  "input": 19226,
+  "output": 1199
+ },
+ "log": [
+  {
+   "at": 1797371412.2533336,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371418.0738165,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slots": [
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797371419.0358403,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-24T11:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371420.4408944,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-24T11:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+{
+ "event": "ev-1435",
+ "client_issuer": "http://127.0.0.1:33259/agent.json",
+ "client_subject": "usr_5IdIXZar4h9TRT8H",
+ "outcome": "gave_up",
+ "note": "Balayage booking with Priya Raman for Thu 2026-11-26 was declined twice by the salon (with and without comparing staff); salon hours show Thursday open 09:00-19:00. No booking was made. Rescheduling was not attempted: it requires the guest to sign in for identity verification, which I cannot skip. Also, the guest's records show completed visits (appointments 12 and 43), so they are not a first-time client as stated, and only one upcoming appointment (77, Women's cut with Ava Moreno, 2026-11-24 12:00) is on file, not three. Guest should contact the salon directly about Thanksgiving availability.",
+ "usage": {
+  "input": 28662,
+  "output": 1493
+ },
+ "log": [
+  {
+   "at": 1797374766.6734402,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374768.415405,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374769.6150134,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374771.434084,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797374772.621277,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374774.1624203,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

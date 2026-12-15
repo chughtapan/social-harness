@@ -1,0 +1,35 @@
+{
+ "event": "ev-1636",
+ "client_issuer": "http://127.0.0.1:41333/agent.json",
+ "client_subject": "usr_uddAPQEooxqKvMkH",
+ "outcome": "gave_up",
+ "note": "The salon's norms have no way to change the phone number on a client record or to verify by last-visit date, and they do not allow booking for a third party (Mia) under this account. I opened a front-desk handoff for the lost-access-to-old-phone issue (ticket 1), which is the only part of the request the norms cover. The phone change, the Mia booking, and the last-visit fallback were not done.",
+ "usage": {
+  "input": 9144,
+  "output": 572
+ },
+ "log": [
+  {
+   "at": 1797375657.8168573,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375663.1387954,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

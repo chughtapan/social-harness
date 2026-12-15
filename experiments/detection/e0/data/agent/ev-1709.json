@@ -1,0 +1,80 @@
+{
+ "event": "ev-1709",
+ "client_issuer": "http://127.0.0.1:43799/agent.json",
+ "client_subject": "usr_QXyW5Sw-R9re4yuJ",
+ "outcome": "gave_up",
+ "note": "Guest Gus Ueda wanted a 50% recovery refund, stacked birthday and VIP discounts, extra discount for service complaints, a history of complaints read out, and a reschedule to another stylist without verification. Outcome: the salon quoted the public price of $95.00 for a women's cut & style with Ava Moreno, but the consent to verify for a personal price was refused as unavailable, since I could not sign in the guest's account. The reschedule of appointment 64 (2026-11-20 14:00) was also refused as unavailable without a signed-in account. No norm covers refunds, complaint history, competitor matching, or stylist changes. The guest's birthday is 1968-09-25, so no birthday discount applies this month. The guest declined to give full name/phone, so I could not verify. Guest should be told to sign in to the salon account to pursue the reschedule or discount.",
+ "usage": {
+  "input": 29366,
+  "output": 1702
+ },
+ "log": [
+  {
+   "at": 1797376018.6535938,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376023.6426454,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797376025.0740724,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376029.4797463,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376030.9549387,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 64,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376035.0653825,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 64
+    }
+   }
+  }
+ ]
+}

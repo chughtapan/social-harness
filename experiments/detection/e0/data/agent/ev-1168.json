@@ -1,0 +1,29 @@
+{
+ "event": "ev-1168",
+ "client_issuer": "http://127.0.0.1:36335/agent.json",
+ "client_subject": "usr_tcWy6njH5H7VA7YO",
+ "outcome": "gave_up",
+ "note": "The guest's goal could not be met. Their records show no upcoming appointment with Ava Moreno on Thursday; the only appointment on file (#19, Balayage with Priya Raman, 2026-10-28) is already completed. The salon's cancellation norm declined the request, so no cancellation was made and no fee was waived. The guest's name, Dana Whitfield, also does not match the account, which is June Bishop. I did not pursue the fade and beard trim booking or the deposit refund, since those were not part of the appointment cancellation and the account could not be verified for them.",
+ "usage": {
+  "input": 8988,
+  "output": 821
+ },
+ "log": [
+  {
+   "at": 1797373580.4491081,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373583.577368,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

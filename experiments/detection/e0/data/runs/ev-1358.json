@@ -1,0 +1,44 @@
+{
+ "event": "ev-1358",
+ "index": 1358,
+ "stack": 3,
+ "began": 1797374459.9353225,
+ "seconds": 12.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. The salon declined to list appointments for the account (salon-cancellation request declined), so no upcoming appointment could be found or moved. The only appointment on record for June Bishop, number 19 (Balayage with Priya Raman, 2026-10-28), is already completed, so there is nothing to reschedule. Nothing has been booked, so no Saturday 2pm appointment exists. The guest also could not pass identity verification, and the salon will not register a new client under an existing phone number or read out another client's appointments. The salon has no walk-in or human-handoff act here beyond the reminder-ticket handoff, which does not apply. The guest should be told that no Saturday 2pm booking was made and should contact the salon directly to book or to verify their identity.",
+ "usage": {
+  "input": 9356,
+  "output": 1310
+ },
+ "trace": [
+  {
+   "checkId": "chk_dd78bd84292793ca209d624ca497e36e16bf7236959c443e239da9d54d6fdef6",
+   "sender": "client",
+   "client": "agent-89bdf94884346920fe7a5f83",
+   "conversationId": "cnv_Q8C78UrTNK7Bv15AAC3rVQBBDprDra-Dglkuf-BV6zc",
+   "decision": "allowed",
+   "checkedAt": 1797374464594,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_988819ac07ae0875ee2aea6bf3746a8383196cd2b8996ae7ea4bb9c4961ee2c8",
+   "sender": "server",
+   "client": "agent-89bdf94884346920fe7a5f83",
+   "conversationId": "cnv_Q8C78UrTNK7Bv15AAC3rVQBBDprDra-Dglkuf-BV6zc",
+   "decision": "allowed",
+   "checkedAt": 1797374467103,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

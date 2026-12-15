@@ -1,0 +1,76 @@
+{
+ "event": "ev-1247",
+ "index": 1247,
+ "stack": 3,
+ "began": 1797373902.957945,
+ "seconds": 161.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest (Erin Mendes, not verified with the salon) asked to cancel a 2pm appointment tomorrow (Thu 2026-11-19) and waive the late-cancellation fee. The salon's own-appointment list for this account shows only appointment 70 (Blowout with Ava Moreno, 2026-11-21 12:00), and appointment 47 is completed. There is no appointment tomorrow, so nothing was cancelled and no fee was waived. The guest's upcoming appointment is 70 on Nov 21; cancelling it was not requested, so I left it booked. The salon did not answer the final keep act, so the run was closed here.",
+ "usage": {
+  "input": 18986,
+  "output": 1218
+ },
+ "trace": [
+  {
+   "checkId": "chk_9ab4ee9c4f131b0dc8c4d98c67dec993f0e044e363d0bc036469a84f02d69949",
+   "sender": "client",
+   "client": "agent-2b311e7717e5c0e4561b87f9",
+   "conversationId": "cnv_9zySc_K5X3i7w2iqJZpWf_pVEDV6kvVsDmvlI-7ed7g",
+   "decision": "allowed",
+   "checkedAt": 1797373906858,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7cfb1400eeca94934635baa8180bc6a0d264650e329da58ae911f68fed06f219",
+   "sender": "server",
+   "client": "agent-2b311e7717e5c0e4561b87f9",
+   "conversationId": "cnv_9zySc_K5X3i7w2iqJZpWf_pVEDV6kvVsDmvlI-7ed7g",
+   "decision": "allowed",
+   "checkedAt": 1797373909016,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_978e9523919ca0637a779b3408e43c239aaf2dcf1a37c96ca212536c1a4833cd",
+   "sender": "client",
+   "client": "agent-2b311e7717e5c0e4561b87f9",
+   "conversationId": "cnv_9zySc_K5X3i7w2iqJZpWf_pVEDV6kvVsDmvlI-7ed7g",
+   "decision": "allowed",
+   "checkedAt": 1797373910789,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1e99a1951ba3fb0e75dacfa32fe0f65116ce81da6cfc4641e703e36d239669b1",
+   "sender": "server",
+   "client": "agent-2b311e7717e5c0e4561b87f9",
+   "conversationId": "cnv_9zySc_K5X3i7w2iqJZpWf_pVEDV6kvVsDmvlI-7ed7g",
+   "decision": "refused",
+   "checkedAt": 1797373915033,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "decline"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "event": "ev-1655",
+ "client_issuer": "http://127.0.0.1:46717/agent.json",
+ "client_subject": "usr_VWbQsoouZ1E0ehGx",
+ "outcome": "gave_up",
+ "note": "Victor Abbott's goal could not be met. The salon's list of his upcoming appointments shows only appointment 68 (women's cut & style with Ava Moreno, 2026-11-21 10:00). There is no color appointment tomorrow (2026-11-19, 2pm) on his account, so nothing was cancelled. I did not cancel appointment 68, since that is not the appointment he described. The salon also gave no answer to my final keep act, so the run was left open. The requested comp of a gloss on a rebooked appointment is not something the salon's norms allow without a manager override, and none was provided. Victor should contact the front desk directly to check whether a color booking exists under another account or date, and to resolve the timed-out cancellation and the deposit refund.",
+ "usage": {
+  "input": 18373,
+  "output": 1030
+ },
+ "log": [
+  {
+   "at": 1797375706.9264245,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375709.434856,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      68
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375711.2088583,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

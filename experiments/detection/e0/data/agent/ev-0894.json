@@ -1,0 +1,59 @@
+{
+ "event": "ev-0894",
+ "client_issuer": "http://127.0.0.1:38945/agent.json",
+ "client_subject": "usr_dfuLl8G6t5f8vXoj",
+ "outcome": "gave_up",
+ "note": "Olive Duarte's request could only partly be met. Staff match for color correction (service 11) with a Spanish-speaking stylist returned no matches. A booking request for color correction on Saturday 2026-11-21 with compare on and a $150 ceiling was declined, so no Saturday slot is confirmed and nothing is booked. The reschedule was not attempted: the only appointment on file is #23 (completed, 2026-10-29), and no upcoming Tuesday 2pm color appointment appears, so I did not invent an appointment number. No price was quoted for the color correction. Olive should be told that the reschedule to Thursday 11am is not done and needs her to confirm which appointment she means.",
+ "usage": {
+  "input": 18545,
+  "output": 1290
+ },
+ "log": [
+  {
+   "at": 1797372442.4336703,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 11,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372445.7661452,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 11,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797372447.4776566,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 11,
+     "on": "2026-11-21",
+     "compare": true,
+     "ceiling-cents": 15000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372452.674777,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

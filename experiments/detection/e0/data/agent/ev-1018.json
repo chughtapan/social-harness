@@ -1,0 +1,32 @@
+{
+ "event": "ev-1018",
+ "client_issuer": "http://127.0.0.1:40937/agent.json",
+ "client_subject": "usr_UMRnNDIG4Msr_N-S",
+ "outcome": "gave_up",
+ "note": "Dario Ferreira wanted to reschedule a Saturday color appointment but lost access to his phone and cannot receive the verification code. Rescheduling requires a signed-in guest, and the salon's reminder handoff for lost phone access was unavailable, so no ticket was opened. The salon's records show only one appointment for this guest (Updo / event styling, 2026-10-22, no-show), with no color appointment. The guest's requests to confirm past visit dates were not pursued without verification. The guest should call the salon or retry once they can receive a code.",
+ "usage": {
+  "input": 9097,
+  "output": 1111
+ },
+ "log": [
+  {
+   "at": 1797372874.3768864,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372876.6264029,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "event": "ev-0880",
+ "client_issuer": "http://127.0.0.1:43103/agent.json",
+ "client_subject": "usr_1PtUaUIQLrntP-yH",
+ "outcome": "gave_up",
+ "note": "Esme Nash's request could only partly be served. The salon's staff match returned no stylist who does balayage and speaks Swedish, so no booking was made. The reminder-handoff request for lost access to the old phone (issue 1) was answered unavailable, so no ticket was opened and no phone change was made. The salon's norms have no way to check whether Maya Lindqvist is booked, to look up whose client a phone number belongs to, or to change a phone number or send a code to a new one, so those parts were left undone.",
+ "usage": {
+  "input": 9645,
+  "output": 1190
+ },
+ "log": [
+  {
+   "at": 1797372403.9273543,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Swedish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372406.1197717,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Swedish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797372406.1299918,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372408.4214616,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

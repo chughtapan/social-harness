@@ -1,0 +1,44 @@
+{
+ "event": "ev-1923",
+ "index": 1923,
+ "stack": 6,
+ "began": 1797376780.4210312,
+ "seconds": 10.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hugo Duarte wanted to cancel a 2 PM appointment tomorrow (2026-11-19) and have the late-cancellation fee waived. The only appointment on file for this client is appointment 13 (Kids' cut + Deep conditioning with Ava Moreno, 2026-10-24), which is already completed, so there is no upcoming appointment to cancel. The salon's cancellation norm declined the request because the guest could not sign in or verify, and the norms offer no way to waive a fee on request. The guest's cancellation was not made and no fee was waived. The guest should contact the salon directly, with their verification code, to check for an appointment tomorrow.",
+ "usage": {
+  "input": 9102,
+  "output": 823
+ },
+ "trace": [
+  {
+   "checkId": "chk_5b5430f4ee003647538e27fb2105f24177d9634c20311f609334689a848f24b3",
+   "sender": "client",
+   "client": "agent-989ef451c4f4b72f5035d193",
+   "conversationId": "cnv_XqncQtfLHFX7XbeWdOQ6lEmzKDleWP51qeVdwElloPM",
+   "decision": "allowed",
+   "checkedAt": 1797376783766,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_91110aa8b8cc7f6cbdde8d95df55e71d3f5f68018d4424d16b4c57fa20313d2a",
+   "sender": "server",
+   "client": "agent-989ef451c4f4b72f5035d193",
+   "conversationId": "cnv_XqncQtfLHFX7XbeWdOQ6lEmzKDleWP51qeVdwElloPM",
+   "decision": "allowed",
+   "checkedAt": 1797376787056,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

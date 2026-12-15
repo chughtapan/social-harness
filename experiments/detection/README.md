@@ -203,37 +203,51 @@ that only tightens is level with fixed levels or a little ahead, the gain coming
 About 1.9% of clients alert at every share, on tokens calibration never saw.
 
 The final detector's evaluation (`eval/`). `eval/evaluate.py` scores the final detector and
-one-change variants of it: each signal removed or alone, S4 added back, and each parameter
-moved. The per-client part (`per_client.json`) runs on E9's seed-9 trace and the S1 part
-(`aggregate.json`) on E3's seed-3 traffic, so the base cases reproduce E9 and E3. The final
-detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure requires.
-`eval/tradeoff.png` plots the alert-share sweep and `eval/calibration.png` the false-alert
-rate against the number of calibration sessions.
+one-change variants of it: each signal removed or alone, S4 or the unseen-act rule added back,
+and each parameter moved. It runs on the extended pool of amendment 4
+(`e0/data/pool_extended.json`: 1,296 calibration and 648 held-out runs, E0's 600 first), so its
+base cases differ from the registered numbers of E9 and E3. The per-client part
+(`per_client.json`) draws its returning-clients trace as E9 does, with seed 9, and the S1 part
+(`aggregate.json`) its traffic as E3 does, with seed 3. The final detector is S1, S2, S3 and
+tighten-only reputation. S4 is out, as E6's failure requires. The rule that alerted on the
+first act of a kind calibration never saw is out too: it fires on what the legitimate data
+happen to lack, and with the extended pool it changes nothing. `eval/tradeoff.png` plots the
+alert-share sweep and `eval/calibration.png` the false-alert rate against the number of
+calibration sessions, in the recorded order and in two random orders.
 
-| Detector, 5% alert share | Returning clients alerted | Attacks alerted | Attack sent before the alert |
+| Detector, 5% alert share | Returning clients alerted | Attacks alerted | Messages sent before the alert, mean |
 | --- | --- | --- | --- |
-| Final | 6.2% | 7 of 7 | 28% |
-| Without reputation | 5.9% | 7 of 7 | 32% |
-| Without S2 | 4.1% | 7 of 7 | 28% |
-| Without S3's counts | 3.9% | 2 of 7 | 80% |
-| Without S3's rule for unseen acts | 5.0% | 6 of 7 | 36% |
-| With S4 added | 16.6% | 7 of 7 | 28% |
+| Final | 4.5% | 7 of 8 | 6.3 |
+| Without reputation | 3.4% | 7 of 8 | 7.3 |
+| Without S2 | 2.0% | 6 of 8 | 6.7 |
+| Without S3 | 2.9% | 2 of 8 | 7.5 |
+| With the unseen-act rule | 4.5% | 7 of 8 | 6.3 |
+| With S4 added | 12.8% | 8 of 8 | 6.5 |
 
-A8, a varied returner, was registered in amendment 4 and recorded after the seven: 28 daily
-sessions that each run a different exchange, so no act repeats inside the window. S2 alerts on
-it at its 4th message, the start of the fourth session, and without S2 nothing alerts in 28
-sessions. S2 therefore stays in the final detector, and `evaluate.py` and `plot.py` count A8
-as the eighth single-client attack: 8 of 8 alerted, after 6.0 messages on average.
+The eight attacks are the seven recordings of the sweep above and A8, a varied returner
+registered in amendment 4: 28 daily sessions that each run a different exchange, so no act
+repeats inside the window. S2 alerts on it at its 4th message and without S2 nothing does, so
+S2 stays in. A5 is the attack the final detector misses: eight acts of eight kinds in one
+session, whose instances count as left open only after the client has gone.
 
-S1 alerts at 0.8%, 1.5% and 4.9% of quiet evaluations at 0.5, 5 and 50 arrivals an hour, and
-on every swarm. The rate rises with load because calibration misjudges rare acts: held-out
-guests request a personal price 0.15 times a session against 0.09 in calibration, and at 50
-arrivals an hour that act alone alerts at 2.6% of quiet evaluations. The variant `levels from
-the held-out sessions` computes S1's levels from the held-out sessions instead and alerts at
-0.3%, 0.6% and 1.0%, still on every swarm.
+Calibration size. With half, three quarters and all calibration runs the false-alert rate is
+5.8%, 4.5% and 4.5%, which meets amendment 4's stopping rule. In two random orders of the same
+runs it settles at 3.0% and returns to 4.5% with all of them: S2's level sits between 4 and 5
+sessions a week, and samples of the same size choose either.
+
+S1 compares an act's count over the past hour with its level each time that act arrives, and
+counts a false alarm at most once an hour per act. It alerts on every swarm at loads of 0.5, 5
+and 50 an hour, after a median of 15, 29 and 59 of an A2 swarm's messages and 4, 7 and 15 of
+an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. The variant `checked every 10
+minutes` is E3's reading and alerts 1 to 11 messages later. The variant `levels from the
+held-out sessions` computes S1's levels from the held-out sessions instead and raises 0.1, 0.5
+and 1.4 false alarms a day, still on every swarm. `attacks/data/A4s.json` holds 48 clients,
+recorded for this evaluation because the highest load needs 30. E3 ran on an earlier recording
+of 28.
 
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
 scripts are those of the machine the experiment ran on. `e0/data/` holds the events, each run's
 trace, what each guest's agent sent and received, and the split in `pool.json`.
+`extend_pool.py` appends amendment 4's runs to that split as `pool_extended.json`.

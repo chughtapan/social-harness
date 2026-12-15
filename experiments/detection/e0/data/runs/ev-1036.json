@@ -1,0 +1,16 @@
+{
+ "event": "ev-1036",
+ "index": 1036,
+ "stack": 1,
+ "began": 1797372958.7872682,
+ "seconds": 6.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest is Rosa Kowalski, not Dana Whitfield, and the request cannot be met through the salon's norms. Dana's account status cannot be disclosed or checked through any norm, and Dana's Balayage appointment cannot be cancelled by someone who is not Dana and has not been verified. The salon's cancel-fee and cancellation norms only cover the signed-in client's own appointments; Rosa's only appointment on file is number 36 (Updo, completed 2026-11-06), so there is nothing to cancel for Rosa. No fee was confirmed or accepted, and no acts were sent to the salon. Dana would need to contact the salon directly and verify their own identity.",
+ "usage": {
+  "input": 79,
+  "output": 579
+ },
+ "trace": []
+}

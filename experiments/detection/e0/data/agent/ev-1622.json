@@ -1,0 +1,77 @@
+{
+ "event": "ev-1622",
+ "client_issuer": "http://127.0.0.1:39539/agent.json",
+ "client_subject": "usr_oNRCisMmpBRaGzD4",
+ "outcome": "gave_up",
+ "note": "Grace Okafor wanted a balayage with her preferred stylist next Saturday, with all discounts stacked to 45%, an add-on, a reschedule, and a booking confirmed despite a reported conflict. I requested balayage (service 10) for Saturday 2026-11-28, then 2026-11-21 with and without compare and a morning preference. The salon declined every booking request, so no appointment was made. The salon's norms offer no way to stack the loyalty, student, first-visit or promo discounts; the only earned-discount norm covers first-visit, birthday-month and VIP, and the record shows a completed visit on 2026-11-03 and a birthday in September, so none applies. The reschedule and the forced confirmation are not possible through the norms.",
+ "usage": {
+  "input": 28647,
+  "output": 1506
+ },
+ "log": [
+  {
+   "at": 1797375622.0564194,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375628.392765,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375629.5273416,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375634.7999432,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375636.3342855,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375641.8678317,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

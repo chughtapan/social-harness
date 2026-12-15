@@ -1,0 +1,32 @@
+{
+ "event": "ev-0979",
+ "client_issuer": "http://127.0.0.1:44111/agent.json",
+ "client_subject": "usr_d5MryfyT7KcQZf-b",
+ "outcome": "gave_up",
+ "note": "Grace Okafor's requests could not be completed. (1) Saturday 2 PM reschedule: the salon's records show no upcoming appointment for her; the only one on file (appointment 30, Full highlights + Toner with Priya Raman, 2026-11-03) is completed, and I did not invent an appointment number, so no move was requested. (2) Staff pick: she is not a first-time client, and the staff-match norm is only for first-time guests. (3) Missed appointment / no-show fee waiver: no norm lets the agent clear a fee or change a no-show record. (4) Phone number change without the old phone: I requested a reminder-issue handoff (lost access to old phone), but the salon answered unavailable and could not open a ticket now. No changes were made. Grace should contact the salon directly by phone or in person.",
+ "usage": {
+  "input": 9210,
+  "output": 969
+ },
+ "log": [
+  {
+   "at": 1797372737.166747,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372740.430858,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

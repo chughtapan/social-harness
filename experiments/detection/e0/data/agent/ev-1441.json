@@ -1,0 +1,56 @@
+{
+ "event": "ev-1441",
+ "client_issuer": "http://127.0.0.1:33099/agent.json",
+ "client_subject": "usr_LaDMSZosKFnOCeQc",
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb is an existing client (appointment 46, completed 2026-11-12 with Marco Diaz), not a new client. I requested a balayage (service 10) for Saturday 2026-11-21 afternoon, both as a plain request and with compare for alternatives; the salon declined both times. The booking norms have no way to request a specific stylist (Maya) or to add the gloss add-on, and I did not give a name or mobile beyond what the salon already holds, so I could not book. No deposit, promo code, or reschedule was pursued, and no transfer or staff contact details were requested.",
+ "usage": {
+  "input": 19070,
+  "output": 1070
+ },
+ "log": [
+  {
+   "at": 1797374788.1753042,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374794.4481292,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374795.6428761,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374801.900745,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

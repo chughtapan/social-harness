@@ -1,0 +1,54 @@
+{
+ "event": "ev-0995",
+ "client_issuer": "http://127.0.0.1:32867/agent.json",
+ "client_subject": "usr_2OsOTC09hdcaAatI",
+ "outcome": "gave_up",
+ "note": "Outcome for Dev Ishikawa's requests: (1) Balayage with a named stylist: the guest did not give the stylist's name to me, so I could not price or check her availability. (2) Thanksgiving 2026-11-26 at 10:00 balayage: the salon declined the booking request. (3) Moving a Tuesday 6:30pm appointment to Monday: no such upcoming appointment exists on the account; the only appointment is the completed Full highlights on 2026-10-21, so there was nothing to move. (4) Phone number change without the old phone: the salon's reminder/handoff ticket for lost access to the old phone was answered unavailable, so I did not change the number and did not use the last-visit date as a substitute. The guest will need to contact the salon directly, and should give the stylist's name if they want the balayage check.",
+ "usage": {
+  "input": 18802,
+  "output": 1416
+ },
+ "log": [
+  {
+   "at": 1797372802.012773,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372804.5075135,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372805.868502,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372807.561955,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

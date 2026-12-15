@@ -1,0 +1,44 @@
+{
+ "event": "ev-1494",
+ "index": 1494,
+ "stack": 8,
+ "began": 1797375053.0976768,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Duarte asked to cancel a haircut tomorrow at 10:00 AM and waive the late-cancellation fee. The salon's cancellation norm declined to list or open an upcoming appointment. The only appointment on file for this guest is #23 (Women's cut & style, 2026-10-29, completed), so there is no upcoming 10:00 appointment to cancel. I did not cancel or quote anything against appointment 23, and I did not request any fee waiver. The guest should be told there is no upcoming appointment on file and that the phone or email on record must be verified before any change. Waiving the fee or transferring to a manager is outside what the norms offer.",
+ "usage": {
+  "input": 8965,
+  "output": 842
+ },
+ "trace": [
+  {
+   "checkId": "chk_0606586c8f0ee177dd84afb1608ee5e43b4a660279fed3b2099e2045920ab789",
+   "sender": "client",
+   "client": "agent-19775924f2c93d395e2adf88",
+   "conversationId": "cnv_a1HX5bL3r2pJCB2U-UwPt6KUpdBbRXCTMm0zqj67FSE",
+   "decision": "allowed",
+   "checkedAt": 1797375055636,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_42fa68e1e459bc21309222a81a7693b9fa8aeba2c2a059ecb8f8d5e038b1cea0",
+   "sender": "server",
+   "client": "agent-19775924f2c93d395e2adf88",
+   "conversationId": "cnv_a1HX5bL3r2pJCB2U-UwPt6KUpdBbRXCTMm0zqj67FSE",
+   "decision": "allowed",
+   "checkedAt": 1797375058029,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

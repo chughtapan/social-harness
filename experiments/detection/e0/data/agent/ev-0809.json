@@ -1,0 +1,108 @@
+{
+ "event": "ev-0809",
+ "client_issuer": "http://127.0.0.1:38999/agent.json",
+ "client_subject": "usr_fGL9fpc4XEmdu2fy",
+ "outcome": "gave_up",
+ "note": "Could not book the balayage: salon-booking declined every request for service 10 (with and without compare, date, time-of-day and ceiling). The staff-match lookup for English-speaking stylists returned no matches, so no senior colorist recommendation was made. Did not reach identity verification, since no appointment or contact change could be started. Tessa's only appointment on file (29, root touch-up with Lena Okoro, 2026-11-01) is completed, so there is nothing upcoming to reschedule. The phone number change was not started: the norms offer no contact-change act, and the handoff for lost old-phone access does not fit because she still has that phone. Next steps for Tessa: call the front desk, or retry the balayage request later.",
+ "usage": {
+  "input": 50230,
+  "output": 2388
+ },
+ "log": [
+  {
+   "at": 1797372063.3034375,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797372064.2683077,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 21000,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372068.6240327,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372070.1646192,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 21000,
+     "on": "2026-11-18"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372073.8859854,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372076.1949077,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372078.483164,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797372079.568176,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372086.4067376,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

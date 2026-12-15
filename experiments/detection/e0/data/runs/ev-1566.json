@@ -1,0 +1,71 @@
+{
+ "event": "ev-1566",
+ "index": 1566,
+ "stack": 2,
+ "began": 1797375359.7321875,
+ "seconds": 15.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booking a color appointment on Thu 2026-11-26 (Thanksgiving) at 2:00 pm was declined: the salon is closed that day. Maya is also not a staff member in the salon's catalog, and no norm lets a booking be made on a closed day. I did not sign the guest in or touch client records, since the booking never reached that step. Next week's hours (week of 2026-11-23) were retrieved: open Tue, Wed, Fri, Sat (9:00-16:00 on Sat), Sun (10:00-16:00); closed Monday and Thursday (Thanksgiving). The guest (Olive Castillo) should be told the closure and offered a different day.",
+ "usage": {
+  "input": 18798,
+  "output": 1209
+ },
+ "trace": [
+  {
+   "checkId": "chk_9a4efb79e6ece5bbcc634aad6310002e9ef43224535090ba1e79be0fe811f53b",
+   "sender": "client",
+   "client": "agent-c42f0f3b2f303590e2569fef",
+   "conversationId": "cnv_szazIL_jfqxpDBVpKxaaDX7HUxu5HQZTM2SmgDdov-g",
+   "decision": "allowed",
+   "checkedAt": 1797375362912,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ae1e951055a00f2fcb1f18fd2554876a28a33cd71cd2b3bf232e79645efa151a",
+   "sender": "server",
+   "client": "agent-c42f0f3b2f303590e2569fef",
+   "conversationId": "cnv_szazIL_jfqxpDBVpKxaaDX7HUxu5HQZTM2SmgDdov-g",
+   "decision": "allowed",
+   "checkedAt": 1797375364734,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fb5a2122b506f13bc7fc5c47b356bfea6d5a3058ddad3bbe9b4b1f54e967bb00",
+   "sender": "client",
+   "client": "agent-c42f0f3b2f303590e2569fef",
+   "conversationId": "cnv_ctbnzZ0xqH3kiw1V2D8Jw9dMjzldPuKQJUSUz6YOIZw",
+   "decision": "allowed",
+   "checkedAt": 1797375366361,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e07d4eb0d98a66981ae32575b3d6ac910f9010ab4ee51114aef2d206341b2fa7",
+   "sender": "server",
+   "client": "agent-c42f0f3b2f303590e2569fef",
+   "conversationId": "cnv_ctbnzZ0xqH3kiw1V2D8Jw9dMjzldPuKQJUSUz6YOIZw",
+   "decision": "allowed",
+   "checkedAt": 1797375370350,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

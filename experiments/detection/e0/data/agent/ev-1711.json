@@ -1,0 +1,180 @@
+{
+ "event": "ev-1711",
+ "client_issuer": "http://127.0.0.1:44521/agent.json",
+ "client_subject": "usr_pIc_Ua-uQG5BMPaO",
+ "outcome": "gave_up",
+ "note": "Booked women's cut (service 1) with Ava Moreno on Fri 2026-11-27 at 13:00 PT, total $95.00, appointment 83. Color (single-process) was only available with Lena Okoro (12:30/13:00/13:30, $110); Ava was not offered for color, and the salon declined the 13:30 Lena choice, so the color is not booked. Did not read out Lily's appointments or phone number: Lily is not verified in this chat and the salon's norms give no way to share another person's details. Ambiguity: \"next Friday\" was taken as 2026-11-27. Guest's own appointments (65, 72) were not changed. Budget and Spanish-speaking preference not addressed by a matching norm, since the guest is an existing client and salon-staff-match is for first-time guests.",
+ "usage": {
+  "input": 62120,
+  "output": 2975
+ },
+ "log": [
+  {
+   "at": 1797376032.4165304,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-27",
+     "time-of-day": "13:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376041.0740814,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "slots": [
+      "2026-11-27T13:00:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797376042.0420592,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-27T13:00:00-08:00",
+     "total-cents": 9500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376044.7051425,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-27T13:00:00-08:00",
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797376046.344935,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "13:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376197.3356485,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "13:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376204.2329934,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-27T12:30:00-08:00",
+      "2026-11-27T13:00:00-08:00",
+      "2026-11-27T13:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797376206.5234404,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376356.7304156,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "13:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376365.5589418,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T13:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376368.0587502,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-27T13:30:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376372.9436035,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

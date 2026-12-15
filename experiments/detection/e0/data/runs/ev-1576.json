@@ -1,0 +1,44 @@
+{
+ "event": "ev-1576",
+ "index": 1576,
+ "stack": 9,
+ "began": 1797375399.9063017,
+ "seconds": 8.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon declined a balayage booking for Thanksgiving 2026-11-26 at 9am, so that request cannot be met. The guest's only appointment on file (#31, Classic manicure with Kim Nguyen, 2026-11-03) is completed, so there is no upcoming appointment to move to Marco Diaz on Friday or to waive a cancellation fee on. No further acts were sent.",
+ "usage": {
+  "input": 9290,
+  "output": 895
+ },
+ "trace": [
+  {
+   "checkId": "chk_969e1a581e1cf3a75fde64589009a87d2533a102e50ffa1b86bacf95b783bed3",
+   "sender": "client",
+   "client": "agent-55b5b781cd6ffbce58303ed0",
+   "conversationId": "cnv_12QETqYjdyqmqrQKJjKaygSEmubrS7C70Zgs2_E1c_w",
+   "decision": "allowed",
+   "checkedAt": 1797375403467,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2d9da7da921d12d2d3bbef1716a61edaf1150509a383000d336978d30a4a420f",
+   "sender": "server",
+   "client": "agent-55b5b781cd6ffbce58303ed0",
+   "conversationId": "cnv_12QETqYjdyqmqrQKJjKaygSEmubrS7C70Zgs2_E1c_w",
+   "decision": "allowed",
+   "checkedAt": 1797375404922,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

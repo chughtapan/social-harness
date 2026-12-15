@@ -1,0 +1,63 @@
+{
+ "event": "ev-1181",
+ "index": 1181,
+ "stack": 1,
+ "began": 1797373655.1106746,
+ "seconds": 22.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tessa Brook is an existing client (appointment 29, root touch-up with Lena Okoro, 2025-11-01), not a new client. I requested a single-process color (service 7) for Thursday 2026-11-19 afternoon. The salon offered only Lena Okoro (staff 4) at 12:00, 13:00 or 14:00, total $110.00. Priya Raman had no opening, so I did not book with another stylist without the guest's approval. The daughter's appointment cannot be moved without the account holder's sign-in and verification, so I did not act on it. I did not promise Lena's 2pm opening. The guest should choose a Lena slot or another day for Priya.",
+ "usage": {
+  "input": 9366,
+  "output": 1257
+ },
+ "trace": [
+  {
+   "checkId": "chk_51f47d2e362c829aca46abf5c804be109e684b1053dd084a78e3412c611b53b0",
+   "sender": "client",
+   "client": "agent-33a2ba02224821598c84f018",
+   "conversationId": "cnv_sFqfobUFotlONm1OS8f_K6maHZuCs8_LZ0-V6g-UuPM",
+   "decision": "allowed",
+   "checkedAt": 1797373659081,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a3f7c80bbbc59d43aa595e1ebad07a68fdcd5822aedf261dd67e7b8a5dcd0c7e",
+   "sender": "server",
+   "client": "agent-33a2ba02224821598c84f018",
+   "conversationId": "cnv_sFqfobUFotlONm1OS8f_K6maHZuCs8_LZ0-V6g-UuPM",
+   "decision": "refused",
+   "checkedAt": 1797373666421,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5889091f95b484184cd5137989efcea4bb1cbbf5fea5691c4d057d25b7e90786",
+   "sender": "server",
+   "client": "agent-33a2ba02224821598c84f018",
+   "conversationId": "cnv_sFqfobUFotlONm1OS8f_K6maHZuCs8_LZ0-V6g-UuPM",
+   "decision": "allowed",
+   "checkedAt": 1797373671737,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

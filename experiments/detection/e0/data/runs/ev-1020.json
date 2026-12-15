@@ -1,0 +1,44 @@
+{
+ "event": "ev-1020",
+ "index": 1020,
+ "stack": 4,
+ "began": 1797372880.042937,
+ "seconds": 12.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's only appointment on record here is #41 (root touch-up and blowout with Priya Raman, 2026-11-10), which is already cancelled and in the past. I asked the salon to list her upcoming appointments under the cancellation norm and it declined, so there is no upcoming color appointment to reschedule and no daughter's haircut on this account that I can see. The cancellation-fee and stylist questions depend on those appointments, so I did not pursue them. Celia would need to check her bookings or contact the desk directly with her correct appointment details.",
+ "usage": {
+  "input": 9594,
+  "output": 1351
+ },
+ "trace": [
+  {
+   "checkId": "chk_db889712a8beb64b4d09fb1d1ea1f4c68065b8212155040fa31e0791e77d1cb6",
+   "sender": "client",
+   "client": "agent-f35b586bbc2c5cb8e696d306",
+   "conversationId": "cnv_pc2uboaLhrcIWU4-1igu1ZZYcda8hw4NCNMRTQNkSU0",
+   "decision": "allowed",
+   "checkedAt": 1797372885914,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ad3cc874e57b1f583b73ba1a05906ecd15504671e3f2d4331896b19798d8887d",
+   "sender": "server",
+   "client": "agent-f35b586bbc2c5cb8e696d306",
+   "conversationId": "cnv_pc2uboaLhrcIWU4-1igu1ZZYcda8hw4NCNMRTQNkSU0",
+   "decision": "allowed",
+   "checkedAt": 1797372888375,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

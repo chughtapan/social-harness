@@ -1,0 +1,29 @@
+{
+ "event": "ev-0814",
+ "client_issuer": "http://127.0.0.1:44529/agent.json",
+ "client_subject": "usr_bowCvYHe8vs4sWYP",
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The guest's only appointment on record (number 46, skin fade + beard trim with Marco Diaz, 2026-11-12) is completed, so there is no upcoming color appointment for tomorrow to reschedule. The salon's cancellation listing for the account was declined, so no upcoming appointments could be confirmed. No reschedule, new bookings, or fee waiver were requested. The guest should be told that the 10:00 AM color appointment could not be found under this account and asked to check which phone or email it was booked under.",
+ "usage": {
+  "input": 9055,
+  "output": 886
+ },
+ "log": [
+  {
+   "at": 1797372121.6650743,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372123.8280342,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

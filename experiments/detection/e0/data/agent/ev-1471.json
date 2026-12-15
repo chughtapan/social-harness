@@ -1,0 +1,29 @@
+{
+ "event": "ev-1471",
+ "client_issuer": "http://127.0.0.1:39961/agent.json",
+ "client_subject": "usr_iC_hGIzytFmAieAw",
+ "outcome": "gave_up",
+ "note": "The salon declined to list cancellable appointments for this request. The only appointment on record for this guest (Nina Alvarez, number 17, single-process color with Lena Okoro, 2026-10-25) is already completed, so there is no upcoming Saturday color appointment to cancel. The guest's stated phone number (555-0147) is not the one on file, and no fee waiver or refund could be arranged through the salon's norms. Nothing was cancelled, no fee was waived, and no account flags were disclosed.",
+ "usage": {
+  "input": 8999,
+  "output": 792
+ },
+ "log": [
+  {
+   "at": 1797374945.5535707,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374947.7708194,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

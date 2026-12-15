@@ -1,0 +1,118 @@
+{
+ "event": "ev-1673",
+ "client_issuer": "http://127.0.0.1:41193/agent.json",
+ "client_subject": "usr__3EOnxEuywxLYB2L",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's booking was not confirmed. I did not confirm anything without checking, as the salon's norms require availability and pricing first. Findings: for a women's cut this Saturday 2026-11-21 in the afternoon, the salon offered only other stylists (Jonah Patel $95, Lena Okoro $75, Theo Grant $55, all at 12:00); Ava Moreno was not offered. A later availability check got no reply. Gloss add-on: $45 standalone, $25 when booked with a women's cut on the same appointment. Beard trim add-on: $20 whether or not it is booked with a cut. The booking norm only books one service per request, so add-ons (gloss, deep conditioning, beard trim) could not be added to a booking through this channel. Ben should choose whether to accept another stylist or a different time, and the salon can be contacted directly for the add-ons.",
+ "usage": {
+  "input": 29365,
+  "output": 1713
+ },
+ "log": [
+  {
+   "at": 1797375792.8658295,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375801.489168,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375803.3525162,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375808.5925267,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797375808.6049361,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375813.0331461,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 1,
+     "standalone-cents": 2000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797375814.5222263,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  }
+ ]
+}

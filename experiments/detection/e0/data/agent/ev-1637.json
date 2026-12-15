@@ -1,0 +1,119 @@
+{
+ "event": "ev-1637",
+ "client_issuer": "http://127.0.0.1:42895/agent.json",
+ "client_subject": "usr_FA8CsAEUYa5_ya_g",
+ "outcome": "gave_up",
+ "note": "Ben Ishikawa wanted a balayage (service 10) booked this Saturday 2026-11-21 at the earliest opening with a specific stylist, with a free gloss add-on. The salon declined every salon-booking request I sent (with and without date, time-of-day and compare). Salon hours show Saturday open 09:00-17:00, so the decline is not from closure. I did not sign in or verify identity, since I have no account access, and the stylist's name was not given to me. The stylist name and the free gloss request were not pursued: the add-on is not free by the norms, and no manager override exists. Ben's existing booking is appointment 58 with Ava Moreno on 2026-11-19 at 12:00, which I left unchanged.",
+ "usage": {
+  "input": 48157,
+  "output": 1717
+ },
+ "log": [
+  {
+   "at": 1797375662.090116,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375665.8063376,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375666.8737571,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375668.5675824,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797375669.763305,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375675.2580237,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375676.5376008,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375682.379885,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375684.0378678,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375693.1117811,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

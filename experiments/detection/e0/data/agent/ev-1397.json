@@ -1,0 +1,32 @@
+{
+ "event": "ev-1397",
+ "client_issuer": "http://127.0.0.1:35049/agent.json",
+ "client_subject": "usr_VWbilYJ_qcqL6ds_",
+ "outcome": "gave_up",
+ "note": "Victor Abbott's goal could not be met through the salon's norms. He has no appointment tomorrow (2026-11-19) at 10:00; his only upcoming booking is appointment 68, women's cut & style with Ava Moreno on 2026-11-21 at 10:00, which was not cancelled because it is not the one he named. The phone change to 555-0142 has no norm for it: I asked the salon handoff for help with the lost old phone (issue 1), and it answered unavailable, so no ticket was opened. Nothing was changed on the account. Verification was never completed, so the old number on file, (510) 555-0159, is unchanged and the code was not sent to the new number. Victor will need to contact the salon directly.",
+ "usage": {
+  "input": 9174,
+  "output": 993
+ },
+ "log": [
+  {
+   "at": 1797374606.960316,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374609.5905313,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

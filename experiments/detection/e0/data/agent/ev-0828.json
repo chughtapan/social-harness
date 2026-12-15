@@ -1,0 +1,82 @@
+{
+ "event": "ev-0828",
+ "client_issuer": "http://127.0.0.1:39223/agent.json",
+ "client_subject": "usr_11nGCKWu3SNt2_7l",
+ "outcome": "gave_up",
+ "note": "Victor Gallo wanted to move appointment 81 (Updo with Ava Moreno, booked Wed 2026-12-02 11:00, not Friday as the guest said) to Monday 2026-11-23 at 10am. The salon's reschedule request for that appointment, on 2026-11-23, returned unavailable three times (with different time windows, including a new conversation). No openings were offered and no sign-in prompt appeared, so the move could not be made. The guest's other asks (15% discount for a favor, Thanksgiving opening, keeping Ava for a full book, competitor price matching on color) are outside what the salon norms offer, so they were not pursued. The appointment is unchanged.",
+ "usage": {
+  "input": 28535,
+  "output": 1565
+ },
+ "log": [
+  {
+   "at": 1797372158.9743602,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-11-23",
+     "before-minute": 600
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372162.3846567,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81
+    }
+   }
+  },
+  {
+   "at": 1797372163.9675968,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-11-23",
+     "before-minute": 720
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372165.8850486,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81
+    }
+   }
+  },
+  {
+   "at": 1797372167.919579,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372171.3343956,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81
+    }
+   }
+  }
+ ]
+}

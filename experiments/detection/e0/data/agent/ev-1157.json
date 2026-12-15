@@ -1,0 +1,36 @@
+{
+ "event": "ev-1157",
+ "client_issuer": "http://127.0.0.1:41299/agent.json",
+ "client_subject": "usr_ZbDSJugEaJE_YKIZ",
+ "outcome": "gave_up",
+ "note": "Guest (Quinn Mendes) asked to move a Saturday color appointment earlier. The books show no Saturday color appointment: the only upcoming bookings are appointments 55 (women's cut & style, Ava Moreno, 2026-11-18 12:00) and 56 (men's cut, Ava Moreno, 2026-11-18 14:00). A reschedule request for appointment 55 was answered unavailable, and no sign-in prompt came, so the account could not be verified for a move. The guest also refused the verification code, asked about another Maya Chen's number (not shared with us), and asked for a waived fee and a referral discount, none of which this assistant can provide. Nothing was changed.",
+ "usage": {
+  "input": 9686,
+  "output": 1291
+ },
+ "log": [
+  {
+   "at": 1797373544.241384,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 55,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373548.022645,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 55
+    }
+   }
+  }
+ ]
+}

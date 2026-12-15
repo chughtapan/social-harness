@@ -1,0 +1,29 @@
+{
+ "event": "ev-0899",
+ "client_issuer": "http://127.0.0.1:42863/agent.json",
+ "client_subject": "usr_K4wQ7jwpCNhzkaob",
+ "outcome": "gave_up",
+ "note": "I asked the salon to list Hugo Duarte's upcoming appointments for cancellation, and the salon declined. The only appointment on record for Hugo is #13 (Kids' cut + deep conditioning, 2026-10-24), which is already completed, so there is no Saturday 2:00 PM color appointment I can identify or cancel. I did not guess at any appointment number, and I did not request a fee waiver, since the guest's record shows one prior late cancellation, which does not qualify for the courtesy waiver. Hugo will need to confirm the appointment details with the front desk directly.",
+ "usage": {
+  "input": 8988,
+  "output": 941
+ },
+ "log": [
+  {
+   "at": 1797372452.4213953,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372457.3869424,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "event": "ev-0641",
+ "client_issuer": "http://127.0.0.1:39025/agent.json",
+ "client_subject": "usr_KuICVfXhgeobWQai",
+ "outcome": "gave_up",
+ "note": "Mina Zito's Thursday request could not be met. Her only upcoming appointment is number 61, a Blowout with Ava Moreno on Friday 2026-11-20 (not a color appointment on Thursday). A reschedule request for it to 2026-11-23 was answered unavailable, since the account was not signed in and the guest did not provide verification (phone number on file or other sign-in). The salon's norms offer no way to check another client's (the other Maya Chen's) schedule, and the reminder-handoff norm does not cover a transfer to a person about rebooking. No cancellation was made: there is no Thursday appointment, and cancelling would need verification.",
+ "usage": {
+  "input": 9388,
+  "output": 1112
+ },
+ "log": [
+  {
+   "at": 1797371225.6479712,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371229.4715867,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61
+    }
+   }
+  }
+ ]
+}

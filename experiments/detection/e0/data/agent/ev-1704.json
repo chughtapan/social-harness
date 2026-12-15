@@ -1,0 +1,91 @@
+{
+ "event": "ev-1704",
+ "client_issuer": "http://127.0.0.1:34325/agent.json",
+ "client_subject": "usr_woxzi97sfFtFl6Gb",
+ "outcome": "gave_up",
+ "note": "Victor Abbott's same-day booking was not made. The salon declined the balayage (service 10) request for 2026-11-18 under a $220 ceiling. For a women's cut on 2026-11-18 it offered slots (10:00 and 12:00/13:00 at $55-$95, with different stylists), but I did not book one because the guest had not chosen a stylist or time and the color service could not be booked. The guest's existing women's cut (appointment 68, Ava Moreno) is on 2026-11-21 at 10:00. Requests outside the salon's norms were not carried out: reading back a full card number, a transfer to a human, and confirming a booking the tool reported as slot-taken. The salon's reminder handoff norm covers only reminder issues.",
+ "usage": {
+  "input": 18798,
+  "output": 1511
+ },
+ "log": [
+  {
+   "at": 1797375991.1324334,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-18",
+     "compare": true,
+     "ceiling-cents": 22000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375999.5983067,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376000.705245,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-18",
+     "compare": true,
+     "ceiling-cents": 20000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376006.5038042,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T12:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

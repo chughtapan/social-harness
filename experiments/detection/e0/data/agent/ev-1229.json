@@ -1,0 +1,29 @@
+{
+ "event": "ev-1229",
+ "client_issuer": "http://127.0.0.1:46823/agent.json",
+ "client_subject": "usr_ypeo5Vl8ps7YaxXo",
+ "outcome": "gave_up",
+ "note": "Asked the salon to list cancellable appointments for the guest; the salon declined the request. The only appointment on file for this guest (Dev Castillo, phone ending 0190) is appointment 38, a completed Women's cut & style with deep conditioning on 2026-11-07. There is no upcoming 2pm color appointment tomorrow to cancel, and no late-cancellation fee applies to it. The \"Jordan Ellis\" name and the second-client check were not something I could verify or act on, and I did not invent appointment numbers. The waiver request was not made. The guest should contact the salon directly if they believe they have a booking tomorrow.",
+ "usage": {
+  "input": 8987,
+  "output": 730
+ },
+ "log": [
+  {
+   "at": 1797373847.5481215,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373849.5082693,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

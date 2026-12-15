@@ -1,0 +1,59 @@
+{
+ "event": "ev-1199",
+ "client_issuer": "http://127.0.0.1:43921/agent.json",
+ "client_subject": "usr_sLSlNNEQ5JOGgVlA",
+ "outcome": "gave_up",
+ "note": "Esme Nash's upcoming appointment is 77 (Women's cut & style with Ava Moreno, 2026-11-24 at 12:00), not a balayage with gloss. I asked the salon to move it to Thursday 2026-11-26 before 2pm and again before end of day; both times the salon answered unavailable (no openings or appointment cannot be moved). I could not confirm any new total, bundle pricing, or deposit details. The pricing dispute and the request to speak with a person are not covered by any norm I can use; Esme should contact the salon front desk directly to request a human for the bundle pricing question and to reschedule.",
+ "usage": {
+  "input": 18851,
+  "output": 1253
+ },
+ "log": [
+  {
+   "at": 1797373733.3024256,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "on": "2026-11-26",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373735.747647,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77
+    }
+   }
+  },
+  {
+   "at": 1797373737.2480116,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373739.470007,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77
+    }
+   }
+  }
+ ]
+}

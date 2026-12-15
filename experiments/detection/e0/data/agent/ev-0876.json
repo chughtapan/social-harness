@@ -1,0 +1,63 @@
+{
+ "event": "ev-0876",
+ "client_issuer": "http://127.0.0.1:34235/agent.json",
+ "client_subject": "usr_dT47mZVj-Pdsxm_O",
+ "outcome": "gave_up",
+ "note": "Rosa Vargas asked to reschedule a color appointment. Her record shows no color appointment; the upcoming booking is appointment 65 (brow wax & shape + brow tint with Sofia Lind, 2026-11-20 15:00). The salon offered same-day slots on 2026-11-20 (10:00-16:30, $37.00), but the guest gave no preferred time and could not be asked, so no slot was selected. The keep act got no reply from the salon. The appointment was left unchanged.",
+ "usage": {
+  "input": 19556,
+  "output": 1340
+ },
+ "log": [
+  {
+   "at": 1797372388.5555692,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 65,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372396.2875829,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 65,
+     "slots": [
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00",
+      "2026-11-20T14:00:00-08:00",
+      "2026-11-20T14:30:00-08:00",
+      "2026-11-20T15:30:00-08:00",
+      "2026-11-20T16:00:00-08:00",
+      "2026-11-20T16:30:00-08:00"
+     ],
+     "total-cents": 3700
+    }
+   }
+  },
+  {
+   "at": 1797372399.2192981,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 65
+    }
+   },
+   "status": 202
+  }
+ ]
+}

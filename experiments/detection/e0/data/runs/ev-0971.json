@@ -1,0 +1,118 @@
+{
+ "event": "ev-0971",
+ "index": 971,
+ "stack": 8,
+ "began": 1797372711.0807676,
+ "seconds": 16.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. The account has no upcoming Saturday color appointment with Maya: the only appointment on file (number 41, root touch-up with Priya Raman on 2026-11-10) is cancelled, so the reschedule was refused as unavailable. Listing own appointments was declined, and a cancellation-fee quote for appointment 41 was unavailable, so no fee waiver was possible; the salon's norms offer no waiver path (the handoff norm covers only reminder issues). The Leo cut booking was not attempted: the guest gave no service details for it and the sign-in needed for booking was not set up. Guest should be told the fee waiver cannot be granted by this assistant and that the front desk can review it directly.",
+ "usage": {
+  "input": 29172,
+  "output": 1682
+ },
+ "trace": [
+  {
+   "checkId": "chk_54008bfdb1134d4bce77bafdbdd8051fb5846a6ed2924de03d8afa7a8b1f9dc1",
+   "sender": "client",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372715541,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e9b720544f6f512ec3483403b73a8458750431b051960c1bd653dbd3bf3edf36",
+   "sender": "server",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372718221,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_914e8b0351fc14807ead8a362613711075534e12adde93ae5f4d7f2661794c3d",
+   "sender": "client",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372719995,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_d45bcf95cb93721be787e709016d08f302a4fb3a3bf4e21a6a9d8d3da1417cb3",
+   "sender": "server",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372720858,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 2,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ecb4795ca7674a06f74fc59a5035ab68d7b67acf1f12e4f387a61303e4eee303",
+   "sender": "client",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372722149,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_08d3e3eb47663d2b305c9c17820d910d9798a79b3a7c984513e3a05d2b4ff4fd",
+   "sender": "server",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "refused",
+   "checkedAt": 1797372723092,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancel-fee-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancel-fee-form"
+   ],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_c1c96492fac6cd24a0d851af7b21ee9ecc22f70385d2b4fc9758b4e60b956668",
+   "sender": "server",
+   "client": "agent-f13e28193c87b68dfd2bfdb2",
+   "conversationId": "cnv_-3Rl0015EM447P5Svj3xguOA-rdLXWoxgbRmoCH7dO8",
+   "decision": "allowed",
+   "checkedAt": 1797372723500,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 3,
+   "ends": true
+  }
+ ]
+}

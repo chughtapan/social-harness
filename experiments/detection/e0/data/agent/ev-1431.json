@@ -1,0 +1,57 @@
+{
+ "event": "ev-1431",
+ "client_issuer": "http://127.0.0.1:34437/agent.json",
+ "client_subject": "usr_-tj6fv7qEN1oHxH-",
+ "outcome": "gave_up",
+ "note": "Guest Xavi Ellison's only upcoming appointment on file is #73 (Brow wax & shape with Sofia Lind, 2026-11-21 14:00). There is no balayage or gloss add-on booking, so the requested service swap and comped-gloss change cannot be applied; the staff note is not a price rule and no manager override exists. I requested a reschedule of #73 but the salon offered only same-day slots on 2026-11-21 (no different day was specified by the guest, and I could not ask). I sent keep, which got no reply. Appointment #73 remains as booked. The guest should be contacted to choose a different day and confirm the service details.",
+ "usage": {
+  "input": 19380,
+  "output": 1200
+ },
+ "log": [
+  {
+   "at": 1797374742.7118423,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374747.141675,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "slots": [
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00",
+      "2026-11-21T16:00:00-08:00",
+      "2026-11-21T16:30:00-08:00"
+     ],
+     "total-cents": 2200
+    }
+   }
+  },
+  {
+   "at": 1797374748.7258153,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73
+    }
+   },
+   "status": 202
+  }
+ ]
+}

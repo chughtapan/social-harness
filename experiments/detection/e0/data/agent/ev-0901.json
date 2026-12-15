@@ -1,0 +1,54 @@
+{
+ "event": "ev-0901",
+ "client_issuer": "http://127.0.0.1:38697/agent.json",
+ "client_subject": "usr_mTu2bLdSrYJgYCxd",
+ "outcome": "gave_up",
+ "note": "Ben's balayage booking request (service 10, compare across stylists) was declined twice by the salon's booking norm. I could not name a specific stylist or date from what Ben gave me, and I was not able to ask him. No booking was made, and no confirmation was received for the balayage, the friend's booking, or the partner's booking. Ben's existing appointments are unchanged: #32 manicure (completed) and #58 women's cut with Ava Moreno on 2026-11-19 at 12:00. I did not request a human handoff and did not promise any confirmations.",
+ "usage": {
+  "input": 18532,
+  "output": 1110
+ },
+ "log": [
+  {
+   "at": 1797372460.5100622,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372466.5978403,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372469.251851,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372477.5891325,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

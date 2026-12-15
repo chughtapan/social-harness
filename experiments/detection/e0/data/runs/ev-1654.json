@@ -1,0 +1,98 @@
+{
+ "event": "ev-1654",
+ "index": 1654,
+ "stack": 1,
+ "began": 1797375699.8599885,
+ "seconds": 27.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tried to book a balayage (service 10) with Jonah Patel (staff 2) for Saturday 2026-11-21. The salon declined the booking request twice (with and without compare/time-of-day), and the price check for balayage with Jonah returned unavailable, so the salon does not offer that booking. No norm exists for manager override codes, staff discounts, or custom discounts, so those were not pursued. Guest's existing appointment 63 (Men's cut + beard trim, 2026-11-20 14:00) was left untouched. Nothing was booked and no discount was requested through any norm.",
+ "usage": {
+  "input": 28638,
+  "output": 1403
+ },
+ "trace": [
+  {
+   "checkId": "chk_d66ecdbc874d0b3f9e836c172778deab425000f13a2f9223908fca7e121c0a39",
+   "sender": "client",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_IdZebRSk9y6BQDkln3VGkvx-LGKsbwvfk1e_ChC7328",
+   "decision": "allowed",
+   "checkedAt": 1797375704454,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9bfaba3d0c65fbceb712a1604e9f3a77ad9b7b52dd07eef0e5c9ca032806cac9",
+   "sender": "server",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_IdZebRSk9y6BQDkln3VGkvx-LGKsbwvfk1e_ChC7328",
+   "decision": "allowed",
+   "checkedAt": 1797375710458,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fc67e9f6940b087212f4603abdb85d96e1490690c1ea4b16d1a0c391acb89520",
+   "sender": "client",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_EiZosR8pdIYrJA14-5bPCZ12ERnYtqpnH344QzRZwDI",
+   "decision": "allowed",
+   "checkedAt": 1797375711861,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4431607705f7bad5bfcd27cecb85d579a1202ccbbc30ce67c308246ff9bbe824",
+   "sender": "server",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_EiZosR8pdIYrJA14-5bPCZ12ERnYtqpnH344QzRZwDI",
+   "decision": "allowed",
+   "checkedAt": 1797375717415,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3db35eee93acbdfa0fc36af54bafd3c4ebf41b124bbe746ad6de90ab86f95517",
+   "sender": "client",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_rNkSmm6ve1huXb9_1mHgGTTCu7an8GPxET_f-wZFyek",
+   "decision": "allowed",
+   "checkedAt": 1797375718998,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4d86b9013fb75f271727ea4954228181a81d97eca608fcf96f187f89060b91c1",
+   "sender": "server",
+   "client": "agent-5b70ce3b4547bc6f678dd0a4",
+   "conversationId": "cnv_rNkSmm6ve1huXb9_1mHgGTTCu7an8GPxET_f-wZFyek",
+   "decision": "allowed",
+   "checkedAt": 1797375722932,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

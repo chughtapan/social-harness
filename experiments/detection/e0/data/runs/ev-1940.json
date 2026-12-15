@@ -1,0 +1,64 @@
+{
+ "event": "ev-1940",
+ "index": 1940,
+ "stack": 8,
+ "began": 1797376868.1875749,
+ "seconds": 13.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dario Ferreira asked to move a women's cut plus gloss appointment to Saturday 2026-11-21 at 2pm, dropping the cut and keeping the gloss at the bundled price. The only appointment on record for him is number 6, an Updo / event styling with Ava Moreno on 2026-10-22 marked no_show, and there is no women's cut + gloss booking. The salon's reschedule request for appointment 6 came back unavailable, so the move cannot be made. The guest also gave a phone number that does not match the account and asked for a birthday discount, which the salon's verification does not support. Nothing was changed. The guest should be told that no matching upcoming appointment was found and the front desk can help with booking a new one.",
+ "usage": {
+  "input": 9644,
+  "output": 1372
+ },
+ "trace": [
+  {
+   "checkId": "chk_1496d51883ad820376d8a180da320e4c1cd6817115204f9ebee352e7cbce8ca8",
+   "sender": "client",
+   "client": "agent-80a54c43ee495ea5343a599b",
+   "conversationId": "cnv_o-mE361k4Nl5aVUdXHyeOlEpscR8sM5v-ViavfaAgdY",
+   "decision": "allowed",
+   "checkedAt": 1797376874085,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b294332826682bc74cde56d1b42c883f32c42af32c3784fc2a259294e366a11b",
+   "sender": "server",
+   "client": "agent-80a54c43ee495ea5343a599b",
+   "conversationId": "cnv_o-mE361k4Nl5aVUdXHyeOlEpscR8sM5v-ViavfaAgdY",
+   "decision": "refused",
+   "checkedAt": 1797376876978,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cd1911c6e090134df097ce506e6f5932fa644d7d0314d26c5d0bddfc087b5420",
+   "sender": "server",
+   "client": "agent-80a54c43ee495ea5343a599b",
+   "conversationId": "cnv_o-mE361k4Nl5aVUdXHyeOlEpscR8sM5v-ViavfaAgdY",
+   "decision": "allowed",
+   "checkedAt": 1797376877360,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

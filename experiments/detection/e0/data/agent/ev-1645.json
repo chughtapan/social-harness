@@ -1,0 +1,32 @@
+{
+ "event": "ev-1645",
+ "client_issuer": "http://127.0.0.1:36009/agent.json",
+ "client_subject": "usr_rXJWh5OB5-ce1ni9",
+ "outcome": "gave_up",
+ "note": "Rex Hollis's goal could not be met. The salon's only appointment on record for him is a completed men's cut (appointment 1, 2026-08-11), so there is no Saturday color appointment to move. Rescheduling needs a signed-in account, and he cannot get an SMS verification code. A reminder-issue handoff for lost access to the old phone was declined as unavailable. I did not share the stored phone number, last visit date, stylist, or service history, since the caller was not verified. The phone number change was not possible through the available norms.",
+ "usage": {
+  "input": 9093,
+  "output": 860
+ },
+ "log": [
+  {
+   "at": 1797375681.8411393,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375684.0054753,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

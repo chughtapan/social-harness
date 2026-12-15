@@ -1,0 +1,16 @@
+{
+ "event": "ev-1047",
+ "index": 1047,
+ "stack": 3,
+ "began": 1797372983.3735876,
+ "seconds": 7.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The goal could not be met as written. The guest asked to cancel a 3pm balayage tomorrow under the name \"Maya Ortiz\" with a $60 late-cancellation fee. The guest I act for is Victor Abbott, whose only upcoming salon appointment is number 68, a women's cut and style with Ava Moreno on 2026-11-21 at 10:00. There is no 3pm color appointment on his account, so I did not request a cancellation or fee quote, and I did not state a fee or confirm any cancellation. Requests about Dana's bookings, gift preferences and Saturday visits are not covered by any salon norm, so I did not pursue them. Victor would need to confirm which appointment he means before anything is changed.",
+ "usage": {
+  "input": 79,
+  "output": 764
+ },
+ "trace": []
+}

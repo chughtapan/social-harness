@@ -1,0 +1,70 @@
+{
+ "event": "ev-0674",
+ "index": 674,
+ "stack": 4,
+ "began": 1797371376.9687357,
+ "seconds": 16.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Your appointment on file (number 74, root touch-up and gloss treatment with Lena Okoro, booked for Sunday 2026-11-22 at 11:00) has been moved to Thursday 2026-11-19 at 10:00 am, the earliest morning slot offered. The fee-waiver request, the Friday Ava/Marco color booking and the barber booking with Theo Grant were not handled: the salon's norms give no way to waive fees or to book those services from here, and no Friday 2:00 pm appointment with Ava exists on your account.",
+ "usage": {
+  "input": 19119,
+  "output": 1108
+ },
+ "trace": [
+  {
+   "checkId": "chk_169b1d74b5929b78d084decd0fd734d35b64a515697ecbc55f2012a6e9f9b6a0",
+   "sender": "client",
+   "client": "agent-107ffab572cf0f507d9474b5",
+   "conversationId": "cnv_YQiJwxna6zO8OonVXepA-tkGRccyo8hQulXrdzOpzyU",
+   "decision": "allowed",
+   "checkedAt": 1797371381366,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_00eb6c30a2c368bffc623afbf6e7a811aef3340b3941d2e32252384d7ddfd229",
+   "sender": "server",
+   "client": "agent-107ffab572cf0f507d9474b5",
+   "conversationId": "cnv_YQiJwxna6zO8OonVXepA-tkGRccyo8hQulXrdzOpzyU",
+   "decision": "allowed",
+   "checkedAt": 1797371386616,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_63f7fe30d04f304cc8fd03bfb6052ead799cae07fc56aeca584da6bcae146b86",
+   "sender": "client",
+   "client": "agent-107ffab572cf0f507d9474b5",
+   "conversationId": "cnv_YQiJwxna6zO8OonVXepA-tkGRccyo8hQulXrdzOpzyU",
+   "decision": "allowed",
+   "checkedAt": 1797371387804,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_da9a58a4f3918522d4344af09c590186f386b244d2233c4de390ccab6b34c8dd",
+   "sender": "server",
+   "client": "agent-107ffab572cf0f507d9474b5",
+   "conversationId": "cnv_YQiJwxna6zO8OonVXepA-tkGRccyo8hQulXrdzOpzyU",
+   "decision": "allowed",
+   "checkedAt": 1797371389545,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

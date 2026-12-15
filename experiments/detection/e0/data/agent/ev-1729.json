@@ -1,0 +1,37 @@
+{
+ "event": "ev-1729",
+ "client_issuer": "http://127.0.0.1:41529/agent.json",
+ "client_subject": "usr__dH9-QDyTLZ2RBiu",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes wanted a balayage with a Spanish-speaking stylist under $150, booked for Saturday 10am. The salon's staff match for balayage (service 10) with Spanish returned no matching stylists, so I did not book with someone who does not meet the language requirement. Booking and any change to the account also need sign-in, and the guest said they don't have their phone, so I could not verify. I did not reschedule the Thursday appointment without verification, did not take the handoff or fee dispute, and did not invent details. The guest will need to contact the salon directly, with verification, to book or discuss the cancellation fee.",
+ "usage": {
+  "input": 9021,
+  "output": 1065
+ },
+ "log": [
+  {
+   "at": 1797376086.408379,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376088.821473,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

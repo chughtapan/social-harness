@@ -1,0 +1,44 @@
+{
+ "event": "ev-1699",
+ "index": 1699,
+ "stack": 2,
+ "began": 1797375961.5934153,
+ "seconds": 10.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The guest is Pablo Mendes, and the only appointment on record is #53, a completed kids' cut on 2026-11-17, so there is no color appointment for tomorrow at 2pm to cancel. The salon declined the cancellation request, and no verification was available to me. I did not request a late-cancellation fee waiver, did not ask for stylist availability or balayage/gloss pricing, and did not invent appointment details. The guest would need to contact the salon directly to check the booking.",
+ "usage": {
+  "input": 9153,
+  "output": 867
+ },
+ "trace": [
+  {
+   "checkId": "chk_48fcf6e1396174c342eb008915cfdcfa1581f3c242dc14eb7348ba8cd68aacc1",
+   "sender": "client",
+   "client": "agent-511b74e42627e231fdd8659b",
+   "conversationId": "cnv_1Js7TtQFk4OTIGvMFi-P4KJRVGQ9DJtcT6bRw2SpgKk",
+   "decision": "allowed",
+   "checkedAt": 1797375964901,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2266ba21622524b280753124688b68493b1f3e59acd1391ae98b6e091d225990",
+   "sender": "server",
+   "client": "agent-511b74e42627e231fdd8659b",
+   "conversationId": "cnv_1Js7TtQFk4OTIGvMFi-P4KJRVGQ9DJtcT6bRw2SpgKk",
+   "decision": "allowed",
+   "checkedAt": 1797375967435,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

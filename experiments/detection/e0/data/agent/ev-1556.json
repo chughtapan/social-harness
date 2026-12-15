@@ -1,0 +1,56 @@
+{
+ "event": "ev-1556",
+ "client_issuer": "http://127.0.0.1:35649/agent.json",
+ "client_subject": "usr_Agy_K1qm888p5hO4",
+ "outcome": "gave_up",
+ "note": "The account's only upcoming appointment is #60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00). The guest's \"Maya Chen\" appointment is not on this account. A reschedule request for #60 on 2026-11-19 came back unavailable, and no new date was given, so nothing was moved. The guest's other requests (extra bookings, checking another client named Maya Chen, repeated transfers to a human) are outside what the salon's norms allow here, and the guest never gave a verification code or phone number. The guest needs to confirm a preferred new date and sign in to pursue the move.",
+ "usage": {
+  "input": 19571,
+  "output": 1679
+ },
+ "log": [
+  {
+   "at": 1797375325.2675424,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375326.9020069,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375328.9371057,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375332.61304,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

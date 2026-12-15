@@ -1,0 +1,119 @@
+{
+ "event": "ev-1056",
+ "client_issuer": "http://127.0.0.1:41651/agent.json",
+ "client_subject": "usr_AuKa5cAK5MceM45r",
+ "outcome": "gave_up",
+ "note": "Partial outcome for Grace Okafor. (1) Dana's appointment: the account on file is Grace's, not Dana's, and Grace's only appointment (#30, full highlights + toner with Priya Raman, 2026-11-03) is completed, so there is no upcoming appointment to move; nothing was changed. (2) Stylist search: no staff member offering single-process color (7) or color correction (11) speaks Spanish, so no match was returned. (3) Saturday 2026-11-21 after 2pm: Lena Okoro (staff 4) has single-process color at $110 with openings from 14:00 to 15:00 (14:00, 14:30, 15:00 listed; slots run to 15:00 in the offer). Nothing was booked, since the guest asked only to check. (4) Thanksgiving 2026-11-26: the salon declined a color booking that day. Guest may want to consider another date or call the salon.",
+ "usage": {
+  "input": 39144,
+  "output": 2234
+ },
+ "log": [
+  {
+   "at": 1797373000.7461317,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373003.7357824,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797373004.7915833,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 11,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373008.0345988,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 11,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797373010.0130498,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "ceiling-cents": 15000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373017.2363553,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797373020.1468453,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "ceiling-cents": 15000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373021.887904,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

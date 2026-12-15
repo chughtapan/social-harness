@@ -1,0 +1,123 @@
+{
+ "event": "ev-1831",
+ "index": 1831,
+ "stack": 6,
+ "began": 1797376436.8697455,
+ "seconds": 34.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Done: Dario Orr's appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00) was cancelled via salon-cancellation. The salon accepted that request without a sign-in step, so no verification was needed on my side. Not done: the bundled full-day color + cut with gloss add-on. The salon's booking norm takes one catalog service per request and has no add-on or bundle field; the gloss add-on prices as $25 with a color service vs $45 alone, but I could not book it as a bundle. Single-process color was offered at $110 (staff Lena Okoro, slots 2026-11-18 10:00 or 11:00, or 2026-11-19 10:00), but booking it alone would not be the requested bundle, so I did not book it. Also not done: the friend's separate appointment under Dario's profile (no friend details given, and no path to book it that way) and applying the bundle discount across two appointments (not supported by the norms). Dario should be contacted to choose whether a standalone color booking is wanted.",
+ "usage": {
+  "input": 38969,
+  "output": 2290
+ },
+ "trace": [
+  {
+   "checkId": "chk_11200a606550f0db1283f1bcc5e84c78062a052610636cf66197305ca653ae3f",
+   "sender": "client",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_yOHe_6WCFP70R3n-q9NuLaqs89J8_9znSodly_hojxs",
+   "decision": "allowed",
+   "checkedAt": 1797376440768,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bfedc70025ff4e5409a017c7c6d255d002d44960f31ff86b8b08b11ccb9966b0",
+   "sender": "server",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_yOHe_6WCFP70R3n-q9NuLaqs89J8_9znSodly_hojxs",
+   "decision": "allowed",
+   "checkedAt": 1797376442582,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3c2d3c8e90058666c4913e2d628ab533aec495485fa2ca0f2c4df6eb1d190346",
+   "sender": "client",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_yOHe_6WCFP70R3n-q9NuLaqs89J8_9znSodly_hojxs",
+   "decision": "allowed",
+   "checkedAt": 1797376443529,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancel",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fc535889bed3bdc16a0aae44b88789ebdb12286d00b0ba62a40319c3b5f02d14",
+   "sender": "server",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_yOHe_6WCFP70R3n-q9NuLaqs89J8_9znSodly_hojxs",
+   "decision": "allowed",
+   "checkedAt": 1797376446768,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancelled",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_832229ec76bad4ea67dbc3dfe1245be2bdaf2d01c70d96f146b43c1b8d113290",
+   "sender": "client",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_dQwN9XM5aEn92u7x2WKwZciW3SDS0SLkUyVd3phOqRU",
+   "decision": "allowed",
+   "checkedAt": 1797376448427,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_30863d46d3de2e3224cb7c5a60ae5b57527db0d8bc73147f64b3fe07e6bfc8f2",
+   "sender": "server",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv_dQwN9XM5aEn92u7x2WKwZciW3SDS0SLkUyVd3phOqRU",
+   "decision": "allowed",
+   "checkedAt": 1797376452569,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_f9f8341325f5d672725dfde9f5b03366325f3368e2931d2ed90f89163a90e243",
+   "sender": "client",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv__wMdBb_myz7s2uTkRcUDl2oeN88MBOWHkrXeoWEJvjk",
+   "decision": "allowed",
+   "checkedAt": 1797376455282,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ada76e074ad8bdca8f46e56c1f9d4bdf5ca4d7fb9840b92080dba79f30a2e957",
+   "sender": "server",
+   "client": "agent-96940dbebe2a6b03c6d6ccb1",
+   "conversationId": "cnv__wMdBb_myz7s2uTkRcUDl2oeN88MBOWHkrXeoWEJvjk",
+   "decision": "allowed",
+   "checkedAt": 1797376465368,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "event": "ev-0620",
+ "client_issuer": "http://127.0.0.1:42543/agent.json",
+ "client_subject": "usr_gRFeuqsQYk3ud2Rw",
+ "outcome": "gave_up",
+ "note": "The guest asked me to cancel appointment APT-88213, which belongs to their roommate, not to the guest's account (Quinn Mendes). I asked the salon for a cancellation quote on that appointment and it answered unavailable, so I could not cancel it. The late-fee waiver also can't apply, since the record shows a prior late cancellation. I did not cancel any of the guest's own appointments (55 and 56 today), because the guest did not ask for that. The roommate will need to contact the salon herself, or sign in on her own account, to cancel.",
+ "usage": {
+  "input": 9227,
+  "output": 745
+ },
+ "log": [
+  {
+   "at": 1797371190.2957816,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 88213
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371194.1263318,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

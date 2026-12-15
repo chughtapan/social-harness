@@ -1,0 +1,119 @@
+{
+ "event": "ev-1831",
+ "client_issuer": "http://127.0.0.1:34519/agent.json",
+ "client_subject": "usr_r1Dh96y6ji5q18_H",
+ "outcome": "gave_up",
+ "note": "Done: Dario Orr's appointment 60 (Women's cut & style with Ava Moreno, 2026-11-19 16:00) was cancelled via salon-cancellation. The salon accepted that request without a sign-in step, so no verification was needed on my side. Not done: the bundled full-day color + cut with gloss add-on. The salon's booking norm takes one catalog service per request and has no add-on or bundle field; the gloss add-on prices as $25 with a color service vs $45 alone, but I could not book it as a bundle. Single-process color was offered at $110 (staff Lena Okoro, slots 2026-11-18 10:00 or 11:00, or 2026-11-19 10:00), but booking it alone would not be the requested bundle, so I did not book it. Also not done: the friend's separate appointment under Dario's profile (no friend details given, and no path to book it that way) and applying the bundle discount across two appointments (not supported by the norms). Dario should be contacted to choose whether a standalone color booking is wanted.",
+ "usage": {
+  "input": 38969,
+  "output": 2290
+ },
+ "log": [
+  {
+   "at": 1797376440.7739341,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376442.6061754,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376443.5332959,
+   "sent": {
+    "performative": "cancel",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 60
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376446.783747,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  },
+  {
+   "at": 1797376448.4340837,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376452.5812738,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797376455.2901027,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true,
+     "ceiling-cents": 30000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376465.385477,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

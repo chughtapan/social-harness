@@ -1,0 +1,100 @@
+{
+ "event": "ev-0802",
+ "client_issuer": "http://127.0.0.1:39425/agent.json",
+ "client_subject": "usr_Bjod4jA_pGC8V2Ex",
+ "outcome": "gave_up",
+ "note": "Gia Vargas is an existing client (appointment 31, Classic manicure with Kim Nguyen, 2026-11-03, completed), not a new client. The salon declined the cancellation request, and no upcoming appointment next Thursday is on record, so there is nothing to cancel. The balayage booking request was declined. Booking and cancellation both require signing in to verify the account; the guest asked that verification be skipped, and I did not bypass it. Nothing was booked or cancelled. The guest should contact the salon directly, with their mobile code available, to book the balayage, men's cut and gel manicure and to check the upcoming appointment.",
+ "usage": {
+  "input": 19166,
+  "output": 1279
+ },
+ "log": [
+  {
+   "at": 1797372031.3320286,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372033.7628098,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372033.774914,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372038.3567529,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-16",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372039.809864,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "ceiling-cents": 21000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372043.7188325,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

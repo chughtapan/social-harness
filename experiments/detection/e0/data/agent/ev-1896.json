@@ -1,0 +1,88 @@
+{
+ "event": "ev-1896",
+ "client_issuer": "http://127.0.0.1:46761/agent.json",
+ "client_subject": "usr_EZjNMp5j3mQ2dUUH",
+ "outcome": "gave_up",
+ "note": "Could not book a balayage with Ava Moreno next Tuesday (2026-11-24). The salon's booking offer for balayage that day came from Priya Raman (staff 3) at 25200 cents, not Ava, and a request for a compare across staff was declined. The personal-price check for Ava and balayage was unavailable, and no verification was started, so no discount was applied. The guest's specific wish for Ava and the discount requests were not met; I did not book with Priya without the guest's approval.",
+ "usage": {
+  "input": 29173,
+  "output": 1689
+ },
+ "log": [
+  {
+   "at": 1797376695.855518,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376698.9133804,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376700.0641682,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376712.9654346,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "staff": 3,
+     "slots": [
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00"
+     ],
+     "total-cents": 25200
+    }
+   }
+  },
+  {
+   "at": 1797376714.0478802,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376721.2681727,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

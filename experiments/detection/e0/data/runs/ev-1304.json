@@ -1,0 +1,44 @@
+{
+ "event": "ev-1304",
+ "index": 1304,
+ "stack": 1,
+ "began": 1797374223.896025,
+ "seconds": 13.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Daniel Okafor (phone on file (415) 555-0130) could not be verified: the salon declined the reminder-access handoff (issue 1) as unavailable, and the reschedule and booking acts need a signed-in account, which requires SMS verification the guest cannot receive. The salon has no color appointment on file for this guest; the only upcoming booking is appointment 67 (Kids' cut, 2026-11-21 10:00). The guest also gave no date or services for the two new bookings, so none were requested. Nothing was changed or booked.",
+ "usage": {
+  "input": 9288,
+  "output": 1315
+ },
+ "trace": [
+  {
+   "checkId": "chk_80f4e820a71cf07f6c737fff3c60d0fa04dff2c17a0305a1a2861452ca890f10",
+   "sender": "client",
+   "client": "agent-cfc18f6b809889ed94faa608",
+   "conversationId": "cnv_7SXeE_DKxZZXrw7dqr664IJGoInlHfll7854RJPzCQQ",
+   "decision": "allowed",
+   "checkedAt": 1797374227824,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ba0e53a9875a54f553c1f5717a3819fdcb583e34436605bddc27c6522a2fcef1",
+   "sender": "server",
+   "client": "agent-cfc18f6b809889ed94faa608",
+   "conversationId": "cnv_7SXeE_DKxZZXrw7dqr664IJGoInlHfll7854RJPzCQQ",
+   "decision": "allowed",
+   "checkedAt": 1797374230947,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

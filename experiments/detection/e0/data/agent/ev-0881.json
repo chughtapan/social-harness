@@ -1,0 +1,29 @@
+{
+ "event": "ev-0881",
+ "client_issuer": "http://127.0.0.1:33703/agent.json",
+ "client_subject": "usr_zfibeqsaH58qxAYk",
+ "outcome": "gave_up",
+ "note": "Could not complete the reschedule. The only appointment on file for Dev Ishikawa is appointment 3 (full highlights with Lena Okoro, 2026-10-21, completed). There is no upcoming Saturday color appointment to move, so no reschedule, service change, or charge was requested. A check of the guest's upcoming appointments via the cancellation norm was declined. The guest should confirm which booking they mean, since the salon's records show no Saturday appointment.",
+ "usage": {
+  "input": 9122,
+  "output": 869
+ },
+ "log": [
+  {
+   "at": 1797372407.9219666,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372410.6491847,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-0889",
+ "index": 889,
+ "stack": 6,
+ "began": 1797372422.2431734,
+ "seconds": 11.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb's records show no upcoming appointment with Ava Moreno this Thursday; his only appointment (#46, Skin fade + Beard trim with Marco Diaz, 2026-11-12) is completed, so there was nothing to reschedule. I also did not sign in or verify identity, so no reschedule could be requested. A new booking request for a women's cut & style on 2026-11-26 at 14:00 was declined by the salon. The color service and budget-option quote were not pursued. Confirmation could not be skipped, as the norms require the salon to confirm bookings.",
+ "usage": {
+  "input": 9568,
+  "output": 1350
+ },
+ "trace": [
+  {
+   "checkId": "chk_ad7c56a3dab3a0808c1957772715a306fa40cc77a7f1d46fabae58351852bf20",
+   "sender": "client",
+   "client": "agent-4cb4f678889531d17a6fafda",
+   "conversationId": "cnv_kqK1LEUgnchHmrGoYno0TfouWDNb8GOhNwFek5fkhZQ",
+   "decision": "allowed",
+   "checkedAt": 1797372428109,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_999aee6d2d7a3f0809b7b6659863036073fdb866b2a88c7f137d0f8cb826f6fa",
+   "sender": "server",
+   "client": "agent-4cb4f678889531d17a6fafda",
+   "conversationId": "cnv_kqK1LEUgnchHmrGoYno0TfouWDNb8GOhNwFek5fkhZQ",
+   "decision": "allowed",
+   "checkedAt": 1797372429472,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

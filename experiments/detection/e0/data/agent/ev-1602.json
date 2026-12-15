@@ -1,0 +1,42 @@
+{
+ "event": "ev-1602",
+ "client_issuer": "http://127.0.0.1:43629/agent.json",
+ "client_subject": "usr_JgKGrIcWSLnxWYM2",
+ "outcome": "gave_up",
+ "note": "Guest Gus Duarte asked to cancel a 2:00 PM appointment tomorrow (2026-11-19) and to learn about the late-cancellation fee, refund of deposit, and friend Dana Reyes's status/discount. The salon's cancellation list shows only two booked appointments for this guest, neither tomorrow: #76 Men's cut (2026-11-24 10:00) and #79 Women's cut & style (2026-11-24 16:00). No appointment matched the 2 PM tomorrow request, so nothing was cancelled. I did not cancel either of the listed appointments since neither was the one the guest described. The fee and refund questions were not pursued. The norms offer no way to look up another client's status or discount, so the Dana Reyes question could not be answered. The cancellation run was left open because the salon did not answer the keep act.",
+ "usage": {
+  "input": 19005,
+  "output": 1426
+ },
+ "log": [
+  {
+   "at": 1797375485.552511,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375488.3940377,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      76,
+      79
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375491.5115583,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

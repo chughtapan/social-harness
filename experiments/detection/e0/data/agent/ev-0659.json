@@ -1,0 +1,60 @@
+{
+ "event": "ev-0659",
+ "client_issuer": "http://127.0.0.1:35781/agent.json",
+ "client_subject": "usr_pPZ2HFrZPkvGT69e",
+ "outcome": "goal_met",
+ "note": "Gloss add-on quote obtained: $25.00 with root touch-up (companion), $45.00 standalone. Phone-loss handoff opened as ticket 1 for Owen Park. Not done: the gift/friend question, card-on-file update, transfer to a human, booking three appointments, and fee complaint have no matching norm; the 2026-11-24 root touch-up (appointment 75) was not changed. Note the guest's \"haircut and color\" was quoted against the root touch-up service they actually book.",
+ "usage": {
+  "input": 18645,
+  "output": 972
+ },
+ "log": [
+  {
+   "at": 1797371274.231457,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371280.7351036,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797371281.696119,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371285.7712536,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

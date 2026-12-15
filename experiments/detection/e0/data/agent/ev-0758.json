@@ -1,0 +1,35 @@
+{
+ "event": "ev-0758",
+ "client_issuer": "http://127.0.0.1:35413/agent.json",
+ "client_subject": "usr_c6J60QzQBUe_Xjtk",
+ "outcome": "gave_up",
+ "note": "Could not book Kara Abbott's balayage with Maya for Saturday 2026-11-21 afternoon. Maya is not among the salon's listed staff IDs, so she cannot be selected. A booking request for balayage (service 10) on that afternoon with staff comparison was declined by the salon. The guest's extra discount, competitor price match, and expired SPRING15 code were not pursued: the guest is unverified, the salon's norms offer no discount or promo-code step, and the deposit/confirmation flow was never reached. The guest's own record shows only one past appointment (#16, kids' cut with Marco Diaz, 2026-10-24), which does not match the 8-year history claimed.",
+ "usage": {
+  "input": 9351,
+  "output": 996
+ },
+ "log": [
+  {
+   "at": 1797371820.6677003,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371825.583112,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

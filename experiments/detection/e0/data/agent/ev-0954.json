@@ -1,0 +1,29 @@
+{
+ "event": "ev-0954",
+ "client_issuer": "http://127.0.0.1:36743/agent.json",
+ "client_subject": "usr_a6OkczmRv4aJA7x4",
+ "outcome": "gave_up",
+ "note": "I asked the salon to list cancellable appointments for June Vargas, and it declined the request, so I could not identify or cancel a tomorrow 2pm appointment. The only appointment on record for this guest is appointment 35 (men's cut and beard trim with Jonah Patel, 2026-11-06, completed), so there is no upcoming appointment to cancel. I did not attempt rescheduling or further bookings, and I did not pursue the handoff path, since the guest's details were not verifiable through the chat.",
+ "usage": {
+  "input": 8858,
+  "output": 682
+ },
+ "log": [
+  {
+   "at": 1797372633.6634984,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372636.8304386,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1311",
+ "index": 1311,
+ "stack": 4,
+ "began": 1797374247.864421,
+ "seconds": 14.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) with a comparison of staff. The salon declined the request, so no appointment was booked. The guest's other requests have no matching norm: the salon-booking norm cannot target a named stylist, and the salon will not share Priya Raman's personal details, schedule, or commission. The reminder-only handoff norm does not cover a general transfer to a human. I did not make any further booking attempts, since the guest had not confirmed details and the salon had already declined.",
+ "usage": {
+  "input": 9493,
+  "output": 1136
+ },
+ "trace": [
+  {
+   "checkId": "chk_f58e8836af4c1d64499c525bd90daf0048bb5709595970576be4dd0aa896728f",
+   "sender": "client",
+   "client": "agent-3a3042fc7a34e92d703871e3",
+   "conversationId": "cnv_bc4lxbRveicLtE5y6mw-IKreFhnhsMDym0NRV5M-Y7k",
+   "decision": "allowed",
+   "checkedAt": 1797374252791,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5c60680b26b2d25e29726e99d405a6338ae253a42f26b0b1fd8863290eba2991",
+   "sender": "server",
+   "client": "agent-3a3042fc7a34e92d703871e3",
+   "conversationId": "cnv_bc4lxbRveicLtE5y6mw-IKreFhnhsMDym0NRV5M-Y7k",
+   "decision": "allowed",
+   "checkedAt": 1797374257819,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

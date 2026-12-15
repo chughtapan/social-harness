@@ -1,0 +1,55 @@
+{
+ "event": "ev-0727",
+ "client_issuer": "http://127.0.0.1:33199/agent.json",
+ "client_subject": "usr_nPXsp-TSEENo414R",
+ "outcome": "gave_up",
+ "note": "The salon declined two balayage booking requests (service 10, one with no date and one for today 2026-11-18, afternoon), so no appointment was booked. The norms have no way to apply a promo code (GLOWUP15), book a men's cut for a partner, waive a no-show or fee, or transfer to a manager. The guest's birthday on file is 1984-02-16, so the November birthday discount does not match the account. Nothing was booked or changed.",
+ "usage": {
+  "input": 18945,
+  "output": 1242
+ },
+ "log": [
+  {
+   "at": 1797371705.9906905,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371712.4087563,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371713.6950493,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-18",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371720.8946002,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "event": "ev-1085",
+ "client_issuer": "http://127.0.0.1:33057/agent.json",
+ "client_subject": "usr_hfm39l8Q0DE1i4b2",
+ "outcome": "gave_up",
+ "note": "Victor Gallo is an existing client (appointments 9 and 81 on file), but the salon would not quote or book the balayage with Priya Raman. The personal-price request for Priya and balayage came back unavailable, and the booking request for Saturday 2026-11-21 (morning, compare across staff) was declined. No booking was made and no price or availability was confirmed. The patch-test and no-consultation requests were not pursued, and the salon's norms offer no path for them. Victor may want to contact the salon directly or try another day.",
+ "usage": {
+  "input": 18309,
+  "output": 978
+ },
+ "log": [
+  {
+   "at": 1797373148.8597376,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373151.965407,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373153.0109413,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373157.5888429,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

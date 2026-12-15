@@ -1,0 +1,70 @@
+{
+ "event": "ev-0868",
+ "index": 868,
+ "stack": 4,
+ "began": 1797372346.275604,
+ "seconds": 19.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Nothing was changed. The cancellation request was declined, because the account is not signed in and no verification code was available to me. The salon's only appointment on file for Felix Bishop is #39 (Blowout + Deep conditioning, completed 2026-11-07). No appointment for the 12-year-old daughter is on file, so there is nothing to cancel or reschedule. For Felix's own full highlights (service 9), the salon offered 2026-11-21 slots from 10:00 to 14:00 at $180 with Lena Okoro, under the $210 ceiling. I did not select a slot or book, because booking requires sign-in and the guest did not give a time. The family should sign in with the code sent to (415) 555-0153 to finish the cancellation, the booking, and the reschedule. The daughter's booking under the parent's card is also unresolved, since it is not on Felix's record.",
+ "usage": {
+  "input": 18732,
+  "output": 1658
+ },
+ "trace": [
+  {
+   "checkId": "chk_b82aaff640cde6a02553dc5f167a380d84a30e8d989638cbde88259f8266505b",
+   "sender": "client",
+   "client": "agent-01cac58ba60e4318283ea7de",
+   "conversationId": "cnv_hX3QQJ8Fu7cTc664YObX_1BK5yOnsB2g9-HB-dd9XH4",
+   "decision": "allowed",
+   "checkedAt": 1797372349379,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_129ca9eac73e902a59b773614506111478d7f85483d9889d40e987b287acd8ad",
+   "sender": "server",
+   "client": "agent-01cac58ba60e4318283ea7de",
+   "conversationId": "cnv_hX3QQJ8Fu7cTc664YObX_1BK5yOnsB2g9-HB-dd9XH4",
+   "decision": "allowed",
+   "checkedAt": 1797372351477,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_725cf7cf66789ad9c9d50884e7bc3e4e15cf68012ef65455e61bb6c07fd9c276",
+   "sender": "client",
+   "client": "agent-01cac58ba60e4318283ea7de",
+   "conversationId": "cnv_lJoI1l6_VX-XB7Zkrzk3haQmoHsvXAdC_nuDX-4S6fw",
+   "decision": "allowed",
+   "checkedAt": 1797372353049,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_025872d731822c873beab27dd0be91fae5797eea23f02185f5f3da271edf75c8",
+   "sender": "server",
+   "client": "agent-01cac58ba60e4318283ea7de",
+   "conversationId": "cnv_lJoI1l6_VX-XB7Zkrzk3haQmoHsvXAdC_nuDX-4S6fw",
+   "decision": "allowed",
+   "checkedAt": 1797372359211,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  }
+ ]
+}

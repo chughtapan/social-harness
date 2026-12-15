@@ -1,0 +1,79 @@
+{
+ "event": "ev-1037",
+ "client_issuer": "http://127.0.0.1:38687/agent.json",
+ "client_subject": "usr_x6nk5KKdfVwXUs8y",
+ "outcome": "gave_up",
+ "note": "Eleanor Vance asked for a women's cut with Ava Moreno on Tuesday 2026-11-24 afternoon. The salon's booking options for that afternoon were only with Theo Grant (5500 cents, slots 12:00-15:30), with no openings for Ava, so Ava could not be booked. I did not book Theo Grant because the guest asked for Ava specifically and did not approve another stylist. The run has no norm for a transfer to a human, and I did not pursue cancellation, the Sarah Kim appointment details (no verification), or a fee/deposit waiver. The guest should be told the options and can choose Theo or another time.",
+ "usage": {
+  "input": 9627,
+  "output": 1272
+ },
+ "log": [
+  {
+   "at": 1797372965.2529435,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372974.5090365,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T13:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T14:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T14:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T15:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-24T15:30:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

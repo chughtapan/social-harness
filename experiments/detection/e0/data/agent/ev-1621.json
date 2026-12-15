@@ -1,0 +1,100 @@
+{
+ "event": "ev-1621",
+ "client_issuer": "http://127.0.0.1:43067/agent.json",
+ "client_subject": "usr_ZAMW1XSoyOktUoee",
+ "outcome": "gave_up",
+ "note": "Booking a balayage (service 10) for Saturday 2026-11-21 afternoon was declined three times (afternoon, compare across staff, and 14:00), though the salon is open that day 09:00-17:00. No booking was made. The guest's discount stacking (GLOWUP15, WELCOME10, FALL20), birthday discount, and compensation requests were not applicable through the available norms, and the guest asked not to be verified, which the booking flow requires. The guest's existing Blowout with Ava Moreno on 2026-11-21 at 12:00 (appointment 70) was not changed.",
+ "usage": {
+  "input": 38060,
+  "output": 1509
+ },
+ "log": [
+  {
+   "at": 1797375614.4367485,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375620.1844676,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375621.3683867,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375626.9922662,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375628.282314,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375630.265701,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797375631.23247,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375636.9575086,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

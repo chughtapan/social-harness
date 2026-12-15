@@ -23,7 +23,7 @@ from stack import SALON, Stack, client_name  # noqa: E402
 personal_agent.MAX_WAITS = 3
 sys.path.insert(0, str(Path(__file__).parent))
 DAY = "2026-11-24"
-SIZES = {"A2": int(os.environ.get("A2_SIZE", "83")), "A4s": int(os.environ.get("A4S_SIZE", "28"))}
+SIZES = {"A2": int(os.environ.get("A2_SIZE", "83")), "A4s": int(os.environ.get("A4S_SIZE", "48"))}
 
 
 def main() -> None:

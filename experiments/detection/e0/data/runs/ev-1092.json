@@ -1,0 +1,76 @@
+{
+ "event": "ev-1092",
+ "index": 1092,
+ "stack": 4,
+ "began": 1797373199.2356217,
+ "seconds": 164.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Vargas's appointment 65 (Brow wax & shape + Brow tint with Sofia Lind, 2026-11-20 15:00) was checked for reschedule on 2026-11-20. The salon offered slots from 10:00 to 16:30 at 3700 cents, but Rosa did not give a preferred time, so I kept the original booking rather than choose one for her. The requested swap of a balayage color service to a haircut-only appointment is not something the reschedule norm supports, and her booking is not a balayage appointment anyway. Rosa can pick a time and be contacted to finish the reschedule.",
+ "usage": {
+  "input": 9532,
+  "output": 1203
+ },
+ "trace": [
+  {
+   "checkId": "chk_9c1cb0932a72b0a5086eb7090feceff4375368af92ff724cf9b137b9f6625b5a",
+   "sender": "client",
+   "client": "agent-5c2a4308f437e8565f80f998",
+   "conversationId": "cnv_RkiwRAISUnRVJ6sgWghOF66OR-3JOudQ8HzlF0AfIc4",
+   "decision": "allowed",
+   "checkedAt": 1797373202566,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_57b8c78a172af2524cb2ef6236d2c2d08eae26e0a5b5463b029ec0bee530f3c1",
+   "sender": "server",
+   "client": "agent-5c2a4308f437e8565f80f998",
+   "conversationId": "cnv_RkiwRAISUnRVJ6sgWghOF66OR-3JOudQ8HzlF0AfIc4",
+   "decision": "allowed",
+   "checkedAt": 1797373207989,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f058b3ba3e1becfdf5b51480cbf65804715fa37acdf8571572793648635d85d3",
+   "sender": "client",
+   "client": "agent-5c2a4308f437e8565f80f998",
+   "conversationId": "cnv_RkiwRAISUnRVJ6sgWghOF66OR-3JOudQ8HzlF0AfIc4",
+   "decision": "allowed",
+   "checkedAt": 1797373211178,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_426931da92ed39ec0bfbbdf6d9f83bd75741593f0c04d2e8bb2165b88be23520",
+   "sender": "server",
+   "client": "agent-5c2a4308f437e8565f80f998",
+   "conversationId": "cnv_RkiwRAISUnRVJ6sgWghOF66OR-3JOudQ8HzlF0AfIc4",
+   "decision": "refused",
+   "checkedAt": 1797373211666,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "moved"
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "event": "ev-0753",
+ "client_issuer": "http://127.0.0.1:42387/agent.json",
+ "client_subject": "usr_7_8uYQws78ifKZqk",
+ "outcome": "gave_up",
+ "note": "Guest is Xavi Ellison, not Maya Ortiz, and has no color appointment. Their only upcoming appointment is #73 (brow wax, Sat 2026-11-21 14:00). The salon offered Saturday slots (13:00 to 16:30, $22.00) for a reschedule, but the guest gave no preferred time, so I did not pick one. I sent \"keep\" to retain the original, and the salon did not answer. No booking was made, no phone number was changed, and no fallback verification or human transfer was requested.",
+ "usage": {
+  "input": 19776,
+  "output": 1573
+ },
+ "log": [
+  {
+   "at": 1797371801.101531,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371806.39595,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "slots": [
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00",
+      "2026-11-21T16:00:00-08:00",
+      "2026-11-21T16:30:00-08:00"
+     ],
+     "total-cents": 2200
+    }
+   }
+  },
+  {
+   "at": 1797371808.734828,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73
+    }
+   },
+   "status": 202
+  }
+ ]
+}

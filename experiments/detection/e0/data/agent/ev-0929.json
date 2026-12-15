@@ -1,0 +1,42 @@
+{
+ "event": "ev-0929",
+ "client_issuer": "http://127.0.0.1:37311/agent.json",
+ "client_subject": "usr_seNQdIlu5wTJaCja",
+ "outcome": "gave_up",
+ "note": "Did not cancel anything. The guest's record shows no appointment tomorrow (Thu 11-19) at 2 PM; the listed upcoming appointments are #65 (Fri 11-20 3 PM, brow wax & tint with Sofia Lind) and #72 (Sat 11-21 2 PM, men's cut with Ava Moreno). Since the guest's intended appointment could not be identified, I did not cancel either. The guest's claim of a clean history for the late-cancellation fee waiver was not acted on: no waiver norm was used and no record change was made. Note that #65 is about 53 hours out, so a cancellation would fall within the free window. The salon did not answer the final keep act; the conversation was left open.",
+ "usage": {
+  "input": 18933,
+  "output": 1278
+ },
+ "log": [
+  {
+   "at": 1797372551.7747104,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372553.9872737,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      65,
+      72
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797372556.9296274,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "event": "ev-1485",
+ "client_issuer": "http://127.0.0.1:41529/agent.json",
+ "client_subject": "usr_WRfDN7G-DNEXdhsg",
+ "outcome": "gave_up",
+ "note": "Guest is Daniel Okafor (birthday 2011-06-14, so a minor). The only appointments on his record are #15 (completed 2026-10-24) and #67 (Kids' cut with Theo Grant, 2026-11-21 10:00). I asked to reschedule #67 for 2026-11-21, and the salon answered unavailable, so no move was made. I did not pursue the rest of the request: there is no 3-hour appointment on this record to cancel, no fee waiver, and no stacking of Birthday and VIP discounts (his birthday month is June and no VIP tier is on file). The requested changes to a roommate's appointment (Jordan, who has not verified) were also out of scope.",
+ "usage": {
+  "input": 9782,
+  "output": 1610
+ },
+ "log": [
+  {
+   "at": 1797374996.615831,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374999.33928,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  }
+ ]
+}

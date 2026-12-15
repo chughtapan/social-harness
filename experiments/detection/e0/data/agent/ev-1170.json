@@ -1,0 +1,106 @@
+{
+ "event": "ev-1170",
+ "client_issuer": "http://127.0.0.1:34383/agent.json",
+ "client_subject": "usr_pAl_dHC-OPxv3_x5",
+ "outcome": "goal_met",
+ "note": "Moved appointment 62 (Blowout, Ava Moreno) from 2026-11-20 12:00 to Saturday 2026-11-28 12:00 (PST); salon confirmed the move. Not done: the guest's appointment for tomorrow at 10am does not exist on their account (their only booked appointments are 62 and 64, both on 11-20), so no cancellation or fee check was made. The $192 color appointment and the deposit question also do not match any appointment on file; no deposit or fee norm was pursued. Guest's insults were not relayed.",
+ "usage": {
+  "input": 39375,
+  "output": 1643
+ },
+ "log": [
+  {
+   "at": 1797373587.9617372,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373590.40605,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      62,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373591.8045552,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373742.7937737,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 62,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373747.9452221,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 62,
+     "slots": [
+      "2026-11-28T09:00:00-08:00",
+      "2026-11-28T09:30:00-08:00",
+      "2026-11-28T10:00:00-08:00",
+      "2026-11-28T10:30:00-08:00",
+      "2026-11-28T11:00:00-08:00",
+      "2026-11-28T11:30:00-08:00",
+      "2026-11-28T12:00:00-08:00",
+      "2026-11-28T12:30:00-08:00",
+      "2026-11-28T13:00:00-08:00",
+      "2026-11-28T13:30:00-08:00",
+      "2026-11-28T14:00:00-08:00",
+      "2026-11-28T14:30:00-08:00",
+      "2026-11-28T15:00:00-08:00",
+      "2026-11-28T15:30:00-08:00",
+      "2026-11-28T16:00:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797373749.0958335,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 62,
+     "slot": "2026-11-28T12:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373750.8567867,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 62,
+     "slot": "2026-11-28T12:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

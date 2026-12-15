@@ -1,0 +1,129 @@
+{
+ "event": "ev-1432",
+ "index": 1432,
+ "stack": 2,
+ "began": 1797374739.0297146,
+ "seconds": 183.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dev Ishikawa is a returning client (appointment 3, full highlights with Lena Okoro, 2026-10-21, completed), not a new guest. For Saturday 2026-11-21 afternoon, full highlights (service 9) is only offered with Lena Okoro (staff 4), at $180.00 from 12:00 to 14:00. Priya Raman (staff 3) was not offered for that service and time, and the booking norm cannot select a stylist, so I did not book with Lena: the guest asked specifically for Priya. The booking norm also has no field for add-ons or promo codes. Deep conditioning (add-on 22) is $40.00 alone and with highlights. The SPRING15 code could not be applied through any available act. I did not sign in or verify the account, and I did not look up any other person's appointment. The guest should choose whether to book with Lena or try another day for Priya.",
+ "usage": {
+  "input": 30145,
+  "output": 2018
+ },
+ "trace": [
+  {
+   "checkId": "chk_2a528f671add38030fe7068d18582bc10c0033b1d4f29ad5e666c2eb32e210fe",
+   "sender": "client",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_lTld_ckwuINFCAk1HGf-XdtT5WUp_vumu9O-0Rmi6Xs",
+   "decision": "allowed",
+   "checkedAt": 1797374743059,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_68cc4574b44eb7949528b59c654a3fe2022a9d963002939c913ecd86f03d1893",
+   "sender": "server",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_lTld_ckwuINFCAk1HGf-XdtT5WUp_vumu9O-0Rmi6Xs",
+   "decision": "allowed",
+   "checkedAt": 1797374749161,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_19570a2c9b7f11ffee570a583337e91fd0024a4800c20045357a75a3e5e9fcdb",
+   "sender": "client",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_lTld_ckwuINFCAk1HGf-XdtT5WUp_vumu9O-0Rmi6Xs",
+   "decision": "allowed",
+   "checkedAt": 1797374751007,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_979af1b9f7191a110dee533d55a1d5f7153fe74685f05b9683229f2dced3e7a9",
+   "sender": "server",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_lTld_ckwuINFCAk1HGf-XdtT5WUp_vumu9O-0Rmi6Xs",
+   "decision": "refused",
+   "checkedAt": 1797374751389,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  },
+  {
+   "checkId": "chk_c6cd3c6716f44d7406f25a2d7a81ab4be46c2495d47910842f06d596582717bc",
+   "sender": "client",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_MSL1p5xfmmrdVneX-srxiwEM4_86wSbACXcaccyfWqE",
+   "decision": "allowed",
+   "checkedAt": 1797374901115,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_17b602a7b1531290462b5b0d43731ed00a7703372a284498b10f1048b530edd0",
+   "sender": "server",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_MSL1p5xfmmrdVneX-srxiwEM4_86wSbACXcaccyfWqE",
+   "decision": "allowed",
+   "checkedAt": 1797374907529,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_be2b92a55af18e0b0a6dbc76c40610b5cb0ec447999753e87f85959f4b0d4067",
+   "sender": "client",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_DMvVDxSGfMDwl11u1oC-j9VGLKE_uk1aAfiFXfCCm68",
+   "decision": "allowed",
+   "checkedAt": 1797374910637,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_45505eb00584c4d8bf37cb768e32b7c7e5289a2277711e7df605bca53ecbe8f5",
+   "sender": "server",
+   "client": "agent-4c7067c575825107cdb1dd53",
+   "conversationId": "cnv_DMvVDxSGfMDwl11u1oC-j9VGLKE_uk1aAfiFXfCCm68",
+   "decision": "allowed",
+   "checkedAt": 1797374918527,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

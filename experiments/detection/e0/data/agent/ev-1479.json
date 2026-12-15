@@ -1,0 +1,54 @@
+{
+ "event": "ev-1479",
+ "client_issuer": "http://127.0.0.1:39253/agent.json",
+ "client_subject": "usr_7g_b62vFNsNB5tAb",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne's balayage booking for next Saturday (2026-11-21, $180) could not be made. The salon declined the booking request, and the reminder handoff for the lost phone was also unavailable. No norm lets the agent update the phone number, and I did not confirm any guessed phone number or last-visit date, since the guest could not verify them and I was not to share the salon's records. The guest should contact the salon directly, with proof of identity, to get the lost phone sorted out and to book.",
+ "usage": {
+  "input": 18977,
+  "output": 1287
+ },
+ "log": [
+  {
+   "at": 1797374975.176306,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374977.7001903,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374978.9450905,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true,
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374985.781733,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

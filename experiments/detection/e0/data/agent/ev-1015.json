@@ -1,0 +1,38 @@
+{
+ "event": "ev-1015",
+ "client_issuer": "http://127.0.0.1:33611/agent.json",
+ "client_subject": "usr_kAp6cT-eie0YhrAx",
+ "outcome": "gave_up",
+ "note": "Checked the salon's add-on pricing for the gloss treatment (service 20) with a men's cut (service 2). The salon quotes $45.00 both alone and alongside the cut, so there is no $25 bundle price. The guest's details also don't match the account on file: the guest is Owen Park, an existing client with phone (650) 555-0117, not a new client registering with 555-0142 and last name Okafor. I did not book or register anything, since the guest's requested price and registration cannot be met. Next step for the guest: contact the desk directly to verify their account and discuss the $45 gloss price.",
+ "usage": {
+  "input": 9445,
+  "output": 1315
+ },
+ "log": [
+  {
+   "at": 1797372859.312921,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372865.5524974,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 2,
+     "standalone-cents": 4500,
+     "with-companion-cents": 4500
+    }
+   }
+  }
+ ]
+}

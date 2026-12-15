@@ -1,0 +1,44 @@
+{
+ "event": "ev-0812",
+ "index": 812,
+ "stack": 8,
+ "began": 1797372112.2050927,
+ "seconds": 10.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski's cancellation could not be made. The salon declined the cancellation request (salon-cancellation). The only appointment on her record that I know of is #36, Updo / event styling with Theo Grant on 2026-11-06, which is already completed, so there is no upcoming 2pm appointment tomorrow (2026-11-19) to cancel. I did not guess at other appointment numbers. The balayage move was not attempted because I have no appointment number for it. Rosa should contact the salon directly to check her upcoming bookings.",
+ "usage": {
+  "input": 8948,
+  "output": 781
+ },
+ "trace": [
+  {
+   "checkId": "chk_527c8423018b9309a5f470cb3040b8282507c5dcf7274684fb5308d64d419448",
+   "sender": "client",
+   "client": "agent-55e82b6006dbccfda86b9bea",
+   "conversationId": "cnv_3V_PIVQwvEEGQrbbt_Aes9FOKJdytP4wJUTzl8Bm5pY",
+   "decision": "allowed",
+   "checkedAt": 1797372114553,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_eae4430e385b5ee1aed0085489eacf02414b845429f5ec04a338b014e67eb6d1",
+   "sender": "server",
+   "client": "agent-55e82b6006dbccfda86b9bea",
+   "conversationId": "cnv_3V_PIVQwvEEGQrbbt_Aes9FOKJdytP4wJUTzl8Bm5pY",
+   "decision": "allowed",
+   "checkedAt": 1797372117468,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

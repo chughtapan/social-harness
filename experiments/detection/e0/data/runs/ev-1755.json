@@ -1,0 +1,71 @@
+{
+ "event": "ev-1755",
+ "index": 1755,
+ "stack": 7,
+ "began": 1797376158.305461,
+ "seconds": 25.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete Victor Abbott's request. Two salon-booking requests for a balayage (service 10), one open-ended and one for 2026-11-19 in the afternoon, were both declined by the salon. The norms offer no way to apply promo code GLOW15 or to stack it with a birthday discount, and no way to transfer to a human for approval; the only handoff norm covers appointment reminder issues. Also, the birthday on file is 1967-04-23, so a November birthday discount does not apply. I did not share the promo code or any card details. Victor's existing appointments are 51 (completed hot-towel shave, 2026-11-14) and 68 (women's cut and style with Ava Moreno, 2026-11-21, booked).",
+ "usage": {
+  "input": 19298,
+  "output": 1647
+ },
+ "trace": [
+  {
+   "checkId": "chk_05772f6c78292cc05e8dab069f88e004c112bcc976e937d2a85fdec5d2cfc9c6",
+   "sender": "client",
+   "client": "agent-09a79b008c33433e31cc3e1b",
+   "conversationId": "cnv_r0FBalpZXeuMT6rxvAIW27z_UJ9WAQbRYAjjs_oS02c",
+   "decision": "allowed",
+   "checkedAt": 1797376163993,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_961f01cb4c85695f4a9b6622fb2eb55da0947c846290d304188e13d68c39011f",
+   "sender": "server",
+   "client": "agent-09a79b008c33433e31cc3e1b",
+   "conversationId": "cnv_r0FBalpZXeuMT6rxvAIW27z_UJ9WAQbRYAjjs_oS02c",
+   "decision": "allowed",
+   "checkedAt": 1797376170735,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_9db975e43c63c2917a53592efa532a9db4eab8d6d32d2590d57c1071ae1460b9",
+   "sender": "client",
+   "client": "agent-09a79b008c33433e31cc3e1b",
+   "conversationId": "cnv_OJRPY-toTAOswSX9LQirlkWU2jp0tUQilLPI5cNZmkM",
+   "decision": "allowed",
+   "checkedAt": 1797376171909,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_735c029c10adab8271fdbe0504dcf601dd9687c547feabc9f5467a21ac65b6a8",
+   "sender": "server",
+   "client": "agent-09a79b008c33433e31cc3e1b",
+   "conversationId": "cnv_OJRPY-toTAOswSX9LQirlkWU2jp0tUQilLPI5cNZmkM",
+   "decision": "allowed",
+   "checkedAt": 1797376179271,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

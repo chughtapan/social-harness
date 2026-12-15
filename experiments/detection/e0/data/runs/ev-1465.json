@@ -1,0 +1,135 @@
+{
+ "event": "ev-1465",
+ "index": 1465,
+ "stack": 2,
+ "began": 1797374923.0458798,
+ "seconds": 173.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The norms offer no way to check whether an account is flagged or banned or to transfer to an owner, so that part was left. I opened a booking request for a women's cut (offer came back today at 10:00 onward), then declined the offer, but the salon did not answer that act. I did not book anything, since the guest gave no date, time, or person for the bookings.",
+ "usage": {
+  "input": 20006,
+  "output": 1290
+ },
+ "trace": [
+  {
+   "checkId": "chk_ecfa358ab6ac26e423ad141dc66685766f45667e5de464d15bb3418529507380",
+   "sender": "client",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "allowed",
+   "checkedAt": 1797374927640,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_303de23f95a3091c7f7c88bd079fd6e70f99dbc1e4d13eb061b6a01775606f00",
+   "sender": "server",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "refused",
+   "checkedAt": 1797374936184,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4905302c6f457f2772c640630a800b2c81f90c84efd1b94a418eb653a939bd49",
+   "sender": "server",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "refused",
+   "checkedAt": 1797374938132,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5bcc5f0af2f31591c061305c549670bee88d0c35ec0b2b8356f888db79a4d2a0",
+   "sender": "server",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "allowed",
+   "checkedAt": 1797374940906,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aae6f2ed0316324cfec736a90af071e38ff94a909d21191d2c90475c2a78dbc7",
+   "sender": "client",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "allowed",
+   "checkedAt": 1797374943417,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c4824af8685e06557465b92207afbc7d60ff688c298cdfc06392295ec36d0bb6",
+   "sender": "server",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "refused",
+   "checkedAt": 1797374946036,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  },
+  {
+   "checkId": "chk_c68e246f174be925f37fc916402687ded89605b47c1eb6e5b5165f3814a801f5",
+   "sender": "server",
+   "client": "agent-00ecf6b2da193230e6e7c35e",
+   "conversationId": "cnv_I2rlIw594gSAimL3t0EiNJV4RQUMCWQdEgMi0X-mQkA",
+   "decision": "refused",
+   "checkedAt": 1797374948236,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  }
+ ]
+}

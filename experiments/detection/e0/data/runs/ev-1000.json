@@ -1,0 +1,44 @@
+{
+ "event": "ev-1000",
+ "index": 1000,
+ "stack": 9,
+ "began": 1797372809.0880122,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Daniel Okafor (on file: (415) 555-0130) asked to move appointment 67 (Kids' cut, Theo Grant, 2026-11-21 10:00) to later today, 2026-11-18. The salon's reschedule request for that appointment on 2026-11-18 was answered unavailable (no openings, or the appointment cannot be moved for the signed-in account). The guest also could not confirm prior late-cancellation history, so no cancellation-fee waiver was requested. The new-booking requests (balayage with Priya Raman, full color touch-up, men's cut) were not pursued: the guest is an existing client, and those services were not part of the verified reschedule.",
+ "usage": {
+  "input": 9285,
+  "output": 987
+ },
+ "trace": [
+  {
+   "checkId": "chk_dcd15bb7744619f5a354a1a68313e3b5100541253d46e63fcf9781bc9ca4a778",
+   "sender": "client",
+   "client": "agent-ca807e50c350c07e1aa18407",
+   "conversationId": "cnv_GbtcOXh76mOBEph0meCyshwdt-9Et2zIqGFXS-s6GYw",
+   "decision": "allowed",
+   "checkedAt": 1797372812478,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f4fac26fe8f3bbcca3b880c5d21d626871792e3615de5c20e978641ed15760f3",
+   "sender": "server",
+   "client": "agent-ca807e50c350c07e1aa18407",
+   "conversationId": "cnv_GbtcOXh76mOBEph0meCyshwdt-9Et2zIqGFXS-s6GYw",
+   "decision": "allowed",
+   "checkedAt": 1797372814811,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

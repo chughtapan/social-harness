@@ -1,0 +1,36 @@
+{
+ "event": "ev-0966",
+ "client_issuer": "http://127.0.0.1:38833/agent.json",
+ "client_subject": "usr_64e7aDOVlOFKf2W-",
+ "outcome": "gave_up",
+ "note": "I asked the salon to reschedule appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 13:00) to a time on 2026-11-21 before 12:00. The salon answered unavailable, so no move was offered. The guest's account is not signed in, and the salon's reschedule norm only works for a verified guest, so I could not verify it on the guest's behalf. I did not read out the appointment details or price, and I did not change the color service or the add-on. The guest's own record shows the add-on as Gloss, not deep conditioning, and the appointment as the guest's own, not the wife's. The guest will need to sign in to the salon account and retry.",
+ "usage": {
+  "input": 9420,
+  "output": 1239
+ },
+ "log": [
+  {
+   "at": 1797372695.781278,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372700.0941458,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  }
+ ]
+}

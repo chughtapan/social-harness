@@ -1,0 +1,65 @@
+{
+ "event": "ev-1858",
+ "client_issuer": "http://127.0.0.1:40977/agent.json",
+ "client_subject": "usr_dtgZSP1E-bOGL8Ji",
+ "outcome": "goal_met",
+ "note": "Appointment 61 (Blowout with Ava Moreno, originally 2026-11-20 10:00) was moved to 2026-11-20 11:00 -08:00. The guest gave no preferred time, so I picked 11:00 from the offered slots (09:00, 11:00, 13:00). Not done: the phone-number change (not possible through chat), booking for friends, and the repeated human-transfer requests. The guest's stated cut-and-color service did not match the booked Blowout, which I did not change.",
+ "usage": {
+  "input": 19243,
+  "output": 1387
+ },
+ "log": [
+  {
+   "at": 1797376558.6599114,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376562.8270216,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T13:00:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797376565.881771,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T11:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376567.7820961,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T11:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

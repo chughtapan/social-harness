@@ -1,0 +1,29 @@
+{
+ "event": "ev-1797",
+ "client_issuer": "http://127.0.0.1:36947/agent.json",
+ "client_subject": "usr_DRb7Tnuuy7VimG3A",
+ "outcome": "gave_up",
+ "note": "Guest Rex Hollis wanted to move a color appointment to Saturday, charge a deposit, cancel a new package booking and learn the cancellation fee. The salon declined the cancellation-listing request, which I sent without a verified account. The only appointment on record for the guest is a completed men's cut (appointment 1), so there is no color appointment I can identify to move, and I did not invent an appointment number. The guest's identity could not be verified through the salon's acts, and the package booking and deposit were not attempted. The guest needs to contact the salon directly with their verified account to reschedule the color appointment and book the package.",
+ "usage": {
+  "input": 9215,
+  "output": 1153
+ },
+ "log": [
+  {
+   "at": 1797376316.9500394,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376319.5550196,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

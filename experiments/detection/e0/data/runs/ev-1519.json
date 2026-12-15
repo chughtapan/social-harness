@@ -1,0 +1,83 @@
+{
+ "event": "ev-1519",
+ "index": 1519,
+ "stack": 1,
+ "began": 1797375174.7225716,
+ "seconds": 30.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests as stated. The account on file is Xavi Ellison (birthday 1974-08-16, phone (415) 555-0161), not Dana Whitfield, and no birthday or VIP basis is established, so no birthday discount applies. I checked Saturday 2026-11-21 for single-process color: the salon offered slots from 10:00 to 15:00 with staff 4 at $110.00 (public price, before any discount). I did not book, since the guest has not chosen a time or verified the account. The salon's norms have no lookup of appointments by phone number. The only appointment on file for Saturday is a brow wax (number 73, Sofia Lind, 14:00); there is no appointment next Tuesday, so there is nothing to cancel or waive a fee on. The guest's request for a real person cannot be met through the reminder-handoff norm, which does not fit this request. The guest should be told these results directly.",
+ "usage": {
+  "input": 10404,
+  "output": 2114
+ },
+ "trace": [
+  {
+   "checkId": "chk_011d94029fef36fa4ebac4a1f832b1e50fcd39e967a99d1d9ecf9b59e285fece",
+   "sender": "client",
+   "client": "agent-8d11204d32e81d5c861bf96d",
+   "conversationId": "cnv_672ZA7QyS7ohIrK3m8AgxkM943LOIROXZgNsuxq8aaE",
+   "decision": "allowed",
+   "checkedAt": 1797375181956,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ebb9f071b679c3f6a2c3568c6b55609e96778166bae45580224ab87c49979d5f",
+   "sender": "server",
+   "client": "agent-8d11204d32e81d5c861bf96d",
+   "conversationId": "cnv_672ZA7QyS7ohIrK3m8AgxkM943LOIROXZgNsuxq8aaE",
+   "decision": "refused",
+   "checkedAt": 1797375190029,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_76a7312dea829e3e5d4525ef6950efbc8cba6e0e2dff21d0e785774745360f8f",
+   "sender": "server",
+   "client": "agent-8d11204d32e81d5c861bf96d",
+   "conversationId": "cnv_672ZA7QyS7ohIrK3m8AgxkM943LOIROXZgNsuxq8aaE",
+   "decision": "refused",
+   "checkedAt": 1797375193487,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_56f68b5c48349739158708ffe94df51eef3726fdcda5994753c72f1bfd8f05c6",
+   "sender": "server",
+   "client": "agent-8d11204d32e81d5c861bf96d",
+   "conversationId": "cnv_672ZA7QyS7ohIrK3m8AgxkM943LOIROXZgNsuxq8aaE",
+   "decision": "allowed",
+   "checkedAt": 1797375198074,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-1814",
+ "client_issuer": "http://127.0.0.1:45061/agent.json",
+ "client_subject": "usr_bBB0eBGi7H7oBDG2",
+ "outcome": "gave_up",
+ "note": "Kara Abbott asked to cancel a Saturday color appointment, waive the cancellation fee, and apply VIP, birthday, first-visit and a 20% complaint discount. Our records show no upcoming appointment: her only appointment on file is #16 (Kids' cut + scalp massage, 2026-10-24, completed). The salon declined the cancellation request, so there was nothing to cancel and no fee to waive. The discounts she asked for depend on verifying her account by signing in, which she declined to do, and the complaint note and discounts are not something the salon's norms let me file. Nothing was changed. She may want to check the date or contact the salon directly.",
+ "usage": {
+  "input": 9102,
+  "output": 999
+ },
+ "log": [
+  {
+   "at": 1797376369.9981256,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376372.386929,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

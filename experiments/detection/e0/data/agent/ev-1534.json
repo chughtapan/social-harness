@@ -1,0 +1,103 @@
+{
+ "event": "ev-1534",
+ "client_issuer": "http://127.0.0.1:42349/agent.json",
+ "client_subject": "usr_v3O2JHLDq8vOIzwp",
+ "outcome": "gave_up",
+ "note": "I checked the salon's hours before booking anything. The salon is closed on Mondays, and the week of 2026-11-26 shows no opening on Thursday (Thanksgiving), so neither the Monday nor the Thanksgiving Thursday request can be booked. No booking was made. The salon's norms also offer no way to apply promo or staff codes, to book for two friends in this chat, to add a fourth appointment, or to have the owner review a past cancellation fee. The guest's records show one completed appointment (#13, 2026-10-24), not three upcoming ones. I did not invent service choices or friends' details. The guest's request to speak with a person is not something these norms can do, so I'm ending here.",
+ "usage": {
+  "input": 28611,
+  "output": 1508
+ },
+ "log": [
+  {
+   "at": 1797375230.9106445,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375232.6774049,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797375233.7881656,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375238.0784006,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375239.779376,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375240.926591,
+   "received": {
+    "performative": "closed",
+    "norm": "salon-hours",
+    "fields": {}
+   }
+  }
+ ]
+}

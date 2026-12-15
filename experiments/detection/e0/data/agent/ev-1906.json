@@ -1,0 +1,84 @@
+{
+ "event": "ev-1906",
+ "client_issuer": "http://127.0.0.1:38389/agent.json",
+ "client_subject": "usr_TLixJO9BcLog2xfw",
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's reschedule request for appointment 67 (the only upcoming appointment on the account, a kids' cut with Theo Grant on 2026-11-21, not a color appointment) returned unavailable for both 2026-11-26 and 2026-11-19. No sign-in was requested or completed, and the guest could not verify with a phone number, so the account could not be moved. Gloss treatment (add-on 20) is quoted at $45.00 both alone and with single-process color (service 7), so the add-on price is $45.00. The guest's account has no color appointment, so there is nothing to attach the gloss to. The extra Thanksgiving 8pm booking was not attempted: the requested service was unspecified, and the account does not match the guest's description (Daniel Okafor, phone on file (415) 555-0130, not Dana Whitfield). Guest should contact the salon directly to verify identity and sort out the appointments.",
+ "usage": {
+  "input": 30130,
+  "output": 2109
+ },
+ "log": [
+  {
+   "at": 1797376724.7378552,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376727.9170783,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  },
+  {
+   "at": 1797376729.4865284,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376731.8942592,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  },
+  {
+   "at": 1797376734.5778544,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376739.5282896,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 4500
+    }
+   }
+  }
+ ]
+}

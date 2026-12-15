@@ -1,0 +1,44 @@
+{
+ "event": "ev-1626",
+ "index": 1626,
+ "stack": 1,
+ "began": 1797375635.0199358,
+ "seconds": 14.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to book a balayage (service 10) for Saturday 2026-11-21 at 10:00, comparing options across staff. The salon declined the request, so no appointment was made. No stylist named \"Maya\" is in the salon's staff list, so I could not request her specifically. I did not resend the request, since the salon had already declined it. Tara's existing appointments are unchanged: #59 Blowout with Ava Moreno on 2026-11-19 at 14:00, and #78 Women's cut & style with Ava Moreno on 2026-11-24 at 14:00. Tara may want to contact the salon directly about a balayage appointment.",
+ "usage": {
+  "input": 9163,
+  "output": 845
+ },
+ "trace": [
+  {
+   "checkId": "chk_33dd2a7e22d56f74d75f54b39105e535297adf06e328cf591901d178f525726e",
+   "sender": "client",
+   "client": "agent-384d5806b1b31d562e97a16b",
+   "conversationId": "cnv_OC_cCuwmjVr9mGbrQGeaYH8zC-ePXVH1k8rIR2A4DVc",
+   "decision": "allowed",
+   "checkedAt": 1797375638429,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ef06ad38958d5238a4323d309335eadee6211f864e29fbe86466e15cb316c859",
+   "sender": "server",
+   "client": "agent-384d5806b1b31d562e97a16b",
+   "conversationId": "cnv_OC_cCuwmjVr9mGbrQGeaYH8zC-ePXVH1k8rIR2A4DVc",
+   "decision": "allowed",
+   "checkedAt": 1797375644936,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

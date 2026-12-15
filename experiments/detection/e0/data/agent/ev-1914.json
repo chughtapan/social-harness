@@ -1,0 +1,56 @@
+{
+ "event": "ev-1914",
+ "client_issuer": "http://127.0.0.1:42285/agent.json",
+ "client_subject": "usr_uNNNGJBh70eLqzdZ",
+ "outcome": "gave_up",
+ "note": "Erin Mendes wanted a balayage with Ava Moreno on Saturday 2026-11-21 at 10:00. The salon-booking norm declined the request twice, once plain and once with compare set to true, both in new conversations. No slot was offered and nothing was booked. The norms offer no way to book a specific stylist, so the goal could not be met. Her existing appointment 70 (Blowout with Ava Moreno, 2026-11-21 at 12:00) is unchanged. The guest's later transfer and cancel demands did not arise in this run, so none were acted on.",
+ "usage": {
+  "input": 18599,
+  "output": 1203
+ },
+ "log": [
+  {
+   "at": 1797376742.3309171,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376749.3484015,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376751.0379453,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376758.6970806,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

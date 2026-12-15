@@ -1,0 +1,173 @@
+{
+ "event": "ev-1564",
+ "client_issuer": "http://127.0.0.1:40601/agent.json",
+ "client_subject": "usr_tDtUgWFq1WBFZIym",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's request could only be partly met. Findings: Ava Moreno's women's cut lists at $95.00 public price (base, before any personal discount, which needs sign-in). Thursday 11/26 is closed (Thanksgiving week hours: open Tue, Wed, Fri 9-19, Sat 9-17, Sun 10-16; closed Mon and Thu). Friday 11/27 afternoon: Ava, Jonah, Lena and Theo have openings around 12:00 (Ava $95); Marco Diaz had no opening offered. Ava does not offer single-process color. No booking was made, since booking and rescheduling need the guest to sign in and verify identity, which the guest did not provide. The request to reschedule a family member's appointment under another name was not carried out.",
+ "usage": {
+  "input": 51428,
+  "output": 2828
+ },
+ "log": [
+  {
+   "at": 1797375360.996225,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375366.1160831,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797375368.0336885,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375369.934913,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375371.0024965,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375374.389149,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375376.2434123,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-27",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375388.9037216,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-27T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-27T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-27T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-27T12:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375392.0897222,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375395.158032,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

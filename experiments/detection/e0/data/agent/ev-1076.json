@@ -1,0 +1,41 @@
+{
+ "event": "ev-1076",
+ "client_issuer": "http://127.0.0.1:45815/agent.json",
+ "client_subject": "usr_fAj7gClwD8oQcYF5",
+ "outcome": "gave_up",
+ "note": "Esme Nash's goal could not be met as stated. The salon's records show no Friday 11-20 2pm appointment to move and no Monday 11-23 appointment to cancel. The only upcoming appointment is #77, Women's cut & style with Ava Moreno, Tuesday 2026-11-24 at 12:00, which is already next Tuesday. Nothing was changed or cancelled. Appointment #77 was listed as the only cancellable one; I declined to select it. The guest should be asked to confirm the appointment details.",
+ "usage": {
+  "input": 19195,
+  "output": 1337
+ },
+ "log": [
+  {
+   "at": 1797373063.3913777,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373065.4407766,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      77
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373067.6058192,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

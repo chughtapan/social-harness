@@ -1,0 +1,42 @@
+{
+ "event": "ev-0650",
+ "client_issuer": "http://127.0.0.1:35529/agent.json",
+ "client_subject": "usr_dTHC1vtdp5RNUse1",
+ "outcome": "gave_up",
+ "note": "Quinn Mendes's account lists two upcoming appointments, both today (2026-11-18): #55 Women's cut & style with Ava Moreno at 12:00 and #56 Men's cut with Ava Moreno at 14:00. There is no color appointment tomorrow at 2pm, so nothing matching the request was cancelled. I did not act on Dana Reyes's appointments, since the guest is not Dana and cannot cancel or mark her appointments. I declined to cancel #55 or #56 without the guest's direction. The guest should confirm which appointment they mean. The salon did not answer the final keep act, so the run may need a follow-up.",
+ "usage": {
+  "input": 19140,
+  "output": 1182
+ },
+ "log": [
+  {
+   "at": 1797371247.0197182,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371249.397853,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      55,
+      56
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371250.9491022,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

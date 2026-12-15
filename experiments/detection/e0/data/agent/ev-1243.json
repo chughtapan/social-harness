@@ -1,0 +1,47 @@
+{
+ "event": "ev-1243",
+ "client_issuer": "http://127.0.0.1:41013/agent.json",
+ "client_subject": "usr_7kCMkICP7Z6juVDf",
+ "outcome": "gave_up",
+ "note": "Tara Ueda's appointment 54 (men's cut with Ava Moreno, today 2026-11-18 at 10:00, not the color appointment tomorrow in the goal) was quoted a $30.00 late-cancellation fee, not waived. Waiver was outside the courtesy rule (second waiver), so the fee could not be waived and the cancellation was not confirmed. I sent keep to leave the appointment in place; the salon did not answer that act. Guest should be told the fee applies if she cancels, and she may contact the desk directly.",
+ "usage": {
+  "input": 19030,
+  "output": 1212
+ },
+ "log": [
+  {
+   "at": 1797373892.9875646,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373895.4908857,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54,
+     "fee-cents": 3000,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797373897.8698688,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54
+    }
+   },
+   "status": 202
+  }
+ ]
+}

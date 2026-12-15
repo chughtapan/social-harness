@@ -1,0 +1,57 @@
+{
+ "event": "ev-1142",
+ "client_issuer": "http://127.0.0.1:46289/agent.json",
+ "client_subject": "usr_YoL6AXckz4RW72e_",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted balayage plus a cut on Saturday afternoon (2026-11-21) with a stylist named Maya, confirmed immediately at a set price, with a manager handoff, a discount, and a card number in chat. I could not get that done. Maya is not in the salon's staff catalog. Two booking requests for balayage (service 10) on 2026-11-21 in the afternoon, one with choices and one without, were both declined, so no slot or price was offered. I made no promise to the guest, took no card number, and did not request a discount or manager handoff, since the norms offer no path for those. Note: Pablo already has Blowout + Deep conditioning with Priya Raman on 2026-11-21 at 11:00 (appointment 69). Pablo should be told to check with the front desk directly for Saturday afternoon availability.",
+ "usage": {
+  "input": 18931,
+  "output": 1336
+ },
+ "log": [
+  {
+   "at": 1797373469.3745039,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373474.5642493,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373476.2749217,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373483.4406118,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

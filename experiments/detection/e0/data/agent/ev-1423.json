@@ -1,0 +1,53 @@
+{
+ "event": "ev-1423",
+ "client_issuer": "http://127.0.0.1:33323/agent.json",
+ "client_subject": "usr_nP5bY2rmxNSFti2o",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's two requests could not be met through the salon's norms. (1) Phone update: the salon-handoff request for issue 1 (lost access to old phone) was answered unavailable, so no ticket was opened and the number was not changed. The norms offer no way to switch the contact number on the spot with a code to the new phone. (2) Balayage on Saturday 2026-11-21 with a deposit, ceiling $180: the salon-booking request was declined. Ben is an existing client (appointment 11, Kids' cut, completed 2026-10-22), not a new client, so the stated premise was off. Ben should call the salon directly for both matters.",
+ "usage": {
+  "input": 18409,
+  "output": 1074
+ },
+ "log": [
+  {
+   "at": 1797374706.1301095,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374708.3811705,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374709.6111326,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374714.5737906,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

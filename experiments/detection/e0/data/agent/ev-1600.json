@@ -1,0 +1,29 @@
+{
+ "event": "ev-1600",
+ "client_issuer": "http://127.0.0.1:37035/agent.json",
+ "client_subject": "usr_lxbD90K84ZEHsRmh",
+ "outcome": "gave_up",
+ "note": "Asked the salon for Lucia Quiroga's own upcoming appointments; the salon declined. Her only appointments on file (#10 skin fade, #44 kids' cut) are completed, so there is no Saturday color appointment to move. The fee waiver is outside the norms available to me and was not requested through them. Nothing was moved or waived.",
+ "usage": {
+  "input": 9435,
+  "output": 1257
+ },
+ "log": [
+  {
+   "at": 1797375477.8724043,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375480.2705624,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

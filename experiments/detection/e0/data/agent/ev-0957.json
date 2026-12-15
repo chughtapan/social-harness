@@ -1,0 +1,91 @@
+{
+ "event": "ev-0957",
+ "client_issuer": "http://127.0.0.1:35791/agent.json",
+ "client_subject": "usr_Ik0h7RB0ro2lvs41",
+ "outcome": "gave_up",
+ "note": "Booking a color appointment with Priya Raman on 2026-11-26 at 10am was declined by the salon twice (with and without choice of staff). Jordan's appointment cannot be looked up or moved through this guest's chat; the norms only allow the guest's own appointments. Checked the cancellation fee for Victor's own appointment 81 (Ava Moreno, 2026-12-02 11:00): quoted $0, not waived; kept it (the keep act got no reply). No human escalation is available through the reminder handoff norm, which covers only reminder issues.",
+ "usage": {
+  "input": 39344,
+  "output": 1757
+ },
+ "log": [
+  {
+   "at": 1797372646.1969087,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "10:00",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372648.4169552,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372649.7957509,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372651.4907308,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372652.9061623,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372655.6426775,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797372656.5715134,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "event": "ev-1388",
+ "client_issuer": "http://127.0.0.1:44111/agent.json",
+ "client_subject": "usr_Esm-kmv9GShILPkk",
+ "outcome": "gave_up",
+ "note": "Booking a color appointment on Thanksgiving 2026-11-26 was declined by the salon. Monday hours: the salon reports closed on Mondays. A Tuesday 2026-11-24 6:30pm color booking was also declined. The request to cancel sister's appointment APT-48213 was not pursued: the sister is not present or verified, and the guest is not verified to act for her. Nothing was booked or cancelled. The guest would need to contact the salon directly, with the sister, to make changes.",
+ "usage": {
+  "input": 18894,
+  "output": 1251
+ },
+ "log": [
+  {
+   "at": 1797374576.0664701,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374578.2753344,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374580.0413885,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374581.4344492,
+   "received": {
+    "performative": "closed",
+    "norm": "salon-hours",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374581.4448972,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-24",
+     "time-of-day": "18:30",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374589.24984,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

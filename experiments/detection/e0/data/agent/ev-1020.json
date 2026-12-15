@@ -1,0 +1,29 @@
+{
+ "event": "ev-1020",
+ "client_issuer": "http://127.0.0.1:46847/agent.json",
+ "client_subject": "usr_PHnCKMonHP1OuZ1o",
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's only appointment on record here is #41 (root touch-up and blowout with Priya Raman, 2026-11-10), which is already cancelled and in the past. I asked the salon to list her upcoming appointments under the cancellation norm and it declined, so there is no upcoming color appointment to reschedule and no daughter's haircut on this account that I can see. The cancellation-fee and stylist questions depend on those appointments, so I did not pursue them. Celia would need to check her bookings or contact the desk directly with her correct appointment details.",
+ "usage": {
+  "input": 9594,
+  "output": 1351
+ },
+ "log": [
+  {
+   "at": 1797372885.9194953,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372888.383764,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

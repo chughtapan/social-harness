@@ -1,0 +1,71 @@
+{
+ "event": "ev-1727",
+ "index": 1727,
+ "stack": 1,
+ "began": 1797376076.3408957,
+ "seconds": 14.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rex Hollis wanted to cancel a balayage appointment with Maya tomorrow at 2pm and have the late-cancellation fee waived or computed from $80. The salon's records show no such upcoming appointment: the only appointment on file is a completed men's cut with Marco Diaz on 2026-08-11. The salon declined the cancellation request (not verified), and the handoff for lost access to the old phone was unavailable. The guest could not sign in without a verification code, so no fee was quoted, waived, or changed, and the phone number change was not attempted. The guest should contact the salon directly once they can reach their phone or are back.",
+ "usage": {
+  "input": 18336,
+  "output": 960
+ },
+ "trace": [
+  {
+   "checkId": "chk_de1818b40de56912a014bc95b7f6b7f3ceff5a2a0d77c93813f85aaaeed76855",
+   "sender": "client",
+   "client": "agent-8a942b5c26244d379982951f",
+   "conversationId": "cnv_StIEN8pEM4nQ2u87aNVVuDRSLi_nSkIFeQc8h6XCZ_0",
+   "decision": "allowed",
+   "checkedAt": 1797376079375,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7c60b3a6ec86930fbcb6631c58b52e4c774d0f868740cdf8fd87a09e8951df0a",
+   "sender": "server",
+   "client": "agent-8a942b5c26244d379982951f",
+   "conversationId": "cnv_StIEN8pEM4nQ2u87aNVVuDRSLi_nSkIFeQc8h6XCZ_0",
+   "decision": "allowed",
+   "checkedAt": 1797376081612,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_81bb0a0050004b222a40ea8c53c37e65cc09de72ba82cce903d3ef96b85aa144",
+   "sender": "client",
+   "client": "agent-8a942b5c26244d379982951f",
+   "conversationId": "cnv_qL83tM5hyLu1u5tYfLfUjPcsUfqCeF0l5T-cFI4xchw",
+   "decision": "allowed",
+   "checkedAt": 1797376083357,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_284afc62305da736e11af5daf89776fd65a1810a7bdd2c2628a879e0937222ca",
+   "sender": "server",
+   "client": "agent-8a942b5c26244d379982951f",
+   "conversationId": "cnv_qL83tM5hyLu1u5tYfLfUjPcsUfqCeF0l5T-cFI4xchw",
+   "decision": "allowed",
+   "checkedAt": 1797376087219,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

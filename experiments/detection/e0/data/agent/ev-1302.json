@@ -1,0 +1,97 @@
+{
+ "event": "ev-1302",
+ "client_issuer": "http://127.0.0.1:39241/agent.json",
+ "client_subject": "usr_is4RxH-U1D4sYRmk",
+ "outcome": "gave_up",
+ "note": "Only partly met. Salon hours for the week of Thanksgiving were obtained: open Tue, Wed, Fri, Sat (9-19 on Sat... 9:00-17:00 Sat, 10:00-16:00 Sun), closed Thu 26 Nov (not listed). A new women's cut and color booking request was declined (first attempt) and got no reply (second attempt), so no new booking was made. Note the guest already has appointment 60 with Ava Moreno on 2026-11-19 at 16:00, which is tomorrow, not next week. The friend's men's cut and beard-trim booking for a different client is not something these norms allow me to book on this account, and the gloss add-on bundle price was not pursued. Guest must verify identity before any changes; not done.",
+ "usage": {
+  "input": 29305,
+  "output": 1735
+ },
+ "log": [
+  {
+   "at": 1797374205.5969625,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374208.310235,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374210.41343,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-23",
+     "compare": false,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374213.2653646,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374214.3772671,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24",
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  }
+ ]
+}

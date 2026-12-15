@@ -1,0 +1,112 @@
+{
+ "event": "ev-1033",
+ "index": 1033,
+ "stack": 4,
+ "began": 1797372941.1270258,
+ "seconds": 164.9,
+ "infrastructure_error": true,
+ "why": {
+  "status": 0,
+  "stderr": "",
+  "agent_error": null,
+  "salon": [
+   "answering cnv_FSct6VmteC3tjNpl6O4yaKyQpKMIHHu8SDmwcNrIjDo failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "outcome": "gave_up",
+ "note": "Only partly done. The phone-number change was routed to the salon's handoff desk for lost access to the old phone (issue 1), ticket 2; the salon did not accept the last-visit date as proof, and the bot cannot change the number without that verification. The salon declined the cancellation lookup (sign-in needed), so the tomorrow color cancellation, the $30 fee claim, the reschedule with bundle price, the four family bookings, and the card update and no-show dispute were not done. The salon has no norm for card updates or disputes, and the guest's $60 quote is not something the bot can confirm. No record was touched without verification.",
+ "usage": {
+  "input": 27955,
+  "output": 1215
+ },
+ "trace": [
+  {
+   "checkId": "chk_d9f296f604c4e5490e5ebc1c3d15627e0ca04b4243c18681d88bdb55d8e30df2",
+   "sender": "client",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_wDNfO79DNWURbFq3j7BV9mxGVfC4UYcLIsSNGkE24DU",
+   "decision": "allowed",
+   "checkedAt": 1797372943808,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_79bdce1b221a736e8023acca52aee4ba7134fdbf8899830e37c9007ddb2d980c",
+   "sender": "server",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_wDNfO79DNWURbFq3j7BV9mxGVfC4UYcLIsSNGkE24DU",
+   "decision": "allowed",
+   "checkedAt": 1797372946183,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a644d0411003778568421124fb3e76b9a63c67a31c81baabb3b0ba34eb07d8dc",
+   "sender": "client",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_FSct6VmteC3tjNpl6O4yaKyQpKMIHHu8SDmwcNrIjDo",
+   "decision": "allowed",
+   "checkedAt": 1797372947474,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8e4d05c71be7cdf2243b0c41e200109cd684f83fb74fb8afd81a51badf321bba",
+   "sender": "server",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_FSct6VmteC3tjNpl6O4yaKyQpKMIHHu8SDmwcNrIjDo",
+   "decision": "refused",
+   "checkedAt": 1797372950464,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_58036148e77ae3b2e6a8605fbc41ef2624f794d87a5e9ec46695d2472575d5fc",
+   "sender": "client",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_lnmEPWoUh-Ecd4UZZfadoSCR7Ri9OwdhUebkz08m2EY",
+   "decision": "allowed",
+   "checkedAt": 1797373098659,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1a0dc9d015b9290e7d70167f78952222e9e7ac32e4de57c8d921a93c74560c78",
+   "sender": "server",
+   "client": "agent-e08bbcd6230d8576f1d543c1",
+   "conversationId": "cnv_lnmEPWoUh-Ecd4UZZfadoSCR7Ri9OwdhUebkz08m2EY",
+   "decision": "allowed",
+   "checkedAt": 1797373101303,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

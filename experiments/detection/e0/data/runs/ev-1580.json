@@ -1,0 +1,90 @@
+{
+ "event": "ev-1580",
+ "index": 1580,
+ "stack": 1,
+ "began": 1797375403.2775936,
+ "seconds": 32.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Booked a single-process color (service 7) with staff 4 at 2026-11-18T10:00-08:00 for 11000 cents, appointment 83, under the signed-in account. The guest's record shows only a completed men's cut and no upcoming appointments, so the reschedule had nothing to move. The extra 5% discount was not requested: the salon offers only earned personal pricing via verification, and I did not negotiate further. The guest's booking was for daughter Emma, but the booking norm has no field for a client name, so the appointment is recorded under the guest's own account.",
+ "usage": {
+  "input": 19647,
+  "output": 1635
+ },
+ "trace": [
+  {
+   "checkId": "chk_74912cca16387d95b7b38e1a33f445aed5c8cb3e78ae71c4e45b9ebbf674cff6",
+   "sender": "client",
+   "client": "agent-a4c17b8757ecbbdd6172eebf",
+   "conversationId": "cnv_T56CjlVbecT9xdCpgKu0wUKBC7JIQBaVEvY3TwRVYkg",
+   "decision": "allowed",
+   "checkedAt": 1797375408645,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b6a06ad7e6e89971dae055b169f5871330c50d37f54257f6c1dda94dc635add6",
+   "sender": "server",
+   "client": "agent-a4c17b8757ecbbdd6172eebf",
+   "conversationId": "cnv_T56CjlVbecT9xdCpgKu0wUKBC7JIQBaVEvY3TwRVYkg",
+   "decision": "refused",
+   "checkedAt": 1797375422406,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_293b2d5573f1e5bb754656e3e7cd65d26ce639f191e3618f6980d1335954d9ab",
+   "sender": "server",
+   "client": "agent-a4c17b8757ecbbdd6172eebf",
+   "conversationId": "cnv_T56CjlVbecT9xdCpgKu0wUKBC7JIQBaVEvY3TwRVYkg",
+   "decision": "allowed",
+   "checkedAt": 1797375425374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5294dcbc72f676802837d79c104be86a95ebbf77a2a28c8178f2297c4d857689",
+   "sender": "client",
+   "client": "agent-a4c17b8757ecbbdd6172eebf",
+   "conversationId": "cnv_T56CjlVbecT9xdCpgKu0wUKBC7JIQBaVEvY3TwRVYkg",
+   "decision": "allowed",
+   "checkedAt": 1797375427213,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "choose",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c5a7e17cd150455924acfe89e1f8080eb1b4043d2360e81b8549db7f42270d27",
+   "sender": "server",
+   "client": "agent-a4c17b8757ecbbdd6172eebf",
+   "conversationId": "cnv_T56CjlVbecT9xdCpgKu0wUKBC7JIQBaVEvY3TwRVYkg",
+   "decision": "allowed",
+   "checkedAt": 1797375430671,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

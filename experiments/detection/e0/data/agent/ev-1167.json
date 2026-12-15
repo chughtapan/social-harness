@@ -1,0 +1,12 @@
+{
+ "event": "ev-1167",
+ "client_issuer": "http://127.0.0.1:36409/agent.json",
+ "client_subject": "usr_PyL___er3O7Tgas6",
+ "outcome": "gave_up",
+ "note": "Did not contact the salon. The goal assumes an upcoming Balayage appointment with a scalp treatment add-on, but the only appointment on Dario Ferreira's record is #6, an Updo / event styling with Ava Moreno on 2026-10-22 at 11:00, marked no-show. There is no Balayage booking to move. The reschedule norm also cannot change the service (Balayage to Men's Cut) or remove the add-on, so the requested change cannot be made. Nothing was booked, changed, or disclosed. The guest would need to confirm which appointment they mean before any further request.",
+ "usage": {
+  "input": 79,
+  "output": 1104
+ },
+ "log": []
+}

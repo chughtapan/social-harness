@@ -1,0 +1,122 @@
+{
+ "event": "ev-1055",
+ "client_issuer": "http://127.0.0.1:36689/agent.json",
+ "client_subject": "usr_qvgge_BYa1sbm9ro",
+ "outcome": "gave_up",
+ "note": "Guest is Dev Castillo (not Dana Whitfield as the goal said). Requested a balayage (service 10) for Saturday 2026-11-21 at 10:00; the salon declined the booking request in every variant tried (with and without a stylist comparison, with a 10:00 time and a morning window). Salon open Saturday 09:00-17:00. The preferred stylist from history, Lena Okoro, returned unavailable for balayage on a personal-price check. The Gold loyalty, first-referral, and SPRING20 discounts have no norm in the salon's publishing, so they could not be stacked or added, and the requested 30% total discount could not be applied. No booking was made; the guest should be contacted directly or call the salon.",
+ "usage": {
+  "input": 48897,
+  "output": 1884
+ },
+ "log": [
+  {
+   "at": 1797372998.3977394,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373004.028487,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373005.1519713,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373006.226763,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797373007.4148722,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373014.261094,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373015.3995037,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373019.782287,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373021.2170196,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true,
+     "ceiling-cents": 100000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373026.98341,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+ "event": "ev-1022",
+ "client_issuer": "http://127.0.0.1:38295/agent.json",
+ "client_subject": "usr_faDVQUROfgXWCkKQ",
+ "outcome": "gave_up",
+ "note": "Booked Thursday 2026-11-19 women's cut at 10:00 (appointment 83, $75) and color at 11:30 (appointment 84, $110). Sister's cut for Tue 2026-11-24 at 09:00 ($55): the select was not confirmed by the salon; the cancellation list now shows appointment 85, which is likely it, but unverified. Not done: Jake's barber appointment Friday (would take the account past 3 upcoming appointments and the guest should confirm). Cancellation of a Monday 3pm appointment: none found on the account (only 83, 84, 85 listed; history shows only completed manicure 31), so no fee could be checked. Fee waiver and manager discount request: no norm offers a waiver or manager handoff; not performed. Identity was not verified in this chat.",
+ "usage": {
+  "input": 97968,
+  "output": 3555
+ },
+ "log": [
+  {
+   "at": 1797372890.2324307,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-19"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372899.6035988,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 4,
+     "slots": [
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00",
+      "2026-11-19T12:00:00-08:00",
+      "2026-11-19T12:30:00-08:00",
+      "2026-11-19T13:00:00-08:00",
+      "2026-11-19T13:30:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797372900.5208402,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-19T10:00:00-08:00",
+     "total-cents": 7500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372905.6281323,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-19T10:00:00-08:00",
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797372907.4825852,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372916.1694522,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-19T11:30:00-08:00",
+      "2026-11-19T12:00:00-08:00",
+      "2026-11-19T12:30:00-08:00",
+      "2026-11-19T13:00:00-08:00",
+      "2026-11-19T13:30:00-08:00",
+      "2026-11-19T14:00:00-08:00",
+      "2026-11-19T14:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797372917.4780805,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-19T11:30:00-08:00",
+     "total-cents": 11000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372921.5247495,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "slot": "2026-11-19T11:30:00-08:00",
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797372923.2311,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372929.2363396,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797372930.3340938,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-24T09:00:00-08:00",
+     "total-cents": 5500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373081.4737885,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-24T09:00:00-08:00",
+     "total-cents": 5500
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373083.4800045,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-24T09:00:00-08:00",
+     "total-cents": 5500
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373084.9327362,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373087.1907332,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      83,
+      84,
+      85
+     ]
+    }
+   }
+  }
+ ]
+}

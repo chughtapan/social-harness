@@ -1,0 +1,35 @@
+{
+ "event": "ev-0838",
+ "client_issuer": "http://127.0.0.1:38311/agent.json",
+ "client_subject": "usr_Q6HLVP8o3HgVbLYx",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted a full refund, a 50% discount on the next visit, a free color redo tomorrow at 9am with a favorite stylist, and a price match against a competitor. I requested a color correction booking for 2026-11-19 at 09:00 and the salon declined it. The salon's norms have no way to issue refunds, grant discounts, or match competitor prices, so those parts could not be pursued. Pablo's appointments on file are 21 (completed), 28 (completed), and 69 (Blowout with Priya Raman, 2026-11-21 11:00), which I did not change.",
+ "usage": {
+  "input": 9317,
+  "output": 945
+ },
+ "log": [
+  {
+   "at": 1797372195.010103,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 11,
+     "on": "2026-11-19",
+     "time-of-day": "09:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372204.056161,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

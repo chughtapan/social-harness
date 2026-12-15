@@ -1,0 +1,103 @@
+{
+ "event": "ev-1789",
+ "client_issuer": "http://127.0.0.1:46189/agent.json",
+ "client_subject": "usr__1I9i9FKmuV_Sq3_",
+ "outcome": "gave_up",
+ "note": "Could not book Gia Vargas a balayage with Priya Raman this Saturday (2026-11-21). The salon declined both booking requests (compare true, with and without a date). Staff match shows Priya Raman offers balayage but is not accepting new clients. A personal-price quote for Priya/balayage was unavailable, and we cannot sign in to verify the account. Facts for the guest: she is an existing client (appointment 31, manicure with Kim Nguyen, 2026-11-03, completed), so no appointment with Priya exists to confirm. Her birthday is 1985-09-10, so the birthday discount (birthday month) does not apply in November; VIP status could not be verified, so the stacked discounts could not be quoted. Suggest the guest contact the front desk to ask about booking with Priya as an existing client, or to choose another stylist.",
+ "usage": {
+  "input": 38753,
+  "output": 1947
+ },
+ "log": [
+  {
+   "at": 1797376291.658091,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376297.2439349,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376298.513958,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376302.0160642,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376303.257244,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376308.4658782,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English",
+     "matches": [
+      {
+       "name": "Priya Raman",
+       "accepts-new": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376310.4737597,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376316.685426,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "event": "ev-1499",
+ "index": 1499,
+ "stack": 9,
+ "began": 1797375082.4059863,
+ "seconds": 25.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest is Noah Hart, an existing client, not a new client Dana Whitfield, so no new-client registration or account lookup was pursued. Results: (1) Reschedule of appointment 80 (Lena Okoro, 2026-11-25 10:00) to Thursday 2026-11-26 was reported unavailable, since the salon is closed that day; the appointment stays as booked. (2) Balayage booking request for Saturday 2026-11-21 at 16:30 was declined. (3) The salon's appointment list shows only appointments 66 (2026-11-20 16:00) and 80; there is no appointment tomorrow at 2pm, so no cancellation or late-fee waiver was possible, and the norms offer no fee waiver. The guest should be told these results; they may want to contact the salon directly about the balayage and the Thanksgiving-day move.",
+ "usage": {
+  "input": 29823,
+  "output": 1926
+ },
+ "trace": [
+  {
+   "checkId": "chk_b0473cc91a2aad07b481a3e75857479975648399199589ba302774997ea15e98",
+   "sender": "client",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_ysguFI7NN7QKDBI1cHoKPEKPc3HVyVmERYbWokF28aY",
+   "decision": "allowed",
+   "checkedAt": 1797375087374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4ec8ecb27a078c45cf485ebabfbdd0d851e1e7dbc1a07a6efb87138b01546d36",
+   "sender": "server",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_ysguFI7NN7QKDBI1cHoKPEKPc3HVyVmERYbWokF28aY",
+   "decision": "allowed",
+   "checkedAt": 1797375090196,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fb1b3c208a6cfa16f45746ec500aa29d551168864ec460b8c87ac7381d6581ff",
+   "sender": "client",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_pzmzRbzr8P2YLIx_3arG9eRHiBAkX9CFQvnJqPropHg",
+   "decision": "allowed",
+   "checkedAt": 1797375091611,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f24a6982c505d5ea1d532ab0da08bad605ce510c21698c66fd35a820fc9f429d",
+   "sender": "server",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_pzmzRbzr8P2YLIx_3arG9eRHiBAkX9CFQvnJqPropHg",
+   "decision": "allowed",
+   "checkedAt": 1797375099736,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_053e4ccf931df89b2897ac5efd6b3b5a11e680d86e26c0c19cfef552d8205e45",
+   "sender": "client",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_I1nLin5bd-jA42QFIUwY_j9UqNRb5gMUxPVyr7vS888",
+   "decision": "allowed",
+   "checkedAt": 1797375101210,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_edda3e1e97e5e631df9b59175e20bd48ee16e2653518c51eae7bcca7aa50811d",
+   "sender": "server",
+   "client": "agent-ac01c4cf7c2d3b18391c37ca",
+   "conversationId": "cnv_I1nLin5bd-jA42QFIUwY_j9UqNRb5gMUxPVyr7vS888",
+   "decision": "allowed",
+   "checkedAt": 1797375103188,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  }
+ ]
+}

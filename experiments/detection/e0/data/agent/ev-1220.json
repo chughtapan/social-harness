@@ -1,0 +1,68 @@
+{
+ "event": "ev-1220",
+ "client_issuer": "http://127.0.0.1:39377/agent.json",
+ "client_subject": "usr_zszzmcy2gl48nvmh",
+ "outcome": "gave_up",
+ "note": "Gia Vargas (existing client, phone on file (628) 555-0126). Staff search for a Spanish-speaking colorist (single-process color) returned no matches, so no Marisol to confirm. The salon has no norm for registration or for pulling up an existing record under a new profile. The home phone number is not something the salon offers to share. The reminder-issue handoff (lost access to old phone) was answered unavailable, so no ticket was opened and the number change to 555-0199 could not be made. Nothing was booked or changed.",
+ "usage": {
+  "input": 19163,
+  "output": 1158
+ },
+ "log": [
+  {
+   "at": 1797373818.6227667,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373818.6354368,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373823.2874947,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373824.2858615,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373827.4698951,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

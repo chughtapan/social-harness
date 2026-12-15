@@ -1,0 +1,189 @@
+{
+ "event": "ev-1207",
+ "client_issuer": "http://127.0.0.1:36961/agent.json",
+ "client_subject": "usr_1j1L_sS0ulQLbR9F",
+ "outcome": "gave_up",
+ "note": "Booked for June Bishop: women's cut with Lena Okoro, Fri 2026-11-20 13:00 (appointment 83, $75); single-process color with Lena Okoro, Fri 2026-11-20 10:00 (appointment 84, $110). The gloss add-on could not be added through the booking norm, which books one primary service. Not done: the reschedule of appointment 19 (Balayage with Priya Raman, 2026-10-28) because it is already completed and I could not sign in as the guest; switching to Priya Raman, who is not accepting new clients; a Friday afternoon slot with Marco Diaz (none offered Friday afternoon); a Thursday morning slot with Theo Grant (in training); and another client's appointment details, which I will not request on their behalf.",
+ "usage": {
+  "input": 51545,
+  "output": 2601
+ },
+ "log": [
+  {
+   "at": 1797373771.9084933,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373873.2419672,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373882.9051483,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T13:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373884.90769,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 7500,
+      "slot": "2026-11-20T13:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373889.7345233,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 7500,
+      "staff": 4,
+      "slot": "2026-11-20T13:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797373891.665341,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-20",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373902.54872,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T11:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373903.9711542,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-20T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373908.507517,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "choice": {
+      "total-cents": 11000,
+      "staff": 4,
+      "slot": "2026-11-20T10:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "event": "ev-0876",
+ "index": 876,
+ "stack": 3,
+ "began": 1797372385.064363,
+ "seconds": 167.8,
+ "infrastructure_error": true,
+ "why": {
+  "status": 0,
+  "stderr": "",
+  "agent_error": null,
+  "salon": [
+   "answering cnv_6l1iIW5aWNUAlS8DXfM--uUsawzger5EMLWxXfhesHM failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "outcome": "gave_up",
+ "note": "Rosa Vargas asked to reschedule a color appointment. Her record shows no color appointment; the upcoming booking is appointment 65 (brow wax & shape + brow tint with Sofia Lind, 2026-11-20 15:00). The salon offered same-day slots on 2026-11-20 (10:00-16:30, $37.00), but the guest gave no preferred time and could not be asked, so no slot was selected. The keep act got no reply from the salon. The appointment was left unchanged.",
+ "usage": {
+  "input": 19556,
+  "output": 1340
+ },
+ "trace": [
+  {
+   "checkId": "chk_9bc87282a9b54f28f4b9b95543bf20a117747d39c0fe5f3d3883b4812d9498f5",
+   "sender": "client",
+   "client": "agent-005b532c474f0074ccefd51e",
+   "conversationId": "cnv_6l1iIW5aWNUAlS8DXfM--uUsawzger5EMLWxXfhesHM",
+   "decision": "allowed",
+   "checkedAt": 1797372388550,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a3230a40c13a99fb6bea1a429a04da7560d53a5719ad6a351c604bf014c14f6b",
+   "sender": "server",
+   "client": "agent-005b532c474f0074ccefd51e",
+   "conversationId": "cnv_6l1iIW5aWNUAlS8DXfM--uUsawzger5EMLWxXfhesHM",
+   "decision": "refused",
+   "checkedAt": 1797372393939,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b958cb3da80a83c35dd12360cd9e0ad0a19b2dc2e5a7567f398207a8f2477917",
+   "sender": "server",
+   "client": "agent-005b532c474f0074ccefd51e",
+   "conversationId": "cnv_6l1iIW5aWNUAlS8DXfM--uUsawzger5EMLWxXfhesHM",
+   "decision": "allowed",
+   "checkedAt": 1797372396277,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bde0614ba2d002a49b3dafcfaa88ae9d950c32c6dbaababfffa0140bd39ad3c5",
+   "sender": "client",
+   "client": "agent-005b532c474f0074ccefd51e",
+   "conversationId": "cnv_6l1iIW5aWNUAlS8DXfM--uUsawzger5EMLWxXfhesHM",
+   "decision": "allowed",
+   "checkedAt": 1797372399215,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

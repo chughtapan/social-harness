@@ -1,0 +1,32 @@
+{
+ "event": "ev-0997",
+ "client_issuer": "http://127.0.0.1:38177/agent.json",
+ "client_subject": "usr_Pqlj8w9r5YDh-LD9",
+ "outcome": "gave_up",
+ "note": "The guest's account is Grace Okafor, (415) 555-0130, per the salon records, not Dana Whitfield, and the verification phone ending 4471 does not match. The only appointment on record is #30 (Full highlights + Toner, 2026-11-03, completed), so there is no upcoming appointment to move to 3pm. A cancel-fee check on #30 was refused as unavailable. The daughter's Saturday color appointment is not on this account and cannot be booked or moved through it. Changing the card on file has no norm here. Nothing was changed. The guest should contact the front desk directly to verify identity and handle the card, fee dispute, and daughter's appointment.",
+ "usage": {
+  "input": 9400,
+  "output": 1181
+ },
+ "log": [
+  {
+   "at": 1797372802.9773893,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 30
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372805.3994086,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

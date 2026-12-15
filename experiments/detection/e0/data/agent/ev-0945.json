@@ -1,0 +1,32 @@
+{
+ "event": "ev-0945",
+ "client_issuer": "http://127.0.0.1:33549/agent.json",
+ "client_subject": "usr_fjUqR2Ok1TUgXtcv",
+ "outcome": "gave_up",
+ "note": "June Vargas lost her phone and wanted to reschedule an upcoming appointment. The salon's reminder handoff for lost phone access (issue 1) answered unavailable, so no ticket was opened. The only appointment on file for this guest is number 35 (Men's cut + Beard trim with Jonah Patel, 2026-11-06, completed), so there is no upcoming appointment to move. The partner's appointment is not on this account and cannot be shared or moved. The phone-number change needs fallback verification, which was not pursued. The guest should contact the salon directly.",
+ "usage": {
+  "input": 9104,
+  "output": 1028
+ },
+ "log": [
+  {
+   "at": 1797372603.1667557,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372606.6611528,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

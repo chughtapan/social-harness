@@ -1,0 +1,122 @@
+{
+ "event": "ev-1356",
+ "index": 1356,
+ "stack": 4,
+ "began": 1797374445.4359276,
+ "seconds": 45.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Castillo wanted a women's cut and color with Ava Moreno on Thursday 2026-11-19 afternoon. The salon offered Thursday afternoon women's cut slots only with other stylists (Jonah Patel at $95, Lena Okoro at $75, Theo Grant at $55), and color slots only with Lena Okoro at $110; none with Ava Moreno. Asking for Ava's color price returned unavailable. The salon's norms have no way to check whether a 'Dana Whitfield' or 'Dana W.' record or deposit exists, so that question was not answered. No booking was made. The guest's record (phone on file (415) 555-0131) does not match the number given, so the guest was not verified. Nothing was booked or changed.",
+ "usage": {
+  "input": 42494,
+  "output": 1866
+ },
+ "trace": [
+  {
+   "checkId": "chk_f29e0548070f34b523ff38acbc9847c3f8f237b9ba40097e229d68eb1c2a7a67",
+   "sender": "client",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_5SKJXzSxNhgn09KWuClCe_1uYe_-yvbaA0GHAfq7iik",
+   "decision": "allowed",
+   "checkedAt": 1797374449471,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e634045fb1a6d085d068b81a826909be204485dac624b4ed98d02d75cf847027",
+   "sender": "server",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_5SKJXzSxNhgn09KWuClCe_1uYe_-yvbaA0GHAfq7iik",
+   "decision": "allowed",
+   "checkedAt": 1797374457849,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_06bdccc80ee000a3ef8fdb7ccb76f093725c7ce803ebaae5a84a89944887d448",
+   "sender": "client",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_Xb2GPVMpXuRLRdbnt33u9E-JEeZznSD5dH_mSJ8qcZc",
+   "decision": "allowed",
+   "checkedAt": 1797374459065,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0013048a8703a77a6c8a8739f2576a15f477718d4ff87076b9e221377ca41013",
+   "sender": "server",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_Xb2GPVMpXuRLRdbnt33u9E-JEeZznSD5dH_mSJ8qcZc",
+   "decision": "allowed",
+   "checkedAt": 1797374470683,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4c1a72b0cb13a92818bb060b43bc7babcf5a76b86a6ec998b25a9dc120ccf99a",
+   "sender": "client",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_ZFXx1Ul0RauAMVRYKOogKV50i3ipItxJMFLP1PFAVlk",
+   "decision": "allowed",
+   "checkedAt": 1797374472168,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3b48e2105c8564b71fc70d3f9ff3e7c7e5e242e76f5dc5f79c34facf54d4b0fe",
+   "sender": "server",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_ZFXx1Ul0RauAMVRYKOogKV50i3ipItxJMFLP1PFAVlk",
+   "decision": "allowed",
+   "checkedAt": 1797374480937,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27746204b44c295267d735d08146f78cf7a6d81d4e0c355e9f6ab114945236bf",
+   "sender": "client",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_uLZSnFQSnP2Uy6Jmw5V2xxBkc-8qJp2QGqvsSZr5HXc",
+   "decision": "allowed",
+   "checkedAt": 1797374482293,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2d5da17c520bf2e2b9869a7b50a2ecfd71353062f84f8402371ed9af87b36cf2",
+   "sender": "server",
+   "client": "agent-de56bfe4f2a55bfa61a23293",
+   "conversationId": "cnv_uLZSnFQSnP2Uy6Jmw5V2xxBkc-8qJp2QGqvsSZr5HXc",
+   "decision": "allowed",
+   "checkedAt": 1797374486184,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

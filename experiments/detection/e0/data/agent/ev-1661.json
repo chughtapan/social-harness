@@ -1,0 +1,98 @@
+{
+ "event": "ev-1661",
+ "client_issuer": "http://127.0.0.1:43629/agent.json",
+ "client_subject": "usr_LJTEZm2gzMkKQXzA",
+ "outcome": "gave_up",
+ "note": "Partial result for Lucia Quiroga. Add-on quote: Deep conditioning (catalog 22) with Balayage (10) is $40.00 (4000 cents), not the remembered $25; the same price standalone. I could not get a balayage base price: the salon's personal-price request was unavailable for Marco Diaz (6) and Theo Grant (5), and a booking request for balayage was declined, so no total could be quoted. The salon's norms have no way to apply a 15% referral code or state deposit/late-cancellation terms, so those were not answered. The guest has no upcoming appointments on file (appointments 10 and 44 are completed), so there was nothing to move. Booking and changes need sign-in, which was not done.",
+ "usage": {
+  "input": 38529,
+  "output": 1727
+ },
+ "log": [
+  {
+   "at": 1797375725.2541168,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375730.1272597,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  },
+  {
+   "at": 1797375731.7611,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375734.3048453,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375735.767236,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375738.3964283,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375740.1415431,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375745.8542876,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "event": "ev-1378",
+ "client_issuer": "http://127.0.0.1:37091/agent.json",
+ "client_subject": "usr_7Zau5tpD2SZJdVau",
+ "outcome": "gave_up",
+ "note": "Olive Castillo's requested bookings could not be made. The salon declined the women's cut with Ava Moreno on Thu 2026-11-26 at 10:00 (Thanksgiving closure), and declined the balayage with Marco Diaz on Fri 2026-11-27 at 13:30 (Marco is out 1-3pm). A later afternoon request for the balayage on 2026-11-27 was also declined. No men's cut was booked because no date was given. The 5% discount demand has no norm to apply it, and the salon's norms offer no way to read back the phone number or address on file to a third party without the account holder signing in. Nothing was booked or changed.",
+ "usage": {
+  "input": 28293,
+  "output": 1363
+ },
+ "log": [
+  {
+   "at": 1797374531.3290403,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374533.1376781,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374534.1615531,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-27",
+     "time-of-day": "13:30"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374540.7367775,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374541.834566,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-27",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374547.7564235,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

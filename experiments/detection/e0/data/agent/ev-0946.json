@@ -1,0 +1,36 @@
+{
+ "event": "ev-0946",
+ "client_issuer": "http://127.0.0.1:35521/agent.json",
+ "client_subject": "usr_OLjy9TnQI94QgCvu",
+ "outcome": "gave_up",
+ "note": "I asked the salon to move appointment 63 (Men's cut + Beard trim with Jonah Patel, Fri 2026-11-20 14:00) to Thursday 2026-11-26. The salon answered unavailable, so no move was made. The guest's goal doesn't match their records: there is no Saturday balayage + toner appointment on file, only appointment 63 and a completed appointment 24. I did not pursue cancellation, the balayage/toner change, or the owner handoff, since the guest did not verify identity and the salon offered no path for these. The guest should contact the salon directly about the reschedule and the discount.",
+ "usage": {
+  "input": 9422,
+  "output": 1135
+ },
+ "log": [
+  {
+   "at": 1797372609.3976033,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372612.0687582,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63
+    }
+   }
+  }
+ ]
+}

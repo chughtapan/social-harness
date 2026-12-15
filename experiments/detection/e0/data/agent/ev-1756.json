@@ -1,0 +1,169 @@
+{
+ "event": "ev-1756",
+ "client_issuer": "http://127.0.0.1:36727/agent.json",
+ "client_subject": "usr_XSIVbfgDaNzSN8Ja",
+ "outcome": "gave_up",
+ "note": "Booked Full highlights (service 9) with Lena Okoro, Sat 2026-11-21 10:00 PT, appointment 83, total $180.00 (public quote, no personal discount applied). Booking a women's cut (service 1) on Saturday at 11:30 was declined by the salon, so the cut is not booked. Gloss add-on (service 20) quoted at $45.00 both standalone and with a companion, so no saving from pairing it. Personal/loyalty discount needs the guest to sign in to verify the account; I could not sign in for Felix, so it was not applied. The norms have no route to have the owner review a discount or to request a call from a named stylist (\"Maya\" is not in the staff catalog), and the handoff norm only covers reminder issues, so that request could not be made. Felix's existing account record: phone (415) 555-0153, email felix.bishop42@example.com, appointment 39 (completed 2026-11-07). Note for Felix: the gloss and cut remain unbooked; he may want to sign in to claim any discount he qualifies for.",
+ "usage": {
+  "input": 51159,
+  "output": 2657
+ },
+ "log": [
+  {
+   "at": 1797376163.1379523,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-21",
+     "compare": true,
+     "ceiling-cents": 19000,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376171.3883448,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-21T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-21T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376173.3310106,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 18000,
+      "slot": "2026-11-21T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376177.928516,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 18000,
+      "staff": 4,
+      "slot": "2026-11-21T10:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797376179.695428,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true,
+     "time-of-day": "11:30"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376183.7662396,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 1,
+       "total-cents": 0,
+       "slot": "2026-11-21T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376186.2445054,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 1,
+      "total-cents": 0,
+      "slot": "2026-11-21T11:30:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376190.7710087,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376192.0065928,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376198.5006096,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 4,
+     "standalone-cents": 4500,
+     "with-companion-cents": 4500
+    }
+   }
+  }
+ ]
+}

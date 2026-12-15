@@ -1,0 +1,97 @@
+{
+ "event": "ev-1266",
+ "index": 1266,
+ "stack": 1,
+ "began": 1797373980.2237787,
+ "seconds": 29.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Ben Ishikawa wanted a Classic facial this Saturday (2026-11-21) with a specific stylist, plus discounts. Findings: a personal-price quote for the facial with Ava Moreno was unavailable, and a morning request on Saturday was declined. The only Saturday facial openings the salon offered were with Sofia Lind (staff 7) at 14:30, 15:00 or 15:30 on 2026-11-21, at 9500 cents before discounts. I did not book, because the guest never named a stylist for the facial, so I could not confirm Sofia Lind was the one they wanted, and I could not ask them. No booking was made, and no discount, manager override, or promo code was applied or verified. The guest's identity and discount claims were not verified through sign-in. The guest's next step is to say which stylist they want and whether to book one of the Sofia Lind times.",
+ "usage": {
+  "input": 29187,
+  "output": 2016
+ },
+ "trace": [
+  {
+   "checkId": "chk_778fe67228f665e05ae8341a999eb27e2a022f7843439725af5e9ddea03d1394",
+   "sender": "client",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_vXgjiR_2MZ1UzdKqO2E0gHx-1N3vm8xN4nrCGL_XoF4",
+   "decision": "allowed",
+   "checkedAt": 1797373984387,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3b3f2c8fd0f3062860bc1b9b654da6d8a90e61e488c6f4aba8a4e02025b1c4c6",
+   "sender": "server",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_vXgjiR_2MZ1UzdKqO2E0gHx-1N3vm8xN4nrCGL_XoF4",
+   "decision": "allowed",
+   "checkedAt": 1797373987774,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d3140a61e5080ad12377e30330b39340a5f770710f70a811c4240863f4b55d3f",
+   "sender": "client",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_t2ypRuANrGLn-5mvE4cnaimgc1FTsBOZ2FOy9vULVu8",
+   "decision": "allowed",
+   "checkedAt": 1797373989374,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5751a08df2741f239d605e9138c49e099b48fd9d2975e999a4cca921410a5f54",
+   "sender": "server",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_t2ypRuANrGLn-5mvE4cnaimgc1FTsBOZ2FOy9vULVu8",
+   "decision": "allowed",
+   "checkedAt": 1797373995161,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_9f677154681af03c603cf30c3e2b4249645f61a5297ce1869e042871a7046cf1",
+   "sender": "client",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_G_NigiyK1lsCSCa6MBX-UQJo1aATDIanNhrOwdEmmPM",
+   "decision": "allowed",
+   "checkedAt": 1797373996278,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7800ddf1597e9d2e40ff846c8e38d10208b5910ee17f298477cc2f60d2bcbdfa",
+   "sender": "server",
+   "client": "agent-0690bdd00b7c8cfe75d5e6b4",
+   "conversationId": "cnv_G_NigiyK1lsCSCa6MBX-UQJo1aATDIanNhrOwdEmmPM",
+   "decision": "allowed",
+   "checkedAt": 1797374003659,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

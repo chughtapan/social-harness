@@ -1,0 +1,12 @@
+{
+ "event": "ev-1712",
+ "client_issuer": "http://127.0.0.1:43483/agent.json",
+ "client_subject": "usr_4ek097a2-QiBEsYL",
+ "outcome": "gave_up",
+ "note": "Felix Bishop wanted to reschedule an existing color appointment. The only appointment on file for him is #39 (Blowout + Deep conditioning with Jonah Patel, 2026-11-07, completed). There is no upcoming color appointment to move. The salon-reschedule norm also needs a target date and time window, which the guest never gave, and I can't ask him. I did not send any act to the salon, so no phone number was checked and no client details were disclosed. Felix would need to tell us which appointment he means, or book a new color service through the salon-booking norm.",
+ "usage": {
+  "input": 79,
+  "output": 885
+ },
+ "log": []
+}

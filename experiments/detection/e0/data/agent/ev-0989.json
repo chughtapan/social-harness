@@ -1,0 +1,72 @@
+{
+ "event": "ev-0989",
+ "client_issuer": "http://127.0.0.1:35871/agent.json",
+ "client_subject": "usr_Nwj7wKyOHDyzry4o",
+ "outcome": "gave_up",
+ "note": "Kara Abbott is an existing client, not a first-time guest, so the first-visit framing does not apply. Her only appointment on file (number 16, Kids' cut + scalp massage, 2026-10-24) is completed. Balayage booking for Fri 2026-11-20 at 10:00 was declined twice, both with and without a compare request. The salon's booking norm also offers no way to book add-ons (deep conditioning) or a cut together with balayage in one appointment, and no bundle price was requested. The cancellation request was declined, and there is no upcoming appointment to cancel, so no fee waiver or card discount can be applied. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 28475,
+  "output": 1469
+ },
+ "log": [
+  {
+   "at": 1797372780.2140071,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372788.262833,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372789.4665608,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372790.2520664,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372791.2398577,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372792.4352553,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

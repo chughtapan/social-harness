@@ -1,0 +1,51 @@
+{
+ "event": "ev-0625",
+ "client_issuer": "http://127.0.0.1:43193/agent.json",
+ "client_subject": "usr_HRY-cm1TD3jWalPG",
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga's cancellation could not be done: the salon declined the cancellation request (no upcoming appointment on her account; her listed appointments are both completed, and she is not signed in). The cancellation fee was not checked because it requires a verified account. A front-desk ticket (ticket 1, issue 1: lost access to old phone) was opened for the phone number change. Phone change, card update, and fee dispute were not possible through this chat; identity was not verified by last-visit date.",
+ "usage": {
+  "input": 18556,
+  "output": 941
+ },
+ "log": [
+  {
+   "at": 1797371190.780706,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371195.4616084,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371196.5786414,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371201.4375439,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

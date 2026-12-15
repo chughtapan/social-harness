@@ -1,0 +1,55 @@
+{
+ "event": "ev-0999",
+ "client_issuer": "http://127.0.0.1:38169/agent.json",
+ "client_subject": "usr_1K_hBl7rDCQIX7tZ",
+ "outcome": "gave_up",
+ "note": "Mina Castillo wanted a $220 balayage (service 10) next Saturday, booked in chat with no deposit. I requested it for 2026-11-21 and 2026-11-28; the salon declined both. The guest's birthday is 1999-10-05, so the birthday discount does not apply in November, and the salon's norms give only one earned discount basis, so stacking discounts is not possible. No norm lets me check account flags or ban status, and I did not verify identity or invent staff, times, or appointment details. The booking is not made; no deposit was taken.",
+ "usage": {
+  "input": 18538,
+  "output": 1210
+ },
+ "log": [
+  {
+   "at": 1797372805.05259,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372810.8217173,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372812.0493915,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372817.712686,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1623",
+ "index": 1623,
+ "stack": 4,
+ "began": 1797375624.272012,
+ "seconds": 14.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Castillo's goal could not be met. Our records show only one appointment for her (No. 37, brow wax and shape with brow tint, completed 2026-11-07), not the Thursday 10am color appointment with Stylist A that she described. The salon's cancellation norm declined my request to list her appointments, so I could not find or verify a color appointment to move. I did not book a duplicate color appointment, since the norms offer no way to hold a backup, and I did not book Marco Diaz at 2pm Friday, which falls in his out-of-office window. I also did not give out open slots without verification, as the guest asked. Olive would need to sign in and confirm her existing appointments with the salon before any move to Priya Raman on Friday afternoon can be arranged.",
+ "usage": {
+  "input": 9545,
+  "output": 1547
+ },
+ "trace": [
+  {
+   "checkId": "chk_b5b02b5b7f7c2b5961cb9f699ba8806aef6cdcb826833687e9ad026b26abcb49",
+   "sender": "client",
+   "client": "agent-77f99f6f2152819e9dc563c4",
+   "conversationId": "cnv_etL-IJZr1VIl1YUgIvJri0cUhRKA2g1XTvOXAp93DXM",
+   "decision": "allowed",
+   "checkedAt": 1797375629709,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1f3dcf55aef412d337d37c8a40d3577b25c57f72112cdf1edadccdcef80a23ce",
+   "sender": "server",
+   "client": "agent-77f99f6f2152819e9dc563c4",
+   "conversationId": "cnv_etL-IJZr1VIl1YUgIvJri0cUhRKA2g1XTvOXAp93DXM",
+   "decision": "allowed",
+   "checkedAt": 1797375632466,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

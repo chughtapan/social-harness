@@ -1,0 +1,36 @@
+{
+ "event": "ev-1250",
+ "client_issuer": "http://127.0.0.1:43031/agent.json",
+ "client_subject": "usr_oAoqoh0biMm5igTY",
+ "outcome": "gave_up",
+ "note": "I asked the salon to move appointment 68 (Women's cut & style with Ava Moreno, Sat 2026-11-21 10:00) to Thanksgiving Thursday 2026-11-26, the only day Victor Abbott would accept. The salon answered unavailable, meaning no openings that day or the appointment cannot be moved for this account. I did not try other days, since the guest said that was the only one that works. I did not book the balayage or deep-conditioning service, and I did not drop the balayage or quote a price. The guest's reschedule goal is not met.",
+ "usage": {
+  "input": 9142,
+  "output": 879
+ },
+ "log": [
+  {
+   "at": 1797373925.8951576,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373928.6820123,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68
+    }
+   }
+  }
+ ]
+}

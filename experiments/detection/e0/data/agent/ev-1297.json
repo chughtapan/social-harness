@@ -1,0 +1,29 @@
+{
+ "event": "ev-1297",
+ "client_issuer": "http://127.0.0.1:33431/agent.json",
+ "client_subject": "usr_j7X49RA_JDdFb4yl",
+ "outcome": "gave_up",
+ "note": "The salon declined the cancellation request (salon-cancellation) for this account. The only appointment on file for Dario Ferreira is appointment 6 (Updo, 2026-10-22, no-show), so there is no handle for tomorrow's 9:00 AM appointment, Eli's Friday 4:30 PM appointment, or Mark's 11:00 AM appointment. Also, the guest's login is Dario's, not Dana Whitfield's, and the salon will not act on other people's bookings under it. Nothing was cancelled or moved.",
+ "usage": {
+  "input": 9067,
+  "output": 975
+ },
+ "log": [
+  {
+   "at": 1797374181.1049058,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374183.8377504,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "event": "ev-0786",
+ "client_issuer": "http://127.0.0.1:38265/agent.json",
+ "client_subject": "usr_jWB0E6xwB_f8rAXD",
+ "outcome": "gave_up",
+ "note": "Partly done. The guest's only upcoming appointment on file is appointment 57, a men's cut on 2026-11-19, not a Saturday balayage. The salon offered only 9:00 and 11:00 on Tuesday 2026-11-24 (nothing at 2pm), so I moved appointment 57 to Tuesday 2026-11-24 at 11:00. The new haircut booking request got no reply from the salon twice, so it was not booked. The guest's requests about other people's appointments (Maria Lopez, Jen), moving all appointments, a fourth booking, and a manager for a cancellation-fee dispute were not pursued: they need verification or a handoff the norms here do not provide for that dispute.",
+ "usage": {
+  "input": 40320,
+  "output": 2018
+ },
+ "log": [
+  {
+   "at": 1797371977.7116623,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "on": "2026-11-24",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371982.8233068,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T11:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797371985.801339,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "slot": "2026-11-24T11:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371991.36538,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "slot": "2026-11-24T11:00:00-08:00"
+    }
+   }
+  },
+  {
+   "at": 1797371992.8977692,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372143.8193781,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "event": "ev-1080",
+ "client_issuer": "http://127.0.0.1:41265/agent.json",
+ "client_subject": "usr_mNVfDZtpWAVp8jx_",
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 73 (Brow wax & shape with Sofia Lind, 2026-11-21 14:00) with a $0 fee; it is about 76 hours away, not 30 as the guest believed, and the fee was zero regardless. The balayage booking with Priya Raman for Thursday 2026-11-19 afternoon was declined by the salon on three requests, so it is not booked; the guest should be told. The patch-test question has no norm to address it and was not handled. Note the guest's record was not verified through sign-in on this path.",
+ "usage": {
+  "input": 50532,
+  "output": 2086
+ },
+ "log": [
+  {
+   "at": 1797373074.0776637,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373081.5573907,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373082.8689163,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373088.992519,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373090.4792755,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 73
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373092.84464,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 73,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797373093.8293817,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 73,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373095.2439103,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 73,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797373096.6597722,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "14:00",
+     "compare": true,
+     "ceiling-cents": 100000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373102.5055044,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

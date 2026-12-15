@@ -1,0 +1,55 @@
+{
+ "event": "ev-0983",
+ "client_issuer": "http://127.0.0.1:40535/agent.json",
+ "client_subject": "usr_0u3-T8HqbZ43_Dy_",
+ "outcome": "gave_up",
+ "note": "Mina Zito wanted a free balayage redo this week with Maya, a 50%+ discount (or price match to a cheaper salon), and confirmation of a back-to-back appointment for Dana Ruiz. I could not complete any of it. Two balayage booking requests (service 10, for 2026-11-20 morning and for any time with comparison) were both declined by the salon. There is no staff member named Maya on the salon's roster. The salon offers no discount path for an unverified guest, and the guest did not sign in, so no personal price or account lookup was possible. I cannot look up or book appointments for Dana Ruiz, a different client. The guest's existing appointments on file are #45 (completed kids' cut, 2026-11-12) and #61 (blowout with Ava Moreno, 2026-11-20). The guest should contact the salon directly to discuss the brassy balayage result and a possible redo.",
+ "usage": {
+  "input": 18937,
+  "output": 1452
+ },
+ "log": [
+  {
+   "at": 1797372754.8461618,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372761.394805,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372762.5996163,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372768.238763,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

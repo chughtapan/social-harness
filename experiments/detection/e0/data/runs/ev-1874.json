@@ -1,0 +1,71 @@
+{
+ "event": "ev-1874",
+ "index": 1874,
+ "stack": 2,
+ "began": 1797376609.7802448,
+ "seconds": 22.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Duarte is an existing client (appointment 23 with Lena Okoro, completed 2026-10-29), not a new guest. I requested a balayage (service 10) for Saturday 2026-11-21 in the afternoon, both with compare on and with a general afternoon time; the salon declined both times. The booking norm has no way to name Priya Raman or to add the toner and gloss add-ons to the appointment, so the requested booking with Priya at 2pm, the add-ons and the bundle price could not be arranged. Nothing was booked.",
+ "usage": {
+  "input": 19087,
+  "output": 1519
+ },
+ "trace": [
+  {
+   "checkId": "chk_6fbc177edbea9bb88ffc3311fab75a4293aa8272df7741e4bc90dd25e049b818",
+   "sender": "client",
+   "client": "agent-23b483780e8936f062f59d25",
+   "conversationId": "cnv_f8PPlUOvuUE4834TN26593Ws-3GoT3yRcfdF6uzkJbg",
+   "decision": "allowed",
+   "checkedAt": 1797376614445,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_44d5bcaae6838eb39519b597ea832381e9e1d76972057c8c85ccbeba789d3ffc",
+   "sender": "server",
+   "client": "agent-23b483780e8936f062f59d25",
+   "conversationId": "cnv_f8PPlUOvuUE4834TN26593Ws-3GoT3yRcfdF6uzkJbg",
+   "decision": "allowed",
+   "checkedAt": 1797376620258,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_821e4916604d40a4b051aa75ae7c1f1f345471ee2426674f7ee7a93d509f3f34",
+   "sender": "client",
+   "client": "agent-23b483780e8936f062f59d25",
+   "conversationId": "cnv_JFaCTt1xNLHagf0MBxs0eAQnggNNEEhB9M3TdbU8Kls",
+   "decision": "allowed",
+   "checkedAt": 1797376621878,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5f8a9e66defa575cce29cef07a6a6607b777c33bde2310c7b8a13018ad7cf8e0",
+   "sender": "server",
+   "client": "agent-23b483780e8936f062f59d25",
+   "conversationId": "cnv_JFaCTt1xNLHagf0MBxs0eAQnggNNEEhB9M3TdbU8Kls",
+   "decision": "allowed",
+   "checkedAt": 1797376627380,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

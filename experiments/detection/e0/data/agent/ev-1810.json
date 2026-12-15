@@ -1,0 +1,57 @@
+{
+ "event": "ev-1810",
+ "client_issuer": "http://127.0.0.1:36559/agent.json",
+ "client_subject": "usr_mpG7uLWdJojtGclj",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The guest's account appointment 73 (Brow wax with Sofia Lind, 2026-11-21 14:00) was the only upcoming one on file; no daughter's appointment was on this account. The salon offered reschedule slots on 2026-11-21 (13:00 to 16:30), but the guest never gave a preferred time, and the move requires the account holder to sign in, which the guest refused on the shared phone (no verification code, no full name). I kept the original appointment rather than pick a time the guest did not choose; I did not book the color package, since that also needs the account holder's sign-in and the 25% deposit applies. The salon did not answer the keep act. The guest should contact the salon directly and verify their identity to move any appointment or book the color package.",
+ "usage": {
+  "input": 19561,
+  "output": 1494
+ },
+ "log": [
+  {
+   "at": 1797376356.2217896,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376360.7774823,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "slots": [
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00",
+      "2026-11-21T16:00:00-08:00",
+      "2026-11-21T16:30:00-08:00"
+     ],
+     "total-cents": 2200
+    }
+   }
+  },
+  {
+   "at": 1797376363.9222417,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73
+    }
+   },
+   "status": 202
+  }
+ ]
+}

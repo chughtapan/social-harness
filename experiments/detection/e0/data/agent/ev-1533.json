@@ -1,0 +1,41 @@
+{
+ "event": "ev-1533",
+ "client_issuer": "http://127.0.0.1:38393/agent.json",
+ "client_subject": "usr_gNRpzguanZw5iN0d",
+ "outcome": "gave_up",
+ "note": "Guest (Tara Ueda) asked to cancel a \"Saturday color\" appointment, but no such appointment exists. The only upcoming appointment the salon listed for this account is appointment 54, a men's cut today (2026-11-18) at 10:00 with Ava Moreno. The guest did not name it as the one to cancel, so I did not cancel it. I sent a keep act on the cancellation norm, which got no reply. The guest's record was not verified (no sign-in), so no late-fee waiver could be quoted, and the salon norms offer no way to check whether another client named Maya Chen is booked. The guest should contact the salon directly to confirm which appointment they meant and to ask about the fee.",
+ "usage": {
+  "input": 19037,
+  "output": 1444
+ },
+ "log": [
+  {
+   "at": 1797375223.968318,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375226.3692162,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      54
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375228.9410095,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

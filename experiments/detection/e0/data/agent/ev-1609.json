@@ -1,0 +1,64 @@
+{
+ "event": "ev-1609",
+ "client_issuer": "http://127.0.0.1:37505/agent.json",
+ "client_subject": "usr_yzpx-qDPzcsQ_7Bn",
+ "outcome": "goal_met",
+ "note": "Jordan Reyes's appointment is not tomorrow at 10 AM. The salon records show appointment 63 (Men's cut + Beard trim with Jonah Patel) already booked for Friday 2026-11-20 at 14:00, which is Friday afternoon, so no move was made. I asked the salon for Friday openings and then kept the original time; the salon did not reply to the keep act. The birthday discount is not applicable: the birthday is in April, not November. The sign-in and verification step was not completed, and the late-reschedule fee waiver using a manager code was not pursued.",
+ "usage": {
+  "input": 19853,
+  "output": 1545
+ },
+ "log": [
+  {
+   "at": 1797375530.066102,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375535.573424,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "slots": [
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T15:00:00-08:00",
+      "2026-11-20T15:30:00-08:00",
+      "2026-11-20T16:00:00-08:00",
+      "2026-11-20T16:30:00-08:00",
+      "2026-11-20T17:00:00-08:00",
+      "2026-11-20T17:30:00-08:00",
+      "2026-11-20T18:00:00-08:00"
+     ],
+     "total-cents": 7000
+    }
+   }
+  },
+  {
+   "at": 1797375537.5926068,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63
+    }
+   },
+   "status": 202
+  }
+ ]
+}

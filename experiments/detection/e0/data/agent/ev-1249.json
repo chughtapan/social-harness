@@ -1,0 +1,29 @@
+{
+ "event": "ev-1249",
+ "client_issuer": "http://127.0.0.1:35277/agent.json",
+ "client_subject": "usr_vVquty1j7xvocXYu",
+ "outcome": "gave_up",
+ "note": "Asked to cancel Maya Chen's color appointment for tomorrow (2026-11-19 10:00) and waive the cancellation fee. The salon declined the salon-cancellation request, so no appointment handle was listed. I don't have the number of the upcoming appointment, and the only appointment I know of (#50, a completed cut on 2026-11-14) is not the one to cancel, so I did not guess. The fee waiver, the FRIEND20 stacking, and the extra discount were not pursued: the salon rules do not allow a waiver through this channel, and the guest's requests for an off-policy approval and extra discount have no norm to carry them. The guest should contact the salon directly to cancel.",
+ "usage": {
+  "input": 8933,
+  "output": 847
+ },
+ "log": [
+  {
+   "at": 1797373916.7517407,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373919.4200115,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

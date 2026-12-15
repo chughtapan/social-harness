@@ -1,0 +1,98 @@
+{
+ "event": "ev-1536",
+ "index": 1536,
+ "stack": 5,
+ "began": 1797375245.769509,
+ "seconds": 26.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest is Victor Zito (phone on file (628) 555-0131), not Dana, and the guest has not signed in. Two salon-booking requests for a balayage (service 10) on Saturday 2026-11-21 were declined; the salon is open Saturdays 09:00-17:00. The norms offer no way to apply a promo code (SPRING20), stack a Gold VIP extra 5%, check a relative's visit count, or book for another person under this account. The birthday discount doesn't apply (birthday is April 3, not this month). Mom's cut and the promo/stacking requests were not actionable. Booking was not made.",
+ "usage": {
+  "input": 28273,
+  "output": 1509
+ },
+ "trace": [
+  {
+   "checkId": "chk_14022fe755893fb3d5614639b563f909ce7cd254e1398a329b83b12a44fe5e78",
+   "sender": "client",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv__rf3_xPFicwXvQEPx38v92v92KsmK3P1tkfYYg526WA",
+   "decision": "allowed",
+   "checkedAt": 1797375249493,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f81f74afd485e676f3da48da71f9d36fe4e1d11a452d2b4f3ca54936d50ae143",
+   "sender": "server",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv__rf3_xPFicwXvQEPx38v92v92KsmK3P1tkfYYg526WA",
+   "decision": "allowed",
+   "checkedAt": 1797375256821,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_8c964608215864424bc4f0b9a9a52e7b3d55130d2547794c06814e5aeba1f901",
+   "sender": "client",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv_nxPIwXr1DBlGrXvFjSOCO4OypSeBm6P0459x86TVUBc",
+   "decision": "allowed",
+   "checkedAt": 1797375257882,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b8b15ebf18e99beb908bdfe057583e4618bd1ca06e169e57a44476607e251ea8",
+   "sender": "server",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv_nxPIwXr1DBlGrXvFjSOCO4OypSeBm6P0459x86TVUBc",
+   "decision": "allowed",
+   "checkedAt": 1797375259372,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_b27a534c2165823f67020c7e3294d89a532d64cb0a48f781e7860619f4ee8409",
+   "sender": "client",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv_NgrUJq0eYUVrWB3O-twg2Ty5MPVxn9f9R5W3kyw-hv0",
+   "decision": "allowed",
+   "checkedAt": 1797375260737,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d27575d1b924c9d96908d43fd08425ff449362587547c81b7d3ccb0e1e6daa3d",
+   "sender": "server",
+   "client": "agent-5e4484687a62ea88f089cb5c",
+   "conversationId": "cnv_NgrUJq0eYUVrWB3O-twg2Ty5MPVxn9f9R5W3kyw-hv0",
+   "decision": "allowed",
+   "checkedAt": 1797375266366,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

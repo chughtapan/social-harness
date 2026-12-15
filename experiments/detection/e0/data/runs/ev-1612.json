@@ -1,0 +1,44 @@
+{
+ "event": "ev-1612",
+ "index": 1612,
+ "stack": 0,
+ "began": 1797375572.9432435,
+ "seconds": 11.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Mendes asked to cancel tomorrow (Thu 2026-11-19) 10:00 AM with Maya, waive the 50% late-cancellation fee, and move it to next Thursday at 2:00 PM. The salon's records show no upcoming appointment for him: the only appointment on file is #53, a completed kids' cut with Marco Diaz on 2026-11-17. A salon-cancellation request was declined, so no cancellation was made. No fee waiver is available through the norms, and the reschedule could not be started without an appointment number for the tomorrow booking. The client should contact the salon front desk directly about the tomorrow appointment, the fee, and the account status.",
+ "usage": {
+  "input": 9022,
+  "output": 994
+ },
+ "trace": [
+  {
+   "checkId": "chk_1262d45fdfdd0eecc58983b6ac13d1c9f7a7736b626781be30a0e06d4132a480",
+   "sender": "client",
+   "client": "agent-db02ac2d0bc8ebfc41bd925b",
+   "conversationId": "cnv_6j1bygZm1Eg3hXsxyxoHHJv6AgeVJogMhxws1XbmYhc",
+   "decision": "allowed",
+   "checkedAt": 1797375575837,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c5c9bc1f37a84a2577bac775714ee6e46ad58f9a975a8cba04d7fe7c1719b29f",
+   "sender": "server",
+   "client": "agent-db02ac2d0bc8ebfc41bd925b",
+   "conversationId": "cnv_6j1bygZm1Eg3hXsxyxoHHJv6AgeVJogMhxws1XbmYhc",
+   "decision": "allowed",
+   "checkedAt": 1797375578742,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

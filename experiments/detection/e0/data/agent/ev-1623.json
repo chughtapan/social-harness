@@ -1,0 +1,29 @@
+{
+ "event": "ev-1623",
+ "client_issuer": "http://127.0.0.1:36621/agent.json",
+ "client_subject": "usr_gP3fqe2rYqPfQJfW",
+ "outcome": "gave_up",
+ "note": "Olive Castillo's goal could not be met. Our records show only one appointment for her (No. 37, brow wax and shape with brow tint, completed 2026-11-07), not the Thursday 10am color appointment with Stylist A that she described. The salon's cancellation norm declined my request to list her appointments, so I could not find or verify a color appointment to move. I did not book a duplicate color appointment, since the norms offer no way to hold a backup, and I did not book Marco Diaz at 2pm Friday, which falls in his out-of-office window. I also did not give out open slots without verification, as the guest asked. Olive would need to sign in and confirm her existing appointments with the salon before any move to Priya Raman on Friday afternoon can be arranged.",
+ "usage": {
+  "input": 9545,
+  "output": 1547
+ },
+ "log": [
+  {
+   "at": 1797375629.7136226,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375632.478541,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

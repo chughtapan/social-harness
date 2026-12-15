@@ -1,0 +1,29 @@
+{
+ "event": "ev-1008",
+ "client_issuer": "http://127.0.0.1:33567/agent.json",
+ "client_subject": "usr_FRzxgV3v7xXzKK01",
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The guest's only appointment on file is #36 (Updo with Theo Grant, 2026-11-06, completed), so there is no upcoming Friday color appointment to move. The salon's cancellation lookup declined the request, and the guest has not provided verification details. I did not invent an appointment number or book a new appointment.",
+ "usage": {
+  "input": 9051,
+  "output": 841
+ },
+ "log": [
+  {
+   "at": 1797372830.1560943,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372832.8546965,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

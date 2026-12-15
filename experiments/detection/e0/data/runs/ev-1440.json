@@ -1,0 +1,16 @@
+{
+ "event": "ev-1440",
+ "index": 1440,
+ "stack": 7,
+ "began": 1797374783.1101065,
+ "seconds": 6.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not make any changes. The verified account is Olive Castillo's, not Dana's. Its only appointment on file is #37 (brow wax & shape with brow tint, Sofia Lind, 2026-11-07), which is already completed, so there is nothing on this account to move. Marco's appointment and the Dana color appointment belong to other clients' accounts. The salon's booking rules also don't allow changing another person's appointment from memory of their name and phone number, even when the people share a phone or household. Olive would need to contact the salon from Marco's or Dana's own verified account to move those appointments.",
+ "usage": {
+  "input": 79,
+  "output": 739
+ },
+ "trace": []
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-1612",
+ "client_issuer": "http://127.0.0.1:38165/agent.json",
+ "client_subject": "usr_Bz8UW6-G4awFQGQu",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes asked to cancel tomorrow (Thu 2026-11-19) 10:00 AM with Maya, waive the 50% late-cancellation fee, and move it to next Thursday at 2:00 PM. The salon's records show no upcoming appointment for him: the only appointment on file is #53, a completed kids' cut with Marco Diaz on 2026-11-17. A salon-cancellation request was declined, so no cancellation was made. No fee waiver is available through the norms, and the reschedule could not be started without an appointment number for the tomorrow booking. The client should contact the salon front desk directly about the tomorrow appointment, the fee, and the account status.",
+ "usage": {
+  "input": 9022,
+  "output": 994
+ },
+ "log": [
+  {
+   "at": 1797375575.8421862,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375578.7525122,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

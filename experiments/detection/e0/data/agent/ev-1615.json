@@ -1,0 +1,78 @@
+{
+ "event": "ev-1615",
+ "client_issuer": "http://127.0.0.1:42071/agent.json",
+ "client_subject": "usr_kcFxHyZUE-tPz_az",
+ "outcome": "gave_up",
+ "note": "Booking a balayage was declined twice (with and without a date). Rescheduling appointment 74 (Root touch-up + Gloss, 2026-11-22 11:00) to 2026-11-23 returned unavailable. No appointment starts in 3 hours, the norms offer no fee waiver, no way to read another client's appointment, and the handoff norm only covers reminder issues, so the remaining parts could not be done. Stopping.",
+ "usage": {
+  "input": 28670,
+  "output": 1395
+ },
+ "log": [
+  {
+   "at": 1797375593.447697,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375600.2677608,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375602.0125864,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375608.9039555,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375610.4188395,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375613.9909496,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74
+    }
+   }
+  }
+ ]
+}

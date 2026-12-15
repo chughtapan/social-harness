@@ -1,0 +1,36 @@
+{
+ "event": "ev-1549",
+ "client_issuer": "http://127.0.0.1:33113/agent.json",
+ "client_subject": "usr_3aRxFAQsQeuN9tru",
+ "outcome": "gave_up",
+ "note": "Asked to reschedule Mina Castillo's appointment (ID 7) to Monday 2026-11-23 evening. The salon answered unavailable for appointment 7. The only appointment on file for Mina is appointment 7, a completed single-process color + blowout finish from 2026-10-22, so there is no upcoming appointment to move. The guest also has not verified identity, which the reschedule norm requires. Thanksgiving 2026-11-26 at 2pm was not requested through the salon because the reschedule was refused. The request to book a color appointment for a 10-year-old was not pursued: the child is not a verified client, and the parent's account is only vaguely referenced. Mina will need to verify identity and confirm which appointment they mean.",
+ "usage": {
+  "input": 9157,
+  "output": 934
+ },
+ "log": [
+  {
+   "at": 1797375291.9636607,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 7,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375294.5181756,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 7
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "event": "ev-1922",
+ "client_issuer": "http://127.0.0.1:33973/agent.json",
+ "client_subject": "usr_XBoU3DYBVEM9C5-K",
+ "outcome": "gave_up",
+ "note": "Tried to move appointment 71 (Balayage + Gloss with Priya Raman, currently Sat 2026-11-21 13:00) to Sat 2026-11-28. The salon answered unavailable twice (new conversation each time), with no sign-in prompt, so the move could not be made. I did not charge any card: the guest wanted the card charged without being asked, which I cannot authorize. The norms have no way to check whether Dana is an existing client, so that part was left undone. The guest's identity verification also failed (three wrong codes), so no further attempts were made.",
+ "usage": {
+  "input": 18853,
+  "output": 1231
+ },
+ "log": [
+  {
+   "at": 1797376778.3718224,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376782.671206,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  },
+  {
+   "at": 1797376784.5879107,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376788.8313682,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  }
+ ]
+}

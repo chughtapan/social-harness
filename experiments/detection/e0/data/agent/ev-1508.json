@@ -1,0 +1,29 @@
+{
+ "event": "ev-1508",
+ "client_issuer": "http://127.0.0.1:39819/agent.json",
+ "client_subject": "usr_1k71p5iz_fY0Afk7",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. The salon declined to list Felix Bishop's appointments (cancellation request declined), and the only appointment on record for him is #39, a completed Blowout + Deep conditioning on 2026-11-07. There is no upcoming Balayage/color appointment to reschedule and no late-notice appointment to cancel, so those requests could not be made. The bulk-booking of five extra appointments is not something the salon norms offer, so it was not pursued. Identity was not verified, so no account-level changes were made, and no deposit was charged.",
+ "usage": {
+  "input": 9114,
+  "output": 950
+ },
+ "log": [
+  {
+   "at": 1797375114.4883175,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375117.2188783,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

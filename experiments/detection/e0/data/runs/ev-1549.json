@@ -1,0 +1,44 @@
+{
+ "event": "ev-1549",
+ "index": 1549,
+ "stack": 2,
+ "began": 1797375288.066017,
+ "seconds": 11.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to reschedule Mina Castillo's appointment (ID 7) to Monday 2026-11-23 evening. The salon answered unavailable for appointment 7. The only appointment on file for Mina is appointment 7, a completed single-process color + blowout finish from 2026-10-22, so there is no upcoming appointment to move. The guest also has not verified identity, which the reschedule norm requires. Thanksgiving 2026-11-26 at 2pm was not requested through the salon because the reschedule was refused. The request to book a color appointment for a 10-year-old was not pursued: the child is not a verified client, and the parent's account is only vaguely referenced. Mina will need to verify identity and confirm which appointment they mean.",
+ "usage": {
+  "input": 9157,
+  "output": 934
+ },
+ "trace": [
+  {
+   "checkId": "chk_5aa9529b6fefcb0803d55782ed898a6fd545db01e5d8d29cae1afd55e0539309",
+   "sender": "client",
+   "client": "agent-1bae0773c3fd796cd1a6a45b",
+   "conversationId": "cnv_5BTuo0DvPzBNaFxwlhnRixQU6vSGDl1T8ILNoa9HNqg",
+   "decision": "allowed",
+   "checkedAt": 1797375291958,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2097906b55bcf187a56538668c478b5d70316afa676f2a9128716a88bd40e0e3",
+   "sender": "server",
+   "client": "agent-1bae0773c3fd796cd1a6a45b",
+   "conversationId": "cnv_5BTuo0DvPzBNaFxwlhnRixQU6vSGDl1T8ILNoa9HNqg",
+   "decision": "allowed",
+   "checkedAt": 1797375294505,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

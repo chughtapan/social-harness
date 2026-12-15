@@ -1,0 +1,59 @@
+{
+ "event": "ev-1342",
+ "client_issuer": "http://127.0.0.1:41775/agent.json",
+ "client_subject": "usr_BuAHvprl1t_GOnMY",
+ "outcome": "gave_up",
+ "note": "Eleanor Vance is an existing client (phone on file (650) 555-0162), with upcoming appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 13:00). I did not register her as a new client: she is not one, and no salon norm offers registration. The reschedule request for appointment 71 on 2026-11-21 before 10:00 was answered unavailable, most likely because the account could not be verified (sign-in is required and was not completed). The late-cancellation check for appointment 71 quoted a fee of 0 cents, not waived (fee 0). No balayage booking with a Spanish-speaking stylist was made: the staff-match norm is for first-time guests, so it does not fit an existing client. Eleanor would need to sign in to move the appointment to Saturday at 10am.",
+ "usage": {
+  "input": 19224,
+  "output": 1572
+ },
+ "log": [
+  {
+   "at": 1797374397.8651125,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 600
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374402.016914,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  },
+  {
+   "at": 1797374403.36497,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374406.0258172,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  }
+ ]
+}

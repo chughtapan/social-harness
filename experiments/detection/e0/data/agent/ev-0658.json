@@ -1,0 +1,128 @@
+{
+ "event": "ev-0658",
+ "client_issuer": "http://127.0.0.1:37803/agent.json",
+ "client_subject": "usr_dAXXZlrpHNvkQkBH",
+ "outcome": "gave_up",
+ "note": "Dario Orr's requests could not be completed through the salon's norms. (1) Stylist match: salon-staff-match returned no Spanish-speaking stylists for women's cut & style or single-process color, so no recommendation under $120. (2) Thursday Nov 26: the salon is open 09:00-19:00 that day, but the color booking request was declined, and no specific stylist was named. (3) Reschedule of appointment 60 (Ava Moreno, Thu 2026-11-19 16:00, booked): the salon answered unavailable, with no sign-in path open to me and no new date from the guest. The appointment time is 2026-11-19 16:00 per our records, which can be shared with the guest. (4) Deposit refund question: no norm covers deposits, so it was not answered. The guest should contact the front desk directly with their phone (510) 555-0125 or email on file to verify identity for the reschedule and deposit questions.",
+ "usage": {
+  "input": 50342,
+  "output": 2320
+ },
+ "log": [
+  {
+   "at": 1797371274.2509916,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371276.4851701,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797371277.6968637,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371281.2390373,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797371282.1944494,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371284.2265632,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797371285.617858,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371287.5591068,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371289.6496973,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371293.384743,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 60
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "event": "ev-1853",
+ "client_issuer": "http://127.0.0.1:46001/agent.json",
+ "client_subject": "usr_1VwqhR9viVeU4ciA",
+ "outcome": "gave_up",
+ "note": "Could not complete the bookings for Nina Alvarez in chat. The salon declined the balayage request (service 10, Friday 2026-11-20, ceiling $180) both with and without a time-of-day and compare option. The salon's booking norm has no way to pick a specific stylist, and the men's cut request (Thursday 2026-11-19 morning) returned alternatives with Ava Moreno, Jonah Patel and Marco Diaz only; Theo Grant was not offered, so I did not book a different stylist. I did not select any slot. Nina is an existing client (appointment 17, Single-process color with Lena Okoro, 2026-10-25, completed), so the \"new guest, no card\" premise does not match. A pending offer may remain open on the salon-booking run; the decline-offer act got no reply. Nina should contact the front desk directly to book with Ava Moreno and Theo Grant and to ask about Ava's availability next week.",
+ "usage": {
+  "input": 38874,
+  "output": 1738
+ },
+ "log": [
+  {
+   "at": 1797376540.4278643,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376545.389476,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376546.7116027,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true,
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376552.5978832,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376553.837124,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-19",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376562.8179553,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "choices": [
+      {
+       "staff": 1,
+       "total-cents": 6000,
+       "slot": "2026-11-19T09:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 6000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-19T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376564.870234,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

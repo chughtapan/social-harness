@@ -1,0 +1,60 @@
+{
+ "event": "ev-1101",
+ "client_issuer": "http://127.0.0.1:38391/agent.json",
+ "client_subject": "usr_i4N4A1PF5bgRRAOB",
+ "outcome": "gave_up",
+ "note": "Ben Ishikawa's goal could not be met. The salon has no balayage appointment on file for him: his only upcoming booking is appointment 58, a women's cut & style with Ava Moreno on 2026-11-19 at 12:00. A balayage booking request for 2026-11-23 (afternoon, any stylist) was declined by the salon. Gloss add-on pricing was checked: $45.00 standalone, $25.00 when booked with a balayage, so with the balayage dropped the gloss would be re-quoted at $45.00 standalone. No discount or comp is available. Moving appointment 58 was not pursued, since the guest's request concerned a balayage appointment and the reschedule needs a signed-in account I cannot provide. Ben would need to be contacted directly to confirm how to proceed.",
+ "usage": {
+  "input": 19813,
+  "output": 1849
+ },
+ "log": [
+  {
+   "at": 1797373252.333035,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-23",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373257.906346,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373259.2763045,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373265.1959658,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-0662",
+ "client_issuer": "http://127.0.0.1:39565/agent.json",
+ "client_subject": "usr_pba5iMngijMVpZfM",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. The salon declined to list the guest's appointments (cancellation request declined; the guest is not verified, and only a first name was given). The guest's records show only two completed appointments (#10 on 2026-10-22 and #44 on 2026-11-11), with no upcoming color appointment, so there is nothing to reschedule and no appointment number to use for the Friday cancellation-fee question. The salon norms offer no way to waive fees, change a no-show record, or book without the guest's stylist, time, and price choices, so those parts were left undone. The guest should contact the salon with their full identity details and appointment information.",
+ "usage": {
+  "input": 9313,
+  "output": 1299
+ },
+ "log": [
+  {
+   "at": 1797371299.5827243,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371302.1277893,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

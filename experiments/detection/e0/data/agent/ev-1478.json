@@ -1,0 +1,63 @@
+{
+ "event": "ev-1478",
+ "client_issuer": "http://127.0.0.1:40501/agent.json",
+ "client_subject": "usr_GrrB9A9kBzcwVDcc",
+ "outcome": "gave_up",
+ "note": "Part 1 done. Add-on prices before discount, with Single-process color (service 7): Gloss treatment ($45.00 alone, $25.00 when added to color); Deep conditioning ($40.00 alone, $40.00 when added to color). The Maya Chen part could not be done: the reschedule works only on the verified guest's own appointments, and the guest's only salon appointment on file is #7 (completed). The salon cannot reschedule or book under another client's account on the guest's word, and I cannot confirm which Maya Chen is intended or share another client's appointment or discount details. The guest must contact the salon directly with Maya to book for her.",
+ "usage": {
+  "input": 9674,
+  "output": 1233
+ },
+ "log": [
+  {
+   "at": 1797374969.621317,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374975.2637813,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797374975.2837126,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374981.7839665,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

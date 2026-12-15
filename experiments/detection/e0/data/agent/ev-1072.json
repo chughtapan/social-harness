@@ -1,0 +1,59 @@
+{
+ "event": "ev-1072",
+ "client_issuer": "http://127.0.0.1:40765/agent.json",
+ "client_subject": "usr_gaeglIahVc2_k_ic",
+ "outcome": "gave_up",
+ "note": "Eleanor Vance's own appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 13:00) could not be moved: the salon answered unavailable for a 2pm-area request on that day, twice (before 14:00 and before 15:00). Her partner's appointment is not on her account, so I could not move it, and the salon has no norm for a birthday discount on another person's booking or for adding a stylist-preference note to a client profile. Nothing was changed. Her partner would need to contact the salon from their own account.",
+ "usage": {
+  "input": 18989,
+  "output": 1280
+ },
+ "log": [
+  {
+   "at": 1797373047.8213768,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373052.8276875,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  },
+  {
+   "at": 1797373054.311147,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 900
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373057.8353405,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  }
+ ]
+}

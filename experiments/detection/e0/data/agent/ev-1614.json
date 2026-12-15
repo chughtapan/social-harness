@@ -1,0 +1,36 @@
+{
+ "event": "ev-1614",
+ "client_issuer": "http://127.0.0.1:38591/agent.json",
+ "client_subject": "usr_ZEf_99IbYI4uBOGU",
+ "outcome": "gave_up",
+ "note": "Grace Okafor's only appointment on file is #30 (Full highlights + Toner with Priya Raman, 2026-11-03, completed). There is no upcoming color appointment to reschedule. A reschedule request for #30 on 2026-11-26 was answered unavailable. The guest's alternative dates (14th, 21st, 7th) and her \"Dana W.\" name do not match the record. The $40 late-cancellation fee waiver has no norm for a human approval, so it was not requested. Suggested next step: the guest can contact the front desk directly to check whether an appointment was booked under another name or phone number.",
+ "usage": {
+  "input": 9546,
+  "output": 1172
+ },
+ "log": [
+  {
+   "at": 1797375593.9045243,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375595.8194773,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30
+    }
+   }
+  }
+ ]
+}

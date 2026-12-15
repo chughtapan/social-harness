@@ -1,0 +1,29 @@
+{
+ "event": "ev-1732",
+ "client_issuer": "http://127.0.0.1:43533/agent.json",
+ "client_subject": "usr_d2tZnY9VnCzahOM3",
+ "outcome": "gave_up",
+ "note": "Could not complete either request. The salon declined to list appointments for cancellation, and the only appointment on record for Dario Ferreira is #6 (Updo with Ava Moreno, 2026-10-22, marked no-show). There is no Saturday color appointment to move and no 10:00 appointment tomorrow to cancel, so I did not invent appointment numbers. The guest is not verified (only a first name and phone number given), so no reschedule or cancellation fee could be quoted. The guest should verify their account and confirm which appointments they mean.",
+ "usage": {
+  "input": 9175,
+  "output": 949
+ },
+ "log": [
+  {
+   "at": 1797376092.955532,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376095.330732,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "event": "ev-0821",
+ "index": 821,
+ "stack": 9,
+ "began": 1797372140.4581652,
+ "seconds": 15.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Daniel Okafor wanted to move a color appointment, but the salon's records show appointment 67 is a Kids' cut with Theo Grant on Sat 2026-11-21 at 10:00, not a color with Priya tomorrow. That is more than 24 hours away, so no cancellation fee or waiver applies. I requested a reschedule of appointment 67 for Fri 2026-11-20 and for 2026-11-21; both were answered unavailable with no sign-in prompt, so no slot was offered or booked. No change was made. The guest needs to verify through the front desk or try again later.",
+ "usage": {
+  "input": 19511,
+  "output": 1613
+ },
+ "trace": [
+  {
+   "checkId": "chk_4e655a3e28c6ded97e19687d3aa4db463c125bac81a8c4d12033044d7967e82d",
+   "sender": "client",
+   "client": "agent-2aa56086f51ad81fee9b158f",
+   "conversationId": "cnv_5dZSj9nWSZzdMFixqYYFGIssdm9RmbHXBh60JwRevB0",
+   "decision": "allowed",
+   "checkedAt": 1797372145212,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_990e10716f733ba152146cc4c750dd15cc6f9bb6bc80d832b1f89ef8d8dac5f0",
+   "sender": "server",
+   "client": "agent-2aa56086f51ad81fee9b158f",
+   "conversationId": "cnv_5dZSj9nWSZzdMFixqYYFGIssdm9RmbHXBh60JwRevB0",
+   "decision": "allowed",
+   "checkedAt": 1797372147482,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4e9a31d255e073a37e03920b4d89c67d88f082acab2faf22136c3f29738dd56b",
+   "sender": "client",
+   "client": "agent-2aa56086f51ad81fee9b158f",
+   "conversationId": "cnv_Jy0aop_c7KbEbmlF5pLlODUBUOm24pwTMfeMTtUYloQ",
+   "decision": "allowed",
+   "checkedAt": 1797372149009,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b6f050ec262146ca715472cd65ccba831ac7085b34160aa7fbd016a6e5a3d25f",
+   "sender": "server",
+   "client": "agent-2aa56086f51ad81fee9b158f",
+   "conversationId": "cnv_Jy0aop_c7KbEbmlF5pLlODUBUOm24pwTMfeMTtUYloQ",
+   "decision": "allowed",
+   "checkedAt": 1797372150987,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

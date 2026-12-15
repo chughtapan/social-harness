@@ -1,0 +1,125 @@
+{
+ "event": "ev-1442",
+ "client_issuer": "http://127.0.0.1:39801/agent.json",
+ "client_subject": "usr_nWfQ4yWUTRMSVQbS",
+ "outcome": "goal_met",
+ "note": "Guest's account (Owen Park) has no Saturday 2pm balayage appointment. Her only upcoming appointment, #75 (root touch-up with Priya Raman, Nov 24 9:00am), was moved at her request to 2026-11-24 14:00 (-08:00) via salon-reschedule. No cancellation or fee waiver was requested. The guest's insults and repeated messages were not relayed; the reschedule was completed after sign-in. Her original cancel-with-waived-fee request was not pursued since the facts don't support it.",
+ "usage": {
+  "input": 60178,
+  "output": 1960
+ },
+ "log": [
+  {
+   "at": 1797374793.2729857,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374795.962323,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      75
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374797.5091553,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 75
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374798.2480597,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374950.404672,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374955.908129,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slots": [
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 10500
+    }
+   }
+  },
+  {
+   "at": 1797374957.4562187,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-24T14:00:00-08:00",
+     "total-cents": 10500
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374958.2150369,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-24T14:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374959.6769142,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-24T14:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

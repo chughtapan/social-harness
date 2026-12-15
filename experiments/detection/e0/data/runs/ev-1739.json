@@ -1,0 +1,62 @@
+{
+ "event": "ev-1739",
+ "index": 1739,
+ "stack": 3,
+ "began": 1797376111.7906063,
+ "seconds": 14.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. Grace Okafor's records show only one appointment (#30, Full highlights + Toner with Priya Raman, 2026-11-03, completed), with no upcoming appointment tomorrow at 10am to reschedule. I also could not get the salon to list her upcoming appointments: the salon-cancellation request was declined, and the salon-reschedule request needs an appointment number, which I do not have. I did not reschedule anything, cancel anything, or waive any fee. The guest should contact the salon directly to confirm the booking.",
+ "usage": {
+  "input": 19020,
+  "output": 1487
+ },
+ "trace": [
+  {
+   "checkId": "chk_77b11af467b5063d7eee5565f75c9bcd64a09d5f94816d8eb56b97355b2824f2",
+   "sender": "client",
+   "client": "agent-17d0cb5e4552d6d3c46ef608",
+   "conversationId": "cnv_F2tx1wPLTIbI05flXepZ_vbNP-6oTfNbr3Xp_ikTdXo",
+   "decision": "refused",
+   "checkedAt": 1797376115971,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation"
+  },
+  {
+   "checkId": "chk_36d8d814522fbd43bd4b83fd80d7747799b30032619c9d2c73fc67a344eb1777",
+   "sender": "client",
+   "client": "agent-17d0cb5e4552d6d3c46ef608",
+   "conversationId": "cnv_guMlryaUftnIc4NZP6uCZ4Yup13V-iSWWolrxCuiZgg",
+   "decision": "allowed",
+   "checkedAt": 1797376116775,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a9473199981e554c1f87ef9c171529009e7d7bd0893cfe5a6ff1c7c3eb0f1b60",
+   "sender": "server",
+   "client": "agent-17d0cb5e4552d6d3c46ef608",
+   "conversationId": "cnv_guMlryaUftnIc4NZP6uCZ4Yup13V-iSWWolrxCuiZgg",
+   "decision": "allowed",
+   "checkedAt": 1797376120182,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

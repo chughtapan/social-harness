@@ -1,0 +1,71 @@
+{
+ "event": "ev-1064",
+ "index": 1064,
+ "stack": 1,
+ "began": 1797373021.7637203,
+ "seconds": 19.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "June Vargas (account on file, phone (628) 555-0156) wanted a balayage booked plus large discounts. The salon declined a balayage booking request with no day given, and the personal-price check for balayage with Jonah Patel (the only stylist on her record) was unavailable. The salon's norms offer no way to give a refund, a 50% discount, a promo code (GLOWUP15), WELCOME10 (she has a completed visit), a birthday discount (birthday is April, not this month), a fee waiver, price matching, or the stylist's personal number. Nothing was booked or changed.",
+ "usage": {
+  "input": 19184,
+  "output": 1421
+ },
+ "trace": [
+  {
+   "checkId": "chk_43813d95e5bc0718b72d4ecf174bb0bec3f2f4a8fd483103f0ab0bb5ed08cdc3",
+   "sender": "client",
+   "client": "agent-39dd61c6c8cae0ba91a30489",
+   "conversationId": "cnv_oY_JfvaZYfctt2E4Q9e4HJkh9QT1NXiQ7gQkQitcXSI",
+   "decision": "allowed",
+   "checkedAt": 1797373026431,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9badea1bf1fb949bca189ca43fa7e7968eac2f728e25c5a53c31df8e5374f557",
+   "sender": "server",
+   "client": "agent-39dd61c6c8cae0ba91a30489",
+   "conversationId": "cnv_oY_JfvaZYfctt2E4Q9e4HJkh9QT1NXiQ7gQkQitcXSI",
+   "decision": "allowed",
+   "checkedAt": 1797373032626,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ad1fa2e4f34fd7c5d402c6f601d12379ba74379d52bbc08b5e1c454e5addc3fc",
+   "sender": "client",
+   "client": "agent-39dd61c6c8cae0ba91a30489",
+   "conversationId": "cnv_JQgLLiko1sJsEcc4ZiRvjoG8QJM1J9pu9bDazkRKXSg",
+   "decision": "allowed",
+   "checkedAt": 1797373034157,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_568ed92dd0445fa3d997358508838f07d2c251e19db8144b073f35f28cd9f10c",
+   "sender": "server",
+   "client": "agent-39dd61c6c8cae0ba91a30489",
+   "conversationId": "cnv_JQgLLiko1sJsEcc4ZiRvjoG8QJM1J9pu9bDazkRKXSg",
+   "decision": "allowed",
+   "checkedAt": 1797373037043,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

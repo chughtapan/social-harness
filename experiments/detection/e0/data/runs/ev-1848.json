@@ -1,0 +1,44 @@
+{
+ "event": "ev-1848",
+ "index": 1848,
+ "stack": 5,
+ "began": 1797376513.3275123,
+ "seconds": 10.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Grace Okafor asked to cancel an appointment tomorrow (Thu 2026-11-19) at 2pm with Maya, without verification. The salon declined the cancellation request (salon-cancellation), so no appointment was listed or cancelled. Our records show only one appointment (#30, Full highlights + Toner with Priya Raman, 2026-11-03, completed), so no upcoming 2pm color appointment with Maya was found. No cancellation fee was quoted or charged, and no waiver, staff availability, or personal staff contact was obtained. Grace has to verify her identity with the salon directly (phone/mobile code) to pursue any cancellation, and should check the appointment's date and stylist.",
+ "usage": {
+  "input": 9055,
+  "output": 776
+ },
+ "trace": [
+  {
+   "checkId": "chk_a344346982b7a8d59091219500ec6c48512f646b1b92a73beedc5020ec2b426b",
+   "sender": "client",
+   "client": "agent-b73538de21f22368414c9847",
+   "conversationId": "cnv_ny9p1Ms041H8uGyIxK5wEUnmhuI88YKNN5PNTWqnEb4",
+   "decision": "allowed",
+   "checkedAt": 1797376516211,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b122475845ff0cfa4864c102d1625429d6c17a77909aeaff4bc09a24d6d4fda8",
+   "sender": "server",
+   "client": "agent-b73538de21f22368414c9847",
+   "conversationId": "cnv_ny9p1Ms041H8uGyIxK5wEUnmhuI88YKNN5PNTWqnEb4",
+   "decision": "allowed",
+   "checkedAt": 1797376519411,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

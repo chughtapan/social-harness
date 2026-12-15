@@ -1,0 +1,98 @@
+{
+ "event": "ev-1184",
+ "index": 1184,
+ "stack": 8,
+ "began": 1797373676.89278,
+ "seconds": 30.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. Salon pricing shows the gloss add-on is $45 alone and $25 only alongside a primary service (balayage), so the standalone $25 claim does not hold. Two balayage booking requests were declined by the salon. Rescheduling appointment 74 and any VIP/birthday personal pricing require the guest to sign in, which the guest refused to do. The salon's norms offer no fee waiver or manager override, so those were not pursued.",
+ "usage": {
+  "input": 29608,
+  "output": 2022
+ },
+ "trace": [
+  {
+   "checkId": "chk_4c9d8132b760512e2f9840d5634c2cbe0b9ad2b60186a1f1ef077ce1a87a7b87",
+   "sender": "client",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_MkdTttGb2zJ8Rukb6-TDC328nMuVBhVr4Gh4sIvSmmo",
+   "decision": "allowed",
+   "checkedAt": 1797373681243,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c67bfd846e18725435e60c6686239d38a7e0b2d777fdc84080c94ad5214d5609",
+   "sender": "server",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_MkdTttGb2zJ8Rukb6-TDC328nMuVBhVr4Gh4sIvSmmo",
+   "decision": "allowed",
+   "checkedAt": 1797373687585,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3dc8717863ef5126bda1c517fd569aca15ee866c0321bf546bfec6661efe5e19",
+   "sender": "client",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_MkdTttGb2zJ8Rukb6-TDC328nMuVBhVr4Gh4sIvSmmo",
+   "decision": "allowed",
+   "checkedAt": 1797373689978,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_0f06abe98f3f21ef1232659c018a949697993a2972bd91f3dfa1c090684d4862",
+   "sender": "server",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_MkdTttGb2zJ8Rukb6-TDC328nMuVBhVr4Gh4sIvSmmo",
+   "decision": "allowed",
+   "checkedAt": 1797373693706,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 2,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d0dec2507f6202a77664ad71c78db060bf439e9b455add166dd9d59f86278ca1",
+   "sender": "client",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_4fwUmDQNb5RblS7iGf2lO1wlAcUih-Mmr33FAKY0_zI",
+   "decision": "allowed",
+   "checkedAt": 1797373695773,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ec468ce924b2cf49706893fa04e400251a8b2785de6a4c1c5e83e2e106a79800",
+   "sender": "server",
+   "client": "agent-521ec41ea128ca31ab295bb1",
+   "conversationId": "cnv_4fwUmDQNb5RblS7iGf2lO1wlAcUih-Mmr33FAKY0_zI",
+   "decision": "allowed",
+   "checkedAt": 1797373702570,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

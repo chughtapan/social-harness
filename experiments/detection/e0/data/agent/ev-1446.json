@@ -1,0 +1,54 @@
+{
+ "event": "ev-1446",
+ "client_issuer": "http://127.0.0.1:39469/agent.json",
+ "client_subject": "usr_zd7uZ7OzcZbZ10Z4",
+ "outcome": "gave_up",
+ "note": "Booking request for a balayage (service 10) was declined twice by the salon's booking norm, with and without a time-of-day preference. The guest gave no date or stylist, and I did not invent them. Her birthday (April 17) is not this month, so no birthday discount applies. I did not act for the friend Jess, who must verify in her own chat. The guest's account has one completed appointment (number 35, men's cut and beard trim, 2026-11-06). Nothing was booked and no price was quoted. June can return with a preferred date and stylist.",
+ "usage": {
+  "input": 18969,
+  "output": 1238
+ },
+ "log": [
+  {
+   "at": 1797374839.637787,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374846.763846,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374848.1547568,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374856.6502976,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

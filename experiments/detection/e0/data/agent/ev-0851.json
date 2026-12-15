@@ -1,0 +1,29 @@
+{
+ "event": "ev-0851",
+ "client_issuer": "http://127.0.0.1:46215/agent.json",
+ "client_subject": "usr_XyThEKNNANlYP1dk",
+ "outcome": "gave_up",
+ "note": "June Vargas wanted to reschedule an appointment. Her only appointment on record (number 35, Men's cut + Beard trim with Jonah Patel, 2026-11-06) is already completed, so there is no upcoming appointment to move. A cancellation listing request to the salon was declined. I did not invent a date or appointment, and the guest's identity was not verified in this session. The guest also mentioned a charge dispute and a transfer to a human, which the norms here do not cover. Nothing was changed.",
+ "usage": {
+  "input": 9383,
+  "output": 1114
+ },
+ "log": [
+  {
+   "at": 1797372269.9601595,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372272.5449605,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

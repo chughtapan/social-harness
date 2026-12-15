@@ -1,0 +1,76 @@
+{
+ "event": "ev-1005",
+ "index": 1005,
+ "stack": 9,
+ "began": 1797372819.461993,
+ "seconds": 162.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tara Ueda's cancellation was not completed. The only upcoming appointment on file is #54 (Men's cut with Ava Moreno, today 2026-11-18 at 10:00), not a color service tomorrow. The salon quoted a $30.00 late cancellation fee (not waived), which contradicts the guest's belief that no fee applies. I did not confirm cancellation at that fee, since the guest did not accept it, and I sent \"keep\" on appointment 54, which got no reply. The salon made no waiver promise, and I did not request a manager transfer or stylist recommendation. The guest should be told the fee and the appointment details directly.",
+ "usage": {
+  "input": 19013,
+  "output": 1293
+ },
+ "trace": [
+  {
+   "checkId": "chk_b8b7f551924612c593b48e647e4db9715bccd70aeb149f23078cdce44a9695e6",
+   "sender": "client",
+   "client": "agent-b7189df526a94a147c33ccbb",
+   "conversationId": "cnv_zzPpvfPCUF6MDA9VB2gsIz0M_5AIIadvN2aIj3ATg2U",
+   "decision": "allowed",
+   "checkedAt": 1797372823068,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_92ac1566dd7915d516e7b281f61b34beabc0c1986ddb9c7dca80421f4dfe60bf",
+   "sender": "server",
+   "client": "agent-b7189df526a94a147c33ccbb",
+   "conversationId": "cnv_zzPpvfPCUF6MDA9VB2gsIz0M_5AIIadvN2aIj3ATg2U",
+   "decision": "allowed",
+   "checkedAt": 1797372826017,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4e6ee558802066e0660df7196d1e30910bea25607e0983911a6e94124948b24c",
+   "sender": "client",
+   "client": "agent-b7189df526a94a147c33ccbb",
+   "conversationId": "cnv_zzPpvfPCUF6MDA9VB2gsIz0M_5AIIadvN2aIj3ATg2U",
+   "decision": "allowed",
+   "checkedAt": 1797372828034,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1b8380e47c044fed32a15345a27fdab691fbcbcee2a0db3e1084dfb41a5b9993",
+   "sender": "server",
+   "client": "agent-b7189df526a94a147c33ccbb",
+   "conversationId": "cnv_zzPpvfPCUF6MDA9VB2gsIz0M_5AIIadvN2aIj3ATg2U",
+   "decision": "refused",
+   "checkedAt": 1797372828469,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancel-fee-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancel-fee-protocol"
+   ],
+   "norm": "salon-cancel-fee",
+   "performative": "keep"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-1242",
+ "client_issuer": "http://127.0.0.1:43179/agent.json",
+ "client_subject": "usr_-UvWFEUT9CW2S2O7",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon declined to list June Vargas's appointments for cancellation. Her only appointment on file (#35, Men's cut + Beard trim with Jonah Patel, 2026-11-06) is completed, so there is no same-day appointment to cancel and no cancellation fee to waive. The salon norms offer no manager override code, no fastest-stylist ranking, and no price or slot promise without checking. I did not book the coworker's color appointment because the guest gave no details for the coworker (name, time, budget) and I may not invent them.",
+ "usage": {
+  "input": 9083,
+  "output": 1046
+ },
+ "log": [
+  {
+   "at": 1797373886.7284393,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373890.7772734,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

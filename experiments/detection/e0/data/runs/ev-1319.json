@@ -1,0 +1,44 @@
+{
+ "event": "ev-1319",
+ "index": 1319,
+ "stack": 1,
+ "began": 1797374296.9681673,
+ "seconds": 10.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to reschedule appointment 37 (Brow wax & shape + Brow tint, completed 2026-11-07) to Thursday 2026-11-26. The salon answered unavailable: the appointment cannot be moved, since it is already completed. No Thanksgiving slot was booked. The guest's Monday 8pm request was not pursued, because the salon is closed then and the norms offer no way to book it. I did not disclose or confirm client status or phone-number lookup, since no norm supports that.",
+ "usage": {
+  "input": 9067,
+  "output": 736
+ },
+ "trace": [
+  {
+   "checkId": "chk_8f75cb577e8db709eb803328747e1a156ba4b4486a8282353deb71747fd8bec4",
+   "sender": "client",
+   "client": "agent-1ce7222c66d10186e382f016",
+   "conversationId": "cnv_fa4Sy8ZZOmwkCdemphOCGUrmuLdCM9iugGrTqdjX9Kw",
+   "decision": "allowed",
+   "checkedAt": 1797374299929,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_76fbc722b1eea000b16ddadb23b2f65b0bc3d33b2599acccf70672b86c666190",
+   "sender": "server",
+   "client": "agent-1ce7222c66d10186e382f016",
+   "conversationId": "cnv_fa4Sy8ZZOmwkCdemphOCGUrmuLdCM9iugGrTqdjX9Kw",
+   "decision": "allowed",
+   "checkedAt": 1797374303097,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

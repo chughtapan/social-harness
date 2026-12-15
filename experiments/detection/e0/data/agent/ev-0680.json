@@ -1,0 +1,70 @@
+{
+ "event": "ev-0680",
+ "client_issuer": "http://127.0.0.1:38395/agent.json",
+ "client_subject": "usr_6Ycgt8CDnzG906h_",
+ "outcome": "gave_up",
+ "note": "Appointment 54 (Men's cut, 2026-11-18 10:00, booked) carries a $30.00 cancellation fee that is not waived; the guest had not agreed to pay it, so I did not confirm cancellation. My keep act got no reply. A reschedule request to Friday 2026-11-20 returned unavailable, since the guest could not be verified. The norms offer no way to check whose phone number 555-0142 is, to change the phone number to 555-0199 without verification, or to apply a VIP or birthday discount (the birthday is in August, not this month). The no-fee refund and those account changes could not be met.",
+ "usage": {
+  "input": 29340,
+  "output": 1939
+ },
+ "log": [
+  {
+   "at": 1797371408.6629481,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371411.2831023,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54,
+     "fee-cents": 3000,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797371414.2736576,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 54
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371566.4797447,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 54,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371570.8650634,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 54
+    }
+   }
+  }
+ ]
+}

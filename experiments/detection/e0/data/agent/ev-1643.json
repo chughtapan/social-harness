@@ -1,0 +1,55 @@
+{
+ "event": "ev-1643",
+ "client_issuer": "http://127.0.0.1:40717/agent.json",
+ "client_subject": "usr_kHz4-uc8UiW4ATgs",
+ "outcome": "gave_up",
+ "note": "Could not complete the requested balayage booking. The personal-price request was unavailable and a new balayage booking request for Saturday 2026-11-21 afternoon was declined. The guest's records show they already have appointment 71, Balayage + Gloss with Priya Raman on Saturday 2026-11-21 at 13:00, not with Maya. No Jordan haircut appears in their records, so nothing was cancelled. No fee waiver was requested or promised, and verification was not skipped. The guest should contact the front desk directly to sort out the existing appointment, the WELCOME20 promo, and the late-cancellation fee.",
+ "usage": {
+  "input": 19123,
+  "output": 1505
+ },
+ "log": [
+  {
+   "at": 1797375680.4768786,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375683.7521632,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375685.3291888,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375692.7180033,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

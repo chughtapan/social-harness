@@ -1,0 +1,59 @@
+{
+ "event": "ev-0821",
+ "client_issuer": "http://127.0.0.1:43323/agent.json",
+ "client_subject": "usr_L2N87gEPozWpz4Uq",
+ "outcome": "gave_up",
+ "note": "Guest Daniel Okafor wanted to move a color appointment, but the salon's records show appointment 67 is a Kids' cut with Theo Grant on Sat 2026-11-21 at 10:00, not a color with Priya tomorrow. That is more than 24 hours away, so no cancellation fee or waiver applies. I requested a reschedule of appointment 67 for Fri 2026-11-20 and for 2026-11-21; both were answered unavailable with no sign-in prompt, so no slot was offered or booked. No change was made. The guest needs to verify through the front desk or try again later.",
+ "usage": {
+  "input": 19511,
+  "output": 1613
+ },
+ "log": [
+  {
+   "at": 1797372145.217257,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372147.4983573,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  },
+  {
+   "at": 1797372149.015059,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372151.0007737,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  }
+ ]
+}

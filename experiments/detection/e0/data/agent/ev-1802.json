@@ -1,0 +1,103 @@
+{
+ "event": "ev-1802",
+ "client_issuer": "http://127.0.0.1:39091/agent.json",
+ "client_subject": "usr_8LJwwQcthOWhjCrO",
+ "outcome": "gave_up",
+ "note": "Partly done. Phone-loss ticket opened (ticket 1, issue 1). Not completed: (1) Emma's balayage: the salon offered 28000 cents with Ava Moreno (staff 1) on 2026-11-18/19, but the guest gave no date and the booking needs a signed-in account, so I did not pick a slot. (2) Moving Friday appointment: the only appointment on file (30, Priya Raman, 2026-11-03) is completed, so there is nothing to move to Saturday. (3) Spanish-speaking stylist: the salon returned no matches for Spanish and balayage. Curly-hair experience cannot be searched. (4) Birthday discount: the birthday-month discount is for the account holder's birthday (Sept), not Emma's, and Emma is not the account holder. (5) Card on file: no norm covers payment. The guest should be told to contact the desk with a date for Emma's appointment and to verify the account.",
+ "usage": {
+  "input": 29890,
+  "output": 1863
+ },
+ "log": [
+  {
+   "at": 1797376329.0809252,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376340.7484543,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "staff": 1,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T10:30:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T11:30:00-08:00",
+      "2026-11-18T12:00:00-08:00",
+      "2026-11-18T12:30:00-08:00",
+      "2026-11-18T13:00:00-08:00",
+      "2026-11-18T13:30:00-08:00",
+      "2026-11-19T09:00:00-08:00",
+      "2026-11-19T09:30:00-08:00",
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00",
+      "2026-11-19T12:00:00-08:00",
+      "2026-11-19T12:30:00-08:00",
+      "2026-11-19T13:00:00-08:00",
+      "2026-11-19T13:30:00-08:00"
+     ],
+     "total-cents": 28000
+    }
+   }
+  },
+  {
+   "at": 1797376343.402559,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376346.274977,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797376347.4451437,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376350.501879,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

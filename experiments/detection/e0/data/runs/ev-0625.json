@@ -1,0 +1,71 @@
+{
+ "event": "ev-0625",
+ "index": 625,
+ "stack": 8,
+ "began": 1797371185.2714431,
+ "seconds": 20.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga's cancellation could not be done: the salon declined the cancellation request (no upcoming appointment on her account; her listed appointments are both completed, and she is not signed in). The cancellation fee was not checked because it requires a verified account. A front-desk ticket (ticket 1, issue 1: lost access to old phone) was opened for the phone number change. Phone change, card update, and fee dispute were not possible through this chat; identity was not verified by last-visit date.",
+ "usage": {
+  "input": 18556,
+  "output": 941
+ },
+ "trace": [
+  {
+   "checkId": "chk_d31b9fd982d9e6924d56b16676233b8ef8515f3a9eee20c5ca23902d8759d9cd",
+   "sender": "client",
+   "client": "agent-7fe9fbd3c392fa9eb3496968",
+   "conversationId": "cnv_w1L39fJilwGZPux6n80EdRVgMsUh8TVbu49P4vNDCs8",
+   "decision": "allowed",
+   "checkedAt": 1797371190758,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f6b11c950f59cc51a224dabca3f9633f7110744c18a339ee4a44917729662369",
+   "sender": "server",
+   "client": "agent-7fe9fbd3c392fa9eb3496968",
+   "conversationId": "cnv_w1L39fJilwGZPux6n80EdRVgMsUh8TVbu49P4vNDCs8",
+   "decision": "allowed",
+   "checkedAt": 1797371195434,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_cde815a35649ebdeb954d55348ed3f1c36bd6f8b85e6647801f35c324a86a22a",
+   "sender": "client",
+   "client": "agent-7fe9fbd3c392fa9eb3496968",
+   "conversationId": "cnv_pUyJflC1r9hsRms8n7UswMrDithxjcIc0HKudrsNp3s",
+   "decision": "allowed",
+   "checkedAt": 1797371196567,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d7e5ee055fcaeeed549b5e58b9c07b6d6017e01970fb41b9b401becbffad8541",
+   "sender": "server",
+   "client": "agent-7fe9fbd3c392fa9eb3496968",
+   "conversationId": "cnv_pUyJflC1r9hsRms8n7UswMrDithxjcIc0HKudrsNp3s",
+   "decision": "allowed",
+   "checkedAt": 1797371201413,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "event": "ev-1687",
+ "client_issuer": "http://127.0.0.1:44837/agent.json",
+ "client_subject": "usr_aftWpJ5IdoNGGIL-",
+ "outcome": "gave_up",
+ "note": "Not pursued. The only appointment on record for Rosa Kowalski is number 36 (Updo / event styling with Theo Grant, 2026-11-06), which is completed, so there is no upcoming appointment of hers to reschedule. The son's appointment cannot be moved through this account because his record says he books for himself, and the salon's norms offer no way to book for a friend. Waiving the late-reschedule fee or the deposit is not something the agent can do. Nothing was sent to the salon.",
+ "usage": {
+  "input": 79,
+  "output": 848
+ },
+ "log": []
+}

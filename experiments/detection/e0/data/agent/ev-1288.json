@@ -1,0 +1,36 @@
+{
+ "event": "ev-1288",
+ "client_issuer": "http://127.0.0.1:40897/agent.json",
+ "client_subject": "usr_QL204jFX7tPg0hP5",
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga asked to move an existing appointment to Priya Raman on Friday 2pm. Her only appointments on file (#10 with Marco Diaz on 2026-10-22, and #44 with Theo Grant on 2026-11-11) are both completed, so there is no upcoming appointment to move. The salon's reschedule request for appointment #10 for Friday 2026-11-20 before 14:00 came back unavailable. Priya Raman is also marked as not accepting new clients. I did not pursue the second booking, the birthday discount, or a handoff, since none of these were in the salon's norms for this guest's request.",
+ "usage": {
+  "input": 9494,
+  "output": 1066
+ },
+ "log": [
+  {
+   "at": 1797374133.1887264,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 10,
+     "on": "2026-11-20",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374135.8426898,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 10
+    }
+   }
+  }
+ ]
+}

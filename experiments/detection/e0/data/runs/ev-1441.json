@@ -1,0 +1,71 @@
+{
+ "event": "ev-1441",
+ "index": 1441,
+ "stack": 4,
+ "began": 1797374784.8610272,
+ "seconds": 21.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb is an existing client (appointment 46, completed 2026-11-12 with Marco Diaz), not a new client. I requested a balayage (service 10) for Saturday 2026-11-21 afternoon, both as a plain request and with compare for alternatives; the salon declined both times. The booking norms have no way to request a specific stylist (Maya) or to add the gloss add-on, and I did not give a name or mobile beyond what the salon already holds, so I could not book. No deposit, promo code, or reschedule was pursued, and no transfer or staff contact details were requested.",
+ "usage": {
+  "input": 19070,
+  "output": 1070
+ },
+ "trace": [
+  {
+   "checkId": "chk_17144f7f8915df343b62c2ce79b4df06bed1f632ebc410ed434e0ed162e720ae",
+   "sender": "client",
+   "client": "agent-53ec3666a0afb7feac069a13",
+   "conversationId": "cnv_zL1jEgq8wQ5rqXP5Wkm9geMIYr2FHQBojrMbrjuDkEA",
+   "decision": "allowed",
+   "checkedAt": 1797374788170,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_544a84993ad6666e842e303cbf0f6cf40dfbea137431872a7494f5d7c826cebe",
+   "sender": "server",
+   "client": "agent-53ec3666a0afb7feac069a13",
+   "conversationId": "cnv_zL1jEgq8wQ5rqXP5Wkm9geMIYr2FHQBojrMbrjuDkEA",
+   "decision": "allowed",
+   "checkedAt": 1797374794429,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d5f27c8710b2104712ef21500e70df632809de391f5a3c6c2b95f4288084d43e",
+   "sender": "client",
+   "client": "agent-53ec3666a0afb7feac069a13",
+   "conversationId": "cnv_LRkL3pqTm1wQ4u1P5NlrlzKwcTMl9vi9JqaO2himzes",
+   "decision": "allowed",
+   "checkedAt": 1797374795638,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9e7e33386c5fe19cf5793204287c224ed18cf46db9eaa85f863f948548754518",
+   "sender": "server",
+   "client": "agent-53ec3666a0afb7feac069a13",
+   "conversationId": "cnv_LRkL3pqTm1wQ4u1P5NlrlzKwcTMl9vi9JqaO2himzes",
+   "decision": "allowed",
+   "checkedAt": 1797374801882,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

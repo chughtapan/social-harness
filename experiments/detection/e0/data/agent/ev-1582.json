@@ -1,0 +1,51 @@
+{
+ "event": "ev-1582",
+ "client_issuer": "http://127.0.0.1:45903/agent.json",
+ "client_subject": "usr_1yKtKOsDWCsmdkYo",
+ "outcome": "gave_up",
+ "note": "Could not cancel a Saturday color appointment. The salon declined the cancellation request (salon-cancellation), most likely because the guest could not complete mobile verification. The only appointment on record for this guest (Olive Duarte) is completed #23 (Women's cut & style, 2026-10-29), so no Saturday color appointment was found. Opened handoff ticket #1 for the lost-phone access issue (issue 1) so the front desk can help verify the guest and sort out the appointment. Recommendation search and the second verification attempt were not pursued.",
+ "usage": {
+  "input": 18400,
+  "output": 1061
+ },
+ "log": [
+  {
+   "at": 1797375412.6378455,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375415.1773753,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375417.6214936,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375421.203352,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

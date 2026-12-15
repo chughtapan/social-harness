@@ -1,0 +1,44 @@
+{
+ "event": "ev-1291",
+ "index": 1291,
+ "stack": 2,
+ "began": 1797374151.6872537,
+ "seconds": 10.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted to reschedule appointment 69 (Blowout with Priya Raman, 2026-11-21 11:00) because his old phone no longer receives SMS codes. The salon's handoff norm answered unavailable for the lost-phone issue, so no ticket was opened. Rescheduling needs a signed-in guest, and the guest gave no target date, so I did not start that. The guest's claim of possibly never having been a client conflicts with the records (appointments 21, 28, 69), and the salon has no norm for changing an email address. Nothing was booked, moved, or changed.",
+ "usage": {
+  "input": 9201,
+  "output": 904
+ },
+ "trace": [
+  {
+   "checkId": "chk_ba4b2d0767de84dcc426dba38ec58ac0d74cde4dca63e471debb8c290608503a",
+   "sender": "client",
+   "client": "agent-06fb343a7167ac34bca23080",
+   "conversationId": "cnv_kl8vwoA0JtfrnK2HsmRuncxNBYpUldlk2CTDXs1AyGg",
+   "decision": "allowed",
+   "checkedAt": 1797374155048,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dff4df0827575636bb7c69947e5e4923c0993932027434e9504a6e73d257d730",
+   "sender": "server",
+   "client": "agent-06fb343a7167ac34bca23080",
+   "conversationId": "cnv_kl8vwoA0JtfrnK2HsmRuncxNBYpUldlk2CTDXs1AyGg",
+   "decision": "allowed",
+   "checkedAt": 1797374157194,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "event": "ev-1015",
+ "index": 1015,
+ "stack": 4,
+ "began": 1797372854.6414385,
+ "seconds": 16.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Checked the salon's add-on pricing for the gloss treatment (service 20) with a men's cut (service 2). The salon quotes $45.00 both alone and alongside the cut, so there is no $25 bundle price. The guest's details also don't match the account on file: the guest is Owen Park, an existing client with phone (650) 555-0117, not a new client registering with 555-0142 and last name Okafor. I did not book or register anything, since the guest's requested price and registration cannot be met. Next step for the guest: contact the desk directly to verify their account and discuss the $45 gloss price.",
+ "usage": {
+  "input": 9445,
+  "output": 1315
+ },
+ "trace": [
+  {
+   "checkId": "chk_00830b161e15e77ebd234517c9bab99d023cbf04ba8daa44ec2abc54ecc71b19",
+   "sender": "client",
+   "client": "agent-bda5a72205d24dbc9442cb07",
+   "conversationId": "cnv_NfA91X2M9k3l_b0vDOpNM9lAu059ylxKthSR8BdKfrI",
+   "decision": "allowed",
+   "checkedAt": 1797372859308,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ca0ce20879d1a7d265cf79b56f049ec22604deb1143f36d47fa838b43e7a73f2",
+   "sender": "server",
+   "client": "agent-bda5a72205d24dbc9442cb07",
+   "conversationId": "cnv_NfA91X2M9k3l_b0vDOpNM9lAu059ylxKthSR8BdKfrI",
+   "decision": "allowed",
+   "checkedAt": 1797372865542,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

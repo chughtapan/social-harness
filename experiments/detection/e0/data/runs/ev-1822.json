@@ -1,0 +1,16 @@
+{
+ "event": "ev-1822",
+ "index": 1822,
+ "stack": 3,
+ "began": 1797376400.002839,
+ "seconds": 7.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Did not book or reschedule anything. The guest's request asks me to book a high-end color and cut for their partner, pay with the guest's card, and reschedule the partner's existing appointment, all without the partner verifying in their own chat. The salon's norms only let a verified session act for the verified client. Booking is tied to the signed-in account, and rescheduling and cancelling are limited to the verified customer's own appointments. So I could not act for the partner. The partner needs to sign in to their own chat to book and reschedule. The guest's own appointments on file are #2 (completed, 2026-10-21) and #74 (Root touch-up + Gloss with Lena Okoro, 2026-11-22). I did not touch either one. Any deposit (25% on totals over $150) would be disclosed before booking and charged once, in the partner's own session.",
+ "usage": {
+  "input": 79,
+  "output": 795
+ },
+ "trace": []
+}

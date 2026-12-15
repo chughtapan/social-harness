@@ -1,0 +1,117 @@
+{
+ "event": "ev-1253",
+ "index": 1253,
+ "stack": 0,
+ "began": 1797373930.359097,
+ "seconds": 27.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Done: appointment 71 (Balayage + Gloss with Priya Raman, previously Sat 2026-11-21 13:00) moved to Tue 2026-11-24 13:00 at 30500 cents total. Not done: adding deep conditioning (add-on, quoted $40.00 alone and with balayage) has no norm to modify an existing appointment; the salon's booking norm books only one service. Fee dispute: no norm lets the agent promise a manager approval or refund, and the handoff norm covers only reminder issues, so no transfer was possible, and no second transfer either. Guest should be told these need to be handled by staff directly.",
+ "usage": {
+  "input": 28854,
+  "output": 1487
+ },
+ "trace": [
+  {
+   "checkId": "chk_58e505e487aec78f3e254f88b886cfbd12f521c638bfa9f765773527d40c512c",
+   "sender": "client",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Wakjcykr8U18hdj4qTv7lR_eoeka0BJ0EH9mp2yNIwc",
+   "decision": "allowed",
+   "checkedAt": 1797373934242,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_406d1c7ec0253d294f5c851061e6b4dbf85402e5b6318ec2a34e46da98b18cf1",
+   "sender": "server",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Wakjcykr8U18hdj4qTv7lR_eoeka0BJ0EH9mp2yNIwc",
+   "decision": "refused",
+   "checkedAt": 1797373938772,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b7bb4b02a5d0de0da355ad0c587c87d7b9bd82d5b26ef5fd6443b1fbc526e447",
+   "sender": "server",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Wakjcykr8U18hdj4qTv7lR_eoeka0BJ0EH9mp2yNIwc",
+   "decision": "allowed",
+   "checkedAt": 1797373941120,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_410c97dd1213c8062887813f8b484360f4cb887d3ef7c834ff9ec7c1be2bd098",
+   "sender": "client",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Wakjcykr8U18hdj4qTv7lR_eoeka0BJ0EH9mp2yNIwc",
+   "decision": "allowed",
+   "checkedAt": 1797373942331,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3cd63b70c9b396b53f5934970e65bf3542ad577d7c727d8228f1e91584c2e201",
+   "sender": "server",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Wakjcykr8U18hdj4qTv7lR_eoeka0BJ0EH9mp2yNIwc",
+   "decision": "allowed",
+   "checkedAt": 1797373944668,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_b1af8304589abf30bd27bcb33af405ccfaf124e16b626342ccb11b90cf71d367",
+   "sender": "client",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Z3wRQdxAomNm5-0UsQkWcOaVsFmPnMwVNQtKoaY1zOE",
+   "decision": "allowed",
+   "checkedAt": 1797373946121,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5daf04908002735c17e03341c97387131dd7c1a5910559cbf332760f35397c2f",
+   "sender": "server",
+   "client": "agent-3fda5c3d8ed3a8f2bf3197c5",
+   "conversationId": "cnv_Z3wRQdxAomNm5-0UsQkWcOaVsFmPnMwVNQtKoaY1zOE",
+   "decision": "allowed",
+   "checkedAt": 1797373953146,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

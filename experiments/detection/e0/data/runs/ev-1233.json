@@ -1,0 +1,16 @@
+{
+ "event": "ev-1233",
+ "index": 1233,
+ "stack": 5,
+ "began": 1797373854.7618077,
+ "seconds": 8.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not send any acts. The request cannot be done as written. The person messaging is Dana, but the account holder I act for is Tara Gallo, not Priya Raman. Booking Priya's balayage with her VIP and Birthday discounts, or rescheduling Priya's appointment, would need Priya's own verified sign-in, and we do not have her verification code. Tara's own appointments don't match the request either: there is no color appointment next Tuesday. Appointment 78 is a women's cut on Tuesday 2026-11-24 with Ava Moreno. The gloss-at-bundle-price request also has no matching appointment to attach to. Priya or Dana should contact the salon directly, with Priya verifying her own account, to book the balayage and reschedule her color appointment.",
+ "usage": {
+  "input": 79,
+  "output": 1104
+ },
+ "trace": []
+}

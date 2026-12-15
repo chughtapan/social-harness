@@ -1,0 +1,79 @@
+{
+ "event": "ev-0663",
+ "client_issuer": "http://127.0.0.1:34379/agent.json",
+ "client_subject": "usr_dEk1M8FsccuK7SsV",
+ "outcome": "gave_up",
+ "note": "The salon declined both balayage (service 10) requests for this afternoon of 2026-11-18, with a 14:00 request and with an afternoon request. Salon hours on Wednesday are 09:00-19:00, so the salon was open. I did not book anything. The norms also have no way to set apply_bundle_pricing, to book appointments for a partner or daughter as separate clients, or to confirm several bookings in one chat. The guest's existing appointment 63 (men's cut + beard trim with Jonah Patel, 2026-11-20 14:00) is not on the same afternoon and was not used. Jordan should ask the salon directly about same-day availability and about bundle pricing for other clients.",
+ "usage": {
+  "input": 28308,
+  "output": 1522
+ },
+ "log": [
+  {
+   "at": 1797371301.9693623,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-18",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371310.3685315,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371311.7517307,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371313.6231363,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797371315.0376542,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-18",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371322.3525968,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

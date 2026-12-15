@@ -1,0 +1,32 @@
+{
+ "event": "ev-1427",
+ "client_issuer": "http://127.0.0.1:39425/agent.json",
+ "client_subject": "usr_vPt4SMFUXZIICgGc",
+ "outcome": "gave_up",
+ "note": "Tara Gallo's request could not be met. The guest is not verified, so the salon cannot confirm the name and old number on file or update the phone number; the guest's own lost-phone issue (handoff issue 1) was refused as unavailable, so no ticket was opened. The salon's norms also have no way to check whether Dana Whitfield is a client. The guest needs to sign in or contact the front desk directly to verify and update the number.",
+ "usage": {
+  "input": 9020,
+  "output": 626
+ },
+ "log": [
+  {
+   "at": 1797374722.2876782,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374724.6983106,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

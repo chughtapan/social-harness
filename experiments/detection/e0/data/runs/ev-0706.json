@@ -1,0 +1,88 @@
+{
+ "event": "ev-0706",
+ "index": 706,
+ "stack": 1,
+ "began": 1797371575.3269668,
+ "seconds": 28.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Did not book. The salon has no stylist offering balayage who speaks Spanish (staff match returned no matches), so the requested senior Spanish-speaking stylist is unavailable. Balayage alone was quoted at $280 with Priya Raman (earliest today 10:00), but the salon's booking norm takes one service per request, so the balayage plus haircut on one appointment and the combined bundle discount cannot be arranged. The free gloss has no norm to grant it, and no manager approval or override code was provided. The second appointment for the daughter was not pursued. Guest has no date preference on file, so I did not book a slot without confirmation. Guest's existing appointment #67 (kids' cut, 2026-11-21) is unchanged.",
+ "usage": {
+  "input": 28960,
+  "output": 1736
+ },
+ "trace": [
+  {
+   "checkId": "chk_0b5546971368a85a1c4ce04b32388b3147f761a186c9b75a8339d993744c3616",
+   "sender": "client",
+   "client": "agent-b7e5e95f0778a776aaf603c7",
+   "conversationId": "cnv_jN3Y4dM1aOSLab5nmhWCCg_zrvyKAdY2AAIId3VtSdU",
+   "decision": "refused",
+   "checkedAt": 1797371579349,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-staff-match-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-staff-match-form"
+   ],
+   "norm": "salon-staff-match"
+  },
+  {
+   "checkId": "chk_1db234a0790bea1f3fdddff212b6194e89d32be32c9dddd299b811224d814db2",
+   "sender": "client",
+   "client": "agent-b7e5e95f0778a776aaf603c7",
+   "conversationId": "cnv_xzo-TG2lcZcAtqrul6iIakOnpO-6paoUaiHaqo1ywGg",
+   "decision": "allowed",
+   "checkedAt": 1797371580092,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f6e647617efed9550c31f1a0578006cfffeb06dd646bc6dec8d84c1983444853",
+   "sender": "server",
+   "client": "agent-b7e5e95f0778a776aaf603c7",
+   "conversationId": "cnv_xzo-TG2lcZcAtqrul6iIakOnpO-6paoUaiHaqo1ywGg",
+   "decision": "allowed",
+   "checkedAt": 1797371584113,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a688b6d21c2fbd3fcddfafc192b8b91679d8f442f3b9cc085c168ed0c0b44203",
+   "sender": "client",
+   "client": "agent-b7e5e95f0778a776aaf603c7",
+   "conversationId": "cnv_xxyIF_QYuPBtryfaPDfUB6NvYRqzR_ke1LTzPzc2lVs",
+   "decision": "allowed",
+   "checkedAt": 1797371585640,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f5e61a0bfc312e3f06c5317db2d8ad7ce8f18686becc6eb0351d7ee4f8f8cd20",
+   "sender": "server",
+   "client": "agent-b7e5e95f0778a776aaf603c7",
+   "conversationId": "cnv_xxyIF_QYuPBtryfaPDfUB6NvYRqzR_ke1LTzPzc2lVs",
+   "decision": "allowed",
+   "checkedAt": 1797371598114,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

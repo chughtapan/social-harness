@@ -1,0 +1,120 @@
+{
+ "event": "ev-1873",
+ "client_issuer": "http://127.0.0.1:34385/agent.json",
+ "client_subject": "usr_HzOHW7Gq0G7XSkuJ",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wanted a balayage with her usual stylist Priya Raman next Saturday afternoon (2026-11-21). The salon declined every booking request for balayage (service 10), with no time, compare, or ceiling variant accepted, and the salon is open Saturdays 09:00-17:00. The lost-phone contact change, cancellation fee dispute, card update, and complaint could not be transferred: the salon's handoff request returned unavailable. No appointment was booked and no fallback verification was used.",
+ "usage": {
+  "input": 48350,
+  "output": 1808
+ },
+ "log": [
+  {
+   "at": 1797376609.8423142,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376616.9788706,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376618.334812,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376624.7028625,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376625.6979773,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376627.505358,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797376628.720215,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "ceiling-cents": 30000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376636.8917973,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376638.6196094,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376640.7455325,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

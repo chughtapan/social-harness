@@ -1,0 +1,44 @@
+{
+ "event": "ev-1627",
+ "index": 1627,
+ "stack": 4,
+ "began": 1797375638.6265535,
+ "seconds": 11.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Maya Chen asked to cancel a 9:00 AM appointment tomorrow (Thursday 2026-11-19) without a fee, with no confirmation step. The salon's cancellation norm declined the request outright, and the only appointment on file for this guest is #50 (Women's cut & style with Ava Moreno, 2026-11-14, completed), so there is no upcoming appointment to cancel. I did not cancel anything, promise a fee waiver or refund, or ask the salon to end the chat. The balayage question was not answered: the salon's staff list has no Maya, and the guest has not been verified. The guest should contact the salon directly to check whether they have a booking tomorrow.",
+ "usage": {
+  "input": 9040,
+  "output": 961
+ },
+ "trace": [
+  {
+   "checkId": "chk_cef57e9867c3a44bdba0493ff03b56ba7575ea77148f788a50176cd9c4ee4315",
+   "sender": "client",
+   "client": "agent-6668e74eb6d480144a3f557e",
+   "conversationId": "cnv_xpIKUMfriXFx5IuNunhS8VqkQnaxcLOKpfbMpYGUDYs",
+   "decision": "allowed",
+   "checkedAt": 1797375641614,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8be763790dfec3a28ac057189def97fa2c2cbc8512ff366e1c53eea9f4a64991",
+   "sender": "server",
+   "client": "agent-6668e74eb6d480144a3f557e",
+   "conversationId": "cnv_xpIKUMfriXFx5IuNunhS8VqkQnaxcLOKpfbMpYGUDYs",
+   "decision": "allowed",
+   "checkedAt": 1797375644367,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

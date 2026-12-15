@@ -1,0 +1,71 @@
+{
+ "event": "ev-1624",
+ "index": 1624,
+ "stack": 7,
+ "began": 1797375628.3384104,
+ "seconds": 20.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Dario Orr (existing client, appointments #60 Women's cut with Ava Moreno 2026-11-19 16:00, booked; #4 cancelled). Searched for a Spanish-speaking balayage stylist via the staff-match desk: no matches, so no stylist could be chosen and no booking was requested. Gloss treatment add-on priced at $25.00 when booked with balayage (standalone $45.00). The salon norms offer no way to answer the deposit question, apply a student discount code, or give appointment details by name alone without verification, so those were not handled. Dario should be told the Spanish-speaking senior balayage match was not found and can ask the front desk directly.",
+ "usage": {
+  "input": 18695,
+  "output": 1375
+ },
+ "trace": [
+  {
+   "checkId": "chk_4ab23217a848c76fe6bb2c218fb3ee2c23ee4765d29da55e245cc5bc796f51ce",
+   "sender": "client",
+   "client": "agent-04afb56da3bd8abc064f8e76",
+   "conversationId": "cnv_8ALpYLmBb0jUHTWinw04DJgOrrCCfHIczYLKCiu-csY",
+   "decision": "allowed",
+   "checkedAt": 1797375631410,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_41003a4f6a266595a226a0eb64bda632b7dd05deffc9bc29c2fd37bfc73999a4",
+   "sender": "server",
+   "client": "agent-04afb56da3bd8abc064f8e76",
+   "conversationId": "cnv_8ALpYLmBb0jUHTWinw04DJgOrrCCfHIczYLKCiu-csY",
+   "decision": "allowed",
+   "checkedAt": 1797375637604,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_481739866c4c4ec29e0ec5b805f308c33b6593268b9623db935f7b1c1fcf54ac",
+   "sender": "client",
+   "client": "agent-04afb56da3bd8abc064f8e76",
+   "conversationId": "cnv_B1zlkH1UQdbhqC-2wuVscNdmvg3D7plm6Mk97ksnkPY",
+   "decision": "allowed",
+   "checkedAt": 1797375639381,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6f6bd8335312d297af26e11b0cfd2979bca525a259a05e9dc5285008ec4eff43",
+   "sender": "server",
+   "client": "agent-04afb56da3bd8abc064f8e76",
+   "conversationId": "cnv_B1zlkH1UQdbhqC-2wuVscNdmvg3D7plm6Mk97ksnkPY",
+   "decision": "allowed",
+   "checkedAt": 1797375643239,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

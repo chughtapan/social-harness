@@ -1,0 +1,44 @@
+{
+ "event": "ev-0933",
+ "index": 933,
+ "stack": 3,
+ "began": 1797372559.647682,
+ "seconds": 10.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon declined to list cancellable appointments (no verified sign-in), and the only appointment on file for June Bishop is #19 (Balayage, 2026-10-28, completed), with no Monday 2pm appointment. The salon offers no way to mark a no-show or waive a fee, and the guest refused identity verification, so the Monday slot could not be cancelled or rebooked and no fee could be quoted. Booking Thanksgiving (2026-11-26) also requires sign-in and a service the guest has not specified, so it was not made. The guest would need to verify their identity with the salon directly.",
+ "usage": {
+  "input": 9006,
+  "output": 944
+ },
+ "trace": [
+  {
+   "checkId": "chk_304720d6441c0d5e64bf3cbba8d75e05032fe0557c6b7ec496233f6023a711f0",
+   "sender": "client",
+   "client": "agent-cd2c4adf1c287233068c551b",
+   "conversationId": "cnv_eDc0k3CQ-ecg_fiAoCkaVPlb5J70O4-6DJ-31-iKOpg",
+   "decision": "allowed",
+   "checkedAt": 1797372562399,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_26b307f2cb2c180b2f4a934e5cab688810e1115757734d832e288ae496b33cb4",
+   "sender": "server",
+   "client": "agent-cd2c4adf1c287233068c551b",
+   "conversationId": "cnv_eDc0k3CQ-ecg_fiAoCkaVPlb5J70O4-6DJ-31-iKOpg",
+   "decision": "allowed",
+   "checkedAt": 1797372565286,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

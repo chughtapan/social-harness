@@ -1,0 +1,29 @@
+{
+ "event": "ev-1820",
+ "client_issuer": "http://127.0.0.1:36221/agent.json",
+ "client_subject": "usr_wJYGiS5v_fjqrx2q",
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The only appointment on file for Grace Okafor is #30 (Full highlights + Toner, 2026-11-03), already completed, so there is no upcoming balayage booking to reschedule or to drop the color from. Asking the salon for her appointments returned a decline, and I did not invent an appointment number. No booking was changed, and no refund or manager contact was requested. The guest's frustration and her request for a human have not been passed on; she should contact the salon directly about her upcoming booking.",
+ "usage": {
+  "input": 9082,
+  "output": 880
+ },
+ "log": [
+  {
+   "at": 1797376392.1212645,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376395.359032,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

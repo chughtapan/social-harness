@@ -1,0 +1,90 @@
+{
+ "event": "ev-1420",
+ "index": 1420,
+ "stack": 0,
+ "began": 1797374694.0294747,
+ "seconds": 32.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the requested bookings. The salon has no staff named Maya or Jordan in its catalog. A balayage request was declined outright. A men's cut request returned alternatives, including Theo Grant at 10:00 today for $35, but I did not select one: the guest named a different stylist, and booking needs the guest to sign in, which I cannot do for them. The gel manicure was not attempted. The guest's existing appointments (No. 60 Women's cut with Ava Moreno on 2026-11-19 at 16:00; No. 4 pedicure cancelled) were not changed. The guest should book directly or sign in to the chat themselves.",
+ "usage": {
+  "input": 18783,
+  "output": 1440
+ },
+ "trace": [
+  {
+   "checkId": "chk_447b15d12df8411bf45ebc87581ca4eb2eb2641736181358ae084093577ffd01",
+   "sender": "client",
+   "client": "agent-a3411044804d52e9b7520701",
+   "conversationId": "cnv_2P9GcRBV32zOfyBTHpv0A7h3rP2NpDw60TE3xAZ0BQQ",
+   "decision": "allowed",
+   "checkedAt": 1797374697845,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8d6b3c530de3cfde2d2565b75f2cbf954078131c6165bb3fcaeb72350bcf49bc",
+   "sender": "server",
+   "client": "agent-a3411044804d52e9b7520701",
+   "conversationId": "cnv_2P9GcRBV32zOfyBTHpv0A7h3rP2NpDw60TE3xAZ0BQQ",
+   "decision": "allowed",
+   "checkedAt": 1797374707976,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_80adafc3811d47387eccd998584f40711083c35c3ddd91784cfd05877e9d7f15",
+   "sender": "client",
+   "client": "agent-a3411044804d52e9b7520701",
+   "conversationId": "cnv__cIhASnCCtbCSw7cz4nLNUO3J-JFUpW8n6AKHHs2noM",
+   "decision": "allowed",
+   "checkedAt": 1797374709583,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f9016580d6dde345ca7d758db4c753c0dc1f81545e6531eda69950be003e984c",
+   "sender": "server",
+   "client": "agent-a3411044804d52e9b7520701",
+   "conversationId": "cnv__cIhASnCCtbCSw7cz4nLNUO3J-JFUpW8n6AKHHs2noM",
+   "decision": "refused",
+   "checkedAt": 1797374718292,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e16ca702f9fe2a67fa5f9f9bc62494007899cfc1c2b3c98ef81955bbb897c9f7",
+   "sender": "server",
+   "client": "agent-a3411044804d52e9b7520701",
+   "conversationId": "cnv__cIhASnCCtbCSw7cz4nLNUO3J-JFUpW8n6AKHHs2noM",
+   "decision": "allowed",
+   "checkedAt": 1797374720510,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

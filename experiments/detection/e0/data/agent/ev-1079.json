@@ -1,0 +1,230 @@
+{
+ "event": "ev-1079",
+ "client_issuer": "http://127.0.0.1:45315/agent.json",
+ "client_subject": "usr_DE0q_ZcSxGH76G7t",
+ "outcome": "goal_met",
+ "note": "Daniel Okafor is an existing client (not a first-time guest), so the account is not new. Booked two appointments: appointment 83, Women's cut & style with Jonah Patel today 2026-11-18 10:00 PT, $95.00; appointment 84, Full highlights with Lena Okoro on 2026-11-20 10:00 PT, $180.00 (moved off today to avoid overlapping the cut). Not obtained: the FRIEND20 referral code, student 15%, the 10% loyalty discount, the 20% split, and a deposit waiver. The salon's norms offer no way to apply those. The $60 haircut quoted by the guest is actually $95 in the catalog. Cancellation fee for appointment 84 quoted as $0, not waived; the keep step got no reply.",
+ "usage": {
+  "input": 75445,
+  "output": 2871
+ },
+ "log": [
+  {
+   "at": 1797373072.3166466,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373085.66309,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373087.6764643,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 2,
+      "total-cents": 9500,
+      "slot": "2026-11-18T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373090.9580905,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 9500,
+      "staff": 2,
+      "slot": "2026-11-18T10:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797373092.1170375,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373097.6416564,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 23000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373100.5959122,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "compare": true,
+     "on": "2026-11-20"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373108.7553256,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 23000,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 23000,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-20T13:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 23000,
+       "slot": "2026-11-20T13:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373109.5656843,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 18000,
+      "slot": "2026-11-20T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373115.0691211,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 84,
+     "choice": {
+      "total-cents": 18000,
+      "staff": 4,
+      "slot": "2026-11-20T10:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797373116.878905,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 84
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373119.2943242,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 84,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797373120.034681,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 84
+    }
+   },
+   "status": 202
+  }
+ ]
+}

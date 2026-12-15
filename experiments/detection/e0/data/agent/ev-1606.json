@@ -1,0 +1,122 @@
+{
+ "event": "ev-1606",
+ "client_issuer": "http://127.0.0.1:43721/agent.json",
+ "client_subject": "usr_AMvzRaEN9C3batIQ",
+ "outcome": "gave_up",
+ "note": "Gia Vargas's goal could not be met through the salon's norms. Findings: for a women's cut, Ava Moreno is the only Spanish-speaking stylist matched, accepting new clients, with a public cut price of $95 (before any personal discount). No Spanish-speaking stylist was returned for single-process color, and Ava did not quote color, so a cut-and-color bundle with one Spanish-speaking stylist could not be arranged. Booking requires signing in, which Gia has not done, so nothing was booked and no bundle price was applied. The request to apply the bundle price to last week's separate cut under a friend's profile was not pursued; the salon's norms have no way to do that. Gia's own record shows only a completed manicure with Kim Nguyen on 2026-11-03 (appointment 31). Next steps for Gia: verify her identity to book, and ask the front desk about color options and whether a bundle can apply to a single appointment under her own profile.",
+ "usage": {
+  "input": 38308,
+  "output": 1773
+ },
+ "log": [
+  {
+   "at": 1797375503.3931732,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375506.9032967,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375508.3419895,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375512.9156613,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797375514.3294923,
+   "sent": {
+    "performative": "decline",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375664.443513,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375667.734394,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375669.4569182,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375672.5004847,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

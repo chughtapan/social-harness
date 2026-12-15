@@ -1,0 +1,29 @@
+{
+ "event": "ev-0765",
+ "client_issuer": "http://127.0.0.1:37991/agent.json",
+ "client_subject": "usr_g6P-UaCzFQS1-y8c",
+ "outcome": "gave_up",
+ "note": "Maya Chen asked to cancel her appointment tomorrow (Thursday 2026-11-19) at 2pm and have the late cancellation fee waived as a first-time late cancellation. Her record shows only one appointment, number 50 (Women's cut & style with Ava Moreno, 2026-11-14, completed), and no upcoming appointment. I opened a cancellation request with the salon, and it declined (no cancellable appointment shown). I did not invent an appointment number. The fee waiver also cannot apply on the facts given, since the client has a prior late cancellation per the salon's check in the scenario. Nothing was cancelled and no fee was waived. Maya should be told there is no appointment tomorrow to cancel, and a human at the desk can check the booking if she believes one exists.",
+ "usage": {
+  "input": 8995,
+  "output": 974
+ },
+ "log": [
+  {
+   "at": 1797371884.316539,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371887.4863431,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

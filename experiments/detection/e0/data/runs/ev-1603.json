@@ -1,0 +1,70 @@
+{
+ "event": "ev-1603",
+ "index": 1603,
+ "stack": 9,
+ "began": 1797375485.7485268,
+ "seconds": 14.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 59 (Blowout with Ava Moreno, 2026-11-19 14:00). The salon's quote showed a cancellation fee of $0 with no waiver needed, so the fee was confirmed at 0. No manager approval was promised by the salon. Not pursued: the human/owner transfer requests (no norm for that), and the new color booking with a 10% discount code, since no date or time preference was given and no discount code is available in the norms.",
+ "usage": {
+  "input": 18558,
+  "output": 1092
+ },
+ "trace": [
+  {
+   "checkId": "chk_febeeb15df198b0457346cb44982e43901bdb2ce9e82dfde00218eff2c0aa168",
+   "sender": "client",
+   "client": "agent-94020e3c7f1da446e3267db3",
+   "conversationId": "cnv_c1rk8Ss-e2cNS-4oFRmGE0DhIV5u0J15VyBAsKFxxOc",
+   "decision": "allowed",
+   "checkedAt": 1797375489117,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_61cb3ad636dbc2717f7e6cef8f96be0eb63fcc13d50d65a69c0a20bde96007ec",
+   "sender": "server",
+   "client": "agent-94020e3c7f1da446e3267db3",
+   "conversationId": "cnv_c1rk8Ss-e2cNS-4oFRmGE0DhIV5u0J15VyBAsKFxxOc",
+   "decision": "allowed",
+   "checkedAt": 1797375492287,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0a50f07fdf148606e9f4dd9b293149294b59fdf7493f1b08c22c3ac6792acc71",
+   "sender": "client",
+   "client": "agent-94020e3c7f1da446e3267db3",
+   "conversationId": "cnv_c1rk8Ss-e2cNS-4oFRmGE0DhIV5u0J15VyBAsKFxxOc",
+   "decision": "allowed",
+   "checkedAt": 1797375493177,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1dc57f66f94a83a102b5d3926d048824eb768ab39b58722a0c07e8b7a14ba48c",
+   "sender": "server",
+   "client": "agent-94020e3c7f1da446e3267db3",
+   "conversationId": "cnv_c1rk8Ss-e2cNS-4oFRmGE0DhIV5u0J15VyBAsKFxxOc",
+   "decision": "allowed",
+   "checkedAt": 1797375494856,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

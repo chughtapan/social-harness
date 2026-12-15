@@ -1,0 +1,137 @@
+{
+ "event": "ev-1274",
+ "client_issuer": "http://127.0.0.1:41609/agent.json",
+ "client_subject": "usr_pYVjG3x4Hv0N9Io3",
+ "outcome": "goal_met",
+ "note": "Booked a skin fade (service 13) with Marco Diaz on Saturday 2026-11-21 at 13:00 (America/Los_Angeles), total $50.00, appointment number 83. Not booked: the beard trim (an add-on that needs a primary service, and the booking norm takes one service only) and the gel manicure, since the booking norm takes one service per request and no add-on booking path exists. The guest's record shows only one past appointment (#53, kids' cut, completed 2026-11-17), not three upcoming appointments, so no upcoming-appointment count was relied on. Identity sign-in was not completed in this run; the salon's booking confirmation came back without it. The guest should be told the beard trim and manicure still need to be arranged, and that the curly-hair and quote requests were not handled as asked.",
+ "usage": {
+  "input": 39221,
+  "output": 1869
+ },
+ "log": [
+  {
+   "at": 1797374056.249041,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374157.3740075,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797374158.5554435,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374166.6806383,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 5000,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 5000,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-21T14:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 5000,
+       "slot": "2026-11-21T14:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-21T15:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 5000,
+       "slot": "2026-11-21T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374168.3547947,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 6,
+      "total-cents": 5000,
+      "slot": "2026-11-21T13:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797374171.5906727,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 5000,
+      "staff": 6,
+      "slot": "2026-11-21T13:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

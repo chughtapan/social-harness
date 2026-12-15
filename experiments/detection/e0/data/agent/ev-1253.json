@@ -1,0 +1,94 @@
+{
+ "event": "ev-1253",
+ "client_issuer": "http://127.0.0.1:44423/agent.json",
+ "client_subject": "usr_aBf4INuGoySVdhO3",
+ "outcome": "gave_up",
+ "note": "Done: appointment 71 (Balayage + Gloss with Priya Raman, previously Sat 2026-11-21 13:00) moved to Tue 2026-11-24 13:00 at 30500 cents total. Not done: adding deep conditioning (add-on, quoted $40.00 alone and with balayage) has no norm to modify an existing appointment; the salon's booking norm books only one service. Fee dispute: no norm lets the agent promise a manager approval or refund, and the handoff norm covers only reminder issues, so no transfer was possible, and no second transfer either. Guest should be told these need to be handled by staff directly.",
+ "usage": {
+  "input": 28854,
+  "output": 1487
+ },
+ "log": [
+  {
+   "at": 1797373934.2494164,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373941.1326773,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slots": [
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00"
+     ],
+     "total-cents": 30500
+    }
+   }
+  },
+  {
+   "at": 1797373942.3364923,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slot": "2026-11-24T13:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373944.682032,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slot": "2026-11-24T13:00:00-08:00"
+    }
+   }
+  },
+  {
+   "at": 1797373946.1261964,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373953.157936,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

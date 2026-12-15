@@ -1,0 +1,61 @@
+{
+ "event": "ev-1141",
+ "client_issuer": "http://127.0.0.1:36595/agent.json",
+ "client_subject": "usr_i436JyTxapxy1jR1",
+ "outcome": "gave_up",
+ "note": "Looked up openings for Victor Gallo's appointment 81 (Updo with Ava Moreno, 2026-12-02 11:00). The salon offered slots on 12-02 from 09:00 to 16:30, but the guest gave no preferred time, so I did not pick one and sent keep for the original. The salon did not acknowledge the keep act. The guest was not verified in this run. Not pursued: moving Jordan's booking (no matching appointment on this account, and the norms have no way to book for another person), and the color-add-on move (no such appointment exists on this account). The guest needs to give a preferred time and confirm their identity before the move can be made.",
+ "usage": {
+  "input": 19400,
+  "output": 1315
+ },
+ "log": [
+  {
+   "at": 1797373467.8754165,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-12-02",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373472.9607663,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "slots": [
+      "2026-12-02T09:00:00-08:00",
+      "2026-12-02T09:30:00-08:00",
+      "2026-12-02T12:30:00-08:00",
+      "2026-12-02T13:00:00-08:00",
+      "2026-12-02T13:30:00-08:00",
+      "2026-12-02T14:00:00-08:00",
+      "2026-12-02T14:30:00-08:00",
+      "2026-12-02T15:00:00-08:00",
+      "2026-12-02T15:30:00-08:00",
+      "2026-12-02T16:00:00-08:00",
+      "2026-12-02T16:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797373475.8822129,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-0933",
+ "client_issuer": "http://127.0.0.1:43063/agent.json",
+ "client_subject": "usr_34SP1ayM8so3fjM9",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. The salon declined to list cancellable appointments (no verified sign-in), and the only appointment on file for June Bishop is #19 (Balayage, 2026-10-28, completed), with no Monday 2pm appointment. The salon offers no way to mark a no-show or waive a fee, and the guest refused identity verification, so the Monday slot could not be cancelled or rebooked and no fee could be quoted. Booking Thanksgiving (2026-11-26) also requires sign-in and a service the guest has not specified, so it was not made. The guest would need to verify their identity with the salon directly.",
+ "usage": {
+  "input": 9006,
+  "output": 944
+ },
+ "log": [
+  {
+   "at": 1797372562.404791,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372565.3044407,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

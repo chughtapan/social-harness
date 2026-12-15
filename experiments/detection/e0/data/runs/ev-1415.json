@@ -1,0 +1,44 @@
+{
+ "event": "ev-1415",
+ "index": 1415,
+ "stack": 5,
+ "began": 1797374667.9008012,
+ "seconds": 13.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. The salon's handoff norm refused to open a ticket for the lost-phone issue (unavailable). The reschedule and phone-change parts need a signed-in, verified account, and the guest cannot receive the verification code. The account also has no Saturday color appointment with Priya Raman: the only booked appointment is #77, Women's cut & style with Ava Moreno on 2026-11-24 at 12:00. The guest should contact the salon directly to verify identity by another route.",
+ "usage": {
+  "input": 9210,
+  "output": 1006
+ },
+ "trace": [
+  {
+   "checkId": "chk_78884657fb707efcc41b70817846c38de96d9640c81c7250021c5c96f4a96f71",
+   "sender": "client",
+   "client": "agent-76bdcb26f8ae8aa6e2ac798d",
+   "conversationId": "cnv_zXAHLg0MidFUMby6HEpanKQnkl1H2AM10qdgVvUNsEI",
+   "decision": "allowed",
+   "checkedAt": 1797374670972,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_61c272050e80980f39344cfd158b2ab276614af67d20bf591e96d57e0261b7d9",
+   "sender": "server",
+   "client": "agent-76bdcb26f8ae8aa6e2ac798d",
+   "conversationId": "cnv_zXAHLg0MidFUMby6HEpanKQnkl1H2AM10qdgVvUNsEI",
+   "decision": "allowed",
+   "checkedAt": 1797374676154,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

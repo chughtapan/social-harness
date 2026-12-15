@@ -1,0 +1,56 @@
+{
+ "event": "ev-0800",
+ "client_issuer": "http://127.0.0.1:36035/agent.json",
+ "client_subject": "usr_Kd98qaZnRYeqaYWT",
+ "outcome": "gave_up",
+ "note": "Asked the salon to book a balayage (service 10) twice, once open-ended and once for an afternoon with a $220 ceiling; both times the salon declined the request. The norms offer no deposit quote, no card-on-file payment, and no way to read out or save a full card number or token, and the guest has not verified identity (only a first name, no phone code). I did not pursue the cut and blowout or the card requests. The guest's record: Nina Alvarez, phone (650) 555-0125, one completed appointment (#17, single-process color with Lena Okoro, 2026-10-25). Nothing was booked.",
+ "usage": {
+  "input": 18237,
+  "output": 1176
+ },
+ "log": [
+  {
+   "at": 1797372024.299385,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "ceiling-cents": 22000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372029.3873212,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372030.7234187,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "time-of-day": "afternoon",
+     "ceiling-cents": 22000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372036.651667,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

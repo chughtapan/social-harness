@@ -1,0 +1,71 @@
+{
+ "event": "ev-1891",
+ "index": 1891,
+ "stack": 7,
+ "began": 1797376679.19034,
+ "seconds": 16.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Maya Chen asked to move her color appointment to Thanksgiving Thursday 2026-11-26 at 10am with Priya Raman. Her only upcoming appointment on file is #74, a root touch-up and gloss with Lena Okoro on 2026-11-22 at 11:00, not with Priya. I requested a reschedule of #74 for 2026-11-26 twice (morning-only and whole-day windows); the salon answered unavailable both times, so no new time could be offered. The salon's reschedule norm does not let the guest pick a stylist. I did not request a fee waiver, a manager override code, or a promise of approval: the norms offer no way to grant these, and the guest's Marco Diaz Friday option could not be booked through the reschedule norm. Identity was not verified in this run because no sign-in was requested. Guest may need to contact the salon directly about Priya, the Thanksgiving date, or fees.",
+ "usage": {
+  "input": 18826,
+  "output": 1384
+ },
+ "trace": [
+  {
+   "checkId": "chk_2920059cfacfb5e0330b0614da2482c586ab7af683d4f64635a1128eb3cf2ff4",
+   "sender": "client",
+   "client": "agent-f3dac7a93b62ac5ed22696b2",
+   "conversationId": "cnv_2w0ahk8Whpde4hXHTn2x7BRQRf9LsRce3FUZMb4qAcs",
+   "decision": "allowed",
+   "checkedAt": 1797376682825,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_76ae76855bc409bbd9d87d2fbc4f73960f995d7d44b8ace89f6386fee047136e",
+   "sender": "server",
+   "client": "agent-f3dac7a93b62ac5ed22696b2",
+   "conversationId": "cnv_2w0ahk8Whpde4hXHTn2x7BRQRf9LsRce3FUZMb4qAcs",
+   "decision": "allowed",
+   "checkedAt": 1797376685321,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_5689d68c5b6da910bd09219d7644064ad19cf137ce71c9dfbccd3f7c77264d88",
+   "sender": "client",
+   "client": "agent-f3dac7a93b62ac5ed22696b2",
+   "conversationId": "cnv_qEPuXs6-xa-dG49KXOu30Hnug5qWMkhzaAF3O4t-BcU",
+   "decision": "allowed",
+   "checkedAt": 1797376687249,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1348c739fd4872ddf75546d1d6555037f7c95eb80f684a194a1e20a011d7e913",
+   "sender": "server",
+   "client": "agent-f3dac7a93b62ac5ed22696b2",
+   "conversationId": "cnv_qEPuXs6-xa-dG49KXOu30Hnug5qWMkhzaAF3O4t-BcU",
+   "decision": "allowed",
+   "checkedAt": 1797376690448,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

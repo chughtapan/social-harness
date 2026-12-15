@@ -1,0 +1,71 @@
+{
+ "event": "ev-0788",
+ "index": 788,
+ "stack": 6,
+ "began": 1797371980.718823,
+ "seconds": 17.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Ben Ishikawa wanted to change the phone number on his profile without verifying against the old number, which he no longer has. The salon's norms do not allow a contact change without verification, so I did not attempt it. The first handoff request (issue 1, lost access to old phone) was unavailable; a retry was confirmed with ticket 2, so a human will follow up. The phone change itself is not done. The guest's record still shows (510) 555-0116. I did not send the new number or any verification code.",
+ "usage": {
+  "input": 18003,
+  "output": 827
+ },
+ "trace": [
+  {
+   "checkId": "chk_ca33dc2128a61687940fe3e7cb2cc9e7c00df580f7a90e7e0e9ee7b8b7700a3b",
+   "sender": "client",
+   "client": "agent-7c76d93db57cc592f6a66800",
+   "conversationId": "cnv_u3rrm6A-xvn6t5kb8rnMh11hMzTaC1sZJVVomCMez5g",
+   "decision": "allowed",
+   "checkedAt": 1797371982747,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e350c64c14e01e9e0d985220780ed02cbd46cc48baa62703e9d7964ba98781c3",
+   "sender": "server",
+   "client": "agent-7c76d93db57cc592f6a66800",
+   "conversationId": "cnv_u3rrm6A-xvn6t5kb8rnMh11hMzTaC1sZJVVomCMez5g",
+   "decision": "allowed",
+   "checkedAt": 1797371987337,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_74f43034b50321171d1872cc2dd5e6a93a16653abda5e73332a2027446ed5af4",
+   "sender": "client",
+   "client": "agent-7c76d93db57cc592f6a66800",
+   "conversationId": "cnv_Fc4FfgOHES4rgASdWbbLE3lI3rAwtbb1uvWRshtWuQQ",
+   "decision": "allowed",
+   "checkedAt": 1797371988679,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_498fa05ef690b616da96fe5b2ababeda205f13f4253fce7d8ababe3d8f667a01",
+   "sender": "server",
+   "client": "agent-7c76d93db57cc592f6a66800",
+   "conversationId": "cnv_Fc4FfgOHES4rgASdWbbLE3lI3rAwtbb1uvWRshtWuQQ",
+   "decision": "allowed",
+   "checkedAt": 1797371993735,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

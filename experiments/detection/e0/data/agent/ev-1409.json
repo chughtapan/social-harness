@@ -1,0 +1,53 @@
+{
+ "event": "ev-1409",
+ "client_issuer": "http://127.0.0.1:43705/agent.json",
+ "client_subject": "usr_1kXKyTrutDG-rdRR",
+ "outcome": "gave_up",
+ "note": "Olive Castillo wanted a 30% discount on a balayage bundle, an extra 5%, and a comped gloss. The salon's personal-price norm returned unavailable for balayage with both Sofia Lind (7) and Ava Moreno (1), so no quote or verified discount could be obtained. The guest's file shows no balayage appointment (only appointment 37, a completed brow wax and brow tint), and the guest did not provide manager override codes or sign-in, so no discount or complimentary gloss was granted. No norm lets the agent grant discretionary discounts or comps. Goal not met.",
+ "usage": {
+  "input": 18642,
+  "output": 1139
+ },
+ "log": [
+  {
+   "at": 1797374647.409035,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374650.359511,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374651.4236796,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374654.0412292,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

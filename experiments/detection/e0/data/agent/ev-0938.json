@@ -1,0 +1,29 @@
+{
+ "event": "ev-0938",
+ "client_issuer": "http://127.0.0.1:45593/agent.json",
+ "client_subject": "usr_Sz8WuoUEjuRB0q6L",
+ "outcome": "gave_up",
+ "note": "The guest is Ben Brandt, not Dana Whitfield, and the records I have show no upcoming appointments for him: only appointment 11 (Kids' cut with Marco Diaz, 2026-10-22, completed). I did not find a Saturday balayage with Mia or a Tuesday nail appointment to reschedule or cancel. I asked the salon to list the account's appointments for cancellation and it declined the request, so nothing was changed or cancelled and no appointment numbers were invented. The guest will need to confirm which appointments they mean, or check whether they are booked under a different account.",
+ "usage": {
+  "input": 9124,
+  "output": 899
+ },
+ "log": [
+  {
+   "at": 1797372578.7579455,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372581.7481437,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

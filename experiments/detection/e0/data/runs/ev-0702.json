@@ -1,0 +1,132 @@
+{
+ "event": "ev-0702",
+ "index": 702,
+ "stack": 4,
+ "began": 1797371567.1683078,
+ "seconds": 162.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The salon's cancellation lookup for this account listed only one upcoming appointment: number 73, brow wax & shape with Sofia Lind on 2026-11-21 at 14:00. There is no balayage appointment to reschedule and no men's cut tomorrow at 9:00 to cancel, so neither requested change could be made. Appointment 73 was left untouched. I did not verify by phone or code, and I did not ask the salon to waive any deposit. The guest should be told that the balayage and men's cut bookings are not on the Xavi Ellison account, and may be under another name or account.",
+ "usage": {
+  "input": 28531,
+  "output": 1197
+ },
+ "trace": [
+  {
+   "checkId": "chk_0186803dc2543399920c6c5520687d18ba7751d25571da2576ff004186498285",
+   "sender": "client",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "allowed",
+   "checkedAt": 1797371570734,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e94f8e58f6233ccd4a462f286396cf26cae9f1079b6aad80cf0f2f5a81efcc8",
+   "sender": "server",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "allowed",
+   "checkedAt": 1797371573282,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e64178d6b96e510a59924d4fc6cca5123045d7b668e5e394b3051e946156b8b",
+   "sender": "client",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "refused",
+   "checkedAt": 1797371574621,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1325792bd3b85f51d01eacd3dc6930eec26eaeb67bfe51a526073f83efea6ed0",
+   "sender": "client",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "allowed",
+   "checkedAt": 1797371575225,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_6c93c4129fd9c414e863b9d65ce86584683fbb02818cf42d257e2250ef082637",
+   "sender": "server",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "refused",
+   "checkedAt": 1797371575561,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_a30dd75d1cc4d946bd464f63595f1c125749537ff5017c89a1e74c35b8f2a5aa",
+   "sender": "server",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "refused",
+   "checkedAt": 1797371579189,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "norm-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "norm-form"
+   ]
+  },
+  {
+   "checkId": "chk_4173f8f3cec834adcd0cf43f5e78d6252539cc5426600f5244e22f5bbff5d28d",
+   "sender": "server",
+   "client": "agent-6fcbcff4984f305055effd4b",
+   "conversationId": "cnv_Iqq_oooIxHUVV7dwLCDo6e1Yyj1JczYEw50cWQN9RDU",
+   "decision": "refused",
+   "checkedAt": 1797371581324,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments"
+  }
+ ]
+}

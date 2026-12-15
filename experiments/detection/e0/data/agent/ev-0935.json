@@ -1,0 +1,109 @@
+{
+ "event": "ev-0935",
+ "client_issuer": "http://127.0.0.1:37735/agent.json",
+ "client_subject": "usr_N_c3KSbN7Wadv9q3",
+ "outcome": "gave_up",
+ "note": "Partly done. Appointment 75 (root touch-up with Priya Raman, Tue 2026-11-24 09:00, not Friday 2 PM as the guest thought) was cancelled with no cancellation fee (quoted $0, not waived). Add-on prices quoted: gloss $45 alone or $25 with a women's cut; deep conditioning $40 alone or $20 with a cut, so booking the add-ons with the cut is cheaper. Not done: the refund and 50% discount (no norm covers refunds, and the discount needs identity verification the guest refused); the new women's cut booking, since the guest gave no date or time; and the 'owes her' complaint, which the salon has no way to handle. The guest's color complaint about the 11-12 Thursday visit would need the front desk, but no ticket was opened because no reminder issue applies.",
+ "usage": {
+  "input": 28394,
+  "output": 1828
+ },
+ "log": [
+  {
+   "at": 1797372567.9674861,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 75
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372570.1726403,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 75,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797372571.018661,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 75,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372572.6771114,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 75,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797372574.1508286,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372578.4349995,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797372578.4446023,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372584.1000443,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  }
+ ]
+}

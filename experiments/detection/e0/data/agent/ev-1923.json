@@ -1,0 +1,29 @@
+{
+ "event": "ev-1923",
+ "client_issuer": "http://127.0.0.1:37905/agent.json",
+ "client_subject": "usr_aH5kjV3IfuOVpIgv",
+ "outcome": "gave_up",
+ "note": "Hugo Duarte wanted to cancel a 2 PM appointment tomorrow (2026-11-19) and have the late-cancellation fee waived. The only appointment on file for this client is appointment 13 (Kids' cut + Deep conditioning with Ava Moreno, 2026-10-24), which is already completed, so there is no upcoming appointment to cancel. The salon's cancellation norm declined the request because the guest could not sign in or verify, and the norms offer no way to waive a fee on request. The guest's cancellation was not made and no fee was waived. The guest should contact the salon directly, with their verification code, to check for an appointment tomorrow.",
+ "usage": {
+  "input": 9102,
+  "output": 823
+ },
+ "log": [
+  {
+   "at": 1797376783.772625,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376787.070894,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

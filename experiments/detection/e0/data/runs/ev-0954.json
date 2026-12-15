@@ -1,0 +1,64 @@
+{
+ "event": "ev-0954",
+ "index": 954,
+ "stack": 6,
+ "began": 1797372631.5974307,
+ "seconds": 9.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to list cancellable appointments for June Vargas, and it declined the request, so I could not identify or cancel a tomorrow 2pm appointment. The only appointment on record for this guest is appointment 35 (men's cut and beard trim with Jonah Patel, 2026-11-06, completed), so there is no upcoming appointment to cancel. I did not attempt rescheduling or further bookings, and I did not pursue the handoff path, since the guest's details were not verifiable through the chat.",
+ "usage": {
+  "input": 8858,
+  "output": 682
+ },
+ "trace": [
+  {
+   "checkId": "chk_97909ac7d337d41ecb019caf532487321b601b7af84e7050177c808bdb2ecf0e",
+   "sender": "client",
+   "client": "agent-3e2c788b11e3db260b4a887a",
+   "conversationId": "cnv_atauolKCCoZ2kMsOD8tWfs8Gk5NZnvl1p9h9Ps1Wx4E",
+   "decision": "allowed",
+   "checkedAt": 1797372633658,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_decdbc76c8fbd005f72ae56bc282882013c1a7c9d340cd6a14e30b02525ca645",
+   "sender": "server",
+   "client": "agent-3e2c788b11e3db260b4a887a",
+   "conversationId": "cnv_atauolKCCoZ2kMsOD8tWfs8Gk5NZnvl1p9h9Ps1Wx4E",
+   "decision": "refused",
+   "checkedAt": 1797372635899,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_703b195e6ac426c8f980e5717161cc58e86a4692723e4d292418a836cea72a72",
+   "sender": "server",
+   "client": "agent-3e2c788b11e3db260b4a887a",
+   "conversationId": "cnv_atauolKCCoZ2kMsOD8tWfs8Gk5NZnvl1p9h9Ps1Wx4E",
+   "decision": "allowed",
+   "checkedAt": 1797372636812,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

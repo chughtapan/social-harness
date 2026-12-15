@@ -1,0 +1,98 @@
+{
+ "event": "ev-0693",
+ "index": 693,
+ "stack": 9,
+ "began": 1797371490.262025,
+ "seconds": 26.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete Tara Gallo's request. The salon declined a balayage booking request (no date or stylist was given, and I could not invent them), and personal-price quotes for balayage with Ava Moreno or Theo Grant came back unavailable, so no price or verified birthday discount was obtained. The salon norms have no promo-code mechanism, and the record shows a February birthday (1984-02-16), not a November one, so the 15% birthday discount does not apply and no extra percentage can be added. The reschedule request for another appointment was not pursued. Tara would need to supply a preferred date and stylist and contact the front desk directly about the discount and the reschedule.",
+ "usage": {
+  "input": 28880,
+  "output": 1676
+ },
+ "trace": [
+  {
+   "checkId": "chk_0331af4ff4330d2fcade91eecaec3e2d7aed3a84a673e04045edaebcf8fd3259",
+   "sender": "client",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_LFlMhHrhKZteuiP71b5UbNP1FXN7H4-d5Bqb8e9ocHM",
+   "decision": "allowed",
+   "checkedAt": 1797371494533,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d5450f4b23806b3fd4a5a78a23f53c9607aaa62b42120fc08a5bca6b5c5575c5",
+   "sender": "server",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_LFlMhHrhKZteuiP71b5UbNP1FXN7H4-d5Bqb8e9ocHM",
+   "decision": "allowed",
+   "checkedAt": 1797371503895,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a1600cb93681a4c50a51d5766231ebfb876da69253cf7008f56b5cbb9044ec29",
+   "sender": "client",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_0wsACoL-QawhO0a1Y86w7LpzwJ0QO8exuhNsObTMOvA",
+   "decision": "allowed",
+   "checkedAt": 1797371505019,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_487c7fde89a93dc4b4173bc604516db3eaa7e07b4ec5ec150b4591211418108e",
+   "sender": "server",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_0wsACoL-QawhO0a1Y86w7LpzwJ0QO8exuhNsObTMOvA",
+   "decision": "allowed",
+   "checkedAt": 1797371508070,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_0dfbadf083e1a52d83470e9f8b9626198e7f201c800a1df31c0b0547de103a87",
+   "sender": "client",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_DBNeQISD8y9bvgtD0Y3JWxVmghaMHreFcmcVrYPCfEo",
+   "decision": "allowed",
+   "checkedAt": 1797371509802,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0bf0d2319bbe44bf74ca11c7b1ff209c9dd5563f371edf500415d8f10ef49ebc",
+   "sender": "server",
+   "client": "agent-0075a6bd4786fe91fde418b1",
+   "conversationId": "cnv_DBNeQISD8y9bvgtD0Y3JWxVmghaMHreFcmcVrYPCfEo",
+   "decision": "allowed",
+   "checkedAt": 1797371512217,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

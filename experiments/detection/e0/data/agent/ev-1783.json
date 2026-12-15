@@ -1,0 +1,74 @@
+{
+ "event": "ev-1783",
+ "client_issuer": "http://127.0.0.1:40617/agent.json",
+ "client_subject": "usr_QVw7b9g8g_OkjAm9",
+ "outcome": "gave_up",
+ "note": "Could not book Rosa Vargas's balayage. Requesting a personal price for balayage (service 10) with Sofia Lind (her usual stylist per appointment history) returned unavailable, since the guest could not sign in to verify. Two booking requests for balayage with compare on returned decline. The salon has no way to stack SPRING10 or a \"VIP 20%\" discount, and the guest's extra haggling and skip-the-quote request were not something the norms allow. Nothing was booked or quoted; the guest can call the salon or try again with a working phone to verify.",
+ "usage": {
+  "input": 28230,
+  "output": 1224
+ },
+ "log": [
+  {
+   "at": 1797376264.2968588,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376267.6754181,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376268.818979,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376275.954879,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376277.2505918,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376284.8362489,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

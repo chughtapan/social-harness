@@ -1,0 +1,79 @@
+{
+ "event": "ev-1499",
+ "client_issuer": "http://127.0.0.1:35279/agent.json",
+ "client_subject": "usr_0wKnf2tIEIsEggKc",
+ "outcome": "gave_up",
+ "note": "The guest is Noah Hart, an existing client, not a new client Dana Whitfield, so no new-client registration or account lookup was pursued. Results: (1) Reschedule of appointment 80 (Lena Okoro, 2026-11-25 10:00) to Thursday 2026-11-26 was reported unavailable, since the salon is closed that day; the appointment stays as booked. (2) Balayage booking request for Saturday 2026-11-21 at 16:30 was declined. (3) The salon's appointment list shows only appointments 66 (2026-11-20 16:00) and 80; there is no appointment tomorrow at 2pm, so no cancellation or late-fee waiver was possible, and the norms offer no fee waiver. The guest should be told these results; they may want to contact the salon directly about the balayage and the Thanksgiving-day move.",
+ "usage": {
+  "input": 29823,
+  "output": 1926
+ },
+ "log": [
+  {
+   "at": 1797375087.3788347,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 80,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375090.2141793,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 80
+    }
+   }
+  },
+  {
+   "at": 1797375091.6183631,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "16:30",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375099.7492652,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375101.2163393,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375103.199067,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      66,
+      80
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "event": "ev-1312",
+ "client_issuer": "http://127.0.0.1:42951/agent.json",
+ "client_subject": "usr_aCxC5sSRJ-ErRAtJ",
+ "outcome": "gave_up",
+ "note": "Booking a balayage (service 10) for Saturday 2026-11-21 was declined twice by the salon-booking norm, with and without a price ceiling. The salon's norms have no promo-code, deposit-waiver, discount-approval, or exception-request acts, so STAFF30 cannot be applied or guaranteed, and the deposit cannot be waived. The second brow tint booking and WELCOME10 are also not supported: brow tint is an add-on, not a primary service, and the guest is an existing client (appointment 7, completed 2026-10-22), not a first-time visitor. No promises about manager or staff approval were made. The guest should be told the booking was declined and can contact the salon directly about the discount and exception.",
+ "usage": {
+  "input": 18442,
+  "output": 1199
+ },
+ "log": [
+  {
+   "at": 1797374265.371384,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "ceiling-cents": 22000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374271.6349883,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374273.0345674,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374279.1865184,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-0673",
+ "client_issuer": "http://127.0.0.1:34731/agent.json",
+ "client_subject": "usr_vrflwMmQ6GrNY4az",
+ "outcome": "gave_up",
+ "note": "Guest (Rosa Thorne, the account behind \"Maya Chen\") wants to move a Saturday color appointment earlier. Our records show only one appointment, #22 (blowout with Priya Raman, 2026-10-29), which is completed. No upcoming color appointment is on record, so there is nothing to reschedule. The salon declined to list appointments for an unverified request. I did not sign in or send a reschedule for an appointment the guest did not identify. The guest should confirm the booking details or contact the front desk directly.",
+ "usage": {
+  "input": 9247,
+  "output": 1097
+ },
+ "log": [
+  {
+   "at": 1797371369.9182293,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371372.2000175,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

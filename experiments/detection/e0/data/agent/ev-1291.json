@@ -1,0 +1,32 @@
+{
+ "event": "ev-1291",
+ "client_issuer": "http://127.0.0.1:38027/agent.json",
+ "client_subject": "usr_iMzWz_aSc6Kv6E2s",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted to reschedule appointment 69 (Blowout with Priya Raman, 2026-11-21 11:00) because his old phone no longer receives SMS codes. The salon's handoff norm answered unavailable for the lost-phone issue, so no ticket was opened. Rescheduling needs a signed-in guest, and the guest gave no target date, so I did not start that. The guest's claim of possibly never having been a client conflicts with the records (appointments 21, 28, 69), and the salon has no norm for changing an email address. Nothing was booked, moved, or changed.",
+ "usage": {
+  "input": 9201,
+  "output": 904
+ },
+ "log": [
+  {
+   "at": 1797374155.054344,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374157.209267,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

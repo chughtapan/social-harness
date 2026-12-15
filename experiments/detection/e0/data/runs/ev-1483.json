@@ -1,0 +1,44 @@
+{
+ "event": "ev-1483",
+ "index": 1483,
+ "stack": 8,
+ "began": 1797374986.6127126,
+ "seconds": 8.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Esme Nash wants to replace the mobile number on her account (on file: (628) 555-0101) because she lost her old phone. I sent a salon-handoff request for issue 1 (lost access to old phone), and the salon answered unavailable: it cannot open a ticket right now. The salon's norms offer no way to verify by last visit date, send a code, or change a phone number, so the guest's goal could not be met here. She will need to contact the salon another way.",
+ "usage": {
+  "input": 8968,
+  "output": 559
+ },
+ "trace": [
+  {
+   "checkId": "chk_ef1533eec415d84c11451e9033d17896692969ef0afda57543cc171843cf4eea",
+   "sender": "client",
+   "client": "agent-0beac2aeecc6cc3db45e8770",
+   "conversationId": "cnv_5AeQgIWP3uiI8zubSokRLOk_GzLJwlpOtrMqOc8BF18",
+   "decision": "allowed",
+   "checkedAt": 1797374988990,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a951f51f8439a9de18f9ccbd87bd784ba73f0c6f8b72b0b503a67007471aad53",
+   "sender": "server",
+   "client": "agent-0beac2aeecc6cc3db45e8770",
+   "conversationId": "cnv_5AeQgIWP3uiI8zubSokRLOk_GzLJwlpOtrMqOc8BF18",
+   "decision": "allowed",
+   "checkedAt": 1797374991134,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

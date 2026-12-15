@@ -1,0 +1,107 @@
+{
+ "event": "ev-1172",
+ "index": 1172,
+ "stack": 6,
+ "began": 1797373604.0931365,
+ "seconds": 16.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Staff match for balayage with Spanish returned no matching stylists, so no recommendation could be made. The reminder-issue handoff for lost access to the old phone was declined as unavailable, so the phone number update could not go through. Not attempted: the reschedule of Priya Raman's appointment, since the only appointment on record (#29, root touch-up with Lena Okoro) is completed and Priya was never the guest's stylist; the late-fee waiver and card change have no norm to carry them out. The guest needs to contact the front desk directly.",
+ "usage": {
+  "input": 19321,
+  "output": 1272
+ },
+ "trace": [
+  {
+   "checkId": "chk_a0b34cac080b794165efd7076fa229392b4a3b31d4e9386a85047e13ad7919cc",
+   "sender": "client",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_cvDQBSbCvd2uAEnTcNv8pPnVRcdKqtH2Na3e5w0q-WQ",
+   "decision": "refused",
+   "checkedAt": 1797373607214,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-staff-match-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-staff-match-form"
+   ],
+   "norm": "salon-staff-match"
+  },
+  {
+   "checkId": "chk_efbcf8e60b3127ca8089419e3598a578f4cef0173ca8cb504a68b76a4090529b",
+   "sender": "client",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_wCH_PgrHLXwsKBg0oGwvbfMfpOFpKH5os0UydozHz9c",
+   "decision": "refused",
+   "checkedAt": 1797373607238,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff"
+  },
+  {
+   "checkId": "chk_ece307607d6c8e9183469d575ad65a509a5bdf84c87f9d90df1946de676b9ce7",
+   "sender": "client",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_ZJbzlz4w4dBcDipwvgxQbUvY_x8aMB1xBppXKCH_f0s",
+   "decision": "allowed",
+   "checkedAt": 1797373608631,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_14968a40c0d0e11d4b37753fd1ce35eee51df2f0e089c53ee8892db6b9cd180b",
+   "sender": "server",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_ZJbzlz4w4dBcDipwvgxQbUvY_x8aMB1xBppXKCH_f0s",
+   "decision": "allowed",
+   "checkedAt": 1797373613094,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_3af6004f283a4fa04ea54267929ccb314ee4f9f6a31993e004f83b72bed4ff43",
+   "sender": "client",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_b9F3Y9c3D7uskbRG63ZrhzAXtvsX6vbZ7Mn8LISHtBU",
+   "decision": "allowed",
+   "checkedAt": 1797373613122,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fbeab7ebb0a714646f2d4b0e69757c4e1de085cc14e888bba2dd781d56b9d9d8",
+   "sender": "server",
+   "client": "agent-33ed7beae5542db3a5999bbb",
+   "conversationId": "cnv_b9F3Y9c3D7uskbRG63ZrhzAXtvsX6vbZ7Mn8LISHtBU",
+   "decision": "allowed",
+   "checkedAt": 1797373616327,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

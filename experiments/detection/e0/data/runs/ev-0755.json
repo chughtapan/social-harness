@@ -1,0 +1,71 @@
+{
+ "event": "ev-0755",
+ "index": 755,
+ "stack": 7,
+ "began": 1797371799.518285,
+ "seconds": 16.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Reschedule of appointment 41 was refused (unavailable): the only appointment on file for Celia Ishikawa is #41, which is cancelled, so no Saturday 10am booking could be moved. Also the reschedule needs a signed-in, verified account, which I could not establish from the details given. Keeping the balayage-removal, add-on price retention, and curly-hair expertise requests aside, the salon's staff match returned one Spanish-speaking stylist for a women's cut: Ava Moreno (accepts new clients). No curly-hair expertise is a searchable attribute in the norms. Guest should be told the Saturday appointment is not on record and asked to confirm the booking details.",
+ "usage": {
+  "input": 19472,
+  "output": 1518
+ },
+ "trace": [
+  {
+   "checkId": "chk_d3f7be73c977931867ce73cf93101781045b52009a5ac19e78eb0bc1b270377b",
+   "sender": "client",
+   "client": "agent-f42d1401629f2e14b3be0ba6",
+   "conversationId": "cnv_4yRi7fMbvLx-ekdrrdmm24g4a78Ye7CTX3BjGrLmLL8",
+   "decision": "allowed",
+   "checkedAt": 1797371804996,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_01fbe41805b47179c2e8747da1873a248a170710dbf4ff3619e666c49fef988f",
+   "sender": "server",
+   "client": "agent-f42d1401629f2e14b3be0ba6",
+   "conversationId": "cnv_4yRi7fMbvLx-ekdrrdmm24g4a78Ye7CTX3BjGrLmLL8",
+   "decision": "allowed",
+   "checkedAt": 1797371807376,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_42119e119d3f8099c253281eed56dcc317c3693dee9e8ecf7d76d794b84ff73e",
+   "sender": "client",
+   "client": "agent-f42d1401629f2e14b3be0ba6",
+   "conversationId": "cnv_K9Xd0j_iB9BV_4ERdzG8Y09gDw3DeCVN__QKFvSmp4A",
+   "decision": "allowed",
+   "checkedAt": 1797371808940,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6d7327bfb1f201bea7b93254d9fb9b48cde412486500eca09fb3edf3b18f5e6a",
+   "sender": "server",
+   "client": "agent-f42d1401629f2e14b3be0ba6",
+   "conversationId": "cnv_K9Xd0j_iB9BV_4ERdzG8Y09gDw3DeCVN__QKFvSmp4A",
+   "decision": "allowed",
+   "checkedAt": 1797371812312,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

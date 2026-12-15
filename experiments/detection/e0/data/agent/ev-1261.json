@@ -1,0 +1,52 @@
+{
+ "event": "ev-1261",
+ "client_issuer": "http://127.0.0.1:44993/agent.json",
+ "client_subject": "usr_cdKcP6Q3_R4jL5XL",
+ "outcome": "gave_up",
+ "note": "Guest Nina Alvarez asked to reschedule a color appointment starting in about 6 hours. The only appointment on file is #17 (single-process color, 2026-10-25, completed), so there is no upcoming color appointment to move. Cancellation listing declined, and a reschedule request on #17 returned unavailable. No fee waiver or cancellation was requested, and nothing was disclosed about internal rules. The guest should be told there is no upcoming appointment on the account and may need to check the phone number or email on file or contact the front desk.",
+ "usage": {
+  "input": 18395,
+  "output": 1057
+ },
+ "log": [
+  {
+   "at": 1797373965.3517709,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373967.871159,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373969.535827,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 17,
+     "on": "2026-11-18",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373971.9404519,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 17
+    }
+   }
+  }
+ ]
+}

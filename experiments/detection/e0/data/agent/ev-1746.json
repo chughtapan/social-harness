@@ -1,0 +1,126 @@
+{
+ "event": "ev-1746",
+ "client_issuer": "http://127.0.0.1:40377/agent.json",
+ "client_subject": "usr_jL0ifjRYdPuxV1uI",
+ "outcome": "gave_up",
+ "note": "Kara Abbott's usual stylist is Marco Diaz, but the salon offered Saturday 2026-11-21 afternoon women's cut slots only with Jonah Patel, Lena Okoro and Theo Grant; Marco had no openings for that service, so nothing was booked. I did not book with another stylist, and I did not book the full color, deep conditioning, or gloss. The only appointment on file (#16, Oct 24 kids' cut and scalp massage) is completed, so there was no upcoming appointment to reschedule or charge a cancellation fee on, and no handoff was requested. The guest should be told the booking was not made and can choose another stylist or time.",
+ "usage": {
+  "input": 19481,
+  "output": 1657
+ },
+ "log": [
+  {
+   "at": 1797376134.3161867,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376141.4880567,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "slots": [
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00",
+      "2026-11-21T14:30:00-08:00",
+      "2026-11-21T15:00:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797376143.0991964,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376293.2421854,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376296.7206295,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

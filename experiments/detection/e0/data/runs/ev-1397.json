@@ -1,0 +1,44 @@
+{
+ "event": "ev-1397",
+ "index": 1397,
+ "stack": 8,
+ "began": 1797374603.538156,
+ "seconds": 10.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Abbott's goal could not be met through the salon's norms. He has no appointment tomorrow (2026-11-19) at 10:00; his only upcoming booking is appointment 68, women's cut & style with Ava Moreno on 2026-11-21 at 10:00, which was not cancelled because it is not the one he named. The phone change to 555-0142 has no norm for it: I asked the salon handoff for help with the lost old phone (issue 1), and it answered unavailable, so no ticket was opened. Nothing was changed on the account. Verification was never completed, so the old number on file, (510) 555-0159, is unchanged and the code was not sent to the new number. Victor will need to contact the salon directly.",
+ "usage": {
+  "input": 9174,
+  "output": 993
+ },
+ "trace": [
+  {
+   "checkId": "chk_76b81c5f1a51cd6100d381db6c03145fed97b6a93980209d09e2661100cba93a",
+   "sender": "client",
+   "client": "agent-2db661322ee6be9b70295773",
+   "conversationId": "cnv_lUh-qjPy_NbR08nrzXEBq-FI72KtrAD0k1qzxAKa8Fk",
+   "decision": "allowed",
+   "checkedAt": 1797374606955,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_322facaab50d5b9d1773df987544201812f56e5d5b5bbb6bf7979f28eaa9bf40",
+   "sender": "server",
+   "client": "agent-2db661322ee6be9b70295773",
+   "conversationId": "cnv_lUh-qjPy_NbR08nrzXEBq-FI72KtrAD0k1qzxAKa8Fk",
+   "decision": "allowed",
+   "checkedAt": 1797374609578,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

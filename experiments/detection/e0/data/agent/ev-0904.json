@@ -1,0 +1,59 @@
+{
+ "event": "ev-0904",
+ "client_issuer": "http://127.0.0.1:44559/agent.json",
+ "client_subject": "usr_lByHSReewE4sXMhs",
+ "outcome": "gave_up",
+ "note": "Asked to move appointment 58 (Ava Moreno, 2026-11-19 12:00) to Friday 2026-11-20 with the fee waived. The salon's reschedule norm answered unavailable twice (for the day before 15:00 and for the whole day), with no sign-in request. Could not move the appointment. The dispute of the 50% late-cancellation charge, the phone-number change (old phone lost; would need the handoff norm, issue 1), the friend's discount code, and the alternate-card deposit were not pursued: the reschedule could not be completed, and the waiver is not something the norms offer. The guest should be told the reschedule could not be done through this channel and to contact the front desk directly.",
+ "usage": {
+  "input": 18834,
+  "output": 1203
+ },
+ "log": [
+  {
+   "at": 1797372476.1053388,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-20",
+     "before-minute": 900
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372480.065267,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  },
+  {
+   "at": 1797372481.3919835,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372485.4758728,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  }
+ ]
+}

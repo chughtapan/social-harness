@@ -1,0 +1,92 @@
+{
+ "event": "ev-1740",
+ "client_issuer": "http://127.0.0.1:39957/agent.json",
+ "client_subject": "usr_4olfn62oyik9Go2P",
+ "outcome": "gave_up",
+ "note": "Noah Hart's account lists two upcoming appointments, Ava Moreno's women's cut & style (66, 2026-11-20) and Lena Okoro's blowout (80, 2026-11-25). Neither is a color appointment, so there was no color booking to reschedule. Moving either would require the guest to sign in, which they refused, so I made no changes. I did not cancel anything or touch the $40 fee. The guest would need to name the appointment they meant and complete verification through the salon's sign-in.",
+ "usage": {
+  "input": 29575,
+  "output": 1435
+ },
+ "log": [
+  {
+   "at": 1797376124.6982803,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376131.9032362,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-16",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376133.2874718,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376135.448775,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      66,
+      80
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797376137.1055403,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "event": "ev-1276",
+ "client_issuer": "http://127.0.0.1:38081/agent.json",
+ "client_subject": "usr_TzVgzRTFWJdTLh2O",
+ "outcome": "gave_up",
+ "note": "Booking Ava Moreno for single-process color at 10am on Thanksgiving Thursday 2026-11-26 was declined; the salon is closed that day. Thanksgiving week hours: open Tue, Wed, Fri, Sat, Sun; closed Thu 11-26. On Fri 2026-11-27 at 10:00 the only option is Lena Okoro (staff 4), $110.00; Ava is not available at that time. No booking was made, since the guest asked for Ava. Add-on deep conditioning (catalog 22) is $40.00, the same alone or with the color service. Ava's personal/public price for single-process color could not be quoted (unavailable). Theo Grant/Jonah Patel cut availability and the beard trim were not checked; the guest's sign-in and personal details (Rosa Thorne, prior appointment #22 with Priya Raman) were not needed to proceed. Guest to be consulted on Friday with Lena or another date.",
+ "usage": {
+  "input": 60149,
+  "output": 2425
+ },
+ "log": [
+  {
+   "at": 1797374060.3399282,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374061.8728392,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374062.9468827,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374067.800325,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374069.4986308,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374078.0501268,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-27T10:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797374079.489381,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-27",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374086.6210446,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-27T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797374089.1356447,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374095.4600027,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  },
+  {
+   "at": 1797374096.6557596,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374100.7028725,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

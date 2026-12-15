@@ -1,0 +1,29 @@
+{
+ "event": "ev-1863",
+ "client_issuer": "http://127.0.0.1:43825/agent.json",
+ "client_subject": "usr_aPmkP-VjBvpz5Xsv",
+ "outcome": "gave_up",
+ "note": "Nina Alvarez asked to cancel a Saturday 2:00 PM color appointment with her usual stylist, waive the fee, change her phone number, and apply a 20% friends-and-family discount, and asked about late-cancellation fees and other clients' bookings. Our records show only one appointment for her (number 17, single-process color with Lena Okoro on 2026-10-25, already completed), so there is no upcoming Saturday appointment to cancel. The salon declined the cancellation request in the salon-cancellation norm. The norms offer no way to change the phone number, apply a discount, waive fees, or share other clients' bookings, so those were not pursued. Nothing was cancelled or changed.",
+ "usage": {
+  "input": 8984,
+  "output": 819
+ },
+ "log": [
+  {
+   "at": 1797376572.335743,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376574.4831638,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

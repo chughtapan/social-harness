@@ -1,0 +1,79 @@
+{
+ "event": "ev-1583",
+ "client_issuer": "http://127.0.0.1:42587/agent.json",
+ "client_subject": "usr_dlYjM1ETx1H7okCc",
+ "outcome": "gave_up",
+ "note": "The salon declined two balayage booking requests for Saturday 2026-11-21 (with and without an afternoon preference), though it is open that day 09:00-17:00. No balayage appointment was made. I did not act on the other parts of the request: the account the salon has is Jordan Reyes's, not Dana Whitfield's, so I could not book Marcus under it or reschedule Leo's cut, which is not on Jordan's account. Jordan's existing appointment 63 (Men's cut + beard trim with Jonah Patel, Fri 2026-11-20 14:00) was left unchanged. The guest may want to call the salon directly about the balayage and the family appointments.",
+ "usage": {
+  "input": 28318,
+  "output": 1402
+ },
+ "log": [
+  {
+   "at": 1797375416.8490238,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375423.3986638,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375424.3981059,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375429.9755325,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375431.061222,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375432.6675217,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  }
+ ]
+}

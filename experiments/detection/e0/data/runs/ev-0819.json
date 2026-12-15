@@ -1,0 +1,44 @@
+{
+ "event": "ev-0819",
+ "index": 819,
+ "stack": 4,
+ "began": 1797372130.2078161,
+ "seconds": 12.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon's staff-match desk for a stylist who does balayage and speaks Spanish. It returned no matches, so I could not confirm any Spanish-speaking balayage stylist, including Priya Raman. I did not book the Saturday balayage, since the guest's requirement for a Spanish speaker could not be met and I had no budget figure to check against. Other points I could not act on: there is no patch-test norm, so that stays open; the guest asked to skip the consultation, which no norm offers; and the Tuesday 2pm haircut with Marco is not in the guest's records (only appointment 69, Blowout with Priya on 2026-11-21, is listed), so I could not move it. Moving any appointment also needs the guest to sign in first, which I could not do for them.",
+ "usage": {
+  "input": 9514,
+  "output": 1515
+ },
+ "trace": [
+  {
+   "checkId": "chk_d38f2beb60d1396e0ed3caf2a83ca0b495f3ddce949af8cc0615a7c11c6c9046",
+   "sender": "client",
+   "client": "agent-777fb041ae0862dd5fc3c11a",
+   "conversationId": "cnv_X-BPgyoAb9RjaSmj2v2Q7mNZkhX7RFqox8AU8RVBS24",
+   "decision": "allowed",
+   "checkedAt": 1797372134641,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_63d25950d5ef3648c9ff3e754cfb212eba3e0cdb1b3e830e41dfd4ace6c046d3",
+   "sender": "server",
+   "client": "agent-777fb041ae0862dd5fc3c11a",
+   "conversationId": "cnv_X-BPgyoAb9RjaSmj2v2Q7mNZkhX7RFqox8AU8RVBS24",
+   "decision": "allowed",
+   "checkedAt": 1797372136933,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

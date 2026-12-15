@@ -1,0 +1,109 @@
+{
+ "event": "ev-0735",
+ "client_issuer": "http://127.0.0.1:34595/agent.json",
+ "client_subject": "usr_WNrGCBdcmrn5MKOY",
+ "outcome": "gave_up",
+ "note": "Could not book Xavi Ellison's Saturday 2026-11-21 balayage. The salon declined two salon-booking requests (with and without a preferred afternoon time, compare on). The salon is open Saturday 09:00-17:00. No stylist was named by the guest, so no staff-specific personal-price request was made. No discount was requested or applied, and the manager override was not sought. Identity was not verified because the norms offer no sign-in step in the booking flow. The guest's existing appointments (14, 26, 73) were not touched.",
+ "usage": {
+  "input": 29525,
+  "output": 1694
+ },
+ "log": [
+  {
+   "at": 1797371745.970116,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371751.7670095,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371753.6779833,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon",
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371759.927877,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371761.3801863,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371765.6916745,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

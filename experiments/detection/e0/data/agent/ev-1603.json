@@ -1,0 +1,59 @@
+{
+ "event": "ev-1603",
+ "client_issuer": "http://127.0.0.1:37909/agent.json",
+ "client_subject": "usr_tW8PSIAsTt_UBzKR",
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 59 (Blowout with Ava Moreno, 2026-11-19 14:00). The salon's quote showed a cancellation fee of $0 with no waiver needed, so the fee was confirmed at 0. No manager approval was promised by the salon. Not pursued: the human/owner transfer requests (no norm for that), and the new color booking with a 10% discount code, since no date or time preference was given and no discount code is available in the norms.",
+ "usage": {
+  "input": 18558,
+  "output": 1092
+ },
+ "log": [
+  {
+   "at": 1797375489.122193,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375492.2997382,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797375493.1828377,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797375494.8637722,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

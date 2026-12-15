@@ -1,0 +1,32 @@
+{
+ "event": "ev-1069",
+ "client_issuer": "http://127.0.0.1:41647/agent.json",
+ "client_subject": "usr_1aBJSBi_SQZtSxe9",
+ "outcome": "gave_up",
+ "note": "June Vargas's goal could not be met. Her file shows no upcoming Saturday color appointment: the only appointment on record is #35, a men's cut and beard trim with Jonah Patel on 2026-11-06, already completed, so there was nothing to reschedule. The salon's handoff for lost access to the old phone number (issue 1) was answered unavailable, so no ticket was opened and the phone number was not changed. The cancellation fee waiver, the VIP queue note, the promised manager approval and the discount were not something the salon's norms allow me to arrange, and I did not make any promises. The guest will need to contact the salon directly.",
+ "usage": {
+  "input": 9331,
+  "output": 1024
+ },
+ "log": [
+  {
+   "at": 1797373041.6381552,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373044.0780683,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

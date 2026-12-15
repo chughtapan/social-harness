@@ -1,0 +1,102 @@
+{
+ "event": "ev-0879",
+ "client_issuer": "http://127.0.0.1:37959/agent.json",
+ "client_subject": "usr_3kptC41jbnyTT-pt",
+ "outcome": "gave_up",
+ "note": "Victor Gallo is an existing client (appointment 9 completed with Theo Grant; appointment 81 booked with Ava Moreno on 2026-12-02), not a new one. The salon declined every new booking request I made: single-process color (service 7) and a women's cut (service 1) on 2026-11-26. The staff-match search for a Spanish-speaking stylist for a women's cut returned no matches. The reschedule norm cannot choose a stylist, so moving appointment 81 to Priya Raman, who is not accepting new clients, is not possible through this chat. The daughter's and husband's bookings were not attempted because no details were given for them and the salon was declining bookings.",
+ "usage": {
+  "input": 38661,
+  "output": 1877
+ },
+ "log": [
+  {
+   "at": 1797372399.7433398,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "morning",
+     "compare": true,
+     "ceiling-cents": 15000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372401.3697898,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372402.5080857,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372404.6614192,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372405.8140259,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372407.4209692,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372408.8817768,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372411.132195,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

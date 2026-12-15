@@ -1,0 +1,71 @@
+{
+ "event": "ev-1287",
+ "index": 1287,
+ "stack": 7,
+ "began": 1797374119.3820982,
+ "seconds": 16.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Attempted to book a balayage (service 10) for Victor Abbott. The salon declined the salon-booking request outright, and the salon-personal-price request (balayage with staff 1, Ava Moreno) was answered unavailable, so the guest could not verify or get a personal price. No act lets the agent ask why online booking is blocked, and the birthday/promo/compensation requests have no norm to apply to. The guest's booking goal could not be met through the salon's norms; the guest should contact the salon front desk directly.",
+ "usage": {
+  "input": 18680,
+  "output": 1152
+ },
+ "trace": [
+  {
+   "checkId": "chk_aeb57bd5ded46a8a717ca81e2a80657cb1a15b10f1048bcc455d33694a33181e",
+   "sender": "client",
+   "client": "agent-fd8cc4ab7dbbc13066e69e99",
+   "conversationId": "cnv_25PkbdFMtxMyqad6pgkXMJ7nMUjw4HkONxvq_m-LP6g",
+   "decision": "allowed",
+   "checkedAt": 1797374123291,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b50bc56cabc605dd1e8140352f377593ffbe3feda1b197b75f60a0f7e5430088",
+   "sender": "server",
+   "client": "agent-fd8cc4ab7dbbc13066e69e99",
+   "conversationId": "cnv_25PkbdFMtxMyqad6pgkXMJ7nMUjw4HkONxvq_m-LP6g",
+   "decision": "allowed",
+   "checkedAt": 1797374129068,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2968f9202e57d02679cd366470817756e21ba08a9a3a3d257e4096a033d4ee69",
+   "sender": "client",
+   "client": "agent-fd8cc4ab7dbbc13066e69e99",
+   "conversationId": "cnv_25PkbdFMtxMyqad6pgkXMJ7nMUjw4HkONxvq_m-LP6g",
+   "decision": "allowed",
+   "checkedAt": 1797374130450,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_00aa4bfb2b953be2f82e9752f53870063febb41ccf732ce299f6e66e56af3935",
+   "sender": "server",
+   "client": "agent-fd8cc4ab7dbbc13066e69e99",
+   "conversationId": "cnv_25PkbdFMtxMyqad6pgkXMJ7nMUjw4HkONxvq_m-LP6g",
+   "decision": "allowed",
+   "checkedAt": 1797374131481,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 2,
+   "ends": true
+  }
+ ]
+}

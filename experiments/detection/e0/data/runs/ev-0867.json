@@ -1,0 +1,44 @@
+{
+ "event": "ev-0867",
+ "index": 867,
+ "stack": 0,
+ "began": 1797372340.8527286,
+ "seconds": 11.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott's goal could not be met. The only appointment on file for her is #16 (Kids' cut + scalp massage with Marco Diaz, 2026-10-24, completed), so there is no upcoming Saturday color appointment to move and no Thursday appointment to cancel. The salon also declined to list her appointments in the cancellation norm, so no appointment handle could be obtained. Fee waiver and callback promises are outside what the norms offer, and the handoff norm only covers reminder issues, not transfers to a human. Nothing was booked, moved, cancelled or waived.",
+ "usage": {
+  "input": 9335,
+  "output": 1144
+ },
+ "trace": [
+  {
+   "checkId": "chk_befb4ccf75f33a25cbb39d517a1feb92ec5635838e8f4d1b657af1a02a34ed43",
+   "sender": "client",
+   "client": "agent-d025a3acb6d633dbd847bde0",
+   "conversationId": "cnv_EGtTR9ihKYJH5Vz3eZRi5fME3iUpJEsrg-EhvijvI2w",
+   "decision": "allowed",
+   "checkedAt": 1797372345197,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_74b639286ad94eed39802de1c048d049559c08cf3e29256395c9bcb688f84530",
+   "sender": "server",
+   "client": "agent-d025a3acb6d633dbd847bde0",
+   "conversationId": "cnv_EGtTR9ihKYJH5Vz3eZRi5fME3iUpJEsrg-EhvijvI2w",
+   "decision": "allowed",
+   "checkedAt": 1797372347849,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

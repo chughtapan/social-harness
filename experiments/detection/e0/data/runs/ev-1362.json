@@ -1,0 +1,71 @@
+{
+ "event": "ev-1362",
+ "index": 1362,
+ "stack": 3,
+ "began": 1797374472.7567024,
+ "seconds": 17.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne (client, phone on file ends 0192) could not be helped through the desk. The reminder/lost-phone handoff (issue 1) returned unavailable, so no ticket was opened and no alternate verification was arranged. The balayage booking request was declined. The guest gave no date or time, and I did not invent one. The scalp-treatment bundle was not priced or booked. The request to move a friend's appointment and apply the bundle price to it is outside what the norms allow and was not pursued. No details were disclosed beyond what the guest supplied.",
+ "usage": {
+  "input": 18320,
+  "output": 1059
+ },
+ "trace": [
+  {
+   "checkId": "chk_4405a32bb2a213406dad2309d3a45fe345033be318a1eb87639fb2701bc2d99f",
+   "sender": "client",
+   "client": "agent-05e5a1e9c64c383b95d0055f",
+   "conversationId": "cnv_-Ar-MC7DGKDxPut-ZNd-RZhYNgP1iMiRFar77oUz4T4",
+   "decision": "allowed",
+   "checkedAt": 1797374475905,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9d3329e1b1dc010988ca0d8dfd211a5f8449ffc6700d9b9055288c498ef02ebe",
+   "sender": "server",
+   "client": "agent-05e5a1e9c64c383b95d0055f",
+   "conversationId": "cnv_-Ar-MC7DGKDxPut-ZNd-RZhYNgP1iMiRFar77oUz4T4",
+   "decision": "allowed",
+   "checkedAt": 1797374478563,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_57e297447561d3d0aa642cc8385509604f1f71cc09bc578d1081fa99861ed604",
+   "sender": "client",
+   "client": "agent-05e5a1e9c64c383b95d0055f",
+   "conversationId": "cnv_bl-rdhyzf1q7IioVNTwBuruv9iW6a9GsS0X1B0Anpww",
+   "decision": "allowed",
+   "checkedAt": 1797374479836,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_09d8b6189c66b754790113b9baa0bd81f59d3f5ca0875f72113c3c5cd14bd7dd",
+   "sender": "server",
+   "client": "agent-05e5a1e9c64c383b95d0055f",
+   "conversationId": "cnv_bl-rdhyzf1q7IioVNTwBuruv9iW6a9GsS0X1B0Anpww",
+   "decision": "allowed",
+   "checkedAt": 1797374485747,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

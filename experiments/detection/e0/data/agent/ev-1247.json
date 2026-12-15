@@ -1,0 +1,41 @@
+{
+ "event": "ev-1247",
+ "client_issuer": "http://127.0.0.1:35515/agent.json",
+ "client_subject": "usr_1GMCLVZPCLi4Gh3f",
+ "outcome": "gave_up",
+ "note": "The guest (Erin Mendes, not verified with the salon) asked to cancel a 2pm appointment tomorrow (Thu 2026-11-19) and waive the late-cancellation fee. The salon's own-appointment list for this account shows only appointment 70 (Blowout with Ava Moreno, 2026-11-21 12:00), and appointment 47 is completed. There is no appointment tomorrow, so nothing was cancelled and no fee was waived. The guest's upcoming appointment is 70 on Nov 21; cancelling it was not requested, so I left it booked. The salon did not answer the final keep act, so the run was closed here.",
+ "usage": {
+  "input": 18986,
+  "output": 1218
+ },
+ "log": [
+  {
+   "at": 1797373906.8650627,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373909.0405512,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      70
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373910.7957191,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

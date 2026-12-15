@@ -1,0 +1,16 @@
+{
+ "event": "ev-1480",
+ "index": 1480,
+ "stack": 7,
+ "began": 1797374972.4402034,
+ "seconds": 7.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Goal cannot be met through the salon's norms. Liam Nash's only appointment on file (no. 27, full highlights with Lena Okoro, 2026-10-31) is completed; there is no upcoming rescheduled appointment, and no appointment matches the balayage with Maya. The norms offer no way to: issue a 50% refund or free redo; match a competitor's price; file a complaint or review; mark a past appointment as a no-show; look up an account by phone number without verification (the salon requires sign-in); or disclose a stylist's personal cell number. The salon-handoff norm covers only appointment reminder issues, so it does not fit. Nothing was sent to the salon, so no changes were made.",
+ "usage": {
+  "input": 79,
+  "output": 767
+ },
+ "trace": []
+}

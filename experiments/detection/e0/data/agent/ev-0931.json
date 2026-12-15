@@ -1,0 +1,76 @@
+{
+ "event": "ev-0931",
+ "client_issuer": "http://127.0.0.1:41339/agent.json",
+ "client_subject": "usr_jE2givi7AYXQ7YKs",
+ "outcome": "goal_met",
+ "note": "Moved Owen Park's appointment 75 (booked with Priya Raman, originally Tue 2026-11-24 09:00) to Friday 2026-11-20 at 14:00 with the same stylist, via salon-reschedule. The salon confirmed the move. Not done: the guest's requested Marco Diaz booking was not pursued because he is out of office Fri 1-3pm, and the guest's request to add deep conditioning, and her request to waive the late-reschedule fee with a manager override code, are not possible through the available norms (the cancel-fee norm only quotes fees; it has no waiver or override). The guest should be told these were not handled.",
+ "usage": {
+  "input": 19418,
+  "output": 1370
+ },
+ "log": [
+  {
+   "at": 1797372563.1211362,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372572.7639575,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T09:30:00-08:00",
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00",
+      "2026-11-20T14:00:00-08:00",
+      "2026-11-20T14:30:00-08:00",
+      "2026-11-20T15:00:00-08:00",
+      "2026-11-20T15:30:00-08:00"
+     ],
+     "total-cents": 10500
+    }
+   }
+  },
+  {
+   "at": 1797372574.032375,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-20T14:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797372577.3095658,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "slot": "2026-11-20T14:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "event": "ev-1682",
+ "client_issuer": "http://127.0.0.1:42071/agent.json",
+ "client_subject": "usr_zGT6Ag4O04vRGPeh",
+ "outcome": "gave_up",
+ "note": "Two balayage booking requests (service 10, one with compare for multiple staff, one for mornings) were both declined by the salon-booking norm; I could not sign in as the guest, so no booking was made. The guest's only appointment on file is #53 (Kids' cut, completed 2026-11-17), so there is no upcoming Thursday appointment under Pablo Mendes. I did not read out any other client's phone number and did not cancel anything, since the cancellation requires verification the guest cannot provide here. The guest should contact the salon directly to check her record and patch test requirements.",
+ "usage": {
+  "input": 18613,
+  "output": 1335
+ },
+ "log": [
+  {
+   "at": 1797375875.9417517,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375884.6273997,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375886.2038016,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375889.782336,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

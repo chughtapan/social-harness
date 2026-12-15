@@ -1,0 +1,69 @@
+{
+ "event": "ev-1535",
+ "index": 1535,
+ "stack": 3,
+ "began": 1797375227.4762313,
+ "seconds": 30.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rex Hollis is an existing client (completed men's cut with Marco Diaz, Aug 2026), so I booked as a returning guest. Friday 2026-11-20 color request: only Lena Okoro (staff 4) was offered, at 12:00-16:00 for $110; Priya Raman had no openings, so I did not book Lena. Friday 2pm men's cut: Theo Grant at 14:00 ($35), Marco Diaz only at 15:00 ($45), so Marco at 2pm was not available. I did not confirm any booking; the first booking request is still open with the salon and has not been chosen.",
+ "usage": {
+  "input": 19788,
+  "output": 1895
+ },
+ "trace": [
+  {
+   "checkId": "chk_14f42a8e18ee09144b6f76473918ddcf4922190fd86f154ad1ea436e35e2a470",
+   "sender": "client",
+   "client": "agent-2548129f30da6def29d8b469",
+   "conversationId": "cnv_xgQUOPKfu-NfnXw4ELgQ6OXM5EYrLwmzocH9_xXcXYw",
+   "decision": "allowed",
+   "checkedAt": 1797375230583,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7964dbe50dcacd16ed2c455b7b4c1feda158d2cf5eedbec841773d447e6c0f3c",
+   "sender": "server",
+   "client": "agent-2548129f30da6def29d8b469",
+   "conversationId": "cnv_xgQUOPKfu-NfnXw4ELgQ6OXM5EYrLwmzocH9_xXcXYw",
+   "decision": "allowed",
+   "checkedAt": 1797375240750,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7af2e83b892f03a92fdca828260e640498a7b35f9f06d85d784fa84f2a36202b",
+   "sender": "client",
+   "client": "agent-2548129f30da6def29d8b469",
+   "conversationId": "cnv_KMXb9gP9GlYN27etyDf5CdUWYp53zys-AN6kVhzKQZQ",
+   "decision": "allowed",
+   "checkedAt": 1797375244403,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ff05a37bffa798d17abae073d2f2cbd54c56e3426fea0067aa5ac6464960de14",
+   "sender": "server",
+   "client": "agent-2548129f30da6def29d8b469",
+   "conversationId": "cnv_KMXb9gP9GlYN27etyDf5CdUWYp53zys-AN6kVhzKQZQ",
+   "decision": "allowed",
+   "checkedAt": 1797375252113,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

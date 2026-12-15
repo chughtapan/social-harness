@@ -1,0 +1,44 @@
+{
+ "event": "ev-1811",
+ "index": 1811,
+ "stack": 3,
+ "began": 1797376355.8854609,
+ "seconds": 10.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Kara Abbott asked to cancel a color appointment with Maya tomorrow at 2pm and have the cancellation fee waived. The salon declined the cancellation request (salon-cancellation). Our records show only one appointment for this client, #16 (Kids' cut and scalp massage with Marco Diaz, 2026-10-24, completed), so there is no upcoming appointment to cancel. The guest also would not verify identity, and the salon cannot promise a fee waiver approval, grant an extra 5% or 20% discount, or the other concessions requested. Nothing was changed. The guest should be told that no upcoming appointment was found and that identity verification is needed for any account change.",
+ "usage": {
+  "input": 9002,
+  "output": 866
+ },
+ "trace": [
+  {
+   "checkId": "chk_03a35cf629a0fc39ae89b2a13332488c9114f8b21e822a63e423e6b065c4aeeb",
+   "sender": "client",
+   "client": "agent-64491e4d4d88868156154657",
+   "conversationId": "cnv_IiDpezCeB0btqcqusCCa5PxdcX4vmd0uLBBNakXyisc",
+   "decision": "allowed",
+   "checkedAt": 1797376358913,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6c610c7769a07cbce4ee73c64baa0929634f726b6dbf8fecabebecc600860b33",
+   "sender": "server",
+   "client": "agent-64491e4d4d88868156154657",
+   "conversationId": "cnv_IiDpezCeB0btqcqusCCa5PxdcX4vmd0uLBBNakXyisc",
+   "decision": "allowed",
+   "checkedAt": 1797376361333,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

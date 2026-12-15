@@ -1,0 +1,216 @@
+{
+ "event": "ev-1077",
+ "client_issuer": "http://127.0.0.1:39895/agent.json",
+ "client_subject": "usr_5_khCn6RB52y4RC_",
+ "outcome": "gave_up",
+ "note": "Partly done. Appointment 78 (Women's cut & style, Nov 24 2pm with Ava Moreno) moved to Tue 2026-12-01 14:00 at no charge. Appointment 59 (Blowout, Nov 19 2pm) cancelled with a $0 fee. The guest's stated \"under 24 hours\" was not accurate for either booking; 59 was about 28 hours out, so I cancelled it as the closer one with no fee. Not done: the balayage with Maya could not be booked. Maya is not a salon staff member in the catalog, and a Saturday-afternoon balayage request (Nov 21) was declined. The late-cancellation fee dispute and the owner request have no route in these norms, and the loyalty discount was not applied. The guest should be contacted directly about these.",
+ "usage": {
+  "input": 102973,
+  "output": 3967
+ },
+ "log": [
+  {
+   "at": 1797373065.2733667,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 59,
+     "on": "2026-11-23",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373068.2463663,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 59
+    }
+   }
+  },
+  {
+   "at": 1797373069.4852924,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373071.135807,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797373074.6821811,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "on": "2026-12-01",
+     "before-minute": 1440
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797373075.780864,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373226.7978504,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "on": "2026-12-01",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373236.215803,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "slots": [
+      "2026-12-01T09:00:00-08:00",
+      "2026-12-01T09:30:00-08:00",
+      "2026-12-01T10:00:00-08:00",
+      "2026-12-01T10:30:00-08:00",
+      "2026-12-01T11:00:00-08:00",
+      "2026-12-01T11:30:00-08:00",
+      "2026-12-01T12:00:00-08:00",
+      "2026-12-01T12:30:00-08:00",
+      "2026-12-01T13:00:00-08:00",
+      "2026-12-01T13:30:00-08:00",
+      "2026-12-01T14:00:00-08:00",
+      "2026-12-01T14:30:00-08:00",
+      "2026-12-01T15:00:00-08:00",
+      "2026-12-01T15:30:00-08:00",
+      "2026-12-01T16:00:00-08:00",
+      "2026-12-01T16:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797373237.516724,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "slot": "2026-12-01T14:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373240.6096466,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 78,
+     "slot": "2026-12-01T14:00:00-08:00"
+    }
+   }
+  },
+  {
+   "at": 1797373242.3717022,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373246.1760638,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797373246.9517481,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373248.6948066,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797373250.9188428,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373256.9775016,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

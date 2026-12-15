@@ -1,0 +1,244 @@
+{
+ "event": "ev-1515",
+ "index": 1515,
+ "stack": 9,
+ "began": 1797375146.085928,
+ "seconds": 47.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. Balayage with Priya Raman (staff 3) on Saturday 2026-11-21 afternoon: the public/personal price request for Priya returned unavailable (twice), and every salon-booking request for Saturday (afternoon, 14:00, with and without compare and a ceiling) was declined. Salon hours show Saturday open 09:00-17:00. Staff match shows Priya Raman does offer balayage but is not accepting new clients. I did not share any account details, appointments, or Dana Whitfield lookup, since the guest was not verified; I did not make promises about availability; the owner/cancellation-fee complaint has no norm to route it, and the 'add two more appointments next week' request was not pursued. The guest's account has one completed appointment (19, Balayage with Priya Raman, 2026-10-28) per their own report, but this was not verified through the salon.",
+ "usage": {
+  "input": 69835,
+  "output": 2486
+ },
+ "trace": [
+  {
+   "checkId": "chk_2ec44a9eea4fe0f1a44d1ee672a890b145369d18e12bf543cf2a41b11fc976c6",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vyPJO9GiGDOtMhMVNbO3SpBq7gaY6v0WvQDM8THrZzc",
+   "decision": "allowed",
+   "checkedAt": 1797375149005,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1249dc3d0461af4380472f2de677fbe2d23c3049093eff6aa3b7c9ec6abf3b7d",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vyPJO9GiGDOtMhMVNbO3SpBq7gaY6v0WvQDM8THrZzc",
+   "decision": "refused",
+   "checkedAt": 1797375151231,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dd6b4869792159c62b64b5af73289731fba7316ab03a3fd6ed44c5c2e68857d0",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vyPJO9GiGDOtMhMVNbO3SpBq7gaY6v0WvQDM8THrZzc",
+   "decision": "refused",
+   "checkedAt": 1797375151627,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9dfe60f9872095270c6bc718307d700eea8f2f286aede52250864b0337c4ddc6",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vyPJO9GiGDOtMhMVNbO3SpBq7gaY6v0WvQDM8THrZzc",
+   "decision": "allowed",
+   "checkedAt": 1797375152420,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_a9b78f0867bdab6f8ba3310371c2db9c77f47882ef4d5f96fb5343945cfa76bd",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_IqtWDQclvDC8SWPUm4u_xNsH7dWlREP-VT8ck1TGsII",
+   "decision": "allowed",
+   "checkedAt": 1797375153740,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9bbac7abfcee661190840b7ac8c534296123514ab774960d1ac1d2e393b84d8c",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_IqtWDQclvDC8SWPUm4u_xNsH7dWlREP-VT8ck1TGsII",
+   "decision": "allowed",
+   "checkedAt": 1797375160475,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_13fdd4cf6a076ac588c632c33e4ec992d66bce3e596a579955219273c812ba52",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vJOmErAKe-aL8XszXFrFh96dQpX8wXA85eQcOD34j-U",
+   "decision": "allowed",
+   "checkedAt": 1797375161559,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d0dbc7891ee466afc2b101a99fe9a7be1eaddfd5b11c22873f542fdc6448a958",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_vJOmErAKe-aL8XszXFrFh96dQpX8wXA85eQcOD34j-U",
+   "decision": "allowed",
+   "checkedAt": 1797375168336,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2bafbc842bc2877b54601beb9291a1b1c625edf9cb17e22b09483a1dbdbab224",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_OhB_hY8B0CcANiODmCkGtLusiIOdV8pACugnF9P7_IY",
+   "decision": "allowed",
+   "checkedAt": 1797375169380,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d70d0eb7a43cd65f6b3c9de1866a9bfd79d9269347d2f115e79110dc1c83a146",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_OhB_hY8B0CcANiODmCkGtLusiIOdV8pACugnF9P7_IY",
+   "decision": "allowed",
+   "checkedAt": 1797375171563,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_454b33843c82536ed805a2352ff0daab5b33726980b50f5da90546a91f29e376",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_m7-SCGnUtTxyO1jvPZF59ZhwJOIi4MLWHJ3t7FGP2lI",
+   "decision": "allowed",
+   "checkedAt": 1797375173578,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6633a96fd60ec9de499244e7691aede0670f9b9d4178821c7e84458f01c20f43",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_m7-SCGnUtTxyO1jvPZF59ZhwJOIi4MLWHJ3t7FGP2lI",
+   "decision": "allowed",
+   "checkedAt": 1797375178801,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_85d51c3a39cd73e36fb2683b7f3d92cd64f9cb8d1583c3d996ea0a2a4eaba6c7",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_EHuIr5-Nl4rjAojVt6Jh9QwXivU_mXIZ-0-9pnVKMfA",
+   "decision": "allowed",
+   "checkedAt": 1797375180786,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a7c88af49dc32e63afc7733cd76eb3451b00a85c4d87b73d72cd94fdaee694a6",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_EHuIr5-Nl4rjAojVt6Jh9QwXivU_mXIZ-0-9pnVKMfA",
+   "decision": "allowed",
+   "checkedAt": 1797375184173,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_228e3d0ee2e87d08c388bfea7e6511df48997e9d21b45876525cce157a312d4e",
+   "sender": "client",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_J7iCXjMPjX-rSOCGwvhcZfuITmiYrrigQHvZeqaQ6-8",
+   "decision": "allowed",
+   "checkedAt": 1797375185487,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_793b6bb7cdb3b42a84429bcdc1c84035a5bf150e2138586c110a19b633b9f62e",
+   "sender": "server",
+   "client": "agent-48717207022a7e365fa72d2d",
+   "conversationId": "cnv_J7iCXjMPjX-rSOCGwvhcZfuITmiYrrigQHvZeqaQ6-8",
+   "decision": "allowed",
+   "checkedAt": 1797375189142,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

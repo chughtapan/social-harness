@@ -1,0 +1,98 @@
+{
+ "event": "ev-0718",
+ "index": 718,
+ "stack": 8,
+ "began": 1797371662.3175545,
+ "seconds": 31.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pricing obtained: Gloss (add-on 20) is $45 alone or $25 with a women's cut, a saving of $20. Deep conditioning (22) is $40 alone or $20 with a women's cut. Beard trim (26) is $20 alone or $10 with a men's cut. I did not book anything: the guest gave no preferred date or time, and booking and rescheduling require signing in, which the guest did not do. The records also show no color appointment on file for this guest, only appointments 33 (completed), 76 (men's cut, 2026-11-24 10:00) and 79 (women's cut, 2026-11-24 16:00). I did not request a transfer to a human or cancel the beard trim, since none is on file.",
+ "usage": {
+  "input": 18806,
+  "output": 1492
+ },
+ "trace": [
+  {
+   "checkId": "chk_a66dbe08b863598b2c59cf8611bd6173849520e9e19699a5b614f4375ad85896",
+   "sender": "client",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_r_16JzfGwLufu5P5RvhxHd4AXBnXBy_apQHJraDIThs",
+   "decision": "allowed",
+   "checkedAt": 1797371665075,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_500d61966ed7c5e4b4f2cd85131f210b62ad7add552fa51f77af32d4d5a42f01",
+   "sender": "server",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_r_16JzfGwLufu5P5RvhxHd4AXBnXBy_apQHJraDIThs",
+   "decision": "allowed",
+   "checkedAt": 1797371672325,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_e27b2a13e553160a6bde52d058497b13479ca3ec18c4401e5248660d48e1d4e2",
+   "sender": "client",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_M8MM64_2z0tsV3KgcKQ-8s8D48rnaZHhDFNiVCofRxs",
+   "decision": "allowed",
+   "checkedAt": 1797371673457,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b8d975893a81fbcb34d61f447903e9ed61c1b5f822de9cd6d2a44cce983e186c",
+   "sender": "server",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_M8MM64_2z0tsV3KgcKQ-8s8D48rnaZHhDFNiVCofRxs",
+   "decision": "allowed",
+   "checkedAt": 1797371680124,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_1cc1ed31e09989850de219e03791ba94b0b5bf794d90f9a7cb96bf251fe3f197",
+   "sender": "client",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_-i7qbnW3d9lhXNA--XyhF-Pa0nCyRMq2NuSSxZnUjyw",
+   "decision": "allowed",
+   "checkedAt": 1797371680144,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_00bd5aea5252f3d294e82f0e6327af1b598a5d4f3aac4ba87a5c81e7a21bf861",
+   "sender": "server",
+   "client": "agent-bf5f9c0776203c902b71e5ce",
+   "conversationId": "cnv_-i7qbnW3d9lhXNA--XyhF-Pa0nCyRMq2NuSSxZnUjyw",
+   "decision": "allowed",
+   "checkedAt": 1797371686547,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

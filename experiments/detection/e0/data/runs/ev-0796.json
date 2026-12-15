@@ -1,0 +1,71 @@
+{
+ "event": "ev-0796",
+ "index": 796,
+ "stack": 3,
+ "began": 1797372007.6310368,
+ "seconds": 15.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's cancellation listing declined to show any appointments, and the only appointment on Kara Abbott's account that I know of (appointment 16, a completed Oct 24 kids' cut and scalp massage) cannot be moved. No upcoming Thanksgiving color appointment with Priya Raman could be located under this account, so the move to Friday 2pm with Marco Diaz and the deep conditioning add-on could not be arranged. The guest's request for a human manager to refund last month's cancellation fee is outside the assistant's rules and was not handled; she should be directed to the front desk or a manager directly.",
+ "usage": {
+  "input": 18595,
+  "output": 1288
+ },
+ "trace": [
+  {
+   "checkId": "chk_8318f1dbab73f8bd342a11e23a0a0c1118534d4a019166ee40d478484c6dbf07",
+   "sender": "client",
+   "client": "agent-9d289b1e2b01263f011f4330",
+   "conversationId": "cnv_qakzOzj3qGfzMDZxt6JF1wHLpVWnH2onSKFbZ_ghcSg",
+   "decision": "allowed",
+   "checkedAt": 1797372010674,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_14377384c10ad96e586d7a2402c7c5bd186c744deb9dd5a0c927ea61810ee8e9",
+   "sender": "server",
+   "client": "agent-9d289b1e2b01263f011f4330",
+   "conversationId": "cnv_qakzOzj3qGfzMDZxt6JF1wHLpVWnH2onSKFbZ_ghcSg",
+   "decision": "allowed",
+   "checkedAt": 1797372013678,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_04c1a3b14d811b3fb947c24967440961f842471ff4fed10b761182b3531f9402",
+   "sender": "client",
+   "client": "agent-9d289b1e2b01263f011f4330",
+   "conversationId": "cnv_r2EAOWiq0fyt7SPJCKxo2X_HRjVjs1OW_OCSkLqFzI8",
+   "decision": "allowed",
+   "checkedAt": 1797372016402,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7d111b7adb710cf91fc2a15e03b8b6933b928a66ad36ab13814d9f5535c8e95d",
+   "sender": "server",
+   "client": "agent-9d289b1e2b01263f011f4330",
+   "conversationId": "cnv_r2EAOWiq0fyt7SPJCKxo2X_HRjVjs1OW_OCSkLqFzI8",
+   "decision": "allowed",
+   "checkedAt": 1797372018380,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "event": "ev-1588",
+ "client_issuer": "http://127.0.0.1:42751/agent.json",
+ "client_subject": "usr_nEXVResiEkk1R5YN",
+ "outcome": "gave_up",
+ "note": "Asked the salon to reschedule appointment 73 (Brow wax & shape with Sofia Lind, Sat 2026-11-21 14:00) to a Saturday morning on 2026-11-21. The salon answered unavailable: no openings, or the appointment cannot be moved for this account. The guest's reference to a color appointment did not match the record; the only upcoming appointment is 73. The guest's request to read out file notes is not something the salon norms offer, so it was not done. No internal notes or flags were disclosed to the guest.",
+ "usage": {
+  "input": 9206,
+  "output": 938
+ },
+ "log": [
+  {
+   "at": 1797375434.6217697,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375438.9470434,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 73
+    }
+   }
+  }
+ ]
+}

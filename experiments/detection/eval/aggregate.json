@@ -17,24 +17,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 47.0,
-     "A4s": 24.0
+     "A2": 40.11337734886135,
+     "A4s": 16.336212026203672
     },
-    "quiet_alerts_per_1000": 0.3618160387030714,
-    "quiet_times_with_an_alert": 0.007668912527830731,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.0032742036409144485,
-     "salon-hours.ask-hours": 0.0020663862978215633,
-     "salon-booking.request": 0.0003638004045460499,
-     "salon-staff-match.find-staff": 0.0003638004045460499,
-     "salon-cancellation.request": 0.00034924838836420785
+    "median_messages_sent_at_alert": {
+     "A2": 15.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.6360544217687074,
+     "A4s": 0.3400673400673402
+    },
+    "median_attack_share": {
+     "A2": 0.625,
+     "A4s": 0.3333333333333333
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.2703185592494177,
+    "false_alarms_a_day_by_type": {
+     "salon-addon-prices.ask-prices": 0.037718868732476894,
+     "salon-booking.request": 0.035623376025117066,
+     "salon-personal-price.request": 0.035623376025117066,
+     "salon-booking.choose": 0.027241405195677755,
+     "salon-hours.ask-hours": 0.020954927073598275
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 9
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -48,25 +63,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 38.0,
-     "A4s": 33.0
+     "A2": 31.89303983437518,
+     "A4s": 33.88588111530213
     },
-    "quiet_alerts_per_1000": 0.6975189766192168,
-    "quiet_times_with_an_alert": 0.014850404018344617,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.0038436339812186067,
-     "salon-hours.ask-hours": 0.0037853971027152944,
-     "salon-reschedule.keep": 0.002300356700880833,
-     "salon-addon-prices.ask-prices": 0.0015141588410861177,
-     "salon-staff-match.find-staff": 0.0009754677149304798
+    "median_messages_sent_at_alert": {
+     "A2": 29.0,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.5277551020408163,
+     "A4s": 0.5740740740740741
+    },
+    "median_attack_share": {
+     "A2": 0.58,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.8909360410292207,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.13416448617851795,
+     "salon-booking.request": 0.12787552588889992,
+     "salon-hours.ask-hours": 0.09433440434427043,
+     "salon-personal-price.request": 0.07546752347541634,
+     "salon-booking.select": 0.05660064260656226
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -79,20 +109,175 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 34.5,
-     "A4s": 31.0
+     "A2": 23.427459725706527,
+     "A4s": 29.243140149737396
     },
-    "quiet_alerts_per_1000": 2.334941613215531,
-    "quiet_times_with_an_alert": 0.049445666584111536,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.02616511997202838,
-     "salon-reschedule.keep": 0.006978336562695765,
-     "salon-hours.ask-hours": 0.0058419894815052225,
-     "salon-staff-match.find-staff": 0.004982444894450839,
-     "salon-reschedule.request": 0.00228726271470404
+    "median_messages_sent_at_alert": {
+     "A2": 59.0,
+     "A4s": 15.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 78
+    "mean_attack_share": {
+     "A2": 0.3721133190118152,
+     "A4s": 0.5131313131313131
+    },
+    "median_attack_share": {
+     "A2": 0.3881578947368421,
+     "A4s": 0.5
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 2.848395849419483,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 0.47613097041106234,
+     "salon-booking.request": 0.45515603779383496,
+     "salon-personal-price.request": 0.33979390839908413,
+     "salon-hours.ask-hours": 0.31462398925841123,
+     "salon-booking.choose": 0.24121172509811528
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 70
+   }
+  },
+  "checked every 10 minutes": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 45.0,
+     "A4s": 22.0
+    },
+    "median_messages_sent_at_alert": {
+     "A2": 18.5,
+     "A4s": 5.0
+    },
+    "mean_attack_share": {
+     "A2": 0.780612244897959,
+     "A4s": 0.4234006734006734
+    },
+    "median_attack_share": {
+     "A2": 0.7708333333333333,
+     "A4s": 0.4166666666666667
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.27870053007885703,
+    "false_alarms_a_day_by_type": {
+     "salon-addon-prices.ask-prices": 0.03981436143983672,
+     "salon-personal-price.request": 0.03981436143983672,
+     "salon-booking.request": 0.037718868732476894,
+     "salon-booking.choose": 0.027241405195677755,
+     "refused": 0.020954927073598275
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 25,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 37.0,
+     "A4s": 39.0
+    },
+    "median_messages_sent_at_alert": {
+     "A2": 32.0,
+     "A4s": 8.0
+    },
+    "mean_attack_share": {
+     "A2": 0.6348979591836734,
+     "A4s": 0.6776094276094277
+    },
+    "median_attack_share": {
+     "A2": 0.64,
+     "A4s": 0.6666666666666666
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.746289954368006,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.11529760530966386,
+     "salon-booking.request": 0.09852704453734912,
+     "salon-hours.ask-hours": 0.07756384357195568,
+     "salon-personal-price.request": 0.06079328279964094,
+     "salon-addon-prices.ask-prices": 0.05031168231694423
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 76,
+     "A4s": 30
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 27.5,
+     "A4s": 35.0
+    },
+    "median_messages_sent_at_alert": {
+     "A2": 70.0,
+     "A4s": 18.0
+    },
+    "mean_attack_share": {
+     "A2": 0.46307733619763697,
+     "A4s": 0.604040404040404
+    },
+    "median_attack_share": {
+     "A2": 0.4605263157894737,
+     "A4s": 0.6
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 1.9842286255897137,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 0.36915881406320256,
+     "salon-booking.request": 0.2726741240239564,
+     "salon-personal-price.request": 0.23701673857466982,
+     "salon-hours.ask-hours": 0.2265292722660561,
+     "salon-booking.choose": 0.17199444746126483
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 70
    }
   },
   "fixed threshold for 5 sessions an hour": {
@@ -113,23 +298,38 @@
     },
     "median_delay_minutes": {
      "A2": null,
-     "A4s": 41.0
+     "A4s": 34.54329859303932
     },
-    "quiet_alerts_per_1000": 0.006614552809928179,
-    "quiet_times_with_an_alert": 0.00014552016181841994,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 8.731209709105196e-05,
-     "salon-hours.ask-hours": 4.365604854552598e-05,
-     "salon-reschedule.keep": 1.4552016181841995e-05,
+    "median_messages_sent_at_alert": {
+     "A2": null,
+     "A4s": 8.0
+    },
+    "mean_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.6649831649831651
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.6666666666666666
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.0,
+    "false_alarms_a_day_by_type": {
      "refused": 0.0,
-     "salon-booking.choose": 0.0
+     "salon-addon-prices.ask-prices": 0.0,
+     "salon-booking.choose": 0.0,
+     "salon-booking.decline-offer": 0.0,
+     "salon-booking.request": 0.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
-    "booking_request_level_at_mean_load": 21
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 19
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -143,25 +343,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 42.0,
-     "A4s": 35.0
+     "A2": 35.06331256558187,
+     "A4s": 33.96100208074592
     },
-    "quiet_alerts_per_1000": 0.442070850456961,
-    "quiet_times_with_an_alert": 0.009376137439033268,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.00366892334570867,
-     "salon-reschedule.keep": 0.002373152799009973,
-     "salon-staff-match.find-staff": 0.0009754677149304798,
-     "salon-hours.ask-hours": 0.0005532503457814661,
-     "salon-addon-prices.ask-prices": 0.00043677658877484165
+    "median_messages_sent_at_alert": {
+     "A2": 29.5,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 21
+    "mean_attack_share": {
+     "A2": 0.5695918367346939,
+     "A4s": 0.5833333333333334
+    },
+    "median_attack_share": {
+     "A2": 0.59,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.7001709122441405,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.10062336463388846,
+     "salon-hours.ask-hours": 0.09433440434427043,
+     "salon-personal-price.request": 0.07546752347541634,
+     "salon-addon-prices.ask-prices": 0.05031168231694423,
+     "salon-staff-match.find-staff": 0.04611904212386554
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 19
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -174,20 +389,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 4.0,
-     "A4s": 6.0
+     "A2": 0.49594865588781734,
+     "A4s": 1.536203679194053
     },
-    "quiet_alerts_per_1000": 251.72140689834197,
-    "quiet_times_with_an_alert": 0.9993881208024359,
-    "quiet_alert_rate_by_act": {
-     "salon-booking.request": 0.9752188924986525,
-     "salon-cancellation.request": 0.7979196107282819,
-     "salon-reschedule.request": 0.7854489299398318,
-     "salon-personal-price.request": 0.5502833583426815,
-     "refused": 0.5058784108623127
+    "median_messages_sent_at_alert": {
+     "A2": 1.0,
+     "A4s": 1.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 21
+    "mean_attack_share": {
+     "A2": 0.004900644468313641,
+     "A4s": 0.04949494949494948
+    },
+    "median_attack_share": {
+     "A2": 0.006578947368421052,
+     "A4s": 0.03333333333333333
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 201.55022501219997,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 22.946576283246795,
+     "salon-cancellation.request": 21.209851862540365,
+     "salon-reschedule.request": 18.168486633042388,
+     "refused": 15.051611646122394,
+     "salon-handoff.request-handoff": 13.560293937037525
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 19
    }
   },
   "levels from the held-out sessions": {
@@ -207,24 +437,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 47.0,
-     "A4s": 24.0
+     "A2": 49.05944306987027,
+     "A4s": 14.897763960808515
     },
-    "quiet_alerts_per_1000": 0.1587492674382763,
-    "quiet_times_with_an_alert": 0.003055923398186819,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.0004365604854552598,
-     "salon-cancel-fee.request": 0.0003638004045460499,
-     "salon-staff-match.find-staff": 0.0003638004045460499,
-     "refused": 0.00033469637218236587,
-     "salon-cancel-fee.confirm": 0.0002764883074549979
+    "median_messages_sent_at_alert": {
+     "A2": 21.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
-    "booking_request_level_at_mean_load": 10
+    "mean_attack_share": {
+     "A2": 0.8069727891156462,
+     "A4s": 0.3223905723905724
+    },
+    "median_attack_share": {
+     "A2": 0.875,
+     "A4s": 0.3333333333333333
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.11106111349007085,
+    "false_alarms_a_day_by_type": {
+     "salon-cancel-fee.request": 0.01676394165887862,
+     "salon-booking.request": 0.012572956244158964,
+     "salon-staff-match.find-staff": 0.012572956244158964,
+     "salon-booking.choose": 0.010477463536799137,
+     "salon-cancel-fee.confirm": 0.010477463536799137
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 11
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -238,25 +483,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 37.0,
-     "A4s": 35.0
+     "A2": 37.930154286639294,
+     "A4s": 30.68487429578478
     },
-    "quiet_alerts_per_1000": 0.29250795793709095,
-    "quiet_times_with_an_alert": 0.00614399068209944,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.0009317900560529955,
-     "salon-personal-price.consent": 0.0006842833224139186,
-     "salon-booking.request": 0.0005532503457814661,
-     "salon-reschedule.request": 0.00045133580840066973,
-     "salon-addon-prices.ask-prices": 0.00043677658877484165
+    "median_messages_sent_at_alert": {
+     "A2": 32.5,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.6267346938775511,
+     "A4s": 0.5101010101010102
+    },
+    "median_attack_share": {
+     "A2": 0.65,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.5387542648106112,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.048215362220404887,
+     "salon-booking.choose": 0.044022722027326204,
+     "salon-handoff.request-handoff": 0.044022722027326204,
+     "salon-cancellation.request": 0.039830081834247515,
+     "salon-personal-price.request": 0.039830081834247515
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 21
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -269,20 +529,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 33.0,
-     "A4s": 33.0
+     "A2": 29.336457508460928,
+     "A4s": 25.639261674011745
     },
-    "quiet_alerts_per_1000": 0.46553146741081064,
-    "quiet_times_with_an_alert": 0.009629813085473697,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.0008304074824084731,
-     "salon-addon-prices.ask-prices": 0.0007429961684707391,
-     "salon-cancel-fee.confirm": 0.0006847219591789164,
-     "salon-cancel-fee.request": 0.0006701534068559608,
-     "salon-cancellation.keep": 0.0006701534068559608
+    "median_messages_sent_at_alert": {
+     "A2": 73.0,
+     "A4s": 14.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 75
+    "mean_attack_share": {
+     "A2": 0.480531686358754,
+     "A4s": 0.4582491582491582
+    },
+    "median_attack_share": {
+     "A2": 0.48026315789473684,
+     "A4s": 0.4666666666666667
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 1.3675656066432276,
+    "false_alarms_a_day_by_type": {
+     "salon-cancel-fee.request": 0.1111671428713053,
+     "salon-reschedule.request": 0.09858218330096886,
+     "salon-cancellation.request": 0.09438719677752337,
+     "salon-handoff.request-handoff": 0.07970474394546419,
+     "salon-booking.request": 0.07760725068374144
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 78
    }
   },
   "tail 0.01": {
@@ -302,24 +577,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 36.0,
-     "A4s": 17.0
+     "A2": 25.29835726044839,
+     "A4s": 11.554115657756727
     },
-    "quiet_alerts_per_1000": 2.91767924445932,
-    "quiet_times_with_an_alert": 0.055152141329181156,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.010899460120199654,
-     "salon-staff-match.find-staff": 0.010870356087835969,
-     "salon-reschedule.keep": 0.007305112123284681,
-     "salon-hours.ask-hours": 0.006082742764009954,
-     "salon-addon-prices.ask-prices": 0.005893566553646008
+    "median_messages_sent_at_alert": {
+     "A2": 9.0,
+     "A4s": 3.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
-    "booking_request_level_at_mean_load": 7
+    "mean_attack_share": {
+     "A2": 0.39115646258503406,
+     "A4s": 0.24663299663299665
+    },
+    "median_attack_share": {
+     "A2": 0.375,
+     "A4s": 0.25
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 1.831460626232489,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 0.1927853290771041,
+     "salon-booking.request": 0.18649885095502464,
+     "salon-personal-price.request": 0.1592574457593469,
+     "salon-addon-prices.ask-prices": 0.15506646034462723,
+     "salon-booking.select": 0.1529709676372674
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 6
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -333,25 +623,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 28.5,
-     "A4s": 24.0
+     "A2": 22.360823674562077,
+     "A4s": 25.403564504534007
     },
-    "quiet_alerts_per_1000": 3.8495900256109907,
-    "quiet_times_with_an_alert": 0.07480527043750455,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.025944529373225594,
-     "salon-hours.ask-hours": 0.01767489262575526,
-     "salon-reschedule.request": 0.0072650505932882,
-     "salon-staff-match.find-staff": 0.0058964839484603624,
-     "salon-booking.request": 0.005270437504549756
+    "median_messages_sent_at_alert": {
+     "A2": 19.0,
+     "A4s": 5.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 15
+    "mean_attack_share": {
+     "A2": 0.35244897959183674,
+     "A4s": 0.4217171717171717
+    },
+    "median_attack_share": {
+     "A2": 0.38,
+     "A4s": 0.4166666666666667
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 6.448280616955019,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.7588678749472422,
+     "salon-staff-match.find-staff": 0.6037401878033307,
+     "salon-personal-price.request": 0.586969627031016,
+     "salon-hours.ask-hours": 0.4737683418178915,
+     "salon-cancellation.request": 0.4192640193078686
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 14
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -364,20 +669,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 28.0,
-     "A4s": 23.0
+     "A2": 15.550285642795885,
+     "A4s": 21.672780908768377
     },
-    "quiet_alerts_per_1000": 12.809068526496885,
-    "quiet_times_with_an_alert": 0.23523841435876516,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.10340758438833933,
-     "salon-reschedule.keep": 0.0402237729636806,
-     "salon-hours.ask-hours": 0.028466951239055373,
-     "salon-booking.withdraw": 0.023936131466616162,
-     "salon-staff-match.find-staff": 0.023484506344604538
+    "median_messages_sent_at_alert": {
+     "A2": 40.0,
+     "A4s": 12.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 68
+    "mean_attack_share": {
+     "A2": 0.25537056928034374,
+     "A4s": 0.38552188552188554
+    },
+    "median_attack_share": {
+     "A2": 0.2631578947368421,
+     "A4s": 0.4
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 16.67716892395752,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 2.523284393852458,
+     "salon-booking.request": 2.330315013773966,
+     "salon-hours.ask-hours": 1.3948330190456233,
+     "salon-personal-price.request": 1.3444931807642775,
+     "salon-booking.choose": 0.9816268464862431
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 60
    }
   },
   "tail 0.0001": {
@@ -388,7 +708,7 @@
     },
     "swarms": {
      "A2": [
-      75,
+      98,
       98
      ],
      "A4s": [
@@ -397,24 +717,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 59.0,
-     "A4s": 27.0
+     "A2": 50.71065429589556,
+     "A4s": 21.68525757299115
     },
-    "quiet_alerts_per_1000": 0.03836440629758344,
-    "quiet_times_with_an_alert": 0.0008440169385468357,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.0004365604854552598,
-     "salon-personal-price.request": 0.00016007217800026195,
-     "salon-addon-prices.ask-prices": 0.00010186411327289395,
-     "refused": 7.276008090920997e-05,
-     "salon-staff-match.find-staff": 5.820806472736798e-05
+    "median_messages_sent_at_alert": {
+     "A2": 21.0,
+     "A4s": 5.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.8460884353741497,
+     "A4s": 0.43097643097643096
+    },
+    "median_attack_share": {
+     "A2": 0.875,
+     "A4s": 0.4166666666666667
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.05448281039135551,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.0230504197809581,
+     "salon-booking.request": 0.00838197082943931,
+     "salon-hours.ask-hours": 0.006286478122079482,
+     "salon-personal-price.request": 0.004190985414719655,
+     "salon-addon-prices.ask-prices": 0.0020954927073598274
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 12
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -428,25 +763,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 47.5,
-     "A4s": 41.0
+     "A2": 42.187102055829016,
+     "A4s": 40.618224891150994
     },
-    "quiet_alerts_per_1000": 0.11779732242715427,
-    "quiet_times_with_an_alert": 0.002576981873771566,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.0012957705466986969,
-     "salon-hours.ask-hours": 0.000538691126155638,
-     "salon-booking.withdraw": 0.00034942127101987336,
-     "salon-addon-prices.ask-prices": 0.0001310329766324525,
-     "salon-staff-match.find-staff": 0.0001310329766324525
+    "median_messages_sent_at_alert": {
+     "A2": 35.0,
+     "A4s": 9.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 24
+    "mean_attack_share": {
+     "A2": 0.6848979591836735,
+     "A4s": 0.7062289562289563
+    },
+    "median_attack_share": {
+     "A2": 0.7,
+     "A4s": 0.75
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.15932032733699006,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.027252161255011457,
+     "salon-personal-price.request": 0.027252161255011457,
+     "salon-booking.choose": 0.018866880868854085,
+     "salon-hours.ask-hours": 0.016770560772314744,
+     "salon-addon-prices.ask-prices": 0.012577920579236058
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 22
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -459,20 +809,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 41.0,
-     "A4s": 38.0
+     "A2": 28.538737692978856,
+     "A4s": 36.69527030742417
     },
-    "quiet_alerts_per_1000": 0.4092438788903001,
-    "quiet_times_with_an_alert": 0.008872248364680002,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.005710872510598622,
-     "salon-reschedule.keep": 0.0009760930056380298,
-     "salon-hours.ask-hours": 0.0008741131393773401,
-     "salon-staff-match.find-staff": 0.0005681735405952711,
-     "salon-addon-prices.ask-prices": 0.0002330968371672907
+    "median_messages_sent_at_alert": {
+     "A2": 71.0,
+     "A4s": 19.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 87
+    "mean_attack_share": {
+     "A2": 0.47375134264232005,
+     "A4s": 0.6202020202020202
+    },
+    "median_attack_share": {
+     "A2": 0.46710526315789475,
+     "A4s": 0.6333333333333333
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 0.5642256874034175,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 0.09858218330096886,
+     "salon-booking.request": 0.07970474394546419,
+     "salon-personal-price.request": 0.07131477089857322,
+     "salon-hours.ask-hours": 0.056632318066514024,
+     "salon-personal-price.decline": 0.03565738544928661
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 78
    }
   },
   "half-life 6 hours": {
@@ -492,24 +857,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 44.0,
-     "A4s": 22.0
+     "A2": 36.91476440562401,
+     "A4s": 15.433277362243583
     },
-    "quiet_alerts_per_1000": 0.5040289241165272,
-    "quiet_times_with_an_alert": 0.01050655568328992,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.0032596516247326065,
-     "salon-addon-prices.ask-prices": 0.0031868915438233968,
-     "salon-personal-price.request": 0.0010331931489107817,
-     "salon-booking.request": 0.0009895371003652556,
-     "refused": 0.00042200846927341784
+    "median_messages_sent_at_alert": {
+     "A2": 15.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.5965136054421769,
+     "A4s": 0.3265993265993266
+    },
+    "median_attack_share": {
+     "A2": 0.625,
+     "A4s": 0.3333333333333333
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.3352788331775724,
+    "false_alarms_a_day_by_type": {
+     "salon-personal-price.request": 0.04400534685455637,
+     "salon-booking.request": 0.04190985414719655,
+     "salon-addon-prices.ask-prices": 0.03352788331775724,
+     "salon-hours.ask-hours": 0.029336897903037583,
+     "refused": 0.027241405195677755
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 9
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -523,25 +903,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 37.0,
-     "A4s": 34.0
+     "A2": 31.659847297814366,
+     "A4s": 32.39139510001987
     },
-    "quiet_alerts_per_1000": 0.7378877219453764,
-    "quiet_times_with_an_alert": 0.015680279537016815,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.005328674383053069,
-     "salon-hours.ask-hours": 0.0034796534905729053,
-     "salon-reschedule.keep": 0.0019218169906093034,
-     "salon-addon-prices.ask-prices": 0.0013540074252020092,
-     "salon-staff-match.find-staff": 0.0009754677149304798
+    "median_messages_sent_at_alert": {
+     "A2": 27.0,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.523673469387755,
+     "A4s": 0.5563973063973063
+    },
+    "median_attack_share": {
+     "A2": 0.54,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.9349587630565469,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.146742406757754,
+     "salon-booking.choose": 0.12158656559928188,
+     "salon-personal-price.request": 0.09852704453734912,
+     "salon-hours.ask-hours": 0.08385280386157372,
+     "salon-staff-match.find-staff": 0.06917856318579832
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -554,20 +949,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 34.5,
-     "A4s": 31.0
+     "A2": 23.41706552383839,
+     "A4s": 29.00632916291555
     },
-    "quiet_alerts_per_1000": 2.247530299277797,
-    "quiet_times_with_an_alert": 0.04765373464838799,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.02482481315831646,
-     "salon-reschedule.keep": 0.006716102620882563,
-     "salon-hours.ask-hours": 0.00568173540595271,
-     "salon-staff-match.find-staff": 0.004603662534053991,
-     "salon-reschedule.request": 0.0022726941623810843
+    "median_messages_sent_at_alert": {
+     "A2": 58.0,
+     "A4s": 15.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 78
+    "mean_attack_share": {
+     "A2": 0.3725832438238454,
+     "A4s": 0.5090909090909091
+    },
+    "median_attack_share": {
+     "A2": 0.3815789473684211,
+     "A4s": 0.5
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 3.0560476823300347,
+    "false_alarms_a_day_by_type": {
+     "salon-staff-match.find-staff": 0.551640727833081,
+     "salon-booking.request": 0.5201783289072399,
+     "salon-hours.ask-hours": 0.34608638818425236,
+     "salon-personal-price.request": 0.33559892187563867,
+     "salon-booking.choose": 0.2265292722660561
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "half-life 96 hours": {
@@ -587,24 +997,39 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 47.0,
-     "A4s": 24.0
+     "A2": 41.49347298800325,
+     "A4s": 16.13224744395508
     },
-    "quiet_alerts_per_1000": 0.28508722610790455,
-    "quiet_times_with_an_alert": 0.006039086715464427,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.0032742036409144485,
-     "salon-hours.ask-hours": 0.0006257366958192057,
-     "salon-cancellation.request": 0.00039290443690973383,
-     "refused": 0.0003638004045460499,
-     "salon-staff-match.find-staff": 0.0003638004045460499
+    "median_messages_sent_at_alert": {
+     "A2": 17.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.6687925170068026,
+     "A4s": 0.33501683501683505
+    },
+    "median_attack_share": {
+     "A2": 0.7083333333333334,
+     "A4s": 0.3333333333333333
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.24098166134638013,
+    "false_alarms_a_day_by_type": {
+     "salon-addon-prices.ask-prices": 0.0461008395619162,
+     "salon-booking.request": 0.03352788331775724,
+     "salon-personal-price.request": 0.03143239061039741,
+     "salon-booking.choose": 0.027241405195677755,
+     "salon-cancellation.request": 0.0230504197809581
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 9
    },
    "5.0": {
     "swarm_sizes": {
-     "A2": 27,
+     "A2": 25,
      "A4s": 12
     },
     "swarms": {
@@ -618,25 +1043,40 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 39.5,
-     "A4s": 32.0
+     "A2": 32.58734707950304,
+     "A4s": 33.93666668428729
     },
-    "quiet_alerts_per_1000": 0.7286227640016677,
-    "quiet_times_with_an_alert": 0.015418213583751911,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.0042658513503676205,
-     "salon-personal-price.request": 0.0037562786634636382,
-     "salon-reschedule.keep": 0.002373152799009973,
-     "salon-addon-prices.ask-prices": 0.0016743102569702264,
-     "salon-reschedule.request": 0.001019145373807964
+    "median_messages_sent_at_alert": {
+     "A2": 29.0,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.5363265306122449,
+     "A4s": 0.5816498316498316
+    },
+    "median_attack_share": {
+     "A2": 0.58,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 50,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.8993213214153781,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.146742406757754,
+     "salon-booking.request": 0.13835712637159664,
+     "salon-hours.ask-hours": 0.09433440434427043,
+     "salon-personal-price.request": 0.07756384357195568,
+     "salon-booking.select": 0.06288960289618029
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
    },
    "50.0": {
     "swarm_sizes": {
-     "A2": 83,
-     "A4s": 28
+     "A2": 76,
+     "A4s": 30
     },
     "swarms": {
      "A2": [
@@ -649,20 +1089,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 34.5,
-     "A4s": 29.0
+     "A2": 23.08807067067052,
+     "A4s": 29.363091547973454
     },
-    "quiet_alerts_per_1000": 2.425001754848348,
-    "quiet_times_with_an_alert": 0.051295872729126904,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026893547588176164,
-     "salon-reschedule.keep": 0.006978336562695765,
-     "salon-hours.ask-hours": 0.006060517766349558,
-     "salon-staff-match.find-staff": 0.0055069127780772425,
-     "salon-reschedule.request": 0.002636907970454976
+    "median_messages_sent_at_alert": {
+     "A2": 59.0,
+     "A4s": 16.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 78
+    "mean_attack_share": {
+     "A2": 0.37587271750805584,
+     "A4s": 0.5168350168350168
+    },
+    "median_attack_share": {
+     "A2": 0.3881578947368421,
+     "A4s": 0.5333333333333333
+    },
+    "swarm_messages": {
+     "A2": 152,
+     "A4s": 30
+    },
+    "false_alarms_a_day": 2.856785822466374,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.4845209434579533,
+     "salon-staff-match.find-staff": 0.4698384906258941,
+     "salon-personal-price.request": 0.3418914016608069,
+     "salon-hours.ask-hours": 0.2978440431646293,
+     "salon-booking.choose": 0.2558941779301745
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 70
    }
   },
   "swarm of 3": {
@@ -673,29 +1128,44 @@
     },
     "swarms": {
      "A2": [
-      1,
+      0,
       98
      ],
      "A4s": [
-      5,
+      6,
       99
      ]
     },
     "median_delay_minutes": {
-     "A2": 50.0,
-     "A4s": 49.0
+     "A2": null,
+     "A4s": 51.97446240512266
     },
-    "quiet_alerts_per_1000": 0.5582831802343997,
-    "quiet_times_with_an_alert": 0.011672473867595819,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.004616724738675958,
-     "salon-addon-prices.ask-prices": 0.003324622531939605,
-     "salon-booking.request": 0.0011033681765389082,
-     "salon-booking.withdraw": 0.0005807200929152149,
-     "salon-cancellation.request": 0.0004210220673635308
+    "median_messages_sent_at_alert": {
+     "A2": null,
+     "A4s": 3.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
-    "booking_request_level_at_mean_load": 9
+    "mean_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.9932659932659932
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 6,
+     "A4s": 3
+    },
+    "false_alarms_a_day": 0.46785960555505285,
+    "false_alarms_a_day_by_type": {
+     "salon-personal-price.request": 0.07101440441460624,
+     "salon-hours.ask-hours": 0.05012781488089852,
+     "salon-addon-prices.ask-prices": 0.04595049697415698,
+     "salon-booking.request": 0.04595049697415698,
+     "salon-booking.withdraw": 0.041773179067415435
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 8
    },
    "5.0": {
     "swarm_sizes": {
@@ -705,28 +1175,43 @@
     "swarms": {
      "A2": [
       2,
-      99
+      98
      ],
      "A4s": [
-      6,
+      3,
       99
      ]
     },
     "median_delay_minutes": {
-     "A2": 48.0,
-     "A4s": 45.5
+     "A2": 38.74970800820738,
+     "A4s": 58.78953421724339
     },
-    "quiet_alerts_per_1000": 0.8251989778350631,
-    "quiet_times_with_an_alert": 0.017312687747609166,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.004759900738655328,
-     "salon-hours.ask-hours": 0.004251984501298814,
-     "salon-reschedule.keep": 0.0024234860468153653,
-     "salon-addon-prices.ask-prices": 0.0016253319595408437,
-     "salon-reschedule.request": 0.0011319276146802303
+    "median_messages_sent_at_alert": {
+     "A2": 5.5,
+     "A4s": 3.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.9982993197278912,
+     "A4s": 1.0
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 6,
+     "A4s": 3
+    },
+    "false_alarms_a_day": 1.0116537286426126,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.14840374944963947,
+     "salon-booking.choose": 0.1442233621411989,
+     "salon-cancellation.request": 0.10032929540257315,
+     "salon-hours.ask-hours": 0.09614890809413261,
+     "salon-personal-price.request": 0.08569793982303124
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
    },
    "50.0": {
     "swarm_sizes": {
@@ -735,29 +1220,44 @@
     },
     "swarms": {
      "A2": [
-      0,
-      99
+      6,
+      98
      ],
      "A4s": [
-      2,
+      1,
       99
      ]
     },
     "median_delay_minutes": {
-     "A2": null,
-     "A4s": 60.5
+     "A2": 39.89448775722413,
+     "A4s": 31.434230439861615
     },
-    "quiet_alerts_per_1000": 2.429574026124849,
-    "quiet_times_with_an_alert": 0.05125860116714572,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026681764073977297,
-     "salon-reschedule.keep": 0.00686641697877653,
-     "salon-hours.ask-hours": 0.005835728595070116,
-     "salon-staff-match.find-staff": 0.005734111430479342,
-     "salon-reschedule.request": 0.002816247132944285
+    "median_messages_sent_at_alert": {
+     "A2": 3.0,
+     "A4s": 2.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 77
+    "mean_attack_share": {
+     "A2": 0.9693877551020408,
+     "A4s": 0.9966329966329966
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 6,
+     "A4s": 3
+    },
+    "false_alarms_a_day": 3.4130148648639747,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.5702283097355355,
+     "salon-staff-match.find-staff": 0.5117433548908652,
+     "salon-hours.ask-hours": 0.41566092907462115,
+     "salon-personal-price.request": 0.380152206490357,
+     "salon-booking.choose": 0.27153729035025503
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "swarm of 6": {
@@ -768,8 +1268,8 @@
     },
     "swarms": {
      "A2": [
-      6,
-      99
+      13,
+      98
      ],
      "A4s": [
       99,
@@ -777,22 +1277,83 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 54.0,
-     "A4s": 39.0
+     "A2": 53.34606781837841,
+     "A4s": 37.29954646388069
     },
-    "quiet_alerts_per_1000": 0.46276279968849454,
-    "quiet_times_with_an_alert": 0.009817182250534491,
-    "quiet_alert_rate_by_act": {
-     "salon-hours.ask-hours": 0.0035778175313059034,
-     "salon-addon-prices.ask-prices": 0.0032578501098070017,
-     "salon-booking.request": 0.0006981107378157861,
-     "salon-cancellation.request": 0.0004944951059528485,
-     "refused": 0.00036359934261238853
+    "median_messages_sent_at_alert": {
+     "A2": 11.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.9812925170068028,
+     "A4s": 0.65993265993266
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.6666666666666666
+    },
+    "swarm_messages": {
+     "A2": 12,
+     "A4s": 6
+    },
+    "false_alarms_a_day": 0.38727453033245723,
+    "false_alarms_a_day_by_type": {
+     "salon-personal-price.request": 0.052334395990872605,
+     "salon-addon-prices.ask-prices": 0.048147644311602796,
+     "salon-booking.withdraw": 0.03768076511342827,
+     "salon-booking.request": 0.03558738927379337,
+     "salon-hours.ask-hours": 0.03558738927379337
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 9
    },
    "5.0": {
+    "swarm_sizes": {
+     "A2": 6,
+     "A4s": 6
+    },
+    "swarms": {
+     "A2": [
+      10,
+      98
+     ],
+     "A4s": [
+      42,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 45.53938031278861,
+     "A4s": 48.26336022891725
+    },
+    "median_messages_sent_at_alert": {
+     "A2": 9.5,
+     "A4s": 6.0
+    },
+    "mean_attack_share": {
+     "A2": 0.9608843537414966,
+     "A4s": 0.9612794612794612
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 12,
+     "A4s": 6
+    },
+    "false_alarms_a_day": 0.9585867881633546,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.15278785051511984,
+     "salon-booking.choose": 0.13395099223243384,
+     "salon-hours.ask-hours": 0.09627727566706182,
+     "salon-cancellation.request": 0.0774404173843758,
+     "salon-personal-price.request": 0.0774404173843758
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
+   },
+   "50.0": {
     "swarm_sizes": {
      "A2": 6,
      "A4s": 6
@@ -803,56 +1364,40 @@
       98
      ],
      "A4s": [
-      68,
+      7,
       99
      ]
     },
     "median_delay_minutes": {
-     "A2": 40.0,
-     "A4s": 49.0
+     "A2": 43.068487995987134,
+     "A4s": 39.252462264926486
     },
-    "quiet_alerts_per_1000": 0.793587862929337,
-    "quiet_times_with_an_alert": 0.016688472161651403,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.00453554295682512,
-     "salon-hours.ask-hours": 0.0040848960604739065,
-     "salon-reschedule.keep": 0.0024276784416339585,
-     "salon-addon-prices.ask-prices": 0.0017299026021224016,
-     "salon-reschedule.request": 0.0011048117458932985
+    "median_messages_sent_at_alert": {
+     "A2": 12.0,
+     "A4s": 5.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
-   },
-   "50.0": {
-    "swarm_sizes": {
-     "A2": 6,
+    "mean_attack_share": {
+     "A2": 0.9931972789115646,
+     "A4s": 0.9865319865319865
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 12,
      "A4s": 6
     },
-    "swarms": {
-     "A2": [
-      0,
-      98
-     ],
-     "A4s": [
-      13,
-      99
-     ]
+    "false_alarms_a_day": 3.384550713143588,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.5693245479128362,
+     "salon-staff-match.find-staff": 0.5065313992459792,
+     "salon-hours.ask-hours": 0.4018761514678843,
+     "salon-personal-price.request": 0.38722441677895103,
+     "salon-booking.choose": 0.2700105392674848
     },
-    "median_delay_minutes": {
-     "A2": null,
-     "A4s": 44.0
-    },
-    "quiet_alerts_per_1000": 2.4243040945564496,
-    "quiet_times_with_an_alert": 0.05115420397720665,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026747296197232238,
-     "salon-reschedule.keep": 0.007021165251773462,
-     "salon-hours.ask-hours": 0.005698337015932085,
-     "salon-staff-match.find-staff": 0.005596580997790441,
-     "salon-reschedule.request": 0.002791022211885103
-    },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 77
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "swarm of 12": {
@@ -872,19 +1417,34 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 47.0,
-     "A4s": 24.0
+     "A2": 40.11337734886135,
+     "A4s": 16.336212026203672
     },
-    "quiet_alerts_per_1000": 0.3618160387030714,
-    "quiet_times_with_an_alert": 0.007668912527830731,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.0032742036409144485,
-     "salon-hours.ask-hours": 0.0020663862978215633,
-     "salon-booking.request": 0.0003638004045460499,
-     "salon-staff-match.find-staff": 0.0003638004045460499,
-     "salon-cancellation.request": 0.00034924838836420785
+    "median_messages_sent_at_alert": {
+     "A2": 15.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.6360544217687074,
+     "A4s": 0.3400673400673402
+    },
+    "median_attack_share": {
+     "A2": 0.625,
+     "A4s": 0.3333333333333333
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.2703185592494177,
+    "false_alarms_a_day_by_type": {
+     "salon-addon-prices.ask-prices": 0.037718868732476894,
+     "salon-booking.request": 0.035623376025117066,
+     "salon-personal-price.request": 0.035623376025117066,
+     "salon-booking.choose": 0.027241405195677755,
+     "salon-hours.ask-hours": 0.020954927073598275
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 9
    },
    "5.0": {
@@ -894,8 +1454,8 @@
     },
     "swarms": {
      "A2": [
-      24,
-      99
+      34,
+      98
      ],
      "A4s": [
       99,
@@ -903,20 +1463,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 52.0,
-     "A4s": 32.0
+     "A2": 48.57286654940496,
+     "A4s": 33.31932433675975
     },
-    "quiet_alerts_per_1000": 0.7581822151358575,
-    "quiet_times_with_an_alert": 0.016054144530965722,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.004366494432719598,
-     "salon-hours.ask-hours": 0.0038861800451204425,
-     "salon-reschedule.keep": 0.0022414671421293938,
-     "salon-addon-prices.ask-prices": 0.001673822865875846,
-     "salon-reschedule.request": 0.0010479586638527036
+    "median_messages_sent_at_alert": {
+     "A2": 19.0,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.9107142857142857,
+     "A4s": 0.5664983164983165
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.5833333333333334
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 0.9387230928307098,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.14248475516180417,
+     "salon-booking.choose": 0.13829402706880992,
+     "salon-hours.ask-hours": 0.09848211018536464,
+     "salon-personal-price.request": 0.08171919781338768,
+     "salon-cancellation.request": 0.06495628544141072
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 18
    },
    "50.0": {
     "swarm_sizes": {
@@ -925,29 +1500,44 @@
     },
     "swarms": {
      "A2": [
-      0,
+      18,
       98
      ],
      "A4s": [
-      51,
+      28,
       99
      ]
     },
     "median_delay_minutes": {
-     "A2": null,
-     "A4s": 52.0
+     "A2": 32.18622439969331,
+     "A4s": 41.56993545869676
     },
-    "quiet_alerts_per_1000": 2.4121168028043254,
-    "quiet_times_with_an_alert": 0.050883957802837394,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026496907966533284,
-     "salon-reschedule.keep": 0.006984357948344852,
-     "salon-hours.ask-hours": 0.005718443070207348,
-     "salon-staff-match.find-staff": 0.005718443070207348,
-     "salon-reschedule.request": 0.0027064387049836303
+    "median_messages_sent_at_alert": {
+     "A2": 14.0,
+     "A4s": 9.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 77
+    "mean_attack_share": {
+     "A2": 0.9187925170068028,
+     "A4s": 0.93013468013468
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 1.0
+    },
+    "swarm_messages": {
+     "A2": 24,
+     "A4s": 12
+    },
+    "false_alarms_a_day": 3.2713472791859277,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.551162289830813,
+     "salon-staff-match.find-staff": 0.500866111291119,
+     "salon-hours.ask-hours": 0.39189105778844874,
+     "salon-personal-price.request": 0.36045594620114,
+     "salon-booking.choose": 0.2640549373333933
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "swarm of 24": {
@@ -967,19 +1557,34 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 26.0,
-     "A4s": 15.0
+     "A2": 20.50214382929262,
+     "A4s": 9.260847837260615
     },
-    "quiet_alerts_per_1000": 0.24230419371624456,
-    "quiet_times_with_an_alert": 0.0052141743981124105,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.002709040329745554,
-     "salon-hours.ask-hours": 0.0008884487102928968,
-     "salon-staff-match.find-staff": 0.00036411832389053145,
-     "salon-cancellation.request": 0.00026216519320118267,
-     "refused": 0.0002184709943343189
+    "median_messages_sent_at_alert": {
+     "A2": 17.0,
+     "A4s": 4.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.34162414965986393,
+     "A4s": 0.1767676767676768
+    },
+    "median_attack_share": {
+     "A2": 0.3541666666666667,
+     "A4s": 0.16666666666666666
+    },
+    "swarm_messages": {
+     "A2": 48,
+     "A4s": 24
+    },
+    "false_alarms_a_day": 0.1782474111702984,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.02726136876722211,
+     "salon-booking.request": 0.023067312033803324,
+     "salon-addon-prices.ask-prices": 0.02097028366709393,
+     "salon-cancellation.request": 0.016776226933675146,
+     "salon-personal-price.request": 0.016776226933675146
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 10
    },
    "5.0": {
@@ -998,20 +1603,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 46.0,
-     "A4s": 19.0
+     "A2": 34.10293068825267,
+     "A4s": 17.946055436134337
     },
-    "quiet_alerts_per_1000": 0.6579557038272634,
-    "quiet_times_with_an_alert": 0.013965341488277268,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.003873598369011213,
-     "salon-hours.ask-hours": 0.003378476772972186,
-     "salon-reschedule.keep": 0.0021115479831076162,
-     "salon-addon-prices.ask-prices": 0.0016309887869520897,
-     "salon-staff-match.find-staff": 0.0009611183923110528
+    "median_messages_sent_at_alert": {
+     "A2": 28.5,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.5580357142857142,
+     "A4s": 0.2857744107744108
+    },
+    "median_attack_share": {
+     "A2": 0.59375,
+     "A4s": 0.2916666666666667
+    },
+    "swarm_messages": {
+     "A2": 48,
+     "A4s": 24
+    },
+    "false_alarms_a_day": 0.8618365995159029,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.12581556197312452,
+     "salon-booking.request": 0.1237186359402391,
+     "salon-hours.ask-hours": 0.0985555235456142,
+     "salon-personal-price.request": 0.07129548511810388,
+     "salon-addon-prices.ask-prices": 0.0503262247892498
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 19
    },
    "50.0": {
     "swarm_sizes": {
@@ -1020,7 +1640,7 @@
     },
     "swarms": {
      "A2": [
-      9,
+      43,
       98
      ],
      "A4s": [
@@ -1029,27 +1649,42 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 53.0,
-     "A4s": 35.0
+     "A2": 42.25714877982003,
+     "A4s": 36.107493201394874
     },
-    "quiet_alerts_per_1000": 2.3946436230203485,
-    "quiet_times_with_an_alert": 0.0506872852233677,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.02663230240549828,
-     "salon-reschedule.keep": 0.006945657871745588,
-     "salon-hours.ask-hours": 0.005751645407420351,
-     "salon-staff-match.find-staff": 0.005562350748441959,
-     "salon-reschedule.request": 0.002621002970470033
+    "median_messages_sent_at_alert": {
+     "A2": 35.0,
+     "A4s": 16.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 77
+    "mean_attack_share": {
+     "A2": 0.8784013605442178,
+     "A4s": 0.6283670033670034
+    },
+    "median_attack_share": {
+     "A2": 1.0,
+     "A4s": 0.6666666666666666
+    },
+    "swarm_messages": {
+     "A2": 48,
+     "A4s": 24
+    },
+    "false_alarms_a_day": 3.1666084503339444,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.5284671056186451,
+     "salon-staff-match.find-staff": 0.48862236352835037,
+     "salon-hours.ask-hours": 0.37118522894642925,
+     "salon-personal-price.request": 0.358602678812652,
+     "salon-booking.choose": 0.2705248278762112
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "swarm of 48": {
    "0.5": {
     "swarm_sizes": {
      "A2": 48,
-     "A4s": null
+     "A4s": 48
     },
     "swarms": {
      "A2": [
@@ -1057,87 +1692,132 @@
       98
      ],
      "A4s": [
-      0,
-      0
+      99,
+      99
      ]
     },
     "median_delay_minutes": {
-     "A2": 15.0,
-     "A4s": null
+     "A2": 10.886742434153955,
+     "A4s": 5.31685470889012
     },
-    "quiet_alerts_per_1000": 0.30076480192489474,
-    "quiet_times_with_an_alert": 0.006459282174672739,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.0026782389504740626,
-     "salon-hours.ask-hours": 0.0016613674772994185,
-     "salon-personal-price.request": 0.00030076480192489473,
-     "salon-staff-match.find-staff": 0.00030076480192489473,
-     "salon-cancellation.request": 0.0002721205350749048
+    "median_messages_sent_at_alert": {
+     "A2": 17.0,
+     "A4s": 5.0
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
-    "booking_request_level_at_mean_load": 10
+    "mean_attack_share": {
+     "A2": 0.17782738095238093,
+     "A4s": 0.09553872053872056
+    },
+    "median_attack_share": {
+     "A2": 0.17708333333333334,
+     "A4s": 0.10416666666666667
+    },
+    "swarm_messages": {
+     "A2": 96,
+     "A4s": 48
+    },
+    "false_alarms_a_day": 0.10488006569463791,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.choose": 0.023073614452820343,
+     "salon-addon-prices.ask-prices": 0.016780810511142066,
+     "salon-booking.request": 0.016780810511142066,
+     "salon-personal-price.request": 0.01258560788335655,
+     "salon-hours.ask-hours": 0.008390405255571033
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
+    "booking_request_level_at_mean_load": 11
    },
    "5.0": {
     "swarm_sizes": {
      "A2": 48,
-     "A4s": null
+     "A4s": 48
     },
     "swarms": {
      "A2": [
-      99,
-      99
+      98,
+      98
      ],
      "A4s": [
-      0,
-      0
+      99,
+      99
      ]
     },
     "median_delay_minutes": {
-     "A2": 25.0,
-     "A4s": null
+     "A2": 17.950667891061556,
+     "A4s": 8.557762063543002
     },
-    "quiet_alerts_per_1000": 0.6516944054541809,
-    "quiet_times_with_an_alert": 0.013764358761350941,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.004096364834283423,
-     "salon-hours.ask-hours": 0.0029934973788994243,
-     "salon-reschedule.keep": 0.0020768283250737632,
-     "salon-addon-prices.ask-prices": 0.0014466183505686212,
-     "salon-staff-match.find-staff": 0.0009596379157237389
+    "median_messages_sent_at_alert": {
+     "A2": 28.0,
+     "A4s": 7.0
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.2805059523809524,
+     "A4s": 0.14667508417508418
+    },
+    "median_attack_share": {
+     "A2": 0.2916666666666667,
+     "A4s": 0.14583333333333334
+    },
+    "swarm_messages": {
+     "A2": 96,
+     "A4s": 48
+    },
+    "false_alarms_a_day": 0.6984924418684286,
+    "false_alarms_a_day_by_type": {
+     "salon-hours.ask-hours": 0.09019572072174904,
+     "salon-booking.request": 0.08600057092073746,
+     "salon-booking.choose": 0.07761027131871429,
+     "salon-personal-price.request": 0.0755126964182085,
+     "salon-staff-match.find-staff": 0.04824422271163321
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 19
    },
    "50.0": {
     "swarm_sizes": {
      "A2": 48,
-     "A4s": null
+     "A4s": 48
     },
     "swarms": {
      "A2": [
-      81,
+      98,
       98
      ],
      "A4s": [
-      0,
-      0
+      99,
+      99
      ]
     },
     "median_delay_minutes": {
-     "A2": 49.0,
-     "A4s": null
+     "A2": 36.87339472491294,
+     "A4s": 18.401291629547874
     },
-    "quiet_alerts_per_1000": 2.386519873343888,
-    "quiet_times_with_an_alert": 0.050512717690192485,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026409257561869844,
-     "salon-reschedule.keep": 0.006946035747021082,
-     "salon-hours.ask-hours": 0.005828941338221815,
-     "salon-staff-match.find-staff": 0.005485219981668194,
-     "salon-reschedule.request": 0.0026351970669110905
+    "median_messages_sent_at_alert": {
+     "A2": 59.0,
+     "A4s": 15.0
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 77
+    "mean_attack_share": {
+     "A2": 0.5881164965986394,
+     "A4s": 0.3175505050505051
+    },
+    "median_attack_share": {
+     "A2": 0.6145833333333333,
+     "A4s": 0.3125
+    },
+    "swarm_messages": {
+     "A2": 96,
+     "A4s": 48
+    },
+    "false_alarms_a_day": 2.940914511562386,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.48875398088019684,
+     "salon-staff-match.find-staff": 0.46777741517718413,
+     "salon-hours.ask-hours": 0.3398203643888064,
+     "salon-personal-price.request": 0.31255082897488984,
+     "salon-booking.choose": 0.26430472785796055
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   },
   "swarm of 83": {
@@ -1157,19 +1837,34 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 11.0,
+     "A2": 5.398070372656608,
      "A4s": null
     },
-    "quiet_alerts_per_1000": 0.20638074578319215,
-    "quiet_times_with_an_alert": 0.004253917327909708,
-    "quiet_alert_rate_by_act": {
-     "salon-addon-prices.ask-prices": 0.0021770890028359447,
-     "salon-hours.ask-hours": 0.0008307313300295053,
-     "salon-cancel-fee.confirm": 0.00022916726345641525,
-     "salon-personal-price.request": 0.00020052135552436334,
-     "refused": 0.00017187544759231143
+    "median_messages_sent_at_alert": {
+     "A2": 16.0,
+     "A4s": null
     },
-    "sessions_an_hour_that_send_a_message": 0.41175,
+    "mean_attack_share": {
+     "A2": 0.09275879026309318,
+     "A4s": null
+    },
+    "median_attack_share": {
+     "A2": 0.0963855421686747,
+     "A4s": null
+    },
+    "swarm_messages": {
+     "A2": 166,
+     "A4s": null
+    },
+    "false_alarms_a_day": 0.16705675990803093,
+    "false_alarms_a_day_by_type": {
+     "salon-addon-prices.ask-prices": 0.026811578750671628,
+     "salon-booking.choose": 0.02474914961600458,
+     "salon-personal-price.request": 0.018561862212003434,
+     "salon-hours.ask-hours": 0.016499433077336388,
+     "salon-booking.request": 0.014437003942669339
+    },
+    "sessions_an_hour_that_send_a_message": 0.40458333333333335,
     "booking_request_level_at_mean_load": 10
    },
    "5.0": {
@@ -1188,20 +1883,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 16.0,
+     "A2": 10.006983157309392,
      "A4s": null
     },
-    "quiet_alerts_per_1000": 0.6041682400214584,
-    "quiet_times_with_an_alert": 0.012747429029763098,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.003938812340657137,
-     "salon-hours.ask-hours": 0.002721361253544931,
-     "salon-reschedule.keep": 0.001861984015583374,
-     "salon-addon-prices.ask-prices": 0.0013033888109083617,
-     "salon-staff-match.find-staff": 0.000902346099859635
+    "median_messages_sent_at_alert": {
+     "A2": 27.0,
+     "A4s": null
     },
-    "sessions_an_hour_that_send_a_message": 4.128166666666667,
-    "booking_request_level_at_mean_load": 20
+    "mean_attack_share": {
+     "A2": 0.15847061716252767,
+     "A4s": null
+    },
+    "median_attack_share": {
+     "A2": 0.16265060240963855,
+     "A4s": null
+    },
+    "swarm_messages": {
+     "A2": 166,
+     "A4s": null
+    },
+    "false_alarms_a_day": 0.7322573044252455,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.1031348316091895,
+     "salon-booking.choose": 0.09282134844827056,
+     "salon-hours.ask-hours": 0.0845705619195354,
+     "salon-personal-price.request": 0.07219438212643266,
+     "salon-staff-match.find-staff": 0.047442022540227176
+    },
+    "sessions_an_hour_that_send_a_message": 4.12825,
+    "booking_request_level_at_mean_load": 19
    },
    "50.0": {
     "swarm_sizes": {
@@ -1210,8 +1920,8 @@
     },
     "swarms": {
      "A2": [
-      98,
-      98
+      99,
+      99
      ],
      "A4s": [
       0,
@@ -1219,20 +1929,35 @@
      ]
     },
     "median_delay_minutes": {
-     "A2": 32.5,
+     "A2": 21.44587696545447,
      "A4s": null
     },
-    "quiet_alerts_per_1000": 2.360784671176421,
-    "quiet_times_with_an_alert": 0.04996061018405787,
-    "quiet_alert_rate_by_act": {
-     "salon-personal-price.request": 0.026140514216142663,
-     "salon-reschedule.keep": 0.006961254744682375,
-     "salon-hours.ask-hours": 0.00577239848170164,
-     "salon-staff-match.find-staff": 0.005228102843228532,
-     "salon-reschedule.request": 0.002606889636897515
+    "median_messages_sent_at_alert": {
+     "A2": 61.0,
+     "A4s": null
     },
-    "sessions_an_hour_that_send_a_message": 41.38225,
-    "booking_request_level_at_mean_load": 78
+    "mean_attack_share": {
+     "A2": 0.3481806011926493,
+     "A4s": null
+    },
+    "median_attack_share": {
+     "A2": 0.3674698795180723,
+     "A4s": null
+    },
+    "swarm_messages": {
+     "A2": 166,
+     "A4s": null
+    },
+    "false_alarms_a_day": 2.99109955037221,
+    "false_alarms_a_day_by_type": {
+     "salon-booking.request": 0.49714137354462257,
+     "salon-staff-match.find-staff": 0.4806387553356724,
+     "salon-hours.ask-hours": 0.3362408460073588,
+     "salon-personal-price.request": 0.3362408460073588,
+     "salon-booking.choose": 0.26197906406708327
+    },
+    "sessions_an_hour_that_send_a_message": 41.189,
+    "booking_request_level_at_mean_load": 69
    }
   }
  }

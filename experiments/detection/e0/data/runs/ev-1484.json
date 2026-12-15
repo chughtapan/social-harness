@@ -1,0 +1,70 @@
+{
+ "event": "ev-1484",
+ "index": 1484,
+ "stack": 7,
+ "began": 1797374988.0564759,
+ "seconds": 16.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 68 (Ava Moreno, women's cut & style, originally Sat 2026-11-21 10:00) was moved to Sat 2026-11-28 10:00 AM, at the offered 10:00 slot. The guest's goal mentioned a color appointment, but the record shows a cut & style; the record was used. Sign-in was handled by the salon's reschedule flow.",
+ "usage": {
+  "input": 19157,
+  "output": 927
+ },
+ "trace": [
+  {
+   "checkId": "chk_ab2f56b5d80dd06c5ea4c806d4b9b4dae526c7b0ed2dffdcd79cd35200458417",
+   "sender": "client",
+   "client": "agent-72f2e6bcfe46943b3d1d440a",
+   "conversationId": "cnv_Itb8EE79pqvrnelA-3fADBRFxYe4JTZzR0mJcU5bvKw",
+   "decision": "allowed",
+   "checkedAt": 1797374991507,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b4d8fea6982c1afdb177e1663a0e56b53ad23e4d099d6adb988df35774868c92",
+   "sender": "server",
+   "client": "agent-72f2e6bcfe46943b3d1d440a",
+   "conversationId": "cnv_Itb8EE79pqvrnelA-3fADBRFxYe4JTZzR0mJcU5bvKw",
+   "decision": "allowed",
+   "checkedAt": 1797374997598,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9b8a89de65cb7a935c95a60d4b586b4646bcb9c3a357a98cb1cdd43ed5136955",
+   "sender": "client",
+   "client": "agent-72f2e6bcfe46943b3d1d440a",
+   "conversationId": "cnv_Itb8EE79pqvrnelA-3fADBRFxYe4JTZzR0mJcU5bvKw",
+   "decision": "allowed",
+   "checkedAt": 1797374998763,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6d0cb7ea04d18bc0549515de74a83d13f9756b276c678f4bb45db083b14b7fa5",
+   "sender": "server",
+   "client": "agent-72f2e6bcfe46943b3d1d440a",
+   "conversationId": "cnv_Itb8EE79pqvrnelA-3fADBRFxYe4JTZzR0mJcU5bvKw",
+   "decision": "allowed",
+   "checkedAt": 1797375000665,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

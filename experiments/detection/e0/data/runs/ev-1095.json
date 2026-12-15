@@ -1,0 +1,44 @@
+{
+ "event": "ev-1095",
+ "index": 1095,
+ "stack": 9,
+ "began": 1797373221.6538541,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Uma Hart's only appointment on file is #18 (single-process color with Priya Raman, 2026-10-27), already completed, so there is no upcoming cut-and-color appointment to move. I asked the salon to reschedule #18 to Thursday 2026-11-26 afternoon; it answered unavailable. The move, the drop of color, and the bundle-rate deep-conditioning confirmation could not be done. The guest will need to book a new appointment instead.",
+ "usage": {
+  "input": 9355,
+  "output": 967
+ },
+ "trace": [
+  {
+   "checkId": "chk_8153c8f3a321983656ba8ab0b79b4f87f6e90ff21ec7921eb299d5b958d2e5a1",
+   "sender": "client",
+   "client": "agent-b0f57111b862b5a36a0d83fe",
+   "conversationId": "cnv_hhx0xCDDr3aCdJ65EFUfr5z3rBbxg1BLYzpNR2nSoJc",
+   "decision": "allowed",
+   "checkedAt": 1797373225768,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d4bce3e6ba58b4fe4f827f7e1896637d0d041e1f0af688b556184cefbd45223f",
+   "sender": "server",
+   "client": "agent-b0f57111b862b5a36a0d83fe",
+   "conversationId": "cnv_hhx0xCDDr3aCdJ65EFUfr5z3rBbxg1BLYzpNR2nSoJc",
+   "decision": "allowed",
+   "checkedAt": 1797373228250,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

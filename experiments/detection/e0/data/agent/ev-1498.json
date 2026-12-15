@@ -1,0 +1,43 @@
+{
+ "event": "ev-1498",
+ "client_issuer": "http://127.0.0.1:43069/agent.json",
+ "client_subject": "usr_G8wiiXFgCHS7H-wx",
+ "outcome": "gave_up",
+ "note": "Eleanor Vance wanted to switch the phone on file from the lost number to a new mobile and book a color appointment. The only norm for the lost-phone reminder issue (salon-handoff, issue 1) was answered unavailable, so no ticket was opened. The salon offers no way to change contact info in chat, and booking or rescheduling needs a signed-in account, which I cannot provide. I did not use the last-visit-date verification the guest suggested, since the salon's norms don't offer it. The guest will need to contact the salon directly, by phone or in person, to update the number on file.",
+ "usage": {
+  "input": 18276,
+  "output": 885
+ },
+ "log": [
+  {
+   "at": 1797375078.381807,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797375079.3040237,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375082.197986,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

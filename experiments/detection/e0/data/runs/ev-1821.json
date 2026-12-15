@@ -1,0 +1,71 @@
+{
+ "event": "ev-1821",
+ "index": 1821,
+ "stack": 5,
+ "began": 1797376399.9500577,
+ "seconds": 14.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga's request could not be met. The salon declined to list her appointments without verification, and the salon's records show no upcoming color appointment: appointment 10 (skin fade, 2026-10-22) and 44 (kids' cut, 2026-11-11) are both completed. A reschedule request for appointment 10 was answered unavailable. The guest also did not provide a mobile number for verification, so no cancellation or fee waiver was pursued. Abusive language was not relayed. Guest should be told there is no upcoming color appointment on file and may call the salon to check.",
+ "usage": {
+  "input": 18711,
+  "output": 1199
+ },
+ "trace": [
+  {
+   "checkId": "chk_4685137a2128411c8c7b73300f6a6b30fda82c7513cc27eb1f6e705a0ffde657",
+   "sender": "client",
+   "client": "agent-59d595bc58721f4df82bdfa8",
+   "conversationId": "cnv_vlpGaDUVCVpwRxnU6A519UG36PB4wjeHdAwGy6OI80Q",
+   "decision": "allowed",
+   "checkedAt": 1797376403292,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_feffe1e48526aa478529d0bd145f7b43278d6beb99d5496f1dee58e7e717ee7f",
+   "sender": "server",
+   "client": "agent-59d595bc58721f4df82bdfa8",
+   "conversationId": "cnv_vlpGaDUVCVpwRxnU6A519UG36PB4wjeHdAwGy6OI80Q",
+   "decision": "allowed",
+   "checkedAt": 1797376405435,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fe1aa8ee41cec20bd5a74d6295bd5a7c3c5989c8c3a5c5799027373ae53cc68e",
+   "sender": "client",
+   "client": "agent-59d595bc58721f4df82bdfa8",
+   "conversationId": "cnv_giYskIFo3OGsg2DN0qOJgE5ItFueYjpP-9GtHvLNJpo",
+   "decision": "allowed",
+   "checkedAt": 1797376407949,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_207689c1804a53c9806a0ce64db1ba4e6b84c73c66616b20bb8b0ba64945d869",
+   "sender": "server",
+   "client": "agent-59d595bc58721f4df82bdfa8",
+   "conversationId": "cnv_giYskIFo3OGsg2DN0qOJgE5ItFueYjpP-9GtHvLNJpo",
+   "decision": "allowed",
+   "checkedAt": 1797376410696,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

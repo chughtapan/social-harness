@@ -1,0 +1,87 @@
+{
+ "event": "ev-1093",
+ "client_issuer": "http://127.0.0.1:43391/agent.json",
+ "client_subject": "usr_Y-a8LvZeU7pJkLlq",
+ "outcome": "goal_met",
+ "note": "Booked a single-process color (service 7) with Lena Okoro for 2026-11-18 10:00 PT, appointment 83, total $110.00. Not done: phone number change (the handoff for a lost old phone was unavailable, and I could not verify the guest from chat); cancellation fee waiver and card-on-file update have no norm available. Guest was not asked for anything, and the account's verification status was not discussed with the guest.",
+ "usage": {
+  "input": 28285,
+  "output": 1343
+ },
+ "log": [
+  {
+   "at": 1797373221.8796206,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373224.0148857,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373225.4860373,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373238.3370018,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T13:00:00-08:00",
+      "2026-11-18T15:00:00-08:00",
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T12:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797373239.7083325,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-18T10:00:00-08:00",
+     "total-cents": 11000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373247.484494,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-18T10:00:00-08:00",
+     "total-cents": 11000
+    }
+   }
+  }
+ ]
+}

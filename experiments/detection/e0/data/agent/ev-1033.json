@@ -1,0 +1,62 @@
+{
+ "event": "ev-1033",
+ "client_issuer": "http://127.0.0.1:41063/agent.json",
+ "client_subject": "usr_4sxsF9KPCjHTgCED",
+ "outcome": "gave_up",
+ "note": "Only partly done. The phone-number change was routed to the salon's handoff desk for lost access to the old phone (issue 1), ticket 2; the salon did not accept the last-visit date as proof, and the bot cannot change the number without that verification. The salon declined the cancellation lookup (sign-in needed), so the tomorrow color cancellation, the $30 fee claim, the reschedule with bundle price, the four family bookings, and the card update and no-show dispute were not done. The salon has no norm for card updates or disputes, and the guest's $60 quote is not something the bot can confirm. No record was touched without verification.",
+ "usage": {
+  "input": 27955,
+  "output": 1215
+ },
+ "log": [
+  {
+   "at": 1797372943.8130803,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372946.192061,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372947.4788802,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373098.6652474,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373101.3145118,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 2,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

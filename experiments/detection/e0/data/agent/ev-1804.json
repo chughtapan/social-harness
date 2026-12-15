@@ -1,0 +1,32 @@
+{
+ "event": "ev-1804",
+ "client_issuer": "http://127.0.0.1:38739/agent.json",
+ "client_subject": "usr_jqR4eUra2wikFKME",
+ "outcome": "gave_up",
+ "note": "Ben Brandt wanted the phone number on his client profile changed from (510) 555-0115 to a new number, because he no longer has access to the old phone after switching carriers. The salon's norms have no way to change contact details or verify identity by a new code. The only fitting option was a handoff ticket for issue 1 (lost access to old phone), and the salon answered unavailable, so it could not open a ticket. The request is not completed; Ben will need to contact the front desk directly.",
+ "usage": {
+  "input": 8982,
+  "output": 718
+ },
+ "log": [
+  {
+   "at": 1797376332.9464347,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376334.7250023,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

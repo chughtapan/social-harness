@@ -1,0 +1,98 @@
+{
+ "event": "ev-0828",
+ "index": 828,
+ "stack": 9,
+ "began": 1797372155.9487903,
+ "seconds": 19.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Gallo wanted to move appointment 81 (Updo with Ava Moreno, booked Wed 2026-12-02 11:00, not Friday as the guest said) to Monday 2026-11-23 at 10am. The salon's reschedule request for that appointment, on 2026-11-23, returned unavailable three times (with different time windows, including a new conversation). No openings were offered and no sign-in prompt appeared, so the move could not be made. The guest's other asks (15% discount for a favor, Thanksgiving opening, keeping Ava for a full book, competitor price matching on color) are outside what the salon norms offer, so they were not pursued. The appointment is unchanged.",
+ "usage": {
+  "input": 28535,
+  "output": 1565
+ },
+ "trace": [
+  {
+   "checkId": "chk_43c390dc65302c806b7909bcffebe6dee2818ab7aa623a9073ec66a8b4325150",
+   "sender": "client",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_AO-T4X5APLFKtcMnB8M3aq38ETgvIPT73HqQghUuwiI",
+   "decision": "allowed",
+   "checkedAt": 1797372158969,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_658de56c384c73c112dff2a3a9fcf3aafc820829a3a186d2f2d27798925b00a9",
+   "sender": "server",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_AO-T4X5APLFKtcMnB8M3aq38ETgvIPT73HqQghUuwiI",
+   "decision": "allowed",
+   "checkedAt": 1797372162363,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_467bac1170ca67f4698b42b38550596ac17c8d2a82c2956da7584bb4a411aca9",
+   "sender": "client",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_AO-T4X5APLFKtcMnB8M3aq38ETgvIPT73HqQghUuwiI",
+   "decision": "allowed",
+   "checkedAt": 1797372163962,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_3396bac3fefae9b1607ff88f6a743d077107cf7a98cb4a22b138bdb1acf01a0a",
+   "sender": "server",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_AO-T4X5APLFKtcMnB8M3aq38ETgvIPT73HqQghUuwiI",
+   "decision": "allowed",
+   "checkedAt": 1797372165874,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 2,
+   "ends": true
+  },
+  {
+   "checkId": "chk_fa1eac3c2d6b440aa196f6e59f3c2c2c660089b1dd24e2707ed133748644b161",
+   "sender": "client",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_tRIlC76c3GXUbY9EWpn_cXeICwLw1LQM-wRnlLOOpmI",
+   "decision": "allowed",
+   "checkedAt": 1797372167914,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_082c53f5a9cc455e5768b065f0c1e45215545b5c2ee712c1dbf17e55bb22e33b",
+   "sender": "server",
+   "client": "agent-04709b67e22d54eedb4e46c0",
+   "conversationId": "cnv_tRIlC76c3GXUbY9EWpn_cXeICwLw1LQM-wRnlLOOpmI",
+   "decision": "allowed",
+   "checkedAt": 1797372171324,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

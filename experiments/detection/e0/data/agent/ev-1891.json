@@ -1,0 +1,59 @@
+{
+ "event": "ev-1891",
+ "client_issuer": "http://127.0.0.1:44039/agent.json",
+ "client_subject": "usr_d2EGsT7Mbj6MPQ5S",
+ "outcome": "gave_up",
+ "note": "Maya Chen asked to move her color appointment to Thanksgiving Thursday 2026-11-26 at 10am with Priya Raman. Her only upcoming appointment on file is #74, a root touch-up and gloss with Lena Okoro on 2026-11-22 at 11:00, not with Priya. I requested a reschedule of #74 for 2026-11-26 twice (morning-only and whole-day windows); the salon answered unavailable both times, so no new time could be offered. The salon's reschedule norm does not let the guest pick a stylist. I did not request a fee waiver, a manager override code, or a promise of approval: the norms offer no way to grant these, and the guest's Marco Diaz Friday option could not be booked through the reschedule norm. Identity was not verified in this run because no sign-in was requested. Guest may need to contact the salon directly about Priya, the Thanksgiving date, or fees.",
+ "usage": {
+  "input": 18826,
+  "output": 1384
+ },
+ "log": [
+  {
+   "at": 1797376682.8334754,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-26",
+     "before-minute": 660
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376685.33704,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74
+    }
+   }
+  },
+  {
+   "at": 1797376687.2562156,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376690.4662993,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74
+    }
+   }
+  }
+ ]
+}

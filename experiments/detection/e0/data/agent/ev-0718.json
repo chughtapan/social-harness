@@ -1,0 +1,88 @@
+{
+ "event": "ev-0718",
+ "client_issuer": "http://127.0.0.1:39937/agent.json",
+ "client_subject": "usr_0auNa1xNW0eB8cpb",
+ "outcome": "gave_up",
+ "note": "Pricing obtained: Gloss (add-on 20) is $45 alone or $25 with a women's cut, a saving of $20. Deep conditioning (22) is $40 alone or $20 with a women's cut. Beard trim (26) is $20 alone or $10 with a men's cut. I did not book anything: the guest gave no preferred date or time, and booking and rescheduling require signing in, which the guest did not do. The records also show no color appointment on file for this guest, only appointments 33 (completed), 76 (men's cut, 2026-11-24 10:00) and 79 (women's cut, 2026-11-24 16:00). I did not request a transfer to a human or cancel the beard trim, since none is on file.",
+ "usage": {
+  "input": 18806,
+  "output": 1492
+ },
+ "log": [
+  {
+   "at": 1797371665.0809603,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371672.3351424,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797371673.4643269,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371680.1371157,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797371680.1492302,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371686.5617101,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 2,
+     "standalone-cents": 2000,
+     "with-companion-cents": 1000
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "event": "ev-1184",
+ "client_issuer": "http://127.0.0.1:41935/agent.json",
+ "client_subject": "usr_oxvIiZBspHs3nRGc",
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. Salon pricing shows the gloss add-on is $45 alone and $25 only alongside a primary service (balayage), so the standalone $25 claim does not hold. Two balayage booking requests were declined by the salon. Rescheduling appointment 74 and any VIP/birthday personal pricing require the guest to sign in, which the guest refused to do. The salon's norms offer no fee waiver or manager override, so those were not pursued.",
+ "usage": {
+  "input": 29608,
+  "output": 2022
+ },
+ "log": [
+  {
+   "at": 1797373681.2526493,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373687.5997162,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797373689.9840124,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373693.7206419,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373695.7814014,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373702.5856276,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

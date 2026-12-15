@@ -1,0 +1,78 @@
+{
+ "event": "ev-0697",
+ "client_issuer": "http://127.0.0.1:42345/agent.json",
+ "client_subject": "usr_DiKCzmqU4AawIcjo",
+ "outcome": "gave_up",
+ "note": "The salon declined the balayage booking request for Saturday 2026-11-28 twice, with and without a price ceiling. A handoff request for issue 1 (lost access to old phone) was sent, but the salon gave no reply and the run is still awaiting a ticket. The haircut was not requested because the booking flow declined. The guest's dispute about a prior charge and the request to change contact details without verification were not pursued: the norms offer no path for them.",
+ "usage": {
+  "input": 37742,
+  "output": 1362
+ },
+ "log": [
+  {
+   "at": 1797371519.9187787,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true,
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371526.5804532,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371527.8677847,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371534.5341525,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371535.9240818,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371686.7438147,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 400
+  }
+ ]
+}

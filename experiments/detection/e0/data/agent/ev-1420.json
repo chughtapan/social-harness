@@ -1,0 +1,77 @@
+{
+ "event": "ev-1420",
+ "client_issuer": "http://127.0.0.1:42171/agent.json",
+ "client_subject": "usr_zm_czW-31Os3CVsM",
+ "outcome": "gave_up",
+ "note": "Could not complete the requested bookings. The salon has no staff named Maya or Jordan in its catalog. A balayage request was declined outright. A men's cut request returned alternatives, including Theo Grant at 10:00 today for $35, but I did not select one: the guest named a different stylist, and booking needs the guest to sign in, which I cannot do for them. The gel manicure was not attempted. The guest's existing appointments (No. 60 Women's cut with Ava Moreno on 2026-11-19 at 16:00; No. 4 pedicure cancelled) were not changed. The guest should book directly or sign in to the chat themselves.",
+ "usage": {
+  "input": 18783,
+  "output": 1440
+ },
+ "log": [
+  {
+   "at": 1797374697.849786,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374707.9934306,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797374709.58763,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374720.5257208,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 3500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 6000,
+       "slot": "2026-11-18T11:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

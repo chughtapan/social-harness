@@ -1,0 +1,125 @@
+{
+ "event": "ev-1535",
+ "client_issuer": "http://127.0.0.1:46531/agent.json",
+ "client_subject": "usr_ayw7K-dMHzZaTb1X",
+ "outcome": "gave_up",
+ "note": "Rex Hollis is an existing client (completed men's cut with Marco Diaz, Aug 2026), so I booked as a returning guest. Friday 2026-11-20 color request: only Lena Okoro (staff 4) was offered, at 12:00-16:00 for $110; Priya Raman had no openings, so I did not book Lena. Friday 2pm men's cut: Theo Grant at 14:00 ($35), Marco Diaz only at 15:00 ($45), so Marco at 2pm was not available. I did not confirm any booking; the first booking request is still open with the salon and has not been chosen.",
+ "usage": {
+  "input": 19788,
+  "output": 1895
+ },
+ "log": [
+  {
+   "at": 1797375230.5882223,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375240.7616038,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T14:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T15:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T16:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375244.4083848,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-20",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375252.1286519,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 3500,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-20T15:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-20T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

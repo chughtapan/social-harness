@@ -1,0 +1,129 @@
+{
+ "event": "ev-0951",
+ "client_issuer": "http://127.0.0.1:44861/agent.json",
+ "client_subject": "usr_yt6wFYf4lEqAKpB5",
+ "outcome": "gave_up",
+ "note": "Booking a women's cut (service 1) with Ava Moreno at 4:30pm on 2026-11-28 could not be made: the salon declined the compare request, and the only offer was Jonah Patel at 3:00 or 3:30pm (total $95). Public price for Ava's cut is $95 (base 9500 cents, before any personal discount; verification needed for personal price, which was not pursued). Thanksgiving 2026-11-26 fade (skin fade) request was declined by the salon. The norms have no way to check whether a phone number belongs to a client or to look up its last appointment, so that was not done. Dana's reschedule was not pursued: it requires a verified signed-in account, and the guest is Ben Brandt, not Dana. No Spanish-speaking stylist search was run, since the salon-staff-match norm is for first-time guests and Ben is an existing client. Nothing was booked.",
+ "usage": {
+  "input": 50415,
+  "output": 2378
+ },
+ "log": [
+  {
+   "at": 1797372620.9829879,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-28",
+     "time-of-day": "16:30"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372634.9164793,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "slots": [
+      "2026-11-28T15:00:00-08:00",
+      "2026-11-28T15:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797372636.3337965,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-28",
+     "time-of-day": "16:30",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372648.640235,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372651.22487,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372655.6064434,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797372656.954719,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "on": "2026-11-26",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372658.5046198,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797372659.4346068,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 13,
+     "on": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372661.4393492,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

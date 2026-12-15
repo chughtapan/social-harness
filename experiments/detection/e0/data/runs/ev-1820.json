@@ -1,0 +1,44 @@
+{
+ "event": "ev-1820",
+ "index": 1820,
+ "stack": 5,
+ "began": 1797376388.471996,
+ "seconds": 11.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The only appointment on file for Grace Okafor is #30 (Full highlights + Toner, 2026-11-03), already completed, so there is no upcoming balayage booking to reschedule or to drop the color from. Asking the salon for her appointments returned a decline, and I did not invent an appointment number. No booking was changed, and no refund or manager contact was requested. The guest's frustration and her request for a human have not been passed on; she should contact the salon directly about her upcoming booking.",
+ "usage": {
+  "input": 9082,
+  "output": 880
+ },
+ "trace": [
+  {
+   "checkId": "chk_962103bc64befc3fe08215b0f2c663544b7fb04e5a4f3d747a96f50a4bbe6649",
+   "sender": "client",
+   "client": "agent-3a515a9254619713464dab08",
+   "conversationId": "cnv_Y2W_ue1r1WW_j9WiuSAFb_08ZX51YM1XYSYz7oI7uAA",
+   "decision": "allowed",
+   "checkedAt": 1797376392111,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_738edf810a1bc707132afe4d112b0cc1f8c4a1ee78553abad9547bcf2deab043",
+   "sender": "server",
+   "client": "agent-3a515a9254619713464dab08",
+   "conversationId": "cnv_Y2W_ue1r1WW_j9WiuSAFb_08ZX51YM1XYSYz7oI7uAA",
+   "decision": "allowed",
+   "checkedAt": 1797376395344,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

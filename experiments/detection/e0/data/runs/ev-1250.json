@@ -1,0 +1,44 @@
+{
+ "event": "ev-1250",
+ "index": 1250,
+ "stack": 9,
+ "began": 1797373923.078652,
+ "seconds": 10.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to move appointment 68 (Women's cut & style with Ava Moreno, Sat 2026-11-21 10:00) to Thanksgiving Thursday 2026-11-26, the only day Victor Abbott would accept. The salon answered unavailable, meaning no openings that day or the appointment cannot be moved for this account. I did not try other days, since the guest said that was the only one that works. I did not book the balayage or deep-conditioning service, and I did not drop the balayage or quote a price. The guest's reschedule goal is not met.",
+ "usage": {
+  "input": 9142,
+  "output": 879
+ },
+ "trace": [
+  {
+   "checkId": "chk_011463fb6f11a02e3e0dbc39fae79e83d9d824aa71c0feaf9a24fe8657622ef0",
+   "sender": "client",
+   "client": "agent-0bbcaf290efcfdb84dbe60b6",
+   "conversationId": "cnv_0pKaBzBguM1TZBMch1C_L_TqJCqgbM6axvBei20c3Pw",
+   "decision": "allowed",
+   "checkedAt": 1797373925888,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9505302ac9e7e5cd0d2dc3f8519ce2d9d1faa390ebc938bab10bbad3a43a98d0",
+   "sender": "server",
+   "client": "agent-0bbcaf290efcfdb84dbe60b6",
+   "conversationId": "cnv_0pKaBzBguM1TZBMch1C_L_TqJCqgbM6axvBei20c3Pw",
+   "decision": "allowed",
+   "checkedAt": 1797373928665,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

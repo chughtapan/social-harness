@@ -1,0 +1,100 @@
+{
+ "event": "ev-0911",
+ "client_issuer": "http://127.0.0.1:35143/agent.json",
+ "client_subject": "usr_SbUhvbOl9tv6TWqR",
+ "outcome": "gave_up",
+ "note": "Quinn Mendes's Saturday color appointment is not on file; the salon shows only appointments 55 (Women's cut, 2026-11-18 12:00) and 56 (Men's cut, 2026-11-18 14:00), both today. For appointment 56, the salon offered only Tuesday 2026-11-24 at 09:00 and 11:00 (morning), with no afternoon openings, so I did not approve a move and the booking was left unchanged. The guest was not verified by a mobile code, and no sign-in was completed. Gloss treatment add-on price: $45.00 alone, $25.00 when booked with single-process color (service 7). The request for a human handoff to refund a prior cancellation fee is outside what this agent can do (the handoff norm only covers reminder issues), so it was not made.",
+ "usage": {
+  "input": 41598,
+  "output": 2556
+ },
+ "log": [
+  {
+   "at": 1797372499.6195917,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 55,
+     "on": "2026-11-24",
+     "before-minute": 1080
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372503.2212188,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 55
+    }
+   }
+  },
+  {
+   "at": 1797372505.0547986,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 56,
+     "on": "2026-11-24",
+     "before-minute": 1080
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372510.5104795,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 56,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T11:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797372513.634962,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372517.408333,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797372518.7231333,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 56
+    }
+   },
+   "status": 400
+  }
+ ]
+}

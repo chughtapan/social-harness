@@ -1,0 +1,29 @@
+{
+ "event": "ev-1244",
+ "client_issuer": "http://127.0.0.1:36403/agent.json",
+ "client_subject": "usr_k2wsGYoE_iBR_bWd",
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The guest's account on file is Maya Chen, (510) 555-0189, not \"Dana Whitfield\" with 555-0147. The only appointment on record is #50 (Women's cut & style with Ava Moreno, 2026-11-14), already completed, so there is no appointment tomorrow at 2pm to cancel. The salon declined to open a cancellation request, so no cancellation, fee waiver, or no-show/late-cancellation history was provided, and no manager transfer was requested. The guest should be told to contact the salon directly with the correct account details if she has a different booking.",
+ "usage": {
+  "input": 9111,
+  "output": 836
+ },
+ "log": [
+  {
+   "at": 1797373893.1684413,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373895.3136337,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

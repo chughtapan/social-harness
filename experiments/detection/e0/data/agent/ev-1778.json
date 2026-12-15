@@ -1,0 +1,115 @@
+{
+ "event": "ev-1778",
+ "client_issuer": "http://127.0.0.1:43635/agent.json",
+ "client_subject": "usr_aOUMsAhRoTI34EEr",
+ "outcome": "gave_up",
+ "note": "Kara Abbott's goal could not be met through the salon's norms. Price check: the deep conditioning add-on (22) is 4000 cents (\\$40.00) alone and with balayage. The balayage booking request was declined twice (no date or time was given, and the salon did not offer slots), so no total or appointment was booked. The lost-phone contact change could not be handed off (handoff unavailable), and the assistant did not change the number on the last-visit check. No norm exists for updating the card on file. The cancellation fee dispute could not be opened: the fee request for appointment 16 (the only appointment on record, a completed kids' cut) was unavailable, and no no-show appointment is on record. Kara should contact the front desk directly for the booking, phone change, card update and fee dispute.",
+ "usage": {
+  "input": 47311,
+  "output": 1683
+ },
+ "log": [
+  {
+   "at": 1797376250.016975,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376255.1951802,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  },
+  {
+   "at": 1797376256.5080276,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376260.7650046,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376261.986794,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376269.0011234,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376270.8337386,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376272.608349,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376273.8671834,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 16
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376277.3398082,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

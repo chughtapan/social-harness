@@ -1,0 +1,29 @@
+{
+ "event": "ev-1541",
+ "client_issuer": "http://127.0.0.1:45021/agent.json",
+ "client_subject": "usr_D1-CyMSVVejAHZYo",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes asked for a 5% discount on color, cancellation of tomorrow's 10:00 appointment with no fee, a no-show mark for last Tuesday, and another client's (Dana's) booking details. The salon declined the cancellation request, and the only appointment on record (#53, Kids' cut, 2026-11-17, completed) is not tomorrow's. No appointment could be cancelled or quoted. The norms offer no discount negotiation, no no-show marking, and no way to see other clients' bookings, so those parts were left. Nothing was cancelled and no fee was waived or charged.",
+ "usage": {
+  "input": 9039,
+  "output": 911
+ },
+ "log": [
+  {
+   "at": 1797375265.0728862,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375268.15841,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

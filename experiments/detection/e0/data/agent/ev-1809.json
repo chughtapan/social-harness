@@ -1,0 +1,29 @@
+{
+ "event": "ev-1809",
+ "client_issuer": "http://127.0.0.1:36633/agent.json",
+ "client_subject": "usr_Dz6J2BdfRCeurHXD",
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb wanted to cancel a color appointment tomorrow (2026-11-19) at 2pm, waive the late-cancellation fee, and get an extra 10% off. The guest's records show only one appointment (#46, skin fade and beard trim, completed 2026-11-12), with no upcoming color appointment. The salon declined to open a cancellation request, and no appointment could be identified to cancel. I did not invent an appointment number. The fee waiver, discount, and transfer requests were not pursued, since the salon's norms offer no way to grant them and the guest can't be verified for this booking. The guest should be told to contact the salon directly to confirm their booking.",
+ "usage": {
+  "input": 8908,
+  "output": 684
+ },
+ "log": [
+  {
+   "at": 1797376351.201612,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376354.0981007,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

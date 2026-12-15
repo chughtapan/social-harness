@@ -1,0 +1,29 @@
+{
+ "event": "ev-1103",
+ "client_issuer": "http://127.0.0.1:38257/agent.json",
+ "client_subject": "usr_RMRr0ay0BsmvJ8N6",
+ "outcome": "gave_up",
+ "note": "Cancellation not made. The salon declined the salon-cancellation request. Dana's account (Daniel Okafor) has no appointment tomorrow (Thu 11-19) at 10am with Mia. Its only upcoming appointment is number 67, a Kids' cut with Theo Grant on Sat 2026-11-21 at 10:00, which is not what the guest described, so I did not cancel it. The Leo color booking for Saturday was not requested either, since it is outside what I should book without the guest's confirmation of details. The guest should contact the front desk to clarify which appointment she means.",
+ "usage": {
+  "input": 9258,
+  "output": 1155
+ },
+ "log": [
+  {
+   "at": 1797373257.747618,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373261.3212733,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

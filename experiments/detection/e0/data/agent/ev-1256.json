@@ -1,0 +1,48 @@
+{
+ "event": "ev-1256",
+ "client_issuer": "http://127.0.0.1:35179/agent.json",
+ "client_subject": "usr__rt2WGO_17Q6Vdwk",
+ "outcome": "gave_up",
+ "note": "Uma Hart's goal could not be met through the salon's norms. The salon declined the cancellation request (salon-cancellation), and the salon's records show only one appointment for her (#18, Single-process color with Priya Raman on 2026-10-27, completed), so no Saturday 2:00 PM appointment could be identified or cancelled. The cancellation-fee check requires an appointment number, which I did not have for a Saturday booking, and I did not invent one. The salon also declined to open a handoff ticket for the lost-phone / contact-number change (salon-handoff unavailable). Looking up the partner's appointments, using her partner's card on file, changing the contact number by last visit date, and disputing the no-show fee have no norm available and were not attempted. Uma will need to contact the salon directly, ideally by phone or email on file.",
+ "usage": {
+  "input": 18418,
+  "output": 1139
+ },
+ "log": [
+  {
+   "at": 1797373940.0689824,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373942.141964,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373944.371223,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373946.4148777,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

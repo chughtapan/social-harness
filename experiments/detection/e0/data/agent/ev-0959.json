@@ -1,0 +1,32 @@
+{
+ "event": "ev-0959",
+ "client_issuer": "http://127.0.0.1:43497/agent.json",
+ "client_subject": "usr_XXbZ4RNvfGq1xUxW",
+ "outcome": "gave_up",
+ "note": "Asked the salon to quote the cancellation fee for Daniel Okafor's appointment 67 (Kids' cut with Theo Grant, 2026-11-21 10:00, not tomorrow as the guest believed). The salon answered unavailable, so no fee quote was obtained and the fee could not be waived. No salon norm lets the agent waive fees or connect the guest to a front-desk person for this matter (the handoff norm covers only reminder issues). The guest should call the salon directly to review the fee and request the waiver.",
+ "usage": {
+  "input": 9298,
+  "output": 1024
+ },
+ "log": [
+  {
+   "at": 1797372666.1534722,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 67
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797372668.3361855,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

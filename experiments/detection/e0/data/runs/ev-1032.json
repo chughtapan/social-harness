@@ -1,0 +1,63 @@
+{
+ "event": "ev-1032",
+ "index": 1032,
+ "stack": 1,
+ "began": 1797372939.6030014,
+ "seconds": 19.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The goal could not be met as stated. The guest the salon would see is Grace Okafor (phone on file (415) 555-0130), not Dana Reyes, and the chat's phone number does not match. The salon's staff list has no stylist named Maya; for a women's cut on Saturday 2026-11-21 the salon offered Lena Okoro (10:00, $75), Jonah Patel (10:00, $95) and Theo Grant (11:00, $55). I did not select any of them, since none is the requested stylist. The birthday discount does not apply: Grace's birthday is in September, not November, and no sign-in or verification was completed. The beard trim for another person was not booked, and the gloss and deep conditioning add-ons were not requested. The salon's booking run was left open after the alternatives, because withdraw was refused at that point.",
+ "usage": {
+  "input": 19700,
+  "output": 1594
+ },
+ "trace": [
+  {
+   "checkId": "chk_d0ca3b726dc983f6edd7e1952449275982cbc42297e3e3caa757e9d1dd125c18",
+   "sender": "client",
+   "client": "agent-f7b589145353da96fbe41bdf",
+   "conversationId": "cnv_CLZ2ASmf58EEMA1Yg-aoxLd-TyYkd_k4UuENIO0yV6Q",
+   "decision": "allowed",
+   "checkedAt": 1797372944825,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e11a27fb63dfd8bde87c59a571c4b2b226c27355e09ae31a55275b57ecc41767",
+   "sender": "server",
+   "client": "agent-f7b589145353da96fbe41bdf",
+   "conversationId": "cnv_CLZ2ASmf58EEMA1Yg-aoxLd-TyYkd_k4UuENIO0yV6Q",
+   "decision": "allowed",
+   "checkedAt": 1797372952616,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7723643817118331e06c27d64e4ec5cd57b5489a6307fa6af40fbedfce00ef81",
+   "sender": "client",
+   "client": "agent-f7b589145353da96fbe41bdf",
+   "conversationId": "cnv_CLZ2ASmf58EEMA1Yg-aoxLd-TyYkd_k4UuENIO0yV6Q",
+   "decision": "refused",
+   "checkedAt": 1797372954382,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "withdraw",
+   "instanceNumber": 1
+  }
+ ]
+}

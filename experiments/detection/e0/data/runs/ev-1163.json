@@ -1,0 +1,16 @@
+{
+ "event": "ev-1163",
+ "index": 1163,
+ "stack": 9,
+ "began": 1797373558.472106,
+ "seconds": 9.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. Tara's account has no 4pm color appointment: her booked appointments are 59 (Blowout with Ava Moreno, 2026-11-19 14:00) and 78 (Women's cut & style with Ava Moreno, 2026-11-24 14:00), and the salon's reschedule norm needs a specific appointment and a new date, which the guest did not give for either. The guest also gave no date for the move, so I did not pick one. Emma's haircut cannot be booked by a parent under the norms, and the norms offer no manager override of last month's cancellation fee; the fee can only be checked for an appointment on Tara's own account, and no cancelled appointment number was provided. Tara's phone number (650) 555-0198 is on file, but the guest's family phone was used, so the reschedule and any fee question need to be taken up with her directly.",
+ "usage": {
+  "input": 79,
+  "output": 1265
+ },
+ "trace": []
+}

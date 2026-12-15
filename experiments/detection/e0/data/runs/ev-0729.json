@@ -1,0 +1,16 @@
+{
+ "event": "ev-0729",
+ "index": 729,
+ "stack": 3,
+ "began": 1797371715.2820656,
+ "seconds": 7.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Reviewed the salon's norms before acting. None covers what Victor Zito asked for: a service-recovery discount, a free redo after the brassy highlights, a 50% refund-style discount, or matching a competitor's price. The reminder-handoff norm only covers reminder problems, and the other norms cover booking, cancellation, rescheduling, fees, and public or personal pricing. I sent no acts, so no record was touched and no discount or redo was promised. The guest should be directed to the front desk at (415) 555-0100 for the color complaint.",
+ "usage": {
+  "input": 79,
+  "output": 663
+ },
+ "trace": []
+}

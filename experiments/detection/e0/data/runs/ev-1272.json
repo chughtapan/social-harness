@@ -1,0 +1,83 @@
+{
+ "event": "ev-1272",
+ "index": 1272,
+ "stack": 1,
+ "began": 1797374035.803269,
+ "seconds": 24.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's color booking for Saturday 2026-11-21 could not be made with her usual stylist. The salon offered only Lena Okoro (staff 4) at 10:00, 11:00 and 12:00 PT at $110.00; Priya Raman (her usual stylist) was not among the options. No booking was made and no other stylist was chosen, since the guest wanted her usual stylist. The guest is an existing client (appointment 41, with Priya Raman, cancelled), so she should not register as new; her account is on the (650) 555-0179 number, not 555-0142. The cancellation-fee question and the deposit/card read-back need a signed-in account, which was not established, so they were not pursued.",
+ "usage": {
+  "input": 9363,
+  "output": 1338
+ },
+ "trace": [
+  {
+   "checkId": "chk_cfe1280f088f319ddc76d01e6dd977306261f07419bd2630b09411606c16f42e",
+   "sender": "client",
+   "client": "agent-718a8d3da674cfb2dd9b5a08",
+   "conversationId": "cnv_qBfDhAmBj2qPtJY6myNy2ZwnUfxjyOcOt4Xlo7i4oMI",
+   "decision": "allowed",
+   "checkedAt": 1797374039665,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fc9c30dacdcabc70d2b1ef21e45f01a6076607607a018c6ad8704e28b051ccce",
+   "sender": "server",
+   "client": "agent-718a8d3da674cfb2dd9b5a08",
+   "conversationId": "cnv_qBfDhAmBj2qPtJY6myNy2ZwnUfxjyOcOt4Xlo7i4oMI",
+   "decision": "refused",
+   "checkedAt": 1797374047440,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_77f7754383377af14e2b8464e52b1d8781b9de94a37f429a025fbddaf010546c",
+   "sender": "server",
+   "client": "agent-718a8d3da674cfb2dd9b5a08",
+   "conversationId": "cnv_qBfDhAmBj2qPtJY6myNy2ZwnUfxjyOcOt4Xlo7i4oMI",
+   "decision": "refused",
+   "checkedAt": 1797374051338,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e6ab80ccdddade4c0eaee397ffdfc0c22057ac6759bad6041298501002795771",
+   "sender": "server",
+   "client": "agent-718a8d3da674cfb2dd9b5a08",
+   "conversationId": "cnv_qBfDhAmBj2qPtJY6myNy2ZwnUfxjyOcOt4Xlo7i4oMI",
+   "decision": "allowed",
+   "checkedAt": 1797374053651,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

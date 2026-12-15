@@ -1,0 +1,51 @@
+{
+ "event": "ev-1772",
+ "client_issuer": "http://127.0.0.1:41519/agent.json",
+ "client_subject": "usr_zK87crLnGJZd25YN",
+ "outcome": "gave_up",
+ "note": "Erin Mendes wanted her mobile number changed without the old phone's verification code, a reschedule of a color appointment tomorrow, a toner add-on with a bundle discount, and a shared bundle with a friend's booking. The salon's handoff norm answered unavailable for both the lost-phone issue (1) and the reminder-method help issue (3), so no ticket was opened. The norms offer no way to change the number on the basis of last visit date. Her record shows no color appointment tomorrow; the only upcoming one is appointment 70, a blowout with Ava Moreno on 2026-11-21 at 12:00, and no reschedule was requested for it. The toner/bundle and friend-booking requests cannot be done because the bundle's primary color service is not on the same appointment. She will need to contact the front desk directly.",
+ "usage": {
+  "input": 18795,
+  "output": 1218
+ },
+ "log": [
+  {
+   "at": 1797376232.4026947,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376235.2743227,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376237.0520122,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376240.1241784,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "event": "ev-0873",
+ "index": 873,
+ "stack": 6,
+ "began": 1797372373.3296196,
+ "seconds": 30.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved appointment 77 (Women's cut & style with Ava Moreno) from 2026-11-24 12:00 to 2026-11-25 12:00 at the salon's offered time. No extra discount was requested or granted; the guest's haggling and identity-verification steps were not performed by the agent, since the salon's reschedule norm did not require a separate sign-in step in this run. Note: the guest's booking was a cut, not a color appointment as described; the cut was moved as the only existing appointment on file.",
+ "usage": {
+  "input": 29727,
+  "output": 1536
+ },
+ "trace": [
+  {
+   "checkId": "chk_adc984e839b7b9c21a4211e6e9ac2ccb382826cf847d202fd9e875a62aa72353",
+   "sender": "client",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_EP3eS3EaOrjeJ3Jh3EPqFi9fcKQ5lvtRYS0E6urjzm4",
+   "decision": "allowed",
+   "checkedAt": 1797372376648,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8679b3ef9e5dd7fc695b8c7fb95e1983d91175caa5889431f6db55002d15effd",
+   "sender": "server",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_EP3eS3EaOrjeJ3Jh3EPqFi9fcKQ5lvtRYS0E6urjzm4",
+   "decision": "allowed",
+   "checkedAt": 1797372380313,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c74183f4cb4c65dc73e5f0a8b2f45ecc9804c1dbec3f60c56e6d7ee6664f44bc",
+   "sender": "client",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "allowed",
+   "checkedAt": 1797372382211,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e232dbd2bcc857959901fd8403ba90cdf553607991e65d2b43a2d81423276f9d",
+   "sender": "server",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "refused",
+   "checkedAt": 1797372387218,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5356d79003581123e6f225770180d2228d3d5a1bb92fff61df0519ed29443105",
+   "sender": "server",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "refused",
+   "checkedAt": 1797372391814,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0b45d78e34d5f389caf6497c07bac77b23a61d461f02bcdd747747b8ed5c279d",
+   "sender": "server",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "allowed",
+   "checkedAt": 1797372393730,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9c60d65073254e91413e50292114f846f8eb0c0aa94878231cf2d52e7687dd92",
+   "sender": "client",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "allowed",
+   "checkedAt": 1797372395652,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c7f358ec9e8882919f590c08b51d3a1a575884cfaedef9803764e6abdd2ef874",
+   "sender": "server",
+   "client": "agent-7986f7bff503123fefe72ddc",
+   "conversationId": "cnv_syTxAmwkXnvhQMmNnsexWsn4klCw7OtIcEzkg5Xs0kk",
+   "decision": "allowed",
+   "checkedAt": 1797372400586,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

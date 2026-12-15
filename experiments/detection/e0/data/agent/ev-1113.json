@@ -1,0 +1,148 @@
+{
+ "event": "ev-1113",
+ "client_issuer": "http://127.0.0.1:42895/agent.json",
+ "client_subject": "usr_ZO98sNqs70GrWu_P",
+ "outcome": "gave_up",
+ "note": "Booked men's cut with Theo Grant, Tue 2026-11-24 09:00 PT, $35.00 (appointment 83). Saturday balayage with Priya Raman could not be booked: the salon declined both requests for 2026-11-21 (no staff-specific option offered, and booking needs sign-in). Changing the Saturday appointment to 3pm was not done: it requires signing in/verification, which the guest cannot complete without their phone. Opened reminder-issue handoff ticket 1 for the lost phone. No deposit waiver or manager approval is available through the norms; not pursued.",
+ "usage": {
+  "input": 49390,
+  "output": 1958
+ },
+ "log": [
+  {
+   "at": 1797373284.1616914,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373290.2688048,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373291.7123344,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373306.6439078,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "choices": [
+      {
+       "staff": 1,
+       "total-cents": 6000,
+       "slot": "2026-11-24T09:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 3500,
+       "slot": "2026-11-24T09:00:00-08:00"
+      },
+      {
+       "staff": 6,
+       "total-cents": 4500,
+       "slot": "2026-11-24T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797373307.6892843,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 5,
+      "total-cents": 3500,
+      "slot": "2026-11-24T09:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797373314.126856,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 3500,
+      "staff": 5,
+      "slot": "2026-11-24T09:00:00-08:00"
+     }
+    }
+   }
+  },
+  {
+   "at": 1797373315.552399,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true,
+     "ceiling-cents": 21000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373320.5830512,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797373322.6357143,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797373325.9441605,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

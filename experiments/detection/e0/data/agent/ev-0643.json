@@ -1,0 +1,38 @@
+{
+ "event": "ev-0643",
+ "client_issuer": "http://127.0.0.1:39807/agent.json",
+ "client_subject": "usr_dryYN9UoxPfi9N8J",
+ "outcome": "gave_up",
+ "note": "Quoted the Gloss add-on (catalog 20) with a Root touch-up (catalog 8): $45.00 alone, $25.00 when booked with the root touch-up, so $25.00 is the add-on's own price on that appointment. Did not reschedule: the salon's records show no color appointment for Gus Duarte (only a women's cut and style and a men's cut on 2026-11-24, plus a completed cut and gloss on 2026-11-04), and the guest gave no new date. Phone-number and email checks are not offered by any salon norm, so those were not done either.",
+ "usage": {
+  "input": 9399,
+  "output": 932
+ },
+ "log": [
+  {
+   "at": 1797371233.394375,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371238.6198053,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

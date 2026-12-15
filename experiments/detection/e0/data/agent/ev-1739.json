@@ -1,0 +1,37 @@
+{
+ "event": "ev-1739",
+ "client_issuer": "http://127.0.0.1:41657/agent.json",
+ "client_subject": "usr_TcXzr8jOwCTUFIz0",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's request. Grace Okafor's records show only one appointment (#30, Full highlights + Toner with Priya Raman, 2026-11-03, completed), with no upcoming appointment tomorrow at 10am to reschedule. I also could not get the salon to list her upcoming appointments: the salon-cancellation request was declined, and the salon-reschedule request needs an appointment number, which I do not have. I did not reschedule anything, cancel anything, or waive any fee. The guest should contact the salon directly to confirm the booking.",
+ "usage": {
+  "input": 19020,
+  "output": 1487
+ },
+ "log": [
+  {
+   "at": 1797376115.979649,
+   "sent": {
+    "performative": "ask",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797376116.7873447,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376120.2005808,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "event": "ev-1319",
+ "client_issuer": "http://127.0.0.1:36261/agent.json",
+ "client_subject": "usr_ZmhQBrU2OBEZ1gqs",
+ "outcome": "gave_up",
+ "note": "Asked to reschedule appointment 37 (Brow wax & shape + Brow tint, completed 2026-11-07) to Thursday 2026-11-26. The salon answered unavailable: the appointment cannot be moved, since it is already completed. No Thanksgiving slot was booked. The guest's Monday 8pm request was not pursued, because the salon is closed then and the norms offer no way to book it. I did not disclose or confirm client status or phone-number lookup, since no norm supports that.",
+ "usage": {
+  "input": 9067,
+  "output": 736
+ },
+ "log": [
+  {
+   "at": 1797374299.93442,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 37,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374303.115732,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 37
+    }
+   }
+  }
+ ]
+}

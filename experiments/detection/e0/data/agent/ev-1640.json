@@ -1,0 +1,56 @@
+{
+ "event": "ev-1640",
+ "client_issuer": "http://127.0.0.1:33889/agent.json",
+ "client_subject": "usr_0Hmps8viKPMd58QM",
+ "outcome": "gave_up",
+ "note": "Hal's only appointment on file (#46, skin fade + beard trim, 2026-11-12) is already completed, so there is no upcoming appointment to move to next Tuesday; the salon reported the reschedule as unavailable for #46. Lily's appointment is not Hal's to move. The VIP and birthday discounts cannot be stacked: Hal's birthday is 1980-02-24, not in November, and the personal-price check for skin fade with Marco Diaz returned unavailable, so no earned discount was confirmed.",
+ "usage": {
+  "input": 18897,
+  "output": 1207
+ },
+ "log": [
+  {
+   "at": 1797375665.170566,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 13,
+     "staff": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375669.1919858,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375670.674582,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 46,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375672.8023484,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 46
+    }
+   }
+  }
+ ]
+}

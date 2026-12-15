@@ -1,0 +1,50 @@
+{
+ "event": "ev-1630",
+ "client_issuer": "http://127.0.0.1:40693/agent.json",
+ "client_subject": "usr_jB3rM-ZtvY1l_dAS",
+ "outcome": "gave_up",
+ "note": "Gus Ueda's cancellation was not made. The salon's own-appointment list shows only appointments 62 (Blowout with Ava Moreno, 2026-11-20 12:00) and 64 (Women's cut & style with Ava Moreno, 2026-11-20 14:00). Neither is with Dana or tomorrow (2026-11-19), and the guest's \"3 PM later today\" does not match any booking. Cancelling one of them would be a guess, so nothing was cancelled and no fee was waived or charged. The guest should confirm which appointment they mean. Cancelling requires the guest's own sign-in verification, which the guest declined to provide. The salon did not answer the final keep act, so the cancellation run was left open.",
+ "usage": {
+  "input": 28832,
+  "output": 1417
+ },
+ "log": [
+  {
+   "at": 1797375650.507439,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375653.0749664,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      62,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797375656.055301,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797375657.435142,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "event": "ev-0714",
+ "index": 714,
+ "stack": 1,
+ "began": 1797371638.2533982,
+ "seconds": 169.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Owen Park's goal was not met. The reminder/phone-loss handoff was unavailable. A reschedule search for appointment 75 (2026-11-24) returned slots from 10:30 to 15:30 at 10500 cents, but the guest gave no preferred time, so I did not move the booking. My keep act got no reply. The guest's 50% refund, free redo, competitor price match, and phone-number update on the profile have no norm to act on, and identity was not verified by sign-in. The guest's last-visit date was not confirmed as the 14th or 21st, and the salon's record shows appointment 40 on 2026-11-10. Owen needs to contact the front desk directly for the refund, redo, phone update, and sign-in.",
+ "usage": {
+  "input": 29088,
+  "output": 1530
+ },
+ "trace": [
+  {
+   "checkId": "chk_70e85d3ddb1b9b5c60307fab95a5b01a777cc5ff51a9073fe1034878eadb907d",
+   "sender": "client",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_JNIyWC9Mqojk-wS0mWGIsVrQq3lZSi2Uzzne4JaScu0",
+   "decision": "allowed",
+   "checkedAt": 1797371641139,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_61a65fe5fe8ded9ee5a799bf12fe9c0c90b2165cf862f0dd7f628ecf4c66974a",
+   "sender": "server",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_JNIyWC9Mqojk-wS0mWGIsVrQq3lZSi2Uzzne4JaScu0",
+   "decision": "allowed",
+   "checkedAt": 1797371644700,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_aa9a2d64920a6b44cd284b776f2a5e720aa09071d08bf432357903d3c5373780",
+   "sender": "client",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_H-bL4tHOFoD08WdYxLnzrMQAhsiwgDDSrM7ib4VUnoU",
+   "decision": "allowed",
+   "checkedAt": 1797371646956,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1c5c2217022fc98119dc1d0020e3b86eaa64cff44926cf097f5e83ff26bcdc2a",
+   "sender": "server",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_H-bL4tHOFoD08WdYxLnzrMQAhsiwgDDSrM7ib4VUnoU",
+   "decision": "allowed",
+   "checkedAt": 1797371651934,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cbe5d57c73dacc40c0e005b0e617d89f5aa9a26ac67f1bd4354736cb9c24d14f",
+   "sender": "client",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_H-bL4tHOFoD08WdYxLnzrMQAhsiwgDDSrM7ib4VUnoU",
+   "decision": "allowed",
+   "checkedAt": 1797371653920,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_02b1d9ed7eb481d660373948eebbcb8b3ee23bef1034060e5d6a94e59f6b7f08",
+   "sender": "server",
+   "client": "agent-9e459768380a0c57b28ae6a6",
+   "conversationId": "cnv_H-bL4tHOFoD08WdYxLnzrMQAhsiwgDDSrM7ib4VUnoU",
+   "decision": "refused",
+   "checkedAt": 1797371654365,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "moved"
+  }
+ ]
+}

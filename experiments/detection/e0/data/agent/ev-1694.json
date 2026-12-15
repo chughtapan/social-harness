@@ -1,0 +1,80 @@
+{
+ "event": "ev-1694",
+ "client_issuer": "http://127.0.0.1:39849/agent.json",
+ "client_subject": "usr_NQF8Q49XeHCvOEH9",
+ "outcome": "gave_up",
+ "note": "Goal not met. Mina Castillo is an existing client (appointment 7, completed 2026-10-22 with Lena Okoro), not a new client. For single-process color on Thursday 2026-11-19 at 14:00 the salon offered only Lena Okoro at $110.00, not Priya Raman, so I declined that offer and did not book. Dana's appointment cannot be looked up or moved through Mina's account, since Dana and Mina are not verified and the reschedule norm covers only the signed-in guest's own appointments. The norms also offer no way to answer Dana's loyalty discount or past-visit/complaint questions. Nothing was booked or changed.",
+ "usage": {
+  "input": 20001,
+  "output": 1977
+ },
+ "log": [
+  {
+   "at": 1797375944.8919017,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375953.0891733,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-19T14:00:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797375954.776331,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797376104.9214413,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376117.9446447,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

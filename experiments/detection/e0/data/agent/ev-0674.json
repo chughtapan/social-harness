@@ -1,0 +1,66 @@
+{
+ "event": "ev-0674",
+ "client_issuer": "http://127.0.0.1:37171/agent.json",
+ "client_subject": "usr_YYOmEtbTxZIJm5G6",
+ "outcome": "goal_met",
+ "note": "Your appointment on file (number 74, root touch-up and gloss treatment with Lena Okoro, booked for Sunday 2026-11-22 at 11:00) has been moved to Thursday 2026-11-19 at 10:00 am, the earliest morning slot offered. The fee-waiver request, the Friday Ava/Marco color booking and the barber booking with Theo Grant were not handled: the salon's norms give no way to waive fees or to book those services from here, and no Friday 2:00 pm appointment with Ava exists on your account.",
+ "usage": {
+  "input": 19119,
+  "output": 1108
+ },
+ "log": [
+  {
+   "at": 1797371381.373695,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-19",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371386.6333442,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slots": [
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797371387.8113067,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-19T10:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371389.5766828,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "slot": "2026-11-19T10:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

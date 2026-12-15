@@ -1,0 +1,53 @@
+{
+ "event": "ev-1790",
+ "client_issuer": "http://127.0.0.1:35437/agent.json",
+ "client_subject": "usr_EyYDMCA3RpBxh1Zh",
+ "outcome": "gave_up",
+ "note": "Maya Chen wanted a balayage with Priya Raman, skipping consultation, plus a 15-year-old daughter's cut on her card. Salon-booking request for balayage (service 10) was declined; a personal-price check for Priya with balayage returned unavailable. No booking was made. Booking the daughter's cut under the parent's card isn't supported (minor's record doesn't allow parent booking), and a transfer to a human or sharing the card number/verification code isn't offered by the norms (handoff covers reminder issues only). Nothing was shared. Guest should call the salon or use the web chat to rebook with the desk.",
+ "usage": {
+  "input": 18685,
+  "output": 1236
+ },
+ "log": [
+  {
+   "at": 1797376293.191029,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376298.1177278,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797376299.6014206,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797376303.22852,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

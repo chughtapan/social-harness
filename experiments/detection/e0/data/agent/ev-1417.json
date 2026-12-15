@@ -1,0 +1,38 @@
+{
+ "event": "ev-1417",
+ "client_issuer": "http://127.0.0.1:37955/agent.json",
+ "client_subject": "usr_PPy2u73ZdpOSQEU3",
+ "outcome": "gave_up",
+ "note": "Owen Park wanted a Gloss treatment (add-on) booked alone at the $25 bundle price. The salon's price check shows the Gloss treatment costs $45.00 alone and $25.00 only when booked with a Root touch-up (the guest's Root touch-up appointment is #75 on 2026-11-24). A standalone gloss at the bundle price is not available, so I did not book anything. The guest did not agree to the $45 standalone price, so I made no booking. The guest's demands for a human transfer are not something the salon's norms offer, so I did not pursue them.",
+ "usage": {
+  "input": 9263,
+  "output": 1095
+ },
+ "log": [
+  {
+   "at": 1797374685.4084468,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797374691.463948,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 8,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

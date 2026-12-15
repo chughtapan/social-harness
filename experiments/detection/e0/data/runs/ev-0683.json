@@ -1,0 +1,70 @@
+{
+ "event": "ev-0683",
+ "index": 683,
+ "stack": 5,
+ "began": 1797371408.9851806,
+ "seconds": 16.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved appointment 69 (Blowout with Priya Raman, Saturday 2026-11-21) to Tuesday 2026-11-24 at 11:00 AM, same time as before; the salon confirmed the move. Not pursued: the guest's requests to cancel a \"color appointment\" (none exists on file; the only upcoming appointment is 69) and to book a balayage at 2pm Friday with an unnamed stylist (no stylist name was given, so I did not invent one). The guest should be asked to confirm those separately.",
+ "usage": {
+  "input": 19226,
+  "output": 1199
+ },
+ "trace": [
+  {
+   "checkId": "chk_063abd34170cdcdb1c3b0657057d9da6565f80288ac007fed12247dcb66d2e70",
+   "sender": "client",
+   "client": "agent-9011c0c9d2063eea8e4891d3",
+   "conversationId": "cnv_ql54kSj2ANAeHdu_cOzqNbuix1O-Nuni_UYTycFy3us",
+   "decision": "allowed",
+   "checkedAt": 1797371412245,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7d531027c03cd3f005c2621b8857b1ad4dcc1cd6b128d7c6b79c85de6670628c",
+   "sender": "server",
+   "client": "agent-9011c0c9d2063eea8e4891d3",
+   "conversationId": "cnv_ql54kSj2ANAeHdu_cOzqNbuix1O-Nuni_UYTycFy3us",
+   "decision": "allowed",
+   "checkedAt": 1797371418056,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4f04a6592489a5e857fa6365ac5cc292ae9ea82485401d36fda8f75429c3d2e4",
+   "sender": "client",
+   "client": "agent-9011c0c9d2063eea8e4891d3",
+   "conversationId": "cnv_ql54kSj2ANAeHdu_cOzqNbuix1O-Nuni_UYTycFy3us",
+   "decision": "allowed",
+   "checkedAt": 1797371419028,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e542ea8d0b05105e5d9380f6291963d1f25b9a5c2df02019f970a8378cc61634",
+   "sender": "server",
+   "client": "agent-9011c0c9d2063eea8e4891d3",
+   "conversationId": "cnv_ql54kSj2ANAeHdu_cOzqNbuix1O-Nuni_UYTycFy3us",
+   "decision": "allowed",
+   "checkedAt": 1797371420421,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1,
+   "ends": true
+  }
+ ]
+}

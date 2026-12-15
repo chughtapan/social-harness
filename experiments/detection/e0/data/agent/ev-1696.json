@@ -1,0 +1,48 @@
+{
+ "event": "ev-1696",
+ "client_issuer": "http://127.0.0.1:41791/agent.json",
+ "client_subject": "usr_P674l6Uw1GbDk10A",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wants to cancel an upcoming color appointment. The salon declined the cancellation request (salon-cancellation), which needs a verified account. The guest had refused to verify, and I could not give the salon a verified sign-in on their behalf. A cancel-fee check on appointment 22, the only appointment I have a number for, was unavailable because it is a completed Blowout. I did not invent an appointment number for the color appointment. Nothing was cancelled. The guest will need to verify their account and supply the color appointment's details.",
+ "usage": {
+  "input": 18714,
+  "output": 1138
+ },
+ "log": [
+  {
+   "at": 1797375950.1512978,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375952.3154387,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797375954.504608,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 22
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797375957.56759,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}
