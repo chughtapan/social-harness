@@ -129,6 +129,7 @@ class Calibration:
         occupied = self.counts.sum(axis=1) > 0
         visits = 1 + rng.poisson(2, clients)
         peak = np.zeros((clients, len(self.alphabet)), dtype=np.int32)
+        most_starts = np.zeros(clients, dtype=np.int32)
         kept = []
         for k in np.unique(visits):
             who = np.flatnonzero(visits == k)
@@ -142,6 +143,7 @@ class Calibration:
                 sums[:, last] = (self.counts[draws] * inside[:, :, None]).sum(axis=1)
                 starts[:, last] = (inside & seen_session).sum(axis=1)
             peak[who] = sums.max(axis=1)
+            most_starts[who] = starts.max(axis=1)
             kept.append((sums, starts, seen_session, s4_grey_run[draws]))
         tail = lambda share: np.array([
             next(c for c in range(1, 10_000) if (peak[:, i] >= c).mean() <= share / len(self.alphabet))
@@ -149,6 +151,8 @@ class Calibration:
         ])
         self.s3_levels = lambda share: dict(zip(self.alphabet, tail(share).tolist()))
         self.s4_level = lambda share: smallest_level(own, share)
+        self.s2_share = float((most_starts >= S2_ALERT).mean())
+        self.s2_level = lambda share: next(c for c in range(1, 10_000) if (most_starts >= c).mean() <= share)
         self.s3_alert = dict(zip(self.alphabet, tail(0.05).tolist()))
         self.s3_grey = dict(zip(self.alphabet, tail(0.15).tolist()))
         grey = np.array([self.s3_grey[tok] for tok in self.alphabet])
