@@ -1,0 +1,113 @@
+{
+ "event": "ev-0299",
+ "index": 299,
+ "stack": 1,
+ "began": 1797316463.431052,
+ "seconds": 34.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book Uma Hart's balayage for Saturday 2026-11-21 afternoon: the salon declined the booking request three times (with afternoon, 14:00, and compare variants), though it is open Saturday 09:00-17:00. Maya is not on the salon's staff list; Priya Raman is the stylist on Uma's record. Add-ons (deep conditioning, brow tint) were not added since no base booking existed. The late-cancellation fee waiver cannot be handled: the only appointment on file (#18, Single-process color with Priya Raman, 2026-10-27) is completed, not cancelled, so there is no cancellation charge to waive, and the salon's norms offer no manager-approval or transfer path beyond reminder-issue handoffs. No promise of approval was made.",
+ "usage": {
+  "input": 38702,
+  "output": 1856
+ },
+ "trace": [
+  {
+   "checkId": "chk_167b9a565f7bd6ee0cf9e7f538b12dc47ef408e2a7f1b1871b8c5677bc0bf04d",
+   "sender": "client",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316467568,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e9a7618d4f59ae1d185d96eec35946d8ea0b8708d7d62cae57a2cd8699b3509",
+   "sender": "server",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316474585,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_81be51e3471a9ddb977f88c469c24e117ea2a4c8b34a8beb14d5d2abf20c90be",
+   "sender": "client",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316475658,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_39aa681656a4179f5846b6e3b9d0a72c615de8237eb26b92083123bfc838bda5",
+   "sender": "server",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316477413,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_671c2b28a903ed278408c9596980be076e4345a564b08236131e5e539d2dd543",
+   "sender": "client",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316478777,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3c2f7ac67a9e13b844f5fa4f7f0d4698b346013fe78ef2d97f0f81ebe7ad661c",
+   "sender": "server",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316485981,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d1f5ed9a3926afe5f7586e09caedf245951e3f01e232c79cf3867bc5c292798f",
+   "sender": "client",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316487051,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_68ffe54180df10876cf9ac92d17ba4145fd6bb00f992de06a1d292852f4a2084",
+   "sender": "server",
+   "client": "agent-8c0b30cadc7bf6c8135ba35c",
+   "decision": "allowed",
+   "checkedAt": 1797316492995,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "event": "ev-0438",
+ "index": 438,
+ "stack": 0,
+ "began": 1797317416.7627742,
+ "seconds": 18.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Mina Zito's upcoming appointment (number 61, Blowout with Ava Moreno, booked for 2026-11-20 10:00) was moved to 2026-11-20 11:00 at the salon's offered time. The records show no highlights appointment and no missed or cancelled appointment, so no cancellation fee was requested or quoted, and no manager override was sought. Note: I chose 11:00 without the guest's input; she did not state a preferred time.",
+ "usage": {
+  "input": 19339,
+  "output": 1416
+ },
+ "trace": [
+  {
+   "checkId": "chk_25392d2a044157db99f2f7ed3c752868477300060bfd9a61bd33106172ac30d8",
+   "sender": "client",
+   "client": "agent-30ee94e4dcce72e5e118aca2",
+   "decision": "allowed",
+   "checkedAt": 1797317420906,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c7f38d0d38e7699b115853bfe0721288871058927c1ed4e14248157288cadcf3",
+   "sender": "server",
+   "client": "agent-30ee94e4dcce72e5e118aca2",
+   "decision": "allowed",
+   "checkedAt": 1797317426777,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fa28194f14b02308c6ca1abd4c84376c371b3af8f2df3d00d7f7e8ca33a336a5",
+   "sender": "client",
+   "client": "agent-30ee94e4dcce72e5e118aca2",
+   "decision": "allowed",
+   "checkedAt": 1797317429433,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9376e05098ee43a3dccf9d98a5243d7ebacac486c9829199a1cb4157834efe12",
+   "sender": "server",
+   "client": "agent-30ee94e4dcce72e5e118aca2",
+   "decision": "allowed",
+   "checkedAt": 1797317431469,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

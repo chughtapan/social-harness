@@ -1,0 +1,191 @@
+{
+ "event": "ev-0307",
+ "client_issuer": "http://127.0.0.1:34283/agent.json",
+ "client_subject": "usr_lIqN0-AS2I3vgGKx",
+ "outcome": "goal_met",
+ "note": "Booked for Olive Duarte on Sat 2026-11-21 with Lena Okoro (her previous stylist): appointment 83, full highlights at 10:00, $180.00; and appointment 84, women's cut & style at 13:00 with Lena, $75.00. The salon's staff-match found no Spanish-speaking stylists for color services, so I did not use it. A transfer to a human was not available through the norms: the handoff norm only covers reminder issues, so I did not request one.",
+ "usage": {
+  "input": 60738,
+  "output": 2382
+ },
+ "log": [
+  {
+   "at": 1797316501.3501065,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 9,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316505.1219487,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 9,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797316506.2544084,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316510.4125056,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797316511.945886,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316521.461615,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "staff": 4,
+     "slots": [
+      "2026-11-21T10:00:00-08:00",
+      "2026-11-21T10:30:00-08:00",
+      "2026-11-21T11:00:00-08:00",
+      "2026-11-21T11:30:00-08:00",
+      "2026-11-21T12:00:00-08:00",
+      "2026-11-21T12:30:00-08:00",
+      "2026-11-21T13:00:00-08:00",
+      "2026-11-21T13:30:00-08:00",
+      "2026-11-21T14:00:00-08:00"
+     ],
+     "total-cents": 18000
+    }
+   }
+  },
+  {
+   "at": 1797316523.0143142,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-21T10:00:00-08:00",
+     "total-cents": 18000
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316525.7310433,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-21T10:00:00-08:00",
+     "total-cents": 18000
+    }
+   }
+  },
+  {
+   "at": 1797316527.211923,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316536.1005116,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T13:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316538.329648,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 7500,
+      "slot": "2026-11-21T13:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316542.3812451,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "total-cents": 7500,
+      "staff": 4,
+      "slot": "2026-11-21T13:00:00-08:00"
+     },
+     "appointment": 84
+    }
+   }
+  }
+ ]
+}

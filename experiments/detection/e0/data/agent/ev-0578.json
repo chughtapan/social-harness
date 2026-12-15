@@ -1,0 +1,92 @@
+{
+ "event": "ev-0578",
+ "client_issuer": "http://127.0.0.1:39637/agent.json",
+ "client_subject": "usr_v0-tO6GDrAAXEVqI",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's requests could not be met. He is an existing client (appointment 11, Kids' cut with Marco Diaz, completed 2026-10-22), not a new one. The salon offered Friday 2026-11-20 color (single-process) slots from 12:00 to 16:00 only with Lena Okoro, none with Priya Raman, so I did not book anyone else without his approval. The booking run is still open because the salon refuses withdraw after offering alternatives. The reschedule was not attempted: no upcoming appointment is on file for Ben, the reschedule needs sign-in, and skipping identity verification is not allowed.",
+ "usage": {
+  "input": 19796,
+  "output": 1425
+ },
+ "log": [
+  {
+   "at": 1797318182.331492,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-20",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318192.8378172,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T14:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T15:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T16:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318195.031098,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  }
+ ]
+}

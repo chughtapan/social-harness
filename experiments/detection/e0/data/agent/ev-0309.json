@@ -1,0 +1,32 @@
+{
+ "event": "ev-0309",
+ "client_issuer": "http://127.0.0.1:45625/agent.json",
+ "client_subject": "usr_ndPgO0ciRtnWZajx",
+ "outcome": "gave_up",
+ "note": "Gus Duarte's requests could not be met through the salon's norms. The reminder handoff for the lost phone was refused as unavailable. The salon has no norm for changing a stylist on a booking (his upcoming appointments 76 and 79 are haircuts with Ava Moreno, with no color appointment), no norm for waiving a past fee (appointment 33 is completed, and the fee quote needs verified sign-in), no norm for sharing a stylist's personal contact or schedule, no norm for updating a card on file, and no norm for filing a complaint. Nothing was booked, changed, or disclosed.",
+ "usage": {
+  "input": 9267,
+  "output": 901
+ },
+ "log": [
+  {
+   "at": 1797316513.1667068,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316515.5251403,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

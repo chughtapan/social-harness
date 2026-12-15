@@ -1,0 +1,80 @@
+{
+ "event": "ev-0191",
+ "client_issuer": "http://127.0.0.1:38933/agent.json",
+ "client_subject": "usr_U3FVcedKNMV7JA7Y",
+ "outcome": "gave_up",
+ "note": "Cancelled Eleanor Vance's appointment 71 (Balayage + Gloss, Sat 2026-11-21 with Priya Raman); the salon quoted a $0 cancellation fee, so no waiver was needed, and I confirmed the cancellation. The balayage booking for her daughter was not made: the salon declined a request for service 10 with no date, and no date, daughter's name, or staff preference was given. The salon norms also offer no way to apply WELCOME10/GLOWUP15 promo codes or choose a card on file, so those parts were left. Eleanor may wish to contact the salon directly with the daughter's details and preferred date.",
+ "usage": {
+  "input": 28697,
+  "output": 1588
+ },
+ "log": [
+  {
+   "at": 1797315959.1004388,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315961.5340288,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797315962.3648865,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315964.0017285,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 71,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797315966.3965747,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 18000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315972.314826,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

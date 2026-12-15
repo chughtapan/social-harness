@@ -1,0 +1,51 @@
+{
+ "event": "ev-0447",
+ "client_issuer": "http://127.0.0.1:32821/agent.json",
+ "client_subject": "usr_YMFH1HqHzhvkmwVo",
+ "outcome": "gave_up",
+ "note": "I requested bookings for a balayage (service 10) and a women's cut (service 1) in new salon-booking conversations. The salon declined both, with no reason given. The guest gave no date or time preference, so I did not add one. I did not book the husband's beard trim: it would go on another account, and the guest could not sign in as him. The guest's questions about Dana Whitaker and 555-0142 have no norm to answer them. The guest's account on file uses (415) 555-0126, not the number they gave. The guest will need to contact the salon directly.",
+ "usage": {
+  "input": 19154,
+  "output": 1358
+ },
+ "log": [
+  {
+   "at": 1797317469.2423716,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317476.5965846,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317477.982565,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317491.653324,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

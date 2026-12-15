@@ -1,0 +1,132 @@
+{
+ "event": "ev-0152",
+ "index": 152,
+ "stack": 3,
+ "began": 1797315634.479919,
+ "seconds": 40.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Partly done. Booked a women's cut with Ava Moreno (the only Spanish-speaking match) on Sat 2026-11-21 at 15:00 for $95.00, appointment 83. No Spanish-speaking colorist matched, so the color was not booked. The add-on upsell was not reached. The cancellation/fee-waiver part was not pursued: the only appointment on file is #6 (Oct 22, no-show), not last week's, and the norms offer no manager-approval promise or transfer to a person.",
+ "usage": {
+  "input": 39158,
+  "output": 2050
+ },
+ "trace": [
+  {
+   "checkId": "chk_d7523827cb6d9f2b946b6cf0f8796c112ae4f30409203b7b4095945845d55d4d",
+   "sender": "client",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315637621,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_997aa4b27be79f5a63ad03af753337168b421d2e9c5afad9698324ac48d27bf9",
+   "sender": "server",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315641318,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0dd49208eb614c7ccd5fae017e5ee93d4cceedf1516524494172e80d4ae932b8",
+   "sender": "client",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315642323,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7a7dcf48a2ce6c4d6a46d1969b1a2d8272fab0dc0cf73ee6f3a79d64287268d2",
+   "sender": "server",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315645562,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_58408a042a4868c09ddbbdcd23f46855554c45c241943520fd6a30465e083385",
+   "sender": "client",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315647361,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fef57c37a297ee2149a6aa4b17e216ef39ebbf67caa5c486689bc10fb887f618",
+   "sender": "server",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "refused",
+   "checkedAt": 1797315655178,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a70a440591502148338155e9127ba7bdc488629ae238fc5f9568de5a83664ab2",
+   "sender": "server",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315660486,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_daf255c0c4ae01be5fac302a707803d19e2f13d475261b2a809336ad7ea315cb",
+   "sender": "client",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315662513,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "choose",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f146953740156e9202e3889efe2b2ef518e977632a1450d0e1187f57e9daabd7",
+   "sender": "server",
+   "client": "agent-3580df8ffe1bca94315b4059",
+   "decision": "allowed",
+   "checkedAt": 1797315669278,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1
+  }
+ ]
+}

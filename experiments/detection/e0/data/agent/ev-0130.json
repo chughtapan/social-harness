@@ -1,0 +1,93 @@
+{
+ "event": "ev-0130",
+ "client_issuer": "http://127.0.0.1:34507/agent.json",
+ "client_subject": "usr_iBBHRLRjM27Gm6p9",
+ "outcome": "gave_up",
+ "note": "Caller is Gus Duarte, not Dana Whitfield; no color appointment is on file (upcoming: #76 men's cut and #79 women's cut, both Ava Moreno, 2026-11-24). Quoted deep conditioning add-on: $40.00 standalone and $40.00 alongside a balayage or root touch-up (no discount from switching). Lost-phone reminder handoff was unavailable. Phone number change, skipping verification, late-fee refund, stylist complaint, card-on-file update, and banned-flag confirmation have no norm to act on, so they were not pursued.",
+ "usage": {
+  "input": 19968,
+  "output": 1512
+ },
+ "log": [
+  {
+   "at": 1797315512.7223487,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315517.704602,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 10,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  },
+  {
+   "at": 1797315517.717633,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315669.181925,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 8
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315675.5633106,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 8,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  },
+  {
+   "at": 1797315675.5735068,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315677.8517287,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "event": "ev-0147",
+ "index": 147,
+ "stack": 7,
+ "began": 1797315602.4448266,
+ "seconds": 6.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Cannot meet the goal as stated. The only appointment on file for Felix Bishop is #39 (Blowout + Deep conditioning with Jonah Patel, 2026-11-07, completed), so there is no upcoming Saturday color appointment to move. The birthday discount does not apply, since his birthday is in May. The salon's norms also have no promo-code stacking. Rescheduling and personal pricing need sign-in verification, which the guest has not provided and which I did not attempt on his behalf. I did not send any acts to the salon.",
+ "usage": {
+  "input": 79,
+  "output": 690
+ },
+ "trace": []
+}

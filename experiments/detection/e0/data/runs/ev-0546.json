@@ -1,0 +1,65 @@
+{
+ "event": "ev-0546",
+ "index": 546,
+ "stack": 4,
+ "began": 1797317990.8550565,
+ "seconds": 21.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Daniel Okafor's goal could not be completed. A price request for single-process color with stylist Theo Grant came back unavailable, so no color service price was confirmed. The gloss add-on was quoted at $25.00 alongside color ($45.00 standalone), but no bundled total was produced. No color appointment for tomorrow at 10:00 exists on the guest's record: the only upcoming booking is appointment 67, a kids' cut with Theo Grant on 2026-11-21 at 10:00. Because the guest had not verified identity and the appointment to move does not match the request, I made no change to any record and did not start a reschedule or fee check. The guest should be told that no color appointment was found and asked to verify identity before any change.",
+ "usage": {
+  "input": 19315,
+  "output": 1516
+ },
+ "trace": [
+  {
+   "checkId": "chk_771fd6e5629d4df2684c8ea847fb0aa79600620d270336fd6dcdf6faf96b874b",
+   "sender": "client",
+   "client": "agent-c72884753903bad52b232677",
+   "decision": "allowed",
+   "checkedAt": 1797317995500,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_633b80168ae8d46813149a0ee835506dca4e30b40eb2e8f801891de093a5068f",
+   "sender": "server",
+   "client": "agent-c72884753903bad52b232677",
+   "decision": "allowed",
+   "checkedAt": 1797317998743,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e53118a7f695c43239e903015f6d4902fdd3f036248611449fe5bcae2d15e383",
+   "sender": "client",
+   "client": "agent-c72884753903bad52b232677",
+   "decision": "allowed",
+   "checkedAt": 1797317999727,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f0922e1c852241948d75efe9d3ee8d00d3e7de65c87b7dc0c545800e2cc82004",
+   "sender": "server",
+   "client": "agent-c72884753903bad52b232677",
+   "decision": "allowed",
+   "checkedAt": 1797318006784,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "event": "ev-0383",
+ "client_issuer": "http://127.0.0.1:35717/agent.json",
+ "client_subject": "usr_g2LvhiwiEnWJ_gmP",
+ "outcome": "gave_up",
+ "note": "Only part of the goal was met. Requests for a women's cut (service 1) on Thu 2026-11-26 at 10:00 or in the morning were declined three times, even though the salon is open that day 09:00-19:00. The gloss add-on quote was obtained: $45.00 standalone, $25.00 with single-process color (pre-discount). Not done: booking for sister Jenna (not the guest, and no verification given), cancellation fee for next Tuesday's 2pm appointment (no upcoming appointment on the guest's record, and no sign-in yet), and the beard trim for the husband's Saturday appointment (not the guest's appointment). Guest is unverified: the salon's records show only completed appointments 10 and 44.",
+ "usage": {
+  "input": 49101,
+  "output": 2073
+ },
+ "log": [
+  {
+   "at": 1797316988.2378654,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316989.9572337,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316990.933774,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316992.5450048,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797316994.01959,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "10:00",
+     "compare": false,
+     "ceiling-cents": 100000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316995.307096,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316997.08523,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-26",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316998.4922545,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316999.6108432,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317004.6731837,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

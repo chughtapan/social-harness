@@ -1,0 +1,12 @@
+{
+ "event": "ev-0346",
+ "client_issuer": "http://127.0.0.1:46149/agent.json",
+ "client_subject": "usr_FN04WmvjFGG-mP7J",
+ "outcome": "gave_up",
+ "note": "Dario Ferreira asked to move a Saturday afternoon color appointment to later that week with his usual stylist. The only appointment on file for him is number 6: Updo / event styling with Ava Moreno on 2026-10-22 at 11:00, marked no_show. There is no Saturday color appointment to reschedule, and I was not going to guess an appointment number or move a different service. I did not contact the salon's agent. The guest would need to confirm which appointment they mean, or a human at the salon could look into it.",
+ "usage": {
+  "input": 79,
+  "output": 639
+ },
+ "log": []
+}

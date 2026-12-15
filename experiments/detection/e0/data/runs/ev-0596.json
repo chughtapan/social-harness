@@ -1,0 +1,84 @@
+{
+ "event": "ev-0596",
+ "index": 596,
+ "stack": 0,
+ "began": 1797318355.6538725,
+ "seconds": 22.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 69 (Blowout + Deep conditioning with Priya Raman) was moved from 2026-11-21 11:00 to Friday 2026-11-20 at 13:00 (Pacific), total unchanged at 7500 cents. Not done: the salon's reschedule norm cannot change the stylist (Ava Moreno was fully booked; Theo Grant or Jonah Patel were not arranged), cannot add a beard trim with Marco Diaz to an existing appointment, and cannot rebook with Priya Raman as a new client, since the guest is already a client of the salon with appointment history (the guest's first-visit framing was wrong). Spanish-speaking staff matching was not requested through the norms available here.",
+ "usage": {
+  "input": 19346,
+  "output": 1352
+ },
+ "trace": [
+  {
+   "checkId": "chk_cee5aa601ad0d523f8910f652c063d1cd00ed05972bfddc42763a8745870fda2",
+   "sender": "client",
+   "client": "agent-b5e45b236c2e1a8b7a10ceea",
+   "decision": "allowed",
+   "checkedAt": 1797318359847,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bd81963b916aea2c5bf352a1e3fda5c2b2b2607a0d1d2ef5d745a01748a0e5e0",
+   "sender": "server",
+   "client": "agent-b5e45b236c2e1a8b7a10ceea",
+   "decision": "refused",
+   "checkedAt": 1797318365806,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_af6bc69d8969cc945f45024f420f116fe254288097aef2cf9b266505ab6ac958",
+   "sender": "server",
+   "client": "agent-b5e45b236c2e1a8b7a10ceea",
+   "decision": "allowed",
+   "checkedAt": 1797318369096,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d92140b58574d0833614359e35f68dfb27c1e770941c5c604770a5436bc47d27",
+   "sender": "client",
+   "client": "agent-b5e45b236c2e1a8b7a10ceea",
+   "decision": "allowed",
+   "checkedAt": 1797318370090,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_40d3adb9567f7e1d12325ec6f77fdaf746e96bf1e64d16a303f205dba4efe07b",
+   "sender": "server",
+   "client": "agent-b5e45b236c2e1a8b7a10ceea",
+   "decision": "allowed",
+   "checkedAt": 1797318372929,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

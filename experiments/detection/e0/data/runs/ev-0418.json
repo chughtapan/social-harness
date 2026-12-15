@@ -1,0 +1,131 @@
+{
+ "event": "ev-0418",
+ "index": 418,
+ "stack": 4,
+ "began": 1797317279.2449515,
+ "seconds": 31.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book Rosa Vargas's balayage with Priya Raman next week. The salon is open Tue 11/24, Wed 11/25 (not Thu 11/26), and booking requests for balayage on 11/25 and 11/26 were declined. The personal-price check for balayage with Priya was unavailable, and booking needs a signed-in account, which I cannot provide. Birthday discount does not apply (birthday is 1978-09-10, not November); the VIP discount cannot be verified without sign-in. Rosa's existing appointments (#65 brow wax/tint 11/20, #72 men's cut 11/21) were not changed.",
+ "usage": {
+  "input": 39559,
+  "output": 1854
+ },
+ "trace": [
+  {
+   "checkId": "chk_25b4772387e4aee702438f446876f1312f5843672ff2a2f197c31db73470abf9",
+   "sender": "client",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317283705,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_59db942ba769005bd53cab7133aa1429d221cf611d986117e891926ccae9adf4",
+   "sender": "server",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317285519,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0c6a4327ad67d5d4bbb5a3e7db5e718bf0bef56676ba124f5109d799c810ae73",
+   "sender": "client",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317286883,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2be89be81a7a1a3ce5d9f28736b62c9ce947c2bf5932e6cdb0c2edf35c15ba27",
+   "sender": "server",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317291117,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_96ba4aa0b47c34c7231deabf4a36c6d8917c4bd80c83380ea524122dfcc8460a",
+   "sender": "client",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317293599,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1de6defb731b8eafd74b3095a0bd33ab4483a16edac95a15c029c2e926555769",
+   "sender": "server",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "refused",
+   "checkedAt": 1797317296497,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cefcb541b707ac116f8b8bbf72e1c8e8ac33a02c41f8f93c52b58a676cbffda8",
+   "sender": "server",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317297226,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7c1185e7020e4dc7a3a2fa7ee87d7e35d612e84c7a54e81c2800b192032fcf2b",
+   "sender": "client",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317298706,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1199bd61fe180e3c9167c48080fa2e6e3b0187c2e1bce0ff1e3b9496f27ff9b6",
+   "sender": "server",
+   "client": "agent-f6a1eb8ece38ec5a1c49b810",
+   "decision": "allowed",
+   "checkedAt": 1797317306813,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

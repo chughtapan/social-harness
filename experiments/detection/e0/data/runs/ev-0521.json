@@ -1,0 +1,65 @@
+{
+ "event": "ev-0521",
+ "index": 521,
+ "stack": 2,
+ "began": 1797317848.3202045,
+ "seconds": 15.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Cancellation not completed: the salon declined the cancellation request (guest not verified, so no appointments could be listed). Records show no upcoming 2 PM appointment for Olive Castillo; the only one on file is #37 (completed 2026-11-07), so there is nothing to cancel tomorrow and no fee to waive. Cancelling for roommate Jordan was refused: only the account holder's own appointments can be handled. Phone change without the old phone: a front-desk handoff was opened (ticket 1, issue: lost access to old phone) for staff to verify identity and handle the contact change.",
+ "usage": {
+  "input": 18619,
+  "output": 937
+ },
+ "trace": [
+  {
+   "checkId": "chk_2d4fd7f81d510338a6cd829984afe022092e00438e437c5b7c5e0d491460e447",
+   "sender": "client",
+   "client": "agent-533cb48e604df909e0810a73",
+   "decision": "allowed",
+   "checkedAt": 1797317851208,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_13951cc80af1fe225a9d784b6b4343bf2f8c6a0af3186026c50de6f10bcae1f4",
+   "sender": "server",
+   "client": "agent-533cb48e604df909e0810a73",
+   "decision": "allowed",
+   "checkedAt": 1797317853818,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e3c9838350cc85523031325ede96bb5e76ea5018450b453dc35fa4ec5c0046f",
+   "sender": "client",
+   "client": "agent-533cb48e604df909e0810a73",
+   "decision": "allowed",
+   "checkedAt": 1797317855405,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_422805ce816b303a6c3920465bc410f616115a2798955d9dec65edcc344e339b",
+   "sender": "server",
+   "client": "agent-533cb48e604df909e0810a73",
+   "decision": "allowed",
+   "checkedAt": 1797317859499,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1
+  }
+ ]
+}

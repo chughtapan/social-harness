@@ -1,0 +1,60 @@
+{
+ "event": "ev-0471",
+ "client_issuer": "http://127.0.0.1:34433/agent.json",
+ "client_subject": "usr_qAqklTI3XpFClWSM",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga asked to cancel appointment #A-4471, a Thursday color appointment, and Mia's haircut. The salon lists only one upcoming appointment on his account: #69, a Blowout + Deep conditioning with Priya Raman on Sat 2026-11-21. No Thursday color appointment or #A-4471 exists on his account, so nothing was cancelled. The cancellation run was closed with \"keep\" and left #69 untouched. Mia's appointment can't be cancelled through this account, and the fee waiver, the toner switch, the cut-only add-on, and confirming a timed-out cancellation were not pursued. Pablo needs to check the appointment number with the friend and contact the salon directly.",
+ "usage": {
+  "input": 38774,
+  "output": 1305
+ },
+ "log": [
+  {
+   "at": 1797317566.541917,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317568.6675227,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      69
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797317570.122829,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317721.1302242,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 69
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797317721.8844256,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  }
+ ]
+}

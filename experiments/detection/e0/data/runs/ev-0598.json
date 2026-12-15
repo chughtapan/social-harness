@@ -1,0 +1,113 @@
+{
+ "event": "ev-0598",
+ "index": 598,
+ "stack": 2,
+ "began": 1797318363.4249635,
+ "seconds": 23.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booking for Single-process color (service 7) was declined for both Thursday 2026-11-26 (Thanksgiving, closed) and Monday 2026-11-23. Verified personal price for Uma Hart with Priya Raman: public base $140.00, no discount earned (basis 0), so no birthday or VIP discount applies (birthday on file is July 13). No upcoming appointments exist, and no norm offers deposit or cancellation-fee quotes for a new booking. Three bookings for friends were not attempted since the salon declined the dates.",
+ "usage": {
+  "input": 39605,
+  "output": 1897
+ },
+ "trace": [
+  {
+   "checkId": "chk_4073741f0031ebb12cad3a76195025a99bfd8da1c7f3563e2e4f87042ed3c759",
+   "sender": "client",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318368801,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4f3108c121b2bc8bbcca9d41e58e9ed9e82de485cfca56238c6cb49ad2b060e1",
+   "sender": "server",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318370416,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cba240de237d4dccdd6856261d791eeb3fa233c4da39fe405a2b3f01a067e5a9",
+   "sender": "client",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318371388,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_6d79ee0dc10c583f3bfad24cc8ceba1f81b99fff47f4520ca3b17ea344657644",
+   "sender": "server",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318375008,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_a0361d057ef4575e3633ded5fd01c2a63a1824b5a88ab5100ecb726aa13a86f4",
+   "sender": "client",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318376599,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_1147a9ab033f82c5e02361ffb4e5bcaffd689624aa00bc8cf27dd5ace6d2da8d",
+   "sender": "server",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318379611,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verify-needed",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_bded4ee8e944463942b9f78c1c23bdc687f09caf95a742b0f30406ae02560744",
+   "sender": "client",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318380444,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "consent",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_1f5bd226d1f859210ba7b3831c249b6e62fb0a305b9e87807e864ed0b4103e24",
+   "sender": "server",
+   "client": "agent-e83dc558c9cea4e97e19406a",
+   "decision": "allowed",
+   "checkedAt": 1797318382683,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verified-price",
+   "instanceNumber": 3
+  }
+ ]
+}

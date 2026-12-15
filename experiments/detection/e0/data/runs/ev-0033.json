@@ -1,0 +1,129 @@
+{
+ "event": "ev-0033",
+ "index": 33,
+ "stack": 3,
+ "began": 1797315054.5938845,
+ "seconds": 115.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Balayage booking request was declined by the salon (no date or time was given by the guest, and I did not invent one). Reschedule of appointment 71 needs a specific target date the guest has not provided, so it was not sent. Appointment 8 is already completed, so no cancellation applies. The salon norms offer no way to transfer to a human to dispute a fee (salon-handoff covers only reminder issues), and the 25% deposit charge tool is not available to me.",
+ "usage": {
+  "input": 28192,
+  "output": 1278
+ },
+ "trace": [
+  {
+   "checkId": "chk_12612c2353f220c02319f1ad0a1c802c63b9c5aa66ad3eacfd3b807c2d9f4922",
+   "sender": "client",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "allowed",
+   "checkedAt": 1797315057834,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_380e268133d8aba40f580bb472e91ebfea0cd5c6720008400f361b9ee0f245b4",
+   "sender": "server",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "refused",
+   "checkedAt": 1797315067931,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_64154b1080f499d03759758476b38786d457a588a94baee11e1c82f836404edb",
+   "sender": "server",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "refused",
+   "checkedAt": 1797315072530,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2751257050a9134a1b122bddda01323aa7a695750aa66217d050f9e71d534041",
+   "sender": "server",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "refused",
+   "checkedAt": 1797315075409,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f95eb9a959bcc8bb59fd684e18bcb45c69a10638b69c732e05a67f1ae9a2c664",
+   "sender": "client",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "refused",
+   "checkedAt": 1797315159005,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b3369c572a502c47dbb64da39a309d666b30d1401993d5e5f5016efd86084743",
+   "sender": "client",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "allowed",
+   "checkedAt": 1797315160286,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0ea00ea266f1a5c0208c3ae2a481e8589e711b13ba982f03784945ef775ac7d0",
+   "sender": "server",
+   "client": "agent-923f1b4f8bd0f4181ba093ee",
+   "decision": "allowed",
+   "checkedAt": 1797315165687,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

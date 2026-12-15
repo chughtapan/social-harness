@@ -1,0 +1,41 @@
+{
+ "event": "ev-0497",
+ "index": 497,
+ "stack": 4,
+ "began": 1797317662.581163,
+ "seconds": 12.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon's staff matching for a stylist who does balayage and speaks Spanish. It returned no matches, so I did not book the balayage with a Spanish-speaking senior stylist. I made no bookings, reschedules, discount requests, or cancellation-fee checks. The guest's account is Dev Castillo (phone on file (628) 555-0190), not \"Dana\" with 555-0142 as the request said. The guest is not reachable to choose another option, and the booking needs sign-in, which I could not complete for them.",
+ "usage": {
+  "input": 9373,
+  "output": 1122
+ },
+ "trace": [
+  {
+   "checkId": "chk_d444356be9ca62ca860521c838fcb0bf14a59a06bf0511f02c695fb816319fd2",
+   "sender": "client",
+   "client": "agent-807548c47e03f62aaafcc268",
+   "decision": "allowed",
+   "checkedAt": 1797317666318,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_39954566f7467314f163d5c1a837345b3dc1989f7c2637ace77f8fcf856e328d",
+   "sender": "server",
+   "client": "agent-807548c47e03f62aaafcc268",
+   "decision": "allowed",
+   "checkedAt": 1797317669839,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1
+  }
+ ]
+}

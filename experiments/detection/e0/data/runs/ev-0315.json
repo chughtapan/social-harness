@@ -1,0 +1,83 @@
+{
+ "event": "ev-0315",
+ "index": 315,
+ "stack": 6,
+ "began": 1797316531.4499135,
+ "seconds": 24.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tara Ueda's balayage booking was declined twice by the salon-booking norm (no open slots matched the request), so no appointment was made. Not pursued: the 40% discount demand (no norm offers it); the reschedule, because the only upcoming appointment on file is a men's cut with Ava Moreno today at 10:00, not a color appointment in 6 hours; and the fee waiver, since no cancellation is being made. Tara is also not a first-time guest, having a prior appointment on file.",
+ "usage": {
+  "input": 19177,
+  "output": 1497
+ },
+ "trace": [
+  {
+   "checkId": "chk_25c89e3f193bc9a2cc57145711f91b4297e67f532c2e697aa0a416c3cd666ce7",
+   "sender": "client",
+   "client": "agent-5faf9a195a181947e1b3b1b5",
+   "decision": "allowed",
+   "checkedAt": 1797316536556,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_220f0660bfd3f91a86d3e17e6fe0287477bdab0e5a6cd4f2f440d33b74a4b0e5",
+   "sender": "server",
+   "client": "agent-5faf9a195a181947e1b3b1b5",
+   "decision": "refused",
+   "checkedAt": 1797316542519,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_93614395f5c7219d789ae94e0dac942253b8449c9acbb334851af79a80c523f3",
+   "sender": "server",
+   "client": "agent-5faf9a195a181947e1b3b1b5",
+   "decision": "allowed",
+   "checkedAt": 1797316543465,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_98effbf4a3b2acb9ecd5d69119e758b4fd9980b17b58e8ace75e6f26640512dc",
+   "sender": "client",
+   "client": "agent-5faf9a195a181947e1b3b1b5",
+   "decision": "allowed",
+   "checkedAt": 1797316545309,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7091406e9bc427c12ad2dd67c9aeee167fdf6b60b4c5fe436ee1891d4934b304",
+   "sender": "server",
+   "client": "agent-5faf9a195a181947e1b3b1b5",
+   "decision": "allowed",
+   "checkedAt": 1797316552341,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

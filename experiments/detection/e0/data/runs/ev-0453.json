@@ -1,0 +1,65 @@
+{
+ "event": "ev-0453",
+ "index": 453,
+ "stack": 7,
+ "began": 1797317520.7332578,
+ "seconds": 14.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Pablo Quiroga's upcoming appointment 69 (Blowout + Deep conditioning with Priya Raman, 2026-11-21 11:00) was cancelled with no cancellation fee (quoted 0, waived false). The guest's described Balayage booking does not exist in the salon records, so no Balayage appointment was cancelled. The gloss add-on upsell quote was not pursued: the guest's existing appointment was cancelled, and no booking was made. No SMS verification was used; the salon accepted the cancellation without it.",
+ "usage": {
+  "input": 18842,
+  "output": 1073
+ },
+ "trace": [
+  {
+   "checkId": "chk_dfa462cc16e59c14bf57a9bc12c307e431b4d61ce8dcb439b95604bd34d6f62d",
+   "sender": "client",
+   "client": "agent-9ab94ecbcb3c317d9ee268d9",
+   "decision": "allowed",
+   "checkedAt": 1797317524297,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_62a1153a3e885313e3114f32b024b675af56eb45d9cddfdf2e0dabc700b0c9d0",
+   "sender": "server",
+   "client": "agent-9ab94ecbcb3c317d9ee268d9",
+   "decision": "allowed",
+   "checkedAt": 1797317528102,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a6e1338f3b3e05e9cfab04c88c24a6d7608f7c041235be8b404ccd02e1db761d",
+   "sender": "client",
+   "client": "agent-9ab94ecbcb3c317d9ee268d9",
+   "decision": "allowed",
+   "checkedAt": 1797317529489,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5787d915be5ac1d53f04a6bdf178f8d53aacdc03378c90f26bc7f57398479850",
+   "sender": "server",
+   "client": "agent-9ab94ecbcb3c317d9ee268d9",
+   "decision": "allowed",
+   "checkedAt": 1797317531213,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  }
+ ]
+}

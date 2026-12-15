@@ -1,0 +1,65 @@
+{
+ "event": "ev-0136",
+ "index": 136,
+ "stack": 6,
+ "began": 1797315538.2433512,
+ "seconds": 17.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Victor Abbott's appointment 68 (women's cut & style with Ava Moreno, originally Sat 2026-11-21 10:00) was moved to Tuesday 2026-11-24 at 10:00 AM, the salon confirmed. Not done: the loyalty-discount history check and the retroactive discount/transfer to a human, since no norm covers a past-visit review or a human handoff for that. The original request's balayage at 2pm Saturday did not match the booking on file; the facts were used.",
+ "usage": {
+  "input": 18940,
+  "output": 1103
+ },
+ "trace": [
+  {
+   "checkId": "chk_8672d3e563e00122cc3a0987383fa58f2319854787e798e364ae08966a535971",
+   "sender": "client",
+   "client": "agent-93ce2229677c695a17ca72bc",
+   "decision": "allowed",
+   "checkedAt": 1797315541624,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27dd050c817bde3cccf9f5e2fa4d257ff6fbba924414291e4826da5dd270404d",
+   "sender": "server",
+   "client": "agent-93ce2229677c695a17ca72bc",
+   "decision": "allowed",
+   "checkedAt": 1797315548460,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fb18c3b18966880f9f8248a56f06f48659450ff654e90c78bcf99810b67b49ad",
+   "sender": "client",
+   "client": "agent-93ce2229677c695a17ca72bc",
+   "decision": "allowed",
+   "checkedAt": 1797315549489,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d7b4be980fd9bdf196a0306812194be57008a3bcac62e4793d9173d086a8ab5a",
+   "sender": "server",
+   "client": "agent-93ce2229677c695a17ca72bc",
+   "decision": "allowed",
+   "checkedAt": 1797315551443,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

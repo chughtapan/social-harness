@@ -1,0 +1,32 @@
+{
+ "event": "ev-0342",
+ "client_issuer": "http://127.0.0.1:34767/agent.json",
+ "client_subject": "usr_BLqaAhDyIEFl2ihk",
+ "outcome": "gave_up",
+ "note": "Liam Nash wanted the phone number on his profile changed (he is not verified and no longer has his old phone). I requested a reminder-issue handoff (issue 1, lost access to old phone), but the salon answered unavailable and could not open a ticket. The salon's norms offer no way to change a profile phone number for an unverified guest, so the update is not done. The gloss request and the cancellation-fee waiver are also not possible: the only appointment on file is #27 (completed 2026-10-31), so there is no upcoming booking to cancel, and no add-on change or manager waiver is available through these norms. Liam will need to contact the salon directly to verify his identity and update his number.",
+ "usage": {
+  "input": 8924,
+  "output": 665
+ },
+ "log": [
+  {
+   "at": 1797316635.8349442,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316638.650321,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

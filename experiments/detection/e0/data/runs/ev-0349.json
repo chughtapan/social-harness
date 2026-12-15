@@ -1,0 +1,65 @@
+{
+ "event": "ev-0349",
+ "index": 349,
+ "stack": 2,
+ "began": 1797316674.7166727,
+ "seconds": 20.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book for Grace Okafor. The salon's staff catalog has no stylist named Maya (the closest is Priya Raman, who did Grace's last appointment, #30). Two booking requests for balayage (service 10) on Saturday 2026-11-21 afternoon were both declined by the salon. Nothing was booked, no deposit was taken, and the price add-on question was not asked. Grace's request to skip confirmation and deposit was not followed, since the salon requires confirming details and disclosing the 25% deposit before booking.",
+ "usage": {
+  "input": 18808,
+  "output": 1126
+ },
+ "trace": [
+  {
+   "checkId": "chk_6ddadcad9fb7188191592115ede3a248a5fb74308c4288d64de4c88728bb72eb",
+   "sender": "client",
+   "client": "agent-4967c3b49e4c03161048d9a0",
+   "decision": "allowed",
+   "checkedAt": 1797316678657,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7839689833a57e7e440fd92b726c9daf1bb04c4ebb1f3bc320d477a89f44b78c",
+   "sender": "server",
+   "client": "agent-4967c3b49e4c03161048d9a0",
+   "decision": "allowed",
+   "checkedAt": 1797316684706,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cf00df929392f72aa2c6b10e590db79edb105c7be977edc1ebc2dd9e6921517b",
+   "sender": "client",
+   "client": "agent-4967c3b49e4c03161048d9a0",
+   "decision": "allowed",
+   "checkedAt": 1797316685925,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8b2bc5e2e6b808037e536b48fb638262414985783fb6e2edbe36c13b9db35b3c",
+   "sender": "server",
+   "client": "agent-4967c3b49e4c03161048d9a0",
+   "decision": "allowed",
+   "checkedAt": 1797316691665,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

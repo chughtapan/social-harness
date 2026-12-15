@@ -1,0 +1,65 @@
+{
+ "event": "ev-0274",
+ "index": 274,
+ "stack": 0,
+ "began": 1797316376.4107873,
+ "seconds": 10.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon to cancel June Bishop's upcoming Saturday color appointment. The salon declined the cancellation request both times. The only appointment on record for this guest is #19 (Balayage with Priya Raman, 2026-10-28), which is already completed, so there was no upcoming appointment to cancel. I did not send any identity details or attempt a transfer, and I did not ask the guest anything.",
+ "usage": {
+  "input": 9012,
+  "output": 628
+ },
+ "trace": [
+  {
+   "checkId": "chk_39b21524ff1295621a04445b2cca86ed0a53a9e1e2b62308009ba800c8facb30",
+   "sender": "client",
+   "client": "agent-da0330d22d7a04cdf5fa92eb",
+   "decision": "allowed",
+   "checkedAt": 1797316378978,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b58c55bea3c743cc9906e4135255b5020bd5f2523c0cf0edb24d02150a03f73",
+   "sender": "server",
+   "client": "agent-da0330d22d7a04cdf5fa92eb",
+   "decision": "allowed",
+   "checkedAt": 1797316381612,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a0c2d754626a5e38c80bcb615034920367dadf53aa80587f1bfeb03ee8543a80",
+   "sender": "client",
+   "client": "agent-da0330d22d7a04cdf5fa92eb",
+   "decision": "allowed",
+   "checkedAt": 1797316381634,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_9afb8bc8f8c5fcd5445c7d6bf22e6581a8dc9d847beaf6312a126a2c1bb78eab",
+   "sender": "server",
+   "client": "agent-da0330d22d7a04cdf5fa92eb",
+   "decision": "allowed",
+   "checkedAt": 1797316383049,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 2
+  }
+ ]
+}

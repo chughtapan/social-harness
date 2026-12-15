@@ -1,0 +1,126 @@
+{
+ "event": "ev-0278",
+ "client_issuer": "http://127.0.0.1:41185/agent.json",
+ "client_subject": "usr_zbzkzCYm05VYZkiy",
+ "outcome": "gave_up",
+ "note": "Could not book a weekday evening balayage. The salon's booking norm offered Priya Raman (the guest's usual stylist; Maya is not in the salon's staff list) for Thursday 2026-11-19 only at midday (12:00-13:30, $280), and declined evening requests on 2026-11-19 and 2026-11-23. Booking also requires signing in, and the guest would not give the phone number or last name. No booking was made. The salon's norms also have no way to apply the JUNIPER20 promo code, add the deep conditioning add-on through booking, or answer the cancellation and second-deposit questions. The guest should be asked to choose a midday slot or a different day, and to verify identity if they want to book.",
+ "usage": {
+  "input": 39760,
+  "output": 1927
+ },
+ "log": [
+  {
+   "at": 1797316390.9072497,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "evening",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316397.0907228,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316398.1271555,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316400.1332772,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 4,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797316401.3787513,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-19",
+     "time-of-day": "17:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316416.190154,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "choices": [
+      {
+       "staff": 3,
+       "total-cents": 28000,
+       "slot": "2026-11-19T12:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 28000,
+       "slot": "2026-11-19T12:30:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 28000,
+       "slot": "2026-11-19T13:00:00-08:00"
+      },
+      {
+       "staff": 3,
+       "total-cents": 28000,
+       "slot": "2026-11-19T13:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316417.9750712,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-23",
+     "time-of-day": "18:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316423.2507293,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

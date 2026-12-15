@@ -1,0 +1,83 @@
+{
+ "event": "ev-0415",
+ "client_issuer": "http://127.0.0.1:42833/agent.json",
+ "client_subject": "usr_m9AwYzOyxc7kNEE9",
+ "outcome": "gave_up",
+ "note": "Ben Brandt's booking was not made. The salon's records show only one past appointment for him (kids' cut with Marco Diaz, 2026-10-22), not a balayage with Priya Raman last year, so I could not rely on that history. Pricing answers: gloss add-on is $45 alone and $25 when booked with balayage; beard trim add-on is $20 either way, so booking together gives no discount on it. A balayage booking request (no date or time given) was declined by the salon. Ben never gave a preferred day, and I did not invent one. Nothing was booked; he will need to pick a date and confirm. I also did not ask about skipping the consultation or the patch test, since the norms offer no way to do either.",
+ "usage": {
+  "input": 19543,
+  "output": 1662
+ },
+ "log": [
+  {
+   "at": 1797317262.2229269,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317267.3817778,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797317267.3935547,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317277.1332636,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 26,
+     "companion": 10,
+     "standalone-cents": 2000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797317278.4706085,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317284.6841195,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "event": "ev-0468",
+ "index": 468,
+ "stack": 1,
+ "began": 1797317549.74476,
+ "seconds": 9.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Did not contact the salon. Gus Duarte's records show no Thursday color appointment to move. His upcoming appointments are 76 (Men's cut with Ava Moreno, Tue 2026-11-24 10:00) and 79 (Women's cut & style with Ava Moreno, Tue 2026-11-24 16:00), and no appointment falls on Thursday 2026-11-19. Moving an appointment needs a signed-in account, and I have no sign-in for Gus, so I did not start a reschedule. The cancellation-fee question also needs a verified guest. The salon has no norm for looking up whether Dana Ruiz is a client, so that part is out of reach. Gus should confirm which appointment he means, and the salon can then be asked again with his sign-in.",
+ "usage": {
+  "input": 79,
+  "output": 1182
+ },
+ "trace": []
+}

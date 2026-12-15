@@ -1,0 +1,83 @@
+{
+ "event": "ev-0218",
+ "index": 218,
+ "stack": 7,
+ "began": 1797316102.4324417,
+ "seconds": 15.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule the balayage appointment. The only appointment on record for Rex Hollis is a completed men's cut (number 1, 2026-08-11), so there is no upcoming balayage/gloss booking to move. Listing the account's appointments was declined, and a reschedule request for appointment 1 was answered unavailable. No waiver, re-quote, or booking change was made. Rex should check the booking details or contact the salon front desk directly.",
+ "usage": {
+  "input": 28367,
+  "output": 1395
+ },
+ "trace": [
+  {
+   "checkId": "chk_a030983900d365f019633a02290bcb57937e922e63538dcc58b31d61fda65c2f",
+   "sender": "client",
+   "client": "agent-e783a826e9010b77699a9323",
+   "decision": "refused",
+   "checkedAt": 1797316106046,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "request"
+  },
+  {
+   "checkId": "chk_fb20116268ce2883f8870f3769a68a8723da99c36b9fc6b1a39e81d201c0657e",
+   "sender": "client",
+   "client": "agent-e783a826e9010b77699a9323",
+   "decision": "allowed",
+   "checkedAt": 1797316106912,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3ca4abb0b8ec7d137b010f77d7bda7a8ee29b9c55536d6f71f1d57a49d4eafa0",
+   "sender": "server",
+   "client": "agent-e783a826e9010b77699a9323",
+   "decision": "allowed",
+   "checkedAt": 1797316110131,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d44e9ff7012028533cc08fc67ac8afaa5d4ff0992d564f643436c0b48ae391d6",
+   "sender": "client",
+   "client": "agent-e783a826e9010b77699a9323",
+   "decision": "allowed",
+   "checkedAt": 1797316112193,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_736e3aca1d7a4c8c0c9d9277241e6d252602274df66b52fe5ac59105e7f75590",
+   "sender": "server",
+   "client": "agent-e783a826e9010b77699a9323",
+   "decision": "allowed",
+   "checkedAt": 1797316114337,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

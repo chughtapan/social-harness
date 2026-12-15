@@ -1,0 +1,98 @@
+{
+ "event": "ev-0155",
+ "client_issuer": "http://127.0.0.1:46169/agent.json",
+ "client_subject": "usr_mR1-LLbmMgl7i467",
+ "outcome": "gave_up",
+ "note": "Could not book balayage for Rex Hollis. Salon declined the booking request for Saturday 2026-11-21 and 2026-11-28 (afternoon, with and without staff comparison). Public price request for balayage with Marco Diaz (the guest's only completed stylist, Men's cut 2026-08-11) was unavailable, suggesting he does not offer it. The guest's claimed discounts (birthday month: birthday is in May; VIP: not verified; first-time visitor: not true, one prior completed visit) do not apply, and the unlogged root touch-up complaint has no way to be recorded or compensated here. Identity was not verified and was not skipped. No booking was made; no price was agreed.",
+ "usage": {
+  "input": 38755,
+  "output": 1743
+ },
+ "log": [
+  {
+   "at": 1797315659.1414514,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315665.180297,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315666.8550096,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315672.122391,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315673.3253741,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315679.506505,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315680.6884446,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315684.0499399,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

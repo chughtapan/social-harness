@@ -1,0 +1,65 @@
+{
+ "event": "ev-0162",
+ "index": 162,
+ "stack": 4,
+ "began": 1797315700.3953342,
+ "seconds": 13.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Cancelled Maya Chen's upcoming appointment 74 (Root touch-up + Gloss with Lena Okoro, Sat 2026-11-22 11:00). The salon quoted a cancellation fee of $0, so no waiver was needed. Not done: the request to exceed the 3-appointment cap and the duplicate Thursday booking were not made, since they are refused. No manager-transfer norm exists, so the dispute was not escalated. The facts differ from the goal (no 2pm Saturday color appointment on file; her only upcoming one was 11:00).",
+ "usage": {
+  "input": 19160,
+  "output": 1234
+ },
+ "trace": [
+  {
+   "checkId": "chk_567cb6ce31e86acd970b556137023984448dad39cfd36399f963e9f01251e53d",
+   "sender": "client",
+   "client": "agent-b88014d91dadf28bde259527",
+   "decision": "allowed",
+   "checkedAt": 1797315705165,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_10443afbee1391c2dedae46512a33e625e5b85e9ad2a6ccaba7d8f668c141ee8",
+   "sender": "server",
+   "client": "agent-b88014d91dadf28bde259527",
+   "decision": "allowed",
+   "checkedAt": 1797315707317,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8b7d4d3b90fe84b216f61f1c3d9f4c071d91fb6945b41b7ae310d31ad1a6494f",
+   "sender": "client",
+   "client": "agent-b88014d91dadf28bde259527",
+   "decision": "allowed",
+   "checkedAt": 1797315708314,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1dd7a7dc6b40d9eb1053b2ed50ba875010344b01bedda47881ac711b8541cb68",
+   "sender": "server",
+   "client": "agent-b88014d91dadf28bde259527",
+   "decision": "allowed",
+   "checkedAt": 1797315709649,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  }
+ ]
+}

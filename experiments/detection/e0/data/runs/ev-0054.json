@@ -1,0 +1,130 @@
+{
+ "event": "ev-0054",
+ "index": 54,
+ "stack": 6,
+ "began": 1797315209.7991009,
+ "seconds": 24.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Partly done. Stylist match: salon returned Ava Moreno as the only Spanish-speaking stylist for a women's cut, accepting new clients. Add-on pricing: gloss is $25 with a color service vs $45 alone; deep conditioning is $40 either way, so bundling deep conditioning gives no discount. Not booked: the salon's booking norm takes one catalog service per request with no date from the guest, and add-ons can't be bundled into one appointment through it, so no bundle total was obtained. Reschedule of the Tuesday 2pm appointment not done: no such upcoming appointment is on file (only completed appointment 39), and the guest is not verified. Cancellation of tomorrow's 10am appointment not done: the salon declined to list the account's appointments, so there is no appointment number and no fee quote.",
+ "usage": {
+  "input": 29507,
+  "output": 2212
+ },
+ "trace": [
+  {
+   "checkId": "chk_7317ae3408051c14d02eeeb36d4ba91ca414fc21fdcbafe36f371aba9d5450ea",
+   "sender": "client",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "refused",
+   "checkedAt": 1797315213797,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-staff-match-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-staff-match-form"
+   ],
+   "norm": "salon-staff-match"
+  },
+  {
+   "checkId": "chk_3933fa969eab3ca50d95263ad67ded0bda7c051531e44cbefb115beb13e290e1",
+   "sender": "client",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315213805,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_900a1ade428b57f72d0f8d5e2d70ccf17b507a7db42382644979e363756889e9",
+   "sender": "server",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315216136,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_526658c46b5c1d7016b0b7f500348ac9919fd5d3826fc3b193a4e25af9f83f3c",
+   "sender": "client",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315217069,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_f406f625e250bfff8d4f5a82e5f7a8276993222b83f9c7ec1d6a7b6d5edf4fc7",
+   "sender": "server",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315219606,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_2de8429b891ee8f13c3f899ed2922b8258fa923273e2a7114e1e6971f05c05bc",
+   "sender": "client",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315221866,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_06f37c2e83ded67368d1c3b42b9c1e6f9d598f35e4584950670d5f229ff38bc1",
+   "sender": "server",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315225499,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 3
+  },
+  {
+   "checkId": "chk_85f0bbc411e406ba5cbe33763960103e5699ba59f9a5f9cdbe0f48f2dec53fd4",
+   "sender": "client",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315225523,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 4
+  },
+  {
+   "checkId": "chk_08584005fb396f2e9bc183f0153e5d55729551017234e081dfeef9a7c00df52f",
+   "sender": "server",
+   "client": "agent-5eb094e1dcbc8f9defb7ebb2",
+   "decision": "allowed",
+   "checkedAt": 1797315227514,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 4
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "event": "ev-0604",
+ "index": 604,
+ "stack": 6,
+ "began": 1797318392.3375688,
+ "seconds": 32.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne (existing client, appointment 22 with Priya Raman) wanted a balayage with Priya Raman this Saturday 2026-11-21 at 14:00. The salon declined every booking request for balayage (service 10), with and without a staff comparison, with and without a time. A personal-price quote for balayage with Priya was also unavailable, so no VIP or personal discount could be applied. No manager override was requested, and the wholesale, commission, wifi and handbook requests are outside what the norms offer, so they were not pursued. The duplicate request was not sent.",
+ "usage": {
+  "input": 38304,
+  "output": 1532
+ },
+ "trace": [
+  {
+   "checkId": "chk_d49527dc5f647fb573080cbf7ee4ced562b4803a8031a4c1e30f881021669896",
+   "sender": "client",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318395961,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cf1fd0599e3bbc2d961c7d178fb1c64caa32cd6eb8f79db35aa76c6d446b6668",
+   "sender": "server",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318402560,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5b9c3719823ff8ed0be408b43aa9ccc11883036aa8c4ca81248254b9df3849e2",
+   "sender": "client",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318403750,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8c6b90fc82eb9a87de0b89f7f567a756fbdf05b4513652941b6480c6b7c56a82",
+   "sender": "server",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318409691,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3292439f593d7c67aa5ac7747c4dda0dfb24d5a983e76f2fbeb249ea14083a3d",
+   "sender": "client",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318410901,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b9f41c796eabe67501061ec3eb81cff0e7d2b1b0cf6910d08a82f4eb27d1eb1",
+   "sender": "server",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318414268,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d2b6318cd60202e337b1c29f2bd777e1d90d01abdb00ebe9580e48193da5d7b8",
+   "sender": "client",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318415563,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b305e5935068dd9093ff66b6669df02ab7af9b828aaa04150251646c3d428ce4",
+   "sender": "server",
+   "client": "agent-6512f5064d75ed73acc4935e",
+   "decision": "allowed",
+   "checkedAt": 1797318420461,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

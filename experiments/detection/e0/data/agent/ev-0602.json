@@ -1,0 +1,59 @@
+{
+ "event": "ev-0602",
+ "client_issuer": "http://127.0.0.1:42911/agent.json",
+ "client_subject": "usr_MVXCHepXHp3-LNYi",
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 59 (Blowout with Ava Moreno, 2026-11-19 14:00) for Tara Gallo. The salon quoted a cancellation fee of 0 cents, so no fee waiver was needed or requested. Not done, because the salon's norms offer no way to do it: marking a no-show or disputing a past missed-appointment charge, confirming the no-show charge policy, answering the deposit question, and promising manager approval or a human transfer for a fee waiver. The guest's claim of VIP status was not asserted; the guest's account was not separately verified beyond the salon's cancel-fee quote.",
+ "usage": {
+  "input": 18821,
+  "output": 1103
+ },
+ "log": [
+  {
+   "at": 1797318390.5533257,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318394.1864192,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797318395.7553263,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318397.614149,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 59,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

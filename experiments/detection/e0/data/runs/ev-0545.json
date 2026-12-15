@@ -1,0 +1,80 @@
+{
+ "event": "ev-0545",
+ "index": 545,
+ "stack": 0,
+ "began": 1797317982.468475,
+ "seconds": 163.4,
+ "infrastructure_error": true,
+ "why": {
+  "status": 0,
+  "stderr": "",
+  "agent_error": null,
+  "salon": [
+   "answering cnv_76vLIKElPJZIBbv-gg8QB2NYFSZHAMQgIoPWgsA8JRI failed",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "outcome": "gave_up",
+ "note": "Daniel Okafor's goals were not met. The salon refused to reschedule appointment 67 (Kids' cut, 2026-11-21 10:00) as unavailable, since the account could not be verified or moved. The guest gave no new day, and I did not invent one. The handoff request for the lost phone-access issue got no reply. The guest's requests to change the phone number, waive the cancellation fee, and check visit history were not pursued, because the norms offer no path for them without verification.",
+ "usage": {
+  "input": 19154,
+  "output": 1268
+ },
+ "trace": [
+  {
+   "checkId": "chk_1226ff6d18d3f28a4dc7aa103feb3ef04f047360f8ca5f13f9e15d5ad8f7a2a1",
+   "sender": "client",
+   "client": "agent-e7f7bf0e2b1a687b53cf5d81",
+   "decision": "allowed",
+   "checkedAt": 1797317987167,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2ad7248886b9f24fedfe45890827a493c3feb1d8624998992d82628f09f41207",
+   "sender": "server",
+   "client": "agent-e7f7bf0e2b1a687b53cf5d81",
+   "decision": "allowed",
+   "checkedAt": 1797317990018,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6059a66585f28689a52343ad327799e83f22e0af2bf502ac845ac89810cbc0d5",
+   "sender": "client",
+   "client": "agent-e7f7bf0e2b1a687b53cf5d81",
+   "decision": "allowed",
+   "checkedAt": 1797317991528,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c96c2d6624cd637deae17ee7b842caec0a546e535bc57e4dcc972dec479c4211",
+   "sender": "server",
+   "client": "agent-e7f7bf0e2b1a687b53cf5d81",
+   "decision": "refused",
+   "checkedAt": 1797317994924,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-handoff-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-handoff-form"
+   ],
+   "norm": "salon-handoff",
+   "instanceNumber": 1
+  }
+ ]
+}

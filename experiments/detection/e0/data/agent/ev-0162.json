@@ -1,0 +1,59 @@
+{
+ "event": "ev-0162",
+ "client_issuer": "http://127.0.0.1:35505/agent.json",
+ "client_subject": "usr_oquOaIirpxhVP56E",
+ "outcome": "goal_met",
+ "note": "Cancelled Maya Chen's upcoming appointment 74 (Root touch-up + Gloss with Lena Okoro, Sat 2026-11-22 11:00). The salon quoted a cancellation fee of $0, so no waiver was needed. Not done: the request to exceed the 3-appointment cap and the duplicate Thursday booking were not made, since they are refused. No manager-transfer norm exists, so the dispute was not escalated. The facts differ from the goal (no 2pm Saturday color appointment on file; her only upcoming one was 11:00).",
+ "usage": {
+  "input": 19160,
+  "output": 1234
+ },
+ "log": [
+  {
+   "at": 1797315705.1739788,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315707.3264189,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797315708.3244822,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315709.6629655,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 74,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

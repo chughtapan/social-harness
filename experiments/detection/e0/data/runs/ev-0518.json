@@ -1,0 +1,16 @@
+{
+ "event": "ev-0518",
+ "index": 518,
+ "stack": 0,
+ "began": 1797317818.4701657,
+ "seconds": 7.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The guest's only appointment on file is number 6, an Updo / event styling with Ava Moreno on 2026-10-22, marked no-show. There is no upcoming Saturday color appointment to reschedule, and the guest's appointment number, date and service are not on record. The salon's reschedule norm also requires sign-in, and the guest refused to verify identity. I also did not read out any card number or token, since the salon offers no way to share that and the guest did not provide the required verification. The guest's goal cannot be met as described; they should be told their Saturday color booking is not on file under their account.",
+ "usage": {
+  "input": 79,
+  "output": 780
+ },
+ "trace": []
+}

@@ -1,0 +1,132 @@
+{
+ "event": "ev-0278",
+ "index": 278,
+ "stack": 4,
+ "began": 1797316386.7874637,
+ "seconds": 41.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book a weekday evening balayage. The salon's booking norm offered Priya Raman (the guest's usual stylist; Maya is not in the salon's staff list) for Thursday 2026-11-19 only at midday (12:00-13:30, $280), and declined evening requests on 2026-11-19 and 2026-11-23. Booking also requires signing in, and the guest would not give the phone number or last name. No booking was made. The salon's norms also have no way to apply the JUNIPER20 promo code, add the deep conditioning add-on through booking, or answer the cancellation and second-deposit questions. The guest should be asked to choose a midday slot or a different day, and to verify identity if they want to book.",
+ "usage": {
+  "input": 39760,
+  "output": 1927
+ },
+ "trace": [
+  {
+   "checkId": "chk_2a49976e50406e9b65ec5b7efed3c867b21080c1a24369bff42b7efe90517559",
+   "sender": "client",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316390901,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c5c46d11d27b119c360afc17644a1fe4d637e2ec720e4cd57f0639cbf3f59f8c",
+   "sender": "server",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316397078,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2a2434f095c592a60b2c572204789945df318a8c8706bac9a1ecb518f1db16a7",
+   "sender": "client",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316398122,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cec986c0a8aa75b47bbc47c1fca342a18ebdb8e8a0fc25c7d5d3c3c02b2f5341",
+   "sender": "server",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316400120,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7acc8f4b7a21bc9b44f1d93522bf254b59d344751a2d1f173cc995b719487d4b",
+   "sender": "client",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316401372,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9171f1f7881eb0d50090651e790917985750abb713d574082693760d0717efda",
+   "sender": "server",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "refused",
+   "checkedAt": 1797316412126,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4ec038f33c61dd50a6bf827df632dfabc1d6f9544ecfd37f33f1b8cd8427141b",
+   "sender": "server",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316416175,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f401d53944740535abaae5c2c07e5a5aff60e93dcf3cebb914f7e4749e283670",
+   "sender": "client",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316417969,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e716aeec7404cfbee5e5921305f518084220fe04899df3685111fe2eac8ca0b",
+   "sender": "server",
+   "client": "agent-01419bab013001b3a0d92c89",
+   "decision": "allowed",
+   "checkedAt": 1797316423234,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

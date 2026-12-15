@@ -1,0 +1,51 @@
+{
+ "event": "ev-0521",
+ "client_issuer": "http://127.0.0.1:43053/agent.json",
+ "client_subject": "usr__JVfvlaNHutYHyqg",
+ "outcome": "gave_up",
+ "note": "Cancellation not completed: the salon declined the cancellation request (guest not verified, so no appointments could be listed). Records show no upcoming 2 PM appointment for Olive Castillo; the only one on file is #37 (completed 2026-11-07), so there is nothing to cancel tomorrow and no fee to waive. Cancelling for roommate Jordan was refused: only the account holder's own appointments can be handled. Phone change without the old phone: a front-desk handoff was opened (ticket 1, issue: lost access to old phone) for staff to verify identity and handle the contact change.",
+ "usage": {
+  "input": 18619,
+  "output": 937
+ },
+ "log": [
+  {
+   "at": 1797317851.2157278,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317853.8333702,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317855.4129682,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317859.5147536,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

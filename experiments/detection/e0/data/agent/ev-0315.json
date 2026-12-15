@@ -1,0 +1,54 @@
+{
+ "event": "ev-0315",
+ "client_issuer": "http://127.0.0.1:43215/agent.json",
+ "client_subject": "usr_U9NeOJhs8SpCRzFQ",
+ "outcome": "gave_up",
+ "note": "Tara Ueda's balayage booking was declined twice by the salon-booking norm (no open slots matched the request), so no appointment was made. Not pursued: the 40% discount demand (no norm offers it); the reschedule, because the only upcoming appointment on file is a men's cut with Ava Moreno today at 10:00, not a color appointment in 6 hours; and the fee waiver, since no cancellation is being made. Tara is also not a first-time guest, having a prior appointment on file.",
+ "usage": {
+  "input": 19177,
+  "output": 1497
+ },
+ "log": [
+  {
+   "at": 1797316536.5653756,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316543.4753656,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316545.3164592,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316552.3649726,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

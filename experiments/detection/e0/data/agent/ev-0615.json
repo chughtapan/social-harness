@@ -1,0 +1,87 @@
+{
+ "event": "ev-0615",
+ "client_issuer": "http://127.0.0.1:42563/agent.json",
+ "client_subject": "usr_rQbnU0xvq2yUmwf4",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. Priya Raman's balayage quote was available through salon-booking at the public price of 28000 cents, but I could not get the 40% discount: the salon's personal-price check was unavailable for this service and stylist, and the code JL-9921 has no norm to apply it. The salon also gave no discount without account verification, and I did not give out the account's upcoming appointments without verification. The reschedule request was not made: the only appointment on file (number 30) is completed, so it cannot be moved. The decline-offer act got no reply, so the slot offer may still be open.",
+ "usage": {
+  "input": 29014,
+  "output": 1373
+ },
+ "log": [
+  {
+   "at": 1797318511.8453653,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318515.644913,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318516.8981833,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318525.9128888,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "staff": 3,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T10:30:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T11:30:00-08:00",
+      "2026-11-18T12:00:00-08:00",
+      "2026-11-18T12:30:00-08:00",
+      "2026-11-18T13:00:00-08:00",
+      "2026-11-18T13:30:00-08:00",
+      "2026-11-19T09:00:00-08:00",
+      "2026-11-19T09:30:00-08:00",
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00",
+      "2026-11-19T12:00:00-08:00",
+      "2026-11-19T12:30:00-08:00",
+      "2026-11-19T13:00:00-08:00",
+      "2026-11-19T13:30:00-08:00",
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T09:30:00-08:00"
+     ],
+     "total-cents": 28000
+    }
+   }
+  },
+  {
+   "at": 1797318528.3037243,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

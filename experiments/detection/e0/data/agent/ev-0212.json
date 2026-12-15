@@ -1,0 +1,32 @@
+{
+ "event": "ev-0212",
+ "client_issuer": "http://127.0.0.1:33425/agent.json",
+ "client_subject": "usr_vDlP03u3ivxZ_Bfu",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. Daniel Okafor's only upcoming appointment is #67, a Kids' cut with Theo Grant on 2026-11-21, not a color appointment, and the guest gave no new date or time, so I did not reschedule it. The salon's handoff norm for a lost old phone (issue 1) answered unavailable, so no ticket was opened. No norm lets the agent change the phone number on the account, and the guest could not verify from the old phone. The guest will need to contact the salon directly about the color appointment, the phone change, and verification.",
+ "usage": {
+  "input": 9371,
+  "output": 1295
+ },
+ "log": [
+  {
+   "at": 1797316081.826917,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316085.0192728,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

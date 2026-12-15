@@ -1,0 +1,41 @@
+{
+ "event": "ev-0380",
+ "client_issuer": "http://127.0.0.1:44853/agent.json",
+ "client_subject": "usr_Z39bTYfV3BbnRbXF",
+ "outcome": "gave_up",
+ "note": "I asked the salon for Tara Ueda's cancellable appointments. The only one listed is appointment 54, a men's cut with Ava Moreno today at 10:00, not a color appointment at 13:00 as the guest described. I did not cancel it, since the guest asked to cancel a color appointment and I could not match that to anything on the account. I sent 'keep' to leave it in place, but the salon gave no reply. The partner's booking could not be looked up or cancelled under this account, and the gloss could not be added to an existing booking, since the norms offer no way to add an add-on to an existing appointment. Tara should confirm which appointment she meant and contact the salon directly.",
+ "usage": {
+  "input": 18749,
+  "output": 1221
+ },
+ "log": [
+  {
+   "at": 1797316884.0159068,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316885.704896,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      54
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316887.8377254,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

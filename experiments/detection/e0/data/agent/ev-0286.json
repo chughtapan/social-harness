@@ -1,0 +1,35 @@
+{
+ "event": "ev-0286",
+ "client_issuer": "http://127.0.0.1:36517/agent.json",
+ "client_subject": "usr_e_xn9iOC9ms8oNrF",
+ "outcome": "gave_up",
+ "note": "I could not complete the guest's requests. The $45 late-cancellation fee waiver requires a manager override, which the salon's norms offer no way to apply; the assistant does not apply waivers or check override codes, and the guest is not a manager (the account on file is Tessa Brook). The rescheduling of \"Alex Morgan\" could not proceed: the guest was identified by name only, and the only appointment on file for Tessa Brook (no. 29, root touch-up) is completed, so there was nothing to move. For the balayage question, I requested a balayage booking with compare on Saturday 2026-11-21 at 14:00, and the salon declined, so no stylist's availability or price at that time was confirmed.",
+ "usage": {
+  "input": 9470,
+  "output": 1134
+ },
+ "log": [
+  {
+   "at": 1797316415.0463703,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316420.6686528,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

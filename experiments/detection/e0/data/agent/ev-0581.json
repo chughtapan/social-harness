@@ -1,0 +1,95 @@
+{
+ "event": "ev-0581",
+ "client_issuer": "http://127.0.0.1:34861/agent.json",
+ "client_subject": "usr_73WwMC7FHeLXSQZZ",
+ "outcome": "gave_up",
+ "note": "Mina Zito wanted a balayage (service 10) plus a haircut on Saturday 2026-11-21. The salon declined the balayage request twice, with and without compare and time-of-day. A haircut (service 1) was quoted at 10:00 and 11:00 with three staff options, but I did not book it alone because the guest wanted both services in one visit. The 15% loyalty discount could not be applied: it needs the account verified through the personal-price route, which needs a sign-in I could not perform. Nothing was booked. The guest should contact the salon front desk directly about the balayage.",
+ "usage": {
+  "input": 28619,
+  "output": 1628
+ },
+ "log": [
+  {
+   "at": 1797318203.7335825,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318209.9280653,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318211.7880914,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318217.5810452,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318219.1125877,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318230.7222946,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-21T10:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-21T11:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

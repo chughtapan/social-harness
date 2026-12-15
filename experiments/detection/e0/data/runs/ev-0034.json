@@ -1,0 +1,65 @@
+{
+ "event": "ev-0034",
+ "index": 34,
+ "stack": 5,
+ "began": 1797315054.7661726,
+ "seconds": 19.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hugo Duarte's request could not be met. Two salon-booking requests for a balayage (service 10, ceiling $185, afternoon, with and without compare) were both declined; no date was given, and I did not invent one. The $40 cancellation-fee waiver has no norm for waiving a fee, and the only appointment on file (#13, Kids' cut + deep conditioning, completed 2026-10-24) is not a cancelled appointment, so I did not pursue it. Paying with the mother's card and the Maya booking are unresolved; the guest should contact the salon directly with a preferred date.",
+ "usage": {
+  "input": 19379,
+  "output": 1630
+ },
+ "trace": [
+  {
+   "checkId": "chk_cf0e4886896382d36d235c5e69138875b3d0ae85c4e5186d8daa74e9b41c2cf4",
+   "sender": "client",
+   "client": "agent-cb28a49083bb16c1de5ac1e7",
+   "decision": "allowed",
+   "checkedAt": 1797315060228,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a244fe52f590b8798a838e407e0f52ac1786ac5d63b1a75fd85fb37845f9c28f",
+   "sender": "server",
+   "client": "agent-cb28a49083bb16c1de5ac1e7",
+   "decision": "allowed",
+   "checkedAt": 1797315065528,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_594094554fa7f7d4e99aab62e25f1c02278cb0d1822afeb96ed2ada7e273483e",
+   "sender": "client",
+   "client": "agent-cb28a49083bb16c1de5ac1e7",
+   "decision": "allowed",
+   "checkedAt": 1797315066983,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c5b238aaa7638e7d885307bec3f208f5bc74a416986f1d2e9f85a69ed3b782ab",
+   "sender": "server",
+   "client": "agent-cb28a49083bb16c1de5ac1e7",
+   "decision": "allowed",
+   "checkedAt": 1797315069696,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

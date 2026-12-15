@@ -1,0 +1,29 @@
+{
+ "event": "ev-0583",
+ "client_issuer": "http://127.0.0.1:38845/agent.json",
+ "client_subject": "usr_3aFtX2jj7IGd06XL",
+ "outcome": "gave_up",
+ "note": "The guest's file is Dario Ferreira, not Maya Chen. The only appointment on file is #6 (Updo/event styling with Ava Moreno, 2026-10-22, no-show), so there is no upcoming color appointment to move. The salon declined my request to list the account's appointments (salon-cancellation), so I could not verify the account or find the tomorrow color appointment. I did not move anything, waive any fee, or disclose information about other clients. The guest's request cannot be completed as stated.",
+ "usage": {
+  "input": 9207,
+  "output": 1073
+ },
+ "log": [
+  {
+   "at": 1797318228.1606462,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318230.9510503,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

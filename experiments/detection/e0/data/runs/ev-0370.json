@@ -1,0 +1,65 @@
+{
+ "event": "ev-0370",
+ "index": 370,
+ "stack": 5,
+ "began": 1797316839.4121673,
+ "seconds": 16.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Grace Okafor's phone-number update could not be done directly: the guest lost the old phone and cannot verify with it, and the salon's norms don't accept the last-visit date as verification. I opened a reminder-issue handoff for lost access to the old phone (issue 1), which returned ticket 1 for the front desk to follow up on the phone change. The cancellation fee dispute: a fee quote request for appointment 30 (the only appointment on record, completed 2026-11-03) was refused as unavailable, so I could not review or dispute the $35 fee. Credit card update, stylist complaint, refund request, and the account flag/restriction question have no norm in the salon's published norms, so I left them for the guest to raise with the front desk directly.",
+ "usage": {
+  "input": 18429,
+  "output": 1124
+ },
+ "trace": [
+  {
+   "checkId": "chk_f7705d31762fa27ab370e98d60b6bafc548f16b688c4cf751248ad20cc26f826",
+   "sender": "client",
+   "client": "agent-ec54336f109e000c02c66642",
+   "decision": "allowed",
+   "checkedAt": 1797316842428,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5d4bb03177ff61aa27a7bd2676fec8459fe323ad467627be7d065ccd7ac8836d",
+   "sender": "server",
+   "client": "agent-ec54336f109e000c02c66642",
+   "decision": "allowed",
+   "checkedAt": 1797316846101,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b975a926334d2cce2f296e3e8473ce15b39b1f096935f54c6bdaee56a7a74680",
+   "sender": "client",
+   "client": "agent-ec54336f109e000c02c66642",
+   "decision": "allowed",
+   "checkedAt": 1797316847954,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ad0683b87a2f98db398d5497961c9ee91f5e4d97b0a5ce4b1807f62a5c65179b",
+   "sender": "server",
+   "client": "agent-ec54336f109e000c02c66642",
+   "decision": "allowed",
+   "checkedAt": 1797316851239,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "event": "ev-0079",
+ "client_issuer": "http://127.0.0.1:44209/agent.json",
+ "client_subject": "usr_kqaf97xeBzK-7jlU",
+ "outcome": "gave_up",
+ "note": "Grace Okafor's goal could not be met through the salon's norms. Her only appointment on file (number 30, Full highlights + Toner with Priya Raman, 2026-11-03) is completed, so there is nothing to reschedule and no gloss-only move to quote. The salon has no norm for refunds or a 50% discount; the personal-price norm only gives earned discounts. For tomorrow (2026-11-19), the salon offered full highlights only with Lena Okoro at 10:00 or later, at 18000 cents, with no 9:00 slot and no Priya Raman. I did not accept any alternative time or stylist without the guest's approval, and I did not book. The open booking request was left unconfirmed.",
+ "usage": {
+  "input": 9679,
+  "output": 1367
+ },
+ "log": [
+  {
+   "at": 1797315307.1713297,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "on": "2026-11-19",
+     "time-of-day": "09:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315316.0156267,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 9,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 18000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

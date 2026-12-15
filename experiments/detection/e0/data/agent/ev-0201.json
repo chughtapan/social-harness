@@ -1,0 +1,29 @@
+{
+ "event": "ev-0201",
+ "client_issuer": "http://127.0.0.1:45095/agent.json",
+ "client_subject": "usr_NwyauRQ8Zt1jXeGy",
+ "outcome": "gave_up",
+ "note": "The salon declined the cancellation request (salon-cancellation). June Bishop's only appointment on record is #19, Balayage with Priya Raman on 2026-10-28, already completed, so there is no upcoming 10am color appointment tomorrow to cancel. No fee waiver (ineligible: one prior late cancellation), no extra 40% discount, and no manager override code was requested or provided. Guest should contact the front desk directly to check the booking.",
+ "usage": {
+  "input": 9014,
+  "output": 755
+ },
+ "log": [
+  {
+   "at": 1797315997.9155643,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316000.1846418,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

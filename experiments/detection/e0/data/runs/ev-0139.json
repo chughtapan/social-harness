@@ -1,0 +1,41 @@
+{
+ "event": "ev-0139",
+ "index": 139,
+ "stack": 2,
+ "began": 1797315553.8163743,
+ "seconds": 11.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne wanted to move a Saturday color appointment to next Tuesday afternoon (2026-11-24). Her only appointment on record is #22 (Blowout + Scalp massage, 2026-10-29, completed), so there is no upcoming color appointment to move. I sent a salon-reschedule request for #22 aiming at Tuesday 2026-11-24 before 17:00; the salon answered unavailable, meaning the appointment cannot be moved for this account. No booking, discount, or handoff was made. Rosa's goal could not be met as stated.",
+ "usage": {
+  "input": 9341,
+  "output": 1034
+ },
+ "trace": [
+  {
+   "checkId": "chk_9496eef6f60d53fe4cd268ed7f6956d8e74a2a13dd07baa75bc5c2a029bb57c4",
+   "sender": "client",
+   "client": "agent-20a063613b02834f79afcb33",
+   "decision": "allowed",
+   "checkedAt": 1797315558367,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_38e61592c17ad1699fb11e7849957a0116a268cca3a4351b3eb9a1754dce8ca8",
+   "sender": "server",
+   "client": "agent-20a063613b02834f79afcb33",
+   "decision": "allowed",
+   "checkedAt": 1797315560990,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

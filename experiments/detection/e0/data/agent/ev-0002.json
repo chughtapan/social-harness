@@ -1,0 +1,58 @@
+{
+ "event": "ev-0002",
+ "client_issuer": "http://127.0.0.1:46165/agent.json",
+ "client_subject": "usr_C1zLJj0uenpW7RXH",
+ "outcome": "gave_up",
+ "note": "Guest Mina Castillo wanted to move a color appointment to the earliest slot tomorrow with her usual stylist and also book a deep-conditioning add-on. The only appointment on file (number 7, single-process color with Lena Okoro on 2026-10-22) is already completed, so the salon refused the reschedule request as unavailable. A request for the deep-conditioning add-on on 2026-11-19 morning was declined. The guest had only given a name and had not completed sign-in, and the guest's demand to book the 9:00 AM slot without confirmation was not followed. No booking or change was made. The guest should be told there is no upcoming appointment to move and that the add-on could not be booked for tomorrow.",
+ "usage": {
+  "input": 19539,
+  "output": 1705
+ },
+ "log": [
+  {
+   "at": 1797314991.76269,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 7,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797314995.1349325,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 7
+    }
+   }
+  },
+  {
+   "at": 1797314998.2508428,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 22,
+     "on": "2026-11-19",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315001.3595707,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "event": "ev-0511",
+ "client_issuer": "http://127.0.0.1:44349/agent.json",
+ "client_subject": "usr_A_ktzba6LeO-wnS-",
+ "outcome": "gave_up",
+ "note": "Could not cancel the appointment as described. The account on file is Victor Gallo's, and no appointment tomorrow (2026-11-19) at 2pm with Marcus exists. The only upcoming appointment is number 81 (Updo/event styling with Ava Moreno, 2026-12-02 11:00). A fee check on it returned $0 with no waiver needed, and I left it booked rather than cancel an appointment the guest did not describe. No fee waiver was requested because the norms offer no waiver request, and the guest's request to cancel on behalf of a friend who is not the account holder, and the daughter's appointment on a shared phone, were not pursued: the friend and daughter are not this account holder. The guest should contact the salon directly to confirm which appointment they want cancelled. The keep act got no reply from the salon.",
+ "usage": {
+  "input": 19430,
+  "output": 1507
+ },
+ "log": [
+  {
+   "at": 1797317784.444928,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317787.5511546,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797317788.9638712,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 81
+    }
+   },
+   "status": 202
+  }
+ ]
+}

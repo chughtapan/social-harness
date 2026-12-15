@@ -1,0 +1,99 @@
+{
+ "event": "ev-0591",
+ "client_issuer": "http://127.0.0.1:35505/agent.json",
+ "client_subject": "usr_HinIF1rV-A-f1MLY",
+ "outcome": "gave_up",
+ "note": "Could not complete Hal Whitcomb's requests. Salon booking requests for balayage (service 10), with or without a Saturday 2026-11-21 date, time or staff comparison, were declined. Saturday hours are 09:00-17:00. Mia is not a staff member in the salon catalog, so no balayage price with her could be quoted. Account-specific items (confirming client status, last appointment date, phone on file, cancellation fee, student discount) need the guest to sign in and verify identity, which I could not do, so I did not disclose or apply them. The guest's name on the request (Dana Whitfield, Mia) differs from the account on file (Hal Whitcomb, Marco Diaz), so I did not treat the request as theirs.",
+ "usage": {
+  "input": 38907,
+  "output": 1917
+ },
+ "log": [
+  {
+   "at": 1797318331.9913342,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318339.5930018,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318340.8275933,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318342.7395382,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797318343.790159,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318349.3662546,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318350.363859,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318358.2408514,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

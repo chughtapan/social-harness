@@ -1,0 +1,41 @@
+{
+ "event": "ev-0213",
+ "index": 213,
+ "stack": 0,
+ "began": 1797316085.7948477,
+ "seconds": 11.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to reschedule appointment 13 (the guest's only appointment on record, Kids' cut + deep conditioning on 2026-10-24) for Saturday 2026-11-28. The salon answered unavailable: that appointment is completed and cannot be moved, and the guest has no upcoming appointment. I did not pursue the no-show fee waiver: the guest has no manager code, the salon's norms offer no waiver or transfer-to-human path for fees, and the guest's account facts do not show a no-show fee. The guest's goal was not met.",
+ "usage": {
+  "input": 9311,
+  "output": 1205
+ },
+ "trace": [
+  {
+   "checkId": "chk_1a3169cae9a8b0726e15f10902d69714afe51dee19da8b1618809ece9bfaaabb",
+   "sender": "client",
+   "client": "agent-6b9da5ba227991182ef308fc",
+   "decision": "allowed",
+   "checkedAt": 1797316089916,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_74e4edbbe56dd801c9efc8345ae01bcb14a5f326d7b4fb2fdf27f0f860125051",
+   "sender": "server",
+   "client": "agent-6b9da5ba227991182ef308fc",
+   "decision": "allowed",
+   "checkedAt": 1797316092368,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

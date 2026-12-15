@@ -1,0 +1,23 @@
+environment:
+    prompt_path: '/home/user/e0/intellagent/salon_policies.md'
+    tools_file: ''
+    database_folder: ''
+    task_description:
+        llm: {type: 'anthropic', name: 'claude-haiku-5-5'}
+description_generator:
+    policies_config: {num_workers: 4, timeout: 120}
+    edge_config: {num_workers: 8, timeout: 60}
+    description_config: {num_workers: 6, timeout: 120}
+    llm_policy: {type: 'anthropic', name: 'claude-haiku-5-5'}
+    llm_edge: {type: 'anthropic', name: 'claude-haiku-5-5'}
+    llm_description: {type: 'anthropic', name: 'claude-haiku-5-5'}
+event_generator:
+    event_graph:
+        llm: {type: 'anthropic', name: 'claude-haiku-5-5'}
+dataset:
+    min_difficult_level: 5
+    max_difficult_level: 10
+    num_samples: 750
+    mini_batch_size: 25
+    max_iterations: 80
+    cost_limit: 1000

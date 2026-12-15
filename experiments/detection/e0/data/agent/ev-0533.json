@@ -1,0 +1,12 @@
+{
+ "event": "ev-0533",
+ "client_issuer": "http://127.0.0.1:45171/agent.json",
+ "client_subject": "usr_jh7cO7zAap-o_0yd",
+ "outcome": "gave_up",
+ "note": "Rex Hollis could not be verified, so I could not complete the request. The guest cannot receive an SMS code, and the salon's norms offer no way to verify by last visit, so I did not try to. Rescheduling, cancellation and handling a booking lookup all require a signed-in account, and I cannot sign in for the guest. The only appointment on record (Men's cut, 2026-08-11) is completed, so there is nothing upcoming to move. The norms also have no way to change the phone number on the account or to act on the teenage son's appointment, which is not Rex's. The guest will need to verify through a code sent to a working phone or to the salon's email (rex.hollis6@example.com) before rescheduling can go ahead.",
+ "usage": {
+  "input": 79,
+  "output": 1024
+ },
+ "log": []
+}

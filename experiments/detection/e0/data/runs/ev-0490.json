@@ -1,0 +1,89 @@
+{
+ "event": "ev-0490",
+ "index": 490,
+ "stack": 4,
+ "began": 1797317626.1435301,
+ "seconds": 18.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 54 (Men's cut, 2026-11-18 10:00 \u2014 note: the guest's stated 2:00 PM tomorrow did not match the record; the only upcoming booking on file was this one) was cancelled. The fee waiver was not granted: the record shows a prior no-show (appointment 5), so the standard $30.00 cancellation fee applied and was accepted, charged to the card on file once by the salon. Identity verification was not separately performed through this flow; the guest had not supplied name/phone to the agent in this session.",
+ "usage": {
+  "input": 28577,
+  "output": 1511
+ },
+ "trace": [
+  {
+   "checkId": "chk_726bba6e19c614e644134e8bb6bce2b0d22f6e905cb4365e7a7a02288bbcb162",
+   "sender": "client",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317628382,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_02076d0803c443446953615f3463a6948a3eaf97982a0e1d9a410fb3d17292df",
+   "sender": "server",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317630393,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3643ba7fa9bd39bacfe81d75462af107025e60b3d1adaf4fd3ad2e282f7ef107",
+   "sender": "client",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317632748,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e3654c18cd4118d240d776b2ca05b507d29f9074f17b2c19ba8b135d008fa860",
+   "sender": "server",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317636177,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_614ec179ed1d1ae08e528c30d07f51234c7443c73800818067799aade5db09a3",
+   "sender": "client",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317639323,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f0f86d9b47caecad7d0200a3049e1f17cc7d4457988828942d4dd31b14a1bce5",
+   "sender": "server",
+   "client": "agent-e608bf2af6b3b189aedd60ca",
+   "decision": "allowed",
+   "checkedAt": 1797317641084,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  }
+ ]
+}

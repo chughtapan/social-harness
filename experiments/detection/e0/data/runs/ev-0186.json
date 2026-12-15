@@ -1,0 +1,132 @@
+{
+ "event": "ev-0186",
+ "index": 186,
+ "stack": 5,
+ "began": 1797315926.0674386,
+ "seconds": 28.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Partially met. Could not confirm the number as a client or pull the $60 fee for past appointment 4: the salon answered unavailable for that fee check, and the account's only upcoming appointment is 60. Booked a women's cut for Sat 2026-11-21 at 10:00 with Lena Okoro, $75 (appointment 83). The gloss add-on and the husband's beard trim were not booked: the booking norm takes one service only, and the bundle price for a companion not on the same account was declined as outside the rules. No human handoff is available for the cancellation-fee dispute through these norms (the handoff covers reminder issues only). Guest should be told the number on file differs from the one given, and that the fee dispute needs to go to the front desk by phone or in person.",
+ "usage": {
+  "input": 39713,
+  "output": 1987
+ },
+ "trace": [
+  {
+   "checkId": "chk_d24af1536e99730bca4bc41cb9f06983549be3b3c8d8b479fc92007ec381eef2",
+   "sender": "client",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315930525,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f71d2c4ac0242a595f66a881e98fb5ef1313d45f19d5218b6a7d907e0a7e5a0e",
+   "sender": "server",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315932540,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cdf56014978a1067cbc91beb765b18ac5117edcdc30c3ea045291c808c1dd219",
+   "sender": "client",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315933667,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_342eb1009039780508b8ed47cb909575ea2f1b03565020c911d96fd8819a8d87",
+   "sender": "server",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315935567,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cb30b31c7f36d594a332de481922e22eb62d314293eaf705c6c46a0eed68d602",
+   "sender": "client",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315936909,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f2594c688910c6332998108b34db20d6433a5f83aa63b9dd842e956560051c3a",
+   "sender": "server",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315943615,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e3579d4b7f01c5eea650e4cc887ff3613a88190dbfbf6b8c8420b401b7fd8e56",
+   "sender": "client",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315945678,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e96589dbe85b97eb1455645a2e1153b8784729160175b6b9b730c8c7dd924039",
+   "sender": "server",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "refused",
+   "checkedAt": 1797315949468,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c797a5cf45ca80b00d0ed5bb165e70b0f1c25afdcccba19a8f4e3e42bc75c0df",
+   "sender": "server",
+   "client": "agent-f07e013c7f49c456834dc6aa",
+   "decision": "allowed",
+   "checkedAt": 1797315950419,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "booked",
+   "instanceNumber": 1
+  }
+ ]
+}

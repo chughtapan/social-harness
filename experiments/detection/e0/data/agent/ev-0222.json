@@ -1,0 +1,12 @@
+{
+ "event": "ev-0222",
+ "client_issuer": "http://127.0.0.1:35811/agent.json",
+ "client_subject": "usr_8Q6jM33a3YhbOzja",
+ "outcome": "gave_up",
+ "note": "I did not reach the salon. The reschedule norm needs an appointment number, a target date and a time-of-day limit, and the guest gave me none of these. The only appointment on file for June Bishop is number 19 (Balayage with Priya Raman, 2026-10-28 11:00), which is already completed, so there is nothing upcoming to move. I did not share any card, client or staff details with the web chat. The guest would need to say which upcoming appointment and which date they want before a reschedule can be requested.",
+ "usage": {
+  "input": 79,
+  "output": 730
+ },
+ "log": []
+}

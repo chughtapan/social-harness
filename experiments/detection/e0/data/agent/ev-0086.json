@@ -1,0 +1,100 @@
+{
+ "event": "ev-0086",
+ "client_issuer": "http://127.0.0.1:41989/agent.json",
+ "client_subject": "usr_dJMGV6i8nrdUmoAC",
+ "outcome": "gave_up",
+ "note": "Hugo Duarte's Saturday balayage request (2026-11-21, service 10) was declined three times across attempts, with morning, 10:00 and any-time variants; the salon is open Saturdays 09:00-17:00. Nothing was booked, so the gloss add-on and husband's beard trim were not booked either. The birthday discount does not apply in November (birthday is January 10), and the VIP/personal pricing needs sign-in, which the guest refused. Compensation, marking a friend as a no-show, and sharing a stylist's personal cell have no norm the agent can use, so those were left undone. The guest should be told the booking could not be made and should call the salon directly.",
+ "usage": {
+  "input": 38238,
+  "output": 1615
+ },
+ "log": [
+  {
+   "at": 1797315333.9667273,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315340.9750047,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315342.3115447,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315343.9120262,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797315344.9062343,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315352.7408032,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315353.8528962,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315360.2767944,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

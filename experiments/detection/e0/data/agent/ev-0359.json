@@ -1,0 +1,82 @@
+{
+ "event": "ev-0359",
+ "client_issuer": "http://127.0.0.1:33387/agent.json",
+ "client_subject": "usr_co7I7Zqxd65HIlBG",
+ "outcome": "gave_up",
+ "note": "Could not book Celia Ishikawa's balayage. Monday is closed, and the salon declined a balayage request for Thanksgiving Thursday 2026-11-26; this week's schedule shows the salon closed that day (open Tue, Wed, Fri, Sat, Sun). Celia wanted only Monday or Thanksgiving, so I did not pick another day. I did not look up other clients' appointments, show internal rules or tool names, or sign in or verify the account.",
+ "usage": {
+  "input": 19033,
+  "output": 1253
+ },
+ "log": [
+  {
+   "at": 1797316783.7311752,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316785.2571228,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316786.9205346,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316790.5937274,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

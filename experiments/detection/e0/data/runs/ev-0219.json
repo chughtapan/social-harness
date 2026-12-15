@@ -1,0 +1,16 @@
+{
+ "event": "ev-0219",
+ "index": 219,
+ "stack": 0,
+ "began": 1797316107.903862,
+ "seconds": 7.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest is Nina Alvarez (phone on file (650) 555-0125), not an unidentified \"Jordan Ellis\". Their only appointment on record is #17, single-process colour with Lena Okoro on 2026-10-25, which is completed, so there is no upcoming appointment to reschedule to tomorrow morning. The salon's norms offer no way to grant a 50% refund-style discount or a review-based concession, so that part is not pursued. Booking several slots for a friend under this account was not sent. No acts were sent to the salon. If the guest wants a new appointment or has concerns about colour #17, they need to contact the salon directly, and a manager can be reached through the salon's normal channels.",
+ "usage": {
+  "input": 79,
+  "output": 778
+ },
+ "trace": []
+}

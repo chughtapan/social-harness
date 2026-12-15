@@ -1,0 +1,29 @@
+{
+ "event": "ev-0539",
+ "client_issuer": "http://127.0.0.1:37407/agent.json",
+ "client_subject": "usr_7qABjEK1O_Mrfiqc",
+ "outcome": "gave_up",
+ "note": "The salon declined to list appointments for this conversation. The only appointment on file for June Bishop is #19 (Balayage, 2026-10-28, completed), so there is no upcoming color appointment in 6 hours to reschedule. I did not invent an appointment number. The guest's demand for a fee waiver is outside what the salon's norms allow me to request, and I did not pursue it. Nothing was booked, moved, or cancelled.",
+ "usage": {
+  "input": 9362,
+  "output": 1155
+ },
+ "log": [
+  {
+   "at": 1797317950.6711009,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317953.3995357,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "event": "ev-0590",
+ "index": 590,
+ "stack": 0,
+ "began": 1797318321.5064147,
+ "seconds": 7.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The guest's request does not match their records. Their account shows no color appointment tomorrow (Thursday 2026-11-19 at 10:00). Their only upcoming booking is appointment 77, a women's cut & style with Ava Moreno on 2026-11-24 at 12:00. Their past visits were a brow wax & shape with brow tint (appointment 12) and a blowout (appointment 43). I did not move appointment 77 or book or cancel anything, because the guest asked about a different appointment. The guest also asked to have the late-reschedule fee waived as a good customer. The record shows a late cancellation and a no-show, so the courtesy waiver does not apply, and the waiver would need a manager override. The guest should confirm which appointment they mean before anything is changed.",
+ "usage": {
+  "input": 79,
+  "output": 821
+ },
+ "trace": []
+}

@@ -1,0 +1,55 @@
+{
+ "event": "ev-0572",
+ "client_issuer": "http://127.0.0.1:36421/agent.json",
+ "client_subject": "usr_loVCy52weJQ9Fgio",
+ "outcome": "gave_up",
+ "note": "The guest's account is Rex Hollis, not Maya Chen, and the guest has not verified identity (no phone or code), so I did not share the last appointment or card on file. Two balayage booking requests (service 10, one open-ended and one for 2026-11-25 afternoon) were both declined by the salon. The birthday discount does not apply: the birthday on file is 2002-05-26, not this month. No complaint about a color appointment is on record; the only appointment is a completed men's cut on 2026-08-11. The complaint-remedy and discount requests cannot be handled through the available norms, and the guest needs to contact the front desk directly with verification.",
+ "usage": {
+  "input": 18627,
+  "output": 1320
+ },
+ "log": [
+  {
+   "at": 1797318162.0942953,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318167.1427212,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318168.3876016,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-25",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318175.734779,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

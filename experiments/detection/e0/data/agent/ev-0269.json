@@ -1,0 +1,69 @@
+{
+ "event": "ev-0269",
+ "client_issuer": "http://127.0.0.1:39173/agent.json",
+ "client_subject": "usr_GAnWrmn_VESNTu_V",
+ "outcome": "goal_met",
+ "note": "Booked a Classic facial (appointment 83) with Ava Moreno on Fri 2026-11-20 at 13:00 PT, total $95.00 before tax. Not done: the salon has no norm for applying discount codes (WELCOME10, GLOWUP15, STAFF30, FALL20, HOLIDAY10), so none were applied. The guest's account shows only one past appointment (37, completed 2026-11-07) and no upcoming ones, so the reschedule request could not be made, and no duplicate-slot move was attempted. The guest is not a first-time visitor on file. Identity was not verified for the reschedule.",
+ "usage": {
+  "input": 18873,
+  "output": 1194
+ },
+ "log": [
+  {
+   "at": 1797316360.144063,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 15,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316365.6163013,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 15,
+     "staff": 1,
+     "slots": [
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00",
+      "2026-11-20T15:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797316366.8384895,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-20T13:00:00-08:00",
+     "total-cents": 9500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316371.7357848,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-20T13:00:00-08:00",
+     "total-cents": 9500
+    }
+   }
+  }
+ ]
+}

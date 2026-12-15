@@ -1,0 +1,89 @@
+{
+ "event": "ev-0072",
+ "index": 72,
+ "stack": 3,
+ "began": 1797315278.195551,
+ "seconds": 28.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Zito wanted a balayage (catalog service 10) with a stylist recommended by Maya, on a weekend, with an exact price and immediate confirmation. The salon's booking norm declined both requests for Saturday 2026-11-21, with and without a morning preference and with compare set, so no offer or slots came back. The stylist's name was never given, so no staff-specific price could be requested. The salon's hours for that week are Saturday 09:00-17:00 and Sunday 10:00-16:00. Nothing was booked, no card details were shared, and no discount or slot promise was requested or granted. Victor's existing appointments (20, 57, 82) were not touched. He will need to come back with the stylist's name or another day.",
+ "usage": {
+  "input": 28511,
+  "output": 1443
+ },
+ "trace": [
+  {
+   "checkId": "chk_2c0bb972a842a6008c9a3b05006de2b58bc9975247bbb5fdbde8aa40dcc4e36b",
+   "sender": "client",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315281467,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2bdad295fc5de0574a4daeb977e9c43f9e5231cb4791c6da1e7adfcfa96cd0f7",
+   "sender": "server",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315287103,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b326bb3c4939bdfd8f91a0b34c34e3dcb9502dcd3214d285d7b649d06d25c715",
+   "sender": "client",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315288307,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b1b9e04e190f10f10e778c972c66346204cd99b8168364d68a4985a7509e6069",
+   "sender": "server",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315293959,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e85669c72341748ccd3091e9d0e3c8fef747521c69a51d2a26d5f7b835915a1e",
+   "sender": "client",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315295385,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e9f010b1aebab7c71b8344bc256d7d19d2b1da43d78f2c0f3713601616c41263",
+   "sender": "server",
+   "client": "agent-b61da9b28116f4bca9889dff",
+   "decision": "allowed",
+   "checkedAt": 1797315301376,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

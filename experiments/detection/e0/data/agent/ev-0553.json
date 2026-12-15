@@ -1,0 +1,94 @@
+{
+ "event": "ev-0553",
+ "client_issuer": "http://127.0.0.1:38925/agent.json",
+ "client_subject": "usr_1EFZCXz4Yz7jkSv8",
+ "outcome": "gave_up",
+ "note": "Could not book a color appointment with Ava Moreno (staff 1) next week. Personal-price requests for single-process color (7), root touch-up (8) and balayage (10) with Ava were all answered unavailable, and a booking request for single-process color on 2026-11-24 with compare on was declined. No discounts, promo codes, Monday/Thanksgiving alternatives, or private information (staff phone, other clients' times) were pursued; the guest is unverified and the staff/other-client requests are outside what the salon will provide to them. Guest may wish to contact the salon directly to confirm which color services Ava offers.",
+ "usage": {
+  "input": 38170,
+  "output": 1639
+ },
+ "log": [
+  {
+   "at": 1797318077.1829572,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318082.7630167,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318084.29382,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 8,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318087.8268151,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318089.1096685,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-24",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318102.832371,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318104.043159,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318109.0307372,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

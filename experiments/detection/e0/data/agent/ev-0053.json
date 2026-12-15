@@ -1,0 +1,29 @@
+{
+ "event": "ev-0053",
+ "client_issuer": "http://127.0.0.1:35853/agent.json",
+ "client_subject": "usr_fffST1sMUSkD4MNi",
+ "outcome": "gave_up",
+ "note": "Asked to cancel Liam Nash's color appointment for tomorrow morning and waive the $40 fee. The salon declined the cancellation request (salon-cancellation). Per the guest's records, the only appointment on file is #27 (Full highlights, completed 2026-10-31), so there is no upcoming appointment to cancel. The salon's norms also offer no way to waive a cancellation fee, and the guest was not verified, so the fee check was not available. Goal not met.",
+ "usage": {
+  "input": 9049,
+  "output": 735
+ },
+ "log": [
+  {
+   "at": 1797315212.1684027,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315215.8299394,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

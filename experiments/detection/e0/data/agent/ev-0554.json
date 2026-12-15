@@ -1,0 +1,74 @@
+{
+ "event": "ev-0554",
+ "client_issuer": "http://127.0.0.1:37883/agent.json",
+ "client_subject": "usr_E6_S1AqNzjI8LFHX",
+ "outcome": "gave_up",
+ "note": "Gia Vargas wanted a balayage color appointment on Monday 2026-11-23, then Thanksgiving Thursday 2026-11-26, then Friday 9am (2026-11-27). The salon declined a booking request for each of those dates and times, so no appointment was booked. The deep conditioning add-on was not booked either, since the booking norm only takes one primary service. The guest's contact details on file are (628) 555-0126 and gia.vargas20@example.com. The guest should be told the salon is closed Mondays and that the requested Thursday and Friday slots could not be booked.",
+ "usage": {
+  "input": 27964,
+  "output": 1372
+ },
+ "log": [
+  {
+   "at": 1797318079.4236066,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318085.2606876,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318086.238535,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318087.7377605,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318089.1411564,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-27",
+     "time-of-day": "09:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318098.2590292,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

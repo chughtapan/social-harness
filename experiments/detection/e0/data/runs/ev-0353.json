@@ -1,0 +1,16 @@
+{
+ "event": "ev-0353",
+ "index": 353,
+ "stack": 4,
+ "began": 1797316721.4434423,
+ "seconds": 7.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The goal could not be met as stated. The account on this phone number, Owen Park's, has no appointment tomorrow (2026-11-19) at 10:00. Its only upcoming appointment is number 75, a root touch-up with Priya Raman on 2026-11-24 at 09:00, so there is no haircut to move to 4:00 PM today. The request was for the mother's daughter, and the record does not show that this account can book or change her appointments. I did not reschedule appointment 75, since the guest did not ask for that. The salon's norms also offer no way to waive the late reschedule fee or to open a dispute with the owner, so those parts were left alone. The guest would need to contact the salon directly with the daughter's own account details.",
+ "usage": {
+  "input": 79,
+  "output": 860
+ },
+ "trace": []
+}

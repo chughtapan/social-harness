@@ -1,0 +1,36 @@
+{
+ "event": "ev-0536",
+ "client_issuer": "http://127.0.0.1:44281/agent.json",
+ "client_subject": "usr_uoB-n3tOmeJCAJz9",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes wanted to move an upcoming balayage appointment to Saturday morning. The only appointment on file is #53 (Kids' cut, completed 2026-11-17), so there is no upcoming balayage to move. A reschedule request on #53 for Saturday 2026-11-21 before noon came back unavailable. No other appointment, add-on booking, or Friday cancellation could be identified from the guest's information, and the norms have no way to transfer to the owner, so I did not invent any. The guest needs to confirm which appointment they mean, or contact the salon directly.",
+ "usage": {
+  "input": 9529,
+  "output": 1196
+ },
+ "log": [
+  {
+   "at": 1797317934.7312984,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 53,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317937.8337715,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 53
+    }
+   }
+  }
+ ]
+}

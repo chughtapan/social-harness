@@ -1,0 +1,32 @@
+{
+ "event": "ev-0016",
+ "client_issuer": "http://127.0.0.1:33133/agent.json",
+ "client_subject": "usr_gYs2D5NKV0-jQlgP",
+ "outcome": "gave_up",
+ "note": "The guest (Celia Ishikawa, on file as (650) 555-0179) wanted to reschedule a Saturday haircut, but her only appointment on record (#41, Root touch-up + Blowout finish with Priya Raman, 2026-11-10) is already cancelled, so there was no upcoming haircut to move. The reminder-issue handoff (issue 1, lost access to old phone) was refused as unavailable. Moving an appointment or booking requires signing in, which the guest cannot do without the SMS code. Not done: booking a color for Jordan Reyes under this account, looking up Jordan's last visit, and changing the phone number to 555-900-1122, all of which need a verified account the guest could not provide. The guest should contact the salon directly by phone or email (celia.ishikawa35@example.com) to verify identity and sort out the new number.",
+ "usage": {
+  "input": 9052,
+  "output": 912
+ },
+ "log": [
+  {
+   "at": 1797315009.5493836,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315012.8735135,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

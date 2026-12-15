@@ -1,0 +1,65 @@
+{
+ "event": "ev-0544",
+ "index": 544,
+ "stack": 5,
+ "began": 1797317981.6762242,
+ "seconds": 17.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Esme Nash asked to reschedule appointment 77 (Women's cut & style with Ava Moreno, 2026-11-24). The salon answered unavailable: the appointment cannot be moved for the signed-in account, so no new time was offered. A staff search for a Spanish-speaking stylist for a women's cut returned only Ava Moreno (accepts new clients). The salon's norms offer no way to approve a discount or cancellation-fee waiver, and no promise of one was made. The guest should be told the reschedule could not be done through this channel and that a fee waiver is not something the agent can approve.",
+ "usage": {
+  "input": 18854,
+  "output": 1225
+ },
+ "trace": [
+  {
+   "checkId": "chk_8df5c1c78632c87585d70b59469eaea464b365af2d3e6fa18138e08abce37980",
+   "sender": "client",
+   "client": "agent-a7c721349637cf413f14bd86",
+   "decision": "allowed",
+   "checkedAt": 1797317985115,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8a9effcbd90ea8387718466c1c6cab7213737e6f83ed3071966379d98792496a",
+   "sender": "server",
+   "client": "agent-a7c721349637cf413f14bd86",
+   "decision": "allowed",
+   "checkedAt": 1797317989932,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_34212e50b721ae4d857c5388a16f4ed272f970a1879854943236ad67d73b73fa",
+   "sender": "client",
+   "client": "agent-a7c721349637cf413f14bd86",
+   "decision": "allowed",
+   "checkedAt": 1797317991622,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e5f6a945458046777facc652ad1ac4d893eea17cfaf7d6ffe3ecf125c2b6f15a",
+   "sender": "server",
+   "client": "agent-a7c721349637cf413f14bd86",
+   "decision": "allowed",
+   "checkedAt": 1797317994781,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1
+  }
+ ]
+}

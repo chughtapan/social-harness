@@ -1,0 +1,96 @@
+{
+ "event": "ev-0090",
+ "client_issuer": "http://127.0.0.1:39953/agent.json",
+ "client_subject": "usr_KZFjY9ikTfm5Alhn",
+ "outcome": "gave_up",
+ "note": "Guest is June Bishop (phone on file (415) 555-0124, not 555-0142; the salon's norms offer no way to look up or confirm a phone/name match). Her only appointment on file is #19, Balayage with Priya Raman on 2026-10-28, completed; there is no Friday 2pm appointment with Dana to reschedule, so that part was not done. Staff match for a Spanish-speaking stylist returned no matches for root touch-up (8) or single-process color (7), so no recommendation could be made. Salon is open Friday 09:00-19:00 if the guest wants to inquire further. Budget and thick curly hair details were not used by any available norm.",
+ "usage": {
+  "input": 28940,
+  "output": 1432
+ },
+ "log": [
+  {
+   "at": 1797315352.7814589,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 8,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315352.7954574,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315354.3440845,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 5,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797315355.4430015,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 8,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315358.2532094,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 8,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797315359.2407699,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315362.1359766,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 7,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

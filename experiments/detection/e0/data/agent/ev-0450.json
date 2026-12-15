@@ -1,0 +1,56 @@
+{
+ "event": "ev-0450",
+ "client_issuer": "http://127.0.0.1:39485/agent.json",
+ "client_subject": "usr_wmqVauo2W5gj4w7p",
+ "outcome": "gave_up",
+ "note": "Liam Nash wanted a balayage with Maya this Saturday (2026-11-21) at 10am. Maya is not in the salon's staff catalog, and the guest's only past visit was with Lena Okoro. Two booking requests for balayage on Saturday (one at 10:00 with comparison across staff, one for morning) were both declined by the salon, so no slot, price, or booking was obtained. The guest also declined to verify identity, so no account-specific pricing or changes were possible. Nothing was booked or promised.",
+ "usage": {
+  "input": 18591,
+  "output": 1023
+ },
+ "log": [
+  {
+   "at": 1797317499.5139623,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317505.3225453,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317507.2544932,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317513.2099235,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

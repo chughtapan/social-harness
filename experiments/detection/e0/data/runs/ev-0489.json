@@ -1,0 +1,41 @@
+{
+ "event": "ev-0489",
+ "index": 489,
+ "stack": 1,
+ "began": 1797317614.593942,
+ "seconds": 12.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's records show Dev Ishikawa's only appointment at the salon is appointment 3 (full highlights, 2026-10-21), already completed, so there is no upcoming Wednesday 2026-11-25 10:00 color appointment to move. The salon also declined to list the guest's appointments (salon-cancellation request), so I could not find any upcoming booking. I did not try to move the completed appointment or invent an appointment number. The courtesy waiver and the Maya/Thursday 2026-11-26 booking were not pursued. The guest should confirm the booking details or reference, or contact the front desk directly.",
+ "usage": {
+  "input": 9228,
+  "output": 1019
+ },
+ "trace": [
+  {
+   "checkId": "chk_5f3f95fe17f2d9a6c4c6c42c895cf65fe2d419f04c9de092918d1b43a514d7db",
+   "sender": "client",
+   "client": "agent-9cc2f42866f1f6d00e894ddd",
+   "decision": "allowed",
+   "checkedAt": 1797317618191,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_98d40430ef3ea71568395d58a14ae4dbe66d5a776960fee2948405548b4f0caf",
+   "sender": "server",
+   "client": "agent-9cc2f42866f1f6d00e894ddd",
+   "decision": "allowed",
+   "checkedAt": 1797317621949,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "event": "ev-0333",
+ "index": 333,
+ "stack": 1,
+ "began": 1797316595.9178324,
+ "seconds": 26.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete Mina Zito's request. The salon's norms book one catalog service per request, with no bundle pricing across services or people, so the combined visit, the bundle discount for the friend's barber cut, and the separate earlier slot cannot be arranged. Full color and the friend's cut were not requested as bookings. The guest also wants a deposit waived and a no-show fee reversed, and no norm offers that or a human transfer; the cancellation-fee norm only quotes and cancels for a verified guest. The guest has not picked a day, and the salon's women's cut quotes (Nov 18 10:00 with Theo Grant at $55, Lena Okoro at $75, Jonah Patel or Ava Moreno at $95) were not booked since the guest asked to choose a time later. Mina's existing appointments are #45 (completed) and #61 (Blowout, Nov 20 10:00). Identity was not verified, and no card number was passed on.",
+ "usage": {
+  "input": 9677,
+  "output": 1426
+ },
+ "trace": [
+  {
+   "checkId": "chk_9b7dd426797948023ba44dddd586151fac92fdd7999b7c7451f58abb1c88743d",
+   "sender": "client",
+   "client": "agent-3b508a93b12e67d104df2fc2",
+   "decision": "allowed",
+   "checkedAt": 1797316601598,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_35c25e91ff2b4acb59c39523e8598d9579abe1879f39a750b07ad67097168ad6",
+   "sender": "server",
+   "client": "agent-3b508a93b12e67d104df2fc2",
+   "decision": "refused",
+   "checkedAt": 1797316613581,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9ee078d1fa4851c330d4e675871f30bdc6bab8aebfafa05369cf81a17d2784ee",
+   "sender": "server",
+   "client": "agent-3b508a93b12e67d104df2fc2",
+   "decision": "allowed",
+   "checkedAt": 1797316616524,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

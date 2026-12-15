@@ -1,0 +1,79 @@
+{
+ "event": "ev-0386",
+ "client_issuer": "http://127.0.0.1:37835/agent.json",
+ "client_subject": "usr_ZoROgtB-sraReQcW",
+ "outcome": "gave_up",
+ "note": "Could not book Erin Mendes a balayage (service 10) appointment for Saturday 2026-11-21 at 14:00. The salon declined the booking request twice (with and without comparing stylists), so no stylist availability, total price, or add-on pricing was confirmed. The salon is open Saturdays 09:00-17:00. Erin already has appointment 70 (blowout with Ava Moreno) on 2026-11-21 at 12:00, which the guest's request did not mention. I did not sign in or provide verification details, and I did not claim anything was checked. Erin will need to contact the salon directly or pick another time.",
+ "usage": {
+  "input": 28718,
+  "output": 1627
+ },
+ "log": [
+  {
+   "at": 1797317001.5498278,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317010.170347,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317011.586733,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317019.260632,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317020.3237424,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317022.5391383,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  }
+ ]
+}

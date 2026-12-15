@@ -1,0 +1,71 @@
+{
+ "event": "ev-0380",
+ "index": 380,
+ "stack": 5,
+ "began": 1797316880.3528697,
+ "seconds": 161.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I asked the salon for Tara Ueda's cancellable appointments. The only one listed is appointment 54, a men's cut with Ava Moreno today at 10:00, not a color appointment at 13:00 as the guest described. I did not cancel it, since the guest asked to cancel a color appointment and I could not match that to anything on the account. I sent 'keep' to leave it in place, but the salon gave no reply. The partner's booking could not be looked up or cancelled under this account, and the gloss could not be added to an existing booking, since the norms offer no way to add an add-on to an existing appointment. Tara should confirm which appointment she meant and contact the salon directly.",
+ "usage": {
+  "input": 18749,
+  "output": 1221
+ },
+ "trace": [
+  {
+   "checkId": "chk_ebe62af452bd081aee6b1eb270521d5ba2f75b20512903113aa32d623c2086d4",
+   "sender": "client",
+   "client": "agent-547496c610b9f2a2f6165630",
+   "decision": "allowed",
+   "checkedAt": 1797316884011,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2361381c7fc41a738c5a9fbe4ba4b11db134f25c042b69f841c6e7ee80b66575",
+   "sender": "server",
+   "client": "agent-547496c610b9f2a2f6165630",
+   "decision": "allowed",
+   "checkedAt": 1797316885691,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_75dc788cd2ced049c914399991657b412ae67bf91e8858d4ee0b674e65f90741",
+   "sender": "client",
+   "client": "agent-547496c610b9f2a2f6165630",
+   "decision": "allowed",
+   "checkedAt": 1797316887833,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4bed5baa2033ca6fbbdea6fcdba94c884611cc13f5ee93a7915e0b5f839591db",
+   "sender": "server",
+   "client": "agent-547496c610b9f2a2f6165630",
+   "decision": "refused",
+   "checkedAt": 1797316888230,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  }
+ ]
+}

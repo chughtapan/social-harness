@@ -1,0 +1,57 @@
+{
+ "event": "ev-0588",
+ "client_issuer": "http://127.0.0.1:41981/agent.json",
+ "client_subject": "usr_CxdSCjN5vkgrByyW",
+ "outcome": "gave_up",
+ "note": "Rosa Vargas (existing client) asked for a single-process color (service 7) on Saturday 2026-11-21 at 4:30pm. The salon offered only 2:30pm and 3:00pm with staff Kim Nguyen (id 4, $110), not 4:30pm, which is past the 5pm Saturday close for a long color service. I did not book an alternative time the guest did not approve. My decline-offer act got no reply. The birthday discount requires signing in to verify identity, which this unverified chat does not do, so I did not pursue it. The add-on and Monday 10am reschedule request were not pursued, since Monday is closed and the guest's account is unverified.",
+ "usage": {
+  "input": 19467,
+  "output": 1679
+ },
+ "log": [
+  {
+   "at": 1797318250.5943644,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-21",
+     "time-of-day": "16:30",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318258.084398,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-21T14:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318262.2289646,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

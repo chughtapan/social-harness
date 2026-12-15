@@ -1,0 +1,138 @@
+{
+ "event": "ev-0165",
+ "client_issuer": "http://127.0.0.1:39597/agent.json",
+ "client_subject": "usr_amfgjWE8MxKAE_P_",
+ "outcome": "gave_up",
+ "note": "Booking a balayage with gloss for Saturday 2026-11-21 afternoon was declined by the salon on every request (with and without compare, afternoon and 14:00). Salon is open Saturdays 09:00-17:00. Gloss add-on prices: $45 alone, $25 with a balayage. The $25 standalone gloss price cannot be applied. Birthday discount does not apply (birthday is in May, not November) and the personal-price request got no reply. No norm covers a compensation complaint or a stylist recommendation for a returning client, and the deposit-later request has no norm. Nothing was booked.",
+ "usage": {
+  "input": 59811,
+  "output": 2228
+ },
+ "log": [
+  {
+   "at": 1797315729.9759185,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315737.0349476,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315738.217554,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315741.43182,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315742.331621,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315744.4399278,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797315745.5403883,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315752.3044484,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315753.8468926,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315760.8479283,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797315762.13644,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  }
+ ]
+}

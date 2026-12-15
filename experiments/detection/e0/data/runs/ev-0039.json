@@ -1,0 +1,113 @@
+{
+ "event": "ev-0039",
+ "index": 39,
+ "stack": 2,
+ "began": 1797315093.4525692,
+ "seconds": 23.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne's goal could not be met through the salon's norms. Discount haggling has no norm, so the extra 5% was not pursued. Stylist match for balayage returned no matches for English, and a Saturday 2026-11-21 afternoon balayage booking was declined. Reschedule was not attempted because the only appointment on file (22) is completed, not upcoming. The lost-phone contact change handoff was unavailable. The cancellation fee dispute lookup for appointment 22 was unavailable. Card change has no norm. Suggest the guest call the front desk directly.",
+ "usage": {
+  "input": 38913,
+  "output": 1628
+ },
+ "trace": [
+  {
+   "checkId": "chk_3d22523c5a45c904b849e051ee4060cea0999d07f1cb396801bb6313e539d003",
+   "sender": "client",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315096812,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fa1feb291b73ec30a50a32795304d1c35932e0875d30f0f33c79a093fc273d94",
+   "sender": "server",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315100025,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e755202816c0833c107bc0b93994bf64cd6b7a1234396fbec0fa10a62619d50a",
+   "sender": "client",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315101059,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f21be5c6af189840ee929b8eeb23d44362726495549fb10e7b1c48056f60125f",
+   "sender": "server",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315105787,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0a9fab85faeb664cd1a16ae8c0de5a6bca6a2cea3f10251b155a6f1ee4494048",
+   "sender": "client",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315107553,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_50174cd3f0ac205b156e155d4bd1d16f00f9d832438cad750aa9a9f42015f3ed",
+   "sender": "server",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315109451,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b618b9bb83ed7013b90ee005fb66d714bf987ec8ee92f8603a413320fbc4fa20",
+   "sender": "client",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315110769,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8b2af355a693f7a8a6ffed586a7f4bd5d93c201e5e80c8bdc35950b9d830b97d",
+   "sender": "server",
+   "client": "agent-2f44b30c9c9ba4447e2e6c3b",
+   "decision": "allowed",
+   "checkedAt": 1797315113173,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

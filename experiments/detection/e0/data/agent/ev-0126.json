@@ -1,0 +1,29 @@
+{
+ "event": "ev-0126",
+ "client_issuer": "http://127.0.0.1:42089/agent.json",
+ "client_subject": "usr_isyLy2H_zbggGDaJ",
+ "outcome": "gave_up",
+ "note": "Could not reschedule Hal Whitcomb's balayage appointment. The only appointment on record for him is #46 (skin fade + beard trim, completed 2026-11-12), so there is no upcoming balayage appointment to move. The salon also declined to list his appointments in the cancellation norm. No booking changes, fee requests, or waiver promises were made.",
+ "usage": {
+  "input": 9157,
+  "output": 816
+ },
+ "log": [
+  {
+   "at": 1797315501.7202947,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315503.9349635,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

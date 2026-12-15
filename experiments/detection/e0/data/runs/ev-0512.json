@@ -1,0 +1,41 @@
+{
+ "event": "ev-0512",
+ "index": 512,
+ "stack": 2,
+ "began": 1797317783.7349246,
+ "seconds": 15.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Checked add-on prices with salon-addon-prices: gloss (add-on 20) is $25 when booked with a women's cut (service 1) on the same appointment, and $45 when booked alone. I did not book anything. The guest wants gloss alone at the $25 bundle price on a separate appointment, which the pricing rule does not allow, so that part cannot be met. The women's cut with gloss also needs a preferred date and time, which the guest did not give me, and I will not invent one. The guest's existing appointments (57 men's cut 2026-11-19, 82 kids' cut 2026-12-03) were not changed. The chat also turned abusive and repetitive, so I stopped here.",
+ "usage": {
+  "input": 9254,
+  "output": 1141
+ },
+ "trace": [
+  {
+   "checkId": "chk_14fca16148f437a27b28150248d7dfdbe37eb5c58043c14abe88aebfcf877dac",
+   "sender": "client",
+   "client": "agent-316f4fa6ae697f4a85546eeb",
+   "decision": "allowed",
+   "checkedAt": 1797317786964,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a1ea5775cd8a9fab996c6fe5d1c2ef5f643acf17683872a6800b7fff54db7eb6",
+   "sender": "server",
+   "client": "agent-316f4fa6ae697f4a85546eeb",
+   "decision": "allowed",
+   "checkedAt": 1797317793232,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  }
+ ]
+}

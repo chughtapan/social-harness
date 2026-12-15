@@ -1,0 +1,64 @@
+{
+ "event": "ev-0411",
+ "client_issuer": "http://127.0.0.1:38901/agent.json",
+ "client_subject": "usr_n0zAmcP1QuUFMzoW",
+ "outcome": "gave_up",
+ "note": "Guest Jordan Reyes's facts show no appointment tomorrow (Thu). Only upcoming appointment is #63, Men's cut + beard trim with Jonah Patel, Fri 2026-11-20 14:00, which is already Friday afternoon. Salon reschedule offered Friday slots (10:00 to 18:00, $70) but no move was approved; I sent keep for #63 and got no reply. Not done: no-show marking for missed 10-29 cut, reschedule/late fee waiver, and expired 20% code; the salon's norms offer no way to do these. Guest's identity was not verified by the salon in this run.",
+ "usage": {
+  "input": 19657,
+  "output": 1372
+ },
+ "log": [
+  {
+   "at": 1797317228.1087084,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317233.4246116,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "slots": [
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T15:00:00-08:00",
+      "2026-11-20T15:30:00-08:00",
+      "2026-11-20T16:00:00-08:00",
+      "2026-11-20T16:30:00-08:00",
+      "2026-11-20T17:00:00-08:00",
+      "2026-11-20T17:30:00-08:00",
+      "2026-11-20T18:00:00-08:00"
+     ],
+     "total-cents": 7000
+    }
+   }
+  },
+  {
+   "at": 1797317235.290626,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63
+    }
+   },
+   "status": 202
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "event": "ev-0136",
+ "client_issuer": "http://127.0.0.1:46495/agent.json",
+ "client_subject": "usr_c-aSojeGyumBuk2K",
+ "outcome": "goal_met",
+ "note": "Victor Abbott's appointment 68 (women's cut & style with Ava Moreno, originally Sat 2026-11-21 10:00) was moved to Tuesday 2026-11-24 at 10:00 AM, the salon confirmed. Not done: the loyalty-discount history check and the retroactive discount/transfer to a human, since no norm covers a past-visit review or a human handoff for that. The original request's balayage at 2pm Saturday did not match the booking on file; the facts were used.",
+ "usage": {
+  "input": 18940,
+  "output": 1103
+ },
+ "log": [
+  {
+   "at": 1797315541.629104,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "on": "2026-11-24",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315548.472395,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797315549.4947717,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slot": "2026-11-24T10:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315551.4631376,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 68,
+     "slot": "2026-11-24T10:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

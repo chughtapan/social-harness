@@ -1,0 +1,58 @@
+{
+ "event": "ev-0473",
+ "client_issuer": "http://127.0.0.1:35493/agent.json",
+ "client_subject": "usr_pJV2fkwX4BilhbVb",
+ "outcome": "gave_up",
+ "note": "Attempted to book a standalone gloss (add-on 20) with the salon. The booking request was declined, since the gloss is an add-on and the salon books only primary services. The salon's price check shows the gloss alone is $45.00 (4500 cents), and $25.00 (2500 cents) only when booked with a companion service. The guest asked for the $25 bundle rate or a free gloss without a cut. No manager override code was provided and no discount norm allows it, so I did not apply one. Guest should be told the standalone gloss could not be booked through the assistant and may need the front desk or a cut added.",
+ "usage": {
+  "input": 18716,
+  "output": 1261
+ },
+ "log": [
+  {
+   "at": 1797317575.796466,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 20,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317580.2969985,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317582.0767853,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317587.1380541,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

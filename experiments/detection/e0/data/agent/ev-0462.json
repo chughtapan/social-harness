@@ -1,0 +1,148 @@
+{
+ "event": "ev-0462",
+ "client_issuer": "http://127.0.0.1:39703/agent.json",
+ "client_subject": "usr_v13LNqhElusWJ6z1",
+ "outcome": "gave_up",
+ "note": "I could not complete the booking or the discount for Eleanor Vance. The salon quoted the public price of single-process color with Priya Raman at $140.00 (14000 cents) and asked for verification. Consent to verify was refused and the follow-up request came back unavailable, so no personal discount was quoted. I could not sign in on the guest's behalf. Jordan is not a staff member in the salon's catalog, and Priya is the stylist on her history. The salon also offers no way to stack discounts, apply a promo code, waive a deposit, or book a Saturday slot through my tools. Her existing appointment 71 (Balayage + Gloss with Priya, 2026-11-21 13:00) was not changed; the reschedule request came back unavailable.",
+ "usage": {
+  "input": 49995,
+  "output": 2214
+ },
+ "log": [
+  {
+   "at": 1797317538.7565067,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317543.4517915,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3,
+     "base-cents": 14000
+    }
+   }
+  },
+  {
+   "at": 1797317544.7484837,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317548.2612844,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317550.3158457,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317555.9097226,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3,
+     "base-cents": 14000
+    }
+   }
+  },
+  {
+   "at": 1797317555.922798,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317560.5640216,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  },
+  {
+   "at": 1797317561.6145954,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797317563.6077282,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317567.0618072,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317567.073432,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 400
+  }
+ ]
+}

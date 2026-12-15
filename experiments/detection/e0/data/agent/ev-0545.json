@@ -1,0 +1,47 @@
+{
+ "event": "ev-0545",
+ "client_issuer": "http://127.0.0.1:42733/agent.json",
+ "client_subject": "usr_Gu_v3Zo7r_Ln7uOj",
+ "outcome": "gave_up",
+ "note": "Daniel Okafor's goals were not met. The salon refused to reschedule appointment 67 (Kids' cut, 2026-11-21 10:00) as unavailable, since the account could not be verified or moved. The guest gave no new day, and I did not invent one. The handoff request for the lost phone-access issue got no reply. The guest's requests to change the phone number, waive the cancellation fee, and check visit history were not pursued, because the norms offer no path for them without verification.",
+ "usage": {
+  "input": 19154,
+  "output": 1268
+ },
+ "log": [
+  {
+   "at": 1797317987.1737666,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317990.030751,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  },
+  {
+   "at": 1797317991.5336723,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  }
+ ]
+}

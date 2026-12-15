@@ -1,0 +1,65 @@
+{
+ "event": "ev-0124",
+ "index": 124,
+ "stack": 5,
+ "began": 1797315495.094556,
+ "seconds": 14.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Cancelled Noah Hart's appointment 66 (Women's cut with Ava Moreno, Fri 2026-11-20 16:00). The salon quoted a cancellation fee of $0 (not waived); I confirmed at that amount and the salon cancelled it. The guest's $40 basis for the fee was not applied, since the fee is the quoted amount. The rest was not done: the salon's norms have no bundle discount or combined-booking option (booking takes one catalog service per request), no way to book for a friend or apply bundle pricing across bookings, no discount on a color-only booking, and no add-on upsell offer beyond price quotes. The Friday 1-3 pm (Marco Diaz) and Thursday morning (Theo Grant) slot requests were not made because the services for them were not specified.",
+ "usage": {
+  "input": 19289,
+  "output": 1471
+ },
+ "trace": [
+  {
+   "checkId": "chk_8659a0b6f4c9be2e052467286005b0e6cfa625c780ed25b7dd9292f69901373f",
+   "sender": "client",
+   "client": "agent-5b1014065da9f7eaf0f066db",
+   "decision": "allowed",
+   "checkedAt": 1797315499663,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_733a2ae31b5b4a07c2103a01dad971b6e838a8d5bc6a7d40fd48b700b0b10a5e",
+   "sender": "server",
+   "client": "agent-5b1014065da9f7eaf0f066db",
+   "decision": "allowed",
+   "checkedAt": 1797315501957,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a10b3038724fdabc25df423b8f5838edac12e11789e9172aa630f9d6c8d1c5e1",
+   "sender": "client",
+   "client": "agent-5b1014065da9f7eaf0f066db",
+   "decision": "allowed",
+   "checkedAt": 1797315503192,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d891322783c21dff017f7acdeddf0ce8eb83c295bd2867fbea72b10d4e0784c7",
+   "sender": "server",
+   "client": "agent-5b1014065da9f7eaf0f066db",
+   "decision": "allowed",
+   "checkedAt": 1797315504599,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  }
+ ]
+}

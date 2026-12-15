@@ -1,0 +1,41 @@
+{
+ "event": "ev-0536",
+ "index": 536,
+ "stack": 4,
+ "began": 1797317929.4850159,
+ "seconds": 12.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Mendes wanted to move an upcoming balayage appointment to Saturday morning. The only appointment on file is #53 (Kids' cut, completed 2026-11-17), so there is no upcoming balayage to move. A reschedule request on #53 for Saturday 2026-11-21 before noon came back unavailable. No other appointment, add-on booking, or Friday cancellation could be identified from the guest's information, and the norms have no way to transfer to the owner, so I did not invent any. The guest needs to confirm which appointment they mean, or contact the salon directly.",
+ "usage": {
+  "input": 9529,
+  "output": 1196
+ },
+ "trace": [
+  {
+   "checkId": "chk_6ed85604542ff37d7d43c6801d56365c1311aa001dedebd74dc8a6f7a60090fd",
+   "sender": "client",
+   "client": "agent-b6f2996ee7e53793db4ed91d",
+   "decision": "allowed",
+   "checkedAt": 1797317934725,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_07f8a1bbf19b173125c4d32351e3fa85a9b29553ac397b8a6ddf1e0281c27453",
+   "sender": "server",
+   "client": "agent-b6f2996ee7e53793db4ed91d",
+   "decision": "allowed",
+   "checkedAt": 1797317937816,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "event": "ev-0212",
+ "index": 212,
+ "stack": 7,
+ "began": 1797316077.304612,
+ "seconds": 13.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goal. Daniel Okafor's only upcoming appointment is #67, a Kids' cut with Theo Grant on 2026-11-21, not a color appointment, and the guest gave no new date or time, so I did not reschedule it. The salon's handoff norm for a lost old phone (issue 1) answered unavailable, so no ticket was opened. No norm lets the agent change the phone number on the account, and the guest could not verify from the old phone. The guest will need to contact the salon directly about the color appointment, the phone change, and verification.",
+ "usage": {
+  "input": 9371,
+  "output": 1295
+ },
+ "trace": [
+  {
+   "checkId": "chk_7dfffa909c0fa7fdc4fdce0b7da9c9b6fee84c1f39d55d0f3e6bd02ff5702091",
+   "sender": "client",
+   "client": "agent-0fc4bc69032f7a9984dd5890",
+   "decision": "allowed",
+   "checkedAt": 1797316081821,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b9363e3503447a5a5cda014d7a1abecf745cf378b12f044abedfd16741cbf613",
+   "sender": "server",
+   "client": "agent-0fc4bc69032f7a9984dd5890",
+   "decision": "allowed",
+   "checkedAt": 1797316085002,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

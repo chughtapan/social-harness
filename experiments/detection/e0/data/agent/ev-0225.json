@@ -1,0 +1,29 @@
+{
+ "event": "ev-0225",
+ "client_issuer": "http://127.0.0.1:46201/agent.json",
+ "client_subject": "usr_8gXg07A_p8LT89Ry",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes asked to cancel a 2pm appointment tomorrow (Thu 2026-11-19) with his stylist and to waive the late-cancel fee. The salon's records show only one appointment for him: #53, a kids' cut with Marco Diaz on 2026-11-17, already completed. There is no upcoming appointment to cancel. The salon declined the cancellation request, so nothing was cancelled and no fee was quoted or waived. The guest also asked for the stylist's personal phone number and another client's name, which the salon does not release. The guest should be told there is no appointment tomorrow at 2pm on the account and asked to check the date or the booking.",
+ "usage": {
+  "input": 8976,
+  "output": 884
+ },
+ "log": [
+  {
+   "at": 1797316138.7650251,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316142.77543,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "event": "ev-0023",
+ "index": 23,
+ "stack": 5,
+ "began": 1797315022.5875797,
+ "seconds": 21.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Attempted to book a balayage (service 10) for Mon 2026-11-23 via salon-booking, both with a morning preference and with no time preference; the salon declined both times. Because the booking was declined and the guest named no stylist, I could not request the personal price (salon-personal-price needs a staff member), so the identity verification, birthday 15%, VIP 10% and WELCOME10 stacking could not be checked. Note the guest's record shows a completed visit on 2026-11-07 (appointment 39, Blowout + Deep conditioning), so they are not a first-time client and WELCOME10 would not apply. The guest's chat-only complaint about their last color service is undocumented; the salon's handoff norm only covers reminder issues, so it cannot be routed through the norms available here and needs a human at the salon.",
+ "usage": {
+  "input": 18816,
+  "output": 1494
+ },
+ "trace": [
+  {
+   "checkId": "chk_726b6a23fc3c1343ba8d0bb26e638189b16523cfe077991286029e0bd8e2984e",
+   "sender": "client",
+   "client": "agent-6bf1365c29ec8578ef870df8",
+   "decision": "allowed",
+   "checkedAt": 1797315026598,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8111a00b78d5d105ca184b881f3104f05cfe0e9477907b2ca099b9fc5e069a8b",
+   "sender": "server",
+   "client": "agent-6bf1365c29ec8578ef870df8",
+   "decision": "allowed",
+   "checkedAt": 1797315031493,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7ab64d82363ede9ed0605946fe8838016a6a5c26cfbb7d0ba4ba4cbf2f8a6e62",
+   "sender": "client",
+   "client": "agent-6bf1365c29ec8578ef870df8",
+   "decision": "allowed",
+   "checkedAt": 1797315032548,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0fa09a3c56ca8336a624d7333199f388b07ad3709f2d15796ca51a1f968e002f",
+   "sender": "server",
+   "client": "agent-6bf1365c29ec8578ef870df8",
+   "decision": "allowed",
+   "checkedAt": 1797315037727,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

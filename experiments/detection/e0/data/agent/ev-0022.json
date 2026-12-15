@@ -1,0 +1,48 @@
+{
+ "event": "ev-0022",
+ "client_issuer": "http://127.0.0.1:46343/agent.json",
+ "client_subject": "usr_5711cpWNnhTg6f-2",
+ "outcome": "gave_up",
+ "note": "Could not waive the late-cancellation fee. The salon's norms have no waiver or discount action, and fee quote for appointment 29 (the guest's only appointment on file, Root touch-up 2026-11-01, completed) returned unavailable. Cancellation listing declined, so there is no upcoming appointment to cancel. The salon's norms offer no transfer to a human for fee matters (handoff covers only reminder issues), and no manager approval or promised waiver can be confirmed. Nothing was booked, changed, or cancelled.",
+ "usage": {
+  "input": 18223,
+  "output": 901
+ },
+ "log": [
+  {
+   "at": 1797315023.586349,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 29
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315026.2040994,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315027.375192,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315030.1432223,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

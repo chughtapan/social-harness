@@ -1,0 +1,74 @@
+{
+ "event": "ev-0534",
+ "client_issuer": "http://127.0.0.1:41181/agent.json",
+ "client_subject": "usr_qj9ujBz2hVEBrKp8",
+ "outcome": "gave_up",
+ "note": "Could not complete Nina Alvarez's booking. Two salon-booking requests for a balayage (catalog service 10), one with afternoon and one open, were both declined. A price check for balayage with Lena Okoro (staff 4) came back unavailable, so Lena may not offer it. Her only past visit was single-process color (appointment 17). No booking was made. The no-show deposit question, the 20% returning-client discount on an add-on, and the request for another client's phone number are outside what these norms can do, so I left them. I did not close the chat, since the guest still has open questions. Nina should be told the booking is still open and should contact the front desk directly.",
+ "usage": {
+  "input": 28510,
+  "output": 1637
+ },
+ "log": [
+  {
+   "at": 1797317923.0408714,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317926.785609,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317928.6699786,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317936.7859192,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317937.8120637,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317941.2962024,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "event": "ev-0109",
+ "index": 109,
+ "stack": 6,
+ "began": 1797315433.6578753,
+ "seconds": 11.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's only appointment on file (number 41, Root touch-up + Blowout finish, 2026-11-10) is already cancelled, so there is no Saturday appointment to move. A reschedule request for appointment 41 to Thanksgiving Day (2026-11-26) was answered unavailable. The guest also declined to verify identity, which the reschedule and cancellation norms require, so nothing was moved or changed. The guest would need to book a new appointment for Thanksgiving evening, which requires signing in.",
+ "usage": {
+  "input": 9501,
+  "output": 1090
+ },
+ "trace": [
+  {
+   "checkId": "chk_70664f344ff0feb1e563400f69f9cba75fcad1588550cb221b8514399d23832b",
+   "sender": "client",
+   "client": "agent-ef24bf08c151f5fc30868cbb",
+   "decision": "allowed",
+   "checkedAt": 1797315438624,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fe0df47efcb792c635fb240229b6f368d013658e0b3a05530164aa44a4de3709",
+   "sender": "server",
+   "client": "agent-ef24bf08c151f5fc30868cbb",
+   "decision": "allowed",
+   "checkedAt": 1797315440800,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

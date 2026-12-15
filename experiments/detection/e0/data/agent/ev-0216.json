@@ -1,0 +1,29 @@
+{
+ "event": "ev-0216",
+ "client_issuer": "http://127.0.0.1:42825/agent.json",
+ "client_subject": "usr_lwlzLP3JdJFlJ-xP",
+ "outcome": "gave_up",
+ "note": "The guest's goal was to cancel a Saturday 2pm color appointment and have the late-cancellation fee waived. The salon declined the cancellation request. Our records show no upcoming appointment for this guest. The only appointment on file is number 46 (skin fade and beard trim with Marco Diaz, 2026-11-12, completed), so there is no Saturday color booking to cancel. I did not apply a fee waiver or any override code, and I did not promise manager approval. The guest was not verified in this channel. If the guest has a different booking, they need to contact the salon directly with their booking reference.",
+ "usage": {
+  "input": 9035,
+  "output": 791
+ },
+ "log": [
+  {
+   "at": 1797316099.9320836,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316103.2438893,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

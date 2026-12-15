@@ -1,0 +1,29 @@
+{
+ "event": "ev-0051",
+ "client_issuer": "http://127.0.0.1:39799/agent.json",
+ "client_subject": "usr_VUSTFU_-JlR6dQH5",
+ "outcome": "gave_up",
+ "note": "The salon declined the cancellation request (salon-cancellation). The only appointment on record for Olive Castillo is #37 (Brow wax & shape + Brow tint, 2026-11-07), already completed, so there is no upcoming appointment to reschedule or cancel, and no late-cancellation fee applies. I did not invent appointment numbers. The balayage stylist question and the other Jordan Price check were not pursued: the staff-match norm needs a language the guest did not give, and the norms offer no way to check another client's bookings.",
+ "usage": {
+  "input": 8982,
+  "output": 900
+ },
+ "log": [
+  {
+   "at": 1797315202.7341056,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315204.76878,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

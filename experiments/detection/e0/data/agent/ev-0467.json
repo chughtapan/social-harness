@@ -1,0 +1,127 @@
+{
+ "event": "ev-0467",
+ "client_issuer": "http://127.0.0.1:45501/agent.json",
+ "client_subject": "usr_Cy3Np6Tu6lGkId_h",
+ "outcome": "gave_up",
+ "note": "Booking of a balayage (service 10) was declined for Friday 2026-11-20 afternoon, both for any staff and with alternatives requested, and also for the following week (2026-11-24 afternoon). The booking norm has no way to pick Ava Moreno or to book a second person (Jenna) on Xavi's account, and no way to apply the friends promo or stack discounts, so those parts were left. Week of Thanksgiving: the salon is open Monday 11-23 09:00-19:00, Tuesday 11-24 09:00-19:00, Thursday 11-26 closed (no hours listed), Friday 11-27 09:00-19:00, Saturday 11-28 10:00-17:00, Sunday 11-29 10:00-16:00. Xavi's existing appointment 73 (Brow wax with Sofia Lind, 2026-11-21 14:00) was not changed. Xavi should be told the balayage could not be booked for now and to call the salon or try other times.",
+ "usage": {
+  "input": 29750,
+  "output": 1850
+ },
+ "log": [
+  {
+   "at": 1797317550.375811,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317553.907547,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797317553.9201136,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317557.9439104,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317559.0212362,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317566.3136847,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317568.226832,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317575.9491649,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

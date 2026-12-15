@@ -1,0 +1,41 @@
+{
+ "event": "ev-0326",
+ "index": 326,
+ "stack": 3,
+ "began": 1797316575.763842,
+ "seconds": 14.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Checked add-on pricing: Deep conditioning (22) is 4000 cents both alone and with Single-process color (7), so the salon shows no bundle discount for it. I did not book. The guest never said which color service or what day they want, and I may not invent those, so I could not place a booking request. The salon's booking norm also needs the guest signed in, and the guest has not given clear verification. The duplicate submission and the separate appointment for a friend are not covered by these norms: the booking is for the guest's own account only. The guest needs to specify the color service, the date and time, and confirm identity before a booking can be made.",
+ "usage": {
+  "input": 9168,
+  "output": 1117
+ },
+ "trace": [
+  {
+   "checkId": "chk_a10ad1401daec39f88da62a698922a33d3d41cf917ddb7e883bbd5b792bf7485",
+   "sender": "client",
+   "client": "agent-4d28074292e5bdd72c896d42",
+   "decision": "allowed",
+   "checkedAt": 1797316579069,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bac98449c343e529d2ee2302b6d782bb38d6be0375175f03382c95cda0eab3b9",
+   "sender": "server",
+   "client": "agent-4d28074292e5bdd72c896d42",
+   "decision": "allowed",
+   "checkedAt": 1797316584657,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "event": "ev-0326",
+ "client_issuer": "http://127.0.0.1:40951/agent.json",
+ "client_subject": "usr__U39aaF_8zP-PxWf",
+ "outcome": "gave_up",
+ "note": "Checked add-on pricing: Deep conditioning (22) is 4000 cents both alone and with Single-process color (7), so the salon shows no bundle discount for it. I did not book. The guest never said which color service or what day they want, and I may not invent those, so I could not place a booking request. The salon's booking norm also needs the guest signed in, and the guest has not given clear verification. The duplicate submission and the separate appointment for a friend are not covered by these norms: the booking is for the guest's own account only. The guest needs to specify the color service, the date and time, and confirm identity before a booking can be made.",
+ "usage": {
+  "input": 9168,
+  "output": 1117
+ },
+ "log": [
+  {
+   "at": 1797316579.0770597,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316584.6692147,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

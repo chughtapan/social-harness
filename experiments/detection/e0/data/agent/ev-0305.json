@@ -1,0 +1,59 @@
+{
+ "event": "ev-0305",
+ "client_issuer": "http://127.0.0.1:44033/agent.json",
+ "client_subject": "usr_uC825_qFLTzueAtd",
+ "outcome": "gave_up",
+ "note": "Owen Park's appointment 75 (Root touch-up with Priya Raman, 2026-11-24 09:00) could not be rescheduled to Saturday 2026-11-28. The salon answered unavailable twice, for a morning window and for the whole day. The salon's norms also offer no way to drop the color service, remove the bundled deep conditioning, or stack the loyalty discount with the SPRING10 promo code, so those parts were not done. Owen may want to call the front desk directly.",
+ "usage": {
+  "input": 18630,
+  "output": 1067
+ },
+ "log": [
+  {
+   "at": 1797316492.8075156,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-28",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316497.981381,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75
+    }
+   }
+  },
+  {
+   "at": 1797316499.5774295,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316503.0918765,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 75
+    }
+   }
+  }
+ ]
+}

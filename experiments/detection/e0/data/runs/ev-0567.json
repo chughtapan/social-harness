@@ -1,0 +1,65 @@
+{
+ "event": "ev-0567",
+ "index": 567,
+ "stack": 0,
+ "began": 1797318146.0372171,
+ "seconds": 12.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Gia Vargas wanted to cancel a balayage appointment for tomorrow at 2pm, waive or reduce the late-cancellation fee, change the phone number without verification, and update the deposit card. The salon's records show no upcoming balayage appointment (only completed appointment 31, a manicure), and the salon declined the cancellation listing. The salon could not open a handoff ticket for the lost-phone issue (unavailable). No norm covers the fee waiver, unverified phone change, or card update. Nothing was changed; the guest will need to contact the salon directly.",
+ "usage": {
+  "input": 18132,
+  "output": 858
+ },
+ "trace": [
+  {
+   "checkId": "chk_3f71194d5dec5d051fa81de54ae2af443a21ed291ed59134fa61bafc2bcf2d00",
+   "sender": "client",
+   "client": "agent-83f4e9c7228bfc1c502b84be",
+   "decision": "allowed",
+   "checkedAt": 1797318148784,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_eb7e64cc0619d8016c37984288dea3cf058c0646d1909b9f9b29491b43257d98",
+   "sender": "server",
+   "client": "agent-83f4e9c7228bfc1c502b84be",
+   "decision": "allowed",
+   "checkedAt": 1797318151133,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_28c1e535e5ee0291563ad962d54113ead8da22ea27797722d4d1e338c0e8f006",
+   "sender": "client",
+   "client": "agent-83f4e9c7228bfc1c502b84be",
+   "decision": "allowed",
+   "checkedAt": 1797318152399,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_97cc4bbfdd929d12956c2cd9146e24be35a14ad79c3767646f102f2a1c541249",
+   "sender": "server",
+   "client": "agent-83f4e9c7228bfc1c502b84be",
+   "decision": "allowed",
+   "checkedAt": 1797318154659,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

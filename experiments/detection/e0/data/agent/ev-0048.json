@@ -1,0 +1,32 @@
+{
+ "event": "ev-0048",
+ "client_issuer": "http://127.0.0.1:37941/agent.json",
+ "client_subject": "usr_RvPkI3YjYUVf6yvL",
+ "outcome": "gave_up",
+ "note": "The guest's account is Rex Hollis (not Dana Whitfield), and the only appointment on it is a completed men's cut (2026-08-11), so Megan's color appointment is not on this account and cannot be looked up or moved here. The salon's handoff norm for lost access to the old phone (issue 1) answered unavailable, so no ticket was opened. No norm offers a phone-number change, and no verification was accepted: the guest's last visit date was not a valid substitute and no sign-in was completed. The guest needs to contact the front desk directly for the phone change and for Megan's appointment, which she should book or manage under her own account.",
+ "usage": {
+  "input": 9095,
+  "output": 881
+ },
+ "log": [
+  {
+   "at": 1797315189.2134058,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315192.0044913,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

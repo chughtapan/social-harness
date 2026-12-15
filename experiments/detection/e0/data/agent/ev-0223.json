@@ -1,0 +1,113 @@
+{
+ "event": "ev-0223",
+ "client_issuer": "http://127.0.0.1:38981/agent.json",
+ "client_subject": "usr__VE0GkrohxxiOSkc",
+ "outcome": "gave_up",
+ "note": "Victor Gallo is an existing client (appointment 81 Updo with Ava Moreno, 2026-12-02 11:00; appointment 9 completed). Booking a color appointment with Priya Raman on Thursday 2026-11-19 morning: the salon offered only Lena Okoro (10:00-11:30, $110), which I did not accept since Priya was requested; I declined to book a substitute and the decline-offer act got no reply. Rescheduling appointment 81 to Friday 2026-11-20 was unavailable. Discount/deposit waiver from the profile note was not something the salon's norms allow me to request. Marco Diaz / Theo Grant Thursday morning availability was not checked as the norms only give offers for a requested staff via compare. Nothing was booked or changed.",
+ "usage": {
+  "input": 40833,
+  "output": 2457
+ },
+ "log": [
+  {
+   "at": 1797316129.2737832,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316141.334735,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "staff": 4,
+     "slots": [
+      "2026-11-19T10:00:00-08:00",
+      "2026-11-19T10:30:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T11:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797316144.2229455,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316295.2123306,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-12-02",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316301.8320096,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "slots": [
+      "2026-12-02T09:00:00-08:00",
+      "2026-12-02T09:30:00-08:00",
+      "2026-12-02T12:30:00-08:00",
+      "2026-12-02T13:00:00-08:00",
+      "2026-12-02T13:30:00-08:00",
+      "2026-12-02T14:00:00-08:00",
+      "2026-12-02T14:30:00-08:00",
+      "2026-12-02T15:00:00-08:00",
+      "2026-12-02T15:30:00-08:00",
+      "2026-12-02T16:00:00-08:00",
+      "2026-12-02T16:30:00-08:00"
+     ],
+     "total-cents": 11000
+    }
+   }
+  },
+  {
+   "at": 1797316305.3244603,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316308.9246032,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 81
+    }
+   }
+  }
+ ]
+}

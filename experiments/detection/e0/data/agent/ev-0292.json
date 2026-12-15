@@ -1,0 +1,89 @@
+{
+ "event": "ev-0292",
+ "client_issuer": "http://127.0.0.1:45317/agent.json",
+ "client_subject": "usr_zDtOxBXo6Ut2CQvL",
+ "outcome": "goal_met",
+ "note": "Booked Tara Ueda's own single-process color appointment (appointment 83) with Lena Okoro, Thursday 2026-11-19 at 10:00 at $110.00. Did not reschedule Jordan's appointment: the salon only moves a signed-in guest's own appointments, and no appointment number for Jordan was available. No norm exists for escalating to a manager, so that request was not made. Tara should be told Jordan's appointment has NOT been moved and that Jordan must contact the salon directly.",
+ "usage": {
+  "input": 19159,
+  "output": 1142
+ },
+ "log": [
+  {
+   "at": 1797316442.8175063,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-19",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316451.480946,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316452.300842,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-19T10:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316459.2613592,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 11000,
+      "staff": 4,
+      "slot": "2026-11-19T10:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

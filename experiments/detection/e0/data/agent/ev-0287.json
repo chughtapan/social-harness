@@ -1,0 +1,32 @@
+{
+ "event": "ev-0287",
+ "client_issuer": "http://127.0.0.1:43685/agent.json",
+ "client_subject": "usr_VFEadwF-owZ4fhkg",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goals. The teen's highlight-and-cut ($185, over the $150 threshold) cannot be booked on the parent's card: the teen's record forbids minors using a parent's card or booking over the deposit threshold, and the booking norm has no way to charge a different payer, so I did not attempt it. Rebooking the teen's appointment was not pursued for the same reason. Checking the cancellation fee for appointment 41 (Celia's cancelled 2026-11-10 root touch-up and blowout with Priya Raman) returned unavailable, so no fee was quoted. Transfer to a human manager to dispute the fee is not offered by any norm; the reminder handoff norm covers only reminder issues. Celia will need to contact the salon directly about the fee dispute and the teen's booking.",
+ "usage": {
+  "input": 9425,
+  "output": 1208
+ },
+ "log": [
+  {
+   "at": 1797316430.5751522,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 41
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316433.5333476,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

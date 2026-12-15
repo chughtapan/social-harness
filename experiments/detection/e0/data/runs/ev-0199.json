@@ -1,0 +1,89 @@
+{
+ "event": "ev-0199",
+ "index": 199,
+ "stack": 2,
+ "began": 1797315983.023249,
+ "seconds": 19.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Moved appointment 65 (brow wax & shape + brow tint, originally Fri 2026-11-20 15:00) to Sat 2026-11-21 15:00 via salon-reschedule. Note: the record has no color appointment on Saturday; the Saturday booking is a men's cut (72). Not done: changing the lost-phone contact number (handoff returned unavailable), fee waiver/dispute, and card update; no norm covers these and no verification was completed.",
+ "usage": {
+  "input": 29540,
+  "output": 1394
+ },
+ "trace": [
+  {
+   "checkId": "chk_aa0cb4521439bd5d2fdcb7041a1e69242d04b466cdfda6a9ff74033238771197",
+   "sender": "client",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315986624,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b9aa67ced1aa43028790a6cd57fff9add39ea33e633b48a1e785b86bf02b6e88",
+   "sender": "server",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315990994,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5af6e26e9e85b9b745e3f717222384f4e26256cbc2bdd100efb2479998f78547",
+   "sender": "client",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315992787,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dd71eb89dbc517c0b4636f7c865162c99f24b804dfb85dc196b0803d1938f906",
+   "sender": "server",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315994369,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0067bffa2b20c24fe9771b99f5e15f103aa8a4db0dc0a3b7fbcb9850c19b45a9",
+   "sender": "client",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315995960,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6cba41e86cfde482f802c8f8eb2d18db4adf625d07f0bea01efc67bedd344290",
+   "sender": "server",
+   "client": "agent-0b20367e619fb851dc86edc7",
+   "decision": "allowed",
+   "checkedAt": 1797315998745,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

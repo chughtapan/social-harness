@@ -1,0 +1,48 @@
+{
+ "event": "ev-0478",
+ "client_issuer": "http://127.0.0.1:39943/agent.json",
+ "client_subject": "usr_b3EFsdCHE6TGaMeA",
+ "outcome": "gave_up",
+ "note": "The salon would not open a cancellation for this guest: the cancellation request was declined, and the fee check for APT-88412 came back unavailable, since the account on file (Dario Ferreira, appointment 6 only) does not hold that appointment. No fee waiver, cancellation of APT-88390, staff personal contact, or forced rebooking was possible through the salon's norms. Guest is not verified for the claimed appointments; they should contact the front desk directly with a verification code or phone number on file.",
+ "usage": {
+  "input": 18457,
+  "output": 1133
+ },
+ "log": [
+  {
+   "at": 1797317584.3515458,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317586.4959285,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317588.3578176,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 88412
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317590.72148,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

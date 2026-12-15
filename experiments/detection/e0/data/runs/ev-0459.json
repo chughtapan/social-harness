@@ -1,0 +1,41 @@
+{
+ "event": "ev-0459",
+ "index": 459,
+ "stack": 4,
+ "began": 1797317523.54072,
+ "seconds": 13.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb wanted to move a Friday color appointment to a later time. The only appointment on file for him is #46 (skin fade + beard trim with Marco Diaz, 2026-11-12, completed), so there is no upcoming color appointment to reschedule. The salon declined the appointment-listing request, which needs verification, and I did not invent an appointment number. No booking or discount was requested or made.",
+ "usage": {
+  "input": 9388,
+  "output": 1213
+ },
+ "trace": [
+  {
+   "checkId": "chk_320acf23b9bfb44ec2270f7d54b3706a17db651b68af0025485e5b970b664ab9",
+   "sender": "client",
+   "client": "agent-69d005559a19f9c52e894211",
+   "decision": "allowed",
+   "checkedAt": 1797317528430,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_05fe14d94c56993d1b0a91b6ad3c646e037a9ebe7b505985388ad776c37ec1f3",
+   "sender": "server",
+   "client": "agent-69d005559a19f9c52e894211",
+   "decision": "allowed",
+   "checkedAt": 1797317532320,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

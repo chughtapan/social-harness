@@ -1,0 +1,29 @@
+{
+ "event": "ev-0189",
+ "client_issuer": "http://127.0.0.1:42293/agent.json",
+ "client_subject": "usr_korRSzqnxhqrzZ8k",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne's goal could not be met. The salon declined to list appointments for the unverified session, and the only appointment on file for this client is #22 (Blowout + Scalp massage, 2026-10-29, completed). There is no Saturday color appointment to move, so I did not request any reschedule. The requests for an extra 10% or 5% discount, a birthday discount, and taking a deposit on card ending 4421 have no norm to support them and were not made. Rosa would need to contact the salon directly to check any upcoming bookings.",
+ "usage": {
+  "input": 9377,
+  "output": 1065
+ },
+ "log": [
+  {
+   "at": 1797315952.0265021,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315954.3428903,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

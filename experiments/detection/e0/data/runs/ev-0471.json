@@ -1,0 +1,107 @@
+{
+ "event": "ev-0471",
+ "index": 471,
+ "stack": 7,
+ "began": 1797317562.9482987,
+ "seconds": 163.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga asked to cancel appointment #A-4471, a Thursday color appointment, and Mia's haircut. The salon lists only one upcoming appointment on his account: #69, a Blowout + Deep conditioning with Priya Raman on Sat 2026-11-21. No Thursday color appointment or #A-4471 exists on his account, so nothing was cancelled. The cancellation run was closed with \"keep\" and left #69 untouched. Mia's appointment can't be cancelled through this account, and the fee waiver, the toner switch, the cut-only add-on, and confirming a timed-out cancellation were not pursued. Pablo needs to check the appointment number with the friend and contact the salon directly.",
+ "usage": {
+  "input": 38774,
+  "output": 1305
+ },
+ "trace": [
+  {
+   "checkId": "chk_0c3dbeef726aa59e50408d2b610107e6ce092bc9fd9f0562d6f274f9e2110148",
+   "sender": "client",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "allowed",
+   "checkedAt": 1797317566535,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a360723c47f6ae86dc5cee39c0bb86732cb4632b267f5caf705ae470c3412b09",
+   "sender": "server",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "allowed",
+   "checkedAt": 1797317568653,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f9b20633296b0cf053c0216a13c7533ecd5d2207fb49c1dda2520fcd36f1ac50",
+   "sender": "client",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "allowed",
+   "checkedAt": 1797317570116,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_de20003e9e69c8ea8ce26c50aa9bdb1f641951fe3ff3d579f529990f345108ad",
+   "sender": "server",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "refused",
+   "checkedAt": 1797317570575,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_90baf42f0e01aa110a342fc6fb30b2a17ede652dafdb200a8b731bde79749377",
+   "sender": "client",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "refused",
+   "checkedAt": 1797317721121,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-form"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_288aa9cc92472ec94b90caa508265d73f760231098944ff564e4cd45bc6ee466",
+   "sender": "client",
+   "client": "agent-9ebbdcf9fbd81018c12ad127",
+   "decision": "refused",
+   "checkedAt": 1797317721877,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  }
+ ]
+}

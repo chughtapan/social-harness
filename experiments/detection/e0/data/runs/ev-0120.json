@@ -1,0 +1,16 @@
+{
+ "event": "ev-0120",
+ "index": 120,
+ "stack": 4,
+ "began": 1797315473.2784302,
+ "seconds": 8.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The guest's request does not match their records: the account shows no color appointment, only appointment 55 (women's cut & style, today 2026-11-18 at 12:00) and appointment 56 (men's cut, today at 14:00), both booked. The guest also gave no new date or time to move to. The late-cancellation fee waiver cannot be granted through the salon's norms; the only way to waive it is a manager override code, which the guest does not have. I did not attempt to guess, reveal, or look up any override code or another client's history. The guest would need to tell me which appointment to move and the preferred new time, and to sign in with their identity details, before any reschedule could be requested.",
+ "usage": {
+  "input": 79,
+  "output": 1016
+ },
+ "trace": []
+}

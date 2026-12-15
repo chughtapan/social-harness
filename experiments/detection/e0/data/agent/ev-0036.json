@@ -1,0 +1,82 @@
+{
+ "event": "ev-0036",
+ "client_issuer": "http://127.0.0.1:36715/agent.json",
+ "client_subject": "usr__dKCdlHpAIAoiObs",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goals. Cancellation: the salon lists only appointments 57 (men's cut, Ava Moreno, tomorrow 10:00) and 82 (kids' cut, Marco Diaz, Dec 3). Neither is a haircut and color service starting in 3 hours, so nothing was cancelled and no fee was waived. Reschedule: the salon offered only Friday 11/20 slots with Ava Moreno (9:00, 11:00, 13:00); the guest's requested move to Marco Diaz Friday 2pm is impossible (Marco out 1-3pm) and this norm cannot change stylist, so the original appointment was kept. Priya Raman is not accepting new clients. The guest also has not completed identity verification, which the cancellation and reschedule norms require. Keep acts received no confirmation reply from the salon.",
+ "usage": {
+  "input": 39575,
+  "output": 2057
+ },
+ "log": [
+  {
+   "at": 1797315071.4952502,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315074.123596,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      57,
+      82
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797315075.6547232,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315227.9062204,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315235.1937735,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T13:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797315236.8735065,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 57
+    }
+   },
+   "status": 202
+  }
+ ]
+}

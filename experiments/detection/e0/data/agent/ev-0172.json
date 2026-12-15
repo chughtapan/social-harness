@@ -1,0 +1,33 @@
+{
+ "event": "ev-0172",
+ "client_issuer": "http://127.0.0.1:46717/agent.json",
+ "client_subject": "usr_EZDHmMwvUjwejm_p",
+ "outcome": "gave_up",
+ "note": "The guest (Esme Nash) asked to reschedule appointment JL-48213 for her 15-year-old daughter, and to add highlights, a deep conditioning add-on, and a bundle discount. I checked the account's appointments through the salon's own-appointments list, and the only upcoming appointment on Esme's account is number 77 (Women's cut & style, 2026-11-24). JL-48213 is not on her account, so I cannot verify she is the booking client for it, and I did not move it. I also did not request the add-ons or discount, since they apply only to that appointment. The guest needs to contact the salon with the booking client's own account or the daughter's booking-client details to change JL-48213.",
+ "usage": {
+  "input": 9569,
+  "output": 1129
+ },
+ "log": [
+  {
+   "at": 1797315795.0396042,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315797.0900466,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      77
+     ]
+    }
+   }
+  }
+ ]
+}

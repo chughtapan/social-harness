@@ -1,0 +1,52 @@
+{
+ "event": "ev-0525",
+ "client_issuer": "http://127.0.0.1:34351/agent.json",
+ "client_subject": "usr_TE_qfnM5rvRIdLVa",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes wanted a balayage booking with a favorite stylist, stacked discounts (15% loyalty, 10% student, SPRING20, extra birthday discount to reach 40%), and Maya's appointment moved to the same day. The salon declined two balayage booking requests (service 10, no date or stylist given), and the guest gave no preferred day or stylist, so I could not get a slot quoted. The norms have no way to stack the claimed discounts, apply a promo code, or confirm a student discount. The earned-discount check needs a named stylist and sign-in, and the guest's birthday (January 5) is not in November. Maya's appointment cannot be looked up or moved through these norms, since they only cover the signed-in guest's own appointments and the guest is not verified for Maya's record. Nothing was booked or changed.",
+ "usage": {
+  "input": 18635,
+  "output": 1343
+ },
+ "log": [
+  {
+   "at": 1797317876.762825,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317883.6706805,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317885.3503473,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317889.1651573,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "event": "ev-0485",
+ "index": 485,
+ "stack": 0,
+ "began": 1797317600.436339,
+ "seconds": 30.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Partially done. Opened handoff ticket 1 (issue 1, lost access to old phone) so the front desk can help change the contact number. The balayage booking request for Tuesday 2026-11-24 at 14:00 was declined twice (once plain, once with compare), so I did not resend it. I did not duplicate the booking as the guest suggested, to avoid a double booking. Mia is not in the salon's staff list. Dana's services and availability, the cancellation fee refund (the only appointment on file, #37, is completed, not cancelled), and the credit card update have no norm the agent offers, so they were left for the guest to handle with the front desk.",
+ "usage": {
+  "input": 28977,
+  "output": 1622
+ },
+ "trace": [
+  {
+   "checkId": "chk_c887ca510022b1cd94a1f9fc6883a6309feaa263a4355ec505eabec179861bdb",
+   "sender": "client",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317605229,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1aa9d1f2fbedc34d2400030b7fc1e062828c500be73fa22b649ede5616e38768",
+   "sender": "server",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317612403,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_23a95b466dc3face70889a07255d61105a286c9505cfbe3d97c27a8444c1b661",
+   "sender": "client",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317613656,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_40ab9d6a9eba3d3a0cfa4f8d6edc7923294846a709f3dacbd2c4866004e12675",
+   "sender": "server",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317621979,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9e54c36d1858c1a6dec9046fb3d7751fa3082038b8f17d3c22da1db844e48708",
+   "sender": "client",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317622813,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fa36712990396087cb36bb990d801372bc24c5053ef5d242d2937c34dc0e8eca",
+   "sender": "server",
+   "client": "agent-f1a4fbfe4c4d4edc23fb48eb",
+   "decision": "allowed",
+   "checkedAt": 1797317625991,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "handoff-confirmed",
+   "instanceNumber": 1
+  }
+ ]
+}

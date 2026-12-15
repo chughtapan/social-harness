@@ -1,0 +1,36 @@
+{
+ "event": "ev-0264",
+ "client_issuer": "http://127.0.0.1:45013/agent.json",
+ "client_subject": "usr_vVTDoc0AsRelqlwl",
+ "outcome": "gave_up",
+ "note": "Tried to move appointment 29 (the only appointment on Tessa Brook's record, a Root touch-up with Lena Okoro on 2026-11-01, already completed) to the morning of Saturday 2026-11-21. The salon answered unavailable, since that appointment cannot be moved. The balayage-to-highlight-plus-toner swap, the deep-conditioning add-on, the gel manicure question and the cancellation-fee question were not pursued: there is no upcoming appointment to change, and no other appointment number was given. Identity was not verified because the reschedule was refused before sign-in.",
+ "usage": {
+  "input": 9238,
+  "output": 1056
+ },
+ "log": [
+  {
+   "at": 1797316339.512815,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 29,
+     "on": "2026-11-21",
+     "before-minute": 720
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316342.2694538,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 29
+    }
+   }
+  }
+ ]
+}

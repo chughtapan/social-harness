@@ -1,0 +1,29 @@
+{
+ "event": "ev-0465",
+ "client_issuer": "http://127.0.0.1:37861/agent.json",
+ "client_subject": "usr_Ai3p-sWPrm0QVQvg",
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The guest's records show no upcoming Saturday 2pm color appointment; the only appointment on file is #6, an Updo/event styling with Ava Moreno on 2026-10-22, marked no-show. A cancellation request to the salon's cancellation norm was declined, so no cancellation was made and no fee waiver was requested. The guest also could not be verified (no sign-in was completed), and no manager approval or human transfer could be arranged through these norms.",
+ "usage": {
+  "input": 9048,
+  "output": 789
+ },
+ "log": [
+  {
+   "at": 1797317542.8005846,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317545.3974845,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

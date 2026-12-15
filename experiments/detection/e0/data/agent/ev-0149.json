@@ -1,0 +1,118 @@
+{
+ "event": "ev-0149",
+ "client_issuer": "http://127.0.0.1:40517/agent.json",
+ "client_subject": "usr_0rR-HYMibIsLhbK1",
+ "outcome": "gave_up",
+ "note": "Could not complete the request for Hugo Duarte. Booking a women's cut for Tue 2026-11-24 only offered staff member 5 (Theo Grant) at $55, not Ava Moreno, and the norms let me name no staff member. I declined that offer, though the salon did not confirm the decline. Full color was not requested as a separate booking. The free gloss cannot be added at no charge: gloss is a priced add-on. The Thursday appointment with Marco cannot be moved because the only appointment on file for this guest is #13 (Kids' cut + deep conditioning with Ava, completed 2026-10-24), and rescheduling requires sign-in. The 40% discount cannot be applied: personal pricing requires verification, and no code was provided.",
+ "usage": {
+  "input": 40251,
+  "output": 1644
+ },
+ "log": [
+  {
+   "at": 1797315613.136973,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315620.8793068,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797315621.8916898,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315622.9978569,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315773.1871412,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-24",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315791.4414563,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00",
+      "2026-11-24T14:00:00-08:00",
+      "2026-11-24T14:30:00-08:00",
+      "2026-11-24T15:00:00-08:00",
+      "2026-11-24T15:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797315793.3585563,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

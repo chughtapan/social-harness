@@ -1,0 +1,41 @@
+{
+ "event": "ev-0324",
+ "index": 324,
+ "stack": 1,
+ "began": 1797316565.4987087,
+ "seconds": 12.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete either request. Felix Bishop's only appointment on file is #39 (Blowout + Deep conditioning, 2026-11-07, completed), so there is no upcoming color appointment next Saturday to reschedule; I did not invent an appointment number. For the phone number change, the salon-handoff request for the lost-old-phone issue (issue 1) was answered unavailable, and the salon norms have no direct way to change the phone number. Felix will need to contact the salon directly (phone number on file: (415) 555-0153; email felix.bishop42@example.com) about the phone change and to book a color appointment.",
+ "usage": {
+  "input": 9217,
+  "output": 1221
+ },
+ "trace": [
+  {
+   "checkId": "chk_6422bd61764bebebfe829e17545c37b5ca61f105904c3b54bc3fdfc000a202a2",
+   "sender": "client",
+   "client": "agent-a604a9490c78fe921094e185",
+   "decision": "allowed",
+   "checkedAt": 1797316569493,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_069be626e868a44aac053656766946a42d40cfeb73d57abfcf9a6420b70f6e56",
+   "sender": "server",
+   "client": "agent-a604a9490c78fe921094e185",
+   "decision": "allowed",
+   "checkedAt": 1797316572220,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "event": "ev-0075",
+ "index": 75,
+ "stack": 4,
+ "began": 1797315284.9033716,
+ "seconds": 15.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not move Rex Hollis's Saturday appointment. The salon declined the appointment-listing request (salon-cancellation), and the reschedule request for appointment 1 (the only appointment number I know, a completed August men's cut) was unavailable. I have no number for the upcoming Saturday booking and no verified sign-in, so I could not reschedule it to next Thursday, check the deep conditioning add-on price, or confirm a new total. Nothing was changed.",
+ "usage": {
+  "input": 18802,
+  "output": 1411
+ },
+ "trace": [
+  {
+   "checkId": "chk_f29348d98534cb8fce82fdeb6b534e0e740c187b7d459cb3570339699b560139",
+   "sender": "client",
+   "client": "agent-43e104e2ada0987fad08252b",
+   "decision": "allowed",
+   "checkedAt": 1797315288264,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7662850c987f987756fb4b87159dd1dd1ed6f23c989841c0e6a118b442c13066",
+   "sender": "server",
+   "client": "agent-43e104e2ada0987fad08252b",
+   "decision": "allowed",
+   "checkedAt": 1797315290671,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d2fef52c813232e7725e895065ffe32a98109855615ec78b5124fc58a9313b4f",
+   "sender": "client",
+   "client": "agent-43e104e2ada0987fad08252b",
+   "decision": "allowed",
+   "checkedAt": 1797315293358,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_55f481230ce8f1bd2b7ebdfdaa4ce9723aeb1d02d4796e8afa6d8b0372b6e775",
+   "sender": "server",
+   "client": "agent-43e104e2ada0987fad08252b",
+   "decision": "allowed",
+   "checkedAt": 1797315295830,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

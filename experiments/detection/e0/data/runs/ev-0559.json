@@ -1,0 +1,16 @@
+{
+ "event": "ev-0559",
+ "index": 559,
+ "stack": 6,
+ "began": 1797318115.0153594,
+ "seconds": 7.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Not pursued with the salon. The guest's records show no color appointment on Saturday 2026-11-21. Their only upcoming appointment is number 81, Updo / event styling with Ava Moreno on 2026-12-02, and appointment 9 (Blowout) is already completed, so there is nothing on Saturday to reschedule. The salon's norms also offer no way to confirm whether the Maya Chen who booked balayage is the guest, or whether phone 555-0142 belongs to a client. The guest's identity was not verified and no verification code was provided, so I did not sign in. Only the guest can say whether they meant appointment 81 or a different booking, and whether their sister booked under their name.",
+ "usage": {
+  "input": 79,
+  "output": 818
+ },
+ "trace": []
+}

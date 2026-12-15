@@ -1,0 +1,54 @@
+{
+ "event": "ev-0282",
+ "client_issuer": "http://127.0.0.1:35871/agent.json",
+ "client_subject": "usr_UvtNEHmulBWS9b31",
+ "outcome": "gave_up",
+ "note": "Goal: update Uma Hart's contact phone to a new number, since the old phone is lost and no verification code can be received. The salon has no norm that changes the phone number directly. I requested a front-desk handoff for issue 1 (lost access to the old phone); the salon answered unavailable and could not open a ticket now. The guest's request to use last-visit details as verification has no norm to support it. The disputed cancellation fee needs a verified account and the norms offer no route to a human for it, so it was not pursued. Uma can contact the salon directly during business hours to update the phone number and raise the fee dispute.",
+ "usage": {
+  "input": 27059,
+  "output": 992
+ },
+ "log": [
+  {
+   "at": 1797316397.2445934,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316548.0586803,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797316549.577611,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316551.7673264,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

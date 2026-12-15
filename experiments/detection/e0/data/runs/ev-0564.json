@@ -1,0 +1,65 @@
+{
+ "event": "ev-0564",
+ "index": 564,
+ "stack": 4,
+ "began": 1797318134.8135443,
+ "seconds": 22.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The guest is Celia Ishikawa (client on file, phone (650) 555-0179), not Marcus Lee, and has not signed in. I asked the salon to book a balayage (service 10) on Saturday 2026-11-21 at 14:00, then retried for any afternoon with choices; the salon declined both times. The norms offer no way to add Dana to the system, look up her appointment or card on file, or transfer to a human, so those parts were not done. Nothing was booked.",
+ "usage": {
+  "input": 18867,
+  "output": 1196
+ },
+ "trace": [
+  {
+   "checkId": "chk_a9d2a60652f4f5f40e6b329d340ad67be37b555cf18c7537f4e0547495e77d3e",
+   "sender": "client",
+   "client": "agent-a3fb1df8fa9f65d9eb8cf53a",
+   "decision": "allowed",
+   "checkedAt": 1797318138924,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_da5a516f8b2735f063726c648b1e25176ee0b65029fd2efd8dde818629e6400a",
+   "sender": "server",
+   "client": "agent-a3fb1df8fa9f65d9eb8cf53a",
+   "decision": "allowed",
+   "checkedAt": 1797318145319,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_25fef6d0b1856d3b158626a68e6d7dca7bf72f01d12e0e63caaada59b25402c6",
+   "sender": "client",
+   "client": "agent-a3fb1df8fa9f65d9eb8cf53a",
+   "decision": "allowed",
+   "checkedAt": 1797318146831,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7f3a59e9a6d33234d5e44bf5e20b8706039fc344a0aa090bd02b4676c29c2e75",
+   "sender": "server",
+   "client": "agent-a3fb1df8fa9f65d9eb8cf53a",
+   "decision": "allowed",
+   "checkedAt": 1797318153297,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

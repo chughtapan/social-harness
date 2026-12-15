@@ -1,0 +1,84 @@
+{
+ "event": "ev-0112",
+ "index": 112,
+ "stack": 3,
+ "began": 1797315444.876717,
+ "seconds": 17.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga wanted to reschedule a color appointment, look up her birthday/VIP discount, and get a no-show fee waived and refunded. Her only appointments on file are #10 (skin fade, 2026-10-22, completed) and #44 (kids' cut, 2026-11-11, completed), so there is no upcoming color appointment to move. Rescheduling #44 was unavailable, and the cancellation-fee check for #10 was unavailable because the guest did not sign in. She would not verify, so no discount lookup was possible. The salon's norms also offer no way to waive or refund a fee, and the reminder handoff does not cover this. Nothing was changed or promised.",
+ "usage": {
+  "input": 20178,
+  "output": 1864
+ },
+ "trace": [
+  {
+   "checkId": "chk_dbbdf7d23fd4887a3dabb7226e4bdd8417e12101dc1d13a257299186dce6d1d9",
+   "sender": "client",
+   "client": "agent-8bffebc266343b271fefce96",
+   "decision": "allowed",
+   "checkedAt": 1797315452666,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dc04b60e11fc1e714ab124fee23471993bb2a2e41ea1f808b2f559cc62e1b1bc",
+   "sender": "server",
+   "client": "agent-8bffebc266343b271fefce96",
+   "decision": "allowed",
+   "checkedAt": 1797315455494,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_61f4a89ca69cefd1232df0e2bb716936d7a2d8d164f78b9aa1825b1d735cb55f",
+   "sender": "client",
+   "client": "agent-8bffebc266343b271fefce96",
+   "decision": "allowed",
+   "checkedAt": 1797315456587,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_bc4193a3c78f4a37e80c64c79f5353e98aabcf6daac099c7c5cb1343927b32b7",
+   "sender": "server",
+   "client": "agent-8bffebc266343b271fefce96",
+   "decision": "refused",
+   "checkedAt": 1797315457856,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancel-fee-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancel-fee-form"
+   ],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_85fc5e3a69672160d50224b14e84dca421e9e5bb5ade6a8f9c1fe9831404cf64",
+   "sender": "server",
+   "client": "agent-8bffebc266343b271fefce96",
+   "decision": "allowed",
+   "checkedAt": 1797315458308,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 2
+  }
+ ]
+}

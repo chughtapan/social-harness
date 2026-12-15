@@ -1,0 +1,59 @@
+{
+ "event": "ev-0124",
+ "client_issuer": "http://127.0.0.1:46025/agent.json",
+ "client_subject": "usr_lQTthHS2sLlz5Bmo",
+ "outcome": "gave_up",
+ "note": "Cancelled Noah Hart's appointment 66 (Women's cut with Ava Moreno, Fri 2026-11-20 16:00). The salon quoted a cancellation fee of $0 (not waived); I confirmed at that amount and the salon cancelled it. The guest's $40 basis for the fee was not applied, since the fee is the quoted amount. The rest was not done: the salon's norms have no bundle discount or combined-booking option (booking takes one catalog service per request), no way to book for a friend or apply bundle pricing across bookings, no discount on a color-only booking, and no add-on upsell offer beyond price quotes. The Friday 1-3 pm (Marco Diaz) and Thursday morning (Theo Grant) slot requests were not made because the services for them were not specified.",
+ "usage": {
+  "input": 19289,
+  "output": 1471
+ },
+ "log": [
+  {
+   "at": 1797315499.6697037,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 66
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315501.9708376,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 66,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797315503.2021937,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 66,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315504.6117017,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 66,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

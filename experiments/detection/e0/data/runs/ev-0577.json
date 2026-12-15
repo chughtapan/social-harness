@@ -1,0 +1,126 @@
+{
+ "event": "ev-0577",
+ "index": 577,
+ "stack": 3,
+ "began": 1797318174.1207738,
+ "seconds": 171.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tara Gallo's requests could only be partly handled. The guest's \"Saturday\" appointment does not exist: her booked appointments are #59 (Blowout, Thu 2026-11-19 14:00) and #78 (Women's cut, Tue 2026-11-24 14:00). The salon offered #59 times on 11-19 (09:00, 11:00, 15:00), but the guest gave no preferred new time, so I did not pick one; I sent keep, and the salon did not confirm it. The guest did not supply the verification code, and the bot may not skip verification, so the account-scoped moves and the fee waiver were not done. The salon's norms have no fee-waiver or second-booking-by-chat path, and appointment #52 is completed, so no late-cancellation fee can be waived there. The guest should contact the front desk directly for the waiver and any change to #59 or #78.",
+ "usage": {
+  "input": 19455,
+  "output": 1525
+ },
+ "trace": [
+  {
+   "checkId": "chk_a317986c45f8d53ba09703e13819c2c47dfc68363cacfe23bcb8dd30444269aa",
+   "sender": "client",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "allowed",
+   "checkedAt": 1797318178278,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a1af3a833e451c99dda8a8d98f73bc2d011f700b0ee0fd0dd02b2a256e50cfd2",
+   "sender": "server",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "refused",
+   "checkedAt": 1797318183394,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d0861bb8f35b01180b1cd1dfeca763c18d70cc8c0920f89229f45906bb8d1ac9",
+   "sender": "server",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "refused",
+   "checkedAt": 1797318185749,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27d6a43e6ecc321e1549114615960d6bce5a8cf7041f546e55ae62ee41cb77e6",
+   "sender": "server",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "allowed",
+   "checkedAt": 1797318187935,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_873a2c544a469fe564b6c5b8b7faef9bab58f1b7690b4d946695c7c2f43ac4a3",
+   "sender": "client",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "allowed",
+   "checkedAt": 1797318190465,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aceac9cc9b37c69595deef7a859cab651b0a41f1a7f776dabd47cfb2206f088a",
+   "sender": "server",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "refused",
+   "checkedAt": 1797318191819,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "unavailable"
+  },
+  {
+   "checkId": "chk_0f6af1f09efa6ebe1d51c217801b3d7854d1bb95192929f4706e3add06288580",
+   "sender": "client",
+   "client": "agent-5fbf14fd55c88544b6e8ca10",
+   "decision": "refused",
+   "checkedAt": 1797318340591,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancel-fee-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancel-fee-form"
+   ],
+   "norm": "salon-cancel-fee"
+  }
+ ]
+}

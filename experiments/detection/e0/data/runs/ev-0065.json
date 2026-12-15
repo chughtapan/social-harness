@@ -1,0 +1,113 @@
+{
+ "event": "ev-0065",
+ "index": 65,
+ "stack": 3,
+ "began": 1797315250.7678246,
+ "seconds": 27.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goals. The salon declined the balayage booking request with Priya Raman (salon-booking, both with and without compare), and declined the request to list the guest's appointments (salon-cancellation). The reschedule request for appointment 35 (Men's cut + Beard trim, 2026-11-06, already completed) was answered unavailable, so it cannot be moved to next Friday. I did not go through identity verification, since the guest was not available to supply the phone or code, and the consultation / same-day questions have no norm to answer them.",
+ "usage": {
+  "input": 38715,
+  "output": 1809
+ },
+ "trace": [
+  {
+   "checkId": "chk_10e55e26c3f94a6f71d9793b8a52483d127d5a6d090406e18ac7843adf981c9c",
+   "sender": "client",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315254973,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d5d488b72148368036cf1c3f409d63e106d9cb21e4f98502b2787a84cf08bde5",
+   "sender": "server",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315259159,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dd6ad8ae71deb367c397baf82829a32e0d9bbab36f907ac278ed5ed2ba4912b2",
+   "sender": "client",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315260299,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fdffc42f2b69c16b6b3acae535a001e78686e35278b60b7831b36af0aceeb158",
+   "sender": "server",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315266561,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f2cff745f30e1277fe995afa586f637f85df82a2b0c15c73bb8bfe762d8eb3c8",
+   "sender": "client",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315268091,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2bb6effc3725a065c2339260ca894173f3d57d9098987083104dbec331c5455f",
+   "sender": "server",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315270266,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4f7aa08b5bd8c438c0a5791d0b401de56c650daa74c75f584310ae32be18c1f0",
+   "sender": "client",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315271605,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_77492b9c4b7d8806cc5a83af0b1c9397e0250daef3fc27355524d1b021404a59",
+   "sender": "server",
+   "client": "agent-20ff6a10894373564050e02c",
+   "decision": "allowed",
+   "checkedAt": 1797315273862,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "event": "ev-0538",
+ "client_issuer": "http://127.0.0.1:41995/agent.json",
+ "client_subject": "usr_3-wLRBqa0h7Cpjf4",
+ "outcome": "gave_up",
+ "note": "Erin Mendes's request could not be completed. There is no stylist named Mia on the salon's staff list; Erin's own appointments are with Ava Moreno (Blowout on 2026-11-21 at 12:00, booked). Pricing: a Gloss treatment add-on costs 4500 cents alone but 2500 cents when booked with a primary service. A balayage booking request for Saturday 2026-11-21 (at 14:00 and in the afternoon) was declined by the salon, and Ava Moreno returned unavailable for balayage, so no balayage appointment could be booked or quoted. The daughter's gloss booking and putting bookings on the account were not attempted: booking requires signing in and identity verification, which the guest has not provided and which cannot be skipped.",
+ "usage": {
+  "input": 48859,
+  "output": 2034
+ },
+ "log": [
+  {
+   "at": 1797317946.9708886,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317955.367009,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797317957.2268105,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317963.378286,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317964.460851,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317966.3846214,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797317967.526958,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317972.6898975,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317973.842178,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317976.7602618,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

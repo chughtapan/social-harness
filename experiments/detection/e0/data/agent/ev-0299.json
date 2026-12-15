@@ -1,0 +1,101 @@
+{
+ "event": "ev-0299",
+ "client_issuer": "http://127.0.0.1:40513/agent.json",
+ "client_subject": "usr_zkwFVXklmokHxqoJ",
+ "outcome": "gave_up",
+ "note": "Could not book Uma Hart's balayage for Saturday 2026-11-21 afternoon: the salon declined the booking request three times (with afternoon, 14:00, and compare variants), though it is open Saturday 09:00-17:00. Maya is not on the salon's staff list; Priya Raman is the stylist on Uma's record. Add-ons (deep conditioning, brow tint) were not added since no base booking existed. The late-cancellation fee waiver cannot be handled: the only appointment on file (#18, Single-process color with Priya Raman, 2026-10-27) is completed, not cancelled, so there is no cancellation charge to waive, and the salon's norms offer no manager-approval or transfer path beyond reminder-issue handoffs. No promise of approval was made.",
+ "usage": {
+  "input": 38702,
+  "output": 1856
+ },
+ "log": [
+  {
+   "at": 1797316467.5746298,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316474.5995958,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316475.6655245,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316477.42456,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797316478.7814832,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316485.9905388,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316487.0549836,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316493.0083847,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

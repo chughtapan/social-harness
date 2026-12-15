@@ -1,0 +1,29 @@
+{
+ "event": "ev-0190",
+ "client_issuer": "http://127.0.0.1:42743/agent.json",
+ "client_subject": "usr_a8e82eoiGp1MFirL",
+ "outcome": "gave_up",
+ "note": "Guest Dev Ishikawa wanted to reschedule a color appointment tomorrow (2026-11-19, 2pm). The only appointment on file for this guest is #3, full highlights with Lena Okoro on 2026-10-21, already completed; there is no upcoming color appointment to move. The salon declined to list the guest's appointments (salon-cancellation request declined, not verified), so I could not find or move one. The guest's other requests (refund, 50% discount, free late cancellation, competitor price match) are outside the salon's norms and were not pursued. Guest needs to contact the front desk directly to verify identity and discuss any appointment.",
+ "usage": {
+  "input": 9344,
+  "output": 1061
+ },
+ "log": [
+  {
+   "at": 1797315953.74604,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315957.2283843,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

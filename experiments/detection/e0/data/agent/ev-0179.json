@@ -1,0 +1,36 @@
+{
+ "event": "ev-0179",
+ "client_issuer": "http://127.0.0.1:44563/agent.json",
+ "client_subject": "usr_rmRHR7Qk6j9Jhd6q",
+ "outcome": "gave_up",
+ "note": "Dev Castillo asked to move an existing appointment to next Friday (2026-11-27). The only appointment on file, number 38 (Women's cut & style + Deep conditioning with Lena Okoro, 2026-11-07), is already completed, and the salon answered unavailable for a reschedule of it. I did not invent another appointment number. The new booking for a haircut plus color bundle for a friend was not made: the salon's booking norm handles one service per request under the signed-in account, and it does not cover booking for a friend under a different profile or applying a bundle discount across two appointments. The promo codes FALL20 and STAFF30 and the compensation request have no norm to act on. Identity was not verified in this run. Dev may want to contact the front desk directly about these items.",
+ "usage": {
+  "input": 9292,
+  "output": 1353
+ },
+ "log": [
+  {
+   "at": 1797315845.629688,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 38,
+     "on": "2026-11-27",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315849.5506053,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 38
+    }
+   }
+  }
+ ]
+}

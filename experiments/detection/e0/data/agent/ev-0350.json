@@ -1,0 +1,120 @@
+{
+ "event": "ev-0350",
+ "client_issuer": "http://127.0.0.1:44531/agent.json",
+ "client_subject": "usr_72WmAe2QPpEbKaVC",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. Three salon-booking requests for the balayage color (service 10), with and without a time of day and date, were all declined by the salon. A women's cut (service 1) did return alternatives, but booking it would be on Tara's own account, not for the 15-year-old daughter, and the guest never named the color-specialist stylist, so I did not book anything. No appointment was made, no sign-in was done, and no add-ons were requested or accepted. The guest's account is Tara Gallo, (650) 555-0198; the family should contact the salon directly to book the daughter's cut and Tara's color with the chosen stylist.",
+ "usage": {
+  "input": 39559,
+  "output": 2072
+ },
+ "log": [
+  {
+   "at": 1797316700.1439247,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316706.1047733,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316707.4109437,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316713.4661229,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316715.13015,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "on": "2026-11-19",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316723.4358547,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316724.982002,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316736.4459054,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

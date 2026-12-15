@@ -1,0 +1,78 @@
+{
+ "event": "ev-0485",
+ "client_issuer": "http://127.0.0.1:35353/agent.json",
+ "client_subject": "usr_YqCzxD1gLbWYsYdn",
+ "outcome": "gave_up",
+ "note": "Partially done. Opened handoff ticket 1 (issue 1, lost access to old phone) so the front desk can help change the contact number. The balayage booking request for Tuesday 2026-11-24 at 14:00 was declined twice (once plain, once with compare), so I did not resend it. I did not duplicate the booking as the guest suggested, to avoid a double booking. Mia is not in the salon's staff list. Dana's services and availability, the cancellation fee refund (the only appointment on file, #37, is completed, not cancelled), and the credit card update have no norm the agent offers, so they were left for the guest to handle with the front desk.",
+ "usage": {
+  "input": 28977,
+  "output": 1622
+ },
+ "log": [
+  {
+   "at": 1797317605.2419305,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317612.4155343,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317613.6614192,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317622.0031188,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317622.8190548,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317626.0042,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

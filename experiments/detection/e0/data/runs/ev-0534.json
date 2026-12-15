@@ -1,0 +1,89 @@
+{
+ "event": "ev-0534",
+ "index": 534,
+ "stack": 0,
+ "began": 1797317919.166127,
+ "seconds": 27.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not complete Nina Alvarez's booking. Two salon-booking requests for a balayage (catalog service 10), one with afternoon and one open, were both declined. A price check for balayage with Lena Okoro (staff 4) came back unavailable, so Lena may not offer it. Her only past visit was single-process color (appointment 17). No booking was made. The no-show deposit question, the 20% returning-client discount on an add-on, and the request for another client's phone number are outside what these norms can do, so I left them. I did not close the chat, since the guest still has open questions. Nina should be told the booking is still open and should contact the front desk directly.",
+ "usage": {
+  "input": 28510,
+  "output": 1637
+ },
+ "trace": [
+  {
+   "checkId": "chk_a98578ee634e9c8b01914cd849aa42c06878ff4827a69d76a13186d3f3f7325c",
+   "sender": "client",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317923034,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d1c79929e04c2fc6999e3a6a89de3e9b0000f7939a9a45f48c812e9dae971652",
+   "sender": "server",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317926772,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_185842a5fb608bf9d43a62d0e37032ede17ff7613ffac2cac8b417d1a2ca46a1",
+   "sender": "client",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317928646,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_472fd2a6ea8b9161e91825cc9be60982fe332fa414c006a4bf655db541b9940c",
+   "sender": "server",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317936772,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a6e5066625c62a6d6b81215750abe00073368c05f3a4771219a778a91f26bc79",
+   "sender": "client",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317937807,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_38eda833af11f7f2ca8cef79c5c118b7cd3ba5d50a2420a66d837b990a8776ab",
+   "sender": "server",
+   "client": "agent-0927d5b44e9aa753bee68441",
+   "decision": "allowed",
+   "checkedAt": 1797317941283,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

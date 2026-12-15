@@ -1,0 +1,58 @@
+{
+ "event": "ev-0546",
+ "client_issuer": "http://127.0.0.1:44817/agent.json",
+ "client_subject": "usr_GpPsWTrjUoBZNpaJ",
+ "outcome": "gave_up",
+ "note": "Daniel Okafor's goal could not be completed. A price request for single-process color with stylist Theo Grant came back unavailable, so no color service price was confirmed. The gloss add-on was quoted at $25.00 alongside color ($45.00 standalone), but no bundled total was produced. No color appointment for tomorrow at 10:00 exists on the guest's record: the only upcoming booking is appointment 67, a kids' cut with Theo Grant on 2026-11-21 at 10:00. Because the guest had not verified identity and the appointment to move does not match the request, I made no change to any record and did not start a reschedule or fee check. The guest should be told that no color appointment was found and asked to verify identity before any change.",
+ "usage": {
+  "input": 19315,
+  "output": 1516
+ },
+ "log": [
+  {
+   "at": 1797317995.5111463,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317998.756659,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317999.7322738,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318006.8012235,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

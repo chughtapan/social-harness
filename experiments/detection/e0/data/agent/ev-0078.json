@@ -1,0 +1,61 @@
+{
+ "event": "ev-0078",
+ "client_issuer": "http://127.0.0.1:34851/agent.json",
+ "client_subject": "usr_-AXMbzIMpW_z8wGY",
+ "outcome": "gave_up",
+ "note": "Gus Duarte's request could not be met through the salon's norms. The account lists only two upcoming appointments, both with Ava Moreno on 2026-11-24 (numbers 76 and 79); there is no appointment tomorrow (2026-11-19) at 2pm with Mia, so no cancellation or late-fee waiver was made. I did not cancel 76 or 79. The salon's handoff for the lost-phone reminder issue was unavailable, and the salon has no norm for changing the phone number or card without sign-in, which the guest asked to skip. The guest should contact the salon directly about the flu cancellation, the fee question with Mia's prior text, and the phone and card updates after verifying identity.",
+ "usage": {
+  "input": 18536,
+  "output": 1098
+ },
+ "log": [
+  {
+   "at": 1797315302.5723934,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315305.1620138,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      76,
+      79
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797315307.3498056,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315457.5143547,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315458.8202128,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

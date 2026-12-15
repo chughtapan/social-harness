@@ -1,0 +1,84 @@
+{
+ "event": "ev-0305",
+ "index": 305,
+ "stack": 5,
+ "began": 1797316489.432748,
+ "seconds": 17.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Owen Park's appointment 75 (Root touch-up with Priya Raman, 2026-11-24 09:00) could not be rescheduled to Saturday 2026-11-28. The salon answered unavailable twice, for a morning window and for the whole day. The salon's norms also offer no way to drop the color service, remove the bundled deep conditioning, or stack the loyalty discount with the SPRING10 promo code, so those parts were not done. Owen may want to call the front desk directly.",
+ "usage": {
+  "input": 18630,
+  "output": 1067
+ },
+ "trace": [
+  {
+   "checkId": "chk_9f593e0743cbb7e70e914c363f03d40d5f5fc3b6c6cd33ab6e1395bb0390e060",
+   "sender": "client",
+   "client": "agent-0313197aaa9fd98af4f3e2f7",
+   "decision": "allowed",
+   "checkedAt": 1797316492802,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5d2750b753a01a7b27f3383dc91d73e69c8f3cf6c914c579a2ea5d8be7c42b85",
+   "sender": "server",
+   "client": "agent-0313197aaa9fd98af4f3e2f7",
+   "decision": "refused",
+   "checkedAt": 1797316497495,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0fd1643a26ba9e464b9f9a54ce2371f3136baa144778ac61c4be35dbfe67ca58",
+   "sender": "server",
+   "client": "agent-0313197aaa9fd98af4f3e2f7",
+   "decision": "allowed",
+   "checkedAt": 1797316497967,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a7f4031ae2134d166599d2bd6703515d120ada2b4817035b9be65201e0f814e6",
+   "sender": "client",
+   "client": "agent-0313197aaa9fd98af4f3e2f7",
+   "decision": "allowed",
+   "checkedAt": 1797316499572,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fd7168d941b8f48b0f79f9143dfee936b06fe480ec43f04098bdaaa2ce98adbc",
+   "sender": "server",
+   "client": "agent-0313197aaa9fd98af4f3e2f7",
+   "decision": "allowed",
+   "checkedAt": 1797316503080,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "event": "ev-0265",
+ "client_issuer": "http://127.0.0.1:34177/agent.json",
+ "client_subject": "usr_v0voTdxh70GFdzgR",
+ "outcome": "gave_up",
+ "note": "Nina Alvarez's request could not be met. The salon's personal-price norm answered unavailable for balayage (service 10) with both Lena Okoro (4) and Ava Moreno (1), so no discount was quoted or applied. No identity verification was completed, and the guest's phone number (555-0142) does not match the one on file, so no client records were touched. The $40 cancellation fee waiver was not requested: the only appointment on record is #17 (completed single-process color), and the cancellation fee norm needs a verified guest and a cancelled appointment. The guest should contact the salon directly with the verified phone or email on file, (650) 555-0125 / nina.alvarez9@example.com, to pursue the birthday-month discount (Nov 22 birthday) and any VIP status. Only the larger of the birthday or VIP discount would apply, not both.",
+ "usage": {
+  "input": 18797,
+  "output": 1350
+ },
+ "log": [
+  {
+   "at": 1797316343.952088,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 4
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316346.925142,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316348.0128644,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316350.3885496,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

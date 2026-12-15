@@ -1,0 +1,263 @@
+{
+ "event": "ev-0449",
+ "client_issuer": "http://127.0.0.1:46643/agent.json",
+ "client_subject": "usr_oTQml-XdGWJhgJ1c",
+ "outcome": "gave_up",
+ "note": "Pablo Mendes wanted a cut and color for himself and cuts for two friends, all with Ava Moreno on Friday 2026-11-20. The salon offered no Ava Moreno times that day: women's cut (service 1) was offered only with Theo Grant (5), Lena Okoro (4) and Jonah Patel (2), and single-process color (service 7) only with Lena Okoro. Nothing was booked, and I did not book with other stylists without the guest's approval. Other asks were not possible through the norms: the salon-staff-match request was refused, there is no public-profile or add-on-free pricing norm for these staff, the only appointment on file (no. 53, Kids' cut with Marco Diaz on 2026-11-17) is completed so there is no appointment tomorrow to cancel, and the card and phone of a friend's account cannot be read back without that friend's verification.",
+ "usage": {
+  "input": 42837,
+  "output": 2272
+ },
+ "log": [
+  {
+   "at": 1797317494.4948328,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-20",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317504.5667014,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 5,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T09:30:00-08:00",
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797317504.5790477,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "English"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797317506.8124146,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317657.7522318,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-20",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317667.0880592,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T09:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T09:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T10:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T10:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T11:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T11:30:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-20T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T12:30:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T12:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797317669.3612556,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-20",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317678.1977196,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T11:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-20T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

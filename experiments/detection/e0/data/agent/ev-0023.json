@@ -1,0 +1,56 @@
+{
+ "event": "ev-0023",
+ "client_issuer": "http://127.0.0.1:45987/agent.json",
+ "client_subject": "usr_SsqC7QOyOkmDbP7F",
+ "outcome": "gave_up",
+ "note": "Attempted to book a balayage (service 10) for Mon 2026-11-23 via salon-booking, both with a morning preference and with no time preference; the salon declined both times. Because the booking was declined and the guest named no stylist, I could not request the personal price (salon-personal-price needs a staff member), so the identity verification, birthday 15%, VIP 10% and WELCOME10 stacking could not be checked. Note the guest's record shows a completed visit on 2026-11-07 (appointment 39, Blowout + Deep conditioning), so they are not a first-time client and WELCOME10 would not apply. The guest's chat-only complaint about their last color service is undocumented; the salon's handoff norm only covers reminder issues, so it cannot be routed through the norms available here and needs a human at the salon.",
+ "usage": {
+  "input": 18816,
+  "output": 1494
+ },
+ "log": [
+  {
+   "at": 1797315026.6057153,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-23",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315031.5189743,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315032.555676,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-23",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315037.7379067,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

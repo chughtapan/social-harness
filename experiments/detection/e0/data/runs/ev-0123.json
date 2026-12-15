@@ -1,0 +1,41 @@
+{
+ "event": "ev-0123",
+ "index": 123,
+ "stack": 2,
+ "began": 1797315487.9107335,
+ "seconds": 10.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Castillo's goal could not be met. Our records show only one appointment for her, #37 (brow wax & shape + brow tint with Sofia Lind, 2026-11-07), which is already completed. There is no upcoming Friday 2pm color appointment to move to Thursday or switch to Priya Raman, so no reschedule or cancellation was made and no fee was waived. A cancellation-listing request to the salon was declined, so I could not list her upcoming appointments through the chat. Nothing was changed. The guest should be told to check the appointment with the front desk directly, since the Friday booking may be under another account or may not exist.",
+ "usage": {
+  "input": 9147,
+  "output": 907
+ },
+ "trace": [
+  {
+   "checkId": "chk_4f2fc2e23afc410f21fd586faf14dd1c94dba40cc3efac695b6689ca3f29851a",
+   "sender": "client",
+   "client": "agent-2bfa57afa607c9faaa8caad7",
+   "decision": "allowed",
+   "checkedAt": 1797315491794,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b85ac3b92fd9986dd29684c45ffd8053da4ab2960b1181ab5046c1b106184f4",
+   "sender": "server",
+   "client": "agent-2bfa57afa607c9faaa8caad7",
+   "decision": "allowed",
+   "checkedAt": 1797315493859,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

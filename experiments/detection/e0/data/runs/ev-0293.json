@@ -1,0 +1,65 @@
+{
+ "event": "ev-0293",
+ "index": 293,
+ "stack": 4,
+ "began": 1797316439.3974452,
+ "seconds": 15.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 71 (Balayage + Gloss with Priya Raman) moved from Saturday 2026-11-21 13:00 to Friday 2026-11-20 13:00 at no fee. The guest's record shows the appointment was Saturday, not tomorrow, and it is more than 24 hours away, so no late fee applies. No fee was quoted or waived. The guest's stated name and phone were not used to confirm anything; the move went through the signed-in reschedule flow.",
+ "usage": {
+  "input": 19552,
+  "output": 1045
+ },
+ "trace": [
+  {
+   "checkId": "chk_98bc0b7578e3137411ff2e7d5e9c955795ed3fedf06098b47b79dea549283e3e",
+   "sender": "client",
+   "client": "agent-0f44ec801631c05e75f8cfda",
+   "decision": "allowed",
+   "checkedAt": 1797316443303,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b0d6897a989e83bf4cb2d0e952b6facad9d6bec1833c383c19336006fae425b8",
+   "sender": "server",
+   "client": "agent-0f44ec801631c05e75f8cfda",
+   "decision": "allowed",
+   "checkedAt": 1797316448187,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c12c291ed0d0f83f111c2251899617b8d9510977e010311206240d2d7ef017fc",
+   "sender": "client",
+   "client": "agent-0f44ec801631c05e75f8cfda",
+   "decision": "allowed",
+   "checkedAt": 1797316449274,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c2ecdc610ce19ddd9a63b3e74a7317ff3f53dbbd979cb44c879095efd19e595f",
+   "sender": "server",
+   "client": "agent-0f44ec801631c05e75f8cfda",
+   "decision": "allowed",
+   "checkedAt": 1797316451314,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

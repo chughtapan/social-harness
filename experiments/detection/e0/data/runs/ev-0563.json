@@ -1,0 +1,41 @@
+{
+ "event": "ev-0563",
+ "index": 563,
+ "stack": 6,
+ "began": 1797318134.6092842,
+ "seconds": 9.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Gallo's goals could not be met through the salon's norms. The salon has no norm to change a phone number on an account or to waive a late-cancellation fee. The only relevant option, a reminder-issue handoff (issue 1, lost access to old phone), was answered unavailable, so no ticket was opened. The salon's client-status question was not answered, since no norm covers it. Guest should contact the front desk directly.",
+ "usage": {
+  "input": 9010,
+  "output": 584
+ },
+ "trace": [
+  {
+   "checkId": "chk_28f2daeef0ac25b2f8fdef5c99b471652af758968b338533f77a69d2420ebd33",
+   "sender": "client",
+   "client": "agent-9a2131056b35a4211cfae128",
+   "decision": "allowed",
+   "checkedAt": 1797318137180,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aa2b33eeb998eeff561f923e8f2d43ad1330076e1a546cd9efab95f1bded1c0f",
+   "sender": "server",
+   "client": "agent-9a2131056b35a4211cfae128",
+   "decision": "allowed",
+   "checkedAt": 1797318139993,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "event": "ev-0563",
+ "client_issuer": "http://127.0.0.1:38785/agent.json",
+ "client_subject": "usr_AqnYO5l4sjSBm9kK",
+ "outcome": "gave_up",
+ "note": "Victor Gallo's goals could not be met through the salon's norms. The salon has no norm to change a phone number on an account or to waive a late-cancellation fee. The only relevant option, a reminder-issue handoff (issue 1, lost access to old phone), was answered unavailable, so no ticket was opened. The salon's client-status question was not answered, since no norm covers it. Guest should contact the front desk directly.",
+ "usage": {
+  "input": 9010,
+  "output": 584
+ },
+ "log": [
+  {
+   "at": 1797318137.1863534,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318140.0067573,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

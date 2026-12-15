@@ -1,0 +1,61 @@
+{
+ "event": "ev-0487",
+ "client_issuer": "http://127.0.0.1:46393/agent.json",
+ "client_subject": "usr_o1Xo30iiAjMGOTXT",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga's requests could not be met. The balayage booking with Priya Raman was declined. The salon's cancellation listing shows only appointment 69 (Priya Raman, 2026-11-21 11:00), with no appointment today at 2 PM, so there was nothing to cancel or waive a fee on. The guest declined to verify identity, so no other bookings could be made, and the salon has no norm for a manager transfer. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 29444,
+  "output": 1630
+ },
+ "log": [
+  {
+   "at": 1797317613.2307029,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317619.3873045,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317620.9245145,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317623.028925,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      69
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797317624.269661,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

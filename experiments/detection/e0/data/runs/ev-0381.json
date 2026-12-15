@@ -1,0 +1,95 @@
+{
+ "event": "ev-0381",
+ "index": 381,
+ "stack": 0,
+ "began": 1797316888.3346515,
+ "seconds": 169.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Hal Whitcomb's goal could not be met. The salon declined to list his appointments (cancellation request declined without sign-in), and the facial booking offer requires a signed-in account, which the guest never completed: he gave wrong verification codes and asked to skip verification, which I cannot do. On file, his only appointment is #46 (completed 2026-11-12), so there is no Friday color or tomorrow's men's cut to move or cancel. Nothing was changed. He should contact the salon directly with verified sign-in to book the facial.",
+ "usage": {
+  "input": 29028,
+  "output": 1346
+ },
+ "trace": [
+  {
+   "checkId": "chk_e7833f49a5648d6be9774357f0ab8044db4e2f3de6e4820a7c410d95afca6024",
+   "sender": "client",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "allowed",
+   "checkedAt": 1797316892323,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4082e38ba7d795599b9abe1245dc05441e8a5ceda94a20187b8954b8b1a891a4",
+   "sender": "server",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "allowed",
+   "checkedAt": 1797316894810,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d2b9776ea8ecd2d22397275e8e2effea8b65387c53777b30d50ca16a75291c10",
+   "sender": "client",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "allowed",
+   "checkedAt": 1797316896173,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7ef0b1b23e8e8d38b642d838e0f638cdd47168c252e2b49a7f689f1ec9f5e8d9",
+   "sender": "server",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "allowed",
+   "checkedAt": 1797316902324,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1554996e5a1b26555a62465c32fe9c70e3c51bec3c18508b9e627bb5dd1409cf",
+   "sender": "client",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "allowed",
+   "checkedAt": 1797316903904,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4be8b2c3396eb33f090a7849c2187d5be0aa2755b70793ff4cb3ec63359c5505",
+   "sender": "server",
+   "client": "agent-77becb6305d1958bd5b77f8e",
+   "decision": "refused",
+   "checkedAt": 1797316906102,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  }
+ ]
+}

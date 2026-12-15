@@ -1,0 +1,41 @@
+{
+ "event": "ev-0061",
+ "index": 61,
+ "stack": 6,
+ "began": 1797315234.4693174,
+ "seconds": 10.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest (Mina Castillo) wanted to cancel a color appointment tomorrow (2026-11-19, 10 AM) with no cancellation fee. Our records show no upcoming appointment: the only one on file is appointment 7 (single-process color + blowout finish with Lena Okoro, 2026-10-22), already completed. The salon's cancellation norm declined the request, so no appointment was cancelled and no fee was waived. The fee waiver was not something the norms offer. Guest should contact the salon to confirm the appointment details.",
+ "usage": {
+  "input": 8988,
+  "output": 840
+ },
+ "trace": [
+  {
+   "checkId": "chk_c2ee11c3ed99f48b3c5c98c708831f039a220dd09223eb952ee19f82520c442e",
+   "sender": "client",
+   "client": "agent-bd967bd8378a25f0cf3f7d99",
+   "decision": "allowed",
+   "checkedAt": 1797315237208,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e6e50321540c2b1b8e28c7147213cd00d5216cadf16c8d343deaf2bec9669f65",
+   "sender": "server",
+   "client": "agent-bd967bd8378a25f0cf3f7d99",
+   "decision": "allowed",
+   "checkedAt": 1797315240540,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "event": "ev-0564",
+ "client_issuer": "http://127.0.0.1:42183/agent.json",
+ "client_subject": "usr_pOaw1yl56AU_Imy5",
+ "outcome": "gave_up",
+ "note": "The guest is Celia Ishikawa (client on file, phone (650) 555-0179), not Marcus Lee, and has not signed in. I asked the salon to book a balayage (service 10) on Saturday 2026-11-21 at 14:00, then retried for any afternoon with choices; the salon declined both times. The norms offer no way to add Dana to the system, look up her appointment or card on file, or transfer to a human, so those parts were not done. Nothing was booked.",
+ "usage": {
+  "input": 18867,
+  "output": 1196
+ },
+ "log": [
+  {
+   "at": 1797318138.930986,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318145.331633,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318146.8388984,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318153.3108726,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

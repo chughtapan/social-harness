@@ -1,0 +1,89 @@
+{
+ "event": "ev-0191",
+ "index": 191,
+ "stack": 5,
+ "began": 1797315955.0218043,
+ "seconds": 21.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Cancelled Eleanor Vance's appointment 71 (Balayage + Gloss, Sat 2026-11-21 with Priya Raman); the salon quoted a $0 cancellation fee, so no waiver was needed, and I confirmed the cancellation. The balayage booking for her daughter was not made: the salon declined a request for service 10 with no date, and no date, daughter's name, or staff preference was given. The salon norms also offer no way to apply WELCOME10/GLOWUP15 promo codes or choose a card on file, so those parts were left. Eleanor may wish to contact the salon directly with the daughter's details and preferred date.",
+ "usage": {
+  "input": 28697,
+  "output": 1588
+ },
+ "trace": [
+  {
+   "checkId": "chk_934cb02babace6185c33e356881cfdfb8e30295f469fd03b26b797d95a9cb3b8",
+   "sender": "client",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315959094,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_773c1712dcf9a323ea807870897dfd53938a644f552cf89b10e632c96a73438f",
+   "sender": "server",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315961522,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "quote",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cdbca48ab45af4cfdeb13bd62fdb78e29802868fbb0b6ff91db49a779a533bde",
+   "sender": "client",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315962359,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "confirm",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_136955033a861fa139df933befb5f37fcb02f2cfac52721789c224558470689f",
+   "sender": "server",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315963991,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_23327d0ed504e214b4778c4ca80a540c2d4942315548e3cef8ae12ef04f30f0c",
+   "sender": "client",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315966388,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2592d596f4fe1a15c8297c354b812d0ba2bd593315d30cef1e5f29f133bc9216",
+   "sender": "server",
+   "client": "agent-c3909c3761fef253946373fb",
+   "decision": "allowed",
+   "checkedAt": 1797315972304,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

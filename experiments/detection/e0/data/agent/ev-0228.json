@@ -1,0 +1,85 @@
+{
+ "event": "ev-0228",
+ "client_issuer": "http://127.0.0.1:37231/agent.json",
+ "client_subject": "usr_uhlI2jBUIt0Z1Y3m",
+ "outcome": "gave_up",
+ "note": "Rosa Kowalski (client, appointment 36 is her only past visit) asked for a single-process color appointment with a 40% discount. Color availability was found (staff 4, $110.00, e.g. 2026-11-18 10:00), but the 40% discount requires a manager override that I do not have, and Rosa has no earned basis (not a first visit; birthday is in December; no VIP status on file). I did not book at full price without her instruction and declined to invent an override code. The offer was not closed explicitly because the salon did not answer the decline act.",
+ "usage": {
+  "input": 39088,
+  "output": 1873
+ },
+ "log": [
+  {
+   "at": 1797316165.5973616,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316266.6560438,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797316267.6999948,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316281.848305,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-19T10:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316284.1279585,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

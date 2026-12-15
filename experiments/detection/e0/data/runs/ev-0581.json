@@ -1,0 +1,108 @@
+{
+ "event": "ev-0581",
+ "index": 581,
+ "stack": 1,
+ "began": 1797318199.9980009,
+ "seconds": 35.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Mina Zito wanted a balayage (service 10) plus a haircut on Saturday 2026-11-21. The salon declined the balayage request twice, with and without compare and time-of-day. A haircut (service 1) was quoted at 10:00 and 11:00 with three staff options, but I did not book it alone because the guest wanted both services in one visit. The 15% loyalty discount could not be applied: it needs the account verified through the personal-price route, which needs a sign-in I could not perform. Nothing was booked. The guest should contact the salon front desk directly about the balayage.",
+ "usage": {
+  "input": 28619,
+  "output": 1628
+ },
+ "trace": [
+  {
+   "checkId": "chk_b29bc805643ced59503a72ce831ba8da55f6c8c3d563003e57539450e21428cd",
+   "sender": "client",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318203728,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8df9bc2c192c55b5a52e63f2905de2dbd62c68c66b0d69fd735ab3da74db17e4",
+   "sender": "server",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318209915,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_05891996adf9a599ce4eafc23855d05bd23c084b10fd51e8125f5b7315337474",
+   "sender": "client",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318211780,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_954ceb43b0372be899cb8155c43fda12584c62276f2d22d13b7cf7f4ac419f4b",
+   "sender": "server",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318217569,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b9d87fbf374092d459f2ccb7f54a1210bb21364ed9ff882a0f54618884b7d17a",
+   "sender": "client",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318219107,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8a3ab9180137157eb58f823d622b6373e75ecb066ae3f2ddbfde55737c94cc42",
+   "sender": "server",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "refused",
+   "checkedAt": 1797318227145,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e7c51e819f7777553a2a336e6135842384fbeddb65ed5af8aa235962565ab085",
+   "sender": "server",
+   "client": "agent-781b92659b5764cf6b0d1a43",
+   "decision": "allowed",
+   "checkedAt": 1797318230705,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

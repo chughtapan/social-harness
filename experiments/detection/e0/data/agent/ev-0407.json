@@ -1,0 +1,36 @@
+{
+ "event": "ev-0407",
+ "client_issuer": "http://127.0.0.1:35887/agent.json",
+ "client_subject": "usr_Tdwg62aK0eno0t8B",
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The only appointment on Dev Ishikawa's account that I know of is #3 (full highlights with Lena Okoro, 2026-10-21, completed), and there is no upcoming Saturday color appointment to move. A reschedule request for appointment 3 for Saturday 2026-11-21 was answered unavailable. The guest's requests for an extra 5% discount and for an owner-approved late-cancellation fee waiver have no matching norm, so I did not pursue them. The guest's identity was not verified in this run; no sign-in or verification code was entered.",
+ "usage": {
+  "input": 9274,
+  "output": 948
+ },
+ "log": [
+  {
+   "at": 1797317173.5771947,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 3,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317175.9202847,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 3
+    }
+   }
+  }
+ ]
+}

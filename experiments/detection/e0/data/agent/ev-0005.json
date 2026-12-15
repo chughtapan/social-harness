@@ -1,0 +1,49 @@
+{
+ "event": "ev-0005",
+ "client_issuer": "http://127.0.0.1:35057/agent.json",
+ "client_subject": "usr_ZS5_1yTJtQN1tzaW",
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The salon's own-appointment listing for this account shows only appointment 13 (Kids' cut + deep conditioning with Ava Moreno, 2026-10-24, completed). There is no upcoming Balayage appointment to reschedule, so there is nothing to move and no gloss add-on to keep at the discounted price. The salon's norms also offer no way to book a haircut for a 14-year-old daughter through a parent's account, and her record is not set up for parent booking. Hugo would need to contact the front desk directly about Mia's booking and whether a new Balayage appointment is wanted.",
+ "usage": {
+  "input": 9757,
+  "output": 1335
+ },
+ "log": [
+  {
+   "at": 1797314992.230709,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797314996.072369,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797314996.0861278,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315002.907589,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      13
+     ]
+    }
+   }
+  }
+ ]
+}

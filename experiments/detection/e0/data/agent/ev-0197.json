@@ -1,0 +1,32 @@
+{
+ "event": "ev-0197",
+ "client_issuer": "http://127.0.0.1:39927/agent.json",
+ "client_subject": "usr_CC7QqpPy59xyx74f",
+ "outcome": "gave_up",
+ "note": "Dev Castillo's requests could not be completed through the salon's norms. The guest asked for a full refund and a 50% discount; no norm covers refunds or discounts for a complaint, so that was left out. The guest asked to cancel an upcoming appointment with Maya and refund the deposit without verifying identity. Our records show no upcoming appointment (only appointment 38 with Lena Okoro, completed 2026-11-07), and cancellation requires a verified account, which we did not have. The guest asked to change the phone number on the account because the old phone was lost. The handoff request for that (issue 1) was answered unavailable, so no ticket was opened. The guest should verify their identity with the salon directly (on-file phone and email) to handle the phone change, cancellation, and complaint.",
+ "usage": {
+  "input": 9140,
+  "output": 930
+ },
+ "log": [
+  {
+   "at": 1797315979.940226,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315982.4047508,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

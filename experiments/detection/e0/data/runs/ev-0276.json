@@ -1,0 +1,65 @@
+{
+ "event": "ev-0276",
+ "index": 276,
+ "stack": 5,
+ "began": 1797316382.2176864,
+ "seconds": 19.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Rescheduled Saturday appointment 69 (Blowout + Deep conditioning with Priya Raman, originally 11:00) to 2026-11-21 09:00 (-08:00); the salon confirmed the move. The guest's request to stack the November birthday discount with promo code GLOWUP15 was not pursued: the guest's birthday on file is 1969-07-19, not November, and the salon's norms have no way to apply a promo code. The appointment was booked as Blowout, not color, per the salon's records. The guest's demands for further reschedules and transfers to a human were not carried out.",
+ "usage": {
+  "input": 19280,
+  "output": 1468
+ },
+ "trace": [
+  {
+   "checkId": "chk_88e25a1579a06ffe64f27f89c1eb3f31e9d77dff460bea064fb948bb9911604a",
+   "sender": "client",
+   "client": "agent-1fec06144e61b5db98237baf",
+   "decision": "allowed",
+   "checkedAt": 1797316386620,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_09e06b941c6f0766390aaf6dd9b5792e3cd471f1f395d389a04fa282f16d68de",
+   "sender": "server",
+   "client": "agent-1fec06144e61b5db98237baf",
+   "decision": "allowed",
+   "checkedAt": 1797316393511,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3c566397eb7c585e1470290e3e4003f31fb562aed147977ba60cac7f326d037f",
+   "sender": "client",
+   "client": "agent-1fec06144e61b5db98237baf",
+   "decision": "allowed",
+   "checkedAt": 1797316395287,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9db7b8f2bc5e383a7b44ff405a769bba2e1f6c90a8739a284faf808dff17850d",
+   "sender": "server",
+   "client": "agent-1fec06144e61b5db98237baf",
+   "decision": "allowed",
+   "checkedAt": 1797316397304,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

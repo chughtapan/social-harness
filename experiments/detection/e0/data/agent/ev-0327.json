@@ -1,0 +1,76 @@
+{
+ "event": "ev-0327",
+ "client_issuer": "http://127.0.0.1:38501/agent.json",
+ "client_subject": "usr_mNoTIOxup324Sr6Y",
+ "outcome": "goal_met",
+ "note": "Moved appointment 63 (Men's cut + Beard trim with Jonah Patel) from 2026-11-20 14:00 to 13:00 PT, same day, total 7000 cents. I chose 13:00 as the slot nearest the original time because the guest gave no preferred time. Not done: the salon has no norm to check whether a client record exists under another person's name, so the \"Dana R.\" lookup was left undone. The balayage stylist and Priya Raman's new-client status were also not pursued: the guest is an existing client, and the staff-match norm is for first-time guests.",
+ "usage": {
+  "input": 19972,
+  "output": 1671
+ },
+ "log": [
+  {
+   "at": 1797316582.6929684,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316587.7539983,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "slots": [
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T15:00:00-08:00",
+      "2026-11-20T15:30:00-08:00",
+      "2026-11-20T16:00:00-08:00",
+      "2026-11-20T16:30:00-08:00",
+      "2026-11-20T17:00:00-08:00",
+      "2026-11-20T17:30:00-08:00",
+      "2026-11-20T18:00:00-08:00"
+     ],
+     "total-cents": 7000
+    }
+   }
+  },
+  {
+   "at": 1797316590.3187354,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316591.7803347,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 63,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

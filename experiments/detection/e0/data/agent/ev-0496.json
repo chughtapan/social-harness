@@ -1,0 +1,32 @@
+{
+ "event": "ev-0496",
+ "client_issuer": "http://127.0.0.1:35139/agent.json",
+ "client_subject": "usr_X_6c3JeZ-8-1j1Bn",
+ "outcome": "gave_up",
+ "note": "Gus Ueda's requests could not be completed through the salon's norms. Gloss add-on: the $25 bundle price requires booking alongside a qualifying haircut on the same appointment, and the gloss can only be booked alone at standalone price, so I did not book it. Reschedule: no Thursday color appointment exists on file (upcoming are appointments 62 and 64 with Ava Moreno on 2026-11-20), so nothing was moved. Cancellation: the guest did not say which appointment to cancel, so I did not cancel or confirm a fee; the no-show refund dispute has no norm to act on. Phone number and card update: the handoff for the lost-phone reminder issue was refused as unavailable, and no norm covers changing the card or phone number. The guest will need to contact the front desk directly.",
+ "usage": {
+  "input": 9791,
+  "output": 1521
+ },
+ "log": [
+  {
+   "at": 1797317658.8940258,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317661.978653,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

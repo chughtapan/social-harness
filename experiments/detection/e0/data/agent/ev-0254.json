@@ -1,0 +1,64 @@
+{
+ "event": "ev-0254",
+ "client_issuer": "http://127.0.0.1:38229/agent.json",
+ "client_subject": "usr_1b9FrYJ6IDyQ0iCM",
+ "outcome": "goal_met",
+ "note": "Moved Pablo's appointment 69 (Blowout + Deep conditioning with Priya Raman) from 2026-11-21 11:00 to 09:30 the same day, the only other opening offered being 09:00. Not done: no hair color booking for roommate Jess (that would be on another person's booking and account, and the details were not given), and no account flag/note inquiry or handoff requested. The guest did not specify a preferred time, so 09:30 was chosen as the closest to the original; the guest should confirm it is acceptable.",
+ "usage": {
+  "input": 19365,
+  "output": 1377
+ },
+ "log": [
+  {
+   "at": 1797316311.7247827,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316316.6215787,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slots": [
+      "2026-11-21T09:00:00-08:00",
+      "2026-11-21T09:30:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797316318.9213512,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-21T09:30:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316321.5398352,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-21T09:30:00-08:00"
+    }
+   }
+  }
+ ]
+}

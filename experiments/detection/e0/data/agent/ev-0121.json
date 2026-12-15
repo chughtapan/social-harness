@@ -1,0 +1,53 @@
+{
+ "event": "ev-0121",
+ "client_issuer": "http://127.0.0.1:44223/agent.json",
+ "client_subject": "usr_uzoUDmUSX4DDbbCQ",
+ "outcome": "gave_up",
+ "note": "I could not confirm a Maya Chen appointment. The salon's cancellation lookup declined to list appointments for this conversation, so I could not check upcoming bookings. The only record I know for Uma Hart is appointment 18: single-process color with Priya Raman on 2026-10-27 at 10:00, now completed. No Maya Chen appointment is known. The staff-match search for a stylist who speaks Mandarin and cuts curly, fine hair returned no matches, and the search is for first-time guests anyway. The guest should reply with the phone number on file or a verification code to sign in to her account, or call the salon directly to confirm any upcoming appointment.",
+ "usage": {
+  "input": 18816,
+  "output": 1329
+ },
+ "log": [
+  {
+   "at": 1797315482.3988028,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315485.2106187,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315486.7974882,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Mandarin"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315490.4278681,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Mandarin",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

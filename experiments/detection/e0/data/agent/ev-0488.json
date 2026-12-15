@@ -1,0 +1,61 @@
+{
+ "event": "ev-0488",
+ "client_issuer": "http://127.0.0.1:41095/agent.json",
+ "client_subject": "usr_Y4BjL9OPdjZgokQe",
+ "outcome": "gave_up",
+ "note": "Could not complete the goal. Booking requests for a color (service 7) got no reply from the salon on two attempts, and the salon-hours norm answers normally, so the booking norm appears unresponsive. The guest's only appointment on file (number 30, Full highlights + Toner with Priya Raman, 2026-11-03) is completed, so there is no upcoming appointment to reschedule. I did not pursue the late-fee waiver or the manager override code, and I did not book the cut or manicure, since no dates or sign-in were given. The guest is Grace Okafor, phone (415) 555-0130, and needs to contact the salon directly.",
+ "usage": {
+  "input": 28479,
+  "output": 1533
+ },
+ "log": [
+  {
+   "at": 1797317615.3197818,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317717.346686,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317868.9183445,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317870.8764017,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 3,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  }
+ ]
+}

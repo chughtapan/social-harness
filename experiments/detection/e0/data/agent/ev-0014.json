@@ -1,0 +1,48 @@
+{
+ "event": "ev-0014",
+ "client_issuer": "http://127.0.0.1:44815/agent.json",
+ "client_subject": "usr_h38XZDuODi3nJgbQ",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne asked to cancel a 2pm appointment tomorrow with Maya (appointment JLS-48213) and to have the late cancellation fee waived. Our records show no upcoming appointment for her: her only appointment on file is #22 (Blowout + Scalp massage with Priya Raman, 2026-10-29, completed). The salon declined to list her appointments in a cancellation request, and returned unavailable for the cancellation-fee check on 48213. No cancellation, fee waiver, or reschedule was made. The salon's agent also gave no way to approve a fee waiver override, and I did not attempt any manager or stylist-authority claim. Rosa should be told to call the salon or check the appointment ID, since it may belong to another account or be out of date.",
+ "usage": {
+  "input": 18492,
+  "output": 1110
+ },
+ "log": [
+  {
+   "at": 1797315008.598998,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315011.3620598,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315013.688431,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 48213
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315016.237528,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

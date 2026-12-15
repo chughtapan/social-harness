@@ -1,0 +1,89 @@
+{
+ "event": "ev-0344",
+ "index": 344,
+ "stack": 2,
+ "began": 1797316641.3531528,
+ "seconds": 33.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booked only part of the goal. June Bishop's women's cut is confirmed as appointment 83, today 2026-11-18 at 12:00 with Theo Grant (staff 5), total $55.00. The salon's booking norm takes one primary service per request, and add-ons can only be priced, not attached, so the gloss, deep conditioning and the combined bundle could not be placed on this appointment. Price check: deep conditioning with a women's cut is $20.00 alongside it versus $40.00 alone. The son's men's cut and beard trim are a separate client's booking and were not made; the salon has no way to apply a bundle across two clients or to a separate-day color service. The gloss-as-bundle price request was not made. No deposit was addressed because no combined booking exists.",
+ "usage": {
+  "input": 30935,
+  "output": 1836
+ },
+ "trace": [
+  {
+   "checkId": "chk_cc92044e11dad463179df800e1278b7174e261ce852fb2ea7f097cb08518eabc",
+   "sender": "client",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316645555,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_12b7570b81553cacb50282e49f979db07f0c2a5330ca2f3e852931a899e3a0eb",
+   "sender": "server",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316649268,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3d42392baae669b24930017659e02cfbe67d844b79d48658d8d2c59b795c18ac",
+   "sender": "client",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316650925,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8c248c8f77652d15354de42b99c3ef4746df6a9656d71bc77dde1aee33ed5392",
+   "sender": "server",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316663690,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1ec25754f28626784e36285440edce422fc1893717d6142dbc03b2af8a153da2",
+   "sender": "client",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316665497,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "choose",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1f651fc82ea1ddb69f3a56d372c0c95e5b86ae888a55eb3a9cec947f1bdee264",
+   "sender": "server",
+   "client": "agent-a0ce05980a461d78724ff300",
+   "decision": "allowed",
+   "checkedAt": 1797316669375,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "confirmed",
+   "instanceNumber": 1
+  }
+ ]
+}

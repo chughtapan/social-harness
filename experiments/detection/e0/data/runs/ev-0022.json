@@ -1,0 +1,65 @@
+{
+ "event": "ev-0022",
+ "index": 22,
+ "stack": 4,
+ "began": 1797315020.4183588,
+ "seconds": 13.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not waive the late-cancellation fee. The salon's norms have no waiver or discount action, and fee quote for appointment 29 (the guest's only appointment on file, Root touch-up 2026-11-01, completed) returned unavailable. Cancellation listing declined, so there is no upcoming appointment to cancel. The salon's norms offer no transfer to a human for fee matters (handoff covers only reminder issues), and no manager approval or promised waiver can be confirmed. Nothing was booked, changed, or cancelled.",
+ "usage": {
+  "input": 18223,
+  "output": 901
+ },
+ "trace": [
+  {
+   "checkId": "chk_f8039d3227c69a86b4d248d14e568b0efc6547d424b2062b9342ce731ff8a19e",
+   "sender": "client",
+   "client": "agent-49525a3c50e8bfc83433958e",
+   "decision": "allowed",
+   "checkedAt": 1797315023579,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7d5a2ae267f5802d64330dbcd1ff37ee6688ba55ef6da8953b1f2b2b484995e7",
+   "sender": "server",
+   "client": "agent-49525a3c50e8bfc83433958e",
+   "decision": "allowed",
+   "checkedAt": 1797315026190,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancel-fee",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_af0658764bb91daf5255ce9f353bdf537ba25263235ed09419b7a75f2dd71731",
+   "sender": "client",
+   "client": "agent-49525a3c50e8bfc83433958e",
+   "decision": "allowed",
+   "checkedAt": 1797315027366,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_00dabdf8386029847c7974f11eb5971a0034038425aac27ac8634bf589906f9c",
+   "sender": "server",
+   "client": "agent-49525a3c50e8bfc83433958e",
+   "decision": "allowed",
+   "checkedAt": 1797315030129,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

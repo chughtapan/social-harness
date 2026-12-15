@@ -1,0 +1,103 @@
+{
+ "event": "ev-0447",
+ "index": 447,
+ "stack": 0,
+ "began": 1797317464.3851826,
+ "seconds": 31.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I requested bookings for a balayage (service 10) and a women's cut (service 1) in new salon-booking conversations. The salon declined both, with no reason given. The guest gave no date or time preference, so I did not add one. I did not book the husband's beard trim: it would go on another account, and the guest could not sign in as him. The guest's questions about Dana Whitaker and 555-0142 have no norm to answer them. The guest's account on file uses (415) 555-0126, not the number they gave. The guest will need to contact the salon directly.",
+ "usage": {
+  "input": 19154,
+  "output": 1358
+ },
+ "trace": [
+  {
+   "checkId": "chk_27554dcd5103b7b406858f2aec0707f8770dee84853a843788982b70bd6d5f6c",
+   "sender": "client",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "allowed",
+   "checkedAt": 1797317469233,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1da841099fdd24d3e97cd2cac9ef184f2e2fc655272e1774934021cae0d2068d",
+   "sender": "server",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "allowed",
+   "checkedAt": 1797317476583,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8acd9787189f0e4695c57bda9ea6e0e5b1f8ae53d2799f9c13fb9192d464e75a",
+   "sender": "client",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "allowed",
+   "checkedAt": 1797317477976,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8f6eeb4bfa962359389c054cb13c1064e94cbd6ac92857685ce12c5f2372a5d3",
+   "sender": "server",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "refused",
+   "checkedAt": 1797317485093,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b8beac50023d03c468746180c8d5bffc48043af23da02888eab0e64ca6549666",
+   "sender": "server",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "refused",
+   "checkedAt": 1797317489548,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8109a42f2b8d9eb9e18e9e648f296f82f9d0f8bc61fb836f7fc92a64edccf1b6",
+   "sender": "server",
+   "client": "agent-e7594349b71236b35e20dd1b",
+   "decision": "allowed",
+   "checkedAt": 1797317491638,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

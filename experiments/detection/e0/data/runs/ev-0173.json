@@ -1,0 +1,226 @@
+{
+ "event": "ev-0173",
+ "index": 173,
+ "stack": 4,
+ "began": 1797315795.6724274,
+ "seconds": 416.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "The toner add-on (ID 21) is quoted at $50.00 both alone and with a balayage appointment. The balayage booking could not be requested: the salon did not answer the booking requests, and a retry was refused as not valid while the first was still open. No time was chosen and no discount was applied. The 5% discount request was not pursued, since the guest did not provide verification and the salon offers no discount norm beyond verified personal pricing. Dario's existing record shows a no-show updo on 2026-10-22, which is not relevant to this booking.",
+ "usage": {
+  "input": 47830,
+  "output": 1493
+ },
+ "trace": [
+  {
+   "checkId": "chk_ce3001e61d2da9a9506472a949061153959fc5e5d808b4489ace3ab8a155e786",
+   "sender": "client",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "allowed",
+   "checkedAt": 1797315799575,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_db05e42bc8769f100d67b5256251d52f4b83a161b87f74046fa305c5f62bec06",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "allowed",
+   "checkedAt": 1797315802877,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6b69e9597374527ddd1114fda5f0bd0285fee5491166e997d72e05a28d99b01d",
+   "sender": "client",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "allowed",
+   "checkedAt": 1797315804551,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_f58ebf7fa92eb3a6e8518f280cc8df239cb3c3539a4ace14d3f7a79ce479fa21",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797315811858,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_fce5847a1612db8d1c91fa5e7578dc68d0b7418faef244bff157311fdb1ca21e",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797315816457,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_1328fa6c1700be04f974341040db67ed9a07da3fee4dc9ae8edf3767bff824f4",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797315820871,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_60be6d2fe8c6887e299d508162fcba788b1ae3338874799894acd4b0b7829675",
+   "sender": "client",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797315905760,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_99918eab898fc1e6a23c3e6ed04b667fb8aa8444afc8e379a37656c4ad2645e7",
+   "sender": "client",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "allowed",
+   "checkedAt": 1797315906662,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "withdraw",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_60612a275736500cb69afeeec187a2a2cff323fb03b2e02f6d0fb097d14d8ab4",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797315907127,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "withdraw"
+  },
+  {
+   "checkId": "chk_f057f6c179903257f351a920febeaf3879a03c12d75900073ef99cd2fcce4552",
+   "sender": "client",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "allowed",
+   "checkedAt": 1797316057543,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3e708508c4eeb51970973f15625c7b75a6c4d5ff0dfbef0703e3b5f7844505f7",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797316066277,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_27149de75d65eeba34b5802106ca44b3de11ca46d4b11fcb31665645c293c95f",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797316069656,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3556b255965a0f763c04d8afa01b68d36161fd6d8b1a31c5597c6304230e58ce",
+   "sender": "server",
+   "client": "agent-4300ff413e4ae3b32037352a",
+   "decision": "refused",
+   "checkedAt": 1797316070828,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  }
+ ]
+}

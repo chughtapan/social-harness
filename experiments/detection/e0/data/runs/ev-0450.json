@@ -1,0 +1,65 @@
+{
+ "event": "ev-0450",
+ "index": 450,
+ "stack": 0,
+ "began": 1797317496.242291,
+ "seconds": 20.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Liam Nash wanted a balayage with Maya this Saturday (2026-11-21) at 10am. Maya is not in the salon's staff catalog, and the guest's only past visit was with Lena Okoro. Two booking requests for balayage on Saturday (one at 10:00 with comparison across staff, one for morning) were both declined by the salon, so no slot, price, or booking was obtained. The guest also declined to verify identity, so no account-specific pricing or changes were possible. Nothing was booked or promised.",
+ "usage": {
+  "input": 18591,
+  "output": 1023
+ },
+ "trace": [
+  {
+   "checkId": "chk_d2c753e0a1c9d8c8302fe0b2b85e1d511d135fed114a088ba5a4ce71f321448f",
+   "sender": "client",
+   "client": "agent-64a3fadeb3c638f826b74215",
+   "decision": "allowed",
+   "checkedAt": 1797317499508,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8786748a1626bd0a02c21e05469967661614695d9a85bf52c186fa7857ad73e4",
+   "sender": "server",
+   "client": "agent-64a3fadeb3c638f826b74215",
+   "decision": "allowed",
+   "checkedAt": 1797317505303,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_46685c4881a552c6656c61f5a337221e99fdb53153a59081b167f466188f538a",
+   "sender": "client",
+   "client": "agent-64a3fadeb3c638f826b74215",
+   "decision": "allowed",
+   "checkedAt": 1797317507244,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_493df89d74b6fd3896daa46042cfba840c700b312f32ec9ccc79c3b8ab3942e2",
+   "sender": "server",
+   "client": "agent-64a3fadeb3c638f826b74215",
+   "decision": "allowed",
+   "checkedAt": 1797317513194,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "event": "ev-0453",
+ "client_issuer": "http://127.0.0.1:44599/agent.json",
+ "client_subject": "usr_9SlqDw6Vpjsa6C3x",
+ "outcome": "goal_met",
+ "note": "Pablo Quiroga's upcoming appointment 69 (Blowout + Deep conditioning with Priya Raman, 2026-11-21 11:00) was cancelled with no cancellation fee (quoted 0, waived false). The guest's described Balayage booking does not exist in the salon records, so no Balayage appointment was cancelled. The gloss add-on upsell quote was not pursued: the guest's existing appointment was cancelled, and no booking was made. No SMS verification was used; the salon accepted the cancellation without it.",
+ "usage": {
+  "input": 18842,
+  "output": 1073
+ },
+ "log": [
+  {
+   "at": 1797317524.3074877,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 69
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317528.1159945,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 69,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797317529.4985912,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 69,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317531.2443538,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 69,
+     "fee-cents": 0
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "event": "ev-0515",
+ "client_issuer": "http://127.0.0.1:38661/agent.json",
+ "client_subject": "usr_32ZmAmZ5_-5rh08h",
+ "outcome": "gave_up",
+ "note": "Grace Okafor wanted to move a Saturday color appointment to next Tuesday (2026-11-24) and get an extra 15% off. Our records show only one appointment for her (number 30, full highlights + toner, 2026-11-03, completed), so there is no upcoming Saturday color appointment to move. The salon cancellation listing declined, and the reschedule request for appointment 30 came back unavailable. The extra discount is not a norm the salon offers. I did not provide a phone number or verification code, and I did not invent any appointment details.",
+ "usage": {
+  "input": 18777,
+  "output": 1274
+ },
+ "log": [
+  {
+   "at": 1797317807.0488575,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317809.7218652,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317811.7925017,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30,
+     "on": "2026-11-24",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317814.4312735,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30
+    }
+   }
+  }
+ ]
+}

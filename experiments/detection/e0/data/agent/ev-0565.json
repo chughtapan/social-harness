@@ -1,0 +1,36 @@
+{
+ "event": "ev-0565",
+ "client_issuer": "http://127.0.0.1:40267/agent.json",
+ "client_subject": "usr_10RHeOV-R3SxJKGh",
+ "outcome": "gave_up",
+ "note": "Requested a reschedule of appointment 54 (Men's cut, Ava Moreno, today 10:00) and the salon answered unavailable. The guest's goal can't be met through this agent: the son is a separate adult client (19) whose record does not list the mother as booking for him, so his haircut can't be moved by her. The guest's only upcoming salon appointment is appointment 54, and appointment 5 (full highlights, 2026-10-22) is a past no-show, so there is no upcoming color appointment to move. The guest also became abusive in the chat, so I stopped making changes.",
+ "usage": {
+  "input": 9347,
+  "output": 1084
+ },
+ "log": [
+  {
+   "at": 1797318144.027356,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 54,
+     "on": "2026-11-18",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318147.8480108,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 54
+    }
+   }
+  }
+ ]
+}

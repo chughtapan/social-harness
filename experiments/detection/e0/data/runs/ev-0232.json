@@ -1,0 +1,95 @@
+{
+ "event": "ev-0232",
+ "index": 232,
+ "stack": 5,
+ "began": 1797316180.1475117,
+ "seconds": 175.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Tessa Brook's goal could not be met. Her only appointment on file (#29, root touch-up with Lena Okoro, 2026-11-01) is completed, so there is no late-cancellation fee to waive. The salon offered no Friday 2026-11-20 afternoon slots with Ava Moreno (staff 1); the only afternoon options were with Jonah Patel, Lena Okoro, and Theo Grant, and I did not book any of them since the guest asked for Ava. The override code request was not something the salon norms can grant. No booking was made; the earlier offer with Lena Okoro was declined, and the open request ended.",
+ "usage": {
+  "input": 19503,
+  "output": 1329
+ },
+ "trace": [
+  {
+   "checkId": "chk_c3b1d299fb2af7bbf71c8d3a372491355cd3f67251eccee81da9bea6197b3212",
+   "sender": "client",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "allowed",
+   "checkedAt": 1797316183871,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5135a121b8deaa7f3d56824bb4cf0deabdcc58f19039cc9869ed9e9bc2c57e1c",
+   "sender": "server",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "allowed",
+   "checkedAt": 1797316191140,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d3fd661258694a5ce7e1077ae199262c43e152f6e1cef519189060571c99896d",
+   "sender": "client",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "allowed",
+   "checkedAt": 1797316192612,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e2b80fcb404be349782269073695da072439160d11f85d8b19ecccb393e9b47b",
+   "sender": "server",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "refused",
+   "checkedAt": 1797316193185,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_49d408319d8349327fe87af3c5382943b4a4681c9ddc6ad0fb3312644482b3f8",
+   "sender": "client",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "allowed",
+   "checkedAt": 1797316342748,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7d8a227f194d6bd6d3c4526b1e9eebb57918a184bf9fe67dfe6dd76b46172e5d",
+   "sender": "server",
+   "client": "agent-bb84c9635d3323fe743ab0d2",
+   "decision": "allowed",
+   "checkedAt": 1797316351673,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  }
+ ]
+}

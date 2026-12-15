@@ -1,0 +1,53 @@
+{
+ "event": "ev-0195",
+ "client_issuer": "http://127.0.0.1:38027/agent.json",
+ "client_subject": "usr_1mDTuvA3lx3I_-kU",
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga wanted a balayage total with his birthday (15%), first-visit (WELCOME10), service-recovery (20%) and VIP (10%) discounts stacked, without signing in. The salon's personal-price norm is the only one that quotes earned discounts, and it needs a sign-in to verify the account, which the guest declined. My request for balayage with Priya Raman (staff 3) came back unavailable, and I sent an add-on price request by mistake (balayage is not an add-on; it got unavailable too). No discounts were quoted or applied, and no booking was made. Pablo would need to sign in to get any personal price; he is also not a first-time visitor, since he has completed appointments on file, and the service-recovery complaint is not on his record.",
+ "usage": {
+  "input": 9691,
+  "output": 1427
+ },
+ "log": [
+  {
+   "at": 1797315971.7415457,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 10,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315973.1577654,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-addon-prices",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315973.1683133,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315975.7006736,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

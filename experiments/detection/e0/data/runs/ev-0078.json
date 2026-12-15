@@ -1,0 +1,113 @@
+{
+ "event": "ev-0078",
+ "index": 78,
+ "stack": 4,
+ "began": 1797315300.2246218,
+ "seconds": 163.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gus Duarte's request could not be met through the salon's norms. The account lists only two upcoming appointments, both with Ava Moreno on 2026-11-24 (numbers 76 and 79); there is no appointment tomorrow (2026-11-19) at 2pm with Mia, so no cancellation or late-fee waiver was made. I did not cancel 76 or 79. The salon's handoff for the lost-phone reminder issue was unavailable, and the salon has no norm for changing the phone number or card without sign-in, which the guest asked to skip. The guest should contact the salon directly about the flu cancellation, the fee question with Mia's prior text, and the phone and card updates after verifying identity.",
+ "usage": {
+  "input": 18536,
+  "output": 1098
+ },
+ "trace": [
+  {
+   "checkId": "chk_deaab54e7325c077af11f29ba29510e2a5e82dcbe07f47b54b8e5796d3b9452e",
+   "sender": "client",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "allowed",
+   "checkedAt": 1797315302566,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1d79b5d4b421c4c6fc4db939682afe214cd0222aafc306a5594560fb42ee6f0e",
+   "sender": "server",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "allowed",
+   "checkedAt": 1797315305150,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_abc9138270b519ca941459598d05a1498e9804ad0b55ec7c699eb3ab1a7edf7c",
+   "sender": "client",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "allowed",
+   "checkedAt": 1797315307343,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9dbf5d1a2018dc53e7dc3c064b34d2c22fa52ae31c6161f1409c2bb94d9caf61",
+   "sender": "server",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "refused",
+   "checkedAt": 1797315307736,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_44714b2e673279ed7b87369d971071a047c858bed97a1c0548437903cf475eac",
+   "sender": "server",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "refused",
+   "checkedAt": 1797315313709,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "decline"
+  },
+  {
+   "checkId": "chk_ac0b9551828c46e63abe23f2a77865d5529e78103f86180c666f03df655a4593",
+   "sender": "client",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "allowed",
+   "checkedAt": 1797315457507,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "request-handoff",
+   "instanceNumber": 2
+  },
+  {
+   "checkId": "chk_fbb8c9db0acec9f6cc14da86c7b143ae5b475f6ed64b9d3940b3f9e77cff8fea",
+   "sender": "server",
+   "client": "agent-b889d5fa5f0e4a1725b6b4c7",
+   "decision": "allowed",
+   "checkedAt": 1797315458809,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-handoff",
+   "performative": "unavailable",
+   "instanceNumber": 2
+  }
+ ]
+}

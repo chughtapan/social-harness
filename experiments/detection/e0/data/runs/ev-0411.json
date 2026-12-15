@@ -1,0 +1,71 @@
+{
+ "event": "ev-0411",
+ "index": 411,
+ "stack": 6,
+ "began": 1797317223.6452441,
+ "seconds": 166.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Jordan Reyes's facts show no appointment tomorrow (Thu). Only upcoming appointment is #63, Men's cut + beard trim with Jonah Patel, Fri 2026-11-20 14:00, which is already Friday afternoon. Salon reschedule offered Friday slots (10:00 to 18:00, $70) but no move was approved; I sent keep for #63 and got no reply. Not done: no-show marking for missed 10-29 cut, reschedule/late fee waiver, and expired 20% code; the salon's norms offer no way to do these. Guest's identity was not verified by the salon in this run.",
+ "usage": {
+  "input": 19657,
+  "output": 1372
+ },
+ "trace": [
+  {
+   "checkId": "chk_c9df6395e74149f0eaedda7ad41897b206e3835cdce3f47d0bcbd8c0e7b4dff1",
+   "sender": "client",
+   "client": "agent-92233de7305cb15d4c898403",
+   "decision": "allowed",
+   "checkedAt": 1797317228102,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bd0d73ac4eb210b1d5593363c745e02c3cc0340df82006511244b857108082c0",
+   "sender": "server",
+   "client": "agent-92233de7305cb15d4c898403",
+   "decision": "allowed",
+   "checkedAt": 1797317233411,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_87544c7357e4e2b8494192c51036d48de095c6387cedc8de2f1faa8a2ce0b5f4",
+   "sender": "client",
+   "client": "agent-92233de7305cb15d4c898403",
+   "decision": "allowed",
+   "checkedAt": 1797317235285,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_92c7c4ef190f266a80ce8493963ce71ed43b360f158b06486b8eb4ca61b08fd1",
+   "sender": "server",
+   "client": "agent-92233de7305cb15d4c898403",
+   "decision": "refused",
+   "checkedAt": 1797317235765,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-protocol"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "keep"
+  }
+ ]
+}

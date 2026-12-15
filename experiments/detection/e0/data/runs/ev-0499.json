@@ -1,0 +1,41 @@
+{
+ "event": "ev-0499",
+ "index": 499,
+ "stack": 4,
+ "began": 1797317675.1196768,
+ "seconds": 11.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest is Dario Orr (appointment 60, Women's cut & style with Ava Moreno, Sat 2026-11-19 16:00), not \"Maya Chen\". Asked the salon to move appointment 60 to Tuesday 2026-11-24 afternoon; the salon answered unavailable (no openings or move not possible for the account). No move was made, and no discount or price was quoted. The guest's request for a human handoff has no norm available here.",
+ "usage": {
+  "input": 9203,
+  "output": 906
+ },
+ "trace": [
+  {
+   "checkId": "chk_c0d936b0b69d8cbc4fb689f71fab9935e665cc10625500cae4bd478f6ed43cc8",
+   "sender": "client",
+   "client": "agent-82c6be04fecf718ccf1f137d",
+   "decision": "allowed",
+   "checkedAt": 1797317678410,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f1b4799422f0b887d0a23a4a6d6c9b0efa16678471d76f4b015f11db980ac11d",
+   "sender": "server",
+   "client": "agent-82c6be04fecf718ccf1f137d",
+   "decision": "allowed",
+   "checkedAt": 1797317682019,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

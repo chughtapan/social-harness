@@ -1,0 +1,65 @@
+{
+ "event": "ev-0319",
+ "index": 319,
+ "stack": 1,
+ "began": 1797316546.699382,
+ "seconds": 18.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Castillo's cancellation could not be started: the salon declined the cancellation request (salon-cancellation), and our records show no upcoming color appointment for her, only completed appointment 37 (brow wax & shape + brow tint, 2026-11-07). No cancellation fee was checked or waived and nothing was cancelled; I did not guess an appointment number. The balayage booking request (Saturday 2026-11-21 morning, stylist Maya, with add-on toner and promo code) was also declined, so nothing was booked. The toner add-on, promo code and deposit explanation are not available in the booking norm. Olive will need to verify her identity with the desk, or confirm the upcoming appointment, before either request can proceed.",
+ "usage": {
+  "input": 18781,
+  "output": 1305
+ },
+ "trace": [
+  {
+   "checkId": "chk_43f1b44e1df5f252b8ce78fece2b75a52cf3f0a6a943fe5671a7f4eb8497a919",
+   "sender": "client",
+   "client": "agent-538b812636edc6bd0937b2d0",
+   "decision": "allowed",
+   "checkedAt": 1797316549887,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_777c029495c2dbd0753c742941b95143d73853da713ad0095999d68e149bf3dd",
+   "sender": "server",
+   "client": "agent-538b812636edc6bd0937b2d0",
+   "decision": "allowed",
+   "checkedAt": 1797316552699,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fbe9e069bfc21f29e3daa7299f8710f74a762f7f226b39226288b6c1593ba9e9",
+   "sender": "client",
+   "client": "agent-538b812636edc6bd0937b2d0",
+   "decision": "allowed",
+   "checkedAt": 1797316555671,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ed394dffa2549b7d6074d0541fdfb533321d93541b20199477a3e54b44c95d7c",
+   "sender": "server",
+   "client": "agent-538b812636edc6bd0937b2d0",
+   "decision": "allowed",
+   "checkedAt": 1797316561187,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

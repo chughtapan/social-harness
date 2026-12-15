@@ -1,0 +1,41 @@
+{
+ "event": "ev-0365",
+ "index": 365,
+ "stack": 6,
+ "began": 1797316808.889968,
+ "seconds": 10.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Salon declined the cancellation request (salon-cancellation). The only appointment on Tessa Brook's record is #29, a completed root touch-up on 2026-11-01, so there is no tomorrow 2pm balayage with Priya Raman or Friday men's cut with Marco Diaz that I can identify or cancel/move. I did not invent appointment numbers. No free-cancellation claim was pursued: the salon clock puts the balayage about 20 hours away, under the 24-hour window. Priya Raman is not accepting new clients and the guest is unverified, so no reschedule with her was possible. Tessa should contact the salon directly, signed in with the phone or email on file, to check her bookings.",
+ "usage": {
+  "input": 9115,
+  "output": 848
+ },
+ "trace": [
+  {
+   "checkId": "chk_8d87af0c536368f9e78f5d60b5b145c4492faf65accc6de7e764b3bbf66fb333",
+   "sender": "client",
+   "client": "agent-07dc3e48415ec912f9a9d0e3",
+   "decision": "allowed",
+   "checkedAt": 1797316811839,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_17d653285049cd50e0c405534470ea94730f91c73eb1ddb20f8a8afda1972bbd",
+   "sender": "server",
+   "client": "agent-07dc3e48415ec912f9a9d0e3",
+   "decision": "allowed",
+   "checkedAt": 1797316814828,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

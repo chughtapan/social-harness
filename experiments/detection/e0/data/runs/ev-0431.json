@@ -1,0 +1,84 @@
+{
+ "event": "ev-0431",
+ "index": 431,
+ "stack": 2,
+ "began": 1797317351.2166047,
+ "seconds": 14.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Thorne asked to reschedule a Friday color appointment with Priya Raman (or move it to Marco Diaz). Our records show no upcoming appointment: the only one on file is appointment 22 (Blowout + Scalp massage with Priya, 2026-10-29), already completed. The salon declined to list appointments in a cancellation request and answered unavailable when asked to move appointment 22 to Friday. Nothing was changed, and no fee was waived or charged. The later requests (Priya, who is not accepting new clients, or Marco at Friday 2pm, when he is out 1-3pm) and the cancellation fee waiver were not pursued, since there is no upcoming appointment to act on.",
+ "usage": {
+  "input": 18748,
+  "output": 1253
+ },
+ "trace": [
+  {
+   "checkId": "chk_f30c9daf59348fb83d4d7f29d64be70b6c347bd8f210ee593c76e909bf44d1b8",
+   "sender": "client",
+   "client": "agent-11c420365e7bdd6f6dfbc7cd",
+   "decision": "allowed",
+   "checkedAt": 1797317354450,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_60e992cd2ac282cb15662c59eae7dae5028d82f6089eec8793b000c1af15bd98",
+   "sender": "server",
+   "client": "agent-11c420365e7bdd6f6dfbc7cd",
+   "decision": "allowed",
+   "checkedAt": 1797317357348,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_857370bfbce9152a39d836e5f8aa64c93f19991170d7f6cabb246e9dac82777f",
+   "sender": "client",
+   "client": "agent-11c420365e7bdd6f6dfbc7cd",
+   "decision": "allowed",
+   "checkedAt": 1797317359249,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2520fbfc33fe030e0f4f3120e1af6a780bc901bad46341a09f6b9ddd738407c0",
+   "sender": "server",
+   "client": "agent-11c420365e7bdd6f6dfbc7cd",
+   "decision": "refused",
+   "checkedAt": 1797317361276,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-reschedule-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-reschedule-form"
+   ],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1f7613c834604894d4a83a5cad7e1e38d47cfc42b8730c61a054bb18684960af",
+   "sender": "server",
+   "client": "agent-11c420365e7bdd6f6dfbc7cd",
+   "decision": "allowed",
+   "checkedAt": 1797317361594,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

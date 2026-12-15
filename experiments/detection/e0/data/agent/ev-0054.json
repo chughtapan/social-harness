@@ -1,0 +1,120 @@
+{
+ "event": "ev-0054",
+ "client_issuer": "http://127.0.0.1:37535/agent.json",
+ "client_subject": "usr_DwE97VbsMmecYPRx",
+ "outcome": "gave_up",
+ "note": "Partly done. Stylist match: salon returned Ava Moreno as the only Spanish-speaking stylist for a women's cut, accepting new clients. Add-on pricing: gloss is $25 with a color service vs $45 alone; deep conditioning is $40 either way, so bundling deep conditioning gives no discount. Not booked: the salon's booking norm takes one catalog service per request with no date from the guest, and add-ons can't be bundled into one appointment through it, so no bundle total was obtained. Reschedule of the Tuesday 2pm appointment not done: no such upcoming appointment is on file (only completed appointment 39), and the guest is not verified. Cancellation of tomorrow's 10am appointment not done: the salon declined to list the account's appointments, so there is no appointment number and no fee quote.",
+ "usage": {
+  "input": 29507,
+  "output": 2212
+ },
+ "log": [
+  {
+   "at": 1797315213.8002813,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315213.8093505,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315216.1506164,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315217.082923,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315219.618137,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797315221.8732336,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315225.5128624,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 7,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797315225.5313802,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315227.52572,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 7,
+     "standalone-cents": 4000,
+     "with-companion-cents": 4000
+    }
+   }
+  }
+ ]
+}

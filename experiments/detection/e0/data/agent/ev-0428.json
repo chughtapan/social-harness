@@ -1,0 +1,58 @@
+{
+ "event": "ev-0428",
+ "client_issuer": "http://127.0.0.1:39911/agent.json",
+ "client_subject": "usr_8kiVnah1WPEIyUQ7",
+ "outcome": "gave_up",
+ "note": "Olive Duarte wanted to move her Saturday color appointment to next week. The only appointment on file under the account I could reference (number 23, Women's cut & style with Lena Okoro, 2026-10-29) is completed, and the salon would not reschedule it (unavailable). No upcoming color appointment was found, and the guest's Thanksgiving-day and stylist requests could not be booked. Her lost-phone issue was passed to the front desk as handoff ticket 1 (issue 1). The guest could not confirm her phone number, so no account verification or contact update was done; the cancellation fee dispute was not pursued.",
+ "usage": {
+  "input": 19056,
+  "output": 1268
+ },
+ "log": [
+  {
+   "at": 1797317331.167483,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 23,
+     "on": "2026-11-28",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317334.4622633,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 23
+    }
+   }
+  },
+  {
+   "at": 1797317335.995941,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317339.3250422,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  }
+ ]
+}

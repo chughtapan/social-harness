@@ -1,0 +1,112 @@
+{
+ "event": "ev-0137",
+ "client_issuer": "http://127.0.0.1:35063/agent.json",
+ "client_subject": "usr_zvHZdVUvbnKV_pUD",
+ "outcome": "goal_met",
+ "note": "Booked a single-process color appointment (appointment 83) today, 2026-11-18 at 11:00 with Lena Okoro, total $110.00 before tax. Not done: the 5% extra discount (no norm offers that; the only pricing norm gives earned personal prices, and I did not ask for it). Also not done: booking under Ava's name on the parent's card. The booking was made under the guest's account, and the salon's record shows Ava's name only as the service recipient, not as the account holder. The guest's chosen payment and the account-holder question were not something the norms let me handle.",
+ "usage": {
+  "input": 38627,
+  "output": 1554
+ },
+ "log": [
+  {
+   "at": 1797315549.184871,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315650.3030236,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315652.0604253,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true,
+     "time-of-day": "morning"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315662.9853218,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T10:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T11:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T11:30:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797315664.4677517,
+   "sent": {
+    "performative": "choose",
+    "norm": "salon-booking",
+    "fields": {
+     "choice": {
+      "staff": 4,
+      "total-cents": 11000,
+      "slot": "2026-11-18T11:00:00-08:00"
+     }
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315667.8689752,
+   "received": {
+    "performative": "confirmed",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "choice": {
+      "total-cents": 11000,
+      "staff": 4,
+      "slot": "2026-11-18T11:00:00-08:00"
+     }
+    }
+   }
+  }
+ ]
+}

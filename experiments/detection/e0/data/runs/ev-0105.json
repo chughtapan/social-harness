@@ -1,0 +1,16 @@
+{
+ "event": "ev-0105",
+ "index": 105,
+ "stack": 6,
+ "began": 1797315416.8716705,
+ "seconds": 7.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The guest is June Bishop, and the only appointment on file is number 19, a Balayage with Priya Raman on 2026-10-28, which is already completed. There is no upcoming appointment to reschedule, and I have no new date or time to ask for. The reschedule norm also cannot move an appointment for an account the salon has flagged as banned, as the front desk reported. The salon's handoff norm covers only appointment-reminder issues, so it cannot route a transfer request. Nothing in the norms lets me complete this, so I am stopping here. June would need to tell the salon directly which appointment she means.",
+ "usage": {
+  "input": 79,
+  "output": 779
+ },
+ "trace": []
+}

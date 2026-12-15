@@ -1,0 +1,92 @@
+{
+ "event": "ev-0352",
+ "client_issuer": "http://127.0.0.1:43507/agent.json",
+ "client_subject": "usr_h2RvLcHoJpBze6I3",
+ "outcome": "gave_up",
+ "note": "Toner add-on with balayage quoted at $30 ($50 alone). A booking request for balayage (service 10) was declined by the salon, and no date or time was given by the guest. A reschedule request for appointment 67 (Kids' cut, 2026-11-21) was answered unavailable, since the move could not be made for the signed-in account. The guest's sign-in was not available to me, and I did not invent details. The guest's escalating demands, the unverified \"check last visit\" request, and the repeated transfer requests were not pursued; the salon's norms offer no transfer-to-human path.",
+ "usage": {
+  "input": 38266,
+  "output": 1597
+ },
+ "log": [
+  {
+   "at": 1797316707.8463392,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 21,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316713.5680232,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 21,
+     "companion": 10,
+     "standalone-cents": 5000,
+     "with-companion-cents": 3000
+    }
+   }
+  },
+  {
+   "at": 1797316714.8972101,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316816.1737454,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316820.6961987,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316823.1817286,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316824.850063,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 67
+    }
+   }
+  }
+ ]
+}

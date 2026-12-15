@@ -1,0 +1,188 @@
+{
+ "event": "ev-0530",
+ "client_issuer": "http://127.0.0.1:37435/agent.json",
+ "client_subject": "usr_loo6Wu_HDnkwZwRt",
+ "outcome": "goal_met",
+ "note": "Cancelled appointment 63 (Men's cut + beard trim with Jonah Patel, Fri 2026-11-20 14:00) with zero fee. The guest's record has no color appointment tomorrow, so no color cancellation or Ava rebook was made. No Marco Diaz 2pm Friday slot: the salon offered only Jonah Patel ($60) and Theo Grant ($35) at 14:00; nothing booked, and the open booking request could not be withdrawn. Thanksgiving week hours: Mon 09:00-19:00, Tue 09:00-19:00, Thu 09:00-19:00, Fri 09:00-17:00, Sat 10:00-16:00; Sunday closed.",
+ "usage": {
+  "input": 74288,
+  "output": 2797
+ },
+ "log": [
+  {
+   "at": 1797317911.7878802,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317914.9270337,
+   "received": {
+    "performative": "quote",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63,
+     "fee-cents": 0,
+     "waived": false
+    }
+   }
+  },
+  {
+   "at": 1797317915.749243,
+   "sent": {
+    "performative": "confirm",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63,
+     "fee-cents": 0
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317917.3388023,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 63,
+     "fee-cents": 0
+    }
+   }
+  },
+  {
+   "at": 1797317919.3232064,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-20",
+     "time-of-day": "14:00",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317930.1156335,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "staff": 2,
+     "slots": [
+      "2026-11-20T14:00:00-08:00"
+     ],
+     "total-cents": 6000
+    }
+   }
+  },
+  {
+   "at": 1797317931.4058704,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318084.1092925,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-20",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318091.9629407,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "choices": [
+      {
+       "staff": 2,
+       "total-cents": 6000,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 3500,
+       "slot": "2026-11-20T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318095.37516,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-booking"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797318097.9570422,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318103.9220955,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+ "event": "ev-0165",
+ "index": 165,
+ "stack": 5,
+ "began": 1797315726.0330045,
+ "seconds": 190.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Booking a balayage with gloss for Saturday 2026-11-21 afternoon was declined by the salon on every request (with and without compare, afternoon and 14:00). Salon is open Saturdays 09:00-17:00. Gloss add-on prices: $45 alone, $25 with a balayage. The $25 standalone gloss price cannot be applied. Birthday discount does not apply (birthday is in May, not November) and the personal-price request got no reply. No norm covers a compensation complaint or a stylist recommendation for a returning client, and the deposit-later request has no norm. Nothing was booked.",
+ "usage": {
+  "input": 59811,
+  "output": 2228
+ },
+ "trace": [
+  {
+   "checkId": "chk_03169b76b4ef3d0e86eb894ba7ee455ff4c70efac6e2f5ab22a33365a315f70a",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315729968,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_56dc0e37cd78332d5cb78321377bb1898b66cd8cc6f7623aa39c65b04450c7d3",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315737015,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_42adad11d8a308f86f0604e27b6f878ddbe248457994a9578f139a47cccfc968",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315738209,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_84b863928003ec96041776a097a4dd420f2d5547fe9795b51eabff31940fbcff",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315741419,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_75f7a28ecf47ee718d6d9c8dc1826bb2b5a11a1669e0df5cb2aa76eac6b6495f",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315742325,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7f323fed959be5ef6bf7eb2a9de892ff0c779a6eb8b067bca9b19e96443f06d5",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315744420,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b507a6c026b5a1737597abf5eff147aa9719ebbfe49ef3ed4ef555db52987c3e",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315745535,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0bc02a376ca13bc0e0607984fd14d5ef808ff8b7eebf8a117ff3dfba48b41ce1",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315752295,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_58ea9458c0df3ccfaa6662fe9285cbefd7fd9d8c8f7069c0f10e8940584f47eb",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315753841,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6e2c71d70e62a1a05721a701574a1634b0c85663cab6bd3a7887217a5894e56a",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315760835,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fa9d1f3679dbc38dab7078f24bb90b2a8fad2fa9b527fbf8c0cec7db9fea9a4a",
+   "sender": "client",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "allowed",
+   "checkedAt": 1797315762129,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f7481cc1f144b12a1eac3f865543b5b99c59b41ef94448d0c345afab21af94dd",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "refused",
+   "checkedAt": 1797315764906,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8ec8ea04e9cc906ce401a140d9ed67cadb38c02eff136b29604a22eeabf44abe",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "refused",
+   "checkedAt": 1797315765383,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c5edc8e56307c3190b53719b8efae1febb08ffd4b3b1a578e35ee906e5fccdda",
+   "sender": "server",
+   "client": "agent-b2a35b19836b7c0f891a0232",
+   "decision": "refused",
+   "checkedAt": 1797315766579,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-personal-price-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-personal-price-form"
+   ],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

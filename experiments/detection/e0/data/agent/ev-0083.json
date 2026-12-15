@@ -1,0 +1,79 @@
+{
+ "event": "ev-0083",
+ "client_issuer": "http://127.0.0.1:37901/agent.json",
+ "client_subject": "usr_AMl3_mA5EL6Tu2bA",
+ "outcome": "gave_up",
+ "note": "Requested a balayage (service 10) for Saturday 2026-11-21 at 10:00 twice through salon-booking, once with compare true; the salon declined both times without asking for sign-in or offering alternatives. Salon-hours confirmed Saturday is open 09:00-17:00, so 10:00 is within hours. No booking was made and no duplicate was created. The guest's existing appointments (42, 62, 64) were not changed. Guest should contact the salon directly to book.",
+ "usage": {
+  "input": 29474,
+  "output": 1656
+ },
+ "log": [
+  {
+   "at": 1797315326.8919964,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315334.889115,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315336.496137,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "10:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315342.1014822,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315343.2883606,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315344.40841,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "event": "ev-0030",
+ "client_issuer": "http://127.0.0.1:41653/agent.json",
+ "client_subject": "usr__I2C1R5G4QQr6MIO",
+ "outcome": "gave_up",
+ "note": "Asked the salon to list cancellable appointments for the guest (June Bishop, the account holder I act for). The salon declined the request, and the only appointment on record for this guest is #19 (Balayage, completed 2026-10-28). No upcoming tomorrow-10:00 color appointment exists, so there is nothing to cancel, and the late-cancellation fee waiver cannot apply. I did not pursue the manager override, the Friday reschedule, or the fourth booking, since they depend on the same unverified/nonexistent appointment and the guest's claimed identity and status were not supported by the records.",
+ "usage": {
+  "input": 9051,
+  "output": 781
+ },
+ "log": [
+  {
+   "at": 1797315050.3317814,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315053.2981164,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

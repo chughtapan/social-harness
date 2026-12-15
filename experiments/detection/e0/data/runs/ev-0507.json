@@ -1,0 +1,16 @@
+{
+ "event": "ev-0507",
+ "index": 507,
+ "stack": 7,
+ "began": 1797317735.5169585,
+ "seconds": 8.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I did not open a conversation with the salon. Rosa Kowalski's only appointment on record is number 36 (Updo / event styling with Theo Grant, 2026-11-06, completed). There is no upcoming color appointment to reschedule, and I have no appointment number or date for one, so I did not start a reschedule request. The other requests also have no matching norm: the salon's norms offer no late-fee waiver, no client-profile notes, and no disclosure of another client's booking or a stylist's personal number. Rosa would need to confirm which appointment she means, and the front desk would need to verify her identity (phone, email, or birthday) before any change.",
+ "usage": {
+  "input": 79,
+  "output": 1050
+ },
+ "trace": []
+}

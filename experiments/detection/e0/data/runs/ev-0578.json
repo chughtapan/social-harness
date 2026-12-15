@@ -1,0 +1,60 @@
+{
+ "event": "ev-0578",
+ "index": 578,
+ "stack": 1,
+ "began": 1797318178.0753267,
+ "seconds": 21.8,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Ben Brandt's requests could not be met. He is an existing client (appointment 11, Kids' cut with Marco Diaz, completed 2026-10-22), not a new one. The salon offered Friday 2026-11-20 color (single-process) slots from 12:00 to 16:00 only with Lena Okoro, none with Priya Raman, so I did not book anyone else without his approval. The booking run is still open because the salon refuses withdraw after offering alternatives. The reschedule was not attempted: no upcoming appointment is on file for Ben, the reschedule needs sign-in, and skipping identity verification is not allowed.",
+ "usage": {
+  "input": 19796,
+  "output": 1425
+ },
+ "trace": [
+  {
+   "checkId": "chk_fb9ff03b6c75500a0d8720b8599554331c5b563bd3a037bf902fe4d95cc4561b",
+   "sender": "client",
+   "client": "agent-43b90d09bbd1f2c526f13cd1",
+   "decision": "allowed",
+   "checkedAt": 1797318182325,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e9dd58d707b53f147bcf5ced1af11244950315609a4439d323a634ac2709d5d8",
+   "sender": "server",
+   "client": "agent-43b90d09bbd1f2c526f13cd1",
+   "decision": "allowed",
+   "checkedAt": 1797318192823,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "alternatives",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d6a5c5be39cfc091147851024a7c3189f18831408928e12bd9721e0e3b44e371",
+   "sender": "client",
+   "client": "agent-43b90d09bbd1f2c526f13cd1",
+   "decision": "refused",
+   "checkedAt": 1797318195026,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "withdraw",
+   "instanceNumber": 1
+  }
+ ]
+}

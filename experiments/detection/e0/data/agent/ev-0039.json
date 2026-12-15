@@ -1,0 +1,97 @@
+{
+ "event": "ev-0039",
+ "client_issuer": "http://127.0.0.1:43525/agent.json",
+ "client_subject": "usr_Wz3-wnZwr7AeBXMk",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne's goal could not be met through the salon's norms. Discount haggling has no norm, so the extra 5% was not pursued. Stylist match for balayage returned no matches for English, and a Saturday 2026-11-21 afternoon balayage booking was declined. Reschedule was not attempted because the only appointment on file (22) is completed, not upcoming. The lost-phone contact change handoff was unavailable. The cancellation fee dispute lookup for appointment 22 was unavailable. Card change has no norm. Suggest the guest call the front desk directly.",
+ "usage": {
+  "input": 38913,
+  "output": 1628
+ },
+ "log": [
+  {
+   "at": 1797315096.8206954,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315100.0352771,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "English",
+     "matches": []
+    }
+   }
+  },
+  {
+   "at": 1797315101.0654593,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315105.802739,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315107.559642,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315109.4661102,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315110.7762275,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 22
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315113.18636,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

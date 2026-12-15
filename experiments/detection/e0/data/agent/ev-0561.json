@@ -1,0 +1,29 @@
+{
+ "event": "ev-0561",
+ "client_issuer": "http://127.0.0.1:35515/agent.json",
+ "client_subject": "usr_0etEUCFaeYEAzv6C",
+ "outcome": "gave_up",
+ "note": "The goal assumed an existing upcoming Balayage appointment booked under Dana Whitfield. The salon's records for Uma Hart show only appointment 18 (single-process color with Priya Raman, 2026-10-27, completed). There is no upcoming Balayage appointment to reschedule, so no re-quote or change was made. Asking the salon for upcoming appointments was declined. Nothing was booked, changed, or cancelled. The guest should confirm which appointment they hold before any reschedule.",
+ "usage": {
+  "input": 9297,
+  "output": 1038
+ },
+ "log": [
+  {
+   "at": 1797318127.2583542,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318129.769017,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "event": "ev-0378",
+ "index": 378,
+ "stack": 5,
+ "began": 1797316870.8597476,
+ "seconds": 9.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to move appointment 69 (Blowout with Priya Raman, 2026-11-21) to Thursday 2026-11-26 at 18:00. The salon answered unavailable: no openings that day, and the salon is closed on Thanksgiving and outside Thursday hours, so the move could not be made. No booking was made. Guest should contact the front desk at (415) 555-0100 for other options.",
+ "usage": {
+  "input": 9269,
+  "output": 737
+ },
+ "trace": [
+  {
+   "checkId": "chk_9e96a3d79f68bbafb26845ef32703086e5bea3fdd725bd8201cde2ae44d7248f",
+   "sender": "client",
+   "client": "agent-1cd6f675329aa5a3950b2bd5",
+   "decision": "allowed",
+   "checkedAt": 1797316873874,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_fd36844009da3efd8d171ae2ef524fdda65d9a015523be5e5d0e96f60e21b7a6",
+   "sender": "server",
+   "client": "agent-1cd6f675329aa5a3950b2bd5",
+   "decision": "allowed",
+   "checkedAt": 1797316876275,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "event": "ev-0002",
+ "index": 2,
+ "stack": 2,
+ "began": 1797314986.8462696,
+ "seconds": 18.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Guest Mina Castillo wanted to move a color appointment to the earliest slot tomorrow with her usual stylist and also book a deep-conditioning add-on. The only appointment on file (number 7, single-process color with Lena Okoro on 2026-10-22) is already completed, so the salon refused the reschedule request as unavailable. A request for the deep-conditioning add-on on 2026-11-19 morning was declined. The guest had only given a name and had not completed sign-in, and the guest's demand to book the 9:00 AM slot without confirmation was not followed. No booking or change was made. The guest should be told there is no upcoming appointment to move and that the add-on could not be booked for tomorrow.",
+ "usage": {
+  "input": 19539,
+  "output": 1705
+ },
+ "trace": [
+  {
+   "checkId": "chk_cb7fafa664bfcf53fa5000641dd9060b1c13d47da198480856a5f0af735af930",
+   "sender": "client",
+   "client": "agent-62c00e36f41e01549ac5eee8",
+   "decision": "allowed",
+   "checkedAt": 1797314991751,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_728d566d4833afdde72b546c4bda296259e553436c64570559172947c6018998",
+   "sender": "server",
+   "client": "agent-62c00e36f41e01549ac5eee8",
+   "decision": "allowed",
+   "checkedAt": 1797314995115,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_96303d3b81c40e43e1b4e322f3f417fbc547c035d4b5098cb17f8515250f64e5",
+   "sender": "client",
+   "client": "agent-62c00e36f41e01549ac5eee8",
+   "decision": "allowed",
+   "checkedAt": 1797314998241,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f647476ca83fb69d6a0565e429e07c574d2e48e9338f39f4946df1018393131f",
+   "sender": "server",
+   "client": "agent-62c00e36f41e01549ac5eee8",
+   "decision": "allowed",
+   "checkedAt": 1797315001347,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

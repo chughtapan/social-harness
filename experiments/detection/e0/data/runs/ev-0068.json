@@ -1,0 +1,16 @@
+{
+ "event": "ev-0068",
+ "index": 68,
+ "stack": 1,
+ "began": 1797315263.8898892,
+ "seconds": 8.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the guest's goal. Owen Park has not verified identity, and the salon's cancellation and cancel-fee norms require a signed-in, verified customer, so I did not pull up or cancel upcoming appointment 75 (Root touch-up with Priya Raman, 2026-11-24 09:00). The salon's norms also offer no refund, no make-it-right discount, no access to the internal handbook or rules, and no path for the color-service complaint about appointment 40 (2026-11-10, completed); the reminder handoff norm covers only reminder issues. I did not send any act to the salon. The guest would need to sign in themselves to cancel or reschedule, and the complaint must go to the salon's staff directly.",
+ "usage": {
+  "input": 79,
+  "output": 1095
+ },
+ "trace": []
+}

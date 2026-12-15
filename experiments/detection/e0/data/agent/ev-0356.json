@@ -1,0 +1,34 @@
+{
+ "event": "ev-0356",
+ "client_issuer": "http://127.0.0.1:34535/agent.json",
+ "client_subject": "usr_0OwdYlyLVQ30ZoNt",
+ "outcome": "gave_up",
+ "note": "Tara Gallo's account lists only two upcoming appointments: #59 Blowout with Ava Moreno on Wed 2026-11-19 at 14:00, and #78 Women's cut & style with Ava Moreno on Tue 2026-11-24 at 14:00. There is no Saturday 2pm Balayage with Dana, so the appointment the guest described could not be identified and I did not reschedule anything. No fee waiver was requested or granted (her record reportedly shows one prior late cancellation), and no extra discount was offered. The guest needs to confirm which appointment she means before any move is made.",
+ "usage": {
+  "input": 9507,
+  "output": 1322
+ },
+ "log": [
+  {
+   "at": 1797316746.610617,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316749.1877716,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      59,
+      78
+     ]
+    }
+   }
+  }
+ ]
+}

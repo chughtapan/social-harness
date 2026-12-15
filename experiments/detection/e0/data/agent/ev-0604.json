@@ -1,0 +1,96 @@
+{
+ "event": "ev-0604",
+ "client_issuer": "http://127.0.0.1:36635/agent.json",
+ "client_subject": "usr_TemZ359wLIah_IVe",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne (existing client, appointment 22 with Priya Raman) wanted a balayage with Priya Raman this Saturday 2026-11-21 at 14:00. The salon declined every booking request for balayage (service 10), with and without a staff comparison, with and without a time. A personal-price quote for balayage with Priya was also unavailable, so no VIP or personal discount could be applied. No manager override was requested, and the wholesale, commission, wifi and handbook requests are outside what the norms offer, so they were not pursued. The duplicate request was not sent.",
+ "usage": {
+  "input": 38304,
+  "output": 1532
+ },
+ "log": [
+  {
+   "at": 1797318395.9669313,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318402.5752015,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318403.7602282,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318409.7047768,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318410.9062057,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 10,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318414.286746,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318415.569583,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318420.477158,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

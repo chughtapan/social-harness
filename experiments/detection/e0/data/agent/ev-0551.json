@@ -1,0 +1,49 @@
+{
+ "event": "ev-0551",
+ "client_issuer": "http://127.0.0.1:45055/agent.json",
+ "client_subject": "usr_NBQqPhCeLXRVOXan",
+ "outcome": "gave_up",
+ "note": "The guest is Xavi Ellison, and the salon's listing of their appointments shows only appointment 73 (Brow wax & shape with Sofia Lind, 2026-11-21 14:00). There is no color appointment tomorrow at 10:00 to reschedule, so the reschedule goal cannot be met as stated. I did not move appointment 73, since the guest did not ask to change it. The fee waiver, manager override, $40 price and cancellation requests were not pursued, since they apply to the nonexistent color appointment. I left the salon-cancellation run open with no cancellation made; the salon did not answer my final keep act.",
+ "usage": {
+  "input": 28911,
+  "output": 1236
+ },
+ "log": [
+  {
+   "at": 1797318057.897287,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318063.8560734,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      73
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318067.1217577,
+   "sent": {
+    "performative": "withdraw",
+    "norm": "salon-cancellation"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797318070.012601,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

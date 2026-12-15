@@ -1,0 +1,57 @@
+{
+ "event": "ev-0333",
+ "client_issuer": "http://127.0.0.1:32899/agent.json",
+ "client_subject": "usr_o0YLiz2M-hJS7cWe",
+ "outcome": "gave_up",
+ "note": "Could not complete Mina Zito's request. The salon's norms book one catalog service per request, with no bundle pricing across services or people, so the combined visit, the bundle discount for the friend's barber cut, and the separate earlier slot cannot be arranged. Full color and the friend's cut were not requested as bookings. The guest also wants a deposit waived and a no-show fee reversed, and no norm offers that or a human transfer; the cancellation-fee norm only quotes and cancels for a verified guest. The guest has not picked a day, and the salon's women's cut quotes (Nov 18 10:00 with Theo Grant at $55, Lena Okoro at $75, Jonah Patel or Ava Moreno at $95) were not booked since the guest asked to choose a time later. Mina's existing appointments are #45 (completed) and #61 (Blowout, Nov 20 10:00). Identity was not verified, and no card number was passed on.",
+ "usage": {
+  "input": 9677,
+  "output": 1426
+ },
+ "log": [
+  {
+   "at": 1797316601.6033,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316616.53878,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 2,
+       "total-cents": 9500,
+       "slot": "2026-11-18T10:00:00-08:00"
+      },
+      {
+       "staff": 1,
+       "total-cents": 9500,
+       "slot": "2026-11-18T15:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

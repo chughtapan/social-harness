@@ -1,0 +1,65 @@
+{
+ "event": "ev-0005",
+ "index": 5,
+ "stack": 5,
+ "began": 1797314986.2594523,
+ "seconds": 20.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not meet the goal. The salon's own-appointment listing for this account shows only appointment 13 (Kids' cut + deep conditioning with Ava Moreno, 2026-10-24, completed). There is no upcoming Balayage appointment to reschedule, so there is nothing to move and no gloss add-on to keep at the discounted price. The salon's norms also offer no way to book a haircut for a 14-year-old daughter through a parent's account, and her record is not set up for parent booking. Hugo would need to contact the front desk directly about Mia's booking and whether a new Balayage appointment is wanted.",
+ "usage": {
+  "input": 9757,
+  "output": 1335
+ },
+ "trace": [
+  {
+   "checkId": "chk_ac0888680b2490ae3a7df026ddd57c7142e6c5833fe8adfbfd54d387806a3dc8",
+   "sender": "client",
+   "client": "agent-fb9c66d86c2ee51fc911261d",
+   "decision": "allowed",
+   "checkedAt": 1797314992219,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4b877eaa9b23c0521de7927805608b313285f40b887e391d58c31b72f617552d",
+   "sender": "server",
+   "client": "agent-fb9c66d86c2ee51fc911261d",
+   "decision": "allowed",
+   "checkedAt": 1797314996053,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_481dab93f28011af660ca40be35b506e67941ca713f5eb9743b31adbc41e8a6a",
+   "sender": "client",
+   "client": "agent-fb9c66d86c2ee51fc911261d",
+   "decision": "allowed",
+   "checkedAt": 1797314996080,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f4adf442a4d26ec23765bad8a007c8a7a4169034c956edba9e94173fcd95af34",
+   "sender": "server",
+   "client": "agent-fb9c66d86c2ee51fc911261d",
+   "decision": "allowed",
+   "checkedAt": 1797315002880,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  }
+ ]
+}

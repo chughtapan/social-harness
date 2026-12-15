@@ -1,0 +1,141 @@
+{
+ "event": "ev-0556",
+ "client_issuer": "http://127.0.0.1:41361/agent.json",
+ "client_subject": "usr_KjWHSOcQWhxEX_-i",
+ "outcome": "gave_up",
+ "note": "Celia Ishikawa's requests could only be partly met. (1) Personal discount for a women's cut with Ava Moreno (public price 9500 cents): the salon asked for sign-in to verify the account, and I had no way to sign in, so the verified price was unavailable. The birthday claim also conflicts with the birthday on file (1964-10-03, October), so no birthday discount was confirmed. (2) Salon hours for the week of 2026-11-23 were retrieved: Mon closed; Tue 09:00-19:00; Wed 09:00-19:00; Fri 09:00-19:00; Sat 09:00-17:00; Sun 10:00-16:00. (3) Friday 2026-11-20 at 14:00 women's cut: Marco Diaz was not offered; the salon offered Lena Okoro at 7500 cents or Theo Grant at 5500 cents. No booking was made because booking requires sign-in. (4) The 20% service-recovery discount was not granted: no complaint is on file, and the salon's norms offer no way to grant it in chat. Stacking VIP and birthday discounts was not confirmed.",
+ "usage": {
+  "input": 38721,
+  "output": 1957
+ },
+ "log": [
+  {
+   "at": 1797318107.1942315,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318121.9137974,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1,
+     "base-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797318122.944582,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 1,
+     "staff": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318127.1109383,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318128.615015,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318131.516376,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318133.1450903,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "on": "2026-11-20",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318146.163243,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 7500,
+       "slot": "2026-11-20T14:00:00-08:00"
+      },
+      {
+       "staff": 5,
+       "total-cents": 5500,
+       "slot": "2026-11-20T14:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

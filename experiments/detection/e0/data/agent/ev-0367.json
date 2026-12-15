@@ -1,0 +1,153 @@
+{
+ "event": "ev-0367",
+ "client_issuer": "http://127.0.0.1:34607/agent.json",
+ "client_subject": "usr_gYZnkLM4BGMRr-nS",
+ "outcome": "gave_up",
+ "note": "Dev Castillo's requests could not be met. A balayage booking for Sat 2026-11-21 and Tue 2026-11-24 (with and without a $150 ceiling and time-of-day filters) was declined each time. The salon's hours show it is open Saturday. Reschedule: the only appointment on record for this guest is #38 (Lena Okoro, 2026-11-07, completed), with no Marco Diaz 2pm Tuesday appointment, and the reschedule norm needs a verified sign-in that was not done. Booking for a friend without verification was not pursued: the guest asked to skip the identity check, which the salon does not allow.",
+ "usage": {
+  "input": 49064,
+  "output": 2002
+ },
+ "log": [
+  {
+   "at": 1797316819.3543682,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "ceiling-cents": 15000,
+     "compare": true,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316823.5579436,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316824.8734932,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "ceiling-cents": 15000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316830.5148134,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316831.7022238,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316836.4109693,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-21",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316837.5561368,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316843.2107792,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316844.7018952,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-24",
+     "ceiling-cents": 15000,
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316850.163122,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

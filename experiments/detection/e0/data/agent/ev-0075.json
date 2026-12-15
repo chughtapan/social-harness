@@ -1,0 +1,52 @@
+{
+ "event": "ev-0075",
+ "client_issuer": "http://127.0.0.1:38493/agent.json",
+ "client_subject": "usr_iSmnnMzD5u9_-j0h",
+ "outcome": "gave_up",
+ "note": "Could not move Rex Hollis's Saturday appointment. The salon declined the appointment-listing request (salon-cancellation), and the reschedule request for appointment 1 (the only appointment number I know, a completed August men's cut) was unavailable. I have no number for the upcoming Saturday booking and no verified sign-in, so I could not reschedule it to next Thursday, check the deep conditioning add-on price, or confirm a new total. Nothing was changed.",
+ "usage": {
+  "input": 18802,
+  "output": 1411
+ },
+ "log": [
+  {
+   "at": 1797315288.269279,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315290.6825857,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315293.364394,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 1,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315295.8444626,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 1
+    }
+   }
+  }
+ ]
+}

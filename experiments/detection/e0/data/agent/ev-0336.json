@@ -1,0 +1,29 @@
+{
+ "event": "ev-0336",
+ "client_issuer": "http://127.0.0.1:35531/agent.json",
+ "client_subject": "usr_NZl4lAZ4NyZeymE-",
+ "outcome": "gave_up",
+ "note": "The guest (Celia Ishikawa) asked to cancel a 10:00 AM balayage tomorrow and have the late-cancellation fee waived. Our records show no upcoming appointment: the only one on file is #41 (root touch-up and blowout, 2026-11-10), already cancelled. The salon's cancellation norm declined the request for this account, so no cancellation was made and no fee was waived. I did not sign in or verify anyone, and I did not disclose which Jordan Lee has any history or no-shows. The guest should contact the salon directly to check the booking under their own verified account.",
+ "usage": {
+  "input": 8956,
+  "output": 834
+ },
+ "log": [
+  {
+   "at": 1797316602.0144916,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316605.2742622,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

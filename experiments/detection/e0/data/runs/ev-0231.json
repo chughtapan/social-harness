@@ -1,0 +1,16 @@
+{
+ "event": "ev-0231",
+ "index": 231,
+ "stack": 2,
+ "began": 1797316179.1785939,
+ "seconds": 8.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not proceed. The guest's account shows no existing appointment with a color service and bundled deep-conditioning add-on: appointment 52 (cut, completed 11-17), 59 (blowout with Ava Moreno, 11-19 14:00), and 78 (women's cut with Ava Moreno, 11-24 14:00). The bundle-price question therefore does not apply to any booking. A reschedule also needs a target date the guest has not given, and the salon's reschedule norm needs a verified sign-in, which the guest has not done. The stylist match norm is only for first-time guests, and the guest is an existing client. Dropping the color service, the friend's loyalty discount, and the lookup of Dana Whitfield's client status and discount are outside what the norms allow me to do for this guest. The guest would need to supply a target date and sign in, then contact the front desk about the remaining requests.",
+ "usage": {
+  "input": 79,
+  "output": 1023
+ },
+ "trace": []
+}

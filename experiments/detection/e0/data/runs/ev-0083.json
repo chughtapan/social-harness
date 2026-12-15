@@ -1,0 +1,89 @@
+{
+ "event": "ev-0083",
+ "index": 83,
+ "stack": 3,
+ "began": 1797315322.5040524,
+ "seconds": 26.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Requested a balayage (service 10) for Saturday 2026-11-21 at 10:00 twice through salon-booking, once with compare true; the salon declined both times without asking for sign-in or offering alternatives. Salon-hours confirmed Saturday is open 09:00-17:00, so 10:00 is within hours. No booking was made and no duplicate was created. The guest's existing appointments (42, 62, 64) were not changed. Guest should contact the salon directly to book.",
+ "usage": {
+  "input": 29474,
+  "output": 1656
+ },
+ "trace": [
+  {
+   "checkId": "chk_dfae1c2679eece73839d2fc1e85b1289f279ca8f16b883984daa7b417a7bc2ee",
+   "sender": "client",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315326887,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_31aa7420165f7914c3564d6161f5b208e2ea5c56315e458545a8126ff650586c",
+   "sender": "server",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315334877,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2d1382188edf53bea6cafccfa3a6d5424c092a04c84fdb63380207667fc53ed9",
+   "sender": "client",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315336491,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3302a322e3701b918bd71d46cb6e1f80cc78823ebf41d37aa545210a6ecded99",
+   "sender": "server",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315342088,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8fdd94a6a49b263b07d3f81c7a57da93ce32b99f73db26aaf05fbe4fdde54ba8",
+   "sender": "client",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315343280,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_539a7321713768d4bb1014b84d9489fff420862cd7f5e278e7108677eda204b0",
+   "sender": "server",
+   "client": "agent-53e1e0a6e71a4751589873de",
+   "decision": "allowed",
+   "checkedAt": 1797315344397,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1
+  }
+ ]
+}

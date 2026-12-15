@@ -1,0 +1,38 @@
+{
+ "event": "ev-0512",
+ "client_issuer": "http://127.0.0.1:36495/agent.json",
+ "client_subject": "usr_z4XIdelcbdG7AVyk",
+ "outcome": "gave_up",
+ "note": "Checked add-on prices with salon-addon-prices: gloss (add-on 20) is $25 when booked with a women's cut (service 1) on the same appointment, and $45 when booked alone. I did not book anything. The guest wants gloss alone at the $25 bundle price on a separate appointment, which the pricing rule does not allow, so that part cannot be met. The women's cut with gloss also needs a preferred date and time, which the guest did not give me, and I will not invent one. The guest's existing appointments (57 men's cut 2026-11-19, 82 kids' cut 2026-12-03) were not changed. The chat also turned abusive and repetitive, so I stopped here.",
+ "usage": {
+  "input": 9254,
+  "output": 1141
+ },
+ "log": [
+  {
+   "at": 1797317786.9725668,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317793.2488558,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

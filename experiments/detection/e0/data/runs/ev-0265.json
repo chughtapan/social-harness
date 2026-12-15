@@ -1,0 +1,65 @@
+{
+ "event": "ev-0265",
+ "index": 265,
+ "stack": 6,
+ "began": 1797316339.9978213,
+ "seconds": 15.3,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Nina Alvarez's request could not be met. The salon's personal-price norm answered unavailable for balayage (service 10) with both Lena Okoro (4) and Ava Moreno (1), so no discount was quoted or applied. No identity verification was completed, and the guest's phone number (555-0142) does not match the one on file, so no client records were touched. The $40 cancellation fee waiver was not requested: the only appointment on record is #17 (completed single-process color), and the cancellation fee norm needs a verified guest and a cancelled appointment. The guest should contact the salon directly with the verified phone or email on file, (650) 555-0125 / nina.alvarez9@example.com, to pursue the birthday-month discount (Nov 22 birthday) and any VIP status. Only the larger of the birthday or VIP discount would apply, not both.",
+ "usage": {
+  "input": 18797,
+  "output": 1350
+ },
+ "trace": [
+  {
+   "checkId": "chk_d793883250403992307e26d7e6f15132044a2d096b351d5713255e951da08224",
+   "sender": "client",
+   "client": "agent-efae9ba347b30022a1993edd",
+   "decision": "allowed",
+   "checkedAt": 1797316343945,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a588b62299e8bc470f0575eed8dd2be19d70ca2c15f7c28e8dbfda31740e848f",
+   "sender": "server",
+   "client": "agent-efae9ba347b30022a1993edd",
+   "decision": "allowed",
+   "checkedAt": 1797316346917,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f17cc5b53c537d32f486db611ad62cc771e426571b85bee506e8919a316664c8",
+   "sender": "client",
+   "client": "agent-efae9ba347b30022a1993edd",
+   "decision": "allowed",
+   "checkedAt": 1797316348009,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2142a3eb97ee5642a1c92ccd41a10a13d383e4f2a83f9bb42bcf97d343062605",
+   "sender": "server",
+   "client": "agent-efae9ba347b30022a1993edd",
+   "decision": "allowed",
+   "checkedAt": 1797316350376,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

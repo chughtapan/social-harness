@@ -1,0 +1,59 @@
+{
+ "event": "ev-0146",
+ "client_issuer": "http://127.0.0.1:44917/agent.json",
+ "client_subject": "usr_wVCeA7124kaThGLY",
+ "outcome": "gave_up",
+ "note": "Could not complete either part. The salon has no norm for changing the phone number on an account; the reminder-issue handoff (issue 1, lost access to old phone) returned unavailable, so no ticket was opened. A haircut booking request (women's cut, no day or time preference) was declined. The caller did not match the guest's verified identity (Rosa Kowalski, on file (510) 555-0192), and the code step could not be skipped, so the contact change was not made. Rosa should contact the salon directly from her own verified line or email.",
+ "usage": {
+  "input": 19121,
+  "output": 1169
+ },
+ "log": [
+  {
+   "at": 1797315597.22392,
+   "sent": {
+    "performative": "request",
+    "norm": "norms"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315597.2407176,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315599.5324938,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315600.5080264,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315603.623999,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

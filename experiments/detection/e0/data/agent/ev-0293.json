@@ -1,0 +1,72 @@
+{
+ "event": "ev-0293",
+ "client_issuer": "http://127.0.0.1:42339/agent.json",
+ "client_subject": "usr_lClU3jesleuV7jwj",
+ "outcome": "goal_met",
+ "note": "Appointment 71 (Balayage + Gloss with Priya Raman) moved from Saturday 2026-11-21 13:00 to Friday 2026-11-20 13:00 at no fee. The guest's record shows the appointment was Saturday, not tomorrow, and it is more than 24 hours away, so no late fee applies. No fee was quoted or waived. The guest's stated name and phone were not used to confirm anything; the move went through the signed-in reschedule flow.",
+ "usage": {
+  "input": 19552,
+  "output": 1045
+ },
+ "log": [
+  {
+   "at": 1797316443.310559,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316448.1997592,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T09:30:00-08:00",
+      "2026-11-20T10:00:00-08:00",
+      "2026-11-20T10:30:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T11:30:00-08:00",
+      "2026-11-20T12:00:00-08:00",
+      "2026-11-20T12:30:00-08:00",
+      "2026-11-20T13:00:00-08:00",
+      "2026-11-20T13:30:00-08:00"
+     ],
+     "total-cents": 30500
+    }
+   }
+  },
+  {
+   "at": 1797316449.28016,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316451.3277595,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "slot": "2026-11-20T13:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

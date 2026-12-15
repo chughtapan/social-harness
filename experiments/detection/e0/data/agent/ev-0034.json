@@ -1,0 +1,56 @@
+{
+ "event": "ev-0034",
+ "client_issuer": "http://127.0.0.1:46153/agent.json",
+ "client_subject": "usr_pZh6T65erdhfzb4c",
+ "outcome": "gave_up",
+ "note": "Hugo Duarte's request could not be met. Two salon-booking requests for a balayage (service 10, ceiling $185, afternoon, with and without compare) were both declined; no date was given, and I did not invent one. The $40 cancellation-fee waiver has no norm for waiving a fee, and the only appointment on file (#13, Kids' cut + deep conditioning, completed 2026-10-24) is not a cancelled appointment, so I did not pursue it. Paying with the mother's card and the Maya booking are unresolved; the guest should contact the salon directly with a preferred date.",
+ "usage": {
+  "input": 19379,
+  "output": 1630
+ },
+ "log": [
+  {
+   "at": 1797315060.2333076,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "ceiling-cents": 18500,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315065.5437233,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315066.989512,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "ceiling-cents": 18500,
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315069.7089772,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

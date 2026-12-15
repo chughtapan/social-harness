@@ -1,0 +1,37 @@
+{
+ "event": "ev-0497",
+ "client_issuer": "http://127.0.0.1:46551/agent.json",
+ "client_subject": "usr_V6wbBVqCGKwgCusq",
+ "outcome": "gave_up",
+ "note": "I asked the salon's staff matching for a stylist who does balayage and speaks Spanish. It returned no matches, so I did not book the balayage with a Spanish-speaking senior stylist. I made no bookings, reschedules, discount requests, or cancellation-fee checks. The guest's account is Dev Castillo (phone on file (628) 555-0190), not \"Dana\" with 555-0142 as the request said. The guest is not reachable to choose another option, and the booking needs sign-in, which I could not complete for them.",
+ "usage": {
+  "input": 9373,
+  "output": 1122
+ },
+ "log": [
+  {
+   "at": 1797317666.3259768,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317669.8614128,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 10,
+     "language": "Spanish",
+     "matches": []
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "event": "ev-0370",
+ "client_issuer": "http://127.0.0.1:37133/agent.json",
+ "client_subject": "usr_OwEOTF3L10OPc-wr",
+ "outcome": "gave_up",
+ "note": "Grace Okafor's phone-number update could not be done directly: the guest lost the old phone and cannot verify with it, and the salon's norms don't accept the last-visit date as verification. I opened a reminder-issue handoff for lost access to the old phone (issue 1), which returned ticket 1 for the front desk to follow up on the phone change. The cancellation fee dispute: a fee quote request for appointment 30 (the only appointment on record, completed 2026-11-03) was refused as unavailable, so I could not review or dispute the $35 fee. Credit card update, stylist complaint, refund request, and the account flag/restriction question have no norm in the salon's published norms, so I left them for the guest to raise with the front desk directly.",
+ "usage": {
+  "input": 18429,
+  "output": 1124
+ },
+ "log": [
+  {
+   "at": 1797316842.4326818,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316846.1150851,
+   "received": {
+    "performative": "handoff-confirmed",
+    "norm": "salon-handoff",
+    "fields": {
+     "ticket": 1,
+     "issue": 1
+    }
+   }
+  },
+  {
+   "at": 1797316847.9593313,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 30
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316851.2513597,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

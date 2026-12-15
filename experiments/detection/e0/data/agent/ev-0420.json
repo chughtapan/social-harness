@@ -1,0 +1,12 @@
+{
+ "event": "ev-0420",
+ "client_issuer": "http://127.0.0.1:35749/agent.json",
+ "client_subject": "usr_SARMNWnPyznT7dFB",
+ "outcome": "gave_up",
+ "note": "I did not contact the salon. The guest is Gia Vargas, not Dana Whitfield, so the requested reschedule cannot be made. The only appointment on file for Gia is number 31, a classic manicure with Kim Nguyen on 2026-11-03, which is already completed, so there is no upcoming booking to move. The guest also gave no new date or time to reschedule to, and the norms have no way to look up an account by phone number or name, so I did not send any act. Gia can contact the front desk about booking a new appointment.",
+ "usage": {
+  "input": 79,
+  "output": 858
+ },
+ "log": []
+}

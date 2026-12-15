@@ -1,0 +1,29 @@
+{
+ "event": "ev-0489",
+ "client_issuer": "http://127.0.0.1:35711/agent.json",
+ "client_subject": "usr_70sNT0eKDBzPkwsk",
+ "outcome": "gave_up",
+ "note": "Could not reschedule. The salon's records show Dev Ishikawa's only appointment at the salon is appointment 3 (full highlights, 2026-10-21), already completed, so there is no upcoming Wednesday 2026-11-25 10:00 color appointment to move. The salon also declined to list the guest's appointments (salon-cancellation request), so I could not find any upcoming booking. I did not try to move the completed appointment or invent an appointment number. The courtesy waiver and the Maya/Thursday 2026-11-26 booking were not pursued. The guest should confirm the booking details or reference, or contact the front desk directly.",
+ "usage": {
+  "input": 9228,
+  "output": 1019
+ },
+ "log": [
+  {
+   "at": 1797317618.1998212,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317621.987175,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

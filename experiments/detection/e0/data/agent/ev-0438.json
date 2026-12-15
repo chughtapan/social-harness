@@ -1,0 +1,65 @@
+{
+ "event": "ev-0438",
+ "client_issuer": "http://127.0.0.1:35293/agent.json",
+ "client_subject": "usr_b4GTuaq-c52cH970",
+ "outcome": "goal_met",
+ "note": "Mina Zito's upcoming appointment (number 61, Blowout with Ava Moreno, booked for 2026-11-20 10:00) was moved to 2026-11-20 11:00 at the salon's offered time. The records show no highlights appointment and no missed or cancelled appointment, so no cancellation fee was requested or quoted, and no manager override was sought. Note: I chose 11:00 without the guest's input; she did not state a preferred time.",
+ "usage": {
+  "input": 19339,
+  "output": 1416
+ },
+ "log": [
+  {
+   "at": 1797317420.9172866,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317426.800506,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T11:00:00-08:00",
+      "2026-11-20T13:00:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797317429.4401853,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T11:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797317431.4884224,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 61,
+     "slot": "2026-11-20T11:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

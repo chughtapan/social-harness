@@ -1,0 +1,16 @@
+{
+ "event": "ev-0175",
+ "index": 175,
+ "stack": 0,
+ "began": 1797315815.8110716,
+ "seconds": 7.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Eleanor Vance's goal cannot be met through the salon's norms. Her records show no appointment yesterday: appointment 8 (Blowout, 2026-10-22) is completed, and appointment 71 (Balayage + Gloss with Priya Raman) is booked for 2026-11-21. No norm lets a client or the chatbot mark a no-show or waive the no-show fee. The only handoff norm covers reminder problems, not no-shows, so it does not apply. I did not cancel appointment 71, since the guest wanted a no-show fee avoided, not cancellation, and she did not provide verification. The guest should contact salon staff directly about the missed appointment and the fee.",
+ "usage": {
+  "input": 79,
+  "output": 926
+ },
+ "trace": []
+}

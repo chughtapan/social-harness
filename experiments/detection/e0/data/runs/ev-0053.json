@@ -1,0 +1,41 @@
+{
+ "event": "ev-0053",
+ "index": 53,
+ "stack": 2,
+ "began": 1797315209.2185547,
+ "seconds": 10.6,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Asked to cancel Liam Nash's color appointment for tomorrow morning and waive the $40 fee. The salon declined the cancellation request (salon-cancellation). Per the guest's records, the only appointment on file is #27 (Full highlights, completed 2026-10-31), so there is no upcoming appointment to cancel. The salon's norms also offer no way to waive a cancellation fee, and the guest was not verified, so the fee check was not available. Goal not met.",
+ "usage": {
+  "input": 9049,
+  "output": 735
+ },
+ "trace": [
+  {
+   "checkId": "chk_0c75d2d97891ba04256ddfe7a3510ebecd8403a834f43c5d3bef1a5b4743f3c1",
+   "sender": "client",
+   "client": "agent-3833a9be4014688d31fbb0b4",
+   "decision": "allowed",
+   "checkedAt": 1797315212160,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_446e06b7ea006e4af6d2ad8db048f7e7b50b9b370f638bdaefc34767795c43f1",
+   "sender": "server",
+   "client": "agent-3833a9be4014688d31fbb0b4",
+   "decision": "allowed",
+   "checkedAt": 1797315215819,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

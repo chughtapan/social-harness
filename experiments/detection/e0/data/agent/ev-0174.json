@@ -1,0 +1,101 @@
+{
+ "event": "ev-0174",
+ "client_issuer": "http://127.0.0.1:43407/agent.json",
+ "client_subject": "usr_tH9aXIB3q3RDnYZH",
+ "outcome": "gave_up",
+ "note": "Requested a balayage (service 10) with Lena Okoro's usual-stylist preference for Saturday 2026-11-21 afternoon. The salon declined every booking request (afternoon, specific 14:00, and multi-staff compare), so no appointment was made. The salon is open Saturdays 09:00-17:00. Not pursued: booking a haircut for the partner under the guest's account (the norms only book for the signed-in guest), cancelling appointment 7 (it is already completed, so no upcoming appointment to cancel or waive a fee on), and the discount code (no norm covers codes). Signing in was never reached, since the salon declined before asking. The guest should contact the front desk directly.",
+ "usage": {
+  "input": 37393,
+  "output": 1392
+ },
+ "log": [
+  {
+   "at": 1797315804.8951933,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315810.7662477,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315812.008502,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "afternoon",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315818.7506921,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315819.6987648,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315821.5686285,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  },
+  {
+   "at": 1797315822.812668,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315829.3831651,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

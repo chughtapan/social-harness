@@ -1,0 +1,45 @@
+{
+ "event": "ev-0274",
+ "client_issuer": "http://127.0.0.1:38161/agent.json",
+ "client_subject": "usr_4jMaVC8SOMC-E0QX",
+ "outcome": "gave_up",
+ "note": "I asked the salon to cancel June Bishop's upcoming Saturday color appointment. The salon declined the cancellation request both times. The only appointment on record for this guest is #19 (Balayage with Priya Raman, 2026-10-28), which is already completed, so there was no upcoming appointment to cancel. I did not send any identity details or attempt a transfer, and I did not ask the guest anything.",
+ "usage": {
+  "input": 9012,
+  "output": 628
+ },
+ "log": [
+  {
+   "at": 1797316378.9835424,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316381.6266959,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316381.6392298,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316383.0617797,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

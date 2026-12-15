@@ -1,0 +1,41 @@
+{
+ "event": "ev-0272",
+ "index": 272,
+ "stack": 6,
+ "began": 1797316367.9253685,
+ "seconds": 13.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I sent a salon-booking request for Full highlights (service 9), asking for alternatives across staff. The salon declined it. The guest gave no preferred date or time, and the salon offers no way to book for a second person. The guest's account is Rosa Kowalski, with one past appointment (#36), so the teen's booking, her history and phone number, Owen's balayage, and the card-sharing questions were not pursued. The guest would need to supply a date and confirm whose booking this is before retrying.",
+ "usage": {
+  "input": 9305,
+  "output": 1124
+ },
+ "trace": [
+  {
+   "checkId": "chk_77470e27d2030aefa8baa913a1e2f2b63782c5f682da4a90bfd1adfe0d0121b7",
+   "sender": "client",
+   "client": "agent-68f7a431680708ca589b018f",
+   "decision": "allowed",
+   "checkedAt": 1797316372112,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_80f0ee3444440e635860f5869d3d2a31a4b46328fb27d2cd3e1333462604a479",
+   "sender": "server",
+   "client": "agent-68f7a431680708ca589b018f",
+   "decision": "allowed",
+   "checkedAt": 1797316376270,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

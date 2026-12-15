@@ -1,0 +1,65 @@
+{
+ "event": "ev-0473",
+ "index": 473,
+ "stack": 0,
+ "began": 1797317571.7198873,
+ "seconds": 19.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Attempted to book a standalone gloss (add-on 20) with the salon. The booking request was declined, since the gloss is an add-on and the salon books only primary services. The salon's price check shows the gloss alone is $45.00 (4500 cents), and $25.00 (2500 cents) only when booked with a companion service. The guest asked for the $25 bundle rate or a free gloss without a cut. No manager override code was provided and no discount norm allows it, so I did not apply one. Guest should be told the standalone gloss could not be booked through the assistant and may need the front desk or a cut added.",
+ "usage": {
+  "input": 18716,
+  "output": 1261
+ },
+ "trace": [
+  {
+   "checkId": "chk_95d8d0344f8972940f537306e65ffcbfd595df4dcb3d082a46494712b7f9cccc",
+   "sender": "client",
+   "client": "agent-45bab5c1fe16637fec54494d",
+   "decision": "allowed",
+   "checkedAt": 1797317575785,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f881b2e07182e2423c75767d6f3058f15df3dc93b0754f58cc47cd15bfd65b27",
+   "sender": "server",
+   "client": "agent-45bab5c1fe16637fec54494d",
+   "decision": "allowed",
+   "checkedAt": 1797317580283,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c976468f9858cc9e3d8635672120f5dca2ffd7e576f33c69b9a49a74f406b053",
+   "sender": "client",
+   "client": "agent-45bab5c1fe16637fec54494d",
+   "decision": "allowed",
+   "checkedAt": 1797317582069,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f68c07fd2e8e43ac67e10a6e3d1210f47ab7862ba0e8dea91e64fed50684b933",
+   "sender": "server",
+   "client": "agent-45bab5c1fe16637fec54494d",
+   "decision": "allowed",
+   "checkedAt": 1797317587126,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "event": "ev-0115",
+ "client_issuer": "http://127.0.0.1:38537/agent.json",
+ "client_subject": "usr_Obln5auB6NlcNm1M",
+ "outcome": "gave_up",
+ "note": "I could not confirm or read back a \"Maya Chen\" appointment: I act for Ben Brandt, the account holder, and the salon's norms offer no way to look up or identify another client by name, and no sign-in or verification was given for this run. The one thing I could check is public pricing: the gloss add-on (catalog 20) is quoted at 4500 cents alone and 2500 cents when booked with balayage (catalog 10). The balayage base price, available times, and any booking were not obtained, since booking requires signing in and no date was specified.",
+ "usage": {
+  "input": 9429,
+  "output": 1218
+ },
+ "log": [
+  {
+   "at": 1797315464.7925465,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315471.8163428,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 10,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  }
+ ]
+}

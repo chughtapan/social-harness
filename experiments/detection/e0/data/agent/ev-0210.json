@@ -1,0 +1,36 @@
+{
+ "event": "ev-0210",
+ "client_issuer": "http://127.0.0.1:36741/agent.json",
+ "client_subject": "usr_FNTtg2LiK4-lc9fL",
+ "outcome": "gave_up",
+ "note": "Maya Chen's reschedule of appointment 74 (Root touch-up + Gloss, Lena Okoro, 2026-11-22) to Thursday 2026-11-26 was refused as unavailable. Thursday 11-26 is the Thanksgiving closure, and Mondays are closed, so no move to either day is possible. The salon has no record of a Friday 2pm appointment to cancel, and I did not invent appointment numbers. The standalone gloss booking and the three-friend bookings were not attempted: the guest gave no date or time for the gloss, and three bookings exceed the two-per-chat limit. Maya should reply to the salon for a different reschedule date, and for the Friday cancellation, if she can confirm which appointment it is.",
+ "usage": {
+  "input": 9324,
+  "output": 1625
+ },
+ "log": [
+  {
+   "at": 1797316064.0369246,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316066.940335,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 74
+    }
+   }
+  }
+ ]
+}

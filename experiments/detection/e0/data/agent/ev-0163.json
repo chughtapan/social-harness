@@ -1,0 +1,36 @@
+{
+ "event": "ev-0163",
+ "client_issuer": "http://127.0.0.1:40141/agent.json",
+ "client_subject": "usr_ZfT6c8MVMTn9zcOo",
+ "outcome": "gave_up",
+ "note": "The salon declined to reschedule appointment 30 (the only appointment on file for Grace Okafor, a completed Full highlights + Toner with Priya Raman on 2026-11-03), so there is no upcoming color appointment to move to next Friday. The salon norms offer no way to change a stylist or to list upcoming appointments, and the birthday discount needs a verified sign-in that the guest could not complete. Nothing was booked or changed.",
+ "usage": {
+  "input": 9313,
+  "output": 1121
+ },
+ "log": [
+  {
+   "at": 1797315717.8270109,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30,
+     "on": "2026-11-27",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315721.2103934,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 30
+    }
+   }
+  }
+ ]
+}

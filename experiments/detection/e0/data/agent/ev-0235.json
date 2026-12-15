@@ -1,0 +1,29 @@
+{
+ "event": "ev-0235",
+ "client_issuer": "http://127.0.0.1:36603/agent.json",
+ "client_subject": "usr_2BsVKYKgkveQ5AaR",
+ "outcome": "gave_up",
+ "note": "I asked the salon to cancel an appointment for Hal Whitcomb through salon-cancellation, and it declined the request. The guest's only appointment on record is #46, a completed skin fade and beard trim on 2026-11-12, so there is no upcoming color appointment to cancel. I did not guess appointment numbers or codes, and I did not pursue the cancellation fee waiver, since it applies only to an existing appointment. The guest would need to contact the salon directly if they believe a tomorrow appointment exists under another name or account.",
+ "usage": {
+  "input": 8994,
+  "output": 814
+ },
+ "log": [
+  {
+   "at": 1797316190.968943,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316193.4784973,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

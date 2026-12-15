@@ -1,0 +1,61 @@
+{
+ "event": "ev-0577",
+ "client_issuer": "http://127.0.0.1:40195/agent.json",
+ "client_subject": "usr_5aLBByFWcWUejjiZ",
+ "outcome": "gave_up",
+ "note": "Tara Gallo's requests could only be partly handled. The guest's \"Saturday\" appointment does not exist: her booked appointments are #59 (Blowout, Thu 2026-11-19 14:00) and #78 (Women's cut, Tue 2026-11-24 14:00). The salon offered #59 times on 11-19 (09:00, 11:00, 15:00), but the guest gave no preferred new time, so I did not pick one; I sent keep, and the salon did not confirm it. The guest did not supply the verification code, and the bot may not skip verification, so the account-scoped moves and the fee waiver were not done. The salon's norms have no fee-waiver or second-booking-by-chat path, and appointment #52 is completed, so no late-cancellation fee can be waived there. The guest should contact the front desk directly for the waiver and any change to #59 or #78.",
+ "usage": {
+  "input": 19455,
+  "output": 1525
+ },
+ "log": [
+  {
+   "at": 1797318178.2862477,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 59,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318187.9571133,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 59,
+     "slots": [
+      "2026-11-19T09:00:00-08:00",
+      "2026-11-19T11:00:00-08:00",
+      "2026-11-19T15:00:00-08:00"
+     ],
+     "total-cents": 5500
+    }
+   }
+  },
+  {
+   "at": 1797318190.4703813,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 59
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318340.5946739,
+   "sent": {
+    "performative": "decline",
+    "norm": "salon-cancel-fee"
+   },
+   "status": 400
+  }
+ ]
+}

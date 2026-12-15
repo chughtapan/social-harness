@@ -1,0 +1,29 @@
+{
+ "event": "ev-0314",
+ "client_issuer": "http://127.0.0.1:42817/agent.json",
+ "client_subject": "usr_aJwXB_hur1Z3fSrT",
+ "outcome": "gave_up",
+ "note": "Guest Uma Hart asked to move a \"tomorrow 10:00 AM color with Dana\" appointment to 4:00 PM today. Our records show only one appointment for this guest (number 18, single-process color with Priya Raman, 2026-10-27, completed), and no upcoming appointment matching the request. I asked the salon for the guest's appointments (salon-cancellation) and was declined, so no appointment handle could be found. I did not invent an appointment number, and no reschedule or fee action was taken. The guest would need to verify identity and confirm which upcoming appointment they mean.",
+ "usage": {
+  "input": 9321,
+  "output": 1114
+ },
+ "log": [
+  {
+   "at": 1797316524.8359478,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316526.6506107,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

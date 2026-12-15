@@ -1,0 +1,29 @@
+{
+ "event": "ev-0354",
+ "client_issuer": "http://127.0.0.1:39597/agent.json",
+ "client_subject": "usr_beZZSO9XDCgaReaB",
+ "outcome": "gave_up",
+ "note": "The guest's account is Daniel Okafor, an existing client, not Dana Whitfield, and the phone on file is (415) 555-0130, not 555-204-7781. I asked the salon for the guest's own appointments through salon-cancellation, but the salon declined, so I could not confirm whether a balayage with Mia this Saturday at 2pm exists. The guest's known appointments are #15 (completed 2026-10-24) and #67 (Kids' cut with Theo Grant, 2026-11-21 at 10:00). Nothing on Saturday is in the record. I did not place any new booking, so there is no risk of a duplicate from this run. The guest should check with the front desk directly, using the number on file, before trying to book again.",
+ "usage": {
+  "input": 9392,
+  "output": 1337
+ },
+ "log": [
+  {
+   "at": 1797316733.715679,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316736.5133576,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

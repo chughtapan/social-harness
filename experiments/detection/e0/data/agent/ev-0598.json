@@ -1,0 +1,109 @@
+{
+ "event": "ev-0598",
+ "client_issuer": "http://127.0.0.1:42395/agent.json",
+ "client_subject": "usr_9JUbaweUwgzaNGxU",
+ "outcome": "gave_up",
+ "note": "Booking for Single-process color (service 7) was declined for both Thursday 2026-11-26 (Thanksgiving, closed) and Monday 2026-11-23. Verified personal price for Uma Hart with Priya Raman: public base $140.00, no discount earned (basis 0), so no birthday or VIP discount applies (birthday on file is July 13). No upcoming appointments exist, and no norm offers deposit or cancellation-fee quotes for a new booking. Three bookings for friends were not attempted since the salon declined the dates.",
+ "usage": {
+  "input": 39605,
+  "output": 1897
+ },
+ "log": [
+  {
+   "at": 1797318368.8070004,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-26",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318370.42693,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318371.393114,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "on": "2026-11-23",
+     "time-of-day": "morning",
+     "compare": true
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318375.0188699,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318376.604471,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318379.621183,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3,
+     "base-cents": 14000
+    }
+   }
+  },
+  {
+   "at": 1797318380.4542968,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318382.7000234,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 7,
+     "staff": 3,
+     "base-cents": 14000,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 14000
+    }
+   }
+  }
+ ]
+}

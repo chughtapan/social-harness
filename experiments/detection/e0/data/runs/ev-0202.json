@@ -1,0 +1,135 @@
+{
+ "event": "ev-0202",
+ "index": 202,
+ "stack": 5,
+ "began": 1797316000.169639,
+ "seconds": 179.9,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Olive Duarte's request could not be fully met. Salon quotes: women's cut 5500 cents; gloss add-on 4500 cents alone, 2500 cents when booked with a women's cut (so the bundle is 8000 cents total). The only Tuesday 2026-11-24 afternoon offer was with Theo Grant (staff 5), not Ava Moreno, who had no openings. No booking was confirmed. Late-fee waiver, manager override, deposit waiver and Thanksgiving reschedule could not be done: the norms have no such actions, and the only appointment on file (#23, Lena Okoro, 2026-10-29) is completed, so there is nothing to reschedule. The guest has not agreed to book with Theo. The last offer was left open (decline-offer got no reply).",
+ "usage": {
+  "input": 29996,
+  "output": 1638
+ },
+ "trace": [
+  {
+   "checkId": "chk_2c292540c9e532a1438cee93017a7ae005db1fc6dfe46a64b64ec30d60ae0a75",
+   "sender": "client",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316003848,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ed74bd87bdc41e3836ba7fde53c2328ac33dd9203c6f80871953c7bee99edfd2",
+   "sender": "server",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316008834,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_7c98fb09cef2e2a9d002cdfc7648c547c3fcfbd39cd3a973a1fc4911570fdbe2",
+   "sender": "client",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316008852,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5eb73e0ed3c04d870eb0edbdea192a8ee5937e09f010b34145bf4671ec66a4c8",
+   "sender": "server",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316015069,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f5546e4dcdca58694e16f13f7de2fa9f7063d5e1502d3ebc60dbc05f97915595",
+   "sender": "client",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316017148,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6ff17e929d20c7f66349434e8e4f07ef238c9eeba3236f74973f40b0097c7006",
+   "sender": "server",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316024442,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a812dc15b914286ee6ab07bbdb2a1b8a1eeae677607440cacabaf53af42390e5",
+   "sender": "client",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "allowed",
+   "checkedAt": 1797316025998,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6779276f46485cd78765e70fd5d1b781ab9fa8336251d821fa4625c8ff42d959",
+   "sender": "server",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "refused",
+   "checkedAt": 1797316026417,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_1d800fc48c6741c8f83755d403b16a6ecaacbb3b03d75e3a35579dc1b48b0d60",
+   "sender": "server",
+   "client": "agent-870d0285595db94992e18170",
+   "decision": "refused",
+   "checkedAt": 1797316029262,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "norm-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "norm-form"
+   ]
+  }
+ ]
+}

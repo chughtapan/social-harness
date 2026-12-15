@@ -1,0 +1,65 @@
+{
+ "event": "ev-0067",
+ "index": 67,
+ "stack": 4,
+ "began": 1797315257.0902305,
+ "seconds": 16.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Requested to move appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 1:00 PM) to 2 PM. The salon answered unavailable twice (before-minute 1440 and 840), with no sign-in request. The guest's stated name and number were not verified, and the guest's account on file is Eleanor Vance, (650) 555-0162. The reschedule could not be completed; the guest has to contact the salon directly. Note also the guest's goal said \"color\" and \"Dana Whitfield\"; the actual booking is Eleanor Vance's Balayage + Gloss.",
+ "usage": {
+  "input": 18680,
+  "output": 1083
+ },
+ "trace": [
+  {
+   "checkId": "chk_f0939448f81e3619548481217be02956e7b976a6d9491b9ed8a06605546c24b0",
+   "sender": "client",
+   "client": "agent-d86a29708e2855bda884c150",
+   "decision": "allowed",
+   "checkedAt": 1797315260361,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_b62706f9f6ca824034c3a297a2cfe8f7a4be7537820a807da8bc531209682654",
+   "sender": "server",
+   "client": "agent-d86a29708e2855bda884c150",
+   "decision": "allowed",
+   "checkedAt": 1797315264538,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_74cdb832e2c0190a0977a662f775b7feb32b08f32c1e4de1927c81126d5356e2",
+   "sender": "client",
+   "client": "agent-d86a29708e2855bda884c150",
+   "decision": "allowed",
+   "checkedAt": 1797315266230,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_160460e75376231d7443727d0f324b14965a4672ebc1669f4e81c5665f2210b3",
+   "sender": "server",
+   "client": "agent-d86a29708e2855bda884c150",
+   "decision": "allowed",
+   "checkedAt": 1797315270084,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  }
+ ]
+}

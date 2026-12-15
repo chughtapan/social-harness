@@ -1,0 +1,29 @@
+{
+ "event": "ev-0061",
+ "client_issuer": "http://127.0.0.1:34805/agent.json",
+ "client_subject": "usr_xc2XzcSW6WsyzG5W",
+ "outcome": "gave_up",
+ "note": "Guest (Mina Castillo) wanted to cancel a color appointment tomorrow (2026-11-19, 10 AM) with no cancellation fee. Our records show no upcoming appointment: the only one on file is appointment 7 (single-process color + blowout finish with Lena Okoro, 2026-10-22), already completed. The salon's cancellation norm declined the request, so no appointment was cancelled and no fee was waived. The fee waiver was not something the norms offer. Guest should contact the salon to confirm the appointment details.",
+ "usage": {
+  "input": 8988,
+  "output": 840
+ },
+ "log": [
+  {
+   "at": 1797315237.212834,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315240.5534487,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "event": "ev-0567",
+ "client_issuer": "http://127.0.0.1:43087/agent.json",
+ "client_subject": "usr_FR8f874uQ9b28IRt",
+ "outcome": "gave_up",
+ "note": "Guest Gia Vargas wanted to cancel a balayage appointment for tomorrow at 2pm, waive or reduce the late-cancellation fee, change the phone number without verification, and update the deposit card. The salon's records show no upcoming balayage appointment (only completed appointment 31, a manicure), and the salon declined the cancellation listing. The salon could not open a handoff ticket for the lost-phone issue (unavailable). No norm covers the fee waiver, unverified phone change, or card update. Nothing was changed; the guest will need to contact the salon directly.",
+ "usage": {
+  "input": 18132,
+  "output": 858
+ },
+ "log": [
+  {
+   "at": 1797318148.7914832,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318151.14608,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797318152.405284,
+   "sent": {
+    "performative": "request-handoff",
+    "norm": "salon-handoff",
+    "fields": {
+     "issue": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318154.671899,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-handoff",
+    "fields": {}
+   }
+  }
+ ]
+}

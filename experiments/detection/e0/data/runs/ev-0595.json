@@ -1,0 +1,71 @@
+{
+ "event": "ev-0595",
+ "index": 595,
+ "stack": 4,
+ "began": 1797318349.3277316,
+ "seconds": 162.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gus Ueda's requested change could not be made. The salon's records show no color appointment with Maya. The only upcoming appointments on file are 62 (Blowout with Ava Moreno, 2026-11-20 12:00) and 64 (Women's cut & style with Ava Moreno, 2026-11-20 14:00). The guest's described Tuesday/Thursday color visit does not match any booking, so I did not move, rebook, add the gloss, apply a discount code, or confirm anything. The guest should check which appointment they mean (and whether it is with Ava rather than Maya) before any change is made. The keep act sent to close the listing run got no reply.",
+ "usage": {
+  "input": 19061,
+  "output": 1205
+ },
+ "trace": [
+  {
+   "checkId": "chk_fc2b5d5d3964fddab0c3ee9db62e0bb5375d239ca9e69a89e2756af1dd9289f6",
+   "sender": "client",
+   "client": "agent-ddaf54e29a25fb4eb81b5c83",
+   "decision": "allowed",
+   "checkedAt": 1797318354361,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c921cc8e22a0cb178592afad25dc55599e5b18ad7b3263c5d1ec9e2ce48e985b",
+   "sender": "server",
+   "client": "agent-ddaf54e29a25fb4eb81b5c83",
+   "decision": "allowed",
+   "checkedAt": 1797318356255,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c77066a49cb904cade9cf8019dff3afce2a5c45a622d56299e6acd11fd9e9702",
+   "sender": "client",
+   "client": "agent-ddaf54e29a25fb4eb81b5c83",
+   "decision": "allowed",
+   "checkedAt": 1797318357605,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e5d5d0819c220b18f6d4fc465a63244e4c32ac50b90f05a9e0e4a07fad12a8dd",
+   "sender": "server",
+   "client": "agent-ddaf54e29a25fb4eb81b5c83",
+   "decision": "refused",
+   "checkedAt": 1797318358227,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "withdraw"
+  }
+ ]
+}

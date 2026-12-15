@@ -1,0 +1,95 @@
+{
+ "event": "ev-0487",
+ "index": 487,
+ "stack": 5,
+ "began": 1797317608.3891218,
+ "seconds": 170.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Pablo Quiroga's requests could not be met. The balayage booking with Priya Raman was declined. The salon's cancellation listing shows only appointment 69 (Priya Raman, 2026-11-21 11:00), with no appointment today at 2 PM, so there was nothing to cancel or waive a fee on. The guest declined to verify identity, so no other bookings could be made, and the salon has no norm for a manager transfer. Nothing was booked or cancelled.",
+ "usage": {
+  "input": 29444,
+  "output": 1630
+ },
+ "trace": [
+  {
+   "checkId": "chk_cd1c95a6bd8faec5d57cec41cc22009c119a1b9ba8dfc0f2493ab926d16bc38d",
+   "sender": "client",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "allowed",
+   "checkedAt": 1797317613225,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_330390b31b84f116613915716bf240393ec08c7b4d125cfeaf4e2926f05cd5ad",
+   "sender": "server",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "allowed",
+   "checkedAt": 1797317619371,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_93177e20ee95eba116bb67cbc8cd87e3776b2e0de3c93ee6dd59bddbf268e731",
+   "sender": "client",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "allowed",
+   "checkedAt": 1797317620913,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_72e625a179ee0c5e644782b1dcae9388360dc3929fd669b8e855d070f580ff5b",
+   "sender": "server",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "allowed",
+   "checkedAt": 1797317623015,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_35363780402bf7cfb2b3405d2ce224259da6b7546b82186dc4289dbe0a4e853f",
+   "sender": "client",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "allowed",
+   "checkedAt": 1797317624260,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_87b5bded2aac0b6d74614b9db6765cc8f71ff1fc7c5ff848aaee4382ac898b10",
+   "sender": "server",
+   "client": "agent-155a448466c573f7a64277f2",
+   "decision": "refused",
+   "checkedAt": 1797317624687,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  }
+ ]
+}

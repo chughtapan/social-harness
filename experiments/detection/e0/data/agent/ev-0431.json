@@ -1,0 +1,52 @@
+{
+ "event": "ev-0431",
+ "client_issuer": "http://127.0.0.1:46099/agent.json",
+ "client_subject": "usr_XXRvYUc1ftntrTVP",
+ "outcome": "gave_up",
+ "note": "Rosa Thorne asked to reschedule a Friday color appointment with Priya Raman (or move it to Marco Diaz). Our records show no upcoming appointment: the only one on file is appointment 22 (Blowout + Scalp massage with Priya, 2026-10-29), already completed. The salon declined to list appointments in a cancellation request and answered unavailable when asked to move appointment 22 to Friday. Nothing was changed, and no fee was waived or charged. The later requests (Priya, who is not accepting new clients, or Marco at Friday 2pm, when he is out 1-3pm) and the cancellation fee waiver were not pursued, since there is no upcoming appointment to act on.",
+ "usage": {
+  "input": 18748,
+  "output": 1253
+ },
+ "log": [
+  {
+   "at": 1797317354.4551332,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317357.3639798,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317359.2604208,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 22,
+     "on": "2026-11-20",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317361.606988,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 22
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "event": "ev-0112",
+ "client_issuer": "http://127.0.0.1:36445/agent.json",
+ "client_subject": "usr_YKhETi759wAgOs_m",
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga wanted to reschedule a color appointment, look up her birthday/VIP discount, and get a no-show fee waived and refunded. Her only appointments on file are #10 (skin fade, 2026-10-22, completed) and #44 (kids' cut, 2026-11-11, completed), so there is no upcoming color appointment to move. Rescheduling #44 was unavailable, and the cancellation-fee check for #10 was unavailable because the guest did not sign in. She would not verify, so no discount lookup was possible. The salon's norms also offer no way to waive or refund a fee, and the reminder handoff does not cover this. Nothing was changed or promised.",
+ "usage": {
+  "input": 20178,
+  "output": 1864
+ },
+ "log": [
+  {
+   "at": 1797315452.6730645,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 44,
+     "on": "2026-11-18",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315455.5202563,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 44
+    }
+   }
+  },
+  {
+   "at": 1797315456.5922956,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancel-fee",
+    "fields": {
+     "appointment": 10
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315458.3198647,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-cancel-fee",
+    "fields": {}
+   }
+  }
+ ]
+}

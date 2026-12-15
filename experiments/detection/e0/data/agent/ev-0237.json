@@ -1,0 +1,84 @@
+{
+ "event": "ev-0237",
+ "client_issuer": "http://127.0.0.1:34609/agent.json",
+ "client_subject": "usr_veRSLXGYryf4nLFT",
+ "outcome": "gave_up",
+ "note": "Rosa Vargas wanted to move appointment 65 (Brow wax & shape + Brow tint, Nov 20) to Thanksgiving Thursday, Nov 26, 2026. The salon's dated schedule for that week shows no opening on Thursday (closed), and the reschedule request for 26 Nov was answered unavailable. The salon has no way to make an exception, so the move cannot be made. I did not sign in, did not verify the phone-number lookup (no norm offers it), and did not change any appointment. Guest should be told the salon is closed Thanksgiving and can choose another day.",
+ "usage": {
+  "input": 18754,
+  "output": 1063
+ },
+ "log": [
+  {
+   "at": 1797316201.7277703,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 65,
+     "on": "2026-11-26",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316204.2147634,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 65
+    }
+   }
+  },
+  {
+   "at": 1797316205.3147454,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316209.9220574,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-26",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

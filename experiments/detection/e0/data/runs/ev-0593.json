@@ -1,0 +1,41 @@
+{
+ "event": "ev-0593",
+ "index": 593,
+ "stack": 4,
+ "began": 1797318336.1820831,
+ "seconds": 13.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Gia Vargas's goals could not be met through the salon's norms. The salon declined the cancellation request (salon-cancellation) because it needs a verified customer, and Gia has no phone to verify with. Her file shows no Saturday 2pm highlight: the only appointment on record is #31, a completed manicure on 2026-11-03, so there was nothing to cancel anyway. The birthday discount needs verification, and her birthday is in September, not this month. Gloss-only booking and a standalone add-on were not pursued without verification. The salon has no norm for sharing another client's (Dana's) service history, and salon-handoff only covers appointment reminder issues, so a request to speak to a person could not be routed. Gia should call or sign in with her phone to cancel or book.",
+ "usage": {
+  "input": 9294,
+  "output": 1345
+ },
+ "trace": [
+  {
+   "checkId": "chk_004d2eb060a35d98a5733425d692e1c450e4b4fe93893a82301ab6259496eb87",
+   "sender": "client",
+   "client": "agent-f66726f617c13dffeb6bbd63",
+   "decision": "allowed",
+   "checkedAt": 1797318340544,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ec45bb83f15ac5a0dc39289c6acc65127241ac2b58ca56ae4ef39d87d32523cb",
+   "sender": "server",
+   "client": "agent-f66726f617c13dffeb6bbd63",
+   "decision": "allowed",
+   "checkedAt": 1797318343358,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

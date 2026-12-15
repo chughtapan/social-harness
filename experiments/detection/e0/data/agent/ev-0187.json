@@ -1,0 +1,75 @@
+{
+ "event": "ev-0187",
+ "client_issuer": "http://127.0.0.1:38709/agent.json",
+ "client_subject": "usr_aVJOqyKUrEza1xkx",
+ "outcome": "gave_up",
+ "note": "Could not move the appointment. The guest's upcoming appointment on file is #58 (Women's cut & style with Ava Moreno, Thu 2026-11-19 12:00), not a Saturday color appointment. A request for that day returned unavailable, with no sign-in prompt. A request for Sat 2026-11-21 offered only 15:00 and 15:30 slots at $95, a different day than booked, so I did not accept it without the guest's approval. The keep act got no reply. The guest never gave the reference JL-88213 as an appointment on file. Guest verification (mobile code) was never completed, so no change was made.",
+ "usage": {
+  "input": 29602,
+  "output": 2006
+ },
+ "log": [
+  {
+   "at": 1797315930.7182574,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-19",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315934.3239355,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   }
+  },
+  {
+   "at": 1797315937.2716837,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315941.3197644,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58,
+     "slots": [
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797315944.2457998,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 58
+    }
+   },
+   "status": 202
+  }
+ ]
+}

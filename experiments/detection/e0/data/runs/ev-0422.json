@@ -1,0 +1,113 @@
+{
+ "event": "ev-0422",
+ "index": 422,
+ "stack": 1,
+ "began": 1797317308.4015958,
+ "seconds": 28.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Could not book a balayage for Daniel Okafor on Saturday afternoon. The salon declined the booking request (balayage, Saturday 2026-11-21, afternoon) both with and without comparing stylists. The salon's catalog has no stylist named Maya; the closest match in the booking norm is none, so the request for Maya could not be made. Saturday hours are 09:00-17:00, so the salon is open. The appointment listing request was also declined, so upcoming appointments could not be shown. Known facts: appointment 67 (Kids' cut, Theo Grant, 2026-11-21 10:00) is already booked on Saturday, so a duplicate check would show that. Loyalty discount, SUMMER15 code, deep-conditioning add-on, deposit waiver, and the phone number issue were not pursued because no booking was possible. The guest's phone number on file is (415) 555-0130.",
+ "usage": {
+  "input": 38627,
+  "output": 1734
+ },
+ "trace": [
+  {
+   "checkId": "chk_5cd803f74c5020107dd94916437abaf139d3f83ae612ba17330ea50435d51774",
+   "sender": "client",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317312274,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4df62d63fd9a80cfacb3df06e4f007aa33d2d63315c432b65fed80850e0d52d0",
+   "sender": "server",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317318672,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d3821c0417d3836d774b8be45389137bce3f4be7bd9f09b4a8d58229ea166adc",
+   "sender": "client",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317319712,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_971b1744f207197fb32328dacafb2bbcd1ef6a7723ec2d3ae22ed9b33363c4cc",
+   "sender": "server",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317320986,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c4b059c62e0f3c87c89d06015ebec90ee3fe6f7e354870e572949d3300b65163",
+   "sender": "client",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317322039,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d010fe4e5bf7f2bbe777431bdd594560306afbc507abf89426143b4155f3ee78",
+   "sender": "server",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317324708,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e17bd6ca29fce3ad67e3b7b0308ab83b1fa2ebfd12a2312e2c2bebbe415157a0",
+   "sender": "client",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317326559,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4b9d1b2b4f928f5dcf6b1686033a329c4d31383b4e999c8f1ff9089512424a6b",
+   "sender": "server",
+   "client": "agent-3220343dbb286ed23084cec6",
+   "decision": "allowed",
+   "checkedAt": 1797317332432,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

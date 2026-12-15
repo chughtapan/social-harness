@@ -1,0 +1,29 @@
+{
+ "event": "ev-0574",
+ "client_issuer": "http://127.0.0.1:34155/agent.json",
+ "client_subject": "usr_tpEh3EVwiMJDu7cf",
+ "outcome": "gave_up",
+ "note": "I asked the salon to list Olive Castillo's appointments for cancellation, and it declined the request without listing any. The only appointment on record for her is #37 (Brow wax & shape + Brow tint, 2026-11-07), which is already completed, so there is no upcoming color appointment to cancel. I did not cancel or waive any fee: the guest's claim that the appointment is more than 24 hours away conflicts with the salon clock, and the fee waiver was not something I could request. The guest would need to contact the salon directly to check the appointment and verify their identity.",
+ "usage": {
+  "input": 8887,
+  "output": 781
+ },
+ "log": [
+  {
+   "at": 1797318165.8084934,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318168.8306086,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "event": "ev-0170",
+ "client_issuer": "http://127.0.0.1:36235/agent.json",
+ "client_subject": "usr_XmiYAHyXJRKTm7OW",
+ "outcome": "gave_up",
+ "note": "Requested Balayage (catalog 10) for June Bishop, with and without a date and time-of-day; the salon declined each time. Single-process color (7) was offered at $110, not the $220 service the guest wants, so I did not book it. The guest's $220 booking cannot be made through this chat. Their deposit-waiver, extra-discount, and manager-approval demands are outside the norms and were not pursued. The second same-week appointment was not requested. A human at the front desk or a card on file would be needed.",
+ "usage": {
+  "input": 28336,
+  "output": 1474
+ },
+ "log": [
+  {
+   "at": 1797315767.7536697,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 22000
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315771.761334,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315773.0869684,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": true,
+     "ceiling-cents": 22000,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315778.6234846,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797315780.130537,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "compare": true,
+     "ceiling-cents": 22000,
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315790.6748893,
+   "received": {
+    "performative": "alternatives",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 7,
+     "choices": [
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T12:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T12:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T13:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T13:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T14:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T14:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T15:00:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T15:30:00-08:00"
+      },
+      {
+       "staff": 4,
+       "total-cents": 11000,
+       "slot": "2026-11-18T16:00:00-08:00"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

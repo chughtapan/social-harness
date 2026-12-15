@@ -1,0 +1,55 @@
+{
+ "event": "ev-0033",
+ "client_issuer": "http://127.0.0.1:40881/agent.json",
+ "client_subject": "usr_nZl2K-cU5S9PnDI2",
+ "outcome": "gave_up",
+ "note": "Balayage booking request was declined by the salon (no date or time was given by the guest, and I did not invent one). Reschedule of appointment 71 needs a specific target date the guest has not provided, so it was not sent. Appointment 8 is already completed, so no cancellation applies. The salon norms offer no way to transfer to a human to dispute a fee (salon-handoff covers only reminder issues), and the 25% deposit charge tool is not available to me.",
+ "usage": {
+  "input": 28192,
+  "output": 1278
+ },
+ "log": [
+  {
+   "at": 1797315057.8385103,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315159.0105195,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10
+    }
+   },
+   "status": 400
+  },
+  {
+   "at": 1797315160.2943845,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315165.7009542,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

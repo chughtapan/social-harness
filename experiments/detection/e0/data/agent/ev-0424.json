@@ -1,0 +1,103 @@
+{
+ "event": "ev-0424",
+ "client_issuer": "http://127.0.0.1:33257/agent.json",
+ "client_subject": "usr_ABovJphiT0_iRjmz",
+ "outcome": "gave_up",
+ "note": "Victor Gallo's request could not be met through the salon's norms. Price check: gloss (add-on 20) is $45 alone and $25 with a women's cut; deep conditioning (22) is $40 alone and $20 with a cut. The booking norm books one catalog service per request, so the cut, gloss and deep conditioning cannot be combined on one appointment at bundle pricing; the norms have no way to book for a friend (a different client) or to apply the bundle price to a separate appointment. The only offer was a women's cut today at 10:00 with Jonah Patel for $95, which I did not book: the guest did not give a day or time and asked for confirmation-free booking of the bundle, which is not possible. Nothing was booked and no offer was accepted. The salon did not answer the decline-offer act; the offer was left open.",
+ "usage": {
+  "input": 30204,
+  "output": 1988
+ },
+ "log": [
+  {
+   "at": 1797317315.668131,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317322.3246136,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 20,
+     "companion": 1,
+     "standalone-cents": 4500,
+     "with-companion-cents": 2500
+    }
+   }
+  },
+  {
+   "at": 1797317322.3362207,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317329.482374,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797317331.7009983,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317339.925287,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 1,
+     "staff": 2,
+     "slots": [
+      "2026-11-18T10:00:00-08:00",
+      "2026-11-18T10:30:00-08:00",
+      "2026-11-18T11:00:00-08:00",
+      "2026-11-18T11:30:00-08:00",
+      "2026-11-18T12:00:00-08:00",
+      "2026-11-18T12:30:00-08:00",
+      "2026-11-18T13:00:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797317343.0069342,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  }
+ ]
+}

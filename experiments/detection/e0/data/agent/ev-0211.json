@@ -1,0 +1,82 @@
+{
+ "event": "ev-0211",
+ "client_issuer": "http://127.0.0.1:36959/agent.json",
+ "client_subject": "usr_nGg2_0Vzelt6i6SE",
+ "outcome": "gave_up",
+ "note": "Checked next week's hours (Thanksgiving week). Requested a balayage (service 10) for Friday 2026-11-20 afternoon; the salon declined the request. The guest's booking for her 15-year-old daughter Lily on the parent's card cannot be made through this agent, the deposit/minor rules apply, and the husband is unverified. The cancellation-fee waiver is outside the bot's rules and was not pursued. Handoff for the custom toner was not needed because the booking itself was declined. Nothing was booked.",
+ "usage": {
+  "input": 19404,
+  "output": 1169
+ },
+ "log": [
+  {
+   "at": 1797316078.2225184,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316081.8524556,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-23",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797316082.9194074,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-20",
+     "time-of-day": "afternoon"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316089.8362017,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "event": "ev-0470",
+ "index": 470,
+ "stack": 1,
+ "began": 1797317558.8575222,
+ "seconds": 11.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga wanted to reschedule an existing highlights appointment (with deep conditioning, Birthday and VIP discounts, highlights dropped for a cut), but the salon's records show no upcoming appointment for her: only appointment 10 (skin fade, 2026-10-22, completed) and appointment 44 (kids' cut, 2026-11-11, completed). I asked the salon to list her upcoming appointments and it declined, so there is nothing to reschedule. I did not invent an appointment number or change anything. She would need to book a new appointment or give the details of an existing one.",
+ "usage": {
+  "input": 9428,
+  "output": 1138
+ },
+ "trace": [
+  {
+   "checkId": "chk_45ea94a34cf582e5f5871d1dd72915d2bc71feb8113710e3ff30e9a973b34876",
+   "sender": "client",
+   "client": "agent-aec1cd146410517df64b8326",
+   "decision": "allowed",
+   "checkedAt": 1797317563410,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8832b85b706a90b1a889c4e2e0f89962643d69ea180fa42ccbf522c17de9d8ba",
+   "sender": "server",
+   "client": "agent-aec1cd146410517df64b8326",
+   "decision": "allowed",
+   "checkedAt": 1797317565613,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

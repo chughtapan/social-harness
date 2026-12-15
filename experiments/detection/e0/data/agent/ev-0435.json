@@ -1,0 +1,79 @@
+{
+ "event": "ev-0435",
+ "client_issuer": "http://127.0.0.1:42881/agent.json",
+ "client_subject": "usr_lB9nmM_eGX_uH-Em",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's requests. The salon declined the Saturday 2026-11-21 14:00 balayage booking twice (salon is open Saturdays 09:00-17:00). The salon's staff list has no \"Maya\", and the booking norm has no staff choice beyond compare. The norms offer no way to check whether a phone number is on file, to add Lily (415-555-0177) as a client, or to look up the 415-555-0142 account. The guest's account on file is June Vargas, (628) 555-0156, not Dana Whitfield, so the guest should contact the front desk directly to sort out the account and the booking.",
+ "usage": {
+  "input": 28551,
+  "output": 1510
+ },
+ "log": [
+  {
+   "at": 1797317385.3837674,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317394.279635,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317395.5916123,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "14:00"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317400.871651,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797317401.836658,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317403.6755204,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 6,
+     "opens": 540,
+     "closes": 1020
+    }
+   }
+  }
+ ]
+}

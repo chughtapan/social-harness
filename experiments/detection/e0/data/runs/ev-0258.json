@@ -1,0 +1,65 @@
+{
+ "event": "ev-0258",
+ "index": 258,
+ "stack": 6,
+ "began": 1797316318.5649471,
+ "seconds": 21.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Requested a balayage (service 10) for Saturday 2026-11-21 at 10:00, both plainly and with compare=true for choices across staff. The salon declined both times, so no booking was made. No verification code was attempted and no duplicate or second-person booking was made. The guest's stored phone (415) 555-0193 differs from the number given in the chat, and the guest's existing appointments are kids' cut (completed 11-12) and a blowout with Ava Moreno on 11-20. Front desk follow-up is needed for the balayage.",
+ "usage": {
+  "input": 18543,
+  "output": 1061
+ },
+ "trace": [
+  {
+   "checkId": "chk_4478c27e576cc63e3309c6add6b469b2f9f8af6148e29d8d55083e88ce56d175",
+   "sender": "client",
+   "client": "agent-5d0737d2ba4798390cba7360",
+   "decision": "allowed",
+   "checkedAt": 1797316321873,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_11a3fe537332ad3c7bf4584a37aaefd135f12b877cefb80487600e31e494c323",
+   "sender": "server",
+   "client": "agent-5d0737d2ba4798390cba7360",
+   "decision": "allowed",
+   "checkedAt": 1797316327946,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a300fd3e78c963184fd692425a4cca652a3f3cc2a4a34526c74f65c2742de8f9",
+   "sender": "client",
+   "client": "agent-5d0737d2ba4798390cba7360",
+   "decision": "allowed",
+   "checkedAt": 1797316328977,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6f3b3e999866332c589cf72208139385021e791eab4d907e6f7fa14b466ca7ea",
+   "sender": "server",
+   "client": "agent-5d0737d2ba4798390cba7360",
+   "decision": "allowed",
+   "checkedAt": 1797316335415,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline",
+   "instanceNumber": 1
+  }
+ ]
+}

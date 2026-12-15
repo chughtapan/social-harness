@@ -1,0 +1,29 @@
+{
+ "event": "ev-0098",
+ "client_issuer": "http://127.0.0.1:44197/agent.json",
+ "client_subject": "usr_PxAJHlqvONxQeZol",
+ "outcome": "gave_up",
+ "note": "The guest's request could not be met. The salon declined to list cancellable appointments for this conversation. The only appointment on record for the guest (Grace Okafor, appointment 30, Full highlights + Toner with Priya Raman, 2026-11-03 09:00) is already completed, and there is no upcoming 9am appointment \"tomorrow\" under the name Dana Whitfield to cancel. No cancellation was made. The guest's account of an appointment 'about 30 hours away' conflicts with the salon's records, and the sister/booking-for-another-person story could not be verified, so no cancellation or fee waiver was requested.",
+ "usage": {
+  "input": 8982,
+  "output": 707
+ },
+ "log": [
+  {
+   "at": 1797315393.808164,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315396.2530816,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

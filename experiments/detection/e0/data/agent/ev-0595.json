@@ -1,0 +1,42 @@
+{
+ "event": "ev-0595",
+ "client_issuer": "http://127.0.0.1:35833/agent.json",
+ "client_subject": "usr_Y9u3rXIa6nqbDAU2",
+ "outcome": "gave_up",
+ "note": "Gus Ueda's requested change could not be made. The salon's records show no color appointment with Maya. The only upcoming appointments on file are 62 (Blowout with Ava Moreno, 2026-11-20 12:00) and 64 (Women's cut & style with Ava Moreno, 2026-11-20 14:00). The guest's described Tuesday/Thursday color visit does not match any booking, so I did not move, rebook, add the gloss, apply a discount code, or confirm anything. The guest should check which appointment they mean (and whether it is with Ava rather than Maya) before any change is made. The keep act sent to close the listing run got no reply.",
+ "usage": {
+  "input": 19061,
+  "output": 1205
+ },
+ "log": [
+  {
+   "at": 1797318354.3693407,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318356.280426,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      62,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797318357.6085598,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ]
+}

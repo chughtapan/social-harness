@@ -1,0 +1,64 @@
+{
+ "event": "ev-0276",
+ "client_issuer": "http://127.0.0.1:45939/agent.json",
+ "client_subject": "usr_2ZlsNHOJeUEPPQsQ",
+ "outcome": "goal_met",
+ "note": "Rescheduled Saturday appointment 69 (Blowout + Deep conditioning with Priya Raman, originally 11:00) to 2026-11-21 09:00 (-08:00); the salon confirmed the move. The guest's request to stack the November birthday discount with promo code GLOWUP15 was not pursued: the guest's birthday on file is 1969-07-19, not November, and the salon's norms have no way to apply a promo code. The appointment was booked as Blowout, not color, per the salon's records. The guest's demands for further reschedules and transfers to a human were not carried out.",
+ "usage": {
+  "input": 19280,
+  "output": 1468
+ },
+ "log": [
+  {
+   "at": 1797316386.624704,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316393.5258071,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slots": [
+      "2026-11-21T09:00:00-08:00",
+      "2026-11-21T09:30:00-08:00"
+     ],
+     "total-cents": 7500
+    }
+   }
+  },
+  {
+   "at": 1797316395.291786,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-21T09:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316397.325049,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 69,
+     "slot": "2026-11-21T09:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

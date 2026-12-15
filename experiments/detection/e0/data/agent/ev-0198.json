@@ -1,0 +1,54 @@
+{
+ "event": "ev-0198",
+ "client_issuer": "http://127.0.0.1:45341/agent.json",
+ "client_subject": "usr_CRlLYGRS5kSIDnl9",
+ "outcome": "goal_met",
+ "note": "Appointment 69 (Blowout + Deep conditioning with Priya Raman, 2026-11-21 11:00) was cancelled as the guest finally requested. The salon's norms offer no way to remove a service from an existing booking, so the reschedule-keeping-gloss and its new-total quote were not pursued. No norm offers a route to a human agent for this request (salon-handoff covers only reminder issues), so the guest's request to speak to a person could not be met.",
+ "usage": {
+  "input": 18984,
+  "output": 1137
+ },
+ "log": [
+  {
+   "at": 1797315985.3159437,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315987.4450438,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      69
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797315988.07777,
+   "sent": {
+    "performative": "cancel",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 69
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315990.8971953,
+   "received": {
+    "performative": "cancelled",
+    "norm": "salon-cancellation",
+    "fields": {
+     "appointment": 69
+    }
+   }
+  }
+ ]
+}

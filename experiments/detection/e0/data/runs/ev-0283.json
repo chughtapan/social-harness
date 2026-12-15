@@ -1,0 +1,16 @@
+{
+ "event": "ev-0283",
+ "index": 283,
+ "stack": 3,
+ "began": 1797316395.598789,
+ "seconds": 6.7,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "I could not meet the guest's goal, so I ended without sending any act to the salon. The only appointment on record for this guest (Dev Ishikawa) is a completed full highlights visit on 2026-10-21. There is no upcoming Saturday color appointment to move, and the salon's norms give no way to look up or disclose another client's booking. The guest will need to call the front desk, as they said they would if I could not help.",
+ "usage": {
+  "input": 79,
+  "output": 684
+ },
+ "trace": []
+}

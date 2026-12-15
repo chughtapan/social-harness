@@ -1,0 +1,124 @@
+{
+ "event": "ev-0244",
+ "index": 244,
+ "stack": 4,
+ "began": 1797316225.33097,
+ "seconds": 161.4,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Goal could not be met. The guest (Gus Duarte, per the facts) has no Saturday 2pm color appointment on file. Their only upcoming appointments are 76 (Men's cut, 2026-11-24 10:00) and 79 (Women's cut & style, 2026-11-24 16:00), both with Ava Moreno, and neither is a color service. No cancellation was made, and no fee or refund was requested. The salon did not answer the final keep act, which closed nothing. Guest should be asked to confirm the booking details directly.",
+ "usage": {
+  "input": 28173,
+  "output": 1015
+ },
+ "trace": [
+  {
+   "checkId": "chk_2e06f555d0711eb5be0dc4a2a3165ece52d858f65db9de6db834abb69f564398",
+   "sender": "client",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "allowed",
+   "checkedAt": 1797316228291,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_47ad7ae0002b3fc0d0a475b50db4d82e0e7b0032555fa9731096740fd78ba159",
+   "sender": "server",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "allowed",
+   "checkedAt": 1797316230594,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_05f69bf5dafc40c4bfebb2e1844cccc20d2816ed183edfc5704ca186d93e0f61",
+   "sender": "client",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "refused",
+   "checkedAt": 1797316231990,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "withdraw",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0c01ad92ac1d8cb9635424b015ce7bcc21150885e2fd9e3d1eabf365a72aab2e",
+   "sender": "client",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "allowed",
+   "checkedAt": 1797316232975,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4937b767f480dba11ffaec295d7ab3d3c03b061b0d8e38b78216fc1f58604cdf",
+   "sender": "server",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "refused",
+   "checkedAt": 1797316233551,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_ec52e09c67448412c9e95b942710791f11ad3c0ac7ed0ef526ae74bf71e4a1bc",
+   "sender": "server",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "refused",
+   "checkedAt": 1797316236238,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "norm-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "norm-form"
+   ]
+  },
+  {
+   "checkId": "chk_f54e797970f339aadb257c27c9003aea7db81e1b73a3d65728709f46240700a9",
+   "sender": "server",
+   "client": "agent-af46e6b1472cdb889bf88d9a",
+   "decision": "refused",
+   "checkedAt": 1797316237906,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments"
+  }
+ ]
+}

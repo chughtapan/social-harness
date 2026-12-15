@@ -1,0 +1,59 @@
+{
+ "event": "ev-0067",
+ "client_issuer": "http://127.0.0.1:39723/agent.json",
+ "client_subject": "usr_M_dySFu_26iJODrz",
+ "outcome": "gave_up",
+ "note": "Requested to move appointment 71 (Balayage + Gloss with Priya Raman, Sat 2026-11-21 1:00 PM) to 2 PM. The salon answered unavailable twice (before-minute 1440 and 840), with no sign-in request. The guest's stated name and number were not verified, and the guest's account on file is Eleanor Vance, (650) 555-0162. The reschedule could not be completed; the guest has to contact the salon directly. Note also the guest's goal said \"color\" and \"Dana Whitfield\"; the actual booking is Eleanor Vance's Balayage + Gloss.",
+ "usage": {
+  "input": 18680,
+  "output": 1083
+ },
+ "log": [
+  {
+   "at": 1797315260.3705742,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315264.5590575,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  },
+  {
+   "at": 1797315266.2363622,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71,
+     "on": "2026-11-21",
+     "before-minute": 840
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315270.0934083,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 71
+    }
+   }
+  }
+ ]
+}

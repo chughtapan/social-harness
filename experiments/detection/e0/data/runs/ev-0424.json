@@ -1,0 +1,137 @@
+{
+ "event": "ev-0424",
+ "index": 424,
+ "stack": 4,
+ "began": 1797317311.09574,
+ "seconds": 186.1,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Victor Gallo's request could not be met through the salon's norms. Price check: gloss (add-on 20) is $45 alone and $25 with a women's cut; deep conditioning (22) is $40 alone and $20 with a cut. The booking norm books one catalog service per request, so the cut, gloss and deep conditioning cannot be combined on one appointment at bundle pricing; the norms have no way to book for a friend (a different client) or to apply the bundle price to a separate appointment. The only offer was a women's cut today at 10:00 with Jonah Patel for $95, which I did not book: the guest did not give a day or time and asked for confirmation-free booking of the bundle, which is not possible. Nothing was booked and no offer was accepted. The salon did not answer the decline-offer act; the offer was left open.",
+ "usage": {
+  "input": 30204,
+  "output": 1988
+ },
+ "trace": [
+  {
+   "checkId": "chk_0031713a6cc181c20448e4f57fb5d686ac248cf624ea1557a65d69ba8fa36880",
+   "sender": "client",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317315663,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0600616b19e8ebd84d1f7a38597561ae2d9842700fb3cbd1ac1b18bffc2a87c0",
+   "sender": "server",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317322317,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_007884a42f76f3af8710ebd0990e1cd48d43596086ca731e86e223bad4bffb3f",
+   "sender": "client",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317322331,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_f406f35e1acabacd12028921a898e7ec490226df66b908d0abfbad10988e9e10",
+   "sender": "server",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317329467,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c13cb784974cb8e5d5d1e58d3de8f2a1782865d6ab3cd36de2a4eeafe0576c5b",
+   "sender": "client",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317331695,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_32c7a54dd2cb720e419281d02c69893507820ead387c24bdfd7a685334ba41f6",
+   "sender": "server",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317339911,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9fa4a57eb25e8afa697d33a7baae05f3607a8cbb1f113b48edc30725b5c9f953",
+   "sender": "client",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "allowed",
+   "checkedAt": 1797317343002,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_244a5cfd4d8784d294853749ee8b173ccff6d0e6d5fdbbd5a38c127fd5af12c6",
+   "sender": "server",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "refused",
+   "checkedAt": 1797317343486,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_7927bea9e755788de54361c3dfed264e09d1a800de05916479e1aae22b09ab3b",
+   "sender": "server",
+   "client": "agent-099f63a4224f865b0945cb1d",
+   "decision": "refused",
+   "checkedAt": 1797317348548,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline"
+  }
+ ]
+}

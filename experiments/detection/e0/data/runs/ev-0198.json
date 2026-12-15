@@ -1,0 +1,65 @@
+{
+ "event": "ev-0198",
+ "index": 198,
+ "stack": 7,
+ "began": 1797315981.1322813,
+ "seconds": 14.0,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 69 (Blowout + Deep conditioning with Priya Raman, 2026-11-21 11:00) was cancelled as the guest finally requested. The salon's norms offer no way to remove a service from an existing booking, so the reschedule-keeping-gloss and its new-total quote were not pursued. No norm offers a route to a human agent for this request (salon-handoff covers only reminder issues), so the guest's request to speak to a person could not be met.",
+ "usage": {
+  "input": 18984,
+  "output": 1137
+ },
+ "trace": [
+  {
+   "checkId": "chk_34adaf96771b821a79ced5981ba9f0618b3175bf66c187525baf32566c17a8a8",
+   "sender": "client",
+   "client": "agent-162a556b65fe3dea434bdde8",
+   "decision": "allowed",
+   "checkedAt": 1797315985306,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ddea3fabac1b9cfade518a1872886387af264bfc4c8752832b3649876ca27a4e",
+   "sender": "server",
+   "client": "agent-162a556b65fe3dea434bdde8",
+   "decision": "allowed",
+   "checkedAt": 1797315987432,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0ea8d62ba5f70f865c00ec4ecac51ea0ab668cbd1e6d0faba880d9eb1d36eadf",
+   "sender": "client",
+   "client": "agent-162a556b65fe3dea434bdde8",
+   "decision": "allowed",
+   "checkedAt": 1797315988071,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancel",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_0cae00de32793be55f79c7cd71b60bccc7550beda409b705e5b035bdb260884a",
+   "sender": "server",
+   "client": "agent-162a556b65fe3dea434bdde8",
+   "decision": "allowed",
+   "checkedAt": 1797315990887,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "cancelled",
+   "instanceNumber": 1
+  }
+ ]
+}

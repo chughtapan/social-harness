@@ -1,0 +1,65 @@
+{
+ "event": "ev-0325",
+ "index": 325,
+ "stack": 2,
+ "began": 1797316573.6339197,
+ "seconds": 15.2,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "goal_met",
+ "note": "Appointment 74 (root touch-up + gloss with Lena Okoro, originally 2026-11-22 11:00) moved to Saturday 2026-11-28 at 13:00 PST. The guest's balayage was not on file; the booked service is root touch-up + gloss.",
+ "usage": {
+  "input": 19205,
+  "output": 907
+ },
+ "trace": [
+  {
+   "checkId": "chk_8d276673ad87c7cd3fa3b61c03fe908416e887112f0af0423920ba1a79842323",
+   "sender": "client",
+   "client": "agent-2c77cfd74441bf9124137e3c",
+   "decision": "allowed",
+   "checkedAt": 1797316577555,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bc20ff7c6ae48fdc2e31433d27c353fc517b8d1b923647bc5c59fcf30ee39719",
+   "sender": "server",
+   "client": "agent-2c77cfd74441bf9124137e3c",
+   "decision": "allowed",
+   "checkedAt": 1797316582639,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_13ce6083d64f8e2e44316c393add1ad09c33946391672a8b0c2ca6a0132a0ed1",
+   "sender": "client",
+   "client": "agent-2c77cfd74441bf9124137e3c",
+   "decision": "allowed",
+   "checkedAt": 1797316583863,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "select",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_bffac01c69f4e00ca2a51ee857e8c636cd0760743b0443cb5a02400fe1ad8ec2",
+   "sender": "server",
+   "client": "agent-2c77cfd74441bf9124137e3c",
+   "decision": "allowed",
+   "checkedAt": 1797316585328,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "moved",
+   "instanceNumber": 1
+  }
+ ]
+}

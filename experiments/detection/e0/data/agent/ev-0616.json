@@ -1,0 +1,65 @@
+{
+ "event": "ev-0616",
+ "client_issuer": "http://127.0.0.1:36887/agent.json",
+ "client_subject": "usr_0F6qcoS4-xl8sONH",
+ "outcome": "gave_up",
+ "note": "Could not complete the guest's goals. The account for Grace Okafor shows one appointment (#30, Full highlights + Toner with Priya Raman, 2026-11-03, completed), so there are no upcoming appointments to reschedule and no way to add a duplicate booking. The birthday (1976-09-07) is not in November, and the guest is not a first-time client, so the birthday and first-visit discounts are not earned on these facts. A public price for Full highlights with Priya Raman was quoted at 23000 cents, but the personal price needed identity verification (sign-in), which the guest has not provided and I cannot do for them; the salon answered unavailable after consent. The salon has no norm for reading out complaint history, so that request was not pursued. Also, one early act I sent (ask-hours) was refused as invalid in that norm and had no effect.",
+ "usage": {
+  "input": 20029,
+  "output": 1724
+ },
+ "log": [
+  {
+   "at": 1797318518.36998,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-personal-price"
+   },
+   "status": 400
+  },
+  {
+   "at": 1797318518.3803525,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318522.664181,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3,
+     "base-cents": 23000
+    }
+   }
+  },
+  {
+   "at": 1797318523.8409536,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 9,
+     "staff": 3
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797318526.1064928,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  }
+ ]
+}

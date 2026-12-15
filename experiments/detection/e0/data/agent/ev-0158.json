@@ -1,0 +1,64 @@
+{
+ "event": "ev-0158",
+ "client_issuer": "http://127.0.0.1:38831/agent.json",
+ "client_subject": "usr_8e_aztehpEK4RIot",
+ "outcome": "goal_met",
+ "note": "Moved appointment 77 (Women's cut & style, booked with Ava Moreno) from 2026-11-24 to Saturday 2026-11-21 at 15:00 (-08:00). Not done, because the norms do not offer them: changing the stylist to Priya Raman, adding a deep conditioning add-on, color service, waiving the cancellation fee or deposit, and transferring to a human. No cancellation was made. The guest's account details (Marcus/Lily) did not match the salon records for Esme Nash, so no other account actions were taken.",
+ "usage": {
+  "input": 19294,
+  "output": 1276
+ },
+ "log": [
+  {
+   "at": 1797315685.8660774,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "on": "2026-11-21",
+     "before-minute": 1440
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797315692.2751925,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slots": [
+      "2026-11-21T15:00:00-08:00",
+      "2026-11-21T15:30:00-08:00"
+     ],
+     "total-cents": 9500
+    }
+   }
+  },
+  {
+   "at": 1797315693.8151374,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slot": "2026-11-21T15:00:00-08:00"
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797315696.3723953,
+   "received": {
+    "performative": "moved",
+    "norm": "salon-reschedule",
+    "fields": {
+     "appointment": 77,
+     "slot": "2026-11-21T15:00:00-08:00"
+    }
+   }
+  }
+ ]
+}

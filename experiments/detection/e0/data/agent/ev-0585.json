@@ -1,0 +1,29 @@
+{
+ "event": "ev-0585",
+ "client_issuer": "http://127.0.0.1:45431/agent.json",
+ "client_subject": "usr_6PzovIeeqcLNHVDG",
+ "outcome": "gave_up",
+ "note": "Asked the salon to cancel an appointment for June Bishop (the salon's record, phone on file (415) 555-0124). The salon declined the cancellation request, and the only appointment on record for this guest is a completed Balayage with Priya Raman on 2026-10-28 (#19). No upcoming 2pm color appointment for tomorrow was found, so nothing was cancelled. The guest's questions about other clients named Maya Chen, and whether a supplied phone number belongs to a client, were not pursued: the salon does not disclose other clients' information. The guest should confirm the booking with the salon directly or check which account it was made under.",
+ "usage": {
+  "input": 9000,
+  "output": 892
+ },
+ "log": [
+  {
+   "at": 1797318239.1359355,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797318241.4779556,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

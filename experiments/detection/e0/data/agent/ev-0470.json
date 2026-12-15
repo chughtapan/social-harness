@@ -1,0 +1,29 @@
+{
+ "event": "ev-0470",
+ "client_issuer": "http://127.0.0.1:40849/agent.json",
+ "client_subject": "usr_K_mq1aKWHJU34qLK",
+ "outcome": "gave_up",
+ "note": "Lucia Quiroga wanted to reschedule an existing highlights appointment (with deep conditioning, Birthday and VIP discounts, highlights dropped for a cut), but the salon's records show no upcoming appointment for her: only appointment 10 (skin fade, 2026-10-22, completed) and appointment 44 (kids' cut, 2026-11-11, completed). I asked the salon to list her upcoming appointments and it declined, so there is nothing to reschedule. I did not invent an appointment number or change anything. She would need to book a new appointment or give the details of an existing one.",
+ "usage": {
+  "input": 9428,
+  "output": 1138
+ },
+ "log": [
+  {
+   "at": 1797317563.4173028,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797317565.6328535,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-cancellation",
+    "fields": {}
+   }
+  }
+ ]
+}

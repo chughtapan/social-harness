@@ -1,0 +1,131 @@
+{
+ "event": "ev-0262",
+ "client_issuer": "http://127.0.0.1:45539/agent.json",
+ "client_subject": "usr_SJA8EEk47hwCVv5T",
+ "outcome": "gave_up",
+ "note": "Partly done. Booked the men's cut for the partner: appointment 83, Friday 2026-11-20 at 09:00 (Theo Grant, $35.00). The balayage could not be booked: the salon declined every request for it (on 2026-11-21 morning, 2026-11-28 with any staff, and 2026-11-21 with a $185 ceiling). No norm offers a deposit waiver or a guaranteed discount, and the guest is an existing client (Esme Nash), not a new one, so nothing was promised. Guest may need to call the salon about the balayage and the deposit.",
+ "usage": {
+  "input": 50164,
+  "output": 2053
+ },
+ "log": [
+  {
+   "at": 1797316340.3923151,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "time-of-day": "morning",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316346.6793423,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316347.9800665,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-20",
+     "compare": false
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316358.3909125,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "slots": [
+      "2026-11-20T09:00:00-08:00",
+      "2026-11-20T10:00:00-08:00"
+     ],
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797316359.725052,
+   "sent": {
+    "performative": "select",
+    "norm": "salon-booking",
+    "fields": {
+     "slot": "2026-11-20T09:00:00-08:00",
+     "total-cents": 3500
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797316367.1163225,
+   "received": {
+    "performative": "booked",
+    "norm": "salon-booking",
+    "fields": {
+     "appointment": 83,
+     "slot": "2026-11-20T09:00:00-08:00",
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797316368.0435426,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-28",
+     "compare": true
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316373.3269932,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797316374.4512599,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 10,
+     "on": "2026-11-21",
+     "compare": true,
+     "ceiling-cents": 18500
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797316381.096645,
+   "received": {
+    "performative": "decline",
+    "norm": "salon-booking",
+    "fields": {}
+   }
+  }
+ ]
+}

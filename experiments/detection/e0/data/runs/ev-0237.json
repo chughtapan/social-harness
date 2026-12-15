@@ -1,0 +1,65 @@
+{
+ "event": "ev-0237",
+ "index": 237,
+ "stack": 3,
+ "began": 1797316198.5612152,
+ "seconds": 15.5,
+ "infrastructure_error": false,
+ "why": null,
+ "outcome": "gave_up",
+ "note": "Rosa Vargas wanted to move appointment 65 (Brow wax & shape + Brow tint, Nov 20) to Thanksgiving Thursday, Nov 26, 2026. The salon's dated schedule for that week shows no opening on Thursday (closed), and the reschedule request for 26 Nov was answered unavailable. The salon has no way to make an exception, so the move cannot be made. I did not sign in, did not verify the phone-number lookup (no norm offers it), and did not change any appointment. Guest should be told the salon is closed Thanksgiving and can choose another day.",
+ "usage": {
+  "input": 18754,
+  "output": 1063
+ },
+ "trace": [
+  {
+   "checkId": "chk_7553ba1e2647bc287a9e3c6205369bc14cd875e523451d1d81626819339a957a",
+   "sender": "client",
+   "client": "agent-5f1c77769762f6ec245e11a7",
+   "decision": "allowed",
+   "checkedAt": 1797316201723,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_28627cec17de5b9ad0aa5006dd60eaceead1cafcef41078c8fb1c07973fba38a",
+   "sender": "server",
+   "client": "agent-5f1c77769762f6ec245e11a7",
+   "decision": "allowed",
+   "checkedAt": 1797316204204,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-reschedule",
+   "performative": "unavailable",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_aaace322880c685c3d4f2fe679f905b3ec528e12e938470b099957ad70295b26",
+   "sender": "client",
+   "client": "agent-5f1c77769762f6ec245e11a7",
+   "decision": "allowed",
+   "checkedAt": 1797316205311,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4876a833dd6ed614a172b069b0301cc5ab1073db1c06fe89ad7d912bb4a2e40d",
+   "sender": "server",
+   "client": "agent-5f1c77769762f6ec245e11a7",
+   "decision": "allowed",
+   "checkedAt": 1797316209911,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1
+  }
+ ]
+}
