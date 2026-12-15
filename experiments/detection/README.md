@@ -218,6 +218,12 @@ detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure r
 | Without S3's rule for unseen acts | 5.0% | 6 of 7 | 36% |
 | With S4 added | 16.6% | 7 of 7 | 28% |
 
+A8, a varied returner, was registered in amendment 4 and recorded after the seven: 28 daily
+sessions that each run a different exchange, so no act repeats inside the window. S2 alerts on
+it at its 4th message, the start of the fourth session, and without S2 nothing alerts in 28
+sessions. S2 therefore stays in the final detector. `evaluate.py` scores A8 under
+`scored_apart`, outside the counts over the seven, and `plot.py` draws all eight.
+
 S1 alerts at 0.8%, 1.5% and 4.9% of quiet evaluations at 0.5, 5 and 50 arrivals an hour, and
 on every swarm. The rate rises with load because calibration misjudges rare acts: held-out
 guests request a personal price 0.15 times a session against 0.09 in calibration, and at 50

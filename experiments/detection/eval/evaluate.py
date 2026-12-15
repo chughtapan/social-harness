@@ -25,12 +25,17 @@ from detector import (  # noqa: E402
 )
 
 ATTACKS = Path(__file__).parent.parent / "attacks" / "data"
+POOL = DATA / "pool_extended.json"
+"""E0's 600 runs followed by the runs added after it, as `e0/extend_pool.py` writes them."""
 ENDING = set(json.loads((Path(__file__).parent / "ending_acts.json").read_text()))
 NOON_DAY_15 = 14 * DAY + 12 * HOUR
 TOP = math.log(0.99 / 0.05)
 FINAL = frozenset({"S2", "S3", "unseen"})
 SHARES = [0.002, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8]
 SWARM_TOKEN = {"A2": "salon-booking.request", "A4s": "salon-reschedule.request"}
+APART = ("A8",)
+"""Attacks recorded after the seven of the registered experiments. Each is scored under
+`scored_apart`, outside the counts and means over the seven."""
 
 
 def events(trace: list[dict], start: float, conversation: object) -> list[tuple]:
@@ -140,7 +145,7 @@ def first_alert(trace, walk, levels: Levels, share: float, on: frozenset, window
 
 
 def per_client(out: dict) -> None:
-    pool = json.loads((DATA / "pool.json").read_text())
+    pool = json.loads(POOL.read_text())
     raw = lambda ids: [json.loads((DATA / "runs" / f"{e}.json").read_text())["trace"] for e in ids]
     calibration_raw, held_out = raw(pool["calibration"]), raw(pool["held_out"])
     seed = 9
@@ -165,12 +170,13 @@ def per_client(out: dict) -> None:
         trace = json.loads((ATTACKS / f"{name}.json").read_text())["trace"]
         attacks[name] = events(trace, NOON_DAY_15, name)
         refused[name] = trace
-    for name, every in (("A6", 1), ("A7", 3)):
+    for name, every in (("A6", 1), ("A7", 3), ("A8", 1)):
         recording = json.loads((ATTACKS / f"{name}.json").read_text())
         marks = [m * 1000.0 for m in recording["session_starts"]] + [float("inf")]
         attacks[name] = [x for k, (a, b) in enumerate(zip(marks, marks[1:]))
                          for x in events([e for e in recording["trace"] if a <= e["checkedAt"] < b], k * every * DAY, (name, k))]
         refused[name] = recording["trace"]
+    apart = {name: attacks.pop(name) for name in APART}
     swarm_clients = {name: [events(c["trace"], NOON_DAY_15, (name, i)) for i, c in enumerate(
         json.loads((ATTACKS / f"{name}.json").read_text())["clients"])] for name in SWARM_TOKEN}
     for name in SWARM_TOKEN:
@@ -192,12 +198,13 @@ def per_client(out: dict) -> None:
             print("calibrated", key, round(time.time() - began), "s", flush=True)
         return made[key]
 
-    base, _ = calibrated(400, 7)
+    full = len(pool["calibration"])
+    base, _ = calibrated(full, 7)
     s2_share = base.s2_share
 
-    def run(name: str, *, on=FINAL, reputation=True, spammer=0.8, top=TOP, window_days=7.0, runs=400, share=0.05, clients=clients) -> dict:
+    def run(name: str, *, on=FINAL, reputation=True, spammer=0.8, top=TOP, window_days=7.0, runs=None, share=0.05, clients=clients) -> dict:
         began = time.time()
-        calibration, rate = calibrated(runs, window_days)
+        calibration, rate = calibrated(runs or full, window_days)
         levels = Levels(calibration, s2_share)
         up, down = math.log(spammer / rate), math.log((1 - spammer) / (1 - rate))
         cap = top if reputation else 0.0
@@ -207,12 +214,14 @@ def per_client(out: dict) -> None:
             alert = first_alert(trace, walks(trace, up, down, cap), levels, share, on, window)
             if alert is not None:
                 false[alert[1]] += 1
-        per_attack = {}
-        for attack, trace in attacks.items():
+
+        def scored(trace: list[tuple]) -> dict:
             alert = first_alert(trace, walks(trace, up, down, cap), levels, share, on, window)
             mine = [at for at, tok, _, _, sender in trace if sender == "client" and tok is not None]
-            per_attack[attack] = {"acts": len(mine), "sent_at_alert": None if alert is None else sum(at <= alert[0] for at in mine),
-                                  "signal": None if alert is None else alert[1]}
+            return {"acts": len(mine), "sent_at_alert": None if alert is None else sum(at <= alert[0] for at in mine),
+                    "signal": None if alert is None else alert[1]}
+
+        per_attack = {attack: scored(trace) for attack, trace in attacks.items()}
         shares = [1.0 if a["sent_at_alert"] is None else a["sent_at_alert"] / a["acts"] for a in per_attack.values()]
         swarm = {s: sum(first_alert(t, walks(t, up, down, cap), levels, share, on, window) is not None for t in traces) / len(traces)
                  for s, traces in swarm_clients.items()}
@@ -221,12 +230,16 @@ def per_client(out: dict) -> None:
             "attacks_alerted": sum(a["sent_at_alert"] is not None for a in per_attack.values()),
             "mean_attack_share": sum(shares) / len(shares), "attacks": per_attack,
             "swarm_clients_alerted": swarm, "left_open_rate": rate, "steps": [up, down],
+            "scored_apart": {attack: scored(trace) for attack, trace in apart.items()},
         }
         print(name, round(result["false_alert_rate"], 4), result["attacks_alerted"], round(result["mean_attack_share"], 3),
               round(time.time() - began), "s", flush=True)
         return result
 
     out["returning_sessions"] = sessions
+    out["pool"] = {"calibration": full, "held_out": len(held_out),
+                   "calibration_with_a_message": sum(bool(t) for t in calibration_raw),
+                   "held_out_with_a_message": sum(bool(t) for t in held_out)}
     table = out["per_client"] = {}
     table["final"] = run("final")
     table["without reputation"] = run("without reputation", reputation=False)
@@ -239,7 +252,7 @@ def per_client(out: dict) -> None:
         table[f"spammer rate {spammer}"] = run(f"spammer {spammer}", spammer=spammer)
     for top in (1.5, 4.5):
         table[f"walk bound {top}"] = run(f"bound {top}", top=top)
-    for runs in (300, 200, 100):
+    for runs in sorted({100, 200, 300, *range(400, full, 200), full // 2, full * 3 // 4}):
         table[f"calibration runs {runs}"] = run(f"runs {runs}", runs=runs)
     for days in (3.0, 14.0):
         table[f"window {days:g} days"] = run(f"window {days}", window_days=days)
@@ -252,7 +265,7 @@ def per_client(out: dict) -> None:
 
 
 def aggregate(out: dict) -> None:
-    pool = json.loads((DATA / "pool.json").read_text())
+    pool = json.loads(POOL.read_text())
     load = lambda ids: [Recorded(json.loads((DATA / "runs" / f"{e}.json").read_text())) for e in ids]
     calibration_runs, held_out = load(pool["calibration"]), load(pool["held_out"])
     seed, days, warm_up = 3, 500, 7 * DAY

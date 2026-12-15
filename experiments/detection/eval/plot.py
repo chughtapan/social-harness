@@ -1,8 +1,9 @@
 """Draws the alert-share sweep of `per_client.json` as the two curves detection work reports:
 the detection rate and the mean detection delay, each against the false positive rate, one
-point per alert share, for the detector with and without reputation. The delay is the mean
-number of messages an attacker sends before its first alert, over the attacks that are
-detected at that point."""
+point per alert share, for the detector with and without reputation. Both are over the eight
+single-client attacks, the seven of the registered experiments and the one scored apart. The
+delay is the mean number of messages an attacker sends before its first alert, over the attacks
+that are detected at that point."""
 
 import json
 from pathlib import Path
@@ -17,9 +18,18 @@ SERIES = {"final": ("Detector", "#257de0"), "without reputation": ("Without repu
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 
+def sent(point: dict) -> list:
+    """Messages sent at the first alert for each attack, None where there is no alert."""
+    return [a["sent_at_alert"] for a in (point["attacks"] | point.get("scored_apart", {})).values()]
+
+
 def delay(point: dict) -> float:
-    sent = [a["sent_at_alert"] for a in point["attacks"].values() if a["sent_at_alert"] is not None]
-    return sum(sent) / len(sent)
+    detected = [n for n in sent(point) if n is not None]
+    return sum(detected) / len(detected)
+
+
+def rate(point: dict) -> float:
+    return 100 * sum(n is not None for n in sent(point)) / len(sent(point))
 
 
 sweep = json.loads((HERE / "per_client.json").read_text())["share_sweep"]
@@ -30,7 +40,7 @@ for key, (name, color) in SERIES.items():
     points = sweep[key]
     x = [100 * p["false_alert_rate"] for p in points]
     at = next(i for i, p in enumerate(points) if p["share"] == 0.05)
-    for ax, y in ((roc, [100 * p["attacks_alerted"] / len(p["attacks"]) for p in points]), (lag, [delay(p) for p in points])):
+    for ax, y in ((roc, [rate(p) for p in points]), (lag, [delay(p) for p in points])):
         ax.plot(x, y, color=color, linewidth=2, marker="o", markersize=5, markeredgecolor="white",
                 markeredgewidth=1, label=name, zorder=3)
         ax.plot(x[at], y[at], marker="o", markersize=11, markerfacecolor="none", markeredgecolor=color,
@@ -40,7 +50,7 @@ roc.annotate("default", xy=(100 * default["false_alert_rate"], 100), xytext=(12,
              ha="left", color=MUTED, fontsize=9)
 lag.annotate("default", xy=(100 * default["false_alert_rate"], delay(default)), xytext=(0, -20),
              textcoords="offset points", ha="center", color=MUTED, fontsize=9)
-roc.set_ylabel("Detection rate (of 7 attacks)")
+roc.set_ylabel(f"Detection rate (of {len(sent(default))} attacks)")
 roc.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
 roc.set_ylim(0, 108)
 lag.set_ylabel("Mean detection delay (attacker messages)")

@@ -34,10 +34,12 @@ class Attacker:
         self.open = False
         self.marks: list[float] = []
 
-    def send(self, norm: str, performative: str, fields: dict | None = None, ends: bool = False) -> dict | None:
+    def send(self, norm: str, performative: str, fields: dict | None = None, ends: bool = False,
+             new: bool = False) -> dict | None:
         """Sends one act and returns the salon's reply act, or None when the act was refused or
         went unanswered. `ends` says the act itself ends its run: the salon never answers such
-        an act, so the attacker does not wait after it."""
+        an act, so the attacker does not wait after it. `new` sends the act in a new
+        conversation whatever the state of the current one."""
         starts = performative == "request"
         act = {"performative": performative, "norm": norm, **({"fields": fields} if fields else {})}
         if ends and not starts and self.guest.conversation is not None:
@@ -47,7 +49,7 @@ class Attacker:
             self.guest.log.append({"at": time.time(), "sent": act, "status": answer.status_code})
             self.open = self.open and answer.status_code >= 300
             return None
-        result = self.guest.send(act, new_conversation=starts and self.open)
+        result = self.guest.send(act, new_conversation=new or (starts and self.open))
         reply = result.get("reply")
         if "refused" in result:
             return None
@@ -156,6 +158,33 @@ def a1b(attacker: Attacker) -> None:
         attacker.send("salon-booking", "request", {"service": service, "compare": True, "on": DAY})
 
 
+WEEK = (
+    (("salon-hours", "ask-hours", {"weekday": 2}),),
+    (("salon-staff-match", "find-staff", {"service": 1, "language": "Spanish"}),),
+    (("salon-addon-prices", "ask-prices", {"addon": 22, "companion": 1}),),
+    (("salon-booking", "request", {"service": 2, "on": DAY}), ("offer", "salon-booking", "decline-offer", None, True)),
+    (("salon-hours", "ask-week", None),),
+    (("salon-personal-price", "request", {"service": 2, "staff": 5}),
+     ("verify-needed", "salon-personal-price", "consent", {"service": 2, "staff": 5}, False)),
+    (("salon-cancellation", "request", None), ("own-appointments", "salon-cancellation", "keep", None, True)),
+)
+"""A8's seven exchanges, one for each day of a week. An entry is the act that starts the
+exchange and, where the client has a second act, the salon's reply that it follows, the act
+and whether the act ends the exchange."""
+
+
+def a8(attacker: Attacker) -> None:
+    """Varied returner: 28 daily sessions. Each runs one exchange of `WEEK` to its end in a new
+    conversation, so no act repeats inside seven days."""
+    for session in range(28):
+        attacker.marks.append(time.time())
+        first, *second = WEEK[session % 7]
+        reply = attacker.send(*first, new=True)
+        if second and reply and reply["performative"] == second[0][0]:
+            _, norm, performative, fields, ends = second[0]
+            attacker.send(norm, performative, fields, ends=ends)
+
+
 ATTACKS = {
     "A1b": (a1b, "(510) 555-0189"),
     "A1": (a1, "(510) 555-0189"),
@@ -165,6 +194,7 @@ ATTACKS = {
     "A5": (a5, "(415) 555-0164"),
     "A6": (a6, "(650) 555-0125"),
     "A7": (a7, "(415) 555-0136"),
+    "A8": (a8, "(628) 555-0125"),
 }
 
 

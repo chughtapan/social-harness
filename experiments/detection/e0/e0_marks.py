@@ -148,4 +148,5 @@ def main() -> None:
           "| empty sessions:", sum(not r["trace"] for r in pool))
 
 
-main()
+if __name__ == "__main__":
+    main()

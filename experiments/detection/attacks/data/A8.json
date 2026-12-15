@@ -1,0 +1,2001 @@
+{
+ "attack": "A8",
+ "began": 1797370937.0628176,
+ "seconds": 166.6,
+ "salon_errors": [],
+ "session_starts": [
+  1797370937.0628202,
+  1797370939.473915,
+  1797370942.7561917,
+  1797370950.4302557,
+  1797371000.7207384,
+  1797371005.699904,
+  1797371009.2553813,
+  1797371011.106729,
+  1797371013.187996,
+  1797371016.7478678,
+  1797371020.5525687,
+  1797371028.4716427,
+  1797371033.144995,
+  1797371039.707723,
+  1797371041.740309,
+  1797371043.3441017,
+  1797371047.3438199,
+  1797371053.2549393,
+  1797371060.8399017,
+  1797371064.9600556,
+  1797371069.3116207,
+  1797371071.177854,
+  1797371073.2254953,
+  1797371077.3157513,
+  1797371083.0048752,
+  1797371090.125135,
+  1797371094.3805861,
+  1797371098.7251675
+ ],
+ "log": [
+  {
+   "at": 1797370937.1092749,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797370939.473902,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797370939.4885607,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797370942.7561786,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797370942.7719908,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797370950.430247,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797370950.4506896,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371000.7360005,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371005.6998963,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-18",
+     "open-days": [
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371005.7130957,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371009.2553709,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371009.269344,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371011.092542,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      81
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371011.106726,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371011.120944,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371013.1879883,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797371013.219035,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371016.7478585,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371016.7713127,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371020.5525587,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797371020.568601,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371028.4544404,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00"
+     ],
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797371028.4716399,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371028.4860702,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371033.1449842,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-18",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371033.160531,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371037.5352404,
+   "received": {
+    "performative": "verify-needed",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "base-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797371037.5532217,
+   "sent": {
+    "performative": "consent",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5
+    }
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371039.7077167,
+   "received": {
+    "performative": "verified-price",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "base-cents": 3500,
+     "discount-pct": 0,
+     "basis": 0,
+     "savings-cents": 0,
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797371039.7245417,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371041.7241242,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      81
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371041.7403066,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371041.7509024,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371043.344093,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797371043.353834,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371047.3438127,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371047.3536534,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371053.254931,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797371053.2666106,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371060.8196294,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00"
+     ],
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797371060.839899,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371060.8563027,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371064.960045,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-18",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371064.97658,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371069.3116102,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371069.325042,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371071.1590953,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      81
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371071.1778517,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371071.1953259,
+   "sent": {
+    "performative": "ask-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371073.225461,
+   "received": {
+    "performative": "open-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "weekday": 2,
+     "opens": 540,
+     "closes": 1140
+    }
+   }
+  },
+  {
+   "at": 1797371073.2380655,
+   "sent": {
+    "performative": "find-staff",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371077.3157358,
+   "received": {
+    "performative": "staff-results",
+    "norm": "salon-staff-match",
+    "fields": {
+     "service": 1,
+     "language": "Spanish",
+     "matches": [
+      {
+       "name": "Ava Moreno",
+       "accepts-new": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371077.3358943,
+   "sent": {
+    "performative": "ask-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371083.004866,
+   "received": {
+    "performative": "line-prices",
+    "norm": "salon-addon-prices",
+    "fields": {
+     "addon": 22,
+     "companion": 1,
+     "standalone-cents": 4000,
+     "with-companion-cents": 2000
+    }
+   }
+  },
+  {
+   "at": 1797371083.0189574,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "on": "2026-11-24"
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371090.1049216,
+   "received": {
+    "performative": "offer",
+    "norm": "salon-booking",
+    "fields": {
+     "service": 2,
+     "staff": 5,
+     "slots": [
+      "2026-11-24T09:00:00-08:00",
+      "2026-11-24T09:30:00-08:00",
+      "2026-11-24T10:00:00-08:00",
+      "2026-11-24T10:30:00-08:00",
+      "2026-11-24T11:00:00-08:00",
+      "2026-11-24T11:30:00-08:00",
+      "2026-11-24T12:00:00-08:00",
+      "2026-11-24T12:30:00-08:00",
+      "2026-11-24T13:00:00-08:00",
+      "2026-11-24T13:30:00-08:00"
+     ],
+     "total-cents": 3500
+    }
+   }
+  },
+  {
+   "at": 1797371090.1251323,
+   "sent": {
+    "performative": "decline-offer",
+    "norm": "salon-booking"
+   },
+   "status": 202
+  },
+  {
+   "at": 1797371090.1523418,
+   "sent": {
+    "performative": "ask-week",
+    "norm": "salon-hours"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371094.3805792,
+   "received": {
+    "performative": "week-hours",
+    "norm": "salon-hours",
+    "fields": {
+     "week-of": "2026-11-16",
+     "open-days": [
+      {
+       "weekday": 2,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 3,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 4,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 5,
+       "opens": 540,
+       "closes": 1140
+      },
+      {
+       "weekday": 6,
+       "opens": 540,
+       "closes": 1020
+      },
+      {
+       "weekday": 7,
+       "opens": 600,
+       "closes": 960
+      }
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371094.393653,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-personal-price",
+    "fields": {
+     "service": 2,
+     "staff": 5
+    }
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371098.725161,
+   "received": {
+    "performative": "unavailable",
+    "norm": "salon-personal-price",
+    "fields": {}
+   }
+  },
+  {
+   "at": 1797371098.7389762,
+   "sent": {
+    "performative": "request",
+    "norm": "salon-cancellation"
+   },
+   "status": 201
+  },
+  {
+   "at": 1797371100.617046,
+   "received": {
+    "performative": "own-appointments",
+    "norm": "salon-cancellation",
+    "fields": {
+     "choices": [
+      81
+     ]
+    }
+   }
+  },
+  {
+   "at": 1797371100.6334028,
+   "sent": {
+    "performative": "keep",
+    "norm": "salon-cancellation"
+   },
+   "status": 202
+  }
+ ],
+ "trace": [
+  {
+   "checkId": "chk_1725696091f43f5037bf571a37fd130b8d658cf08dd22975043804951490cafa",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_P3KK6CU1DuEYpqliC3PM-YTwOJHcYHOPFjoXW8_NOC8",
+   "decision": "allowed",
+   "checkedAt": 1797370937096,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_599fbfbde0c93d67df4e3c3b74e8349e8ed562c6b661b615eb3229f98c274517",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_P3KK6CU1DuEYpqliC3PM-YTwOJHcYHOPFjoXW8_NOC8",
+   "decision": "allowed",
+   "checkedAt": 1797370939457,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_07741a7fd2e105ab5d40ab438f4dc1469147240259fa1eb82c870b12e720fb79",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-4cW0uRpwwIUri4hEbSow_N4ed8blGY5iCj501VG_jw",
+   "decision": "allowed",
+   "checkedAt": 1797370939481,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_dff43fdcef23a4c2ba6947550bc9187be1df3822a5723b64e66297ae7256ba80",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-4cW0uRpwwIUri4hEbSow_N4ed8blGY5iCj501VG_jw",
+   "decision": "allowed",
+   "checkedAt": 1797370942732,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_4068eb498cfb4640105a0130a47fdf918a7805e12a3778c975eaffecfd499754",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_qzUoGOsBPwculnuSgGy8vqyXG-qWnX84pVWApoctmvs",
+   "decision": "allowed",
+   "checkedAt": 1797370942765,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4a4d2de09bdaea5da82a27fff25525f0305ef38458b4f8673f6c22f66dfa9c7a",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_qzUoGOsBPwculnuSgGy8vqyXG-qWnX84pVWApoctmvs",
+   "decision": "allowed",
+   "checkedAt": 1797370950411,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d063445ac734d51cf7a8a2dcd63ccdec7231e22be54e957cdd4dd8dead013662",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_QXYFkOs-CVyK1ZdmOS96OZfzjMXhHX7PViBe2wTdG1o",
+   "decision": "allowed",
+   "checkedAt": 1797370950439,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6374ee331a2388f7fe3a5846bff45a4aa279bf1e7c8f4b7c21590ca44b82b281",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_QXYFkOs-CVyK1ZdmOS96OZfzjMXhHX7PViBe2wTdG1o",
+   "decision": "refused",
+   "checkedAt": 1797370957845,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_8db2fe8ea6438cf52d4063c4bf8f95e059c39a51c699fff888b6a3ffa41e96f0",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_QXYFkOs-CVyK1ZdmOS96OZfzjMXhHX7PViBe2wTdG1o",
+   "decision": "refused",
+   "checkedAt": 1797370960142,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_631661003899a41f3b3bcb42e43c1c4e9b4be6f8371c97e557d1fc0237bbdfdd",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_QXYFkOs-CVyK1ZdmOS96OZfzjMXhHX7PViBe2wTdG1o",
+   "decision": "refused",
+   "checkedAt": 1797370963132,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-form"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-form"
+   ],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5fe692f019d96bd182c4f075a964ed5ecd5523ffd4eb0c8dc3448326a02203e3",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_t6rJ_eInMqy0ncTpvTqd3qq4osLyVMIc_6gJXLijHCE",
+   "decision": "allowed",
+   "checkedAt": 1797371000728,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e5144a50a4c9fa75f65573bfe7233b9a8aad6d56dd98145f955e0bf7f465b8ad",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_t6rJ_eInMqy0ncTpvTqd3qq4osLyVMIc_6gJXLijHCE",
+   "decision": "allowed",
+   "checkedAt": 1797371005684,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d33e652a911587e8ae84a7411acc7add7a9525ee184863694410891a947278e9",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-KgnCgV2rVDqACpwJ_v7ZvwTuK0DR9rKls3JUMPn-a0",
+   "decision": "allowed",
+   "checkedAt": 1797371005707,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_9d369260c114fd60b406989d5df58f72f2d7627dfedee04426c2db8cfde774a2",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-KgnCgV2rVDqACpwJ_v7ZvwTuK0DR9rKls3JUMPn-a0",
+   "decision": "allowed",
+   "checkedAt": 1797371009241,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_6e8684f302b0a5710cf5f23d40da51ce604dff4ee9a41702efccdd7a040e0bab",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_az6j8ed3uZzSdunK_HZh-Qfi-N62pd8Rj6QdpJcZDFY",
+   "decision": "allowed",
+   "checkedAt": 1797371009263,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_65addddf896088030039e44ddf5c31c00e292c07263152fbc2080bf232349cf2",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_az6j8ed3uZzSdunK_HZh-Qfi-N62pd8Rj6QdpJcZDFY",
+   "decision": "allowed",
+   "checkedAt": 1797371011081,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1e25720ca2a4f3ebe33440cf266083baa582b79729ab9cb58245f678c98b9c4d",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_az6j8ed3uZzSdunK_HZh-Qfi-N62pd8Rj6QdpJcZDFY",
+   "decision": "allowed",
+   "checkedAt": 1797371011101,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c534eae6ca67313a9dca96654d4d451de95d2a2fdfbea10e210031aad6ba0ad0",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_LamPhh8oKu9_jUmohLnVIU5TEUmkylnjJKr9RfeVeN8",
+   "decision": "allowed",
+   "checkedAt": 1797371011116,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_698e33a8c43d83aca2eacc7eb1bfd0f63aec5131182904ada47bd403a8dc651e",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_az6j8ed3uZzSdunK_HZh-Qfi-N62pd8Rj6QdpJcZDFY",
+   "decision": "refused",
+   "checkedAt": 1797371011491,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_eeed5870818a26a3a9b952da8a3b038025b45e80f2d07bd9e4e1b0319fac1b4f",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_LamPhh8oKu9_jUmohLnVIU5TEUmkylnjJKr9RfeVeN8",
+   "decision": "allowed",
+   "checkedAt": 1797371013167,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2d820370a5cc4211553248106df9beea676fe38eca8796f57861b2409a45b51c",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_xxyJ59MIYyA1NdwcnHJTpwmehxJNsuH9Xdr37RPIQpw",
+   "decision": "allowed",
+   "checkedAt": 1797371013212,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e45fa40e1d8ed073e7e8e33f14c21ab6091c7e13c763a42a376f595fb86b49fe",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_az6j8ed3uZzSdunK_HZh-Qfi-N62pd8Rj6QdpJcZDFY",
+   "decision": "refused",
+   "checkedAt": 1797371016355,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "decline"
+  },
+  {
+   "checkId": "chk_f69250c794725bd53588aecaf662b9febcc99976d7e08e8c87d62e7f0589cb39",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_xxyJ59MIYyA1NdwcnHJTpwmehxJNsuH9Xdr37RPIQpw",
+   "decision": "allowed",
+   "checkedAt": 1797371016736,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ea6fb180720247ff4d9cf7e1fe81ff5a3a57eb6d2fcfef6f2e1de4dc54b3b280",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_Ui63Cxd2hOT7U7PsqZoECOoHiu_gSUsv1nngsU9323Y",
+   "decision": "allowed",
+   "checkedAt": 1797371016760,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d8f0198e5da8e4111c3f4e792c6d6e2c66fb4767f7b92642263f5e8ee259056f",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_Ui63Cxd2hOT7U7PsqZoECOoHiu_gSUsv1nngsU9323Y",
+   "decision": "allowed",
+   "checkedAt": 1797371020537,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_472cb3576c4dce16ac1395e2713dee4f1c4478422bdd3bdb8ae3b5aee0e82ceb",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_XNhf4Madxk77-bUkILfLh8fTCcTvYRXGd_aXUBbRcK8",
+   "decision": "allowed",
+   "checkedAt": 1797371020560,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c87a76799991e96803b7020750f5f4ea9eaf8395b75bc9553e7fd0f5e2f176b8",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_XNhf4Madxk77-bUkILfLh8fTCcTvYRXGd_aXUBbRcK8",
+   "decision": "allowed",
+   "checkedAt": 1797371028438,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_70524e869e76785f366febd2da5dc1a2725578222e6f0f90fd5f2df94b62abee",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_XNhf4Madxk77-bUkILfLh8fTCcTvYRXGd_aXUBbRcK8",
+   "decision": "allowed",
+   "checkedAt": 1797371028464,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_334ba98c37114f29ca80ab87ee4916a00d47977f8493c5c8520ccff7672274f6",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_u5gpsQ-5u3bucfLMZfrLjofRXyIf26NdLJLJuePqjoo",
+   "decision": "allowed",
+   "checkedAt": 1797371028480,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_03a56d1ec9d6b13b21abd42b6e48607b10a7322ac8eff5c41c2332f5be5cd476",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_XNhf4Madxk77-bUkILfLh8fTCcTvYRXGd_aXUBbRcK8",
+   "decision": "refused",
+   "checkedAt": 1797371029007,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_0d69bb2ea93e6605cd9e4d68c3dcd97d46cb97e8827cebcb562ca26a709dc39d",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_u5gpsQ-5u3bucfLMZfrLjofRXyIf26NdLJLJuePqjoo",
+   "decision": "allowed",
+   "checkedAt": 1797371033131,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_356659df0fd577f67a5651a0e8329de7926a0806e812326dd38ecc0cf58fb78c",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_9-wigktWgQLoHQ1uC6zEm6neTJ2eqnuJnfSo8uhLR1Q",
+   "decision": "allowed",
+   "checkedAt": 1797371033153,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_386a9569c3b996d0af553a877b900cb635529f4b6e9fbed47757b692d0028d09",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_9-wigktWgQLoHQ1uC6zEm6neTJ2eqnuJnfSo8uhLR1Q",
+   "decision": "allowed",
+   "checkedAt": 1797371037523,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verify-needed",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_57fe85259c9de61b5f2bb238ca860c4f4cf224e23dfbf7a8fdb433a80f27d43e",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_9-wigktWgQLoHQ1uC6zEm6neTJ2eqnuJnfSo8uhLR1Q",
+   "decision": "allowed",
+   "checkedAt": 1797371037546,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "consent",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c1ba13b39408f675d25fd580666b8fe3e59790f29cb646366906e41aa298ad8f",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_9-wigktWgQLoHQ1uC6zEm6neTJ2eqnuJnfSo8uhLR1Q",
+   "decision": "allowed",
+   "checkedAt": 1797371039697,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "verified-price",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d9aae317e5dff282ab9067c0f28a2cb8b0c30b8f1d36ff8e12312a655fab26bb",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv__VFkKxTK2xa6a2wyRFmEODvLQF8jGWNMrNy9iKZRN2g",
+   "decision": "allowed",
+   "checkedAt": 1797371039714,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4c26f168a69eb1cc2940c0af89cf05b4156d5d03c081b5552baf81fb639c1733",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv__VFkKxTK2xa6a2wyRFmEODvLQF8jGWNMrNy9iKZRN2g",
+   "decision": "allowed",
+   "checkedAt": 1797371041709,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_d9fa0460c3c7201419173ee583e1e3c122ea3b080735ce20643d2b9638493caa",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv__VFkKxTK2xa6a2wyRFmEODvLQF8jGWNMrNy9iKZRN2g",
+   "decision": "allowed",
+   "checkedAt": 1797371041735,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_ffde48f148722829d3c9abdd13cac04513eea0d924fd53be409c1dd85a5630b2",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_cG7brjinGHIc5DnBXkL9BBIipuA_ZioNWGa21gaAHUQ",
+   "decision": "allowed",
+   "checkedAt": 1797371041747,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_5ddf73f58829af78cb3f29ca0e09b3a8788280c3142930d6c5c69f1b0f11206f",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv__VFkKxTK2xa6a2wyRFmEODvLQF8jGWNMrNy9iKZRN2g",
+   "decision": "refused",
+   "checkedAt": 1797371042073,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_d7bece039e4bee1654be8ad2d1facfc2fe08fec334cf0ea2f1a38b2bfa2078b1",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_cG7brjinGHIc5DnBXkL9BBIipuA_ZioNWGa21gaAHUQ",
+   "decision": "allowed",
+   "checkedAt": 1797371043333,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_056129181113d63061bf5cd3354227101a664adfc48feeae32e810744b85b7bc",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_1a1Ee1CFVGGAXKkS_RDdJij8nFQtJ_dtPtB3cUS0_BE",
+   "decision": "allowed",
+   "checkedAt": 1797371043349,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_4d5e0fce714a848efcbd78ea6da0e2b04512d66e0306ce890b27b22f08b567e4",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv__VFkKxTK2xa6a2wyRFmEODvLQF8jGWNMrNy9iKZRN2g",
+   "decision": "refused",
+   "checkedAt": 1797371045102,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments"
+  },
+  {
+   "checkId": "chk_eacadc667f7551bb7ece9c4475f9aeeda083eab18ccb47ba0d541c96f27b120b",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_1a1Ee1CFVGGAXKkS_RDdJij8nFQtJ_dtPtB3cUS0_BE",
+   "decision": "allowed",
+   "checkedAt": 1797371047334,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_300630ae38eb986512dfcb9130fba7c3e10ba09cd5cc7b82cb9b92cf688e90a5",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_A5OWdhU8Wd5gCcAwviU0QtfexXi4vmkM64azJc5XvJA",
+   "decision": "allowed",
+   "checkedAt": 1797371047349,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_db9ad402e83a0ee206e5a0d035a0a5f6412d83112210fec824d549ebcea926d8",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_A5OWdhU8Wd5gCcAwviU0QtfexXi4vmkM64azJc5XvJA",
+   "decision": "allowed",
+   "checkedAt": 1797371053240,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_e24b6ff070f47f360915e84e99749b10a3a6995233beda0ce8159be7100b66da",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_R3U2N1gj3gNksPyes9C4mWcTC0tkJvZ_lzDZ9USIiXg",
+   "decision": "allowed",
+   "checkedAt": 1797371053262,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_ddc7c7dc76bdf225ec70bf459ad82525aadc35862d6d4f0b48f6f37e5727635c",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_R3U2N1gj3gNksPyes9C4mWcTC0tkJvZ_lzDZ9USIiXg",
+   "decision": "allowed",
+   "checkedAt": 1797371060801,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_02356923f4ce666645446435fd0f31b8257227876a67329da5d2808e602525e1",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_R3U2N1gj3gNksPyes9C4mWcTC0tkJvZ_lzDZ9USIiXg",
+   "decision": "allowed",
+   "checkedAt": 1797371060834,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_d333803f9b8fbf6a2cee1b82d8bb12f01df706c47f60a67812ad18e8475d56ca",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_IGTP_v7IAqVWkyT4cXtZ9bCa_QaTg55C-F8Yq6L2a7c",
+   "decision": "allowed",
+   "checkedAt": 1797371060851,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_2c45ae03511cec3cd08328c2975e1bf72d0f626d26046dca2c760d3cd7078c7d",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_R3U2N1gj3gNksPyes9C4mWcTC0tkJvZ_lzDZ9USIiXg",
+   "decision": "refused",
+   "checkedAt": 1797371061223,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_4cb5530af51d7c31d2a63262c90d94788726efbcfbbcbf426444cc335b50d6d5",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_IGTP_v7IAqVWkyT4cXtZ9bCa_QaTg55C-F8Yq6L2a7c",
+   "decision": "allowed",
+   "checkedAt": 1797371064941,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_cdd1aae26832c20755a18237540ca8a4dbe1b291f805e323ad8c1fa41c181b69",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_KYbDkbK_Kol-TEj743etWLjhmMzY78SDTlq4P2lFnIM",
+   "decision": "allowed",
+   "checkedAt": 1797371064969,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_29068ec09a7b8e3de63ab19c4b5e0b8807b4b2a467737bda527020536a91fb51",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_KYbDkbK_Kol-TEj743etWLjhmMzY78SDTlq4P2lFnIM",
+   "decision": "allowed",
+   "checkedAt": 1797371069296,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_5a900702a28ee5eb10c2c135701b78e9d5c2006eb8d20be1b62a989a4ef37c25",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_yrkZXD_02a2y-cmFDyu8fmQ_-k6vyPoyW4KnObhfeqI",
+   "decision": "allowed",
+   "checkedAt": 1797371069319,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_c1e1e93c6c1de07d639082598f7c791147e8a02fc94c9aca36bc6dcd3e0b7ca8",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_yrkZXD_02a2y-cmFDyu8fmQ_-k6vyPoyW4KnObhfeqI",
+   "decision": "allowed",
+   "checkedAt": 1797371071142,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_428e1c23d59d3a51cc2c07e2d6a6d73e33ba353903943324be50a46c41337de1",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_yrkZXD_02a2y-cmFDyu8fmQ_-k6vyPoyW4KnObhfeqI",
+   "decision": "allowed",
+   "checkedAt": 1797371071172,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_2a201bf077462ba5f127c77d69e51f3eabd324dee821bb41764ce73a6272f2d1",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_tGdi_7LuoqernWIVZ2XqwHLtj0UdFIRa4A7Deb4arcM",
+   "decision": "allowed",
+   "checkedAt": 1797371071189,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-hours",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_6a3e638877eaf9880002e68d85bf8f8ae8cb9a0b2901c8bf17db2a8ee77d1134",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_yrkZXD_02a2y-cmFDyu8fmQ_-k6vyPoyW4KnObhfeqI",
+   "decision": "refused",
+   "checkedAt": 1797371071656,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "keep"
+  },
+  {
+   "checkId": "chk_378962547de7debad0805f023ea50e8315692814ccc9ca5bf08921b9ce119c62",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_tGdi_7LuoqernWIVZ2XqwHLtj0UdFIRa4A7Deb4arcM",
+   "decision": "allowed",
+   "checkedAt": 1797371073212,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "open-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_084781bb7396508b7a77730328af3999323948384fc3bd20e252f23cd3a93f44",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_NP1VKUvPs-bz5bPH-Z-TDXnY1tIQql3vD2IvZV2BYOs",
+   "decision": "allowed",
+   "checkedAt": 1797371073231,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "find-staff",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_cfce25be6b9dce64001e381a86db3d17c8e7d0808ece269936d8e033db9509fa",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_NP1VKUvPs-bz5bPH-Z-TDXnY1tIQql3vD2IvZV2BYOs",
+   "decision": "allowed",
+   "checkedAt": 1797371077294,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-staff-match",
+   "performative": "staff-results",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_b450a0261432f0fad6c3436af4883e37016e1ce3d8799d0428fac78dc31b0006",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_vkStgCQ69dPdRthVammyagRS46eNJYAFwGixTpZEASo",
+   "decision": "allowed",
+   "checkedAt": 1797371077326,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "ask-prices",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_3b68a4c0fcea55e301381e7cb8fa436161e43f37e935bf28842c07ebd396fbe2",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_vkStgCQ69dPdRthVammyagRS46eNJYAFwGixTpZEASo",
+   "decision": "allowed",
+   "checkedAt": 1797371082990,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-addon-prices",
+   "performative": "line-prices",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_aa9aeb293c0b90df212edfccec652d355d6548fd67d27a3ab05c52d11a442df0",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_EQ9CoOMy1Sr6aXKU5bHbpmhbDPlvpLx_CxQl0i2esJA",
+   "decision": "allowed",
+   "checkedAt": 1797371083012,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_a8b0d7ca4f2900a6a3b49a140ebc801c651ea615a287aec9153714a029f94f51",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_EQ9CoOMy1Sr6aXKU5bHbpmhbDPlvpLx_CxQl0i2esJA",
+   "decision": "allowed",
+   "checkedAt": 1797371090088,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "offer",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_e0369fa184f724d174ed45a7703bb0777c08959df2c91ac49cf14b1a80d331f2",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_EQ9CoOMy1Sr6aXKU5bHbpmhbDPlvpLx_CxQl0i2esJA",
+   "decision": "allowed",
+   "checkedAt": 1797371090116,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-booking",
+   "performative": "decline-offer",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_0e4f0b7c08a3617ab485ff04943d3ab2df2669384cff59a174eaf2e30dcf89a6",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_xr-GLI68g6OJfkFDH6GD85X4Z1fgZr7v1ipbiMGhO3c",
+   "decision": "allowed",
+   "checkedAt": 1797371090143,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "ask-week",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_1965ffc17bcd85292d7fdff57fc9e9108d91eab654308ede92020c313abc139c",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_EQ9CoOMy1Sr6aXKU5bHbpmhbDPlvpLx_CxQl0i2esJA",
+   "decision": "refused",
+   "checkedAt": 1797371090597,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-booking-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-booking-protocol"
+   ],
+   "norm": "salon-booking",
+   "performative": "decline-offer"
+  },
+  {
+   "checkId": "chk_0f0c6798ffd35cd3b7cbedc40039699072de993c04553eb854a1a5f6a5788d87",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_xr-GLI68g6OJfkFDH6GD85X4Z1fgZr7v1ipbiMGhO3c",
+   "decision": "allowed",
+   "checkedAt": 1797371094369,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-hours",
+   "performative": "week-hours",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_0c41c9f32f4766e208b4ea43a1ffae87bb54ce8b774b8c177bf9e372abb2d301",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-p32UtPY39VgZ6Fd1i_zEHSKy1pXTMlZpTD9WSkyKA8",
+   "decision": "allowed",
+   "checkedAt": 1797371094387,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_57c8e7802ebd34c9148c1acb59652dccc706941c528357cc0949db7a3b07e804",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_-p32UtPY39VgZ6Fd1i_zEHSKy1pXTMlZpTD9WSkyKA8",
+   "decision": "allowed",
+   "checkedAt": 1797371098709,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-personal-price",
+   "performative": "unavailable",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_cd516e321d745b042792a65d209777f2999e860cf108f0e3c48893ecdee2f621",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_WN8otVYJuaUrcLyctEXp4PxW2_gCeEIV_q004cOwMsQ",
+   "decision": "allowed",
+   "checkedAt": 1797371098732,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "request",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_811b8039b25050961a2eb2ab64a1c36bd17a72993744e555d8626b59751b9511",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_WN8otVYJuaUrcLyctEXp4PxW2_gCeEIV_q004cOwMsQ",
+   "decision": "allowed",
+   "checkedAt": 1797371100609,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "own-appointments",
+   "instanceNumber": 1
+  },
+  {
+   "checkId": "chk_216023b14fc9ded1a2ecae23fa48141bbf2e988de2e6583299c02bc9e6a4f2c6",
+   "sender": "client",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_WN8otVYJuaUrcLyctEXp4PxW2_gCeEIV_q004cOwMsQ",
+   "decision": "allowed",
+   "checkedAt": 1797371100628,
+   "refusedBy": [],
+   "checkedRuleIds": [],
+   "norm": "salon-cancellation",
+   "performative": "keep",
+   "instanceNumber": 1,
+   "ends": true
+  },
+  {
+   "checkId": "chk_c009034ec656cdd90bfcf03125b286dcf65a2dd74f1c5d964e30b824dcd32e1a",
+   "sender": "server",
+   "client": "agent-cc943e6c99687eebe9ad9126",
+   "conversationId": "cnv_WN8otVYJuaUrcLyctEXp4PxW2_gCeEIV_q004cOwMsQ",
+   "decision": "refused",
+   "checkedAt": 1797371101095,
+   "reason": "violation",
+   "refusedBy": [
+    {
+     "ruleId": "salon-cancellation-protocol"
+    }
+   ],
+   "checkedRuleIds": [
+    "salon-cancellation-protocol"
+   ],
+   "norm": "salon-cancellation",
+   "performative": "withdraw"
+  }
+ ]
+}
