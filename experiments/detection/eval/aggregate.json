@@ -1,0 +1,856 @@
+{
+ "aggregate": {
+  "final": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 47.0,
+     "A4s": 24.0
+    },
+    "quiet_alerts_per_1000": 0.3618160387030714,
+    "quiet_times_with_an_alert": 0.007668912527830731,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 38.0,
+     "A4s": 33.0
+    },
+    "quiet_alerts_per_1000": 0.6975189766192168,
+    "quiet_times_with_an_alert": 0.014850404018344617,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 34.5,
+     "A4s": 31.0
+    },
+    "quiet_alerts_per_1000": 2.334941613215531,
+    "quiet_times_with_an_alert": 0.049445666584111536,
+    "booking_request_level_at_mean_load": 78
+   }
+  },
+  "fixed threshold for 5 sessions an hour": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      0,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": null,
+     "A4s": 41.0
+    },
+    "quiet_alerts_per_1000": 0.006614552809928179,
+    "quiet_times_with_an_alert": 0.00014552016181841994,
+    "booking_request_level_at_mean_load": 21
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 42.0,
+     "A4s": 35.0
+    },
+    "quiet_alerts_per_1000": 0.442070850456961,
+    "quiet_times_with_an_alert": 0.009376137439033268,
+    "booking_request_level_at_mean_load": 21
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 4.0,
+     "A4s": 6.0
+    },
+    "quiet_alerts_per_1000": 251.72140689834197,
+    "quiet_times_with_an_alert": 0.9993881208024359,
+    "booking_request_level_at_mean_load": 21
+   }
+  },
+  "tail 0.01": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 36.0,
+     "A4s": 17.0
+    },
+    "quiet_alerts_per_1000": 2.91767924445932,
+    "quiet_times_with_an_alert": 0.055152141329181156,
+    "booking_request_level_at_mean_load": 7
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 28.5,
+     "A4s": 24.0
+    },
+    "quiet_alerts_per_1000": 3.8495900256109907,
+    "quiet_times_with_an_alert": 0.07480527043750455,
+    "booking_request_level_at_mean_load": 15
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 28.0,
+     "A4s": 23.0
+    },
+    "quiet_alerts_per_1000": 12.809068526496885,
+    "quiet_times_with_an_alert": 0.23523841435876516,
+    "booking_request_level_at_mean_load": 68
+   }
+  },
+  "tail 0.0001": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      75,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 59.0,
+     "A4s": 27.0
+    },
+    "quiet_alerts_per_1000": 0.03836440629758344,
+    "quiet_times_with_an_alert": 0.0008440169385468357,
+    "booking_request_level_at_mean_load": 12
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 47.5,
+     "A4s": 41.0
+    },
+    "quiet_alerts_per_1000": 0.11779732242715427,
+    "quiet_times_with_an_alert": 0.002576981873771566,
+    "booking_request_level_at_mean_load": 24
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 41.0,
+     "A4s": 38.0
+    },
+    "quiet_alerts_per_1000": 0.4092438788903001,
+    "quiet_times_with_an_alert": 0.008872248364680002,
+    "booking_request_level_at_mean_load": 87
+   }
+  },
+  "half-life 6 hours": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 44.0,
+     "A4s": 22.0
+    },
+    "quiet_alerts_per_1000": 0.5040289241165272,
+    "quiet_times_with_an_alert": 0.01050655568328992,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 37.0,
+     "A4s": 34.0
+    },
+    "quiet_alerts_per_1000": 0.7378877219453764,
+    "quiet_times_with_an_alert": 0.015680279537016815,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 34.5,
+     "A4s": 31.0
+    },
+    "quiet_alerts_per_1000": 2.247530299277797,
+    "quiet_times_with_an_alert": 0.04765373464838799,
+    "booking_request_level_at_mean_load": 78
+   }
+  },
+  "half-life 96 hours": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 47.0,
+     "A4s": 24.0
+    },
+    "quiet_alerts_per_1000": 0.28508722610790455,
+    "quiet_times_with_an_alert": 0.006039086715464427,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 27,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 39.5,
+     "A4s": 32.0
+    },
+    "quiet_alerts_per_1000": 0.7286227640016677,
+    "quiet_times_with_an_alert": 0.015418213583751911,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": 28
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 34.5,
+     "A4s": 29.0
+    },
+    "quiet_alerts_per_1000": 2.425001754848348,
+    "quiet_times_with_an_alert": 0.051295872729126904,
+    "booking_request_level_at_mean_load": 78
+   }
+  },
+  "swarm of 3": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 3,
+     "A4s": 3
+    },
+    "swarms": {
+     "A2": [
+      1,
+      98
+     ],
+     "A4s": [
+      5,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 50.0,
+     "A4s": 49.0
+    },
+    "quiet_alerts_per_1000": 0.5582831802343997,
+    "quiet_times_with_an_alert": 0.011672473867595819,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 3,
+     "A4s": 3
+    },
+    "swarms": {
+     "A2": [
+      2,
+      99
+     ],
+     "A4s": [
+      6,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 48.0,
+     "A4s": 45.5
+    },
+    "quiet_alerts_per_1000": 0.8251989778350631,
+    "quiet_times_with_an_alert": 0.017312687747609166,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 3,
+     "A4s": 3
+    },
+    "swarms": {
+     "A2": [
+      0,
+      99
+     ],
+     "A4s": [
+      2,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": null,
+     "A4s": 60.5
+    },
+    "quiet_alerts_per_1000": 2.429574026124849,
+    "quiet_times_with_an_alert": 0.05125860116714572,
+    "booking_request_level_at_mean_load": 77
+   }
+  },
+  "swarm of 6": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 6,
+     "A4s": 6
+    },
+    "swarms": {
+     "A2": [
+      6,
+      99
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 54.0,
+     "A4s": 39.0
+    },
+    "quiet_alerts_per_1000": 0.46276279968849454,
+    "quiet_times_with_an_alert": 0.009817182250534491,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 6,
+     "A4s": 6
+    },
+    "swarms": {
+     "A2": [
+      3,
+      98
+     ],
+     "A4s": [
+      68,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 40.0,
+     "A4s": 49.0
+    },
+    "quiet_alerts_per_1000": 0.793587862929337,
+    "quiet_times_with_an_alert": 0.016688472161651403,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 6,
+     "A4s": 6
+    },
+    "swarms": {
+     "A2": [
+      0,
+      98
+     ],
+     "A4s": [
+      13,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": null,
+     "A4s": 44.0
+    },
+    "quiet_alerts_per_1000": 2.4243040945564496,
+    "quiet_times_with_an_alert": 0.05115420397720665,
+    "booking_request_level_at_mean_load": 77
+   }
+  },
+  "swarm of 12": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 47.0,
+     "A4s": 24.0
+    },
+    "quiet_alerts_per_1000": 0.3618160387030714,
+    "quiet_times_with_an_alert": 0.007668912527830731,
+    "booking_request_level_at_mean_load": 9
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      24,
+      99
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 52.0,
+     "A4s": 32.0
+    },
+    "quiet_alerts_per_1000": 0.7581822151358575,
+    "quiet_times_with_an_alert": 0.016054144530965722,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 12,
+     "A4s": 12
+    },
+    "swarms": {
+     "A2": [
+      0,
+      98
+     ],
+     "A4s": [
+      51,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": null,
+     "A4s": 52.0
+    },
+    "quiet_alerts_per_1000": 2.4121168028043254,
+    "quiet_times_with_an_alert": 0.050883957802837394,
+    "booking_request_level_at_mean_load": 77
+   }
+  },
+  "swarm of 24": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 24,
+     "A4s": 24
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 26.0,
+     "A4s": 15.0
+    },
+    "quiet_alerts_per_1000": 0.24230419371624456,
+    "quiet_times_with_an_alert": 0.0052141743981124105,
+    "booking_request_level_at_mean_load": 10
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 24,
+     "A4s": 24
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 46.0,
+     "A4s": 19.0
+    },
+    "quiet_alerts_per_1000": 0.6579557038272634,
+    "quiet_times_with_an_alert": 0.013965341488277268,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 24,
+     "A4s": 24
+    },
+    "swarms": {
+     "A2": [
+      9,
+      98
+     ],
+     "A4s": [
+      99,
+      99
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 53.0,
+     "A4s": 35.0
+    },
+    "quiet_alerts_per_1000": 2.3946436230203485,
+    "quiet_times_with_an_alert": 0.0506872852233677,
+    "booking_request_level_at_mean_load": 77
+   }
+  },
+  "swarm of 48": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 48,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 15.0,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 0.30076480192489474,
+    "quiet_times_with_an_alert": 0.006459282174672739,
+    "booking_request_level_at_mean_load": 10
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 48,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      99,
+      99
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 25.0,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 0.6516944054541809,
+    "quiet_times_with_an_alert": 0.013764358761350941,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 48,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      81,
+      98
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 49.0,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 2.386519873343888,
+    "quiet_times_with_an_alert": 0.050512717690192485,
+    "booking_request_level_at_mean_load": 77
+   }
+  },
+  "swarm of 83": {
+   "0.5": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 11.0,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 0.20638074578319215,
+    "quiet_times_with_an_alert": 0.004253917327909708,
+    "booking_request_level_at_mean_load": 10
+   },
+   "5.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 16.0,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 0.6041682400214584,
+    "quiet_times_with_an_alert": 0.012747429029763098,
+    "booking_request_level_at_mean_load": 20
+   },
+   "50.0": {
+    "swarm_sizes": {
+     "A2": 83,
+     "A4s": null
+    },
+    "swarms": {
+     "A2": [
+      98,
+      98
+     ],
+     "A4s": [
+      0,
+      0
+     ]
+    },
+    "median_delay_minutes": {
+     "A2": 32.5,
+     "A4s": null
+    },
+    "quiet_alerts_per_1000": 2.360784671176421,
+    "quiet_times_with_an_alert": 0.04996061018405787,
+    "booking_request_level_at_mean_load": 78
+   }
+  }
+ }
+}

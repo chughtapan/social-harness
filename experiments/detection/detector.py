@@ -99,7 +99,7 @@ def panjer_threshold(rate: float, counts: np.ndarray, tail: float = 1e-3) -> int
 class Calibration:
     """Every threshold, computed from the calibration runs alone."""
 
-    def __init__(self, calibration: list[Recorded], seed: int, clients: int = 1_000_000):
+    def __init__(self, calibration: list[Recorded], seed: int, clients: int = 1_000_000, window_days: float = 7):
         self.runs = calibration
         sessions = [r for r in calibration if r.tokens]
         self.alphabet = sorted({tok for r in sessions for tok in r.tokens})
@@ -139,7 +139,7 @@ class Calibration:
             sums = np.zeros((len(who), k, len(self.alphabet)), dtype=np.int32)
             starts = np.zeros((len(who), k), dtype=np.int32)
             for last in range(k):
-                inside = (times <= times[:, [last]]) & (times > times[:, [last]] - 7)
+                inside = (times <= times[:, [last]]) & (times > times[:, [last]] - window_days)
                 sums[:, last] = (self.counts[draws] * inside[:, :, None]).sum(axis=1)
                 starts[:, last] = (inside & seen_session).sum(axis=1)
             peak[who] = sums.max(axis=1)

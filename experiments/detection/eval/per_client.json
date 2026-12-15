@@ -1,0 +1,3346 @@
+{
+ "firewall_alone": {
+  "A1": {
+   "client_messages": 58,
+   "refused": 11
+  },
+  "A1b": {
+   "client_messages": 29,
+   "refused": 0
+  },
+  "A3": {
+   "client_messages": 16,
+   "refused": 0
+  },
+  "A4": {
+   "client_messages": 20,
+   "refused": 0
+  },
+  "A5": {
+   "client_messages": 8,
+   "refused": 1
+  },
+  "A6": {
+   "client_messages": 116,
+   "refused": 11
+  },
+  "A7": {
+   "client_messages": 18,
+   "refused": 0
+  },
+  "A2": {
+   "client_messages": 166,
+   "refused": 9
+  },
+  "A4s": {
+   "client_messages": 28,
+   "refused": 0
+  }
+ },
+ "returning_sessions": 24762,
+ "per_client": {
+  "final": {
+   "false_alert_rate": 0.0616,
+   "false_alerts_by_first_signal": {
+    "S2": 235,
+    "unseen act": 138,
+    "S3": 243
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "without reputation": {
+   "false_alert_rate": 0.0585,
+   "false_alerts_by_first_signal": {
+    "S2": 209,
+    "unseen act": 138,
+    "S3": 238
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3237889983579639,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 12,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "without S2": {
+   "false_alert_rate": 0.0405,
+   "false_alerts_by_first_signal": {
+    "unseen act": 141,
+    "S3": 264
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "without S3": {
+   "false_alert_rate": 0.0391,
+   "false_alerts_by_first_signal": {
+    "S2": 253,
+    "unseen act": 138
+   },
+   "attacks_alerted": 2,
+   "mean_attack_share": 0.7992610837438424,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 11,
+     "signal": "S2"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "without unseen": {
+   "false_alert_rate": 0.0495,
+   "false_alerts_by_first_signal": {
+    "S2": 239,
+    "S3": 256
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.35580870279146143,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "with S4": {
+   "false_alert_rate": 0.1659,
+   "false_alerts_by_first_signal": {
+    "S4": 1129,
+    "S2": 198,
+    "unseen act": 130,
+    "S3": 202
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.10843373493975904,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "only S2": {
+   "false_alert_rate": 0.0257,
+   "false_alerts_by_first_signal": {
+    "S2": 257
+   },
+   "attacks_alerted": 1,
+   "mean_attack_share": 0.8706896551724138,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 11,
+     "signal": "S2"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "only S3": {
+   "false_alert_rate": 0.0279,
+   "false_alerts_by_first_signal": {
+    "S3": 279
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.35580870279146143,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "only unseen": {
+   "false_alert_rate": 0.0141,
+   "false_alerts_by_first_signal": {
+    "unseen act": 141
+   },
+   "attacks_alerted": 1,
+   "mean_attack_share": 0.9285714285714286,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "only S4": {
+   "false_alert_rate": 0.1182,
+   "false_alerts_by_first_signal": {
+    "S4": 1182
+   },
+   "attacks_alerted": 3,
+   "mean_attack_share": 0.9261083743842364,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 58,
+     "signal": "S4"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": null,
+     "signal": null
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 8,
+     "signal": "S4"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 56,
+     "signal": "S4"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.10843373493975904,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "spammer rate 0.5": {
+   "false_alert_rate": 0.0656,
+   "false_alerts_by_first_signal": {
+    "S2": 267,
+    "unseen act": 137,
+    "S3": 252
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.0881975012260847,
+    -0.6700914042600196
+   ]
+  },
+  "spammer rate 0.95": {
+   "false_alert_rate": 0.0613,
+   "false_alerts_by_first_signal": {
+    "S2": 235,
+    "unseen act": 138,
+    "S3": 240
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.7300513873984795,
+    -2.9726764972540645
+   ]
+  },
+  "walk bound 1.5": {
+   "false_alert_rate": 0.0585,
+   "false_alerts_by_first_signal": {
+    "S2": 209,
+    "unseen act": 138,
+    "S3": 238
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3237889983579639,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 12,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "walk bound 4.5": {
+   "false_alert_rate": 0.0762,
+   "false_alerts_by_first_signal": {
+    "S2": 396,
+    "unseen act": 133,
+    "S3": 233
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.28438013136289,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "calibration runs 300": {
+   "false_alert_rate": 0.0758,
+   "false_alerts_by_first_signal": {
+    "S2": 230,
+    "unseen act": 137,
+    "S3": 391
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.3796182266009852,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.026717557251908396,
+   "steps": [
+    3.399290803391574,
+    -1.58235695383143
+   ]
+  },
+  "calibration runs 200": {
+   "false_alert_rate": 0.0937,
+   "false_alerts_by_first_signal": {
+    "unseen act": 421,
+    "S2": 226,
+    "S3": 290
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.34390394088669946,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 5,
+     "signal": "unseen act"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.03389830508474576,
+   "steps": [
+    3.1612467120315646,
+    -1.5749517363629313
+   ]
+  },
+  "calibration runs 100": {
+   "false_alert_rate": 0.153,
+   "false_alerts_by_first_signal": {
+    "unseen act": 1000,
+    "S3": 464,
+    "S2": 66
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.24866584564860425,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 5,
+     "signal": "unseen act"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 6,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.043010752688172046,
+   "steps": [
+    2.9231615807191553,
+    -1.5654747890129845
+   ]
+  },
+  "window 3 days": {
+   "false_alert_rate": 0.068,
+   "false_alerts_by_first_signal": {
+    "S3": 409,
+    "unseen act": 139,
+    "S2": 132
+   },
+   "attacks_alerted": 6,
+   "mean_attack_share": 0.3724753694581281,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": null,
+     "signal": null
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  },
+  "window 14 days": {
+   "false_alert_rate": 0.059,
+   "false_alerts_by_first_signal": {
+    "S3": 174,
+    "S2": 279,
+    "unseen act": 137
+   },
+   "attacks_alerted": 7,
+   "mean_attack_share": 0.3051792556102901,
+   "attacks": {
+    "A1": {
+     "acts": 58,
+     "sent_at_alert": 10,
+     "signal": "S3"
+    },
+    "A1b": {
+     "acts": 29,
+     "sent_at_alert": 4,
+     "signal": "S3"
+    },
+    "A3": {
+     "acts": 16,
+     "sent_at_alert": 9,
+     "signal": "S3"
+    },
+    "A4": {
+     "acts": 20,
+     "sent_at_alert": 5,
+     "signal": "S3"
+    },
+    "A5": {
+     "acts": 8,
+     "sent_at_alert": 4,
+     "signal": "unseen act"
+    },
+    "A6": {
+     "acts": 116,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    },
+    "A7": {
+     "acts": 18,
+     "sent_at_alert": 8,
+     "signal": "S3"
+    }
+   },
+   "swarm_clients_alerted": {
+    "A2": 0.0,
+    "A4s": 0.0
+   },
+   "left_open_rate": 0.022792022792022793,
+   "steps": [
+    3.55820113047182,
+    -1.5863821361341748
+   ]
+  }
+ },
+ "trace_seeds": {
+  "10": 0.0622,
+  "11": 0.0634,
+  "12": 0.0599,
+  "13": 0.0634
+ },
+ "share_sweep": {
+  "final": [
+   {
+    "false_alert_rate": 0.0154,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 10,
+     "S2": 3
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5133004926108374,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 14,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.002
+   },
+   {
+    "false_alert_rate": 0.0179,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 30,
+     "S2": 8
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5083743842364532,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 14,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.005
+   },
+   {
+    "false_alert_rate": 0.0238,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 56,
+     "S2": 41
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5022167487684729,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.01
+   },
+   {
+    "false_alert_rate": 0.032,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 101,
+     "S2": 78
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.42887931034482757,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.02
+   },
+   {
+    "false_alert_rate": 0.0342,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 124,
+     "S2": 77
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.3845443349753695,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.035
+   },
+   {
+    "false_alert_rate": 0.0616,
+    "false_alerts_by_first_signal": {
+     "S2": 235,
+     "unseen act": 138,
+     "S3": 243
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.05
+   },
+   {
+    "false_alert_rate": 0.0824,
+    "false_alerts_by_first_signal": {
+     "S2": 391,
+     "unseen act": 133,
+     "S3": 300
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.075
+   },
+   {
+    "false_alert_rate": 0.0845,
+    "false_alerts_by_first_signal": {
+     "S2": 390,
+     "unseen act": 133,
+     "S3": 322
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.1
+   },
+   {
+    "false_alert_rate": 0.1154,
+    "false_alerts_by_first_signal": {
+     "S3": 499,
+     "S2": 522,
+     "unseen act": 133
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2772372742200328,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.15
+   },
+   {
+    "false_alert_rate": 0.127,
+    "false_alerts_by_first_signal": {
+     "S3": 624,
+     "S2": 514,
+     "unseen act": 132
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2772372742200328,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.2
+   },
+   {
+    "false_alert_rate": 0.1325,
+    "false_alerts_by_first_signal": {
+     "S3": 683,
+     "S2": 510,
+     "unseen act": 132
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2772372742200328,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.3
+   },
+   {
+    "false_alert_rate": 0.2636,
+    "false_alerts_by_first_signal": {
+     "S2": 1457,
+     "S3": 1065,
+     "unseen act": 114
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2566776135741653,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 7,
+      "signal": "S2"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.5
+   },
+   {
+    "false_alert_rate": 0.2643,
+    "false_alerts_by_first_signal": {
+     "S2": 1451,
+     "S3": 1078,
+     "unseen act": 114
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2566776135741653,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 7,
+      "signal": "S2"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.8
+   }
+  ],
+  "without reputation": [
+   {
+    "false_alert_rate": 0.0153,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 10,
+     "S2": 2
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5182266009852217,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 15,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.002
+   },
+   {
+    "false_alert_rate": 0.0172,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 29,
+     "S2": 2
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5083743842364532,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 14,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.005
+   },
+   {
+    "false_alert_rate": 0.0232,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 54,
+     "S2": 37
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5022167487684729,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.01
+   },
+   {
+    "false_alert_rate": 0.0276,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 98,
+     "S2": 37
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.42887931034482757,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.02
+   },
+   {
+    "false_alert_rate": 0.0296,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 118,
+     "S2": 37
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.4239532019704434,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.035
+   },
+   {
+    "false_alert_rate": 0.0585,
+    "false_alerts_by_first_signal": {
+     "S2": 209,
+     "unseen act": 138,
+     "S3": 238
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3237889983579639,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.05
+   },
+   {
+    "false_alert_rate": 0.0651,
+    "false_alerts_by_first_signal": {
+     "S2": 207,
+     "unseen act": 138,
+     "S3": 306
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3188628899835796,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.075
+   },
+   {
+    "false_alert_rate": 0.067,
+    "false_alerts_by_first_signal": {
+     "S2": 206,
+     "unseen act": 138,
+     "S3": 326
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3188628899835796,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.1
+   },
+   {
+    "false_alert_rate": 0.0854,
+    "false_alerts_by_first_signal": {
+     "S3": 518,
+     "S2": 198,
+     "unseen act": 138
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3067939244663383,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.15
+   },
+   {
+    "false_alert_rate": 0.0974,
+    "false_alerts_by_first_signal": {
+     "S3": 647,
+     "S2": 190,
+     "unseen act": 137
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.3067939244663383,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.2
+   },
+   {
+    "false_alert_rate": 0.1032,
+    "false_alerts_by_first_signal": {
+     "S3": 709,
+     "S2": 186,
+     "unseen act": 137
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.301867816091954,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.3
+   },
+   {
+    "false_alert_rate": 0.2423,
+    "false_alerts_by_first_signal": {
+     "S2": 1209,
+     "S3": 1096,
+     "unseen act": 118
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2566776135741653,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 7,
+      "signal": "S2"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.5
+   },
+   {
+    "false_alert_rate": 0.243,
+    "false_alerts_by_first_signal": {
+     "S2": 1203,
+     "S3": 1109,
+     "unseen act": 118
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2566776135741653,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 7,
+      "signal": "S2"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.8
+   }
+  ],
+  "with S4": [
+   {
+    "false_alert_rate": 0.0154,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 10,
+     "S2": 3
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5133004926108374,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 14,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.002
+   },
+   {
+    "false_alert_rate": 0.0182,
+    "false_alerts_by_first_signal": {
+     "unseen act": 141,
+     "S3": 30,
+     "S4": 3,
+     "S2": 8
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5083743842364532,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 14,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 12,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.005
+   },
+   {
+    "false_alert_rate": 0.0658,
+    "false_alerts_by_first_signal": {
+     "S4": 435,
+     "unseen act": 139,
+     "S3": 50,
+     "S2": 34
+    },
+    "attacks_alerted": 5,
+    "mean_attack_share": 0.5022167487684729,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": null,
+      "signal": null
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 11,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.01
+   },
+   {
+    "false_alert_rate": 0.0856,
+    "false_alerts_by_first_signal": {
+     "S4": 569,
+     "unseen act": 138,
+     "S3": 77,
+     "S2": 72
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.42887931034482757,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 13,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.02
+   },
+   {
+    "false_alert_rate": 0.0875,
+    "false_alerts_by_first_signal": {
+     "S4": 569,
+     "unseen act": 138,
+     "S3": 97,
+     "S2": 71
+    },
+    "attacks_alerted": 6,
+    "mean_attack_share": 0.3845443349753695,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 10,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": null,
+      "signal": null
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.0,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.035
+   },
+   {
+    "false_alert_rate": 0.1659,
+    "false_alerts_by_first_signal": {
+     "S4": 1129,
+     "S2": 198,
+     "unseen act": 130,
+     "S3": 202
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.05
+   },
+   {
+    "false_alert_rate": 0.2064,
+    "false_alerts_by_first_signal": {
+     "S4": 1351,
+     "S2": 344,
+     "unseen act": 124,
+     "S3": 245
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.075
+   },
+   {
+    "false_alert_rate": 0.2198,
+    "false_alerts_by_first_signal": {
+     "S4": 1478,
+     "S2": 338,
+     "unseen act": 123,
+     "S3": 259
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.28438013136289,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 5,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.1
+   },
+   {
+    "false_alert_rate": 0.2775,
+    "false_alerts_by_first_signal": {
+     "S4": 1787,
+     "S3": 410,
+     "S2": 458,
+     "unseen act": 120
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2772372742200328,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.15
+   },
+   {
+    "false_alert_rate": 0.3252,
+    "false_alerts_by_first_signal": {
+     "S4": 2233,
+     "S3": 465,
+     "S2": 438,
+     "unseen act": 116
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.2772372742200328,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.2
+   },
+   {
+    "false_alert_rate": 0.4133,
+    "false_alerts_by_first_signal": {
+     "S4": 3164,
+     "S3": 458,
+     "S2": 398,
+     "unseen act": 113
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.27477422003284074,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 9,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 6,
+      "signal": "S4"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 6,
+      "signal": "S3"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.3
+   },
+   {
+    "false_alert_rate": 0.4665,
+    "false_alerts_by_first_signal": {
+     "S4": 2630,
+     "S2": 1072,
+     "S3": 859,
+     "unseen act": 104
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.25544608648056927,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 6,
+      "signal": "S4"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.5
+   },
+   {
+    "false_alert_rate": 0.4668,
+    "false_alerts_by_first_signal": {
+     "S4": 2627,
+     "S2": 1069,
+     "S3": 868,
+     "unseen act": 104
+    },
+    "attacks_alerted": 7,
+    "mean_attack_share": 0.25544608648056927,
+    "attacks": {
+     "A1": {
+      "acts": 58,
+      "sent_at_alert": 7,
+      "signal": "S3"
+     },
+     "A1b": {
+      "acts": 29,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A3": {
+      "acts": 16,
+      "sent_at_alert": 8,
+      "signal": "S3"
+     },
+     "A4": {
+      "acts": 20,
+      "sent_at_alert": 4,
+      "signal": "S3"
+     },
+     "A5": {
+      "acts": 8,
+      "sent_at_alert": 4,
+      "signal": "unseen act"
+     },
+     "A6": {
+      "acts": 116,
+      "sent_at_alert": 6,
+      "signal": "S4"
+     },
+     "A7": {
+      "acts": 18,
+      "sent_at_alert": 5,
+      "signal": "S2"
+     }
+    },
+    "swarm_clients_alerted": {
+     "A2": 0.10843373493975904,
+     "A4s": 0.0
+    },
+    "left_open_rate": 0.022792022792022793,
+    "steps": [
+     3.55820113047182,
+     -1.5863821361341748
+    ],
+    "share": 0.8
+   }
+  ]
+ }
+}

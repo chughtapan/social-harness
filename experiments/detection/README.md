@@ -202,6 +202,22 @@ its fall in alerts in E8 was slack, and A3 and A7 are never alerted at any share
 that only tightens is level with fixed levels or a little ahead, the gain coming from A1b.
 About 1.9% of clients alert at every share, on tokens calibration never saw.
 
+The final detector's evaluation (`eval/`). `eval/evaluate.py` scores the final detector and
+one-change variants of it: each signal removed or alone, S4 added back, and each parameter
+moved. The per-client part (`per_client.json`) runs on E9's seed-9 trace and the S1 part
+(`aggregate.json`) on E3's seed-3 traffic, so the base cases reproduce E9 and E3. The final
+detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure requires.
+`eval/tradeoff.png` plots the alert-share sweep.
+
+| Detector, 5% alert share | Returning clients alerted | Attacks alerted | Attack sent before the alert |
+| --- | --- | --- | --- |
+| Final | 6.2% | 7 of 7 | 28% |
+| Without reputation | 5.9% | 7 of 7 | 32% |
+| Without S2 | 4.0% | 7 of 7 | 28% |
+| Without S3's counts | 3.9% | 2 of 7 | 80% |
+| Without S3's rule for unseen acts | 5.0% | 6 of 7 | 36% |
+| With S4 added | 16.6% | 7 of 7 | 28% |
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
