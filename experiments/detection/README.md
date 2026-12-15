@@ -33,6 +33,21 @@ What differs from the registered text, and what the pool looks like:
 - The collector flagged 10 of the 603 runs. In 7 the salon had closed its own chat, which is no
   outage, so they stay in. The other 3 are counted as infrastructure errors.
 
+## E1: false alarms on legitimate traffic
+
+Run once on 2026-12-15, seed 1, on the E0 pool and the same commits. No model runs.
+
+| Pass mark | Measured | Result |
+| --- | --- | --- |
+| S1: at most 2 in 1,000 evaluations alert | 0.76 in 1,000 (1,198 of 1,583,890) | pass |
+| S2: at most 8% of clients ever alert | 2.08% | pass |
+| S3: at most 25% of clients ever alert | 3.89% | pass |
+| S4: at most 18 of 200 held-out sessions alert | 8 | pass |
+| Reputation: at most 12% of clients ever alert | 1.98% | pass |
+
+`detector.py` holds the detector and states, at its top, the readings fixed before the run
+where the registered text leaves room. `e1/result.json` has every threshold and count.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
