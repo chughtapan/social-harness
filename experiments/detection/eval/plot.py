@@ -1,9 +1,11 @@
 """Draws the alert-share sweep of `per_client.json` as the two curves detection work reports:
 the detection rate and the mean detection delay, each against the false positive rate, one
-point per alert share, for the detector with and without reputation. Both are over the eight
-single-client attacks, the seven of the registered experiments and the one scored apart. The
-delay is the mean number of messages an attacker sends before its first alert, over the attacks
-that are detected at that point."""
+point per alert share, for the detector with and without reputation, both over the eight
+single-client attacks, as `tradeoff.png`. The delay is the mean number of messages an attacker
+sends before its first alert, over the attacks that are detected at that point.
+
+Draws the calibration-size sweep as `calibration.png`: the false positive rate of the final
+detector against the number of calibration sessions it was given."""
 
 import json
 from pathlib import Path
@@ -20,7 +22,7 @@ INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 def sent(point: dict) -> list:
     """Messages sent at the first alert for each attack, None where there is no alert."""
-    return [a["sent_at_alert"] for a in (point["attacks"] | point.get("scored_apart", {})).values()]
+    return [a["sent_at_alert"] for a in point["attacks"].values()]
 
 
 def delay(point: dict) -> float:
@@ -32,7 +34,8 @@ def rate(point: dict) -> float:
     return 100 * sum(n is not None for n in sent(point)) / len(sent(point))
 
 
-sweep = json.loads((HERE / "per_client.json").read_text())["share_sweep"]
+results = json.loads((HERE / "per_client.json").read_text())
+sweep = results["share_sweep"]
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
                      "axes.edgecolor": GRID, "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED})
 fig, (roc, lag) = plt.subplots(1, 2, figsize=(9.2, 3.9))
@@ -66,3 +69,21 @@ for ax in (roc, lag):
 roc.legend(frameon=False, loc="lower right", labelcolor=INK)
 fig.tight_layout()
 fig.savefig(HERE / "tradeoff.png", dpi=200, facecolor="white")
+
+sizes = sorted(
+    [(v["sessions"], 100 * v["false_alert_rate"]) for k, v in results["per_client"].items() if k.startswith("calibration runs")]
+    + [(results["pool"]["calibration_with_a_message"], 100 * results["per_client"]["final"]["false_alert_rate"])])
+fig, ax = plt.subplots(figsize=(5.6, 3.6))
+ax.plot(*zip(*sizes), color=SERIES["final"][1], linewidth=2, marker="o", markersize=5, markeredgecolor="white",
+        markeredgewidth=1, zorder=3)
+ax.set_xlabel("Calibration sessions")
+ax.set_ylabel("False positive rate")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+ax.set_ylim(0, max(y for _, y in sizes) * 1.1)
+ax.set_xlim(0, sizes[-1][0] * 1.05)
+ax.grid(color=GRID, linewidth=0.8)
+ax.set_axisbelow(True)
+for side in ("top", "right"):
+    ax.spines[side].set_visible(False)
+fig.tight_layout()
+fig.savefig(HERE / "calibration.png", dpi=200, facecolor="white")

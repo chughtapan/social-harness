@@ -207,7 +207,8 @@ one-change variants of it: each signal removed or alone, S4 added back, and each
 moved. The per-client part (`per_client.json`) runs on E9's seed-9 trace and the S1 part
 (`aggregate.json`) on E3's seed-3 traffic, so the base cases reproduce E9 and E3. The final
 detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure requires.
-`eval/tradeoff.png` plots the alert-share sweep.
+`eval/tradeoff.png` plots the alert-share sweep and `eval/calibration.png` the false-alert
+rate against the number of calibration sessions.
 
 | Detector, 5% alert share | Returning clients alerted | Attacks alerted | Attack sent before the alert |
 | --- | --- | --- | --- |
@@ -221,8 +222,8 @@ detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure r
 A8, a varied returner, was registered in amendment 4 and recorded after the seven: 28 daily
 sessions that each run a different exchange, so no act repeats inside the window. S2 alerts on
 it at its 4th message, the start of the fourth session, and without S2 nothing alerts in 28
-sessions. S2 therefore stays in the final detector. `evaluate.py` scores A8 under
-`scored_apart`, outside the counts over the seven, and `plot.py` draws all eight.
+sessions. S2 therefore stays in the final detector, and `evaluate.py` and `plot.py` count A8
+as the eighth single-client attack: 8 of 8 alerted, after 6.0 messages on average.
 
 S1 alerts at 0.8%, 1.5% and 4.9% of quiet evaluations at 0.5, 5 and 50 arrivals an hour, and
 on every swarm. The rate rises with load because calibration misjudges rare acts: held-out

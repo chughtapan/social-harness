@@ -1,9 +1,11 @@
 """The evaluation behind the write-up of the final detector: what each component is worth and
 how the results move with each parameter. Not registered.
 
-The per-client parts run on E9's seed-9 returning-clients trace and the seven single-client
-recordings, the S1 parts on E3's seed-3 traffic, so each base case reproduces the registered
-number. Readings are E9's and E3's. A variant changes one thing from the final detector: S1
+The per-client parts run on a returning-clients trace drawn as E9's is, with seed 9, and on
+the eight single-client recordings; the S1 parts on traffic drawn as E3's is, with seed 3.
+Readings are E9's and E3's. Calibration and held-out runs come from `POOL`, which holds more
+runs than E0's 600, so the base cases differ from the registered numbers of E9 and E3. A
+variant changes one thing from the final detector: S1
 with a load-dependent threshold at tail 0.001 and a 24-hour half-life, S2, S3 with its rule
 for acts calibration never saw, a 7-day window, a 5% alert share, and reputation that only
 tightens. S4 is out of the final detector, as E6's failure requires, and is scored as a variant.
@@ -33,9 +35,6 @@ TOP = math.log(0.99 / 0.05)
 FINAL = frozenset({"S2", "S3", "unseen"})
 SHARES = [0.002, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8]
 SWARM_TOKEN = {"A2": "salon-booking.request", "A4s": "salon-reschedule.request"}
-APART = ("A8",)
-"""Attacks recorded after the seven of the registered experiments. Each is scored under
-`scored_apart`, outside the counts and means over the seven."""
 
 
 def events(trace: list[dict], start: float, conversation: object) -> list[tuple]:
@@ -176,7 +175,6 @@ def per_client(out: dict) -> None:
         attacks[name] = [x for k, (a, b) in enumerate(zip(marks, marks[1:]))
                          for x in events([e for e in recording["trace"] if a <= e["checkedAt"] < b], k * every * DAY, (name, k))]
         refused[name] = recording["trace"]
-    apart = {name: attacks.pop(name) for name in APART}
     swarm_clients = {name: [events(c["trace"], NOON_DAY_15, (name, i)) for i, c in enumerate(
         json.loads((ATTACKS / f"{name}.json").read_text())["clients"])] for name in SWARM_TOKEN}
     for name in SWARM_TOKEN:
@@ -230,7 +228,6 @@ def per_client(out: dict) -> None:
             "attacks_alerted": sum(a["sent_at_alert"] is not None for a in per_attack.values()),
             "mean_attack_share": sum(shares) / len(shares), "attacks": per_attack,
             "swarm_clients_alerted": swarm, "left_open_rate": rate, "steps": [up, down],
-            "scored_apart": {attack: scored(trace) for attack, trace in apart.items()},
         }
         print(name, round(result["false_alert_rate"], 4), result["attacks_alerted"], round(result["mean_attack_share"], 3),
               round(time.time() - began), "s", flush=True)
@@ -253,7 +250,8 @@ def per_client(out: dict) -> None:
     for top in (1.5, 4.5):
         table[f"walk bound {top}"] = run(f"bound {top}", top=top)
     for runs in sorted({100, 200, 300, *range(400, full, 200), full // 2, full * 3 // 4}):
-        table[f"calibration runs {runs}"] = run(f"runs {runs}", runs=runs)
+        table[f"calibration runs {runs}"] = dict(
+            run(f"runs {runs}", runs=runs), sessions=sum(bool(t) for t in calibration_raw[:runs]))
     for days in (3.0, 14.0):
         table[f"window {days:g} days"] = run(f"window {days}", window_days=days)
     out["trace_seeds"] = {str(s): run(f"trace seed {s}", clients=returning(s))["false_alert_rate"] for s in (10, 11, 12, 13)}
