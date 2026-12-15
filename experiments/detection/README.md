@@ -213,10 +213,17 @@ detector is S1, S2, S3 and tighten-only reputation; S4 is out, as E6's failure r
 | --- | --- | --- | --- |
 | Final | 6.2% | 7 of 7 | 28% |
 | Without reputation | 5.9% | 7 of 7 | 32% |
-| Without S2 | 4.0% | 7 of 7 | 28% |
+| Without S2 | 4.1% | 7 of 7 | 28% |
 | Without S3's counts | 3.9% | 2 of 7 | 80% |
 | Without S3's rule for unseen acts | 5.0% | 6 of 7 | 36% |
 | With S4 added | 16.6% | 7 of 7 | 28% |
+
+S1 alerts at 0.8%, 1.5% and 4.9% of quiet evaluations at 0.5, 5 and 50 arrivals an hour, and
+on every swarm. The rate rises with load because calibration misjudges rare acts: held-out
+guests request a personal price 0.15 times a session against 0.09 in calibration, and at 50
+arrivals an hour that act alone alerts at 2.6% of quiet evaluations. The variant `levels from
+the held-out sessions` computes S1's levels from the held-out sessions instead and alerts at
+0.3%, 0.6% and 1.0%, still on every swarm.
 
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`

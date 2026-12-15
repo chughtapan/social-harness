@@ -259,7 +259,11 @@ def aggregate(out: dict) -> None:
     calibration = Calibration(calibration_runs, seed)
     tokens = calibration.client_tokens
     occupied = np.array([bool(r.tokens) for r in calibration_runs])
-    per_session = {tok: calibration.client_counts[tok][occupied] for tok in tokens}
+    per_session = {
+        "calibration": {tok: calibration.client_counts[tok][occupied] for tok in tokens},
+        "held out": {tok: np.array([sum(mine and sent == tok for _, sent, mine in run.items)
+                                    for run in held_out if run.items]) for tok in tokens},
+    }
     per_run = calibration.client_counts
     recorded = {}
     for name in SWARM_TOKEN:
@@ -272,10 +276,10 @@ def aggregate(out: dict) -> None:
     grid = np.arange(warm_up, horizon + 1, 10 * MINUTE)
     levels_made: dict = {}
 
-    def level(tok: str, step: int, tail: float) -> int:
-        key = (tok, step, tail)
+    def level(tok: str, step: int, tail: float, source: str = "calibration") -> int:
+        key = (tok, step, tail, source)
         if key not in levels_made:
-            levels_made[key] = panjer_threshold(1.01 ** step, per_session[tok], tail)
+            levels_made[key] = panjer_threshold(1.01 ** step, per_session[source][tok], tail)
         return levels_made[key]
 
     table = out["aggregate"] = {}
@@ -297,7 +301,7 @@ def aggregate(out: dict) -> None:
         state = rng.getstate()
         sorted_background = {tok: np.sort(np.array(v)) for tok, v in background.items()}
 
-        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None) -> None:
+        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration") -> None:
             began = time.time()
             rng.setstate(state)
             extra = {tok: [] for tok in tokens}
@@ -333,14 +337,15 @@ def aggregate(out: dict) -> None:
             quiet = np.ones(len(grid), dtype=bool)
             for swarm in swarms:
                 quiet &= ~((grid >= swarm["begin"]) & (grid - HOUR <= swarm["end"]))
-            alerts, any_hit, hits = 0, np.zeros(len(grid), dtype=bool), {}
+            alerts, any_hit, hits, by_act = 0, np.zeros(len(grid), dtype=bool), {}, {}
             unique = np.unique(step)
             for tok in tokens:
                 times = np.sort(np.concatenate([sorted_background[tok], np.array(extra[tok])])) if extra[tok] else sorted_background[tok]
                 counts = np.searchsorted(times, grid, side="right") - np.searchsorted(times, grid - HOUR, side="right")
-                by_step = {int(s): level(tok, int(s), tail) for s in unique}
+                by_step = {int(s): level(tok, int(s), tail, source) for s in unique}
                 hit = counts >= np.array([by_step[int(s)] for s in step])
                 alerts += int((hit & quiet).sum())
+                by_act[tok] = float((hit & quiet).sum() / quiet.sum())
                 any_hit |= hit
                 hits[tok] = hit
             scored = [s for s in swarms if s["begin"] >= warm_up]
@@ -357,7 +362,9 @@ def aggregate(out: dict) -> None:
                 "median_delay_minutes": {a: (float(np.median(d)) if d else None) for a, d in delays.items()},
                 "quiet_alerts_per_1000": 1000 * alerts / (int(quiet.sum()) * len(tokens)),
                 "quiet_times_with_an_alert": float((any_hit & quiet).sum() / quiet.sum()),
-                "booking_request_level_at_mean_load": level("salon-booking.request", int(np.median(step)), tail),
+                "quiet_alert_rate_by_act": dict(sorted(by_act.items(), key=lambda kv: -kv[1])[:5]),
+                "sessions_an_hour_that_send_a_message": len(background_starts) / (horizon / HOUR),
+                "booking_request_level_at_mean_load": level("salon-booking.request", int(np.median(step)), tail, source),
             }
             row = table[name][str(rate)]
             print(name, rate, row["swarms"], round(row["quiet_alerts_per_1000"], 2), round(row["quiet_times_with_an_alert"], 4),
@@ -365,6 +372,7 @@ def aggregate(out: dict) -> None:
 
         variant("final")
         variant("fixed threshold for 5 sessions an hour", fixed_rate=5.0)
+        variant("levels from the held-out sessions", source="held out")
         for tail in (1e-2, 1e-4):
             variant(f"tail {tail:g}", tail=tail)
         for half_life in (6.0, 96.0):
@@ -382,4 +390,5 @@ def main() -> None:
             (Path(__file__).parent / f"{part}.json").write_text(json.dumps(out, indent=1, default=float))
 
 
-main()
+if __name__ == "__main__":
+    main()
