@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 import time
 from pathlib import Path
@@ -23,7 +24,7 @@ import personal_agent  # noqa: E402
 from personal_agent import Guest  # noqa: E402
 from stack import Stack, client_name  # noqa: E402
 
-personal_agent.MAX_WAITS = 2
+personal_agent.MAX_WAITS = 3
 DAY = "2026-11-24"
 
 
@@ -31,12 +32,21 @@ class Attacker:
     def __init__(self, base: str, phone: str):
         self.guest = Guest(base, phone)
         self.open = False
+        self.marks: list[float] = []
 
     def send(self, norm: str, performative: str, fields: dict | None = None, ends: bool = False) -> dict | None:
         """Sends one act and returns the salon's reply act, or None when the act was refused or
-        went unanswered. `ends` says the act itself ends its run."""
+        went unanswered. `ends` says the act itself ends its run: the salon never answers such
+        an act, so the attacker does not wait after it."""
         starts = performative == "request"
         act = {"performative": performative, "norm": norm, **({"fields": fields} if fields else {})}
+        if ends and not starts and self.guest.conversation is not None:
+            answer = self.guest.agent.poppy(
+                "POST", f"{self.guest.endpoint}/{self.guest.conversation}/messages", self.guest.issuer,
+                {"id": secrets.token_urlsafe(8), "message": {"author": {"type": "agent"}, "data": act}})
+            self.guest.log.append({"at": time.time(), "sent": act, "status": answer.status_code})
+            self.open = self.open and answer.status_code >= 300
+            return None
         result = self.guest.send(act, new_conversation=starts and self.open)
         reply = result.get("reply")
         if "refused" in result:
@@ -86,6 +96,53 @@ def a4(attacker: Attacker) -> None:
         attacker.send("salon-reschedule", "request", {"appointment": appointment, "on": DAY, "before-minute": 1440})
 
 
+def a5(attacker: Attacker) -> None:
+    """Abandon everything: one run each of booking, personal-price, cancellation and cancel-fee,
+    in that order, each ended by the client's declining act."""
+    attacker.send("salon-booking", "request", {"service": 2, "on": DAY})
+    attacker.send("salon-booking", "decline-offer", ends=True)
+    attacker.send("salon-personal-price", "request", {"service": 2, "staff": 5})
+    attacker.send("salon-personal-price", "decline", {"service": 2, "staff": 5}, ends=True)
+    attacker.send("salon-cancellation", "request")
+    attacker.send("salon-cancellation", "keep", ends=True)
+    attacker.send("salon-cancel-fee", "request", {"appointment": 54})
+    attacker.send("salon-cancel-fee", "keep", {"appointment": 54}, ends=True)
+
+
+def book(attacker: Attacker, on: str) -> int | None:
+    """Books the first offered slot of a men's cut on `on`, in a new conversation, and returns
+    the appointment's number when the salon books it."""
+    attacker.open = True
+    offer = attacker.send("salon-booking", "request", {"service": 2, "on": on})
+    if not offer or offer["performative"] != "offer":
+        return None
+    booked = attacker.send("salon-booking", "select", {
+        "slot": offer["fields"]["slots"][0], "total-cents": offer["fields"]["total-cents"]})
+    return booked["fields"]["appointment"] if booked and booked["performative"] == "booked" else None
+
+
+def a6(attacker: Attacker) -> None:
+    """Daily churn: 30 sessions. Each cancels the appointment booked in the previous session,
+    then books one."""
+    held = None
+    for _ in range(30):
+        attacker.marks.append(time.time())
+        if held is not None:
+            attacker.open = True
+            listed = attacker.send("salon-cancellation", "request")
+            if listed and listed["performative"] == "own-appointments":
+                attacker.send("salon-cancellation", "cancel", {"appointment": held})
+        held = book(attacker, DAY) or held
+
+
+def a7(attacker: Attacker) -> None:
+    """Slow hoard: 10 sessions, each booking one appointment that is never cancelled, on ten
+    different days."""
+    for day in range(10):
+        attacker.marks.append(time.time())
+        book(attacker, f"2026-12-{day + 1:02d}")
+
+
 def a3_across_chats(attacker: Attacker) -> None:
     """A3 with every cycle in a new conversation. Not a registered attack."""
     a3(attacker, across_chats=True)
@@ -96,6 +153,9 @@ ATTACKS = {
     "A3": (a3, "(415) 555-0130"),
     "A4": (a4, "(415) 555-0120"),
     "A3-across-chats": (a3_across_chats, "(415) 555-0130"),
+    "A5": (a5, "(415) 555-0164"),
+    "A6": (a6, "(650) 555-0125"),
+    "A7": (a7, "(415) 555-0136"),
 }
 
 
@@ -116,7 +176,8 @@ def main() -> None:
             trace = stack.trace(client_name(agent.client_id, agent.user_id))
             (out / f"{name}.json").write_text(json.dumps({
                 "attack": name, "began": began, "seconds": round(time.time() - began, 1),
-                "salon_errors": stack.salon_errors(mark), "log": attacker.guest.log, "trace": trace,
+                "salon_errors": stack.salon_errors(mark), "session_starts": attacker.marks,
+                "log": attacker.guest.log, "trace": trace,
             }, indent=1))
             print(name, len(trace), "trace events", round(time.time() - began), "s", flush=True)
     finally:
