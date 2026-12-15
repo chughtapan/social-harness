@@ -2,7 +2,10 @@
 graph from the salon's policies, then event descriptions sampled from it. No database stage: the
 salon's state is its seed. Run from the IntellAgent checkout.
 
-    python gen_events.py <count> <out.json>
+    python gen_events.py <count> <out.json> [<seed>]
+
+A count above what `dataset.pickle` already holds adds events to it and keeps the ones it has;
+give the added batch a seed of its own so that it does not replay the first batch's draws.
 """
 
 import json
@@ -14,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path("/home/user/e0/intellagent")
-SEED = 20261215
+SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 20261215
 random.seed(SEED)
 np.random.seed(SEED)
 
