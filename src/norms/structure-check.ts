@@ -60,12 +60,15 @@ export interface TextRule {
  * norm, so the values are a closed set. `instanceNumber` counts the
  * conversation's instances from 1 and gives the one the message belongs to:
  * the instance in progress, or the one the message starts. It is absent
- * when neither exists.
+ * when neither exists. `ends` is present on an act that passed and ends its
+ * instance, so a reader of the records can tell an instance that ended from
+ * one left open without reading the norm.
  */
 interface Placement {
   readonly norm?: string;
   readonly performative?: string;
   readonly instanceNumber?: number;
+  readonly ends?: true;
 }
 
 /**
@@ -212,7 +215,10 @@ export function structureCheck(
       }),
       onRight: (act) => ({
         ...pass(progress, act),
-        placement: placed(progress.instance === undefined),
+        placement: {
+          ...placed(progress.instance === undefined),
+          ...(act.form.ends ? { ends: true } : {}),
+        },
       }),
     });
   };

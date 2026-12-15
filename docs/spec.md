@@ -636,6 +636,7 @@ time `since`, in Unix milliseconds, newest first.
 | `checkId` | Identifies the check. |
 | `sender` | The member that sent the message: `client` or `server`. |
 | `client` | The client of the message's conversation. A client's refused first message leaves a record and no conversation. |
+| `conversationId` | The message's conversation. A client's refused first message carries the id its conversation would have had. |
 | `decision` | `allowed` or `refused`. |
 | `reason` | `violation` or `unsure`, for a refused message. |
 | `checkedAt` | When the check ran, in Unix milliseconds. |
@@ -644,6 +645,7 @@ time `since`, in Unix milliseconds, newest first.
 | `norm` | The norm the message was checked under. Absent when the message named no norm of the server and no instance was in progress. |
 | `performative` | The act's performative, when the act names that norm and the norm declares it. Absent for any other message, so a record never carries a name its sender made up. |
 | `instanceNumber` | Which instance of the conversation the message belongs to, counted from 1: the instance in progress, or the one the message starts. Absent when there is neither. |
+| `ends` | `true` when the message passed the structure check as an act that ends its instance. Absent otherwise. An instance with no such allowed record was left open. |
 
 A text rule's id is its norm, performative and field:
 `hold-then-confirm.request.topic`. A structure check's rule id is `<norm>-<stage>`: the

@@ -385,7 +385,12 @@ it("places each message by the norm it was checked under, a performative that no
       }),
       history,
     ),
-  ).toEqual({ norm: "exchange", performative: "close", instanceNumber: 2 });
+  ).toEqual({
+    norm: "exchange",
+    performative: "close",
+    instanceNumber: 2,
+    ends: true,
+  });
   expect(
     placed(
       message(client, actText("shout", "exchange"), {

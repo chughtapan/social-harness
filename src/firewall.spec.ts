@@ -411,7 +411,7 @@ describe("Firewall structure check", () => {
 
       expect(result).toMatchObject({
         kind: "allowed",
-        record: { decision: "allowed", ...placement },
+        record: { decision: "allowed", conversationId, ...placement },
       });
     }));
 

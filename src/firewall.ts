@@ -13,25 +13,28 @@ import { Clock, Effect, Option, Schema, Struct } from "effect";
 import { randomBytes } from "node:crypto";
 import type { Norms, Role } from "./norms/index.js";
 import { askProvider, type DecisionProvider } from "./decision-provider.js";
-import { AgentName, type Message } from "./messages.js";
+import { AgentName, ConversationId, type Message } from "./messages.js";
 
 /**
  * The saved record of one check. It holds no message content.
  *
- * `sender` is the member that sent the message and `client` names its
- * conversation. `checkedAt` is in Unix milliseconds. A refused message has a
+ * `sender` is the member that sent the message, `client` is its
+ * conversation's client and `conversationId` its conversation. `checkedAt` is in Unix milliseconds. A refused message has a
  * `reason`: it broke a rule (`violation`) or the provider could not settle a
  * rule (`unsure`). `refusedBy` lists the rules that refused it.
  * `checkedRuleIds` lists the text rules the provider judged, or the
  * structure check's rule when that refused the message. `norm`,
  * `performative` and `instanceNumber` say which act the message was and
  * where in the conversation it came, each absent when the message had none.
+ * `ends` marks an allowed or refused act that passed the structure check
+ * and ends its instance.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The firewall owns this grammar, which the server stores and returns from read_firewall_decisions.
 export const checkRecordSchema = Schema.Struct({
   checkId: Schema.NonEmptyString,
   sender: Schema.Literal("client", "server"),
   client: AgentName,
+  conversationId: ConversationId,
   decision: Schema.Literal("allowed", "refused"),
   checkedAt: Schema.NonNegativeInt,
   reason: Schema.optional(Schema.Literal("violation", "unsure")),
@@ -45,6 +48,7 @@ export const checkRecordSchema = Schema.Struct({
   norm: Schema.optional(Schema.NonEmptyString),
   performative: Schema.optional(Schema.NonEmptyString),
   instanceNumber: Schema.optional(Schema.Positive.pipe(Schema.int())),
+  ends: Schema.optional(Schema.Literal(true)),
 });
 /**
  * A decoded check record.
@@ -148,6 +152,7 @@ export function makeFirewall(applies: {
       checkId,
       sender,
       client: sender === "client" ? message.author : message.recipient,
+      conversationId: message.conversationId,
       decision: decided.reason === undefined ? "allowed" : "refused",
       checkedAt: now,
       ...decided,
