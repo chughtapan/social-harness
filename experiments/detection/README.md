@@ -284,13 +284,14 @@ never alerts A4s. `split` is what the record supports. One false alarm a week sh
 four detectors keeps every case within one size of the best single detector, equal in six and
 one behind in six, at 0.65 to 0.82 false alarms a week. No detector alone does that: each is two
 or more sizes behind the best in at least one case. Ranking every act against calibration hours
-costs `clients` with `threshold` one or two sizes in six cases, because a common tail already
-gives the busy acts the reach.
+costs `clients` with `threshold` one or two sizes in six cases. Read after the run, its level
+on the two attacked acts is the same to three clients higher inside `min` than inside `split`.
 
-The first mark fails for every detector, not only for `min`: settings taken from the
-calibration timelines raise 0.77 to 3.21 false alarms a week on the held-out ones. Read after
-the run and outside the record, the same levels raise 0.70 to 1.19 a week on fresh timelines
-drawn from the calibration runs. The held-out runs differ in how often a few acts occur, and at
+The overshoot of the first mark is not special to `min`. Settings taken from the calibration
+timelines raise up to 3.21 false alarms a week for a single detector on the held-out ones, and
+only `clients` with `cusum` stays under 1.5 at all three loads, at 0.77 to 1.24. Read after the
+run and outside the record, the same levels raise 0.70 to 1.19 a week on fresh timelines drawn
+from the calibration runs. The held-out runs differ in how often a few acts occur, and at
 load 50 that difference alone crosses levels set elsewhere. Every earlier result matched its
 settings on the held-out timelines and is not affected.
 
