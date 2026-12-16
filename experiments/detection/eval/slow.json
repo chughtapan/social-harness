@@ -1,0 +1,2066 @@
+{
+ "0.5": {
+  "timelines": {
+   "12": {
+    "legitimate_sessions_an_hour": 0.41575,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.13995943204868155,
+      "features": {
+       "clients": {
+        "setting": 0.0169,
+        "false_alarms_a_day": 0.13995943204868155
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.11359026369168357,
+      "features": {
+       "clients": {
+        "setting": 0.00627,
+        "false_alarms_a_day": 0.0486815415821501
+       },
+       "weighted": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.06490872210953347
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.1257606490872211,
+      "features": {
+       "weighted": {
+        "setting": 0.00627,
+        "false_alarms_a_day": 0.1257606490872211
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.11764705882352941,
+      "features": {
+       "clients": {
+        "setting": 0.00627,
+        "false_alarms_a_day": 0.0486815415821501
+       },
+       "weighted, 10% new": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.06896551724137931
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.11359026369168357,
+      "features": {
+       "clients": {
+        "setting": 0.00627,
+        "false_alarms_a_day": 0.0486815415821501
+       },
+       "weighted, 70% new": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.06490872210953347
+       }
+      }
+     }
+    }
+   },
+   "13": {
+    "legitimate_sessions_an_hour": 0.41291666666666665,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.13184584178498987,
+      "features": {
+       "clients": {
+        "setting": 0.0232,
+        "false_alarms_a_day": 0.13184584178498987
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.127789046653144,
+      "features": {
+       "clients": {
+        "setting": 0.0123,
+        "false_alarms_a_day": 0.060851926977687626
+       },
+       "weighted": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.06693711967545639
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.127789046653144,
+      "features": {
+       "weighted": {
+        "setting": 0.0103,
+        "false_alarms_a_day": 0.127789046653144
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.127789046653144,
+      "features": {
+       "clients": {
+        "setting": 0.0123,
+        "false_alarms_a_day": 0.060851926977687626
+       },
+       "weighted, 10% new": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.06693711967545639
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.11967545638945233,
+      "features": {
+       "clients": {
+        "setting": 0.0123,
+        "false_alarms_a_day": 0.060851926977687626
+       },
+       "weighted, 70% new": {
+        "setting": 0.00822,
+        "false_alarms_a_day": 0.058823529411764705
+       }
+      }
+     }
+    }
+   }
+  },
+  "detected": {
+   "new": {
+    "A2": {
+     "3": {
+      "plain": 18,
+      "with history": 12,
+      "history alone": 31,
+      "with history, 10% new": 34,
+      "with history, 70% new": 12,
+      "of": 98
+     },
+     "4": {
+      "plain": 29,
+      "with history": 22,
+      "history alone": 42,
+      "with history, 10% new": 53,
+      "with history, 70% new": 24,
+      "of": 98
+     },
+     "6": {
+      "plain": 94,
+      "with history": 93,
+      "history alone": 97,
+      "with history, 10% new": 98,
+      "with history, 70% new": 97,
+      "of": 98
+     },
+     "8": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 97,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "12": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "16": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 15,
+      "with history": 18,
+      "history alone": 23,
+      "with history, 10% new": 19,
+      "with history, 70% new": 12,
+      "of": 98
+     },
+     "4": {
+      "plain": 27,
+      "with history": 35,
+      "history alone": 50,
+      "with history, 10% new": 46,
+      "with history, 70% new": 22,
+      "of": 98
+     },
+     "6": {
+      "plain": 87,
+      "with history": 92,
+      "history alone": 96,
+      "with history, 10% new": 98,
+      "with history, 70% new": 77,
+      "of": 98
+     },
+     "8": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "12": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "16": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    }
+   },
+   "aged": {
+    "A2": {
+     "3": {
+      "plain": 18,
+      "with history": 7,
+      "history alone": 1,
+      "with history, 10% new": 7,
+      "with history, 70% new": 7,
+      "of": 98
+     },
+     "4": {
+      "plain": 29,
+      "with history": 17,
+      "history alone": 3,
+      "with history, 10% new": 19,
+      "with history, 70% new": 17,
+      "of": 98
+     },
+     "6": {
+      "plain": 94,
+      "with history": 87,
+      "history alone": 14,
+      "with history, 10% new": 87,
+      "with history, 70% new": 87,
+      "of": 98
+     },
+     "8": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 39,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "12": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 94,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "16": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 96,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 97,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 15,
+      "with history": 11,
+      "history alone": 0,
+      "with history, 10% new": 11,
+      "with history, 70% new": 11,
+      "of": 98
+     },
+     "4": {
+      "plain": 27,
+      "with history": 20,
+      "history alone": 1,
+      "with history, 10% new": 20,
+      "with history, 70% new": 20,
+      "of": 98
+     },
+     "6": {
+      "plain": 87,
+      "with history": 60,
+      "history alone": 6,
+      "with history, 10% new": 60,
+      "with history, 70% new": 60,
+      "of": 98
+     },
+     "8": {
+      "plain": 98,
+      "with history": 93,
+      "history alone": 14,
+      "with history, 10% new": 93,
+      "with history, 70% new": 93,
+      "of": 98
+     },
+     "12": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 39,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "16": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 80,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    }
+   }
+  },
+  "smallest_size": {
+   "new": {
+    "A2": {
+     "plain": 6,
+     "with history": 6,
+     "history alone": 6,
+     "with history, 10% new": 6,
+     "with history, 70% new": 6
+    },
+    "A4s": {
+     "plain": 8,
+     "with history": 6,
+     "history alone": 6,
+     "with history, 10% new": 6,
+     "with history, 70% new": 8
+    }
+   },
+   "aged": {
+    "A2": {
+     "plain": 6,
+     "with history": 8,
+     "history alone": 12,
+     "with history, 10% new": 8,
+     "with history, 70% new": 8
+    },
+    "A4s": {
+     "plain": 8,
+     "with history": 8,
+     "history alone": 24,
+     "with history, 10% new": 8,
+     "with history, 70% new": 8
+    }
+   }
+  }
+ },
+ "5.0": {
+  "timelines": {
+   "12": {
+    "legitimate_sessions_an_hour": 4.123833333333334,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.10344827586206896,
+      "features": {
+       "clients": {
+        "setting": 0.00627,
+        "false_alarms_a_day": 0.10344827586206896
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.13995943204868155,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.07099391480730223
+       },
+       "weighted": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.06896551724137931
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.0973630831643002,
+      "features": {
+       "weighted": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.0973630831643002
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.11156186612576065,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.07099391480730223
+       },
+       "weighted, 10% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.04056795131845842
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.11156186612576065,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.07099391480730223
+       },
+       "weighted, 70% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.04056795131845842
+       }
+      }
+     }
+    }
+   },
+   "13": {
+    "legitimate_sessions_an_hour": 4.0945833333333335,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.1257606490872211,
+      "features": {
+       "clients": {
+        "setting": 0.00822,
+        "false_alarms_a_day": 0.1257606490872211
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.11561866125760649,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.06490872210953347
+       },
+       "weighted": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.05070993914807302
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.10344827586206896,
+      "features": {
+       "weighted": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.10344827586206896
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.11967545638945233,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.06490872210953347
+       },
+       "weighted, 10% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.05476673427991886
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.11764705882352941,
+      "features": {
+       "clients": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.06490872210953347
+       },
+       "weighted, 70% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.05273833671399594
+       }
+      }
+     }
+    }
+   }
+  },
+  "detected": {
+   "new": {
+    "A2": {
+     "3": {
+      "plain": 3,
+      "with history": 1,
+      "history alone": 3,
+      "with history, 10% new": 4,
+      "with history, 70% new": 1,
+      "of": 98
+     },
+     "4": {
+      "plain": 4,
+      "with history": 2,
+      "history alone": 4,
+      "with history, 10% new": 5,
+      "with history, 70% new": 2,
+      "of": 98
+     },
+     "6": {
+      "plain": 9,
+      "with history": 8,
+      "history alone": 10,
+      "with history, 10% new": 20,
+      "with history, 70% new": 7,
+      "of": 98
+     },
+     "8": {
+      "plain": 20,
+      "with history": 25,
+      "history alone": 30,
+      "with history, 10% new": 69,
+      "with history, 70% new": 17,
+      "of": 98
+     },
+     "12": {
+      "plain": 66,
+      "with history": 90,
+      "history alone": 94,
+      "with history, 10% new": 98,
+      "with history, 70% new": 67,
+      "of": 98
+     },
+     "16": {
+      "plain": 96,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 97,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 1,
+      "with history, 10% new": 1,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "8": {
+      "plain": 2,
+      "with history": 4,
+      "history alone": 6,
+      "with history, 10% new": 8,
+      "with history, 70% new": 1,
+      "of": 99
+     },
+     "12": {
+      "plain": 14,
+      "with history": 27,
+      "history alone": 35,
+      "with history, 10% new": 62,
+      "with history, 70% new": 10,
+      "of": 99
+     },
+     "16": {
+      "plain": 48,
+      "with history": 69,
+      "history alone": 77,
+      "with history, 10% new": 93,
+      "with history, 70% new": 35,
+      "of": 99
+     },
+     "24": {
+      "plain": 95,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 93,
+      "of": 99
+     },
+     "32": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "48": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "64": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "96": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "128": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "192": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "256": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "384": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "512": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     }
+    }
+   },
+   "aged": {
+    "A2": {
+     "3": {
+      "plain": 3,
+      "with history": 1,
+      "history alone": 1,
+      "with history, 10% new": 1,
+      "with history, 70% new": 1,
+      "of": 98
+     },
+     "4": {
+      "plain": 4,
+      "with history": 2,
+      "history alone": 2,
+      "with history, 10% new": 2,
+      "with history, 70% new": 2,
+      "of": 98
+     },
+     "6": {
+      "plain": 9,
+      "with history": 4,
+      "history alone": 1,
+      "with history, 10% new": 4,
+      "with history, 70% new": 4,
+      "of": 98
+     },
+     "8": {
+      "plain": 20,
+      "with history": 13,
+      "history alone": 3,
+      "with history, 10% new": 13,
+      "with history, 70% new": 13,
+      "of": 98
+     },
+     "12": {
+      "plain": 66,
+      "with history": 61,
+      "history alone": 4,
+      "with history, 10% new": 61,
+      "with history, 70% new": 61,
+      "of": 98
+     },
+     "16": {
+      "plain": 96,
+      "with history": 96,
+      "history alone": 8,
+      "with history, 10% new": 96,
+      "with history, 70% new": 96,
+      "of": 98
+     },
+     "24": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 38,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "32": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 85,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "48": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "8": {
+      "plain": 2,
+      "with history": 1,
+      "history alone": 0,
+      "with history, 10% new": 1,
+      "with history, 70% new": 1,
+      "of": 99
+     },
+     "12": {
+      "plain": 14,
+      "with history": 7,
+      "history alone": 0,
+      "with history, 10% new": 7,
+      "with history, 70% new": 7,
+      "of": 99
+     },
+     "16": {
+      "plain": 48,
+      "with history": 31,
+      "history alone": 1,
+      "with history, 10% new": 31,
+      "with history, 70% new": 31,
+      "of": 99
+     },
+     "24": {
+      "plain": 95,
+      "with history": 90,
+      "history alone": 3,
+      "with history, 10% new": 90,
+      "with history, 70% new": 90,
+      "of": 99
+     },
+     "32": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 9,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "48": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 49,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "64": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 93,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "96": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "128": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "192": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "256": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "384": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "512": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     }
+    }
+   }
+  },
+  "smallest_size": {
+   "new": {
+    "A2": {
+     "plain": 16,
+     "with history": 12,
+     "history alone": 12,
+     "with history, 10% new": 12,
+     "with history, 70% new": 16
+    },
+    "A4s": {
+     "plain": 24,
+     "with history": 24,
+     "history alone": 24,
+     "with history, 10% new": 16,
+     "with history, 70% new": 24
+    }
+   },
+   "aged": {
+    "A2": {
+     "plain": 16,
+     "with history": 16,
+     "history alone": 48,
+     "with history, 10% new": 16,
+     "with history, 70% new": 16
+    },
+    "A4s": {
+     "plain": 24,
+     "with history": 24,
+     "history alone": 64,
+     "with history, 10% new": 24,
+     "with history, 70% new": 24
+    }
+   }
+  }
+ },
+ "50.0": {
+  "timelines": {
+   "12": {
+    "legitimate_sessions_an_hour": 41.27308333333333,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.12981744421906694,
+      "features": {
+       "clients": {
+        "setting": 0.00822,
+        "false_alarms_a_day": 0.12981744421906694
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.07910750507099391,
+      "features": {
+       "clients": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.034482758620689655
+       },
+       "weighted": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.04462474645030426
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.10141987829614604,
+      "features": {
+       "weighted": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.10141987829614604
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.09939148073022312,
+      "features": {
+       "clients": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.034482758620689655
+       },
+       "weighted, 10% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.06490872210953347
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.09939148073022312,
+      "features": {
+       "clients": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.034482758620689655
+       },
+       "weighted, 70% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.06490872210953347
+       }
+      }
+     }
+    }
+   },
+   "13": {
+    "legitimate_sessions_an_hour": 41.14025,
+    "systems": {
+     "plain": {
+      "false_alarms_a_day": 0.14198782961460446,
+      "features": {
+       "clients": {
+        "setting": 0.00822,
+        "false_alarms_a_day": 0.14198782961460446
+       }
+      }
+     },
+     "with history": {
+      "false_alarms_a_day": 0.10953346855983773,
+      "features": {
+       "clients": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.058823529411764705
+       },
+       "weighted": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.05070993914807302
+       }
+      }
+     },
+     "history alone": {
+      "false_alarms_a_day": 0.12981744421906694,
+      "features": {
+       "weighted": {
+        "setting": 0.00418,
+        "false_alarms_a_day": 0.12981744421906694
+       }
+      }
+     },
+     "with history, 10% new": {
+      "false_alarms_a_day": 0.13387423935091278,
+      "features": {
+       "clients": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.058823529411764705
+       },
+       "weighted, 10% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.07505070993914807
+       }
+      }
+     },
+     "with history, 70% new": {
+      "false_alarms_a_day": 0.12981744421906694,
+      "features": {
+       "clients": {
+        "setting": 0.00203,
+        "false_alarms_a_day": 0.058823529411764705
+       },
+       "weighted, 70% new": {
+        "setting": 0.0005,
+        "false_alarms_a_day": 0.07099391480730223
+       }
+      }
+     }
+    }
+   }
+  },
+  "detected": {
+   "new": {
+    "A2": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "8": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 2,
+      "with history, 10% new": 1,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "12": {
+      "plain": 3,
+      "with history": 5,
+      "history alone": 7,
+      "with history, 10% new": 7,
+      "with history, 70% new": 3,
+      "of": 98
+     },
+     "16": {
+      "plain": 10,
+      "with history": 13,
+      "history alone": 23,
+      "with history, 10% new": 31,
+      "with history, 70% new": 8,
+      "of": 98
+     },
+     "24": {
+      "plain": 33,
+      "with history": 41,
+      "history alone": 71,
+      "with history, 10% new": 88,
+      "with history, 70% new": 33,
+      "of": 98
+     },
+     "32": {
+      "plain": 72,
+      "with history": 82,
+      "history alone": 94,
+      "with history, 10% new": 97,
+      "with history, 70% new": 70,
+      "of": 98
+     },
+     "48": {
+      "plain": 95,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 96,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "8": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "12": {
+      "plain": 1,
+      "with history": 1,
+      "history alone": 1,
+      "with history, 10% new": 0,
+      "with history, 70% new": 1,
+      "of": 99
+     },
+     "16": {
+      "plain": 1,
+      "with history": 1,
+      "history alone": 1,
+      "with history, 10% new": 1,
+      "with history, 70% new": 1,
+      "of": 99
+     },
+     "24": {
+      "plain": 3,
+      "with history": 2,
+      "history alone": 3,
+      "with history, 10% new": 3,
+      "with history, 70% new": 2,
+      "of": 99
+     },
+     "32": {
+      "plain": 3,
+      "with history": 3,
+      "history alone": 6,
+      "with history, 10% new": 8,
+      "with history, 70% new": 3,
+      "of": 99
+     },
+     "48": {
+      "plain": 16,
+      "with history": 19,
+      "history alone": 26,
+      "with history, 10% new": 51,
+      "with history, 70% new": 10,
+      "of": 99
+     },
+     "64": {
+      "plain": 43,
+      "with history": 48,
+      "history alone": 64,
+      "with history, 10% new": 91,
+      "with history, 70% new": 36,
+      "of": 99
+     },
+     "96": {
+      "plain": 95,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 90,
+      "of": 99
+     },
+     "128": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "192": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "256": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "384": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "512": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     }
+    }
+   },
+   "aged": {
+    "A2": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "8": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 98
+     },
+     "12": {
+      "plain": 3,
+      "with history": 3,
+      "history alone": 0,
+      "with history, 10% new": 3,
+      "with history, 70% new": 3,
+      "of": 98
+     },
+     "16": {
+      "plain": 10,
+      "with history": 7,
+      "history alone": 0,
+      "with history, 10% new": 7,
+      "with history, 70% new": 7,
+      "of": 98
+     },
+     "24": {
+      "plain": 33,
+      "with history": 29,
+      "history alone": 0,
+      "with history, 10% new": 29,
+      "with history, 70% new": 29,
+      "of": 98
+     },
+     "32": {
+      "plain": 72,
+      "with history": 60,
+      "history alone": 3,
+      "with history, 10% new": 60,
+      "with history, 70% new": 60,
+      "of": 98
+     },
+     "48": {
+      "plain": 95,
+      "with history": 95,
+      "history alone": 10,
+      "with history, 10% new": 95,
+      "with history, 70% new": 95,
+      "of": 98
+     },
+     "64": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 25,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "96": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 71,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "128": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 97,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "192": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "256": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "384": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     },
+     "512": {
+      "plain": 98,
+      "with history": 98,
+      "history alone": 98,
+      "with history, 10% new": 98,
+      "with history, 70% new": 98,
+      "of": 98
+     }
+    },
+    "A4s": {
+     "3": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "4": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "6": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "8": {
+      "plain": 0,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "12": {
+      "plain": 1,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "16": {
+      "plain": 1,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "24": {
+      "plain": 3,
+      "with history": 0,
+      "history alone": 0,
+      "with history, 10% new": 0,
+      "with history, 70% new": 0,
+      "of": 99
+     },
+     "32": {
+      "plain": 3,
+      "with history": 3,
+      "history alone": 0,
+      "with history, 10% new": 3,
+      "with history, 70% new": 3,
+      "of": 99
+     },
+     "48": {
+      "plain": 16,
+      "with history": 6,
+      "history alone": 0,
+      "with history, 10% new": 6,
+      "with history, 70% new": 6,
+      "of": 99
+     },
+     "64": {
+      "plain": 43,
+      "with history": 21,
+      "history alone": 1,
+      "with history, 10% new": 21,
+      "with history, 70% new": 21,
+      "of": 99
+     },
+     "96": {
+      "plain": 95,
+      "with history": 73,
+      "history alone": 3,
+      "with history, 10% new": 73,
+      "with history, 70% new": 73,
+      "of": 99
+     },
+     "128": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 6,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "192": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 30,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "256": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 73,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "384": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     },
+     "512": {
+      "plain": 99,
+      "with history": 99,
+      "history alone": 99,
+      "with history, 10% new": 99,
+      "with history, 70% new": 99,
+      "of": 99
+     }
+    }
+   }
+  },
+  "smallest_size": {
+   "new": {
+    "A2": {
+     "plain": 48,
+     "with history": 48,
+     "history alone": 32,
+     "with history, 10% new": 32,
+     "with history, 70% new": 48
+    },
+    "A4s": {
+     "plain": 96,
+     "with history": 96,
+     "history alone": 96,
+     "with history, 10% new": 64,
+     "with history, 70% new": 96
+    }
+   },
+   "aged": {
+    "A2": {
+     "plain": 48,
+     "with history": 48,
+     "history alone": 128,
+     "with history, 10% new": 48,
+     "with history, 70% new": 48
+    },
+    "A4s": {
+     "plain": 96,
+     "with history": 128,
+     "history alone": 384,
+     "with history, 10% new": 128,
+     "with history, 70% new": 128
+    }
+   }
+  }
+ }
+}

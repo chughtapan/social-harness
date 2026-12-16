@@ -301,16 +301,17 @@ class Scorer:
         when = stream[0]
         return when[(when >= WARM_UP) & self.over(pair, knob, tok, stream, load, when)]
 
-    def set_depths(self, feature: str, tok: str, stream: tuple) -> None:
+    def set_depths(self, feature: str, tok: str, stream: tuple, rates: list | None = None) -> None:
         """The smallest depth at which this stream of a legitimate timeline raises at most each
-        rate of false alarms a day, in steps of one event's usual weight."""
+        rate of false alarms a day, in steps of one event's usual weight. The rates are the
+        cusum settings unless `rates` gives others."""
         when = stream[0]
         walk = self.walk(stream) if len(when) else when
         warm = when >= WARM_UP
         days = (HORIZON - WARM_UP) / DAY
         step = UNITS // 5 if feature in WEIGHTED else 1
         depth = 2 * step
-        for rate in sorted(KNOBS["cusum"], reverse=True):
+        for rate in sorted(KNOBS["cusum"] if rates is None else rates, reverse=True):
             while len(once_an_hour(when[warm & (walk >= depth)])) / days > rate:
                 depth += step
             self.depths[(feature, tok, rate)] = depth

@@ -215,6 +215,37 @@ false alarms and all 504 shared swarm results of the run before; the grid of siz
 some of their smallest sizes are smaller than the table under "Features and algorithms" gives.
 Twelve-hour swarms have 49 instances of each kind at each size, where the registration says 100.
 
+## E12: the weighted count beside the client count, for slow swarms
+
+Amendment 8, frozen at revision 81. Run once on 2026-12-16, seeds 12 and 13. **Failed on its
+second mark.** E11's weighted count halves the smallest twelve-hour swarm in three of six cases
+when both counts are read by a threshold, and in one of six against `clients` with `cusum`, the
+pair the detector uses for slow swarms. E12 tests it against that pair at one total rate of
+false alarms. System P is `clients` with `cusum` at one false alarm a week. System W is
+`clients` and `weighted`, both with `cusum`, each at one false alarm in two weeks, and alerts
+when either does. `eval/slow.py` scores both on two new timelines of 500 days for each load and
+pools the instances, 98 or 99 at each size (`eval/slow.json`).
+
+The smallest twelve-hour swarm alerted nine times in ten, in clients, A2 / A4s:
+
+| System | New clients, load 0.5 | Load 5 | Load 50 | Four good days, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| P | 6 / 8 | 16 / 24 | 48 / 96 | 6 / 8 | 16 / 24 | 48 / 96 |
+| W | 6 / 6 | 12 / 24 | 48 / 96 | 8 / 8 | 16 / 24 | 48 / 128 |
+| `weighted` alone, one false alarm a week | 6 / 6 | 12 / 24 | 32 / 96 | 12 / 24 | 48 / 64 | 128 / 384 |
+| W, 10% of sessions from new clients | 6 / 6 | 12 / 16 | 32 / 64 | 8 / 8 | 16 / 24 | 48 / 128 |
+| W, 70% | 6 / 8 | 16 / 24 | 48 / 96 | 8 / 8 | 16 / 24 | 48 / 128 |
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. On new swarms W needs no larger a swarm than P in all six cases | first two rows | pass |
+| 2. It needs a smaller one in at least three of the six | two: A4s at load 0.5 and A2 at load 5 | fail |
+| 3. On swarms with four good days W is at most one size larger in all six | one size larger in two, equal in four | pass |
+
+A client's history is not used anywhere. Depths are whole numbers of clients for each act, so
+a count cannot always be set close to half a budget: W raised 0.08 to 0.14 false alarms a day
+across the six timelines and P 0.10 to 0.14, and at load 50 W raised fewer than P on both.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
