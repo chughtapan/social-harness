@@ -236,9 +236,10 @@ runs it settles at 3.0% and returns to 4.5% with all of them: S2's level sits be
 sessions a week, and samples of the same size choose either.
 
 S1 compares an act's count over the past hour with its level each time that act arrives, and
-counts a false alarm at most once an hour per act. It alerts on every swarm at loads of 0.5, 5
-and 50 an hour, after a median of 15, 29 and 59 of an A2 swarm's messages and 4, 7 and 15 of
-an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. Against the messages legitimate
+counts a false alarm at most once an hour per act. `evaluate.py` reads a swarm on its own act
+and counts false alarms between swarms, as E3 does. Read so, S1 alerts on every swarm at loads
+of 0.5, 5 and 50 an hour, after a median of 15, 29 and 59 of an A2 swarm's messages and 4, 7
+and 15 of an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. Against the messages legitimate
 clients send in an hour, that is 14, 2.7 and 0.56 times as many from an A2 swarm and 3.8, 0.66
 and 0.14 times from an A4s swarm. The variant `checked every 10 minutes` is E3's reading and
 alerts 1 to 11 messages later. The variant `counting clients, not messages` counts each client
@@ -249,6 +250,61 @@ held-out sessions` computes S1's levels from the held-out sessions instead and r
 and 1.4 false alarms a day, still on every swarm. `attacks/data/A4s.json` holds 48 clients,
 recorded for this evaluation because the highest load needs 30. E3 ran on an earlier recording
 of 28.
+
+Features and algorithms against threats (`eval/system.py`, `eval/system.json`). S1 is one
+feature read by one algorithm. `system.py` scores three server-wide features, each read by
+three algorithms, against every recording. The features are the messages of an act, the clients
+that send an act, each counted once an hour, and session starts. The algorithms are S1's level
+(`threshold`), a level at a fixed multiple of the expected count (`proportional`), and a
+cumulative sum that drains at twice the stream's running rate (`cusum`). Every pair is set to
+the same false alarms a day, counted on the timeline without attacks. An alert counts for an
+attack only when the stream without the attack's events is under its level at that moment.
+
+Two of `aggregate.json`'s readings change under this scoring. It reads every act a swarm
+sends: an A2 client also declines its offer, a rarer act than the booking request, and S1
+alerts after a median of 6, 8 and 16 of the swarm's messages. Restricted to the swarm's own
+act, `system.py` returns `evaluate.py`'s 15, 29 and 59. And S1 raises 0.5, 1.0 and 3.5 false
+alarms a day on the timeline without attacks. E3's timeline holds a swarm every 60 hours, each
+swarm's sessions raise the load estimate, and the levels stay higher for the day after it:
+S1 with that load estimate raises 0.3, 0.9 and 2.9 on the same legitimate messages.
+
+The smallest swarm alerted nine times in ten, in clients, A2 / A4s, with every pair at one
+false alarm a week. Sizes run from 2 to 96 clients within one hour and from 3 to 384 within
+twelve hours.
+
+| Feature, algorithm | One hour, load 0.5 | Load 5 | Load 50 | Twelve hours, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `messages`, `threshold` | 6 / 6 | 8 / 12 | 16 / 32 | 12 / 24 | 48 / 96 | 96 / 192 |
+| `messages`, `proportional` | 12 / 96 | 48 / none | 96 / none | 96 / none | none / none | none / none |
+| `messages`, `cusum` | 6 / 6 | 12 / 24 | 24 / 24 | 6 / 12 | 24 / 48 | 96 / 192 |
+| `clients`, `threshold` | 3 / 3 | 6 / 8 | 12 / 24 | 12 / 24 | 24 / 48 | 96 / 192 |
+| `clients`, `proportional` | 12 / 96 | 48 / none | 96 / none | 96 / none | none / none | none / none |
+| `clients`, `cusum` | 6 / 6 | 8 / 8 | 16 / 24 | 6 / 6 | 12 / 24 | 48 / 192 |
+| `sessions`, `threshold` | 4 / 4 | 12 / 12 | 32 / 32 | 24 / 24 | 48 / 48 | 192 / 192 |
+| `sessions`, `proportional` | 6 / 6 | 12 / 12 | 32 / 32 | 48 / 48 | 48 / 96 | 192 / 192 |
+| `sessions`, `cusum` | 6 / 6 | 12 / 12 | 48 / 48 | 12 / 12 | 48 / 96 | 384 / 384 |
+
+- `clients` with `threshold` alerts on the smallest swarms within an hour: one guest can send
+  an act many times in a session and counts once.
+- `clients` with `cusum` alerts on swarms spread over twelve hours at a quarter to a half the
+  size an hourly level needs, at loads of 0.5 and 5.
+- `proportional` misses most swarms. One multiple has to hold for acts whose expected counts
+  differ a hundredfold, and the rare ones set it.
+- Only `messages` sees one client in one sitting. With `threshold` it alerts on A1, A1b, A3
+  and A4 at load 0.5, on A1, A1b and A4 at load 5, and at load 50 on A1 every time, A4 three
+  times in four and A1b one time in three. `cusum` alerts on A1 and A4 at every load.
+- No pair alerts on a sitting of A6, A7 or A8 more often than on one legitimate session, at
+  most 7% against 5%. Those stay with S2 and S3.
+
+At S1's own false alarm rate the same pairs lead, with one exception: at load
+50, `sessions` with `threshold` alerts on a twelve-hour swarm of 24 clients, a twentieth of
+the legitimate sessions in that time. Its level then sits close to the hourly count, 3.3 false
+alarms a day on one stream, and the simulated load is constant, so that reading would not
+survive a load that varies by the hour. One legitimate session draws an alert from that pair
+22% of the time. S1 at tail 0.0001 raises 0.1, 0.2 and 0.6 false alarms a day and alerts on
+every swarm at most 5 messages later, and at tail 0.01 it raises 2.7, 7.2 and 19. A half-life
+of 6 or 96 hours moves the false alarms by at most 0.2 a day. Levels from the held-out
+sessions raise 0.2, 0.7 and 1.5.
 
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
