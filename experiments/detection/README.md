@@ -175,6 +175,46 @@ S3 alerted on `salon-personal-price.decline`, a token no calibration session con
 alert level is therefore 1. In the recording (`attacks/data/A5.json`) the salon's booking offer
 was refused, so the client's `decline-offer` was refused too.
 
+## E11: a client count weighted by a client's history
+
+Amendment 7 of the registered document, frozen at its revision 76. Run once on 2026-12-16,
+seed 3. **Failed on its second mark.** A client's history is scored as the Beta reputation
+system scores it, (r + 1) / (r + s + 2): r counts the earlier days on which one of the client's
+exchanges ended, s the exchanges it left open, and each halves with every 30 days of age. The
+feature `weighted` counts each client that sends an act once an hour, as `clients` does, by one
+minus its score: a client the server has not seen counts 0.5. Each legitimate session of E3's
+timelines is given a client, a new one a third of the time and otherwise one seen in the past
+30 days. `eval/system.py` scores it, and `eval/system.json` holds the result.
+
+The smallest swarm alerted nine times in ten, in clients, A2 / A4s, with the threshold at one
+false alarm a week:
+
+| Swarm | Feature | Load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- |
+| New clients, one hour | `clients` | 3 / 3 | 6 / 7 | 12 / 20 |
+| | `weighted` | 3 / 3 | 6 / 6 | 12 / 16 |
+| | `weighted`, 10% of sessions from new clients | 3 / 3 | 5 / 5 | 10 / 12 |
+| | `weighted`, 70% | 3 / 3 | 6 / 7 | 12 / 20 |
+| Clients with four good days, one hour | `clients` | 3 / 3 | 6 / 7 | 12 / 20 |
+| | `weighted` | 8 / 10 | 14 / 20 | 32 / 64 |
+| New clients, twelve hours | `clients` | 12 / 24 | 24 / 48 | 96 / 192 |
+| | `weighted` | 12 / 12 | 24 / 48 | 48 / 96 |
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. `weighted` needs no larger a swarm than `clients`, at every load and for both swarms | first two rows of the table | pass |
+| 2. At load 50 it needs a smaller one, for both swarms | A4s 16 against 20, A2 12 against 12 | fail |
+| 3. At load 50, no larger with 10% of sessions from new clients, no smaller with 70% | 10 / 12, 12 / 16 and 12 / 20 | pass |
+
+The weighted count is not adopted. A legitimate session's client weighs 0.39 on average, and a
+new client's 0.5 is 1.3 times that, which bounds the gain. A client with an ended exchange on
+each of the four days before weighs 0.15, and a swarm of such clients has to be 2.3 to 3.3
+times as large as `clients` needs. With a prior weight of 0.5 in place of 2 that client weighs
+0.05 and the swarm 6.7 to 9.6 times as large. `clients` and `messages` reproduce the settings,
+false alarms and all 504 shared swarm results of the run before; the grid of sizes is finer, so
+some of their smallest sizes are smaller than the table under "Features and algorithms" gives.
+Twelve-hour swarms have 49 instances of each kind at each size, where the registration says 100.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
@@ -201,6 +241,25 @@ At equal false alerts, amendment 2's reputation detects less than fixed levels a
 its fall in alerts in E8 was slack, and A3 and A7 are never alerted at any share. Reputation
 that only tightens is level with fixed levels or a little ahead, the gain coming from A1b.
 About 1.9% of clients alert at every share, on tokens calibration never saw.
+
+A client's history on the client-specific alert levels (`eval/history.py`,
+`eval/history.json`). Amendment 7 first put the Beta score of E11 in place of the walk: a
+client's alert share is the base share times R to the power of one minus its score. The sweep
+tries four prior weights with three values of R on a returning-clients trace drawn as E9's with
+seed 10, each at the largest alert share that alerts no more returning clients than the walk
+does at 5%.
+
+| Reputation | Returning clients alerted | Attacks alerted | Attack sent before the alert, mean |
+| --- | --- | --- | --- |
+| Walk | 4.7% | 7 of 8 | 32.5% |
+| Beta score, seven settings | 4.3% to 4.6% | 7 of 8 | 34.2% to 34.7% |
+| Beta score, the other five | 3.9% to 4.6% | 6 of 8 | 41.2% |
+
+No setting alerts on any attack earlier than the walk. Each alerts later on A1b or A8, or
+misses A7. A6, A7 and A8 return on many days and end their exchanges, so they earn history as a
+loyal client does, and a new client's levels are small whole numbers that do not move until
+its alert share is about six times the default. The walk stays, and E10, which would have compared
+the two on E9's trace, was not run.
 
 The final detector's evaluation (`eval/`). `eval/evaluate.py` scores the final detector and
 one-change variants of it: each signal removed or alone, S4 or the unseen-act rule added back,
@@ -251,9 +310,11 @@ and 1.4 false alarms a day, still on every swarm. `attacks/data/A4s.json` holds 
 recorded for this evaluation because the highest load needs 30. E3 ran on an earlier recording
 of 28.
 
-Features and algorithms against threats (`eval/system.py`, `eval/system.json`). S1 is one
-feature read by one algorithm. `system.py` scores three server-wide features, each read by
-three algorithms, against every recording. The features are the messages of an act, the clients
+Features and algorithms against threats (`eval/system_amendment6.json`, written by
+`eval/system.py` as of commit bb8974b). S1 is one feature read by one algorithm. That version of
+`system.py` scores three server-wide features, each read by three algorithms, against every
+recording. Amendment 7 removes `proportional` and `sessions` on these results, and the script
+now holds E11. The features are the messages of an act, the clients
 that send an act, each counted once an hour, and session starts. The algorithms are S1's level
 (`threshold`), a level at a fixed multiple of the expected count (`proportional`), and a
 cumulative sum that drains at twice the stream's running rate (`cusum`). Every pair is set to

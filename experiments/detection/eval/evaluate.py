@@ -64,13 +64,16 @@ def left_open_rate(runs: list[list[dict]]) -> float:
     return left / (left + ended)
 
 
-def walks(trace: list[tuple], up: float, down: float, top: float) -> list[float]:
-    """The client's walk after each event, held between 0 and `top`."""
-    walk, out = 0.0, []
-    opened: dict = {}
+def outcomes(trace: list[tuple]) -> list[tuple[int, bool]]:
+    """For each event, how many exchanges the client is found at it to have left open, and
+    whether one of its exchanges ends at it. An exchange is left open when the server spoke
+    last in it and the client then stayed silent for `GAP` or opened another conversation,
+    which the client's next message shows."""
+    out, opened = [], {}
     counted: set = set()
     conversations: set = set()
     for at, tok, instance, ends, sender in trace:
+        left, ended = 0, False
         if tok is not None:
             leave = [k for k, (last, by) in opened.items() if by == "server" and at - last > GAP]
             conversation = instance[0] if instance else None
@@ -80,14 +83,26 @@ def walks(trace: list[tuple], up: float, down: float, top: float) -> list[float]
             for k in leave:
                 del opened[k]
                 counted.add(k)
-                walk = min(top, walk + up)
+            left = len(leave)
             if instance is not None and instance not in counted:
                 if ends:
                     opened.pop(instance, None)
                     counted.add(instance)
-                    walk = max(0.0, walk + down)
+                    ended = True
                 else:
                     opened[instance] = (at, sender)
+        out.append((left, ended))
+    return out
+
+
+def walks(trace: list[tuple], up: float, down: float, top: float) -> list[float]:
+    """The client's walk after each event, held between 0 and `top`."""
+    walk, out = 0.0, []
+    for left, ended in outcomes(trace):
+        for _ in range(left):
+            walk = min(top, walk + up)
+        if ended:
+            walk = max(0.0, walk + down)
         out.append(walk)
     return out
 
@@ -147,27 +162,24 @@ def first_alert(trace, walk, levels: Levels, share: float, on: frozenset, window
     return close(sessions[-1]) if sessions else None
 
 
-def per_client(out: dict) -> None:
-    pool = json.loads(POOL.read_text())
-    raw = lambda ids: [json.loads((DATA / "runs" / f"{e}.json").read_text())["trace"] for e in ids]
-    calibration_raw, held_out = raw(pool["calibration"]), raw(pool["held_out"])
-    seed = 9
+def returning(held_out: list, trace_seed: int) -> list:
+    """The traces of 10,000 legitimate clients over `RETURN_DAYS`, each one visit and a Poisson
+    number more, every visit a held-out run."""
+    rng = random.Random(trace_seed)
+    visits = np.random.default_rng(trace_seed).poisson(2, 10_000)
+    made_clients = []
+    for client, n in enumerate(visits):
+        trace = []
+        for session in range(1 + int(n)):
+            start = rng.uniform(0, RETURN_DAYS * DAY)
+            trace += events(rng.choice(held_out), start, (client, session))
+        made_clients.append(sorted(trace, key=lambda item: item[0]))
+    return made_clients
 
-    def returning(trace_seed: int) -> list:
-        rng = random.Random(trace_seed)
-        visits = np.random.default_rng(trace_seed).poisson(2, 10_000)
-        made_clients = []
-        for client, n in enumerate(visits):
-            trace = []
-            for session in range(1 + int(n)):
-                start = rng.uniform(0, RETURN_DAYS * DAY)
-                trace += events(rng.choice(held_out), start, (client, session))
-            made_clients.append(sorted(trace, key=lambda item: item[0]))
-        return made_clients
 
-    clients = returning(seed)
-    sessions = sum(len({instance[0] for _, _, instance, _, _ in t if instance}) for t in clients)
-
+def recordings() -> tuple[dict, dict, dict]:
+    """The single-client attacks and the clients of each swarm as traces, and every recording's
+    check records. A one-sitting attack starts at noon of day 15 and a returning one on day 0."""
     attacks, refused = {}, {}
     for name in ("A1", "A1b", "A3", "A4", "A5"):
         trace = json.loads((ATTACKS / f"{name}.json").read_text())["trace"]
@@ -183,6 +195,17 @@ def per_client(out: dict) -> None:
         json.loads((ATTACKS / f"{name}.json").read_text())["clients"])] for name in SWARM_TOKEN}
     for name in SWARM_TOKEN:
         refused[name] = [e for c in json.loads((ATTACKS / f"{name}.json").read_text())["clients"] for e in c["trace"]]
+    return attacks, swarm_clients, refused
+
+
+def per_client(out: dict) -> None:
+    pool = json.loads(POOL.read_text())
+    raw = lambda ids: [json.loads((DATA / "runs" / f"{e}.json").read_text())["trace"] for e in ids]
+    calibration_raw, held_out = raw(pool["calibration"]), raw(pool["held_out"])
+    seed = 9
+    clients = returning(held_out, seed)
+    sessions = sum(len({instance[0] for _, _, instance, _, _ in t if instance}) for t in clients)
+    attacks, swarm_clients, refused = recordings()
     out["firewall_alone"] = {
         name: {"client_messages": sum(e["sender"] == "client" for e in trace),
                "refused": sum(e["sender"] == "client" and e["decision"] != "allowed" for e in trace)}
@@ -267,7 +290,7 @@ def per_client(out: dict) -> None:
         for shuffle in (1, 2)}
     for days in (3.0, 14.0):
         table[f"window {days:g} days"] = run(f"window {days}", window_days=days)
-    out["trace_seeds"] = {str(s): run(f"trace seed {s}", clients=returning(s))["false_alert_rate"] for s in (10, 11, 12, 13)}
+    out["trace_seeds"] = {str(s): run(f"trace seed {s}", clients=returning(held_out, s))["false_alert_rate"] for s in (10, 11, 12, 13)}
     out["share_sweep"] = {
         "final": [dict(run(f"final {share}", share=share), share=share) for share in SHARES],
         "without reputation": [dict(run(f"no reputation {share}", share=share, reputation=False), share=share) for share in SHARES],
