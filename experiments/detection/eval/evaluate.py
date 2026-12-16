@@ -311,6 +311,7 @@ def aggregate(out: dict) -> None:
         rng = random.Random(f"{seed}-{rate}")
         background = {tok: [] for tok in tokens}
         background_starts = []
+        background_messages = 0
         at = 0.0
         while True:
             at += rng.expovariate(rate / HOUR)
@@ -320,9 +321,12 @@ def aggregate(out: dict) -> None:
             if run.items:
                 background_starts.append(at)
             for offset, tok, mine in run.items:
+                background_messages += mine
                 if mine and tok in background:
                     background[tok].append(at + offset)
         state = rng.getstate()
+        legitimate_an_hour = background_messages / (horizon / HOUR)
+        legitimate_of_type_an_hour = {a: len(background[tok]) / (horizon / HOUR) for a, tok in SWARM_TOKEN.items()}
         sorted_background = {tok: np.sort(np.array(v)) for tok, v in background.items()}
 
         def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration", every=None) -> None:
@@ -339,7 +343,7 @@ def aggregate(out: dict) -> None:
                 begin = k * 60 * HOUR + rng.randrange(60 * 60) * MINUTE
                 if n > len(recorded[attack]):
                     continue
-                end, sent_at = begin, []
+                end, sent_at, of_type_at = begin, [], []
                 for client in recorded[attack][:n]:
                     start = begin + rng.uniform(0, HOUR)
                     starts.append(start)
@@ -347,8 +351,11 @@ def aggregate(out: dict) -> None:
                         if sent in extra:
                             extra[sent].append(start + offset)
                         sent_at.append(start + offset)
+                        if sent == tok:
+                            of_type_at.append(start + offset)
                         end = max(end, start + offset)
-                swarms.append({"name": attack, "token": tok, "size": n, "begin": begin, "end": end, "sent_at": np.array(sent_at)})
+                swarms.append({"name": attack, "token": tok, "size": n, "begin": begin, "end": end,
+                               "sent_at": np.array(sent_at), "of_type_at": np.array(of_type_at)})
             hours = int(horizon // HOUR) + 1
             hourly = np.bincount((np.array(starts) // HOUR).astype(int), minlength=hours)
             decay = 2 ** (-1 / half_life)
@@ -390,6 +397,7 @@ def aggregate(out: dict) -> None:
             scored = [s for s in swarms if s["begin"] >= warm_up]
             delays = {"A2": [], "A4s": []}
             sent = {"A2": [], "A4s": []}
+            sent_of_type = {"A2": [], "A4s": []}
             shares = {"A2": [], "A4s": []}
             caught = {"A2": 0, "A4s": 0}
             for s in scored:
@@ -399,6 +407,7 @@ def aggregate(out: dict) -> None:
                     caught[s["name"]] += 1
                     delays[s["name"]].append((inside[0] - s["begin"]) / MINUTE)
                     sent[s["name"]].append(int((s["sent_at"] <= inside[0]).sum()))
+                    sent_of_type[s["name"]].append(int((s["of_type_at"] <= inside[0]).sum()))
                 shares[s["name"]].append(sent[s["name"]][-1] / len(s["sent_at"]) if len(inside) else 1.0)
             table.setdefault(name, {})[str(rate)] = {
                 "swarm_sizes": {a: next((s["size"] for s in swarms if s["name"] == a), None) for a in SWARM_TOKEN},
@@ -408,6 +417,17 @@ def aggregate(out: dict) -> None:
                 "mean_attack_share": {a: (float(np.mean(d)) if d else None) for a, d in shares.items()},
                 "median_attack_share": {a: (float(np.median(d)) if d else None) for a, d in shares.items()},
                 "swarm_messages": {a: next((len(s["sent_at"]) for s in swarms if s["name"] == a), None) for a in SWARM_TOKEN},
+                "legitimate_messages_an_hour": legitimate_an_hour,
+                "overload": {a: next((len(s["sent_at"]) / legitimate_an_hour for s in swarms if s["name"] == a), None)
+                             for a in SWARM_TOKEN},
+                "median_overload_at_alert": {a: (float(np.median(d)) / legitimate_an_hour if d else None)
+                                             for a, d in sent.items()},
+                "legitimate_messages_of_the_swarm_type_an_hour": legitimate_of_type_an_hour,
+                "overload_of_type": {a: next((len(s["of_type_at"]) / legitimate_of_type_an_hour[a]
+                                              for s in swarms if s["name"] == a), None) for a in SWARM_TOKEN},
+                "median_overload_of_type_at_alert": {
+                    a: (float(np.median(d)) / legitimate_of_type_an_hour[a] if d else None)
+                    for a, d in sent_of_type.items()},
                 "false_alarms_a_day": sum(false_alarms.values()) / quiet_days,
                 "false_alarms_a_day_by_type": {
                     tok: n / quiet_days for tok, n in sorted(false_alarms.items(), key=lambda kv: -kv[1])[:5]},

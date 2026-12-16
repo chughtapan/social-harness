@@ -238,8 +238,10 @@ sessions a week, and samples of the same size choose either.
 S1 compares an act's count over the past hour with its level each time that act arrives, and
 counts a false alarm at most once an hour per act. It alerts on every swarm at loads of 0.5, 5
 and 50 an hour, after a median of 15, 29 and 59 of an A2 swarm's messages and 4, 7 and 15 of
-an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. The variant `checked every 10
-minutes` is E3's reading and alerts 1 to 11 messages later. The variant `levels from the
+an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. Against the messages legitimate
+clients send in an hour, that is 14, 2.7 and 0.56 times as many from an A2 swarm and 3.8, 0.66
+and 0.14 times from an A4s swarm. The variant `checked every 10 minutes` is E3's reading and
+alerts 1 to 11 messages later. The variant `levels from the
 held-out sessions` computes S1's levels from the held-out sessions instead and raises 0.1, 0.5
 and 1.4 false alarms a day, still on every swarm. `attacks/data/A4s.json` holds 48 clients,
 recorded for this evaluation because the highest load needs 30. E3 ran on an earlier recording
