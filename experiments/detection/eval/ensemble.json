@@ -1,0 +1,4580 @@
+{
+ "seeds": [
+  14,
+  15
+ ],
+ "calibration_timelines": 20,
+ "loads": {
+  "0.5": {
+   "legitimate_sessions_an_hour": [
+    0.4066666666666667,
+    0.40925
+   ],
+   "set_on_calibration": {
+    "min": {
+     "setting": 0.00010987107052454984,
+     "false_alarms_a_week": 1.6612576064908722
+    },
+    "messages / threshold": {
+     "setting": 0.0005304499314484623,
+     "false_alarms_a_week": 1.3133874239350913
+    },
+    "messages / cusum": {
+     "setting": 0.014503042596348884,
+     "false_alarms_a_week": 1.242393509127789
+    },
+    "clients / threshold": {
+     "setting": 0.0004815029857810904,
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "clients / cusum": {
+     "setting": 0.0204868154158215,
+     "false_alarms_a_week": 0.8590263691683571
+    }
+   },
+   "systems": {
+    "single: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 0.00044085286447592686
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "p-value: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 0.00013100012254850174
+      }
+     ],
+     "false_alarms_a_week": 0.9655172413793103
+    },
+    "min without messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 8.02903976910172e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 8.02903976910172e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 8.02903976910172e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "single: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.008519269776876268
+      }
+     ],
+     "false_alarms_a_week": 0.9300202839756592
+    },
+    "p-value: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 0.00019016146821556704
+      }
+     ],
+     "false_alarms_a_week": 0.986815415821501
+    },
+    "min without messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 7.183877688143643e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 7.183877688143643e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 7.183877688143643e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "single: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 0.00048237030804587633
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "p-value: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 0.0001732582265964055
+      }
+     ],
+     "false_alarms_a_week": 0.9726166328600406
+    },
+    "min without clients / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9442190669371198
+    },
+    "single: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.021095334685598377
+      }
+     ],
+     "false_alarms_a_week": 0.9158215010141988
+    },
+    "p-value: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 0.0003042583491449073
+      }
+     ],
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "min without clients / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      }
+     ],
+     "false_alarms_a_week": 0.95131845841785
+    },
+    "split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 3.073144698972907e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.0016227180527383367
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 9.859793752142743e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.0035496957403651115
+      }
+     ],
+     "false_alarms_a_week": 0.7596348884381339
+    },
+    "p-value split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 2.5354862428742273e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 3.380648323832303e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 3.380648323832303e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      }
+     ],
+     "false_alarms_a_week": 0.6176470588235294
+    },
+    "min": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "sum": {
+     "level": 119.91319774091356,
+     "false_alarms_a_week": 0.9939148073022313
+    }
+   },
+   "detected": {
+    "one hour": {
+     "A2": {
+      "2": {
+       "single: messages / threshold": 4,
+       "p-value: messages / threshold": 4,
+       "min without messages / threshold": 4,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 7,
+       "single: clients / threshold": 13,
+       "p-value: clients / threshold": 5,
+       "min without clients / threshold": 6,
+       "single: clients / cusum": 10,
+       "p-value: clients / cusum": 4,
+       "min without clients / cusum": 6,
+       "split": 9,
+       "p-value split": 3,
+       "min": 7,
+       "sum": 8,
+       "of": 196
+      },
+      "3": {
+       "single: messages / threshold": 9,
+       "p-value: messages / threshold": 15,
+       "min without messages / threshold": 41,
+       "single: messages / cusum": 11,
+       "p-value: messages / cusum": 11,
+       "min without messages / cusum": 36,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 96,
+       "min without clients / threshold": 12,
+       "single: clients / cusum": 59,
+       "p-value: clients / cusum": 37,
+       "min without clients / cusum": 33,
+       "split": 50,
+       "p-value split": 20,
+       "min": 35,
+       "sum": 21,
+       "of": 196
+      },
+      "4": {
+       "single: messages / threshold": 11,
+       "p-value: messages / threshold": 14,
+       "min without messages / threshold": 108,
+       "single: messages / cusum": 12,
+       "p-value: messages / cusum": 13,
+       "min without messages / cusum": 92,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 23,
+       "single: clients / cusum": 84,
+       "p-value: clients / cusum": 53,
+       "min without clients / cusum": 86,
+       "split": 177,
+       "p-value split": 76,
+       "min": 91,
+       "sum": 26,
+       "of": 196
+      },
+      "6": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 193,
+       "p-value: messages / cusum": 192,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 72,
+       "of": 196
+      },
+      "8": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 194,
+       "p-value: messages / cusum": 193,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 84,
+       "of": 196
+      },
+      "12": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 195,
+       "p-value: messages / cusum": 194,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 96,
+       "of": 196
+      },
+      "16": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 117,
+       "of": 196
+      },
+      "24": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 140,
+       "of": 196
+      },
+      "32": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 196,
+       "of": 196
+      },
+      "48": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 196,
+       "of": 196
+      },
+      "64": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 196,
+       "of": 196
+      },
+      "96": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 196,
+       "of": 196
+      },
+      "128": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 196,
+       "of": 196
+      }
+     },
+     "A4s": {
+      "2": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 13,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 12,
+       "single: clients / threshold": 21,
+       "p-value: clients / threshold": 19,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 5,
+       "p-value: clients / cusum": 5,
+       "min without clients / cusum": 10,
+       "split": 13,
+       "p-value split": 3,
+       "min": 11,
+       "sum": 2,
+       "of": 198
+      },
+      "3": {
+       "single: messages / threshold": 8,
+       "p-value: messages / threshold": 5,
+       "min without messages / threshold": 96,
+       "single: messages / cusum": 5,
+       "p-value: messages / cusum": 5,
+       "min without messages / cusum": 75,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 147,
+       "min without clients / threshold": 21,
+       "single: clients / cusum": 30,
+       "p-value: clients / cusum": 37,
+       "min without clients / cusum": 67,
+       "split": 98,
+       "p-value split": 43,
+       "min": 75,
+       "sum": 4,
+       "of": 198
+      },
+      "4": {
+       "single: messages / threshold": 51,
+       "p-value: messages / threshold": 19,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 19,
+       "p-value: messages / cusum": 19,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 71,
+       "single: clients / cusum": 95,
+       "p-value: clients / cusum": 154,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 4,
+       "of": 198
+      },
+      "6": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 94,
+       "p-value: messages / cusum": 102,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 7,
+       "of": 198
+      },
+      "8": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      },
+      "12": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 8,
+       "of": 198
+      },
+      "16": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 11,
+       "of": 198
+      },
+      "24": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 11,
+       "of": 198
+      },
+      "32": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 11,
+       "of": 198
+      },
+      "48": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 11,
+       "of": 198
+      },
+      "64": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      },
+      "96": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      },
+      "128": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 197,
+       "p-value: clients / cusum": 197,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      }
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "3": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 7,
+       "single: messages / cusum": 5,
+       "p-value: messages / cusum": 5,
+       "min without messages / cusum": 7,
+       "single: clients / threshold": 25,
+       "p-value: clients / threshold": 8,
+       "min without clients / threshold": 4,
+       "single: clients / cusum": 26,
+       "p-value: clients / cusum": 17,
+       "min without clients / cusum": 6,
+       "split": 5,
+       "p-value split": 5,
+       "min": 7,
+       "sum": 4,
+       "of": 98
+      },
+      "4": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 9,
+       "single: messages / cusum": 5,
+       "p-value: messages / cusum": 5,
+       "min without messages / cusum": 9,
+       "single: clients / threshold": 27,
+       "p-value: clients / threshold": 10,
+       "min without clients / threshold": 4,
+       "single: clients / cusum": 31,
+       "p-value: clients / cusum": 20,
+       "min without clients / cusum": 8,
+       "split": 7,
+       "p-value split": 4,
+       "min": 9,
+       "sum": 6,
+       "of": 98
+      },
+      "6": {
+       "single: messages / threshold": 10,
+       "p-value: messages / threshold": 11,
+       "min without messages / threshold": 90,
+       "single: messages / cusum": 87,
+       "p-value: messages / cusum": 87,
+       "min without messages / cusum": 90,
+       "single: clients / threshold": 65,
+       "p-value: clients / threshold": 30,
+       "min without clients / threshold": 89,
+       "single: clients / cusum": 95,
+       "p-value: clients / cusum": 96,
+       "min without clients / cusum": 43,
+       "split": 89,
+       "p-value split": 89,
+       "min": 90,
+       "sum": 10,
+       "of": 98
+      },
+      "8": {
+       "single: messages / threshold": 32,
+       "p-value: messages / threshold": 33,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 96,
+       "p-value: messages / cusum": 96,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 90,
+       "p-value: clients / threshold": 55,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 96,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 20,
+       "of": 98
+      },
+      "12": {
+       "single: messages / threshold": 78,
+       "p-value: messages / threshold": 78,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 96,
+       "p-value: messages / cusum": 96,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 88,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 36,
+       "of": 98
+      },
+      "16": {
+       "single: messages / threshold": 97,
+       "p-value: messages / threshold": 97,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 96,
+       "p-value: messages / cusum": 96,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 46,
+       "of": 98
+      },
+      "24": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 59,
+       "of": 98
+      },
+      "32": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 70,
+       "of": 98
+      },
+      "48": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 87,
+       "of": 98
+      },
+      "64": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 96,
+       "of": 98
+      },
+      "96": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "128": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "192": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "256": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "384": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "512": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      }
+     },
+     "A4s": {
+      "3": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 8,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 8,
+       "single: clients / threshold": 12,
+       "p-value: clients / threshold": 10,
+       "min without clients / threshold": 6,
+       "single: clients / cusum": 11,
+       "p-value: clients / cusum": 12,
+       "min without clients / cusum": 4,
+       "split": 9,
+       "p-value split": 6,
+       "min": 8,
+       "sum": 4,
+       "of": 99
+      },
+      "4": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 21,
+       "single: messages / cusum": 7,
+       "p-value: messages / cusum": 7,
+       "min without messages / cusum": 21,
+       "single: clients / threshold": 16,
+       "p-value: clients / threshold": 11,
+       "min without clients / threshold": 17,
+       "single: clients / cusum": 30,
+       "p-value: clients / cusum": 32,
+       "min without clients / cusum": 9,
+       "split": 14,
+       "p-value split": 19,
+       "min": 21,
+       "sum": 6,
+       "of": 99
+      },
+      "6": {
+       "single: messages / threshold": 5,
+       "p-value: messages / threshold": 3,
+       "min without messages / threshold": 76,
+       "single: messages / cusum": 25,
+       "p-value: messages / cusum": 25,
+       "min without messages / cusum": 75,
+       "single: clients / threshold": 39,
+       "p-value: clients / threshold": 29,
+       "min without clients / threshold": 72,
+       "single: clients / cusum": 86,
+       "p-value: clients / cusum": 88,
+       "min without clients / cusum": 26,
+       "split": 56,
+       "p-value split": 73,
+       "min": 74,
+       "sum": 12,
+       "of": 99
+      },
+      "8": {
+       "single: messages / threshold": 7,
+       "p-value: messages / threshold": 5,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 62,
+       "p-value: messages / cusum": 62,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 64,
+       "p-value: clients / threshold": 43,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 57,
+       "split": 97,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 12,
+       "of": 99
+      },
+      "12": {
+       "single: messages / threshold": 24,
+       "p-value: messages / threshold": 19,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 95,
+       "p-value: clients / threshold": 72,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 13,
+       "of": 99
+      },
+      "16": {
+       "single: messages / threshold": 44,
+       "p-value: messages / threshold": 32,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 89,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 15,
+       "of": 99
+      },
+      "24": {
+       "single: messages / threshold": 91,
+       "p-value: messages / threshold": 67,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 18,
+       "of": 99
+      },
+      "32": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 96,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 24,
+       "of": 99
+      },
+      "48": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 25,
+       "of": 99
+      },
+      "64": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 29,
+       "of": 99
+      },
+      "96": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 29,
+       "of": 99
+      },
+      "128": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 29,
+       "of": 99
+      },
+      "192": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 27,
+       "of": 99
+      },
+      "256": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 26,
+       "of": 99
+      },
+      "384": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 26,
+       "of": 99
+      },
+      "512": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 26,
+       "of": 99
+      }
+     }
+    }
+   },
+   "smallest_size": {
+    "one hour": {
+     "A2": {
+      "single: messages / threshold": 6,
+      "p-value: messages / threshold": 6,
+      "min without messages / threshold": 6,
+      "single: messages / cusum": 6,
+      "p-value: messages / cusum": 6,
+      "min without messages / cusum": 6,
+      "single: clients / threshold": 3,
+      "p-value: clients / threshold": 4,
+      "min without clients / threshold": 6,
+      "single: clients / cusum": 6,
+      "p-value: clients / cusum": 6,
+      "min without clients / cusum": 6,
+      "split": 4,
+      "p-value split": 6,
+      "min": 6,
+      "sum": 32
+     },
+     "A4s": {
+      "single: messages / threshold": 6,
+      "p-value: messages / threshold": 6,
+      "min without messages / threshold": 4,
+      "single: messages / cusum": 8,
+      "p-value: messages / cusum": 8,
+      "min without messages / cusum": 4,
+      "single: clients / threshold": 3,
+      "p-value: clients / threshold": 4,
+      "min without clients / threshold": 6,
+      "single: clients / cusum": 6,
+      "p-value: clients / cusum": 6,
+      "min without clients / cusum": 4,
+      "split": 4,
+      "p-value split": 4,
+      "min": 4,
+      "sum": null
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "single: messages / threshold": 16,
+      "p-value: messages / threshold": 16,
+      "min without messages / threshold": 6,
+      "single: messages / cusum": 8,
+      "p-value: messages / cusum": 8,
+      "min without messages / cusum": 6,
+      "single: clients / threshold": 8,
+      "p-value: clients / threshold": 16,
+      "min without clients / threshold": 6,
+      "single: clients / cusum": 6,
+      "p-value: clients / cusum": 6,
+      "min without clients / cusum": 8,
+      "split": 6,
+      "p-value split": 6,
+      "min": 6,
+      "sum": 64
+     },
+     "A4s": {
+      "single: messages / threshold": 24,
+      "p-value: messages / threshold": 32,
+      "min without messages / threshold": 8,
+      "single: messages / cusum": 12,
+      "p-value: messages / cusum": 12,
+      "min without messages / cusum": 8,
+      "single: clients / threshold": 12,
+      "p-value: clients / threshold": 24,
+      "min without clients / threshold": 8,
+      "single: clients / cusum": 8,
+      "p-value: clients / cusum": 8,
+      "min without clients / cusum": 12,
+      "split": 8,
+      "p-value split": 8,
+      "min": 8,
+      "sum": null
+     }
+    }
+   }
+  },
+  "5.0": {
+   "legitimate_sessions_an_hour": [
+    4.111,
+    4.1025
+   ],
+   "set_on_calibration": {
+    "min": {
+     "setting": 0.00010564526011975947,
+     "false_alarms_a_week": 1.8529411764705883
+    },
+    "messages / threshold": {
+     "setting": 0.00023958377557042887,
+     "false_alarms_a_week": 1.9523326572008113
+    },
+    "messages / cusum": {
+     "setting": 0.014300202839756592,
+     "false_alarms_a_week": 1.4269776876267748
+    },
+    "clients / threshold": {
+     "setting": 0.00020759559020655516,
+     "false_alarms_a_week": 1.143002028397566
+    },
+    "clients / cusum": {
+     "setting": 0.011663286004056795,
+     "false_alarms_a_week": 0.7738336713995944
+    }
+   },
+   "systems": {
+    "single: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 0.00010319891316157292
+      }
+     ],
+     "false_alarms_a_week": 0.986815415821501
+    },
+    "p-value: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 0.0001014194497149691
+      }
+     ],
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "min without messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 6.761296647664606e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9726166328600406
+    },
+    "single: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.006693711967545639
+      }
+     ],
+     "false_alarms_a_week": 0.8945233265720082
+    },
+    "p-value: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 0.00017748403700119591
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "min without messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 6.338715607185568e-05
+      }
+     ],
+     "false_alarms_a_week": 0.922920892494929
+    },
+    "single: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 0.00017452559465636064
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "p-value: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 0.0001183226913341306
+      }
+     ],
+     "false_alarms_a_week": 0.986815415821501
+    },
+    "min without clients / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      }
+     ],
+     "false_alarms_a_week": 0.922920892494929
+    },
+    "single: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.015517241379310345
+      }
+     ],
+     "false_alarms_a_week": 0.95841784989858
+    },
+    "p-value: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 0.000278903486716165
+      }
+     ],
+     "false_alarms_a_week": 0.986815415821501
+    },
+    "min without clients / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 1.792939803502147e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.0019269776876267748
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 3.149743426034135e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.0032454361054766734
+      }
+     ],
+     "false_alarms_a_week": 0.8235294117647058
+    },
+    "p-value split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 2.5354862428742273e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 3.803229364311341e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 3.380648323832303e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 5.91613456670653e-05
+      }
+     ],
+     "false_alarms_a_week": 0.6673427991886409
+    },
+    "min": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9655172413793103
+    },
+    "sum": {
+     "level": 169.65180803081597,
+     "false_alarms_a_week": 0.9939148073022313
+    }
+   },
+   "detected": {
+    "one hour": {
+     "A2": {
+      "2": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 2,
+       "min without messages / threshold": 1,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 2,
+       "single: clients / threshold": 4,
+       "p-value: clients / threshold": 1,
+       "min without clients / threshold": 2,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 2,
+       "split": 1,
+       "p-value split": 2,
+       "min": 2,
+       "sum": 8,
+       "of": 196
+      },
+      "3": {
+       "single: messages / threshold": 3,
+       "p-value: messages / threshold": 3,
+       "min without messages / threshold": 6,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 8,
+       "single: clients / threshold": 14,
+       "p-value: clients / threshold": 8,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 4,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 8,
+       "split": 3,
+       "p-value split": 4,
+       "min": 7,
+       "sum": 9,
+       "of": 196
+      },
+      "4": {
+       "single: messages / threshold": 5,
+       "p-value: messages / threshold": 4,
+       "min without messages / threshold": 8,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 11,
+       "single: clients / threshold": 20,
+       "p-value: clients / threshold": 12,
+       "min without clients / threshold": 5,
+       "single: clients / cusum": 5,
+       "p-value: clients / cusum": 2,
+       "min without clients / cusum": 10,
+       "split": 6,
+       "p-value split": 4,
+       "min": 9,
+       "sum": 13,
+       "of": 196
+      },
+      "6": {
+       "single: messages / threshold": 53,
+       "p-value: messages / threshold": 43,
+       "min without messages / threshold": 122,
+       "single: messages / cusum": 14,
+       "p-value: messages / cusum": 12,
+       "min without messages / cusum": 122,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 152,
+       "min without clients / threshold": 40,
+       "single: clients / cusum": 62,
+       "p-value: clients / cusum": 40,
+       "min without clients / cusum": 122,
+       "split": 78,
+       "p-value split": 96,
+       "min": 114,
+       "sum": 22,
+       "of": 196
+      },
+      "8": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 115,
+       "p-value: messages / cusum": 102,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 195,
+       "p-value: clients / cusum": 195,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 33,
+       "of": 196
+      },
+      "12": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 52,
+       "of": 196
+      },
+      "16": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 58,
+       "of": 196
+      },
+      "24": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 68,
+       "of": 196
+      },
+      "32": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 85,
+       "of": 196
+      },
+      "48": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 111,
+       "of": 196
+      },
+      "64": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 138,
+       "of": 196
+      },
+      "96": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 185,
+       "of": 196
+      },
+      "128": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 186,
+       "of": 196
+      }
+     },
+     "A4s": {
+      "2": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 1,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 3,
+       "of": 198
+      },
+      "3": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 2,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 2,
+       "single: clients / threshold": 4,
+       "p-value: clients / threshold": 4,
+       "min without clients / threshold": 1,
+       "single: clients / cusum": 4,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 2,
+       "split": 2,
+       "p-value split": 1,
+       "min": 2,
+       "sum": 3,
+       "of": 198
+      },
+      "4": {
+       "single: messages / threshold": 7,
+       "p-value: messages / threshold": 2,
+       "min without messages / threshold": 9,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 9,
+       "single: clients / threshold": 16,
+       "p-value: clients / threshold": 11,
+       "min without clients / threshold": 2,
+       "single: clients / cusum": 10,
+       "p-value: clients / cusum": 6,
+       "min without clients / cusum": 9,
+       "split": 10,
+       "p-value split": 4,
+       "min": 8,
+       "sum": 4,
+       "of": 198
+      },
+      "6": {
+       "single: messages / threshold": 19,
+       "p-value: messages / threshold": 9,
+       "min without messages / threshold": 79,
+       "single: messages / cusum": 11,
+       "p-value: messages / cusum": 7,
+       "min without messages / cusum": 79,
+       "single: clients / threshold": 120,
+       "p-value: clients / threshold": 97,
+       "min without clients / threshold": 18,
+       "single: clients / cusum": 48,
+       "p-value: clients / cusum": 42,
+       "min without clients / cusum": 77,
+       "split": 80,
+       "p-value split": 40,
+       "min": 74,
+       "sum": 5,
+       "of": 198
+      },
+      "8": {
+       "single: messages / threshold": 108,
+       "p-value: messages / threshold": 55,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 32,
+       "p-value: messages / cusum": 23,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 80,
+       "single: clients / cusum": 168,
+       "p-value: clients / cusum": 148,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 181,
+       "min": 198,
+       "sum": 6,
+       "of": 198
+      },
+      "12": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 197,
+       "p-value: messages / cusum": 170,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      },
+      "16": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 10,
+       "of": 198
+      },
+      "24": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 11,
+       "of": 198
+      },
+      "32": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 9,
+       "of": 198
+      },
+      "48": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 8,
+       "of": 198
+      },
+      "64": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 7,
+       "of": 198
+      },
+      "96": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 6,
+       "of": 198
+      },
+      "128": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 6,
+       "of": 198
+      }
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 3,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 3,
+       "p-value: clients / cusum": 2,
+       "min without clients / cusum": 0,
+       "split": 1,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 1,
+       "of": 98
+      },
+      "4": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 3,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 4,
+       "p-value: clients / cusum": 2,
+       "min without clients / cusum": 0,
+       "split": 1,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 2,
+       "of": 98
+      },
+      "6": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 2,
+       "min without messages / threshold": 4,
+       "single: messages / cusum": 7,
+       "p-value: messages / cusum": 6,
+       "min without messages / cusum": 4,
+       "single: clients / threshold": 5,
+       "p-value: clients / threshold": 5,
+       "min without clients / threshold": 4,
+       "single: clients / cusum": 11,
+       "p-value: clients / cusum": 10,
+       "min without clients / cusum": 5,
+       "split": 5,
+       "p-value split": 4,
+       "min": 5,
+       "sum": 3,
+       "of": 98
+      },
+      "8": {
+       "single: messages / threshold": 4,
+       "p-value: messages / threshold": 4,
+       "min without messages / threshold": 17,
+       "single: messages / cusum": 22,
+       "p-value: messages / cusum": 18,
+       "min without messages / cusum": 18,
+       "single: clients / threshold": 18,
+       "p-value: clients / threshold": 13,
+       "min without clients / threshold": 12,
+       "single: clients / cusum": 36,
+       "p-value: clients / cusum": 30,
+       "min without clients / cusum": 15,
+       "split": 18,
+       "p-value split": 11,
+       "min": 15,
+       "sum": 4,
+       "of": 98
+      },
+      "12": {
+       "single: messages / threshold": 23,
+       "p-value: messages / threshold": 20,
+       "min without messages / threshold": 75,
+       "single: messages / cusum": 78,
+       "p-value: messages / cusum": 74,
+       "min without messages / cusum": 75,
+       "single: clients / threshold": 48,
+       "p-value: clients / threshold": 37,
+       "min without clients / threshold": 71,
+       "single: clients / cusum": 92,
+       "p-value: clients / cusum": 89,
+       "min without clients / cusum": 64,
+       "split": 79,
+       "p-value split": 72,
+       "min": 69,
+       "sum": 6,
+       "of": 98
+      },
+      "16": {
+       "single: messages / threshold": 45,
+       "p-value: messages / threshold": 38,
+       "min without messages / threshold": 97,
+       "single: messages / cusum": 97,
+       "p-value: messages / cusum": 97,
+       "min without messages / cusum": 97,
+       "single: clients / threshold": 80,
+       "p-value: clients / threshold": 56,
+       "min without clients / threshold": 97,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 97,
+       "split": 97,
+       "p-value split": 97,
+       "min": 97,
+       "sum": 9,
+       "of": 98
+      },
+      "24": {
+       "single: messages / threshold": 87,
+       "p-value: messages / threshold": 74,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 94,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 16,
+       "of": 98
+      },
+      "32": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 93,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 27,
+       "of": 98
+      },
+      "48": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 42,
+       "of": 98
+      },
+      "64": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 53,
+       "of": 98
+      },
+      "96": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 74,
+       "of": 98
+      },
+      "128": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 80,
+       "of": 98
+      },
+      "192": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 94,
+       "of": 98
+      },
+      "256": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "384": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      },
+      "512": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 98,
+       "of": 98
+      }
+     },
+     "A4s": {
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 2,
+       "of": 99
+      },
+      "4": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 3,
+       "of": 99
+      },
+      "6": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 4,
+       "p-value: clients / cusum": 4,
+       "min without clients / cusum": 0,
+       "split": 2,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 2,
+       "of": 99
+      },
+      "8": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 5,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 5,
+       "single: clients / threshold": 4,
+       "p-value: clients / threshold": 2,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 8,
+       "p-value: clients / cusum": 7,
+       "min without clients / cusum": 2,
+       "split": 5,
+       "p-value split": 3,
+       "min": 4,
+       "sum": 2,
+       "of": 99
+      },
+      "12": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 19,
+       "single: messages / cusum": 9,
+       "p-value: messages / cusum": 7,
+       "min without messages / cusum": 19,
+       "single: clients / threshold": 8,
+       "p-value: clients / threshold": 5,
+       "min without clients / threshold": 18,
+       "single: clients / cusum": 29,
+       "p-value: clients / cusum": 23,
+       "min without clients / cusum": 5,
+       "split": 21,
+       "p-value split": 18,
+       "min": 17,
+       "sum": 2,
+       "of": 99
+      },
+      "16": {
+       "single: messages / threshold": 3,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 40,
+       "single: messages / cusum": 19,
+       "p-value: messages / cusum": 16,
+       "min without messages / cusum": 40,
+       "single: clients / threshold": 17,
+       "p-value: clients / threshold": 10,
+       "min without clients / threshold": 39,
+       "single: clients / cusum": 64,
+       "p-value: clients / cusum": 56,
+       "min without clients / cusum": 13,
+       "split": 46,
+       "p-value split": 39,
+       "min": 39,
+       "sum": 3,
+       "of": 99
+      },
+      "24": {
+       "single: messages / threshold": 8,
+       "p-value: messages / threshold": 4,
+       "min without messages / threshold": 93,
+       "single: messages / cusum": 66,
+       "p-value: messages / cusum": 62,
+       "min without messages / cusum": 93,
+       "single: clients / threshold": 46,
+       "p-value: clients / threshold": 31,
+       "min without clients / threshold": 93,
+       "single: clients / cusum": 97,
+       "p-value: clients / cusum": 97,
+       "min without clients / cusum": 49,
+       "split": 96,
+       "p-value split": 93,
+       "min": 93,
+       "sum": 4,
+       "of": 99
+      },
+      "32": {
+       "single: messages / threshold": 24,
+       "p-value: messages / threshold": 7,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 97,
+       "p-value: messages / cusum": 97,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 90,
+       "p-value: clients / threshold": 73,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 92,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 7,
+       "of": 99
+      },
+      "48": {
+       "single: messages / threshold": 79,
+       "p-value: messages / threshold": 57,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 11,
+       "of": 99
+      },
+      "64": {
+       "single: messages / threshold": 97,
+       "p-value: messages / threshold": 92,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 14,
+       "of": 99
+      },
+      "96": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 14,
+       "of": 99
+      },
+      "128": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 16,
+       "of": 99
+      },
+      "192": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 16,
+       "of": 99
+      },
+      "256": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 17,
+       "of": 99
+      },
+      "384": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 15,
+       "of": 99
+      },
+      "512": {
+       "single: messages / threshold": 99,
+       "p-value: messages / threshold": 99,
+       "min without messages / threshold": 99,
+       "single: messages / cusum": 99,
+       "p-value: messages / cusum": 99,
+       "min without messages / cusum": 99,
+       "single: clients / threshold": 99,
+       "p-value: clients / threshold": 99,
+       "min without clients / threshold": 99,
+       "single: clients / cusum": 99,
+       "p-value: clients / cusum": 99,
+       "min without clients / cusum": 99,
+       "split": 99,
+       "p-value split": 99,
+       "min": 99,
+       "sum": 14,
+       "of": 99
+      }
+     }
+    }
+   },
+   "smallest_size": {
+    "one hour": {
+     "A2": {
+      "single: messages / threshold": 8,
+      "p-value: messages / threshold": 8,
+      "min without messages / threshold": 8,
+      "single: messages / cusum": 12,
+      "p-value: messages / cusum": 12,
+      "min without messages / cusum": 8,
+      "single: clients / threshold": 6,
+      "p-value: clients / threshold": 8,
+      "min without clients / threshold": 8,
+      "single: clients / cusum": 8,
+      "p-value: clients / cusum": 8,
+      "min without clients / cusum": 8,
+      "split": 8,
+      "p-value split": 8,
+      "min": 8,
+      "sum": 96
+     },
+     "A4s": {
+      "single: messages / threshold": 12,
+      "p-value: messages / threshold": 12,
+      "min without messages / threshold": 8,
+      "single: messages / cusum": 12,
+      "p-value: messages / cusum": 16,
+      "min without messages / cusum": 8,
+      "single: clients / threshold": 8,
+      "p-value: clients / threshold": 8,
+      "min without clients / threshold": 12,
+      "single: clients / cusum": 12,
+      "p-value: clients / cusum": 12,
+      "min without clients / cusum": 8,
+      "split": 8,
+      "p-value split": 8,
+      "min": 8,
+      "sum": null
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "single: messages / threshold": 32,
+      "p-value: messages / threshold": 32,
+      "min without messages / threshold": 16,
+      "single: messages / cusum": 16,
+      "p-value: messages / cusum": 16,
+      "min without messages / cusum": 16,
+      "single: clients / threshold": 24,
+      "p-value: clients / threshold": 24,
+      "min without clients / threshold": 16,
+      "single: clients / cusum": 12,
+      "p-value: clients / cusum": 12,
+      "min without clients / cusum": 16,
+      "split": 16,
+      "p-value split": 16,
+      "min": 16,
+      "sum": 192
+     },
+     "A4s": {
+      "single: messages / threshold": 64,
+      "p-value: messages / threshold": 64,
+      "min without messages / threshold": 24,
+      "single: messages / cusum": 32,
+      "p-value: messages / cusum": 32,
+      "min without messages / cusum": 24,
+      "single: clients / threshold": 32,
+      "p-value: clients / threshold": 48,
+      "min without clients / threshold": 24,
+      "single: clients / cusum": 24,
+      "p-value: clients / cusum": 24,
+      "min without clients / cusum": 32,
+      "split": 24,
+      "p-value split": 24,
+      "min": 24,
+      "sum": null
+     }
+    }
+   }
+  },
+  "50.0": {
+   "legitimate_sessions_an_hour": [
+    41.150333333333336,
+    41.117416666666664
+   ],
+   "set_on_calibration": {
+    "min": {
+     "setting": 0.0001183226913341306,
+     "false_alarms_a_week": 3.2018255578093306
+    },
+    "messages / threshold": {
+     "setting": 6.25208973905611e-05,
+     "false_alarms_a_week": 3.208924949290061
+    },
+    "messages / cusum": {
+     "setting": 0.010344827586206896,
+     "false_alarms_a_week": 1.845841784989858
+    },
+    "clients / threshold": {
+     "setting": 6.755179269257727e-05,
+     "false_alarms_a_week": 2.094320486815416
+    },
+    "clients / cusum": {
+     "setting": 0.01075050709939148,
+     "false_alarms_a_week": 1.242393509127789
+    }
+   },
+   "systems": {
+    "single: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 1.2502440905781675e-05
+      }
+     ],
+     "false_alarms_a_week": 0.95841784989858
+    },
+    "p-value: messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 3.380648323832303e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "min without messages / threshold": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 2.958067283353265e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 2.958067283353265e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 2.958067283353265e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9158215010141988
+    },
+    "single: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.004665314401622718
+      }
+     ],
+     "false_alarms_a_week": 0.8235294117647058
+    },
+    "p-value: messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 0.0001394517433580825
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "min without messages / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9726166328600406
+    },
+    "single: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 4.4454257301707045e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9939148073022313
+    },
+    "p-value: clients / threshold": {
+     "parts": [
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9726166328600406
+    },
+    "min without clients / threshold": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 2.1129052023951892e-05
+      }
+     ],
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "single: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.006693711967545639
+      }
+     ],
+     "false_alarms_a_week": 0.9797160243407709
+    },
+    "p-value: clients / cusum": {
+     "parts": [
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 0.0001943872786203574
+      }
+     ],
+     "false_alarms_a_week": 0.986815415821501
+    },
+    "min without clients / cusum": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      }
+     ],
+     "false_alarms_a_week": 0.7809330628803245
+    },
+    "split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "setting",
+       "setting": 2.806747369410445e-06
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "setting",
+       "setting": 0.0008113590263691683
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "setting",
+       "setting": 5.859516061801351e-06
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "setting",
+       "setting": 0.002231237322515213
+      }
+     ],
+     "false_alarms_a_week": 0.6460446247464503
+    },
+    "p-value split": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 4.225810404790379e-06
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 2.5354862428742273e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 8.451620809580757e-06
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 5.493553526227492e-05
+      }
+     ],
+     "false_alarms_a_week": 0.5679513184584178
+    },
+    "min": {
+     "parts": [
+      {
+       "signature": "messages / threshold",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      },
+      {
+       "signature": "messages / cusum",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      },
+      {
+       "signature": "clients / threshold",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      },
+      {
+       "signature": "clients / cusum",
+       "scale": "p",
+       "setting": 1.6903241619161514e-05
+      }
+     ],
+     "false_alarms_a_week": 0.7880324543610548
+    },
+    "sum": {
+     "level": 167.9144974638264,
+     "false_alarms_a_week": 0.9939148073022313
+    }
+   },
+   "detected": {
+    "one hour": {
+     "A2": {
+      "2": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 1,
+       "of": 196
+      },
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 1,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 1,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 1,
+       "split": 0,
+       "p-value split": 0,
+       "min": 1,
+       "sum": 3,
+       "of": 196
+      },
+      "4": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 1,
+       "single: clients / threshold": 2,
+       "p-value: clients / threshold": 1,
+       "min without clients / threshold": 1,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 1,
+       "split": 1,
+       "p-value split": 0,
+       "min": 1,
+       "sum": 4,
+       "of": 196
+      },
+      "6": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 3,
+       "min without messages / threshold": 1,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 3,
+       "single: clients / threshold": 5,
+       "p-value: clients / threshold": 2,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 3,
+       "split": 1,
+       "p-value split": 1,
+       "min": 3,
+       "sum": 8,
+       "of": 196
+      },
+      "8": {
+       "single: messages / threshold": 10,
+       "p-value: messages / threshold": 12,
+       "min without messages / threshold": 16,
+       "single: messages / cusum": 12,
+       "p-value: messages / cusum": 7,
+       "min without messages / cusum": 15,
+       "single: clients / threshold": 27,
+       "p-value: clients / threshold": 21,
+       "min without clients / threshold": 12,
+       "single: clients / cusum": 16,
+       "p-value: clients / cusum": 22,
+       "min without clients / cusum": 12,
+       "split": 12,
+       "p-value split": 9,
+       "min": 12,
+       "sum": 12,
+       "of": 196
+      },
+      "12": {
+       "single: messages / threshold": 91,
+       "p-value: messages / threshold": 125,
+       "min without messages / threshold": 169,
+       "single: messages / cusum": 109,
+       "p-value: messages / cusum": 97,
+       "min without messages / cusum": 169,
+       "single: clients / threshold": 179,
+       "p-value: clients / threshold": 179,
+       "min without clients / threshold": 129,
+       "single: clients / cusum": 159,
+       "p-value: clients / cusum": 165,
+       "min without clients / cusum": 133,
+       "split": 135,
+       "p-value split": 130,
+       "min": 136,
+       "sum": 27,
+       "of": 196
+      },
+      "16": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 53,
+       "of": 196
+      },
+      "24": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 71,
+       "of": 196
+      },
+      "32": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 94,
+       "of": 196
+      },
+      "48": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 122,
+       "of": 196
+      },
+      "64": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 149,
+       "of": 196
+      },
+      "96": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 178,
+       "of": 196
+      },
+      "128": {
+       "single: messages / threshold": 196,
+       "p-value: messages / threshold": 196,
+       "min without messages / threshold": 196,
+       "single: messages / cusum": 196,
+       "p-value: messages / cusum": 196,
+       "min without messages / cusum": 196,
+       "single: clients / threshold": 196,
+       "p-value: clients / threshold": 196,
+       "min without clients / threshold": 196,
+       "single: clients / cusum": 196,
+       "p-value: clients / cusum": 196,
+       "min without clients / cusum": 196,
+       "split": 196,
+       "p-value split": 196,
+       "min": 196,
+       "sum": 183,
+       "of": 196
+      }
+     },
+     "A4s": {
+      "2": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 4,
+       "of": 198
+      },
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 4,
+       "of": 198
+      },
+      "4": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 1,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 1,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 1,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 1,
+       "min without clients / cusum": 0,
+       "split": 1,
+       "p-value split": 1,
+       "min": 1,
+       "sum": 4,
+       "of": 198
+      },
+      "6": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 3,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 3,
+       "single: clients / threshold": 3,
+       "p-value: clients / threshold": 1,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 3,
+       "p-value: clients / cusum": 6,
+       "min without clients / cusum": 1,
+       "split": 3,
+       "p-value split": 3,
+       "min": 3,
+       "sum": 5,
+       "of": 198
+      },
+      "8": {
+       "single: messages / threshold": 2,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 6,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 3,
+       "min without messages / cusum": 6,
+       "single: clients / threshold": 8,
+       "p-value: clients / threshold": 3,
+       "min without clients / threshold": 6,
+       "single: clients / cusum": 7,
+       "p-value: clients / cusum": 13,
+       "min without clients / cusum": 1,
+       "split": 6,
+       "p-value split": 6,
+       "min": 6,
+       "sum": 5,
+       "of": 198
+      },
+      "12": {
+       "single: messages / threshold": 8,
+       "p-value: messages / threshold": 4,
+       "min without messages / threshold": 37,
+       "single: messages / cusum": 10,
+       "p-value: messages / cusum": 11,
+       "min without messages / cusum": 36,
+       "single: clients / threshold": 45,
+       "p-value: clients / threshold": 18,
+       "min without clients / threshold": 36,
+       "single: clients / cusum": 60,
+       "p-value: clients / cusum": 68,
+       "min without clients / cusum": 11,
+       "split": 37,
+       "p-value split": 40,
+       "min": 34,
+       "sum": 9,
+       "of": 198
+      },
+      "16": {
+       "single: messages / threshold": 32,
+       "p-value: messages / threshold": 12,
+       "min without messages / threshold": 121,
+       "single: messages / cusum": 38,
+       "p-value: messages / cusum": 38,
+       "min without messages / cusum": 118,
+       "single: clients / threshold": 138,
+       "p-value: clients / threshold": 86,
+       "min without clients / threshold": 118,
+       "single: clients / cusum": 146,
+       "p-value: clients / cusum": 155,
+       "min without clients / cusum": 68,
+       "split": 122,
+       "p-value split": 133,
+       "min": 115,
+       "sum": 11,
+       "of": 198
+      },
+      "24": {
+       "single: messages / threshold": 169,
+       "p-value: messages / threshold": 134,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 176,
+       "p-value: messages / cusum": 176,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 25,
+       "of": 198
+      },
+      "32": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 31,
+       "of": 198
+      },
+      "48": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 39,
+       "of": 198
+      },
+      "64": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 39,
+       "of": 198
+      },
+      "96": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 37,
+       "of": 198
+      },
+      "128": {
+       "single: messages / threshold": 198,
+       "p-value: messages / threshold": 198,
+       "min without messages / threshold": 198,
+       "single: messages / cusum": 198,
+       "p-value: messages / cusum": 198,
+       "min without messages / cusum": 198,
+       "single: clients / threshold": 198,
+       "p-value: clients / threshold": 198,
+       "min without clients / threshold": 198,
+       "single: clients / cusum": 198,
+       "p-value: clients / cusum": 198,
+       "min without clients / cusum": 198,
+       "split": 198,
+       "p-value split": 198,
+       "min": 198,
+       "sum": 36,
+       "of": 198
+      }
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 1,
+       "of": 98
+      },
+      "4": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 1,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 1,
+       "of": 98
+      },
+      "6": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 2,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 2,
+       "of": 98
+      },
+      "8": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 2,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 1,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 3,
+       "of": 98
+      },
+      "12": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 1,
+       "p-value: messages / cusum": 1,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 4,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 4,
+       "p-value: clients / cusum": 3,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 5,
+       "of": 98
+      },
+      "16": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 4,
+       "single: messages / cusum": 6,
+       "p-value: messages / cusum": 5,
+       "min without messages / cusum": 2,
+       "single: clients / threshold": 5,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 3,
+       "single: clients / cusum": 9,
+       "p-value: clients / cusum": 8,
+       "min without clients / cusum": 0,
+       "split": 6,
+       "p-value split": 6,
+       "min": 2,
+       "sum": 7,
+       "of": 98
+      },
+      "24": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 1,
+       "min without messages / threshold": 15,
+       "single: messages / cusum": 23,
+       "p-value: messages / cusum": 19,
+       "min without messages / cusum": 13,
+       "single: clients / threshold": 12,
+       "p-value: clients / threshold": 7,
+       "min without clients / threshold": 13,
+       "single: clients / cusum": 30,
+       "p-value: clients / cusum": 30,
+       "min without clients / cusum": 7,
+       "split": 23,
+       "p-value split": 23,
+       "min": 13,
+       "sum": 14,
+       "of": 98
+      },
+      "32": {
+       "single: messages / threshold": 8,
+       "p-value: messages / threshold": 10,
+       "min without messages / threshold": 38,
+       "single: messages / cusum": 42,
+       "p-value: messages / cusum": 40,
+       "min without messages / cusum": 39,
+       "single: clients / threshold": 23,
+       "p-value: clients / threshold": 17,
+       "min without clients / threshold": 38,
+       "single: clients / cusum": 59,
+       "p-value: clients / cusum": 63,
+       "min without clients / cusum": 26,
+       "split": 49,
+       "p-value split": 45,
+       "min": 38,
+       "sum": 20,
+       "of": 98
+      },
+      "48": {
+       "single: messages / threshold": 30,
+       "p-value: messages / threshold": 43,
+       "min without messages / threshold": 93,
+       "single: messages / cusum": 90,
+       "p-value: messages / cusum": 89,
+       "min without messages / cusum": 93,
+       "single: clients / threshold": 73,
+       "p-value: clients / threshold": 69,
+       "min without clients / threshold": 92,
+       "single: clients / cusum": 95,
+       "p-value: clients / cusum": 97,
+       "min without clients / cusum": 86,
+       "split": 94,
+       "p-value split": 94,
+       "min": 92,
+       "sum": 36,
+       "of": 98
+      },
+      "64": {
+       "single: messages / threshold": 67,
+       "p-value: messages / threshold": 80,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 96,
+       "p-value: clients / threshold": 95,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 49,
+       "of": 98
+      },
+      "96": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 58,
+       "of": 98
+      },
+      "128": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 63,
+       "of": 98
+      },
+      "192": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 79,
+       "of": 98
+      },
+      "256": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 88,
+       "of": 98
+      },
+      "384": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 94,
+       "of": 98
+      },
+      "512": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 97,
+       "of": 98
+      }
+     },
+     "A4s": {
+      "3": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 0,
+       "of": 98
+      },
+      "4": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 0,
+       "of": 98
+      },
+      "6": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 0,
+       "of": 98
+      },
+      "8": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 0,
+       "of": 98
+      },
+      "12": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 3,
+       "of": 98
+      },
+      "16": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 3,
+       "of": 98
+      },
+      "24": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 0,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 0,
+       "p-value: clients / cusum": 0,
+       "min without clients / cusum": 0,
+       "split": 0,
+       "p-value split": 0,
+       "min": 0,
+       "sum": 4,
+       "of": 98
+      },
+      "32": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 1,
+       "single: messages / cusum": 0,
+       "p-value: messages / cusum": 0,
+       "min without messages / cusum": 0,
+       "single: clients / threshold": 0,
+       "p-value: clients / threshold": 0,
+       "min without clients / threshold": 0,
+       "single: clients / cusum": 2,
+       "p-value: clients / cusum": 2,
+       "min without clients / cusum": 0,
+       "split": 1,
+       "p-value split": 1,
+       "min": 0,
+       "sum": 5,
+       "of": 98
+      },
+      "48": {
+       "single: messages / threshold": 0,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 6,
+       "single: messages / cusum": 2,
+       "p-value: messages / cusum": 2,
+       "min without messages / cusum": 6,
+       "single: clients / threshold": 7,
+       "p-value: clients / threshold": 2,
+       "min without clients / threshold": 6,
+       "single: clients / cusum": 12,
+       "p-value: clients / cusum": 14,
+       "min without clients / cusum": 1,
+       "split": 6,
+       "p-value split": 7,
+       "min": 6,
+       "sum": 9,
+       "of": 98
+      },
+      "64": {
+       "single: messages / threshold": 1,
+       "p-value: messages / threshold": 0,
+       "min without messages / threshold": 20,
+       "single: messages / cusum": 6,
+       "p-value: messages / cusum": 6,
+       "min without messages / cusum": 20,
+       "single: clients / threshold": 23,
+       "p-value: clients / threshold": 5,
+       "min without clients / threshold": 20,
+       "single: clients / cusum": 29,
+       "p-value: clients / cusum": 34,
+       "min without clients / cusum": 3,
+       "split": 21,
+       "p-value split": 21,
+       "min": 18,
+       "sum": 11,
+       "of": 98
+      },
+      "96": {
+       "single: messages / threshold": 12,
+       "p-value: messages / threshold": 2,
+       "min without messages / threshold": 82,
+       "single: messages / cusum": 29,
+       "p-value: messages / cusum": 30,
+       "min without messages / cusum": 80,
+       "single: clients / threshold": 74,
+       "p-value: clients / threshold": 39,
+       "min without clients / threshold": 79,
+       "single: clients / cusum": 92,
+       "p-value: clients / cusum": 94,
+       "min without clients / cusum": 28,
+       "split": 82,
+       "p-value split": 83,
+       "min": 78,
+       "sum": 15,
+       "of": 98
+      },
+      "128": {
+       "single: messages / threshold": 53,
+       "p-value: messages / threshold": 34,
+       "min without messages / threshold": 97,
+       "single: messages / cusum": 80,
+       "p-value: messages / cusum": 83,
+       "min without messages / cusum": 97,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 93,
+       "min without clients / threshold": 97,
+       "single: clients / cusum": 97,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 88,
+       "split": 97,
+       "p-value split": 97,
+       "min": 97,
+       "sum": 22,
+       "of": 98
+      },
+      "192": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 97,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 39,
+       "of": 98
+      },
+      "256": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 41,
+       "of": 98
+      },
+      "384": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 43,
+       "of": 98
+      },
+      "512": {
+       "single: messages / threshold": 98,
+       "p-value: messages / threshold": 98,
+       "min without messages / threshold": 98,
+       "single: messages / cusum": 98,
+       "p-value: messages / cusum": 98,
+       "min without messages / cusum": 98,
+       "single: clients / threshold": 98,
+       "p-value: clients / threshold": 98,
+       "min without clients / threshold": 98,
+       "single: clients / cusum": 98,
+       "p-value: clients / cusum": 98,
+       "min without clients / cusum": 98,
+       "split": 98,
+       "p-value split": 98,
+       "min": 98,
+       "sum": 39,
+       "of": 98
+      }
+     }
+    }
+   },
+   "smallest_size": {
+    "one hour": {
+     "A2": {
+      "single: messages / threshold": 16,
+      "p-value: messages / threshold": 16,
+      "min without messages / threshold": 16,
+      "single: messages / cusum": 16,
+      "p-value: messages / cusum": 16,
+      "min without messages / cusum": 16,
+      "single: clients / threshold": 12,
+      "p-value: clients / threshold": 12,
+      "min without clients / threshold": 16,
+      "single: clients / cusum": 16,
+      "p-value: clients / cusum": 16,
+      "min without clients / cusum": 16,
+      "split": 16,
+      "p-value split": 16,
+      "min": 16,
+      "sum": 96
+     },
+     "A4s": {
+      "single: messages / threshold": 32,
+      "p-value: messages / threshold": 32,
+      "min without messages / threshold": 24,
+      "single: messages / cusum": 32,
+      "p-value: messages / cusum": 32,
+      "min without messages / cusum": 24,
+      "single: clients / threshold": 24,
+      "p-value: clients / threshold": 24,
+      "min without clients / threshold": 24,
+      "single: clients / cusum": 24,
+      "p-value: clients / cusum": 24,
+      "min without clients / cusum": 24,
+      "split": 24,
+      "p-value split": 24,
+      "min": 24,
+      "sum": null
+     }
+    },
+    "twelve hours": {
+     "A2": {
+      "single: messages / threshold": 96,
+      "p-value: messages / threshold": 96,
+      "min without messages / threshold": 48,
+      "single: messages / cusum": 48,
+      "p-value: messages / cusum": 48,
+      "min without messages / cusum": 48,
+      "single: clients / threshold": 64,
+      "p-value: clients / threshold": 64,
+      "min without clients / threshold": 48,
+      "single: clients / cusum": 48,
+      "p-value: clients / cusum": 48,
+      "min without clients / cusum": 64,
+      "split": 48,
+      "p-value split": 48,
+      "min": 48,
+      "sum": 384
+     },
+     "A4s": {
+      "single: messages / threshold": 192,
+      "p-value: messages / threshold": 192,
+      "min without messages / threshold": 128,
+      "single: messages / cusum": 192,
+      "p-value: messages / cusum": 192,
+      "min without messages / cusum": 128,
+      "single: clients / threshold": 128,
+      "p-value: clients / threshold": 128,
+      "min without clients / threshold": 128,
+      "single: clients / cusum": 96,
+      "p-value: clients / cusum": 96,
+      "min without clients / cusum": 192,
+      "split": 128,
+      "p-value split": 128,
+      "min": 128,
+      "sum": null
+     }
+    }
+   }
+  }
+ },
+ "marks": {
+  "passed": {
+   "1 the budget holds": false,
+   "2 no pattern is left behind": false,
+   "3 min beats split": false,
+   "4 adding a signature costs little": true
+  },
+  "all": false,
+  "false_alarms_a_week_at_the_calibration_level": {
+   "0.5": 1.6612576064908722,
+   "5.0": 1.8529411764705883,
+   "50.0": 3.2018255578093306
+  },
+  "more_than_a_step_behind_the_best_single": [
+   "A2, one hour, load 0.5"
+  ],
+  "smaller_than_split": [],
+  "larger_than_split": [
+   "A2, one hour, load 0.5"
+  ],
+  "more_than_a_step_behind_min_without": [],
+  "sum_smaller_than_min": [],
+  "sum_joins": false,
+  "steps": [
+   {
+    "case": "A2, one hour, load 0.5",
+    "min": 3,
+    "split": 2,
+    "sum": 8,
+    "best single": 1,
+    "without": {
+     "messages / threshold": 3,
+     "messages / cusum": 3,
+     "clients / threshold": 3,
+     "clients / cusum": 3
+    }
+   },
+   {
+    "case": "A4s, one hour, load 0.5",
+    "min": 2,
+    "split": 2,
+    "sum": 13,
+    "best single": 1,
+    "without": {
+     "messages / threshold": 2,
+     "messages / cusum": 2,
+     "clients / threshold": 3,
+     "clients / cusum": 2
+    }
+   },
+   {
+    "case": "A2, twelve hours, load 0.5",
+    "min": 2,
+    "split": 2,
+    "sum": 9,
+    "best single": 2,
+    "without": {
+     "messages / threshold": 2,
+     "messages / cusum": 2,
+     "clients / threshold": 2,
+     "clients / cusum": 3
+    }
+   },
+   {
+    "case": "A4s, twelve hours, load 0.5",
+    "min": 3,
+    "split": 3,
+    "sum": 16,
+    "best single": 3,
+    "without": {
+     "messages / threshold": 3,
+     "messages / cusum": 3,
+     "clients / threshold": 3,
+     "clients / cusum": 4
+    }
+   },
+   {
+    "case": "A2, one hour, load 5.0",
+    "min": 4,
+    "split": 4,
+    "sum": 11,
+    "best single": 3,
+    "without": {
+     "messages / threshold": 4,
+     "messages / cusum": 4,
+     "clients / threshold": 4,
+     "clients / cusum": 4
+    }
+   },
+   {
+    "case": "A4s, one hour, load 5.0",
+    "min": 4,
+    "split": 4,
+    "sum": 13,
+    "best single": 4,
+    "without": {
+     "messages / threshold": 4,
+     "messages / cusum": 4,
+     "clients / threshold": 5,
+     "clients / cusum": 4
+    }
+   },
+   {
+    "case": "A2, twelve hours, load 5.0",
+    "min": 5,
+    "split": 5,
+    "sum": 12,
+    "best single": 4,
+    "without": {
+     "messages / threshold": 5,
+     "messages / cusum": 5,
+     "clients / threshold": 5,
+     "clients / cusum": 5
+    }
+   },
+   {
+    "case": "A4s, twelve hours, load 5.0",
+    "min": 6,
+    "split": 6,
+    "sum": 16,
+    "best single": 6,
+    "without": {
+     "messages / threshold": 6,
+     "messages / cusum": 6,
+     "clients / threshold": 6,
+     "clients / cusum": 7
+    }
+   },
+   {
+    "case": "A2, one hour, load 50.0",
+    "min": 6,
+    "split": 6,
+    "sum": 11,
+    "best single": 5,
+    "without": {
+     "messages / threshold": 6,
+     "messages / cusum": 6,
+     "clients / threshold": 6,
+     "clients / cusum": 6
+    }
+   },
+   {
+    "case": "A4s, one hour, load 50.0",
+    "min": 7,
+    "split": 7,
+    "sum": 13,
+    "best single": 7,
+    "without": {
+     "messages / threshold": 7,
+     "messages / cusum": 7,
+     "clients / threshold": 7,
+     "clients / cusum": 7
+    }
+   },
+   {
+    "case": "A2, twelve hours, load 50.0",
+    "min": 8,
+    "split": 8,
+    "sum": 14,
+    "best single": 8,
+    "without": {
+     "messages / threshold": 8,
+     "messages / cusum": 8,
+     "clients / threshold": 8,
+     "clients / cusum": 9
+    }
+   },
+   {
+    "case": "A4s, twelve hours, load 50.0",
+    "min": 11,
+    "split": 11,
+    "sum": 16,
+    "best single": 10,
+    "without": {
+     "messages / threshold": 11,
+     "messages / cusum": 11,
+     "clients / threshold": 11,
+     "clients / cusum": 12
+    }
+   }
+  ]
+ }
+}

@@ -246,6 +246,54 @@ A client's history is not used anywhere. Depths are whole numbers of clients for
 a count cannot always be set close to half a budget: W raised 0.08 to 0.14 false alarms a day
 across the six timelines and P 0.10 to 0.14, and at load 50 W raised fewer than P on both.
 
+## E13: one alert rule over all signatures
+
+Amendment 9, frozen at revision 85. Run once on 2026-12-16, seeds 14 and 15. **Failed on its
+first three marks.** The server-wide alert is four detectors, `messages` and `clients` each
+with `threshold` and with `cusum`, tuned one by one, so their false alarms add. E13 tests a
+standard ensemble in their place. `eval/ensemble.py` ranks each stream's value against the
+hours of twenty legitimate calibration timelines, which gives every signature a p-value and no
+threshold of its own. `min` alerts when any stream's p-value is at most one level, set for the
+whole ensemble. `sum` alerts on the sum of minus the logarithms of the streams' latest
+p-values. Both are compared with each detector alone and with `split`, the four detectors at a
+quarter of the false alarms each. Every system may raise one false alarm a week in total, now
+counted once an hour for the whole server (`eval/ensemble.json`).
+
+The smallest swarm alerted nine times in ten, in clients, A2 / A4s, over 196 or 198 instances
+at each size for one-hour swarms and 98 or 99 for twelve-hour swarms:
+
+| System | One hour, load 0.5 | Load 5 | Load 50 | Twelve hours, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `messages` / `threshold` | 6 / 6 | 8 / 12 | 16 / 32 | 16 / 24 | 32 / 64 | 96 / 192 |
+| `messages` / `cusum` | 6 / 8 | 12 / 12 | 16 / 32 | 8 / 12 | 16 / 32 | 48 / 192 |
+| `clients` / `threshold` | 3 / 3 | 6 / 8 | 12 / 24 | 8 / 12 | 24 / 32 | 64 / 128 |
+| `clients` / `cusum` | 6 / 6 | 8 / 12 | 16 / 24 | 6 / 8 | 12 / 24 | 48 / 96 |
+| `split` | 4 / 4 | 8 / 8 | 16 / 24 | 6 / 8 | 16 / 24 | 48 / 128 |
+| `min` | 6 / 4 | 8 / 8 | 16 / 24 | 6 / 8 | 16 / 24 | 48 / 128 |
+| `sum` | 32 / none | 96 / none | 96 / none | 64 / none | 192 / none | 384 / none |
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| 1. A level set on the calibration timelines raises at most 1.5 false alarms a week on the held-out ones | 1.66, 1.85 and 3.20 at loads 0.5, 5 and 50 | fail |
+| 2. `min` is within one size of the best single detector in all twelve cases | two sizes behind for A2 over one hour at load 0.5; equal in six, one behind in five | fail |
+| 3. `min` needs a smaller swarm than `split` in at least three cases, and in more than it needs a larger one | smaller in none, larger in one | fail |
+| 4. Adding any one signature to the other three makes no case more than one size larger | never larger, in 48 comparisons | pass |
+
+The minimum rule is not adopted and `sum` is culled: it is smaller than `min` in no case and
+never alerts A4s. `split` is what the record supports. One false alarm a week shared among the
+four detectors keeps every case within one size of the best single detector, equal in six and
+one behind in six, at 0.65 to 0.82 false alarms a week. No detector alone does that: each is two
+or more sizes behind the best in at least one case. Ranking every act against calibration hours
+costs `clients` with `threshold` one or two sizes in six cases, because a common tail already
+gives the busy acts the reach.
+
+The first mark fails for every detector, not only for `min`: settings taken from the
+calibration timelines raise 0.77 to 3.21 false alarms a week on the held-out ones. Read after
+the run and outside the record, the same levels raise 0.70 to 1.19 a week on fresh timelines
+drawn from the calibration runs. The held-out runs differ in how often a few acts occur, and at
+load 50 that difference alone crosses levels set elsewhere. Every earlier result matched its
+settings on the held-out timelines and is not affected.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
