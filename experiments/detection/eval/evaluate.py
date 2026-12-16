@@ -288,6 +288,7 @@ def aggregate(out: dict) -> None:
         "held out": {tok: np.array([sum(mine and sent == tok for _, sent, mine in run.items)
                                     for run in held_out if run.items]) for tok in tokens},
     }
+    per_session["calibration, clients"] = {tok: (n > 0).astype(int) for tok, n in per_session["calibration"].items()}
     per_run = calibration.client_counts
     recorded = {}
     for name in SWARM_TOKEN:
@@ -310,6 +311,7 @@ def aggregate(out: dict) -> None:
     for rate in (0.5, 5.0, 50.0):
         rng = random.Random(f"{seed}-{rate}")
         background = {tok: [] for tok in tokens}
+        background_first = {tok: [] for tok in tokens}
         background_starts = []
         background_messages = 0
         at = 0.0
@@ -320,16 +322,22 @@ def aggregate(out: dict) -> None:
             run = rng.choice(held_out)
             if run.items:
                 background_starts.append(at)
+            met = set()
             for offset, tok, mine in run.items:
                 background_messages += mine
                 if mine and tok in background:
                     background[tok].append(at + offset)
+                    if tok not in met:
+                        met.add(tok)
+                        background_first[tok].append(at + offset)
         state = rng.getstate()
         legitimate_an_hour = background_messages / (horizon / HOUR)
         legitimate_of_type_an_hour = {a: len(background[tok]) / (horizon / HOUR) for a, tok in SWARM_TOKEN.items()}
         sorted_background = {tok: np.sort(np.array(v)) for tok, v in background.items()}
+        sorted_background_first = {tok: np.sort(np.array(v)) for tok, v in background_first.items()}
 
-        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration", every=None) -> None:
+        def variant(name: str, *, size=None, tail=1e-3, half_life=24.0, fixed_rate=None, source="calibration", every=None,
+                    clients=False) -> None:
             began = time.time()
             rng.setstate(state)
             extra = {tok: [] for tok in tokens}
@@ -347,8 +355,10 @@ def aggregate(out: dict) -> None:
                 for client in recorded[attack][:n]:
                     start = begin + rng.uniform(0, HOUR)
                     starts.append(start)
+                    met = set()
                     for offset, sent in client:
-                        if sent in extra:
+                        if sent in extra and not (clients and sent in met):
+                            met.add(sent)
                             extra[sent].append(start + offset)
                         sent_at.append(start + offset)
                         if sent == tok:
@@ -386,12 +396,14 @@ def aggregate(out: dict) -> None:
                 min(s["end"] + HOUR, horizon) - max(s["begin"], warm_up) for s in swarms if s["end"] + HOUR > warm_up)) / DAY
             hits, false_alarms = {}, {}
             for tok in tokens:
-                times = np.sort(np.concatenate([sorted_background[tok], np.array(extra[tok])])) if extra[tok] else sorted_background[tok]
+                legitimate = sorted_background_first[tok] if clients else sorted_background[tok]
+                times = np.sort(np.concatenate([legitimate, np.array(extra[tok])])) if extra[tok] else legitimate
                 checks = times if every is None else np.arange(warm_up, horizon + 1, every)
                 checks = checks[checks >= warm_up]
                 counts = np.searchsorted(times, checks, side="right") - np.searchsorted(times, checks - HOUR, side="right")
                 unique, inverse = np.unique(steps_at(checks), return_inverse=True)
-                levels = np.array([level(tok, int(s), tail, source) for s in unique], dtype=int)
+                levels = np.array([level(tok, int(s), tail, source + ", clients" if clients else source)
+                                   for s in unique], dtype=int)
                 hits[tok] = checks[counts >= levels[inverse]] if len(checks) else checks
                 false_alarms[tok] = int(quiet(once_an_hour(hits[tok])).sum())
             scored = [s for s in swarms if s["begin"] >= warm_up]
@@ -433,7 +445,8 @@ def aggregate(out: dict) -> None:
                     tok: n / quiet_days for tok, n in sorted(false_alarms.items(), key=lambda kv: -kv[1])[:5]},
                 "sessions_an_hour_that_send_a_message": len(background_starts) / (horizon / HOUR),
                 "booking_request_level_at_mean_load": level(
-                    "salon-booking.request", int(np.median(steps_at(grid))), tail, source),
+                    "salon-booking.request", int(np.median(steps_at(grid))), tail,
+                    source + ", clients" if clients else source),
             }
             row = table[name][str(rate)]
             print(name, rate, row["swarms"], round(row["false_alarms_a_day"], 2), row["median_messages_sent_at_alert"],
@@ -441,6 +454,9 @@ def aggregate(out: dict) -> None:
 
         variant("final")
         variant("checked every 10 minutes", every=10 * MINUTE)
+        variant("counting clients, not messages", clients=True)
+        for size in (3, 6, 12, 24, 48):
+            variant(f"counting clients, swarm of {size}", clients=True, size=size)
         variant("fixed threshold for 5 sessions an hour", fixed_rate=5.0)
         variant("levels from the held-out sessions", source="held out")
         for tail in (1e-2, 1e-4):

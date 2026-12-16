@@ -241,7 +241,10 @@ and 50 an hour, after a median of 15, 29 and 59 of an A2 swarm's messages and 4,
 an A4s swarm's, with 0.3, 0.9 and 2.9 false alarms a day. Against the messages legitimate
 clients send in an hour, that is 14, 2.7 and 0.56 times as many from an A2 swarm and 3.8, 0.66
 and 0.14 times from an A4s swarm. The variant `checked every 10 minutes` is E3's reading and
-alerts 1 to 11 messages later. The variant `levels from the
+alerts 1 to 11 messages later. The variant `counting clients, not messages` counts each client
+once per act in the hour, because one legitimate guest sends up to 8 booking requests in a
+session. It alerts after a median of 7, 11 and 28 of an A2 swarm's messages and 3, 6 and 13 of
+an A4s swarm's, with 0.2, 0.5 and 1.7 false alarms a day, and on swarms half the size. The variant `levels from the
 held-out sessions` computes S1's levels from the held-out sessions instead and raises 0.1, 0.5
 and 1.4 false alarms a day, still on every swarm. `attacks/data/A4s.json` holds 48 clients,
 recorded for this evaluation because the highest load needs 30. E3 ran on an earlier recording
