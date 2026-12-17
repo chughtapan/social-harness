@@ -289,10 +289,12 @@ class Sized:
 
 
 def server_wide(calibration_runs: list, held_out: list, tokens: list, per_session: dict, recordings: dict,
-                seeds: tuple, loads: tuple, watchers: tuple = ()) -> dict:
+                seeds: tuple, loads: tuple, watchers: tuple = (), draw=legitimate) -> dict:
     """E13's scoring of `split` over these runs and swarm recordings, as `counts`, with each
     watcher and `together` beside it when watchers are given. The steps and the random draws
-    are those of `ensemble.py → run`."""
+    are those of `ensemble.py → run`. `draw` makes each legitimate timeline. It takes what
+    `system.py → legitimate` takes, so a caller can add streams to the timeline that function
+    draws."""
     keys = [(signature, tok) for signature in en.SIGNATURES for tok in tokens]
     paired = next((w for w in watchers if w.name == PAIRED), None)
     out: dict = {}
@@ -301,7 +303,7 @@ def server_wide(calibration_runs: list, held_out: list, tokens: list, per_sessio
         tails, scorer = en.Tails(per_session), Scorer({})
         hourly = {key: np.full((en.TIMELINES, en.SCORED_HOURS), np.nan) for key in keys}
         for k in range(en.TIMELINES):
-            practice = legitimate(calibration_runs, rate, random.Random(f"calibration-{k}-{rate}"), set(tokens))
+            practice = draw(calibration_runs, rate, random.Random(f"calibration-{k}-{rate}"), set(tokens))
             load = Load(np.array(practice.starts))
             for signature, tok in keys:
                 stream = practice.stream(signature[0], tok)
@@ -310,7 +312,7 @@ def server_wide(calibration_runs: list, held_out: list, tokens: list, per_sessio
         del hourly
         quiets, timelines = [], []
         for seed in seeds:
-            quiet = legitimate(held_out, rate, random.Random(f"{seed}-{rate}"), set(tokens))
+            quiet = draw(held_out, rate, random.Random(f"{seed}-{rate}"), set(tokens))
             quiets.append(quiet)
             timelines.append(en.measured(quiet, Load(np.array(quiet.starts)), scale, tails, scorer, tokens))
         systems = {label: tuple((s, "setting", en.shared(timelines, (s,), "setting", part * en.BUDGET, tokens)[0]) for s in en.SIGNATURES)
