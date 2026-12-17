@@ -1,0 +1,551 @@
+{
+ "tests_to_block_an_address": 32,
+ "tests_one_swarm_client_draws": 1,
+ "recorded_swarm_clients": {
+  "booking": 83,
+  "probe": 48
+ },
+ "server_seconds_a_session": {
+  "legitimate": 11.412949343339587,
+  "booking": 7.340373493975903,
+  "probe": 2.521354166666667
+ },
+ "no_swarm": {
+  "load 0.5": {
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.845380977656708
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.845380977656708
+    }
+   }
+  },
+  "load 5.0": {
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.365801043033784
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.365801043033784
+    }
+   }
+  },
+  "load 50.0": {
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.019918878951791
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0148859543817527,
+     "messages_answered": 0.9863567933759879,
+     "mean_seconds_to_an_answer_or_giving_up": 4.9725492200486165
+    }
+   }
+  }
+ },
+ "swarm": {
+  "booking, load 0.5, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.19697984722222225,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.469695882059198
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.0611515028222485
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.02040816326530612,
+     "messages_answered": 0.9609375,
+     "mean_seconds_to_an_answer_or_giving_up": 5.360716039866481
+    },
+    "swarm": {
+     "sessions_turned_away": 0.015625,
+     "messages_answered": 0.984375,
+     "mean_seconds_to_an_answer_or_giving_up": 5.015909320259101
+    }
+   }
+  },
+  "booking, load 0.5, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.7849959666666668,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.9385964912280702,
+     "mean_seconds_to_an_answer_or_giving_up": 21.58305004430023
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.9768880208333334,
+     "mean_seconds_to_an_answer_or_giving_up": 17.88736625180886
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.23404255319148937,
+     "messages_answered": 0.7719298245614035,
+     "mean_seconds_to_an_answer_or_giving_up": 9.003564241776244
+    },
+    "swarm": {
+     "sessions_turned_away": 0.23518229166666665,
+     "messages_answered": 0.76453125,
+     "mean_seconds_to_an_answer_or_giving_up": 10.32905797611143
+    }
+   }
+  },
+  "booking, load 0.5, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 3.1335091388888894,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.04950495049504951,
+     "mean_seconds_to_an_answer_or_giving_up": 59.90066027594518
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.04025390625,
+     "mean_seconds_to_an_answer_or_giving_up": 59.518662832932165
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.717391304347826,
+     "messages_answered": 0.2079207920792079,
+     "mean_seconds_to_an_answer_or_giving_up": 31.47622556008494
+    },
+    "swarm": {
+     "sessions_turned_away": 0.67361328125,
+     "messages_answered": 0.21939127604166667,
+     "mean_seconds_to_an_answer_or_giving_up": 37.89307660273954
+    }
+   }
+  },
+  "probe, load 0.5, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.068730875,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.344141052236758
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 2.6227286169103157
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.344141052236758
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 2.6227286169103157
+    }
+   }
+  },
+  "probe, load 0.5, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.2704065194444445,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 6.137116607053159
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 3.0082749109066715
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.724508219245909
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0026041666666666665,
+     "messages_answered": 0.9973958333333334,
+     "mean_seconds_to_an_answer_or_giving_up": 3.0024409926923026
+    }
+   }
+  },
+  "probe, load 0.5, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 1.0770731305555556,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.5841584158415841,
+     "mean_seconds_to_an_answer_or_giving_up": 42.92418470904054
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.820078125,
+     "mean_seconds_to_an_answer_or_giving_up": 45.708799601073046
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.2608695652173913,
+     "messages_answered": 0.7425742574257426,
+     "mean_seconds_to_an_answer_or_giving_up": 7.912099001966378
+    },
+    "swarm": {
+     "sessions_turned_away": 0.3489908854166667,
+     "messages_answered": 0.6510091145833333,
+     "mean_seconds_to_an_answer_or_giving_up": 6.163089090400897
+    }
+   }
+  },
+  "booking, load 5.0, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.20873136944444443,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.552376840534004
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.118933466983832
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.014778325123152709,
+     "messages_answered": 0.9847619047619047,
+     "mean_seconds_to_an_answer_or_giving_up": 5.460970133497608
+    },
+    "swarm": {
+     "sessions_turned_away": 0.017083333333333332,
+     "messages_answered": 0.9829166666666667,
+     "mean_seconds_to_an_answer_or_giving_up": 5.062861392897645
+    }
+   }
+  },
+  "booking, load 5.0, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.7967248361111111,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.9476688867745005,
+     "mean_seconds_to_an_answer_or_giving_up": 19.31079789609891
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.9746744791666667,
+     "mean_seconds_to_an_answer_or_giving_up": 18.700736479357374
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.28169014084507044,
+     "messages_answered": 0.7278782112274025,
+     "mean_seconds_to_an_answer_or_giving_up": 9.707639711710268
+    },
+    "swarm": {
+     "sessions_turned_away": 0.2396875,
+     "messages_answered": 0.760078125,
+     "mean_seconds_to_an_answer_or_giving_up": 10.417332037569594
+    }
+   }
+  },
+  "booking, load 5.0, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 3.1446670499999994,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.05870841487279843,
+     "mean_seconds_to_an_answer_or_giving_up": 59.31923479801676
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.03975911458333333,
+     "mean_seconds_to_an_answer_or_giving_up": 59.519906203279405
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.712082262210797,
+     "messages_answered": 0.19863013698630136,
+     "mean_seconds_to_an_answer_or_giving_up": 33.18958827689168
+    },
+    "swarm": {
+     "sessions_turned_away": 0.67482421875,
+     "messages_answered": 0.21794921875,
+     "mean_seconds_to_an_answer_or_giving_up": 37.91966670816247
+    }
+   }
+  },
+  "probe, load 5.0, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.08012093611111112,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.608009944470712
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 2.666778806492782
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.604595827839342
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0010416666666666667,
+     "messages_answered": 0.9989583333333333,
+     "mean_seconds_to_an_answer_or_giving_up": 2.6658882994499833
+    }
+   }
+  },
+  "probe, load 5.0, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.28206424166666666,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.606571629757097
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 3.073503901170256
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.009389671361502348,
+     "messages_answered": 0.9895337773549001,
+     "mean_seconds_to_an_answer_or_giving_up": 5.421163574561643
+    },
+    "swarm": {
+     "sessions_turned_away": 0.005651041666666667,
+     "messages_answered": 0.9943489583333334,
+     "mean_seconds_to_an_answer_or_giving_up": 3.056347537469207
+    }
+   }
+  },
+  "probe, load 5.0, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 1.088227833333333,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.5567514677103719,
+     "mean_seconds_to_an_answer_or_giving_up": 46.43705469362101
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.8021484375,
+     "mean_seconds_to_an_answer_or_giving_up": 46.54820753893055
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.35475578406169667,
+     "messages_answered": 0.6311154598825832,
+     "mean_seconds_to_an_answer_or_giving_up": 8.796447842188908
+    },
+    "swarm": {
+     "sessions_turned_away": 0.3535286458333333,
+     "messages_answered": 0.6464713541666667,
+     "mean_seconds_to_an_answer_or_giving_up": 6.326370595166754
+    }
+   }
+  },
+  "booking, load 50.0, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.3280165916666667,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 6.6468087513067715
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 6.115878358205601
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.05148658448150834,
+     "messages_answered": 0.9497892271662763,
+     "mean_seconds_to_an_answer_or_giving_up": 6.245698898975793
+    },
+    "swarm": {
+     "sessions_turned_away": 0.05364583333333333,
+     "messages_answered": 0.9463541666666667,
+     "mean_seconds_to_an_answer_or_giving_up": 5.780974364380257
+    }
+   }
+  },
+  "booking, load 50.0, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.9147018444444442,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.87922981603279,
+     "mean_seconds_to_an_answer_or_giving_up": 25.48154278897618
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.9177604166666666,
+     "mean_seconds_to_an_answer_or_giving_up": 25.358846068904956
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.28500373041531957,
+     "messages_answered": 0.7149938042131351,
+     "mean_seconds_to_an_answer_or_giving_up": 11.0596991157667
+    },
+    "swarm": {
+     "sessions_turned_away": 0.29364583333333333,
+     "messages_answered": 0.7053125,
+     "mean_seconds_to_an_answer_or_giving_up": 11.495565195844456
+    }
+   }
+  },
+  "booking, load 50.0, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 3.2606780638888893,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.04560970984259435,
+     "mean_seconds_to_an_answer_or_giving_up": 59.45734691961986
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.038583984375,
+     "mean_seconds_to_an_answer_or_giving_up": 59.54766554054106
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.6745877788554802,
+     "messages_answered": 0.2015930210506353,
+     "mean_seconds_to_an_answer_or_giving_up": 33.82073573333486
+    },
+    "swarm": {
+     "sessions_turned_away": 0.6791796875,
+     "messages_answered": 0.20955729166666667,
+     "mean_seconds_to_an_answer_or_giving_up": 38.73664247482174
+    }
+   }
+  },
+  "probe, load 50.0, 96 clients": {
+   "server_time_asked_for_in_the_hour": 0.1997793972222222,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 5.429671311702418
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 3.193229192128648
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.022480058013052938,
+     "messages_answered": 0.9758313817330211,
+     "mean_seconds_to_an_answer_or_giving_up": 5.2532111324426864
+    },
+    "swarm": {
+     "sessions_turned_away": 0.02020833333333333,
+     "messages_answered": 0.9797916666666666,
+     "mean_seconds_to_an_answer_or_giving_up": 3.0983972785261495
+    }
+   }
+  },
+  "probe, load 50.0, 384 clients": {
+   "server_time_asked_for_in_the_hour": 0.4010255138888889,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 6.653878111294841
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 1.0,
+     "mean_seconds_to_an_answer_or_giving_up": 4.024907940670599
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.04973887092762994,
+     "messages_answered": 0.9504337050805453,
+     "mean_seconds_to_an_answer_or_giving_up": 6.171039376507964
+    },
+    "swarm": {
+     "sessions_turned_away": 0.05028645833333333,
+     "messages_answered": 0.9497135416666667,
+     "mean_seconds_to_an_answer_or_giving_up": 3.6957845069870596
+    }
+   }
+  },
+  "probe, load 50.0, 1536 clients": {
+   "server_time_asked_for_in_the_hour": 1.2048376638888891,
+   "admits every session": {
+    "legitimate": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.3957898729376067,
+     "mean_seconds_to_an_answer_or_giving_up": 51.98702429018244
+    },
+    "swarm": {
+     "sessions_turned_away": 0.0,
+     "messages_answered": 0.6857356770833334,
+     "mean_seconds_to_an_answer_or_giving_up": 52.04206530641366
+    }
+   },
+   "Kill-Bots": {
+    "legitimate": {
+     "sessions_turned_away": 0.4051891367604268,
+     "messages_answered": 0.5971932486250712,
+     "mean_seconds_to_an_answer_or_giving_up": 9.770032207090923
+    },
+    "swarm": {
+     "sessions_turned_away": 0.4051106770833333,
+     "messages_answered": 0.5948893229166666,
+     "mean_seconds_to_an_answer_or_giving_up": 7.1212218512114385
+    }
+   }
+  }
+ }
+}

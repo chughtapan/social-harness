@@ -520,6 +520,38 @@ whatever the load, since the records hold no cost model, so the paper's response
 an overloaded server are not reproduced, nor its fixed service rates, which are set against
 its testbed's capacity.
 
+Kill-Bots against the swarms (`eval/kill_bots.py`, `eval/kill_bots.json`). Kill-Bots
+(Kandula, Katabi, Jacob and Berger, "Botz-4-Sale", NSDI 2005) makes a new session of an
+overloaded web server answer a graphical test that a person solves and a program does not,
+blocks an address that draws 32 tests without answering one, and admits new sessions with a
+probability that follows the server's idle time. Its authentication has nothing to run here.
+Every client is a program, so the test would turn the legitimate clients away with the
+swarm's, and a swarm client holds one conversation under its own identity, so it draws one
+test where a block takes 32. The paper names that case, high load with few addresses near a
+block, as the one where it serves no test and controls admission alone.
+
+The script runs that admission control. Kill-Bots reads the share of time its server is
+idle, which the records do not hold, so the server is a model: it answers one message at a
+time, each in the time the record shows its answer took. A legitimate session then costs
+11.4 seconds of the server, an A2 client 7.3 and an A4s client 2.5. A client gives up on a
+message after the paper's 60 seconds. Each row is 100 one-hour trials at load 50, with the
+same server admitting every session beside it.
+
+| Swarm | Server time asked for in the hour | Legitimate sessions turned away | Swarm clients turned away | Legitimate messages answered: admitting all, Kill-Bots | Mean seconds to an answer or to giving up: admitting all, Kill-Bots |
+| --- | --- | --- | --- | --- | --- |
+| A2, 96 clients | 33% | 5% | 5% | 100%, 95% | 6.6, 6.2 |
+| A2, 384 clients | 91% | 29% | 29% | 88%, 71% | 25.5, 11.1 |
+| A4s, 1,536 clients | 120% | 41% | 41% | 40%, 60% | 52.0, 9.8 |
+| A2, 1,536 clients | 326% | 67% | 68% | 5%, 20% | 59.5, 33.8 |
+
+Kill-Bots turns away legitimate sessions and swarm clients in the same share, within one
+point in every cell at load 50, since nothing in its admission tells them apart. It answers
+more legitimate messages than the open server only once the hour asks for more than the
+server has. Near that point it answers fewer, sooner. With no swarm it turns away no session
+at loads 0.5 and 5 and 1.5% at load 50. Loads 0.5 and 5 show the same pattern over fewer
+legitimate sessions. On this model a swarm fills the server at several hundred clients an
+hour, where the server-wide detectors of E13 alert on 3 to 32.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the
