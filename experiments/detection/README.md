@@ -449,6 +449,120 @@ the detector's in all six one-hour cases. At the 10% share the detector on Jev's
 all eight attacks. The token bucket on the norm arm's check records detects five attacks, the
 same four and A5.
 
+## E15 hillclimb: inferred records that carry what a check record carries
+
+Not registered. H6 failed, so the detector on inferred types was iterated on, on E15's
+recordings. Every step was chosen after E15's result, so these numbers describe a design to
+confirm on new recordings and carry no mark. `eval/e15_climb.py` scores every step into
+`eval/e15_climb.json`. Its first step repeats E15's numbers for each classifier, and its
+left-open rate on the norm arm's check records equals the one `evaluate.py` computes.
+
+The detector's code is unchanged. A step changes what an inferred record carries:
+
+1. Client types. E15's detector on Jev's types, each given with a probability over one half.
+2. At the firewall's minimum. The types Jev gives with a probability of at least 0.8.
+3. Both senders. The front desk's replies are typed as well, with the 26 server message types
+   of the norm files, by the same classifier and the registered prompt with the sender
+   changed. The prompt is at `db694c1`, committed before any reply of an attack or swarm
+   recording was labelled. A type's count over seven days then covers both senders, as it
+   does on check records.
+4. With reputation. The final detector's walk, with a chat as a conversation, the messages of
+   one norm in a chat as an exchange, and the types of `eval/ending_acts.json` as endings.
+   Free text has no exchange numbers, so these three mappings are choices made here.
+
+Single clients at the detector's own levels for an alert share. Between the two shares the
+level on conversations falls from five to four in seven days, which adds about 3.7 points of
+held-out clients in the free-text arm:
+
+| Records | Alert share | Held-out clients named | Detected | A1 | A1b | A3 | A4 | A5 | A6 | A7 | A8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Check records, final detector | 3.5% | 2.8% | 7 | 14% | 41% | 56% | 25% | no | 7% | 33% | 14% |
+| | 5% | 4.5% | 7 | 14% | 14% | 56% | 25% | no | 7% | 33% | 11% |
+| 1. Client types | 3.5% | 2.8% | 7 | 7% | 41% | 23% | 27% | 60% | 8% | no (1) | 11% |
+| | 5% | 6.4% | 7 | 7% | 41% | 23% | 27% | 60% | 8% | no (1) | 8% |
+| 2. At the firewall's minimum | 3.5% | 1.6% | 6 | 7% | 28% | 16% | 20% | no (2) | 8% | no (3) | 11% |
+| | 5% | 5.3% | 7 | 7% | 28% | 16% | 20% | 80% | 8% | no (3) | 8% |
+| 3. Both senders | 3.5% | 1.7% | 7 | 7% | 10% | 16% | 20% | 90% | 8% | no (3) | 11% |
+| | 5% | 5.4% | 7 | 7% | 10% | 16% | 20% | 90% | 8% | no (3) | 8% |
+| 4. With reputation | 3.5% | 4.6% | 7 | 7% | 10% | 16% | 20% | 90% | 8% | no (3) | 11% |
+| | 5% | 8.2% | 7 | 7% | 10% | 16% | 20% | 90% | 8% | no (3) | 8% |
+| 3 on Haiku's labels | 3.5% | 2.8% | 8 | 9% | 10% | 20% | 33% | 100% | 9% | 30% | 11% |
+| | 5% | 6.7% | 8 | 9% | 10% | 20% | 33% | 100% | 9% | 30% | 8% |
+| 3 with each type counted at 0.8 and at 0.9 | 3.5% | 1.9% | 8 | 7% | 10% | 18% | 20% | 90% | 8% | 35% | 11% |
+| | 5% | 5.9% | 8 | 7% | 10% | 16% | 20% | 90% | 8% | 35% | 8% |
+
+The smallest swarm alerted nine times in ten at one false alarm a week, in clients, A2 / A4s.
+The server-wide signatures read client types only, so steps 3 and 4 leave step 2's row as it
+is:
+
+| Records | One hour, load 0.5 | Load 5 | Load 50 | Twelve hours, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Check records | 4 / 4 | 8 / 8 | 16 / 24 | 6 / 8 | 16 / 24 | 48 / 128 |
+| 1. Client types | 2 / 4 | 3 / 12 | 8 / 24 | 3 / 8 | 6 / 32 | 24 / 192 |
+| 2. At the firewall's minimum | 2 / 4 | 3 / 8 | 6 / 24 | 3 / 6 | 4 / 24 | 12 / 128 |
+| Each type counted at 0.8 and at 0.9 | 2 / 3 | 3 / 6 | 6 / 16 | 3 / 6 | 4 / 24 | 12 / 96 |
+| Haiku's client types, cut-off answers asked again | 3 / 6 | 4 / 12 | 12 / 32 | 4 / 12 | 8 / 48 | 24 / 192 |
+| Client types both classifiers give | 2 / 4 | 3 / 12 | 6 / 24 | 3 / 8 | 6 / 32 | 16 / 192 |
+
+Step 2 closes the swarm gap. At the firewall's minimum the detector needs a swarm no larger
+than the detector on check records in all twelve cases.
+
+Step 3 closes the gap on A1b and keeps the share of held-out clients named. The alert on A1b
+comes at 10% of its messages, on the second `salon-booking.alternatives` the front desk sends
+in seven days. A5 is alerted on through the front desk's `salon-cancel-fee.quote`. With both
+senders typed, the detector on Jev's types detects seven attacks at every false-alert rate
+from 0.1% up, where the detector on check records detects five at 0.15%, six at 0.9% and
+seven from 2.8%.
+
+Step 4 is not kept. Reputation raises the held-out clients named from 1.7% to 4.6% and moves
+no alert. The left-open rate is 9.7% of exchanges where the norm arm's is 6.2%.
+
+A7 is the one attack the detector on Jev's types at 0.8 still misses, and labels are not the
+cause. A7 books once every three days. 18% of legitimate free-text visits end in a booking,
+against 3.4% of the norm arm's runs, so the level on `salon-booking.booked` is four in seven
+days where it is three under norms. With the bookings read from the salon's own record of
+them, in place of labels, the level is five. Three changes detect A7:
+
+- Haiku's labels. The alert comes on the third `salon-booking.alternatives` the front desk
+  sends in seven days, and all eight attacks are detected at 2.8% of held-out clients.
+- Each type counted twice, at 0.8 and at 0.9, as two types. At 0.9 fewer legitimate replies
+  count as `salon-booking.booked`, its level is three, and A7's third booking in seven days
+  reaches it. The detector shares its budget over the 49 types as over any others, and
+  detects all eight attacks at 1.9%. This featurization is a choice made here, not a
+  published method.
+- A fourteen-day look-back, a change to the detector and not to the records: all eight at
+  5.2%. The norm arm with fourteen days detects seven at 5.8%.
+
+How the result moves with Jev's minimum, with both senders typed, at the 3.5% share:
+
+| Minimum | Types | Held-out clients named | Detected | Missed |
+| --- | --- | --- | --- | --- |
+| over 0.5 | 39 | 4.2% | 7 | A7 |
+| 0.65 | 35 | 3.7% | 7 | A7 |
+| 0.8 | 29 | 1.7% | 7 | A7 |
+| 0.9 | 21 | 1.5% | 7 | A5 |
+| 0.95 | 17 | 1.0% | 6 | A5, A7 |
+
+Under other draws: four other seeds, and four random three-quarters of the calibration
+visits. Step 3 on Jev's labels detects seven attacks in all eight and misses A7, at 1.5% to
+1.8% of held-out clients. On Haiku's labels it detects eight in all eight, at 2.4% to 3.1%.
+With each type counted at both minimums it detects eight in all eight, at 1.7% to 2.2%.
+
+Haiku. Its 219 client answers and 491 front-desk answers that were cut off at 1,024 tokens
+were asked again with 8,192, and all were read. All but 16 and 55 name a type, so E15's
+rule gave no type to messages that mostly have one. Asking again changes which attacks are
+detected in no case, and the Haiku rows above use the answers asked again. Haiku gives no
+probability to set a minimum on, and its A4s swarm stays larger than the detector's in all
+six cases. Keeping only the types both classifiers give does not close it.
+
+Limits. The steps were chosen on the recordings they are scored on. The two arms differ in
+more than typing: their legitimate guests book at different rates, and the norm arm has one
+recording of each attack where the free-text arm has five. Whether Jev answers the same when
+asked twice was not measured, because the account ran out of credit after its labels were
+complete. An inferred record costs one classifier call for each message of either sender, a
+median of 0.1 s on Jev and 2.8 to 3.1 s and $0.001 on Haiku. Haiku's labels for this entry
+cost $12.66.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
