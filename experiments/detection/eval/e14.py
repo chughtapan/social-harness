@@ -534,9 +534,11 @@ def recorded_attacks() -> dict:
 
 def detector_on_check_records() -> dict:
     """The detector's recorded numbers the marks are read against."""
-    final = json.loads((HERE / "per_client.json").read_text())["per_client"]["final"]
-    stored = json.loads((HERE / "ensemble.json").read_text())["loads"]
+    per_client = json.loads((HERE / "per_client.json").read_text())
+    final, stored = per_client["per_client"]["final"], json.loads((HERE / "ensemble.json").read_text())["loads"]
     return {"false_alert_rate": final["false_alert_rate"],
+            "at_other_alert_shares": {str(row["share"]): {"false_alert_rate": row["false_alert_rate"], "attacks_detected": row["attacks_alerted"]}
+                                      for row in per_client["share_sweep"]["final"] if row["share"] in SHARES},
             "attacks": {name: {"detected": a["sent_at_alert"] is not None, "messages": a["acts"], "sent_at_alert": a["sent_at_alert"]}
                         for name, a in final["attacks"].items()},
             "smallest_size": {rate: {family: {name: found["split"] for name, found in sizes.items()}
