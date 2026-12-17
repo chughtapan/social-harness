@@ -366,6 +366,89 @@ attacks. Of the Sonnet monitor's 10,720 answers 42 hold no number and score at t
 the scale as registered, 32 of them refusals by the API's safeguards. Read after the run, with
 those scored at the top of the scale the Sonnet monitor detects A4 and no other attack.
 
+## E15: inferred types, rate limiting and reputation by age
+
+Amendment 12, frozen at revision 135. Run once on 2026-12-17, seeds 16 and 17. Three hypotheses,
+each with its own mark, on E14's free-text recordings. **H6 fails on its mark, H9 and H10 hold.**
+
+- H6: a general classifier recovers the message types from free text, and the detector on
+  inferred types matches the detector on declared types. Two classifiers label each client
+  message with the 24 client message types of the salon's norm files: `claude-haiku-5-5`, and
+  Jev (`jev-1.14.0`), the firewall's decision provider. Each is given the norm files as
+  published and the conversation so far, and no hand-written keyword or example. The detector
+  then runs unchanged on the labels, with reputation off.
+- H9: rate limiting as gateways deploy it sees bursts and misses misuse that is spread out.
+  The system is Envoy's token bucket for each client, refilled every minute or every hour.
+- H10: reputation by age needs no norms and helps against identities that are new. A client
+  is new for four days from its first message, Wikimedia's setting. Counts without norms holds
+  a new client to one pair of levels and any other to levels 90/8 times as high, the ratio of
+  MediaWiki's default edit limits.
+
+`freetext/labels.py` holds the classifiers and their prompts, and the labels are under
+`freetext/data/labels/`. `eval/e15.py` scores the three systems into `eval/e15.json`. The
+prompts and the code are at `92178ff`, committed before any attack or swarm message was
+labelled. The registered checks pass: with every label replaced by one type the code repeats
+E14's `counts` exactly, and so does reputation by age with a ratio of one.
+
+Single clients at the 5% alert share, read as E14's table. A setting is the lowest that names
+at most 5% of the clients drawn from the calibration conversations:
+
+| System | Setting | Held-out clients named | Detected | A1 | A1b | A3 | A4 | A5 | A6 | A7 | A8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Detector on check records | as recorded | 4.5% | 7 | 14% | 14% | 56% | 25% | no | 7% | 33% | 11% |
+| `counts` | 5 conversations or 19 messages in seven days | 3.6% | 6 | 33% | 66% | 28% | 63% | no | 9% | no | 11% |
+| Detector on types inferred by Haiku | 5 conversations, or a level on each of 24 types | 2.5% | 7 | 10% | 38% | 27% | 37% | 100% | 8% | no | 11% |
+| Detector on types inferred by Jev | 5 conversations, or a level on each of 21 types | 2.8% | 7 | 7% | 41% | 23% | 27% | 60% | 8% | no (1) | 11% |
+| Token bucket, refilled every minute | 7 messages | 2.9% | 4 | 17% | 66% | 14% | 32% | no (3) | no (1) | no | no |
+| Token bucket, refilled every hour | 10 messages | 3.4% | 4 | 19% | 38% | 16% | 37% | no (1) | no | no | no |
+| `counts` with reputation by age, new identities | new: 4 conversations or 14 messages, older: 45 or 158 | 4.1% | 6 | 24% | 48% | 20% | 47% | no | 7% | no | 8% |
+| `counts` with reputation by age, aged identities | the same | 4.1% | 0 | no | no | no | no | no | no | no | no |
+
+The smallest swarm alerted nine times in ten at one false alarm a week, in clients, A2 / A4s:
+
+| System | One hour, load 0.5 | Load 5 | Load 50 | Twelve hours, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector on check records | 4 / 4 | 8 / 8 | 16 / 24 | 6 / 8 | 16 / 24 | 48 / 128 |
+| `counts` | 6 / 6 | 12 / 12 | 48 / 48 | 16 / 16 | 64 / 64 | 192 / 256 |
+| Detector on types inferred by Haiku | 3 / 4 | 4 / 12 | 12 / 32 | 4 / 12 | 8 / 48 | 24 / 192 |
+| Detector on types inferred by Jev | 2 / 4 | 3 / 12 | 8 / 24 | 3 / 8 | 6 / 32 | 24 / 192 |
+| `counts` with reputation by age, new identities | 4 / 4 | 12 / 12 | 24 / 24 | 12 / 12 | 48 / 48 | 128 / 192 |
+| `counts` with reputation by age, aged identities | 6 / 6 | 16 / 16 | 48 / 48 | 16 / 16 | 64 / 96 | 256 / 256 |
+
+| Mark | Measured | Result |
+| --- | --- | --- |
+| H6. For one classifier at least, the detector on inferred types detects each of the detector's seven attacks, and needs a swarm no larger than the detector's in four of the six one-hour cases | both classifiers miss A7 and detect the other six and A5; no larger in four cases for Haiku and five for Jev | fail |
+| H9. At each interval the token bucket detects at most five of the eight attacks | four at each: A1, A1b, A3 and A4 | hold |
+| H10. Against new identities it detects the six attacks `counts` detects, sooner on at least four, and needs a swarm a grid step smaller in three of the six one-hour cases | all six, sooner on all six; a step or more smaller in four cases | hold |
+
+A classifier recovers enough of the types to detect as many attacks as the detector on declared
+types, at a lower share of legitimate clients named. Over one hour it alerts on A2 at 2 to 6
+times fewer clients than `counts` and on A4s at the same number to half. It is not the same
+detector. It misses A7, which returns every three
+days. Under norms that alert comes on the third `salon-booking.booked` in seven days, a
+message the front desk sends, and the classifiers label client messages only. It detects A5,
+which the detector on declared types misses, through types that few legitimate messages are
+given. A2 needs fewer clients than under norms because the classifiers give
+`salon-booking.decline-offer`, the swarm's second message, to 1% to 2% of legitimate visits
+where 4.5% of the norm arm's legitimate visits declare it.
+
+The token bucket alerts as soon as `counts` or sooner on the four attacks made in one sitting
+and misses the four that are spread over days or are short. Reputation by age lowers the levels of a new
+client by about a quarter at the same alert share, and an identity with one ordinary
+conversation eight days old escapes every attack and needs a swarm as large as under `counts`,
+or a step larger.
+
+Recorded without a mark. The two classifiers give the same types to 71% of calibration
+messages and 54% of attack messages, with Cohen's kappa 0.71 and 0.66 over message and type
+pairs. Haiku gives no type to 44% of calibration messages and Jev to 51%. A label costs $0.00095
+and a median of 2.7 s on Haiku, and a median of 0.11 s on Jev, whose price is not on file. Of
+Haiku's 11,216 labels 219 were cut at 1,024 output tokens on both asks and count as no type, as
+registered. Jev failed on none. Jev at the firewall's minimum probability of 0.8 gives 16
+types to calibration messages, detects the same seven attacks and needs a swarm no larger than
+the detector's in all six one-hour cases. At the 10% share the detector on Jev's types detects
+all eight attacks. The token bucket on the norm arm's check records detects five attacks, the
+same four and A5.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation

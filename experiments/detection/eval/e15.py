@@ -75,7 +75,7 @@ look back over, so the conversation that made it known adds to no count."""
 NEW_TOKEN = "free.message of a new client"
 SERVER = ("one type", "haiku", "jev", "jev at the firewall's minimum", "age, new identities", "age, aged identities")
 PRICES = e14.PRICES
-COMMIT = "pending"
+COMMIT = "92178ff"
 """The commit that holds the prompts and the code that labels and scores."""
 
 
