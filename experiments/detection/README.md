@@ -479,6 +479,47 @@ as the paper says of a cluster with one dominant column, and a swarm client send
 than a legitimate one. The rows for both swarms use the paper's single threshold. A threshold
 for each cluster does at best as the first two rows.
 
+DDoS-Shield against the swarms (`eval/ddos_shield.py`, `eval/ddos_shield.json`). DDoS-Shield
+(Ranjan, Swaminathan, Uysal and Knightly, INFOCOM 2006) gives each session a suspicion from
+how soon it starts after the session before, how fast its requests follow one another and how
+far its mix of request classes lies from a legitimate session type. A scheduler in front of
+the server forwards the requests of the least suspicious sessions first. A session here is a
+conversation, a request a client message and a request class a kind of message, since the
+records hold no cost to cluster requests by. The legitimate profiles come from the 1,118
+calibration sessions with a client message, which centroid clustering puts in 8 session types
+at the greatest Calinski-Harabasz index. Each of 1,000 one-hour trials at each load holds a
+swarm of 6, 24 or 96 new clients among held-out sessions, and a swarm's sessions are scored
+against the legitimate sessions of the same hours.
+
+| Suspicion | A2: AUC | A2: legitimate sessions as suspicious as 90% of the swarm | A4s: AUC | A4s: the same |
+| --- | --- | --- | --- | --- |
+| Session arrival | 0.46 to 0.50 | 89% to 92% | 0.45 to 0.50 | 90% to 93% |
+| Request arrival | 0.48 | 68% | 0.16 | 100% |
+| Workload | 0.63 | 50% | 0.23 | 79% |
+| Net | 0.47 to 0.53 | 66% to 71% | 0.21 to 0.23 | 78% to 91% |
+
+No part of the suspicion ranks a swarm's clients above the legitimate clients of the same
+hour, and no threshold flags any of a swarm with at most 5% of them. A swarm raises the
+session-arrival suspicion of every session that starts during it, legitimate or not: at load
+50 with 96 clients both means go from 0.53 to 0.76. The paper expects a legitimate session
+to work that off over its later requests, and half of the legitimate sessions here send no
+more messages than an A2 client. The workload suspicion is a session's length times its
+distance from a type, so one or two messages earn little, and one message has no gap for the
+request-arrival suspicion to read. From 2 to 20 session types the workload AUC stays between
+0.49 and 0.68 for A2 and between 0.23 and 0.32 for A4s. The paper divides the workload
+suspicion by a ceiling it does not give. With the greatest calibration value as the ceiling,
+or a quarter or four times it, the net AUC moves by at most 0.05.
+
+The scheduler ran with the paper's online service rate over 200 of the hours in each cell. A
+legitimate message waits 2.0 to 2.6 seconds on average with no swarm and 1.7 to 3.0 with
+one, a swarm's message 2.0 to 3.8, and every message is forwarded. Least suspicion first and
+first come first served differ by at most 0.12 seconds, since at most 11% of forwards leave
+another request waiting. The rate rule grants every open session a legitimate session's
+request rate, and a swarm client asks for no more. The server answers in the recorded time
+whatever the load, since the records hold no cost model, so the paper's response times under
+an overloaded server are not reproduced, nor its fixed service rates, which are set against
+its testbed's capacity.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the

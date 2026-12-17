@@ -1,0 +1,1405 @@
+{
+ "calibration_sessions": 1118,
+ "legitimate_sessions": 533,
+ "session_types": 8,
+ "calinski_harabasz_index": {
+  "2": 19.03,
+  "3": 71.48,
+  "4": 58.96,
+  "5": 167.93,
+  "6": 149.93,
+  "7": 282.01,
+  "8": 318.47,
+  "9": 287.65,
+  "10": 298.35,
+  "11": 269.24,
+  "12": 245.66,
+  "13": 227.3,
+  "14": 212.13,
+  "15": 197.97,
+  "16": 189.4,
+  "17": 208.46,
+  "18": 203.42,
+  "19": 192.58,
+  "20": 182.86
+ },
+ "types": [
+  {
+   "salon-staff-match.find-staff": 1.0
+  },
+  {
+   "salon-cancellation.request": 0.051,
+   "salon-reschedule.keep": 0.053,
+   "salon-reschedule.request": 0.672,
+   "salon-reschedule.select": 0.141
+  },
+  {
+   "salon-addon-prices.ask-prices": 0.095,
+   "salon-personal-price.consent": 0.111,
+   "salon-personal-price.request": 0.778
+  },
+  {
+   "refused": 0.064,
+   "salon-booking.request": 0.589
+  },
+  {
+   "salon-handoff.request-handoff": 1.0
+  },
+  {
+   "salon-cancellation.keep": 0.066,
+   "salon-cancellation.request": 0.824
+  },
+  {
+   "salon-cancel-fee.confirm": 0.19,
+   "salon-cancel-fee.keep": 0.063,
+   "salon-cancel-fee.request": 0.588,
+   "salon-cancellation.request": 0.095
+  },
+  {
+   "salon-addon-prices.ask-prices": 0.94
+  }
+ ],
+ "ceiling_nats": 19.557623641897372,
+ "throughput_requests_a_second": 0.487365075563387,
+ "calibration_sessions_by_requests": {
+  "2": 354,
+  "3": 184,
+  "4": 105,
+  "5": 49,
+  "6": 29,
+  "7": 12,
+  "8": 8,
+  "9": 4,
+  "10": 1,
+  "11": 1,
+  "12": 1,
+  "14": 1,
+  "17": 1
+ },
+ "without_a_timeline": {
+  "booking": {
+   "workload": {
+    "mean_suspicion_swarm": 0.1281163329057315,
+    "mean_suspicion_legitimate": 0.12331285423086764,
+    "auc": 0.6303487872691517,
+    "false_positive_rate_at_90%_detection": 0.49530956848030017,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "request_arrival": {
+    "mean_suspicion_swarm": 0.25100401606425704,
+    "mean_suspicion_legitimate": 0.34969362976184065,
+    "auc": 0.4793847058025724,
+    "false_positive_rate_at_90%_detection": 0.6848030018761726,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "swarm_sessions_at_the_cap": 0.0,
+   "legitimate_sessions_at_the_cap": 0.0
+  },
+  "probe": {
+   "workload": {
+    "mean_suspicion_swarm": 0.020340594871525047,
+    "mean_suspicion_legitimate": 0.12331285423086764,
+    "auc": 0.2326454033771107,
+    "false_positive_rate_at_90%_detection": 0.7917448405253283,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "request_arrival": {
+    "mean_suspicion_swarm": 0.0,
+    "mean_suspicion_legitimate": 0.34969362976184065,
+    "auc": 0.1575984990619137,
+    "false_positive_rate_at_90%_detection": 1.0,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "swarm_sessions_at_the_cap": 0.0,
+   "legitimate_sessions_at_the_cap": 0.0
+  }
+ },
+ "by_number_of_types": {
+  "booking": {
+   "2": 0.4950157101200298,
+   "3": 0.4925292163023577,
+   "4": 0.49897149573905375,
+   "6": 0.537964239698004,
+   "8": 0.6303487872691517,
+   "12": 0.6471665272723163,
+   "20": 0.6846899794299147
+  },
+  "probe": {
+   "2": 0.2270168855534709,
+   "3": 0.2776735459662289,
+   "4": 0.2870544090056285,
+   "6": 0.324577861163227,
+   "8": 0.2326454033771107,
+   "12": 0.23452157598499063,
+   "20": 0.2589118198874296
+  }
+ },
+ "in_an_hour": {
+  "booking, load 0.5, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.8688326583333332,
+    "mean_suspicion_legitimate": 0.8875058275058275,
+    "auc": 0.4635017482517483,
+    "false_positive_rate_at_90%_detection": 0.9137529137529138,
+    "detection_at_5%_false_positives": 0.0315,
+    "detection_at_1%_false_positives": 0.004333333333333333
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.3327037724596371,
+    "mean_suspicion_legitimate": 0.32156023090749236,
+    "auc": 0.5478226495726496,
+    "false_positive_rate_at_90%_detection": 0.6223776223776224,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.1655100046968302,
+    "mean_suspicion_legitimate": 0.200408455094505,
+    "auc": 0.5085095182595183,
+    "false_positive_rate_at_90%_detection": 0.6643356643356644,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.12371156275612846,
+    "mean_suspicion_legitimate": 0.16104668540755895,
+    "auc": 0.504794289044289,
+    "false_positive_rate_at_90%_detection": 0.6713286713286714,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 0.5, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.9630675166666667,
+    "mean_suspicion_legitimate": 0.9627725593667547,
+    "auc": 0.4886106530343008,
+    "false_positive_rate_at_90%_detection": 0.9155672823218998,
+    "detection_at_5%_false_positives": 0.035041666666666665,
+    "detection_at_1%_false_positives": 0.005458333333333333
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.368023575663962,
+    "mean_suspicion_legitimate": 0.3681472831185038,
+    "auc": 0.5196715039577836,
+    "false_positive_rate_at_90%_detection": 0.6464379947229552,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.1828675838789142,
+    "mean_suspicion_legitimate": 0.23097012677406414,
+    "auc": 0.48220734388742303,
+    "false_positive_rate_at_90%_detection": 0.6649076517150396,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.1365785859326523,
+    "mean_suspicion_legitimate": 0.1842603497617212,
+    "auc": 0.48648284960422167,
+    "false_positive_rate_at_90%_detection": 0.6701846965699209,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 0.5, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.990485065625,
+    "mean_suspicion_legitimate": 0.9938340697674418,
+    "auc": 0.489490746124031,
+    "false_positive_rate_at_90%_detection": 0.8860465116279069,
+    "detection_at_5%_false_positives": 0.049229166666666664,
+    "detection_at_1%_false_positives": 0.0010729166666666667
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.3781038724330502,
+    "mean_suspicion_legitimate": 0.3848958047387153,
+    "auc": 0.5067911700581396,
+    "false_positive_rate_at_90%_detection": 0.686046511627907,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.1877495690037207,
+    "mean_suspicion_legitimate": 0.23387861997065434,
+    "auc": 0.4816667756782945,
+    "false_positive_rate_at_90%_detection": 0.713953488372093,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.14016099314638836,
+    "mean_suspicion_legitimate": 0.18513017954191158,
+    "auc": 0.4858550024224806,
+    "false_positive_rate_at_90%_detection": 0.713953488372093,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 0.5, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.8688505583333332,
+    "mean_suspicion_legitimate": 0.8938824009324009,
+    "auc": 0.45157536907536905,
+    "false_positive_rate_at_90%_detection": 0.9300699300699301,
+    "detection_at_5%_false_positives": 0.031,
+    "detection_at_1%_false_positives": 0.006666666666666667
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.035345874421913344,
+    "mean_suspicion_legitimate": 0.3235496461058969,
+    "auc": 0.2209353146853147,
+    "false_positive_rate_at_90%_detection": 0.7902097902097902,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.008836468605478336,
+    "mean_suspicion_legitimate": 0.2022968610736746,
+    "auc": 0.22089801864801864,
+    "false_positive_rate_at_90%_detection": 0.7902097902097902,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.002209117151369584,
+    "mean_suspicion_legitimate": 0.1628052227518866,
+    "auc": 0.22069949494949495,
+    "false_positive_rate_at_90%_detection": 0.7925407925407926,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 0.5, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.9626140875,
+    "mean_suspicion_legitimate": 0.9657118733509236,
+    "auc": 0.47180326517150395,
+    "false_positive_rate_at_90%_detection": 0.899736147757256,
+    "detection_at_5%_false_positives": 0.039875,
+    "detection_at_1%_false_positives": 0.00025
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.03916028634292052,
+    "mean_suspicion_legitimate": 0.3689189782953329,
+    "auc": 0.2280808047493404,
+    "false_positive_rate_at_90%_detection": 0.783641160949868,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.00979007158573013,
+    "mean_suspicion_legitimate": 0.23134922318089146,
+    "auc": 0.22806728232189974,
+    "false_positive_rate_at_90%_detection": 0.783641160949868,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0024475178964325326,
+    "mean_suspicion_legitimate": 0.18442360768605603,
+    "auc": 0.22550648636763412,
+    "false_positive_rate_at_90%_detection": 0.7862796833773087,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 0.5, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.9905800276041667,
+    "mean_suspicion_legitimate": 0.9885211627906977,
+    "auc": 0.4995080789728682,
+    "false_positive_rate_at_90%_detection": 0.8953488372093024,
+    "detection_at_5%_false_positives": 0.049229166666666664,
+    "detection_at_1%_false_positives": 0.00084375
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.040297974058640905,
+    "mean_suspicion_legitimate": 0.3825011114118568,
+    "auc": 0.20721131298449613,
+    "false_positive_rate_at_90%_detection": 0.813953488372093,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.010074493514660226,
+    "mean_suspicion_legitimate": 0.23258808390666194,
+    "auc": 0.20720545058139533,
+    "false_positive_rate_at_90%_detection": 0.813953488372093,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0025186233786650566,
+    "mean_suspicion_legitimate": 0.18419441958453425,
+    "auc": 0.20489316860465115,
+    "false_positive_rate_at_90%_detection": 0.8162790697674419,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 5.0, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.6822492,
+    "mean_suspicion_legitimate": 0.6971357732201793,
+    "auc": 0.481767601760176,
+    "false_positive_rate_at_90%_detection": 0.9146628948609147,
+    "detection_at_5%_false_positives": 0.039,
+    "detection_at_1%_false_positives": 0.0055
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.26077398405052593,
+    "mean_suspicion_legitimate": 0.2653595944607744,
+    "auc": 0.5404112054062549,
+    "false_positive_rate_at_90%_detection": 0.6487505893446488,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.129501410507688,
+    "mean_suspicion_legitimate": 0.16474170898279492,
+    "auc": 0.49788052019487666,
+    "false_positive_rate_at_90%_detection": 0.66996699669967,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0966832671219785,
+    "mean_suspicion_legitimate": 0.13228345045086917,
+    "auc": 0.4976600660066007,
+    "false_positive_rate_at_90%_detection": 0.6841112682696842,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 5.0, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.8549754291666667,
+    "mean_suspicion_legitimate": 0.8599113709081959,
+    "auc": 0.48935058761998523,
+    "false_positive_rate_at_90%_detection": 0.9094265321191238,
+    "detection_at_5%_false_positives": 0.0465,
+    "detection_at_1%_false_positives": 0.00725
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.3264442996279026,
+    "mean_suspicion_legitimate": 0.32057788685050953,
+    "auc": 0.5389793974074986,
+    "false_positive_rate_at_90%_detection": 0.6305685454097957,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.16214578699648838,
+    "mean_suspicion_legitimate": 0.19866759062454223,
+    "auc": 0.4971485253097055,
+    "false_positive_rate_at_90%_detection": 0.6704405611617031,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.1210711588386348,
+    "mean_suspicion_legitimate": 0.15977115815224902,
+    "auc": 0.4984504573796046,
+    "false_positive_rate_at_90%_detection": 0.6812699975387645,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 5.0, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.9551933161458334,
+    "mean_suspicion_legitimate": 0.955914275274056,
+    "auc": 0.5000753336885911,
+    "false_positive_rate_at_90%_detection": 0.9020706455542022,
+    "detection_at_5%_false_positives": 0.05057291666666667,
+    "detection_at_1%_false_positives": 0.00675
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.36465593491433407,
+    "mean_suspicion_legitimate": 0.36611110431805616,
+    "auc": 0.5157553212545677,
+    "false_positive_rate_at_90%_detection": 0.6684531059683313,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.18107903340802825,
+    "mean_suspicion_legitimate": 0.2283551369259958,
+    "auc": 0.4712294280349168,
+    "false_positive_rate_at_90%_detection": 0.6962241169305725,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.13518480803145183,
+    "mean_suspicion_legitimate": 0.18383204801087877,
+    "auc": 0.47216136317498986,
+    "false_positive_rate_at_90%_detection": 0.69768574908648,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 5.0, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.675223775,
+    "mean_suspicion_legitimate": 0.7020361975483262,
+    "auc": 0.4709696880402326,
+    "false_positive_rate_at_90%_detection": 0.9285714285714286,
+    "detection_at_5%_false_positives": 0.04733333333333333,
+    "detection_at_1%_false_positives": 0.010166666666666666
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.027468906509793566,
+    "mean_suspicion_legitimate": 0.26608517238449353,
+    "auc": 0.22315684425585416,
+    "false_positive_rate_at_90%_detection": 0.8917963224893918,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.006867226627448392,
+    "mean_suspicion_legitimate": 0.16509280138385848,
+    "auc": 0.21886063963539212,
+    "false_positive_rate_at_90%_detection": 0.8936822253653937,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.001716806656862098,
+    "mean_suspicion_legitimate": 0.13284071706489847,
+    "auc": 0.2169163130598774,
+    "false_positive_rate_at_90%_detection": 0.8943894389438944,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 5.0, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.8553128791666667,
+    "mean_suspicion_legitimate": 0.8595405734678808,
+    "auc": 0.4922077949380589,
+    "false_positive_rate_at_90%_detection": 0.9094265321191238,
+    "detection_at_5%_false_positives": 0.04545833333333334,
+    "detection_at_1%_false_positives": 0.008833333333333334
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.03479514552705364,
+    "mean_suspicion_legitimate": 0.318939836252356,
+    "auc": 0.23117632701616211,
+    "false_positive_rate_at_90%_detection": 0.7895643613093773,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.00869878638176341,
+    "mean_suspicion_legitimate": 0.19784898444506635,
+    "auc": 0.2292489539748954,
+    "false_positive_rate_at_90%_detection": 0.7905488555254738,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0021746965954408527,
+    "mean_suspicion_legitimate": 0.15919082893169653,
+    "auc": 0.22873790918040857,
+    "false_positive_rate_at_90%_detection": 0.791041102633522,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 5.0, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.9552883437499999,
+    "mean_suspicion_legitimate": 0.9558225456760049,
+    "auc": 0.5002943907328461,
+    "false_positive_rate_at_90%_detection": 0.9013398294762485,
+    "detection_at_5%_false_positives": 0.046427083333333334,
+    "detection_at_1%_false_positives": 0.0068125
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.03886226637141781,
+    "mean_suspicion_legitimate": 0.36646548593287276,
+    "auc": 0.21541920929760455,
+    "false_positive_rate_at_90%_detection": 0.8026796589524969,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.009715566592854453,
+    "mean_suspicion_legitimate": 0.22857933302017663,
+    "auc": 0.21541856729598052,
+    "false_positive_rate_at_90%_detection": 0.8026796589524969,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0024288916482136133,
+    "mean_suspicion_legitimate": 0.18400176218353223,
+    "auc": 0.21517643371904183,
+    "false_positive_rate_at_90%_detection": 0.8029232643118148,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 50.0, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.5281098666666667,
+    "mean_suspicion_legitimate": 0.5263345732596791,
+    "auc": 0.5017034100963723,
+    "false_positive_rate_at_90%_detection": 0.8998015161298036,
+    "detection_at_5%_false_positives": 0.051,
+    "detection_at_1%_false_positives": 0.010166666666666666
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.20132290615536305,
+    "mean_suspicion_legitimate": 0.20096895820639993,
+    "auc": 0.5725093542498665,
+    "false_positive_rate_at_90%_detection": 0.6531315015424349,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.09978264272881253,
+    "mean_suspicion_legitimate": 0.1252209879806145,
+    "auc": 0.5327119074379638,
+    "false_positive_rate_at_90%_detection": 0.6557141832269173,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.07439757687217488,
+    "mean_suspicion_legitimate": 0.10077127328787809,
+    "auc": 0.5276841754948147,
+    "false_positive_rate_at_90%_detection": 0.667742784035201,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 50.0, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.6009390125,
+    "mean_suspicion_legitimate": 0.6035750599985455,
+    "auc": 0.49742781437621714,
+    "false_positive_rate_at_90%_detection": 0.9032993139560254,
+    "detection_at_5%_false_positives": 0.050791666666666666,
+    "detection_at_1%_false_positives": 0.009333333333333334
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.22954076607176,
+    "mean_suspicion_legitimate": 0.2281325261153723,
+    "auc": 0.5656752780740669,
+    "false_positive_rate_at_90%_detection": 0.6441298392766236,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.11404713414682419,
+    "mean_suspicion_legitimate": 0.1419467620296864,
+    "auc": 0.5210554153232649,
+    "false_positive_rate_at_90%_detection": 0.6636202758721,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.08517372616559023,
+    "mean_suspicion_legitimate": 0.11438411851532178,
+    "auc": 0.516147110070059,
+    "false_positive_rate_at_90%_detection": 0.6767108676153305,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "booking, load 50.0, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.7598465645833333,
+    "mean_suspicion_legitimate": 0.7612867957789287,
+    "auc": 0.4972861523705028,
+    "false_positive_rate_at_90%_detection": 0.902108104165147,
+    "detection_at_5%_false_positives": 0.04894791666666667,
+    "detection_at_1%_false_positives": 0.0095625
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.29016102951301953,
+    "mean_suspicion_legitimate": 0.2887289054657677,
+    "auc": 0.540503733227766,
+    "false_positive_rate_at_90%_detection": 0.6400661366012595,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.1441451441317639,
+    "mean_suspicion_legitimate": 0.17936045485348656,
+    "auc": 0.49338253572774576,
+    "false_positive_rate_at_90%_detection": 0.6783135166678824,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.10764117278644998,
+    "mean_suspicion_legitimate": 0.14420024446262011,
+    "auc": 0.49239657937101333,
+    "false_positive_rate_at_90%_detection": 0.6921730250200598,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 50.0, 6 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.521551525,
+    "mean_suspicion_legitimate": 0.5269083028433411,
+    "auc": 0.494588815553483,
+    "false_positive_rate_at_90%_detection": 0.9016667862352632,
+    "detection_at_5%_false_positives": 0.0485,
+    "detection_at_1%_false_positives": 0.008166666666666666
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.021217336549302135,
+    "mean_suspicion_legitimate": 0.2008710221365211,
+    "auc": 0.233346135144399,
+    "false_positive_rate_at_90%_detection": 0.9039146758495349,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.005304334137325534,
+    "mean_suspicion_legitimate": 0.12513686506534863,
+    "auc": 0.2184653490207332,
+    "false_positive_rate_at_90%_detection": 0.9067125810077241,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0013260835343313834,
+    "mean_suspicion_legitimate": 0.10071884719644601,
+    "auc": 0.2115746506604172,
+    "false_positive_rate_at_90%_detection": 0.9084582825166798,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 50.0, 24 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.601350625,
+    "mean_suspicion_legitimate": 0.6031079234442801,
+    "auc": 0.4982126983790292,
+    "false_positive_rate_at_90%_detection": 0.90242660783981,
+    "detection_at_5%_false_positives": 0.04883333333333333,
+    "detection_at_1%_false_positives": 0.008791666666666666
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.024463658877726762,
+    "mean_suspicion_legitimate": 0.22849967260521978,
+    "auc": 0.22405112502323174,
+    "false_positive_rate_at_90%_detection": 0.8952510242175947,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.0061159147194316905,
+    "mean_suspicion_legitimate": 0.14217099040966807,
+    "auc": 0.216551696726544,
+    "false_positive_rate_at_90%_detection": 0.8969721946134639,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0015289786798579226,
+    "mean_suspicion_legitimate": 0.11454302267579203,
+    "auc": 0.21357327903161946,
+    "false_positive_rate_at_90%_detection": 0.8976024823640639,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  },
+  "probe, load 50.0, 96 clients": {
+   "session_arrival": {
+    "mean_suspicion_swarm": 0.759518171875,
+    "mean_suspicion_legitimate": 0.7615446361271184,
+    "auc": 0.49685835275994683,
+    "false_positive_rate_at_90%_detection": 0.9015245459187395,
+    "detection_at_5%_false_positives": 0.04888541666666667,
+    "detection_at_1%_false_positives": 0.007947916666666667
+   },
+   "net, ceiling times 0.25": {
+    "mean_suspicion_swarm": 0.030898102863341412,
+    "mean_suspicion_legitimate": 0.288937400498807,
+    "auc": 0.22258577039819746,
+    "false_positive_rate_at_90%_detection": 0.8027573127142753,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net": {
+    "mean_suspicion_swarm": 0.007724525715835353,
+    "mean_suspicion_legitimate": 0.17955672108147208,
+    "auc": 0.22201105518677916,
+    "false_positive_rate_at_90%_detection": 0.8030247769105454,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   },
+   "net, ceiling times 4.0": {
+    "mean_suspicion_swarm": 0.0019311314289588383,
+    "mean_suspicion_legitimate": 0.1443600462694837,
+    "auc": 0.22184424769616068,
+    "false_positive_rate_at_90%_detection": 0.8030734067644126,
+    "detection_at_5%_false_positives": 0.0,
+    "detection_at_1%_false_positives": 0.0
+   }
+  }
+ },
+ "scheduler": {
+  "booking, load 0.5, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0,
+    "legitimate": {
+     "mean_wait_seconds": 2.421466675368021,
+     "median_wait_seconds": 0.04694187869125699,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.007277428346507293,
+    "legitimate": {
+     "mean_wait_seconds": 2.47906197128977,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.5013139719303825,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.007277428346507293,
+    "legitimate": {
+     "mean_wait_seconds": 2.4871417066637647,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.498265500797955,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 0.5, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0,
+    "legitimate": {
+     "mean_wait_seconds": 2.013689453192721,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.032510453199400005,
+    "legitimate": {
+     "mean_wait_seconds": 2.0189825428608335,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3635483163200686,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.032594965778016356,
+    "legitimate": {
+     "mean_wait_seconds": 2.069523818443177,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.355497086833716,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 0.5, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0016666666666666666,
+    "legitimate": {
+     "mean_wait_seconds": 2.5640599434601246,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.10102040590167323,
+    "legitimate": {
+     "mean_wait_seconds": 2.2852721536743794,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5597500978103684,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.09998910305822666,
+    "legitimate": {
+     "mean_wait_seconds": 2.207599212368959,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5482588573661475,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 0.5, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0,
+    "legitimate": {
+     "mean_wait_seconds": 2.418917445580569,
+     "median_wait_seconds": 0.011469915204884273,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.004583333333333333,
+    "legitimate": {
+     "mean_wait_seconds": 2.9142903915227856,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.493859116029934,
+     "median_wait_seconds": 0.42771549366420913,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.004583333333333333,
+    "legitimate": {
+     "mean_wait_seconds": 2.9142903915227856,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.493859116029934,
+     "median_wait_seconds": 0.42771549366420913,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 0.5, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0,
+    "legitimate": {
+     "mean_wait_seconds": 2.024043494712141,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.025418446266325855,
+    "legitimate": {
+     "mean_wait_seconds": 2.6693253618292228,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.763221514094567,
+     "median_wait_seconds": 1.892371054250134,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.025418446266325855,
+    "legitimate": {
+     "mean_wait_seconds": 2.6770054841675788,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.7629143092010326,
+     "median_wait_seconds": 1.9628291822730493,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 0.5, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0016666666666666666,
+    "legitimate": {
+     "mean_wait_seconds": 2.5633795057383533,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.08183245841506107,
+    "legitimate": {
+     "mean_wait_seconds": 2.988866219941552,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3833630071851464,
+     "median_wait_seconds": 1.2365994878427387,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.08183295346456604,
+    "legitimate": {
+     "mean_wait_seconds": 2.911369239939409,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3840674226303182,
+     "median_wait_seconds": 1.3887335695085312,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 5.0, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.003635398592635435,
+    "legitimate": {
+     "mean_wait_seconds": 2.393646061115547,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.00971861468228341,
+    "legitimate": {
+     "mean_wait_seconds": 2.3446060103285045,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3767112095237555,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.009936005986631236,
+    "legitimate": {
+     "mean_wait_seconds": 2.3325920253120893,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.377858403790617,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 5.0, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.003451583820662768,
+    "legitimate": {
+     "mean_wait_seconds": 2.365893725508723,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.03506315844070244,
+    "legitimate": {
+     "mean_wait_seconds": 2.291023531631769,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.2506251911812245,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.03540691401554764,
+    "legitimate": {
+     "mean_wait_seconds": 2.2860322113482274,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.246188772132871,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 5.0, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.00367282176028306,
+    "legitimate": {
+     "mean_wait_seconds": 2.4330027996663874,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.10383551412542939,
+    "legitimate": {
+     "mean_wait_seconds": 2.08660194305008,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5256473694599593,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.1028302677992382,
+    "legitimate": {
+     "mean_wait_seconds": 2.054663364315586,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5166587078795915,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 5.0, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.0038734938307306726,
+    "legitimate": {
+     "mean_wait_seconds": 2.395010662920698,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.010469886152432592,
+    "legitimate": {
+     "mean_wait_seconds": 2.6656165362113553,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3376214865250278,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.010416279914615826,
+    "legitimate": {
+     "mean_wait_seconds": 2.6662329892342522,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3428889382663596,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 5.0, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.003451583820662768,
+    "legitimate": {
+     "mean_wait_seconds": 2.3622585678485812,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.025881471077424046,
+    "legitimate": {
+     "mean_wait_seconds": 2.647216769577047,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.5573148199645024,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.025549538304314803,
+    "legitimate": {
+     "mean_wait_seconds": 2.620118520326822,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.5592027000569306,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 5.0, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.00367282176028306,
+    "legitimate": {
+     "mean_wait_seconds": 2.4390358706350215,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.08330905890506511,
+    "legitimate": {
+     "mean_wait_seconds": 2.680485099165491,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.3233199004897083,
+     "median_wait_seconds": 1.0543771324180398,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.08331297322256803,
+    "legitimate": {
+     "mean_wait_seconds": 2.564526966009792,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 3.331639765750974,
+     "median_wait_seconds": 1.2734292943864602,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 50.0, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.03874343334852682,
+    "legitimate": {
+     "mean_wait_seconds": 2.0128168371000275,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.045936883211185914,
+    "legitimate": {
+     "mean_wait_seconds": 1.9744169710427562,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.6642159005485415,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.04587490531256631,
+    "legitimate": {
+     "mean_wait_seconds": 1.969282747991395,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.657670816194084,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 50.0, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.04030970409749075,
+    "legitimate": {
+     "mean_wait_seconds": 1.9826678732271543,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.06181359206701785,
+    "legitimate": {
+     "mean_wait_seconds": 1.8486251082468947,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.4942210138021204,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.062015653445860616,
+    "legitimate": {
+     "mean_wait_seconds": 1.8516891067873988,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.4845469055188207,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "booking, load 50.0, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.04195772347098491,
+    "legitimate": {
+     "mean_wait_seconds": 2.012628527478376,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.10738249432839556,
+    "legitimate": {
+     "mean_wait_seconds": 1.701259061026404,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.0128611679359096,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.10715409002366372,
+    "legitimate": {
+     "mean_wait_seconds": 1.689396515722978,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.0092080612492706,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 50.0, 6 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.03878102733348923,
+    "legitimate": {
+     "mean_wait_seconds": 2.012487961544972,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.044235532472989066,
+    "legitimate": {
+     "mean_wait_seconds": 2.0594193769111118,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.2396149440015938,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.04478260172764981,
+    "legitimate": {
+     "mean_wait_seconds": 2.053936275834364,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.2931130995106286,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 50.0, 24 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.04030970409749075,
+    "legitimate": {
+     "mean_wait_seconds": 1.9824665485469295,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.05400773744822747,
+    "legitimate": {
+     "mean_wait_seconds": 2.074251536620325,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.4606313616112576,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.05440624401268488,
+    "legitimate": {
+     "mean_wait_seconds": 2.0579215732409164,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5311949843675823,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  },
+  "probe, load 50.0, 96 clients": {
+   "no swarm": {
+    "forwards_with_another_request_waiting": 0.04204268890877293,
+    "legitimate": {
+     "mean_wait_seconds": 2.013542167343049,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "least suspicion first": {
+    "forwards_with_another_request_waiting": 0.0989094090289992,
+    "legitimate": {
+     "mean_wait_seconds": 2.0979477394275206,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.5619848164062438,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   },
+   "first come first served": {
+    "forwards_with_another_request_waiting": 0.09964665985320292,
+    "legitimate": {
+     "mean_wait_seconds": 2.026835358793422,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    },
+    "swarm": {
+     "mean_wait_seconds": 2.6295264165317014,
+     "median_wait_seconds": 0.0,
+     "never_forwarded": 0.0
+    }
+   }
+  }
+ }
+}

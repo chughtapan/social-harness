@@ -28,6 +28,7 @@ flagged when its score is at or over the threshold.
 `--check` runs the clustering on planted groups and the score on the one-column case."""
 
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -99,15 +100,20 @@ def score(matrix: np.ndarray, prints: list) -> np.ndarray:
 
 
 def separation(spam: np.ndarray, legitimate: np.ndarray) -> dict:
-    """How far a threshold on the score separates a swarm's clients from legitimate senders."""
-    levels = np.unique(np.concatenate([spam, legitimate]))
-    caught = np.array([np.mean(spam >= level) for level in levels])
-    false = np.array([np.mean(legitimate >= level) for level in levels])
-    over, level_with = spam[:, None] > legitimate[None, :], spam[:, None] == legitimate[None, :]
-    out = {"auc": float(over.mean() + 0.5 * level_with.mean()),
-           "false_positive_rate_at_90%_detection": float(false[caught >= REACHED].min())}
+    """How far a threshold on the score separates a swarm's clients from legitimate senders. A
+    sender is flagged at or over the threshold, so the false positives with `REACHED` of the
+    swarm flagged are the legitimate senders at or over the score that share of the swarm
+    reaches, and the detection at a false positive rate is the swarm over the first legitimate
+    score past that rate."""
+    spam, legitimate = np.sort(spam)[::-1], np.sort(legitimate)
+    under = np.searchsorted(legitimate, spam, side="left")
+    level_with = np.searchsorted(legitimate, spam, side="right") - under
+    reached = spam[math.ceil(REACHED * len(spam) - 1e-9) - 1]
+    out = {"auc": float(np.mean(under + 0.5 * level_with) / len(legitimate)),
+           "false_positive_rate_at_90%_detection": float(np.mean(legitimate >= reached))}
     for rate in RATES:
-        out[f"detection_at_{rate:.0%}_false_positives"] = float(caught[false <= rate].max(initial=0.0))
+        allowed = math.floor(rate * len(legitimate) + 1e-9)
+        out[f"detection_at_{rate:.0%}_false_positives"] = float(np.mean(spam > legitimate[::-1][allowed]))
     return out
 
 

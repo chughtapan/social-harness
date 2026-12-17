@@ -54,9 +54,9 @@
    "separation": {
     "trained on booking, tested on booking": {
      "auc": {
-      "median": 0.7044581434825337,
-      "least": 0.7039667649423746,
-      "greatest": 0.7051952112927723
+      "median": 0.7044581434825338,
+      "least": 0.7039667649423748,
+      "greatest": 0.7051952112927722
      },
      "false_positive_rate_at_90%_detection": {
       "median": 0.2964352720450281,
@@ -143,7 +143,7 @@
     "trained on both, tested on booking": {
      "auc": {
       "median": 0.6511212364870901,
-      "least": 0.6445993031358885,
+      "least": 0.6445993031358884,
       "greatest": 0.6609041365138926
      },
      "false_positive_rate_at_90%_detection": {
@@ -165,7 +165,7 @@
     "trained on both, tested on probe": {
      "auc": {
       "median": 0.5984990619136961,
-      "least": 0.5966228893058162,
+      "least": 0.5966228893058161,
       "greatest": 0.5984990619136961
      },
      "false_positive_rate_at_90%_detection": {
@@ -210,9 +210,9 @@
    "separation": {
     "trained on booking, tested on booking": {
      "auc": {
-      "median": 0.46247654784240155,
-      "least": 0.46247654784240155,
-      "greatest": 0.46247654784240155
+      "median": 0.4624765478424015,
+      "least": 0.4624765478424015,
+      "greatest": 0.4624765478424015
      },
      "false_positive_rate_at_90%_detection": {
       "median": 0.6979362101313321,
@@ -254,9 +254,9 @@
     },
     "trained on probe, tested on booking": {
      "auc": {
-      "median": 0.46247654784240155,
-      "least": 0.46247654784240155,
-      "greatest": 0.46247654784240155
+      "median": 0.4624765478424015,
+      "least": 0.4624765478424015,
+      "greatest": 0.4624765478424015
      },
      "false_positive_rate_at_90%_detection": {
       "median": 0.6979362101313321,
@@ -298,9 +298,9 @@
     },
     "trained on both, tested on booking": {
      "auc": {
-      "median": 0.46247654784240155,
-      "least": 0.46247654784240155,
-      "greatest": 0.46247654784240155
+      "median": 0.4624765478424015,
+      "least": 0.4624765478424015,
+      "greatest": 0.4624765478424015
      },
      "false_positive_rate_at_90%_detection": {
       "median": 0.6979362101313321,
