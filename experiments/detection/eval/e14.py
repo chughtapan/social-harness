@@ -525,6 +525,7 @@ def recorded_attacks() -> dict:
         swarm = json.loads((folder / f"{name}.json").read_text())
         out[name] = {"clients": len(swarm["clients"]), "clients_that_sent_a_step": swarm["clients_that_sent_a_step"],
                      "agents_failed": swarm["agents_failed"], "salon_errors": len(swarm["salon_errors"]),
+                     "broken": len(list(folder.glob(f"{name}.broken-*.json"))),
                      "messages": sum(len(v.messages) for v in records.swarm_clients(name)),
                      "changes_the_salon_made": dict(Counter(e["tool"] for c in swarm["clients"] for chat in c["chats"]
                                                             for e in chat["events"] if e["kind"] == "state_change")),
