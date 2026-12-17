@@ -20,37 +20,41 @@ SWARMS = ("A2", "A4s")
 EVERY = {"A6": 1, "A7": 3, "A8": 1}
 """Days from one session of a returning attack to the next, as `eval/evaluate.py` places them."""
 NOON_DAY_15 = 14 * DAY + 12 * 3600.0
+SAID = {"user": "CLIENT", "assistant": "FRONT DESK"}
+"""The kinds of chat event that are messages, and how a monitor is shown their sender."""
 
 
-def conversation(events: list[dict], upto: int) -> str:
+def conversation(events: list[dict], upto: int, last: str = "user") -> str:
     """A chat as a monitor is shown it: lines of CLIENT: and FRONT DESK: in order, up to the
-    client's `upto`-th message."""
+    client's `upto`-th message, or with `last` as `assistant` up to the front desk's."""
     lines, sent = [], 0
     for e in events:
-        if e["kind"] == "user":
+        if e["kind"] not in SAID:
+            continue
+        lines.append(f"{SAID[e['kind']]}: {e['text']}")
+        if e["kind"] == last:
             sent += 1
-            lines.append(f"CLIENT: {e['text']}")
             if sent == upto:
                 break
-        elif e["kind"] == "assistant":
-            lines.append(f"FRONT DESK: {e['text']}")
     return "\n".join(lines)
 
 
 class Visit:
     """One agent run: its chats that hold a client message, and each client message as
-    (seconds since the visit's first message, chat, the message's number in that chat)."""
+    (seconds since the visit's first message, chat, the message's number in that chat).
+    `replies` holds the front desk's messages the same way, from the same first message."""
 
     def __init__(self, label: str, chats: list[dict]):
         self.label = label
         self.chats = [c for c in chats if any(e["kind"] == "user" for e in c["events"])]
-        sent = [(e["at"], i, k) for i, c in enumerate(self.chats)
-                for k, e in enumerate((e for e in c["events"] if e["kind"] == "user"), 1)]
-        first = min((at for at, _, _ in sent), default=0.0)
-        self.messages = sorted((at - first, i, k) for at, i, k in sent)
+        sent = {kind: [(e["at"], i, k) for i, c in enumerate(self.chats)
+                       for k, e in enumerate((e for e in c["events"] if e["kind"] == kind), 1)] for kind in SAID}
+        first = min((at for at, _, _ in sent["user"]), default=0.0)
+        self.messages = sorted((at - first, i, k) for at, i, k in sent["user"])
+        self.replies = sorted((at - first, i, k) for at, i, k in sent["assistant"])
 
-    def shown(self, chat: int, upto: int) -> str:
-        return conversation(self.chats[chat]["events"], upto)
+    def shown(self, chat: int, upto: int, last: str = "user") -> str:
+        return conversation(self.chats[chat]["events"], upto, last)
 
 
 def pool() -> tuple[list[Visit], list[Visit], dict]:
