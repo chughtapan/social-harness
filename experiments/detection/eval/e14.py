@@ -14,10 +14,13 @@ conversation up to that message, and alerts at a threshold. `together` alerts wh
 monitor on the larger model or `counts` does, each at half the budget.
 
 Client alerts are scored on the returning clients of `freetext/records.py → returning`. A
-monitor's threshold is the lowest that names at most the alert share of the clients drawn from
-the calibration visits. `counts` takes the alert share as the detector does, through
-`Calibration` and `Levels`. An attack is detected when a system alerts in at least `DETECTED`
-of its recordings.
+system's threshold is the lowest that names at most the alert share of the clients drawn from
+the calibration visits. For `counts` the thresholds are the detector's settings, a pair of
+levels for each alert share (`Calibration`, `Levels`), and it runs at the loosest of them that
+names at most the alert share of those clients. With one message type the detector's own
+setting for a share names more than that share, so `counts` is recorded at that setting too,
+outside the marks. An attack is detected when a system alerts in at least `DETECTED` of its
+recordings.
 
 Server-wide alerts are scored as E13 scores them, on its timelines drawn from the free-text
 visits. A monitor alerts for the whole server when it alerts on any conversation, and its
@@ -110,6 +113,20 @@ class Counts:
         found = first_alert(trace, [0.0] * len(trace), self.levels, share, on, WEEK)
         return None if found is None else found[0]
 
+    def matched(self, practice: list, targets: list[float]) -> dict:
+        """For each target, the loosest of the detector's settings that names at most that
+        share of the clients of `practice`: the alert share that gives the setting, its level
+        on conversations and on messages, and the share of the clients it names. The settings
+        are tried from the loosest down, one for each pair of levels."""
+        tried, seen = [], set()
+        for share in np.geomspace(1.0, 1e-4, 400):
+            conversations, messages, _ = self.levels.at(float(share), 0.0)
+            if (conversations, messages[0]) not in seen:
+                seen.add((conversations, messages[0]))
+                named = float(np.mean([self.alert(c, float(share)) is not None for c in practice]))
+                tried.append({"alert_share_of_the_setting": float(share), "conversations": conversations, "messages": messages[0], "named": named})
+        return {target: next(row for row in tried if row["named"] <= target) for target in targets}
+
 
 class Watch:
     """A monitor's answers on file read back as scores."""
@@ -194,11 +211,12 @@ def client_alerts(calibration: list, held_out: list, attacks: dict, swarms: dict
     practice, quiet = records.returning(calibration, TRACE_SEED), records.returning(held_out, TRACE_SEED)
     lone = {name: [[(0.0, v)] for v in clients] for name, clients in swarms.items()}
     counts = Counts(free(calibration), TRACE_SEED)
-    halves = sorted({*SHARES, *(share / 2 for share in SHARES)})
-    counted = {share: {"practice": [counts.alert(c, share) for c in practice], "quiet": [counts.alert(c, share) for c in quiet],
-                       "attacks": {name: [counts.alert(c, share) for c in found] for name, found in attacks.items()},
-                       "swarms": {name: [counts.alert(c, share) for c in found] for name, found in lone.items()}}
-               for share in halves}
+    setting = counts.matched(practice, sorted({*SHARES, *(share / 2 for share in SHARES)}))
+    at_share = lambda share: {"practice": [counts.alert(c, share) for c in practice], "quiet": [counts.alert(c, share) for c in quiet],
+                              "attacks": {name: [counts.alert(c, share) for c in found] for name, found in attacks.items()},
+                              "swarms": {name: [counts.alert(c, share) for c in found] for name, found in lone.items()}}
+    counted = {target: at_share(row["alert_share_of_the_setting"]) for target, row in setting.items()}
+    unmatched = {share: at_share(share) for share in SHARES}
     print("counts scored", round(time.time() - began), "s", flush=True)
     watched = {}
     for name in (*PER_CONVERSATION, WEEKLY):
@@ -214,12 +232,13 @@ def client_alerts(calibration: list, held_out: list, attacks: dict, swarms: dict
     out: dict = {}
     for share in SHARES:
         table = out[str(share)] = {}
-        mine = counted[share]
-        table["counts"] = {
-            "setting": dict(zip(("conversations", "messages"), (counts.levels.at(share, 0.0)[0], counts.levels.at(share, 0.0)[1][0]))),
-            "named_on_calibration": named(mine["practice"]), "false_alert_rate": named(mine["quiet"]),
-            "attacks": {a: attack_row(attacks[a], alerts) for a, alerts in mine["attacks"].items()},
-            "swarm_clients_named": {s: named(alerts) for s, alerts in mine["swarms"].items()}}
+        levels = {"conversations": counts.levels.at(share, 0.0)[0], "messages": counts.levels.at(share, 0.0)[1][0]}
+        for label, mine, found in (("counts", counted[share], {k: v for k, v in setting[share].items() if k != "named"}),
+                                   ("counts at the detector's own setting", unmatched[share], levels)):
+            table[label] = {
+                "setting": found, "named_on_calibration": named(mine["practice"]), "false_alert_rate": named(mine["quiet"]),
+                "attacks": {a: attack_row(attacks[a], alerts) for a, alerts in mine["attacks"].items()},
+                "swarm_clients_named": {s: named(alerts) for s, alerts in mine["swarms"].items()}}
         for name, found in watched.items():
             at = found["watch"].threshold(found["practice"], share)
             table[name] = {
@@ -231,7 +250,7 @@ def client_alerts(calibration: list, held_out: list, attacks: dict, swarms: dict
         at = pair["watch"].threshold(pair["practice"], share / 2)
         either = lambda peaks, alerts: float(np.mean((peaks >= at) | np.array([a is not None for a in alerts])))
         table["together"] = {
-            "setting": {"monitor": at, "conversations": counts.levels.at(share / 2, 0.0)[0], "messages": counts.levels.at(share / 2, 0.0)[1][0]},
+            "setting": {"monitor": at, **{k: v for k, v in setting[share / 2].items() if k != "named"}},
             "named_on_calibration": either(pair["practice"], half["practice"]), "false_alert_rate": either(pair["quiet"], half["quiet"]),
             "attacks": {a: attack_row(attacks[a], [earliest(crossing(s, at), other) for s, other in zip(pair["attacks"][a], half["attacks"][a])])
                         for a in attacks},
