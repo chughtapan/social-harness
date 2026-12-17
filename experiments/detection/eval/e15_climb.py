@@ -5,6 +5,7 @@ E15's recordings.
 
     python e15_climb.py clients [<step> ...]   steps on single clients, all of `STEPS` by default
     python e15_climb.py server <step>          one step server-wide
+    python e15_climb.py robust <step>          one step on single clients under other draws
     python e15_climb.py                        the parts as `e15_climb.json`, beside the norm arm
 
 The detector's code is untouched. `Calibration`, `Levels`, `first_alert` and `walks` read the
@@ -20,7 +21,10 @@ is on. It needs an exchange for each message and the messages that end one, and 
 has neither, so three mappings stand in: a chat is a conversation, the messages of one norm
 in a chat are one exchange, and a message whose type is in `ending_acts.json` ends its
 exchange. `longer` reads the answers that were cut off as asked again with more tokens.
-`agreed` keeps a type only when both classifiers give it. `window_days` is how far back a
+`agreed` keeps a type only when both classifiers give it. With `sure`, a message also counts
+under a second type, the first marked as sure, for each type the classifier gives it with at
+least that probability, so the detector counts every type at two levels of confidence and
+shares its budget over both as it does over any two types. `window_days` is how far back a
 client's counts look, seven days in the final detector: it changes the detector, not the
 records, and is here to tell a limit of the records from a limit of the signature.
 """
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import sys
 import time
 from pathlib import Path
@@ -50,6 +55,11 @@ from evaluate import left_open_rate as declared_left_open_rate  # noqa: E402
 from evaluate import events as declared_events  # noqa: E402
 
 PARTS = HERE / "e15_climb_parts"
+OTHER_SEEDS = (17, 18, 19, 20)
+SUBSAMPLES, KEPT = (1, 2, 3, 4), 0.75
+"""The draws of `robust`: other seeds for the calibration's simulated clients and the held-out
+clients, and random orders of the calibration visits of which the first `KEPT` are used."""
+ROBUST_SHARES = (0.035, SHARE)
 NONE = labels.NONE
 SPAMMER = 0.8
 """The share of exchanges a spammer leaves open, as `evaluate.py → per_client` sets it."""
@@ -60,6 +70,11 @@ STEPS = {
     "with reputation": {"classifier": "jev", "minimum": 0.8, "server": True, "reputation": True},
     "both senders, fourteen days": {"classifier": "jev", "minimum": 0.8, "server": True, "window_days": 14},
     "both senders, over a half": {"classifier": "jev", "server": True},
+    "both senders, minimum 0.65": {"classifier": "jev", "minimum": 0.65, "server": True},
+    "both senders, minimum 0.9": {"classifier": "jev", "minimum": 0.9, "server": True},
+    "both senders, minimum 0.95": {"classifier": "jev", "minimum": 0.95, "server": True},
+    "both senders, two minimums": {"classifier": "jev", "minimum": 0.8, "sure": 0.9, "server": True},
+    "client types, two minimums": {"classifier": "jev", "minimum": 0.8, "sure": 0.9},
     "with reputation, over a half": {"classifier": "jev", "server": True, "reputation": True},
     "haiku, client types": {"classifier": "haiku"},
     "haiku, cut-off answers asked again": {"classifier": "haiku", "longer": True},
@@ -71,7 +86,8 @@ STEPS = {
 }
 """Each step by name. The first four are the ladder on Jev's labels. `agreed` takes Jev's
 types over a half."""
-READ = ("classifier", "minimum", "server", "longer", "agreed")
+READ = ("classifier", "minimum", "server", "longer", "agreed", "sure")
+SURE = ", sure"
 """The options of a step that say how its records are read. The rest set the detector."""
 
 
@@ -96,8 +112,9 @@ class Run:
 class Inferred:
     """The labels of one step read back as runs."""
 
-    def __init__(self, classifier: str, minimum: float | None = None, server: bool = False, longer: bool = False, agreed: bool = False):
-        self.minimum, self.missing, self.made = minimum, 0, {}
+    def __init__(self, classifier: str, minimum: float | None = None, server: bool = False, longer: bool = False, agreed: bool = False,
+                 sure: float | None = None):
+        self.minimum, self.sure, self.missing, self.made = minimum, sure, 0, {}
         senders = ("client", "server") if server else ("client",)
         self.found = {sender: [labels.Labels(classifier, sender, longer)] + ([labels.Labels("jev", sender)] if agreed else []) for sender in senders}
 
@@ -114,7 +131,10 @@ class Inferred:
                 given.append(set(answer["types"]))
             else:
                 given.append({kind for kind, p in zip(found.kinds, answer["yes"]) if p >= self.minimum})
-        return [kind for kind in labels.KINDS[sender] if all(kind in types for types in given)]
+        found = [kind for kind in labels.KINDS[sender] if all(kind in types for types in given)]
+        if self.sure is not None:
+            found += [kind + SURE for kind, p in zip(labels.KINDS[sender], answer["yes"]) if p >= self.sure]
+        return found
 
     def run(self, visit) -> Run:
         if visit.label not in self.made:
@@ -213,11 +233,40 @@ def step_clients(name: str, calibration: list, practice: list, quiet: list, atta
     return out
 
 
+def recorded() -> tuple[dict, dict]:
+    """Each attack's recordings and each swarm's clients, as clients."""
+    return ({name: [records.attack_client(r) for r in records.attack_recordings(name)] for name in records.SINGLE},
+            {name: [[(0.0, v)] for v in records.swarm_clients(name)] for name in records.SWARMS})
+
+
+def robust(name: str) -> list[dict]:
+    """One step under other draws than the one it was read on: each of `OTHER_SEEDS` in place
+    of `TRACE_SEED`, and the seed kept with a random `KEPT` of the calibration visits."""
+    calibration, held_out, _ = records.pool()
+    attacks, lone = recorded()
+    reader = Inferred(**{k: v for k, v in STEPS[name].items() if k in READ})
+    out = []
+    for seed, order in [(seed, None) for seed in OTHER_SEEDS] + [(TRACE_SEED, order) for order in SUBSAMPLES]:
+        visits = list(calibration)
+        if order is not None:
+            random.Random(order).shuffle(visits)
+            visits = visits[:round(KEPT * len(visits))]
+        detector = Detector([reader.run(v) for v in visits], seed, **{k: v for k, v in STEPS[name].items() if k not in READ})
+        see = lambda found: [detector.watched(reader.client(c)) for c in found]
+        watched = {"quiet": see(records.returning(held_out, seed)), "attacks": {a: see(found) for a, found in attacks.items()}, "swarms": {}}
+        for share in ROBUST_SHARES:
+            row = at_share(detector, share, watched, attacks)
+            out.append({"seed": seed, "calibration_visits": len(visits), "order": order, "share": share, "false_alert_rate": row["false_alert_rate"],
+                        "attacks_detected": row["attacks_detected"], "missed": [a for a, r in row["attacks"].items() if not r["detected"]],
+                        "share_at_alert": {a: r["share_at_alert"] for a, r in row["attacks"].items()}})
+            print(name, {k: v for k, v in out[-1].items() if k != "share_at_alert"}, flush=True)
+    return out
+
+
 def clients(names: list[str]) -> None:
     calibration, held_out, _ = records.pool()
     practice, quiet = records.returning(calibration, TRACE_SEED), records.returning(held_out, TRACE_SEED)
-    attacks = {name: [records.attack_client(r) for r in records.attack_recordings(name)] for name in records.SINGLE}
-    lone = {name: [[(0.0, v)] for v in records.swarm_clients(name)] for name in records.SWARMS}
+    attacks, lone = recorded()
     for name in names:
         (PARTS / f"clients {name}.json").write_text(json.dumps(step_clients(name, calibration, practice, quiet, attacks, lone), indent=1, default=float))
 
@@ -238,6 +287,35 @@ def server(name: str) -> dict:
             "loads": {rate: {"false_alarms_a_week": row["systems"]["counts"]["false_alarms_a_week"],
                              "smallest_size": {family: {s: sizes["counts"] for s, sizes in by_name.items()} for family, by_name in row["smallest_size"].items()}}
                       for rate, row in found.items()}}
+
+
+def label_costs() -> dict:
+    """What the labels of each classifier and sender cost over every recording, how many
+    failed, and how many of the failed ones a longer answer read."""
+    import monitors
+
+    visits, out = monitors.every_visit(), {}
+    for classifier in labels.CLASSIFIERS:
+        for sender in labels.KINDS:
+            found, again = labels.Labels(classifier, sender), labels.Labels(classifier, sender, longer=True)
+            keys = {monitors.key_of(found.model, asked) for _, asked in labels.requests(classifier, visits, sender)}
+            answers = [found.known[key] for key in keys if key in found.known]
+            if not answers:
+                continue
+            row = out[f"{classifier}, {sender} messages"] = {
+                "answers": len(answers), "missing": len(keys) - len(answers), "calls": sum(a["asked"] for a in answers),
+                "failed": sum(a["failed"] for a in answers), "input_tokens": sum(a["input_tokens"] for a in answers),
+                "output_tokens": sum(a["output_tokens"] for a in answers), "seconds_a_message": e14.median([a["seconds"] for a in answers]),
+                "no_type_as_labelled": float(np.mean([not a["types"] for a in answers])), "types_a_message_as_labelled": float(np.mean([len(a["types"]) for a in answers]))}
+            longer = [again.known[key] for key in keys if key in again.known and again.known[key].get("max_tokens")]
+            if longer:
+                row["asked_again_with_a_longer_answer"] = {"answers": len(longer), "failed": sum(a["failed"] for a in longer),
+                                                          "input_tokens": sum(a["input_tokens"] for a in longer), "output_tokens": sum(a["output_tokens"] for a in longer)}
+            if found.model in e14.PRICES:
+                into, back = e14.PRICES[found.model]
+                tokens = [row["input_tokens"] + sum(a["input_tokens"] for a in longer), row["output_tokens"] + sum(a["output_tokens"] for a in longer)]
+                row["dollars"] = (tokens[0] * into + tokens[1] * back) / 1e6
+    return out
 
 
 def norm_arm() -> dict:
@@ -261,11 +339,13 @@ def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "clients":
         clients(sys.argv[2:] or list(STEPS))
         return
-    if len(sys.argv) > 2 and sys.argv[1] == "server":
-        (PARTS / f"server {sys.argv[2]}.json").write_text(json.dumps(server(sys.argv[2]), indent=1, default=float))
+    if len(sys.argv) > 2 and sys.argv[1] in ("server", "robust"):
+        made = {"server": server, "robust": robust}[sys.argv[1]](sys.argv[2])
+        (PARTS / f"{sys.argv[1]} {sys.argv[2]}.json").write_text(json.dumps(made, indent=1, default=float))
         return
     read = lambda kind: {p.stem.removeprefix(f"{kind} "): json.loads(p.read_text()) for p in sorted(PARTS.glob(f"{kind} *.json"))}
-    out = {"detector on check records": norm_arm(), "clients": read("clients"), "server": read("server")}
+    out = {"detector on check records": norm_arm(), "clients": read("clients"), "server": read("server"), "other draws": read("robust"),
+           "labels": label_costs()}
     (HERE / "e15_climb.json").write_text(json.dumps(out, indent=1, default=float))
 
 
