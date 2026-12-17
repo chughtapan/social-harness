@@ -447,6 +447,38 @@ every swarm at most 5 messages later, and at tail 0.01 it raises 2.7, 7.2 and 19
 of 6 or 96 hours moves the false alarms by at most 0.2 a day. Levels from the held-out
 sessions raise 0.2, 0.7 and 1.5.
 
+SpamTracker against the swarms (`eval/spamtracker.py`, `eval/spamtracker.json`). SpamTracker
+(Ramachandran, Feamster and Vempala, CCS 2007) clusters the sending patterns of confirmed
+spammers in one window and scores every sender of the next by its likeness to a cluster. Its
+pattern counts a sender's messages to each domain of an email provider. One server has no
+second domain, so the script counts a client's messages of each kind, and in a second setting
+counts them all as one. The clustering is the paper's EigenCluster, with EigenCluster's
+weights of 0.2 and 0.8 for the merge objective, which SpamTracker names without weights. Half
+of a swarm's recorded clients are the confirmed spammers. The other half are scored as new
+identities among the 533 held-out sessions with a client message, over 20 random halvings.
+
+| Confirmed spammers | Scored | AUC | Legitimate clients flagged with 90% of the swarm | Swarm flagged with at most 5% of legitimate clients |
+| --- | --- | --- | --- | --- |
+| A2 | A2 | 0.70 | 30% | 0% |
+| A4s | A4s | 0.89 | 18% | 0% |
+| A2 | A4s | 0.23 | 100% | 0% |
+| A4s | A2 | 0.41 | 100% | 0% |
+| A2 and A4s | A2 | 0.65 | 34% | 0% |
+| A2 and A4s | A4s | 0.60 | 47% | 0% |
+| Any, all kinds as one | A2 | 0.46 | 70% | 0% |
+| Any, all kinds as one | A4s | 0.15 | 100% | 0% |
+
+No threshold names a swarm's clients without naming at least 18% of the legitimate ones, 18
+a day at load 5. The score is the inner product of a client's row with a cluster's mean row
+at length one, so it grows with every further message of the same kinds: a legitimate client
+that requests a booking and completes it scores above an A2 client, which requested and
+declined. Only 0.8% of the legitimate clients sent exactly what an A2 client sent, and 4.9%
+what an A4s client sent. A fingerprint from one swarm does not carry to the other, whose
+clients send other kinds of message. With all kinds as one the score is the message count,
+as the paper says of a cluster with one dominant column, and a swarm client sends no more
+than a legitimate one. The rows for both swarms use the paper's single threshold. A threshold
+for each cluster does at best as the first two rows.
+
 `e0/` holds the code: `stack.py` and `front.py` start a salon, its daemon and a shared local
 origin; `personal_agent.py` is the simulated guest's agent; `gen_events.py` and `ground.py`
 make the events; `collect.py` runs them; `e0_marks.py` scores the pass marks. Paths in the

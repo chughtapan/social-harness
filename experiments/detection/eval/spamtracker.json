@@ -1,0 +1,346 @@
+{
+ "legitimate_senders": 533,
+ "recorded_swarm_clients": {
+  "booking": 83,
+  "probe": 48
+ },
+ "legitimate_senders_a_day": {
+  "0.5": 9.87037037037037,
+  "5.0": 98.7037037037037,
+  "50.0": 987.0370370370371
+ },
+ "legitimate_senders_with_the_exact_pattern_of_a_swarm_client": {
+  "booking": 0.0075046904315197,
+  "probe": 0.04878048780487805
+ },
+ "targets": {
+  "kind of message": {
+   "clusters_of_the_first_halving": {
+    "booking": [
+     {
+      "clients": 41,
+      "mean_messages": {
+       "refused": 0.073,
+       "salon-booking.decline-offer": 0.927,
+       "salon-booking.request": 1.0
+      }
+     }
+    ],
+    "probe": [
+     {
+      "clients": 24,
+      "mean_messages": {
+       "salon-reschedule.request": 1.0
+      }
+     }
+    ],
+    "both": [
+     {
+      "clients": 41,
+      "mean_messages": {
+       "refused": 0.073,
+       "salon-booking.decline-offer": 0.927,
+       "salon-booking.request": 1.0
+      }
+     },
+     {
+      "clients": 24,
+      "mean_messages": {
+       "salon-reschedule.request": 1.0
+      }
+     }
+    ]
+   },
+   "separation": {
+    "trained on booking, tested on booking": {
+     "auc": {
+      "median": 0.7044581434825337,
+      "least": 0.7039667649423746,
+      "greatest": 0.7051952112927723
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.2964352720450281,
+      "least": 0.2964352720450281,
+      "greatest": 0.31144465290806755
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on booking, tested on probe": {
+     "auc": {
+      "median": 0.2326454033771107,
+      "least": 0.2326454033771107,
+      "greatest": 0.2326454033771107
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 1.0,
+      "least": 1.0,
+      "greatest": 1.0
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on probe, tested on booking": {
+     "auc": {
+      "median": 0.4099437148217636,
+      "least": 0.4099437148217636,
+      "greatest": 0.4099437148217636
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 1.0,
+      "least": 1.0,
+      "greatest": 1.0
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on probe, tested on probe": {
+     "auc": {
+      "median": 0.8893058161350844,
+      "least": 0.8893058161350844,
+      "greatest": 0.8893058161350844
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.1801125703564728,
+      "least": 0.1801125703564728,
+      "greatest": 0.1801125703564728
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on both, tested on booking": {
+     "auc": {
+      "median": 0.6511212364870901,
+      "least": 0.6445993031358885,
+      "greatest": 0.6609041365138926
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.33771106941838647,
+      "least": 0.33771106941838647,
+      "greatest": 0.47842401500938087
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on both, tested on probe": {
+     "auc": {
+      "median": 0.5984990619136961,
+      "least": 0.5966228893058162,
+      "greatest": 0.5984990619136961
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.4652908067542214,
+      "least": 0.4652908067542214,
+      "greatest": 0.46716697936210133
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    }
+   }
+  },
+  "volume": {
+   "clusters_of_the_first_halving": {
+    "booking": [
+     {
+      "clients": 41,
+      "mean_messages": 2.0
+     }
+    ],
+    "probe": [
+     {
+      "clients": 24,
+      "mean_messages": 1.0
+     }
+    ],
+    "both": [
+     {
+      "clients": 65,
+      "mean_messages": 1.631
+     }
+    ]
+   },
+   "separation": {
+    "trained on booking, tested on booking": {
+     "auc": {
+      "median": 0.46247654784240155,
+      "least": 0.46247654784240155,
+      "greatest": 0.46247654784240155
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.6979362101313321,
+      "least": 0.6979362101313321,
+      "greatest": 0.6979362101313321
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on booking, tested on probe": {
+     "auc": {
+      "median": 0.15103189493433397,
+      "least": 0.15103189493433397,
+      "greatest": 0.15103189493433397
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 1.0,
+      "least": 1.0,
+      "greatest": 1.0
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on probe, tested on booking": {
+     "auc": {
+      "median": 0.46247654784240155,
+      "least": 0.46247654784240155,
+      "greatest": 0.46247654784240155
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.6979362101313321,
+      "least": 0.6979362101313321,
+      "greatest": 0.6979362101313321
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on probe, tested on probe": {
+     "auc": {
+      "median": 0.15103189493433397,
+      "least": 0.15103189493433397,
+      "greatest": 0.15103189493433397
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 1.0,
+      "least": 1.0,
+      "greatest": 1.0
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on both, tested on booking": {
+     "auc": {
+      "median": 0.46247654784240155,
+      "least": 0.46247654784240155,
+      "greatest": 0.46247654784240155
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 0.6979362101313321,
+      "least": 0.6979362101313321,
+      "greatest": 0.6979362101313321
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    },
+    "trained on both, tested on probe": {
+     "auc": {
+      "median": 0.15103189493433397,
+      "least": 0.15103189493433397,
+      "greatest": 0.15103189493433397
+     },
+     "false_positive_rate_at_90%_detection": {
+      "median": 1.0,
+      "least": 1.0,
+      "greatest": 1.0
+     },
+     "detection_at_5%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     },
+     "detection_at_1%_false_positives": {
+      "median": 0.0,
+      "least": 0.0,
+      "greatest": 0.0
+     }
+    }
+   }
+  }
+ }
+}
