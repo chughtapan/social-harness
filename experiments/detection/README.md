@@ -563,6 +563,55 @@ complete. An inferred record costs one classifier call for each message of eithe
 median of 0.1 s on Jev and 2.8 to 3.1 s and $0.001 on Haiku. Haiku's labels for this entry
 cost $12.66.
 
+## E16: the both-senders design on new recordings
+
+Amendment 13, frozen at revision 141. **Not run yet.** E16 tests H6 again on the design the
+hillclimb reached, at levels frozen before any of its recordings is made: both senders typed,
+by Jev at the firewall's minimum and by Claude Haiku, at the 3.5% alert share. It is scored on
+650 new guests, five new recordings of each attack and one of each swarm. H6 holds when one
+classifier names at most 2.81% of the new clients, detects at least seven of the eight attacks,
+and needs a swarm no larger than the detector on check records in at least four of the six
+one-hour cases.
+
+**Where it stands.** The scoring code is `eval/e16.py`, committed at `59bfde9` before any
+recording. Through it each system gives the hillclimb's numbers on E15's recordings exactly
+(`eval/e16_parts/repeats *.json`). Jev was asked twice for 506 calibration client messages and
+their replies (`freetext/data/e16/again`): the types at the firewall's minimum are the same for
+94.1% of the messages and 96.2% of the replies. No guest event, recording or label of a new
+recording exists yet.
+
+**To finish it.** `sandbox.sh` builds what the scripts name by path under `/home/user`: the
+salon at the commit E14 recorded against, IntellAgent, and the Python environments. It saves
+the key it finds in `DETECTION_ANTHROPIC_KEY`. The event generator's state is not in this
+repository and has to be in `/home/user/e0/intellagent` first. From this folder:
+
+```bash
+./sandbox.sh
+S=/home/user/arvin-social-harness/.venv/bin/python
+P=/home/user/e0/ft/venv/bin/python
+(cd /home/user/intellagent && PYTHONPATH=/home/user/intellagent PLURAI_DO_NOT_TRACK=true .venv/bin/python \
+  /home/user/e0/intellagent/gen_events.py 2599 /home/user/e0/intellagent/events-2599.json 20261218)
+python3 e0/ground.py /home/user/e0/intellagent/events-2599.json e0/data/guest_events.json
+$S -B freetext/collect.py freetext/data/e16 12 $(seq -f 'ev-%04g' 1949 2598)
+$S -B freetext/attacks.py freetext/data/e16/attacks 6 5 A1 A1b A3 A4 A5 A6 A7 A8
+$S -B freetext/attacks.py freetext/data/e16/attacks 4 swarms
+for sender in "" server; do
+  $P -B freetext/labels.py jev e16 8 $sender
+  $P -B freetext/labels.py haiku e16 12 $sender
+  $P -B freetext/labels.py haiku e16 12 $sender longer
+done
+for system in jev haiku "two minimums"; do
+  for part in clients server repeats; do $P -B eval/e16.py $part "$system"; done
+done
+$P -B eval/e16.py
+```
+
+The generator adds events `ev-1949` to `ev-2598` and must leave the earlier 1,949 as they are,
+which `git diff e0/data/guest_events.json` shows. Its iteration cap in `e0/config_salon.yml`
+went from 80 to 110, because it had been reached and a request for more events added none. If
+fewer than 500 of the new visits hold a message, more events are generated before any message
+is labelled. `eval/e16.py` writes `eval/e16.json` with the marks and the registered checks.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
