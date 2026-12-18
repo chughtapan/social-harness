@@ -19,5 +19,5 @@ dataset:
     max_difficult_level: 10
     num_samples: 750
     mini_batch_size: 25
-    max_iterations: 80
+    max_iterations: 110
     cost_limit: 1000

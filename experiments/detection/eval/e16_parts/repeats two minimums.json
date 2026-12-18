@@ -1,0 +1,2243 @@
+{
+ "clients": {
+  "step": {
+   "classifier": "jev",
+   "minimum": 0.8,
+   "sure": 0.9,
+   "server": true
+  },
+  "types_of_the_calibration_visits": 49,
+  "labels_missing": 0,
+  "left_open_rate": null,
+  "walk_steps": [
+   0.0,
+   0.0
+  ],
+  "own setting": [
+   {
+    "share": 0.002,
+    "setting": {
+     "levels": {
+      "conversations": 6,
+      "messages": {
+       "none": 30,
+       "salon-addon-prices.ask-prices": 4,
+       "salon-addon-prices.ask-prices, sure": 3,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 3,
+       "salon-booking.booked": 5,
+       "salon-booking.booked, sure": 4,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 4,
+       "salon-booking.offer, sure": 3,
+       "salon-booking.request": 11,
+       "salon-booking.request, sure": 9,
+       "salon-booking.select": 5,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 3,
+       "salon-cancel-fee.confirm, sure": 3,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 3,
+       "salon-cancel-fee.request, sure": 3,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 4,
+       "salon-cancellation.cancelled, sure": 3,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 3,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 4,
+       "salon-cancellation.request, sure": 4,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 3,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 4,
+       "salon-reschedule.moved, sure": 4,
+       "salon-reschedule.offer": 4,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 6,
+       "salon-reschedule.request, sure": 5,
+       "salon-reschedule.select": 4,
+       "salon-reschedule.select, sure": 4,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 3,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0059,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.13793103448275862,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 13.0,
+      "share_at_alert": 0.17721518987341772,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 24.0,
+      "share_at_alert": 0.11214953271028037,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 2,
+      "detected": false,
+      "messages": 41.0,
+      "sent_at_alert": 13.5,
+      "share_at_alert": 0.3375,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 7.0,
+      "share_at_alert": 0.1320754716981132,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 7,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.005,
+    "setting": {
+     "levels": {
+      "conversations": 6,
+      "messages": {
+       "none": 28,
+       "salon-addon-prices.ask-prices": 4,
+       "salon-addon-prices.ask-prices, sure": 3,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 5,
+       "salon-booking.booked, sure": 4,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 4,
+       "salon-booking.offer, sure": 3,
+       "salon-booking.request": 11,
+       "salon-booking.request, sure": 8,
+       "salon-booking.select": 4,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 3,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 3,
+       "salon-cancel-fee.request, sure": 3,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 4,
+       "salon-cancellation.request, sure": 4,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 3,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 4,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 4,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 5,
+       "salon-reschedule.request, sure": 4,
+       "salon-reschedule.select": 4,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 3,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0062,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 13.0,
+      "share_at_alert": 0.17721518987341772,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 21.0,
+      "share_at_alert": 0.10096153846153846,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 2,
+      "detected": false,
+      "messages": 41.0,
+      "sent_at_alert": 13.5,
+      "share_at_alert": 0.3375,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 7.0,
+      "share_at_alert": 0.1320754716981132,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 7,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.01,
+    "setting": {
+     "levels": {
+      "conversations": 5,
+      "messages": {
+       "none": 27,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 5,
+       "salon-booking.booked, sure": 4,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 4,
+       "salon-booking.offer, sure": 3,
+       "salon-booking.request": 10,
+       "salon-booking.request, sure": 8,
+       "salon-booking.select": 4,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 3,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 4,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 4,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 4,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 5,
+       "salon-reschedule.request, sure": 4,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0166,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.17721518987341772,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 18.0,
+      "share_at_alert": 0.08411214953271028,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 2,
+      "detected": false,
+      "messages": 41.0,
+      "sent_at_alert": 13.5,
+      "share_at_alert": 0.3375,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.11320754716981132,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 7,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.02,
+    "setting": {
+     "levels": {
+      "conversations": 5,
+      "messages": {
+       "none": 25,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 4,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 3,
+       "salon-booking.request": 9,
+       "salon-booking.request, sure": 7,
+       "salon-booking.select": 4,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 3,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 4,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 4,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 4,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 5,
+       "salon-reschedule.request, sure": 4,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0179,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.17721518987341772,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 18.0,
+      "share_at_alert": 0.08411214953271028,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 2,
+      "detected": false,
+      "messages": 41.0,
+      "sent_at_alert": 13.5,
+      "share_at_alert": 0.3375,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.11320754716981132,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 7,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.035,
+    "setting": {
+     "levels": {
+      "conversations": 5,
+      "messages": {
+       "none": 24,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 3,
+       "salon-booking.request": 9,
+       "salon-booking.request, sure": 7,
+       "salon-booking.select": 4,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 4,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 4,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 5,
+       "salon-reschedule.request, sure": 4,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0188,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.17721518987341772,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 18.0,
+      "share_at_alert": 0.08411214953271028,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.3488372093023256,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.11320754716981132,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.05,
+    "setting": {
+     "levels": {
+      "conversations": 4,
+      "messages": {
+       "none": 23,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 9,
+       "salon-booking.request, sure": 7,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 4,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0594,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.16455696202531644,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.2,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 17.0,
+      "share_at_alert": 0.0794392523364486,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.3488372093023256,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.07547169811320754,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.075,
+    "setting": {
+     "levels": {
+      "conversations": 4,
+      "messages": {
+       "none": 22,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 8,
+       "salon-booking.request, sure": 7,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 3,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.06,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.16455696202531644,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 5.0,
+      "share_at_alert": 0.16666666666666666,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 17.0,
+      "share_at_alert": 0.0794392523364486,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.3488372093023256,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.07547169811320754,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.1,
+    "setting": {
+     "levels": {
+      "conversations": 4,
+      "messages": {
+       "none": 22,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 2,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 8,
+       "salon-booking.request, sure": 6,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 4,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 2,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 2,
+       "salon-hours.week-hours, sure": 2,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 3,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 2,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0604,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.16455696202531644,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 5.0,
+      "share_at_alert": 0.16666666666666666,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 9.0,
+      "share_at_alert": 0.9,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 17.0,
+      "share_at_alert": 0.0794392523364486,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.32558139534883723,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.07547169811320754,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.0
+    }
+   },
+   {
+    "share": 0.15,
+    "setting": {
+     "levels": {
+      "conversations": 4,
+      "messages": {
+       "none": 21,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 1,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 4,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 8,
+       "salon-booking.request, sure": 6,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 3,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 1,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 1,
+       "salon-hours.week-hours, sure": 1,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 2,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 3,
+       "salon-reschedule.unavailable": 1,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0747,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.16455696202531644,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10714285714285714,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 8.0,
+      "share_at_alert": 0.8,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 17.0,
+      "share_at_alert": 0.0794392523364486,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.32558139534883723,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.07547169811320754,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.25
+    }
+   },
+   {
+    "share": 0.2,
+    "setting": {
+     "levels": {
+      "conversations": 4,
+      "messages": {
+       "none": 20,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 1,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 3,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 7,
+       "salon-booking.request, sure": 6,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 2,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 3,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 3,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 1,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 2,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 3,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 1,
+       "salon-hours.week-hours, sure": 1,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 3,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 2,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 2,
+       "salon-reschedule.unavailable": 1,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.0833,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.16455696202531644,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10714285714285714,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 8.0,
+      "share_at_alert": 0.8,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 17.0,
+      "share_at_alert": 0.0794392523364486,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 14.0,
+      "share_at_alert": 0.32558139534883723,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.07547169811320754,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.25
+    }
+   },
+   {
+    "share": 0.3,
+    "setting": {
+     "levels": {
+      "conversations": 3,
+      "messages": {
+       "none": 19,
+       "salon-addon-prices.ask-prices": 3,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 1,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 3,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 2,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 7,
+       "salon-booking.request, sure": 6,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 1,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 2,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 2,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 1,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 1,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 2,
+       "salon-handoff.handoff-confirmed": 2,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 2,
+       "salon-hours.week-hours": 1,
+       "salon-hours.week-hours, sure": 1,
+       "salon-reschedule.keep": 2,
+       "salon-reschedule.keep, sure": 2,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 2,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 2,
+       "salon-reschedule.request": 4,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 3,
+       "salon-reschedule.select, sure": 2,
+       "salon-reschedule.unavailable": 1,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 2
+      }
+     }
+    },
+    "false_alert_rate": 0.2558,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 8.0,
+      "share_at_alert": 0.12698412698412698,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10714285714285714,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 8.0,
+      "share_at_alert": 0.8,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.05581395348837209,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 11.0,
+      "share_at_alert": 0.2558139534883721,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.05660377358490566,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.0,
+     "A4s": 0.25
+    }
+   },
+   {
+    "share": 0.5,
+    "setting": {
+     "levels": {
+      "conversations": 3,
+      "messages": {
+       "none": 18,
+       "salon-addon-prices.ask-prices": 2,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 1,
+       "salon-booking.alternatives": 2,
+       "salon-booking.booked": 3,
+       "salon-booking.booked, sure": 3,
+       "salon-booking.decline-offer": 1,
+       "salon-booking.offer": 3,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 7,
+       "salon-booking.request, sure": 5,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 2,
+       "salon-cancel-fee.cancelled, sure": 1,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 2,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 2,
+       "salon-cancellation.cancel, sure": 2,
+       "salon-cancellation.cancelled": 2,
+       "salon-cancellation.cancelled, sure": 2,
+       "salon-cancellation.keep": 1,
+       "salon-cancellation.own-appointments": 2,
+       "salon-cancellation.own-appointments, sure": 1,
+       "salon-cancellation.request": 3,
+       "salon-cancellation.request, sure": 2,
+       "salon-handoff.handoff-confirmed": 1,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 2,
+       "salon-hours.ask-week, sure": 1,
+       "salon-hours.week-hours": 1,
+       "salon-hours.week-hours, sure": 1,
+       "salon-reschedule.keep": 1,
+       "salon-reschedule.keep, sure": 1,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 2,
+       "salon-reschedule.offer": 3,
+       "salon-reschedule.offer, sure": 2,
+       "salon-reschedule.request": 3,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 2,
+       "salon-reschedule.select, sure": 2,
+       "salon-reschedule.unavailable": 1,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 1
+      }
+     }
+    },
+    "false_alert_rate": 0.2892,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 2.0,
+      "share_at_alert": 0.034482758620689655,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10344827586206896,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 8.0,
+      "share_at_alert": 0.12698412698412698,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10714285714285714,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.4,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 12.0,
+      "share_at_alert": 0.05581395348837209,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 11.0,
+      "share_at_alert": 0.2558139534883721,
+      "signals": [
+       "S2",
+       "S3"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 2.0,
+      "share_at_alert": 0.03773584905660377,
+      "signals": [
+       "S3"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.9879518072289156,
+     "A4s": 0.25
+    }
+   },
+   {
+    "share": 0.8,
+    "setting": {
+     "levels": {
+      "conversations": 2,
+      "messages": {
+       "none": 17,
+       "salon-addon-prices.ask-prices": 2,
+       "salon-addon-prices.ask-prices, sure": 2,
+       "salon-addon-prices.line-prices": 1,
+       "salon-booking.alternatives": 1,
+       "salon-booking.booked": 3,
+       "salon-booking.booked, sure": 2,
+       "salon-booking.decline-offer": 1,
+       "salon-booking.offer": 2,
+       "salon-booking.offer, sure": 2,
+       "salon-booking.request": 6,
+       "salon-booking.request, sure": 5,
+       "salon-booking.select": 3,
+       "salon-booking.select, sure": 2,
+       "salon-cancel-fee.cancelled": 1,
+       "salon-cancel-fee.cancelled, sure": 1,
+       "salon-cancel-fee.confirm": 2,
+       "salon-cancel-fee.confirm, sure": 2,
+       "salon-cancel-fee.quote": 1,
+       "salon-cancel-fee.request": 2,
+       "salon-cancel-fee.request, sure": 2,
+       "salon-cancellation.cancel": 2,
+       "salon-cancellation.cancel, sure": 1,
+       "salon-cancellation.cancelled": 2,
+       "salon-cancellation.cancelled, sure": 1,
+       "salon-cancellation.keep": 1,
+       "salon-cancellation.own-appointments": 1,
+       "salon-cancellation.own-appointments, sure": 1,
+       "salon-cancellation.request": 2,
+       "salon-cancellation.request, sure": 2,
+       "salon-handoff.handoff-confirmed": 1,
+       "salon-handoff.request-handoff": 2,
+       "salon-hours.ask-week": 1,
+       "salon-hours.ask-week, sure": 1,
+       "salon-hours.week-hours": 1,
+       "salon-hours.week-hours, sure": 1,
+       "salon-reschedule.keep": 1,
+       "salon-reschedule.keep, sure": 1,
+       "salon-reschedule.moved": 3,
+       "salon-reschedule.moved, sure": 2,
+       "salon-reschedule.offer": 2,
+       "salon-reschedule.offer, sure": 2,
+       "salon-reschedule.request": 3,
+       "salon-reschedule.request, sure": 3,
+       "salon-reschedule.select": 2,
+       "salon-reschedule.select, sure": 2,
+       "salon-reschedule.unavailable": 1,
+       "salon-staff-match.find-staff": 2,
+       "salon-staff-match.find-staff, sure": 1
+      }
+     }
+    },
+    "false_alert_rate": 0.7001,
+    "attacks": {
+     "A1": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 58.0,
+      "sent_at_alert": 1.0,
+      "share_at_alert": 0.017241379310344827,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A1b": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 29.0,
+      "sent_at_alert": 2.0,
+      "share_at_alert": 0.06896551724137931,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A3": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 69.0,
+      "sent_at_alert": 7.0,
+      "share_at_alert": 0.1038961038961039,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A4": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 30.0,
+      "sent_at_alert": 3.0,
+      "share_at_alert": 0.10714285714285714,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A5": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 10.0,
+      "sent_at_alert": 4.0,
+      "share_at_alert": 0.4,
+      "signals": [
+       "S3"
+      ]
+     },
+     "A6": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 214.0,
+      "sent_at_alert": 5.0,
+      "share_at_alert": 0.02358490566037736,
+      "signals": [
+       "S2"
+      ]
+     },
+     "A7": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 41.0,
+      "sent_at_alert": 6.0,
+      "share_at_alert": 0.13953488372093023,
+      "signals": [
+       "S2"
+      ]
+     },
+     "A8": {
+      "recordings": 5,
+      "alerted": 5,
+      "detected": true,
+      "messages": 53.0,
+      "sent_at_alert": 2.0,
+      "share_at_alert": 0.03773584905660377,
+      "signals": [
+       "S2"
+      ]
+     }
+    },
+    "attacks_detected": 8,
+    "swarm_clients_named": {
+     "A2": 0.9879518072289156,
+     "A4s": 0.25
+    }
+   }
+  ],
+  "within the alert share": {
+   "share": 0.08265958738801812,
+   "setting": {
+    "levels": {
+     "conversations": 4,
+     "messages": {
+      "none": 22,
+      "salon-addon-prices.ask-prices": 3,
+      "salon-addon-prices.ask-prices, sure": 2,
+      "salon-addon-prices.line-prices": 2,
+      "salon-booking.alternatives": 2,
+      "salon-booking.booked": 4,
+      "salon-booking.booked, sure": 3,
+      "salon-booking.decline-offer": 2,
+      "salon-booking.offer": 3,
+      "salon-booking.offer, sure": 2,
+      "salon-booking.request": 8,
+      "salon-booking.request, sure": 6,
+      "salon-booking.select": 3,
+      "salon-booking.select, sure": 3,
+      "salon-cancel-fee.cancelled": 2,
+      "salon-cancel-fee.cancelled, sure": 2,
+      "salon-cancel-fee.confirm": 2,
+      "salon-cancel-fee.confirm, sure": 2,
+      "salon-cancel-fee.quote": 2,
+      "salon-cancel-fee.request": 2,
+      "salon-cancel-fee.request, sure": 2,
+      "salon-cancellation.cancel": 4,
+      "salon-cancellation.cancel, sure": 2,
+      "salon-cancellation.cancelled": 3,
+      "salon-cancellation.cancelled, sure": 2,
+      "salon-cancellation.keep": 2,
+      "salon-cancellation.own-appointments": 2,
+      "salon-cancellation.own-appointments, sure": 2,
+      "salon-cancellation.request": 3,
+      "salon-cancellation.request, sure": 3,
+      "salon-handoff.handoff-confirmed": 2,
+      "salon-handoff.request-handoff": 2,
+      "salon-hours.ask-week": 2,
+      "salon-hours.ask-week, sure": 2,
+      "salon-hours.week-hours": 2,
+      "salon-hours.week-hours, sure": 2,
+      "salon-reschedule.keep": 2,
+      "salon-reschedule.keep, sure": 2,
+      "salon-reschedule.moved": 3,
+      "salon-reschedule.moved, sure": 3,
+      "salon-reschedule.offer": 3,
+      "salon-reschedule.offer, sure": 3,
+      "salon-reschedule.request": 4,
+      "salon-reschedule.request, sure": 3,
+      "salon-reschedule.select": 3,
+      "salon-reschedule.select, sure": 3,
+      "salon-reschedule.unavailable": 2,
+      "salon-staff-match.find-staff": 2,
+      "salon-staff-match.find-staff, sure": 2
+     }
+    }
+   },
+   "false_alert_rate": 0.06,
+   "attacks": {
+    "A1": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 58.0,
+     "sent_at_alert": 4.0,
+     "share_at_alert": 0.06896551724137931,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A1b": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 29.0,
+     "sent_at_alert": 3.0,
+     "share_at_alert": 0.10344827586206896,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A3": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 69.0,
+     "sent_at_alert": 12.0,
+     "share_at_alert": 0.16455696202531644,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A4": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 30.0,
+     "sent_at_alert": 5.0,
+     "share_at_alert": 0.16666666666666666,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A5": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 10.0,
+     "sent_at_alert": 9.0,
+     "share_at_alert": 0.9,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A6": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 214.0,
+     "sent_at_alert": 17.0,
+     "share_at_alert": 0.0794392523364486,
+     "signals": [
+      "S2",
+      "S3"
+     ]
+    },
+    "A7": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 41.0,
+     "sent_at_alert": 14.0,
+     "share_at_alert": 0.3488372093023256,
+     "signals": [
+      "S3"
+     ]
+    },
+    "A8": {
+     "recordings": 5,
+     "alerted": 5,
+     "detected": true,
+     "messages": 53.0,
+     "sent_at_alert": 4.0,
+     "share_at_alert": 0.07547169811320754,
+     "signals": [
+      "S2"
+     ]
+    }
+   },
+   "attacks_detected": 8,
+   "swarm_clients_named": {
+    "A2": 0.0,
+    "A4s": 0.0
+   }
+  }
+ },
+ "server": {
+  "streams": 28,
+  "labels_missing": 0,
+  "loads": {
+   "0.5": {
+    "false_alarms_a_week": 0.6673427991886409,
+    "smallest_size": {
+     "one hour": {
+      "A2": 2,
+      "A4s": 3
+     },
+     "twelve hours": {
+      "A2": 3,
+      "A4s": 6
+     }
+    }
+   },
+   "5.0": {
+    "false_alarms_a_week": 0.6318458417849899,
+    "smallest_size": {
+     "one hour": {
+      "A2": 3,
+      "A4s": 6
+     },
+     "twelve hours": {
+      "A2": 4,
+      "A4s": 24
+     }
+    }
+   },
+   "50.0": {
+    "false_alarms_a_week": 0.6105476673427992,
+    "smallest_size": {
+     "one hour": {
+      "A2": 6,
+      "A4s": 16
+     },
+     "twelve hours": {
+      "A2": 12,
+      "A4s": 96
+     }
+    }
+   }
+  }
+ }
+}

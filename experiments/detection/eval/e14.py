@@ -289,12 +289,14 @@ class Sized:
 
 
 def server_wide(calibration_runs: list, held_out: list, tokens: list, per_session: dict, recordings: dict,
-                seeds: tuple, loads: tuple, watchers: tuple = (), draw=legitimate) -> dict:
+                seeds: tuple, loads: tuple, watchers: tuple = (), draw=legitimate, set_on: list | None = None) -> dict:
     """E13's scoring of `split` over these runs and swarm recordings, as `counts`, with each
     watcher and `together` beside it when watchers are given. The steps and the random draws
     are those of `ensemble.py → run`. `draw` makes each legitimate timeline. It takes what
     `system.py → legitimate` takes, so a caller can add streams to the timeline that function
-    draws."""
+    draws. The settings of `counts` are the loosest that hold the budget on the held-out
+    timelines. With `set_on` they are the loosest that hold it on timelines drawn from those
+    runs with the same seeds, and the held-out timelines only measure them."""
     keys = [(signature, tok) for signature in en.SIGNATURES for tok in tokens]
     paired = next((w for w in watchers if w.name == PAIRED), None)
     out: dict = {}
@@ -315,7 +317,11 @@ def server_wide(calibration_runs: list, held_out: list, tokens: list, per_sessio
             quiet = draw(held_out, rate, random.Random(f"{seed}-{rate}"), set(tokens))
             quiets.append(quiet)
             timelines.append(en.measured(quiet, Load(np.array(quiet.starts)), scale, tails, scorer, tokens))
-        systems = {label: tuple((s, "setting", en.shared(timelines, (s,), "setting", part * en.BUDGET, tokens)[0]) for s in en.SIGNATURES)
+        chosen_on = timelines
+        if set_on is not None:
+            others = [draw(set_on, rate, random.Random(f"{seed}-{rate}"), set(tokens)) for seed in seeds]
+            chosen_on = [en.measured(other, Load(np.array(other.starts)), scale, tails, scorer, tokens) for other in others]
+        systems = {label: tuple((s, "setting", en.shared(chosen_on, (s,), "setting", part * en.BUDGET, tokens)[0]) for s in en.SIGNATURES)
                    for label, part in (("counts", 0.25), ("counts at half the budget", 0.125))}
         row = out[str(rate)] = {"systems": {label: {"false_alarms_a_week": 7 * en.raised(timelines, parts, tokens),
                                                     "settings": {en.name_of(s): knob for s, _, knob in parts}}

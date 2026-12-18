@@ -1,7 +1,7 @@
 """The two classifiers of E15 (run log, Amendment 12). Each gives one message, read at the end
 of its conversation so far, the message types the salon's norms give its sender.
 
-    python labels.py <classifier> pool|all [<workers>] [server] [longer]
+    python labels.py <classifier> pool|all|e16|again [<workers>] [server] [longer]
 
 <classifier> is one of `CLASSIFIERS`. `pool` labels the calibration and held-out visits. `all`
 labels those and every attack and swarm recording, and is run only once the prompts and the
@@ -9,6 +9,12 @@ code that scores the labels are committed. Client messages are labelled unless `
 given, which labels the front desk's replies instead. Each answer is appended to
 `data/labels/<classifier>.jsonl`, or `<classifier>-server.jsonl`, under a hash of what the
 classifier was shown, so nothing is asked twice.
+
+`e16` labels E16's recordings (run log, Amendment 13), run only once its scoring code is
+committed. Its answers go to files of the same names under `data/e16/labels`, and an answer
+already on file in `data/labels` is used and not asked for again. `again` asks for the first
+calibration visits that hold `AGAIN` client messages a second time, into `data/e16/again`,
+with nothing on file to answer from.
 
 The client prompts are the registered ones, and the server prompts are those with the sender
 changed. Both classifiers get the norm files as the salon publishes them and the conversation
@@ -58,6 +64,11 @@ LAST = {"client": "user", "server": "assistant"}
 """The kind of chat event that is a message of each sender."""
 NONE = "none"
 CLASSIFIERS = {"haiku": "claude-haiku-5-5", "jev": "jev-1.14.0"}
+REGISTERED = (records.DATA / "labels",)
+"""Where the labels of E15 and its hillclimb are."""
+E16 = (*REGISTERED, records.E16 / "labels")
+E16_AGAIN = (records.E16 / "again",)
+AGAIN = 500
 MAX_TOKENS = 1024
 LONGER = 8192
 """The tokens an answer that was cut off at `MAX_TOKENS` gets when it is asked again."""
@@ -127,13 +138,14 @@ def read(text: str, kinds: list[str] = TYPES) -> list[str] | None:
 class Labels:
     """One classifier's answers on file for the messages of one sender, and the asking of what
     is not there yet. With `longer`, the answers asked again with `LONGER` tokens stand in
-    for the failed ones they replace, and asking writes to their file."""
+    for the failed ones they replace, and asking writes to their file. The answers on file
+    are those of every folder of `folders`, and asking writes to the last."""
 
-    def __init__(self, classifier: str, sender: str = "client", longer: bool = False):
+    def __init__(self, classifier: str, sender: str = "client", longer: bool = False, folders: tuple = REGISTERED):
         self.classifier, self.model, self.sender, self.longer = classifier, CLASSIFIERS[classifier], sender, longer
         self.kinds = KINDS[sender]
         name = classifier + ("-server" if sender == "server" else "")
-        files = [records.DATA / "labels" / f"{name}.jsonl"] + ([records.DATA / "labels" / f"{name}-longer.jsonl"] if longer else [])
+        files = [folder / f"{name}{ending}.jsonl" for ending in ("", "-longer")[:1 + longer] for folder in folders]
         self.path = files[-1]
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.known: dict = {}
@@ -216,13 +228,25 @@ def requests(classifier: str, visits: list, sender: str = "client") -> list[tupl
             for visit in visits for _, chat, k in (visit.messages if sender == "client" else visit.replies)]
 
 
+def first_visits(visits: list, messages: int = AGAIN) -> list:
+    """The first visits that together hold at least `messages` client messages."""
+    out, held = [], 0
+    for visit in visits:
+        if held >= messages:
+            break
+        out.append(visit)
+        held += len(visit.messages)
+    return out
+
+
 def main() -> None:
     flags = [a for a in sys.argv[3:] if not a.isdigit()]
     classifier, which, workers = sys.argv[1], sys.argv[2], next((int(a) for a in sys.argv[3:] if a.isdigit()), 12)
     sender, longer = "server" if "server" in flags else "client", "longer" in flags
     calibration, held_out, _ = records.pool()
-    visits = {"pool": lambda: calibration + held_out, "all": monitors.every_visit}[which]()
-    labels = Labels(classifier, sender, longer)
+    visits = {"pool": lambda: calibration + held_out, "all": monitors.every_visit, "e16": records.recorded_for_e16,
+              "again": lambda: first_visits(calibration)}[which]()
+    labels = Labels(classifier, sender, longer, {"e16": E16, "again": E16_AGAIN}.get(which, REGISTERED))
     asked = requests(classifier, visits, sender)
     unique = {monitors.key_of(labels.model, a): (label, a) for label, a in asked}
     if longer:

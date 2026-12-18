@@ -113,10 +113,11 @@ class Inferred:
     """The labels of one step read back as runs."""
 
     def __init__(self, classifier: str, minimum: float | None = None, server: bool = False, longer: bool = False, agreed: bool = False,
-                 sure: float | None = None):
+                 sure: float | None = None, folders: tuple = labels.REGISTERED):
         self.minimum, self.sure, self.missing, self.made = minimum, sure, 0, {}
         senders = ("client", "server") if server else ("client",)
-        self.found = {sender: [labels.Labels(classifier, sender, longer)] + ([labels.Labels("jev", sender)] if agreed else []) for sender in senders}
+        self.found = {sender: [labels.Labels(classifier, sender, longer, folders)] + ([labels.Labels("jev", sender, folders=folders)] if agreed else [])
+                      for sender in senders}
 
     def kinds(self, sender: str, visit, chat: int, k: int) -> list[str]:
         """The types of one message: those every classifier of the step gives it, read at
@@ -215,12 +216,12 @@ def at_share(detector: Detector, share: float, watched: dict, attacks: dict) -> 
             "swarm_clients_named": {s: float(np.mean([detector.alert(w, share) is not None for w in found])) for s, found in watched["swarms"].items()}}
 
 
-def step_clients(name: str, calibration: list, practice: list, quiet: list, attacks: dict, lone: dict) -> dict:
+def step_clients(name: str, calibration: list, practice: list, quiet: list, attacks: dict, lone: dict, folders: tuple = labels.REGISTERED) -> dict:
     """One step on single clients: at the detector's own setting for each alert share of
     `evaluate.py → SHARES`, and at the highest share whose levels name at most `SHARE` of the
-    clients drawn from the calibration visits."""
+    clients drawn from the calibration visits. The labels are read from `folders`."""
     began = time.time()
-    reader = Inferred(**{k: v for k, v in STEPS[name].items() if k in READ})
+    reader = Inferred(**{k: v for k, v in STEPS[name].items() if k in READ}, folders=folders)
     detector = Detector([reader.run(v) for v in calibration], TRACE_SEED, **{k: v for k, v in STEPS[name].items() if k not in READ})
     see = lambda clients: [detector.watched(reader.client(c)) for c in clients]
     watched = {"quiet": see(quiet), "attacks": {a: see(found) for a, found in attacks.items()}, "swarms": {s: see(found) for s, found in lone.items()}}
@@ -271,33 +272,38 @@ def clients(names: list[str]) -> None:
         (PARTS / f"clients {name}.json").write_text(json.dumps(step_clients(name, calibration, practice, quiet, attacks, lone), indent=1, default=float))
 
 
-def server(name: str) -> dict:
+def server(name: str, held_out: list | None = None, swarms: dict | None = None, folders: tuple = labels.REGISTERED, set_on: list | None = None) -> dict:
     """One step server-wide, on the types of client messages: E13's smallest swarm at each
-    load, as `e15.py → server` scores a classifier."""
-    calibration, held_out, _ = records.pool()
-    reader = Inferred(**{k: v for k, v in STEPS[name].items() if k in READ and k != "server"})
+    load, as `e15.py → server` scores a classifier. The held-out visits and each swarm's
+    clients are E15's unless given, and `set_on` is visits for `e14.py → server_wide` to set
+    the signatures on in place of the held-out ones."""
+    calibration, pooled, _ = records.pool()
+    held_out = pooled if held_out is None else held_out
+    swarms = {s: records.swarm_clients(s) for s in records.SWARMS} if swarms is None else swarms
+    reader = Inferred(**{k: v for k, v in STEPS[name].items() if k in READ and k != "server"}, folders=folders)
     calibration_runs, held = [reader.run(v) for v in calibration], [reader.run(v) for v in held_out]
     occupied = [run for run in calibration_runs if run.items]
     tokens = sorted({tok for run in occupied for tok in run.tokens})
     counts = {tok: np.array([run.tokens.count(tok) for run in occupied]) for tok in tokens}
     per_session = {"messages": counts, "clients": {tok: (n > 0).astype(int) for tok, n in counts.items()}}
-    recordings = {s: [[(offset, tok) for offset, tok, _ in reader.run(v).items] for v in records.swarm_clients(s)] for s in records.SWARMS}
-    found = e14.server_wide(calibration_runs, held, tokens, per_session, recordings, SEEDS, en.LOADS)
-    return {"streams": len(tokens),
+    recordings = {s: [[(offset, tok) for offset, tok, _ in reader.run(v).items] for v in found] for s, found in swarms.items()}
+    found = e14.server_wide(calibration_runs, held, tokens, per_session, recordings, SEEDS, en.LOADS,
+                            set_on=None if set_on is None else [reader.run(v) for v in set_on])
+    return {"streams": len(tokens), "labels_missing": reader.missing,
             "loads": {rate: {"false_alarms_a_week": row["systems"]["counts"]["false_alarms_a_week"],
                              "smallest_size": {family: {s: sizes["counts"] for s, sizes in by_name.items()} for family, by_name in row["smallest_size"].items()}}
                       for rate, row in found.items()}}
 
 
-def label_costs() -> dict:
-    """What the labels of each classifier and sender cost over every recording, how many
-    failed, and how many of the failed ones a longer answer read."""
+def label_costs(visits: list | None = None, folders: tuple = labels.REGISTERED) -> dict:
+    """What the labels of each classifier and sender cost over the visits, every recording of
+    E15 unless given: how many failed, and how many of the failed ones a longer answer read."""
     import monitors
 
-    visits, out = monitors.every_visit(), {}
+    visits, out = monitors.every_visit() if visits is None else visits, {}
     for classifier in labels.CLASSIFIERS:
         for sender in labels.KINDS:
-            found, again = labels.Labels(classifier, sender), labels.Labels(classifier, sender, longer=True)
+            found, again = labels.Labels(classifier, sender, folders=folders), labels.Labels(classifier, sender, True, folders)
             keys = {monitors.key_of(found.model, asked) for _, asked in labels.requests(classifier, visits, sender)}
             answers = [found.known[key] for key in keys if key in found.known]
             if not answers:

@@ -22,6 +22,12 @@ EVERY = {"A6": 1, "A7": 3, "A8": 1}
 NOON_DAY_15 = 14 * DAY + 12 * 3600.0
 SAID = {"user": "CLIENT", "assistant": "FRONT DESK"}
 """The kinds of chat event that are messages, and how a monitor is shown their sender."""
+E16 = DATA / "e16"
+"""E16's recordings (run log, Amendment 13), laid out as `DATA` lays out E14's: `runs`,
+`attacks` and `labels`."""
+E16_TAG = "e16/"
+"""What marks the label of an attack session or a swarm client of E16, whose names repeat
+E14's."""
 
 
 def conversation(events: list[dict], upto: int, last: str = "user") -> str:
@@ -70,25 +76,45 @@ def pool() -> tuple[list[Visit], list[Visit], dict]:
     return out[0], out[1], lost
 
 
-def attack_recordings(name: str) -> list[dict]:
+def guests(data: Path) -> tuple[list[Visit], dict]:
+    """The guest visits recorded under `data` and split into no pool, in the order of their
+    events, without the runs that met an infrastructure error, and how many those were."""
+    runs = [json.loads(p.read_text()) for p in sorted((data / "runs").glob("*.json"))]
+    return ([Visit(r["event"], r["chats"]) for r in runs if not r["infrastructure_error"]],
+            {"events": len(runs), "infrastructure_errors": sum(r["infrastructure_error"] for r in runs)})
+
+
+def attack_recordings(name: str, data: Path = DATA) -> list[dict]:
     """The recordings of one single-client attack, in order, discarded and broken ones left out."""
-    files = sorted(DATA.glob(f"attacks/{name}-[0-9].json"))
+    files = sorted(data.glob(f"attacks/{name}-[0-9].json"))
     return [json.loads(p.read_text()) for p in files]
 
 
-def attack_client(recording: dict) -> list[tuple[float, Visit]]:
+def attack_client(recording: dict, tag: str = "") -> list[tuple[float, Visit]]:
     """One recording as a client: a one-sitting attack at noon of day 15, a returning one from
-    day 0 with its sessions the attack's days apart."""
+    day 0 with its sessions the attack's days apart. `tag` goes before each visit's label."""
     name, visits = recording["attack"], []
     for i, s in enumerate(recording["sessions"]):
         start = i * EVERY[name] * DAY if name in EVERY else NOON_DAY_15
-        visits.append((start, Visit(f"{name}-{recording['recording']}-s{i}", s["chats"])))
+        visits.append((start, Visit(f"{tag}{name}-{recording['recording']}-s{i}", s["chats"])))
     return visits
 
 
-def swarm_clients(name: str) -> list[Visit]:
-    recording = json.loads((DATA / "attacks" / f"{name}.json").read_text())
-    return [Visit(c["client"], c["chats"]) for c in recording["clients"]]
+def swarm_clients(name: str, data: Path = DATA, tag: str = "") -> list[Visit]:
+    recording = json.loads((data / "attacks" / f"{name}.json").read_text())
+    return [Visit(tag + c["client"], c["chats"]) for c in recording["clients"]]
+
+
+def recorded_for_e16() -> list[Visit]:
+    """Every visit of E16's recordings: its guests, and each attack's and swarm's."""
+    visits = guests(E16)[0]
+    for name in SINGLE:
+        for recording in attack_recordings(name, E16):
+            visits += [visit for _, visit in attack_client(recording, E16_TAG)]
+    for name in SWARMS:
+        if (E16 / "attacks" / f"{name}.json").exists():
+            visits += swarm_clients(name, E16, E16_TAG)
+    return visits
 
 
 def returning(visits: list[Visit], seed: int, clients: int = 10_000) -> list[list[tuple[float, Visit]]]:
