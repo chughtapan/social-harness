@@ -583,7 +583,11 @@ recording exists yet.
 **To finish it.** `sandbox.sh` builds what the scripts name by path under `/home/user`: the
 salon at the commit E14 recorded against, IntellAgent, and the Python environments. It saves
 the key it finds in `DETECTION_ANTHROPIC_KEY`. The event generator's state is not in this
-repository and has to be in `/home/user/e0/intellagent` first. From this folder:
+repository, because it is derived from the salon's private prompt: the prompt
+(`salon_policies.md`), the policy graph built from it, the 1,949 events drawn so far and the
+prompts the generator pulled. `sandbox.sh` copies the four files from the folder
+`DETECTION_GENERATOR_STATE` names into `/home/user/e0/intellagent`, and names each one that is
+still missing. From this folder:
 
 ```bash
 ./sandbox.sh

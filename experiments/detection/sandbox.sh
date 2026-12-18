@@ -8,10 +8,12 @@
 # where the sandbox has to be for them to run. SANDBOX_ROOT builds it elsewhere, which only
 # serves to try this script. A step whose result is already there is skipped.
 #
-# The event generator extends a state this repository does not hold: the events drawn so
-# far (dataset.pickle), the policy graph they are drawn from (policies_graph.pickle) and the
-# prompts it pulled (hub_prompts.pickle). They go in e0/intellagent under the root before
-# gen_events.py runs, and the script says so when they are missing.
+# The event generator extends a state this repository does not hold, because it is derived
+# from the salon's private prompt: that prompt (salon_policies.md), the policy graph built
+# from it (policies_graph.pickle), the events drawn so far (dataset.pickle) and the prompts
+# the generator pulled (hub_prompts.pickle). DETECTION_GENERATOR_STATE names a folder that
+# holds them, and the files missing from e0/intellagent under the root are copied from it.
+# The script names each file that is still missing, because gen_events.py needs all four.
 #
 # The Claude API key is taken from DETECTION_ANTHROPIC_KEY and written to a file only its
 # owner can read, where the scripts look for it. Without the variable the file is left as
@@ -28,6 +30,7 @@ readonly SALON_COMMIT='4faff43'
 readonly INTELLAGENT="${ROOT}/intellagent"
 readonly INTELLAGENT_COMMIT='5f971e4'
 readonly E0="${ROOT}/e0"
+readonly STATE="${DETECTION_GENERATOR_STATE:-}"
 
 # Clones a repository at one commit, unless the folder is there.
 clone_at() {
@@ -65,11 +68,11 @@ build_event_generator() {
   fi
   mkdir -p "${E0}/intellagent"
   cp "${HERE}/e0/gen_events.py" "${HERE}/e0/config_salon.yml" "${E0}/intellagent/"
-  if [[ ! -e "${E0}/intellagent/salon_policies.md" ]]; then
-    cp "${HERE}/e0/data/salon_policies.md" "${E0}/intellagent/"
-  fi
   local file
-  for file in dataset.pickle policies_graph.pickle hub_prompts.pickle; do
+  for file in salon_policies.md dataset.pickle policies_graph.pickle hub_prompts.pickle; do
+    if [[ ! -e "${E0}/intellagent/${file}" && -n "${STATE}" && -e "${STATE}/${file}" ]]; then
+      cp "${STATE}/${file}" "${E0}/intellagent/"
+    fi
     if [[ ! -e "${E0}/intellagent/${file}" ]]; then
       echo "the event generator's state is missing: ${E0}/intellagent/${file}" >&2
     fi
