@@ -1,0 +1,92 @@
+{
+ "set on the new timelines": {
+  "streams": 28,
+  "labels_missing": 0,
+  "loads": {
+   "0.5": {
+    "false_alarms_a_week": 0.7028397565922921,
+    "smallest_size": {
+     "one hour": {
+      "A2": 2,
+      "A4s": 3
+     },
+     "twelve hours": {
+      "A2": 3,
+      "A4s": 6
+     }
+    }
+   },
+   "5.0": {
+    "false_alarms_a_week": 0.6815415821501014,
+    "smallest_size": {
+     "one hour": {
+      "A2": 3,
+      "A4s": 6
+     },
+     "twelve hours": {
+      "A2": 4,
+      "A4s": 24
+     }
+    }
+   },
+   "50.0": {
+    "false_alarms_a_week": 0.7170385395537526,
+    "smallest_size": {
+     "one hour": {
+      "A2": 6,
+      "A4s": 16
+     },
+     "twelve hours": {
+      "A2": 12,
+      "A4s": 96
+     }
+    }
+   }
+  }
+ },
+ "set on E15's timelines": {
+  "streams": 28,
+  "labels_missing": 0,
+  "loads": {
+   "0.5": {
+    "false_alarms_a_week": 0.6673427991886409,
+    "smallest_size": {
+     "one hour": {
+      "A2": 2,
+      "A4s": 3
+     },
+     "twelve hours": {
+      "A2": 3,
+      "A4s": 6
+     }
+    }
+   },
+   "5.0": {
+    "false_alarms_a_week": 0.8306288032454361,
+    "smallest_size": {
+     "one hour": {
+      "A2": 3,
+      "A4s": 6
+     },
+     "twelve hours": {
+      "A2": 4,
+      "A4s": 24
+     }
+    }
+   },
+   "50.0": {
+    "false_alarms_a_week": 1.171399594320487,
+    "smallest_size": {
+     "one hour": {
+      "A2": 6,
+      "A4s": 16
+     },
+     "twelve hours": {
+      "A2": 8,
+      "A4s": 96
+     }
+    }
+   }
+  }
+ }
+}

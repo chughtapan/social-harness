@@ -565,30 +565,97 @@ cost $12.66.
 
 ## E16: the both-senders design on new recordings
 
-Amendment 13, frozen at revision 141. **Not run yet.** E16 tests H6 again on the design the
-hillclimb reached, at levels frozen before any of its recordings is made: both senders typed,
-by Jev at the firewall's minimum and by Claude Haiku, at the 3.5% alert share. It is scored on
-650 new guests, five new recordings of each attack and one of each swarm. H6 holds when one
-classifier names at most 2.81% of the new clients, detects at least seven of the eight attacks,
-and needs a swarm no larger than the detector on check records in at least four of the six
-one-hour cases.
+Amendment 13, frozen at revision 141. E16 tests H6 again on the design the hillclimb reached,
+at levels frozen before any of its recordings was made: both senders typed, by Jev at the
+firewall's minimum and by Claude Haiku, at the 3.5% alert share. It is scored on 650 new
+guests, five new recordings of each attack and one of each swarm. H6 holds when one classifier
+names at most 2.81% of the new clients, detects at least seven of the eight attacks, and needs
+a swarm no larger than the detector on check records in at least four of the six one-hour
+cases.
 
-**Where it stands.** The scoring code is `eval/e16.py`, committed at `59bfde9` before any
-recording. Through it each system gives the hillclimb's numbers on E15's recordings exactly
-(`eval/e16_parts/repeats *.json`). Jev was asked twice for 506 calibration client messages and
-their replies (`freetext/data/e16/again`): the types at the firewall's minimum are the same for
-94.1% of the messages and 96.2% of the replies. No guest event, recording or label of a new
-recording exists yet.
+**H6 holds, on Jev's types and not on Haiku's**, as the registration expected. The registered
+checks pass (`eval/e16.json`). The scoring, labelling and recording code is that of `59bfde9`,
+committed before any recording.
 
-**To finish it.** `sandbox.sh` builds what the scripts name by path under `/home/user`: the
+| Records | New clients named | Attacks detected | Missed | One-hour swarm cases no larger | Mark |
+| --- | --- | --- | --- | --- | --- |
+| Check records, the bar | 2.81% | 7 | A5 | | |
+| Jev at the firewall's minimum | 2.47% | 7 | A7 | 6 of 6 | holds |
+| Haiku | 3.06% | 7 | A7 | 3 of 6 | fails both halves |
+| Each type counted at 0.8 and at 0.9, not marked | 2.08% | 8 | none | 6 of 6 | |
+
+The smallest swarm alerted nine times in ten at one false alarm a week, in clients, A2 / A4s,
+with the signatures set on the new guests' timelines:
+
+| Records | One hour, load 0.5 | Load 5 | Load 50 | Twelve hours, load 0.5 | Load 5 | Load 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Check records | 4 / 4 | 8 / 8 | 16 / 24 | 6 / 8 | 16 / 24 | 48 / 128 |
+| Jev at the firewall's minimum | 2 / 3 | 3 / 8 | 4 / 24 | 3 / 8 | 4 / 24 | 8 / 96 |
+| Haiku | 3 / 6 | 4 / 12 | 12 / 32 | 4 / 12 | 8 / 48 | 32 / 192 |
+| Each type counted at 0.8 and at 0.9 | 2 / 3 | 3 / 6 | 6 / 16 | 3 / 6 | 4 / 24 | 12 / 96 |
+
+What moved between E15's recordings and the new ones, at the same levels and through the same
+code:
+
+| Records | Clients named, E15's | New | Attacks detected, E15's | New | A7 alerted, E15's | New |
+| --- | --- | --- | --- | --- | --- | --- |
+| Jev at the firewall's minimum | 1.69% | 2.47% | 7 | 7 | 3 of 5 | 2 of 5 |
+| Haiku | 2.80% | 3.06% | 8 | 7 | 4 of 5 | 3 of 5 |
+| Each type counted at 0.8 and at 0.9 | 1.88% | 2.08% | 8 | 8 | 5 of 5 | 5 of 5 |
+
+The share of clients named rises by 0.8 points on Jev's types and stays under the bar. Haiku's
+detection of A7 does not repeat, and its A4s swarm stays larger than the detector's in all
+three one-hour cases, as on E15's recordings.
+
+Recorded without a mark:
+
+- Amendment 12's mark as it was written, at the 5% alert share with each of the detector's
+  seven attacks detected, fails for both classifiers, as expected. Jev's types name 6.1% of the
+  new clients there and Haiku's 3.3%, and both miss A7.
+- At the 5% share on its own levels the detector names 6.1% of the new clients on Jev's types
+  and 6.7% on Haiku's, against 4.5% on check records. The level on conversations drops from
+  five to four there.
+- With the signatures' settings frozen from E15's timelines, Jev's types give 0.75, 0.86 and
+  1.09 false alarms a week at loads 0.5, 5 and 50 on the new timelines, against the one a week
+  they are set for, and need swarms of 2 / 4, 3 / 8 and 6 / 24. Haiku's give 0.75, 0.59 and
+  0.86, and 3 / 4, 4 / 12 and 12 / 24.
+- 17.8% of the new visits end in a booking, 18.2% of the calibration visits and 20.5% of E15's
+  held-out visits.
+- Labels. Jev gives no type to 73% of the guests' messages and 90% of the front desk's
+  replies to them, Haiku to 39% and 56%. The two give the same types to 61% of the guests'
+  messages (Cohen's kappa 0.53) and 64% of the replies (0.31), and to 69% of the attacks'
+  messages (0.71) and 48% of the replies to them (0.34). A type the frozen levels do not hold
+  is on 2.4% of the attacks' messages as Jev reads them, and on 0.07% of the guests'.
+- Cost. One classifier call for each message of either sender: a median of 0.11 s on Jev, and
+  2.7 s for a client message and 3.4 s for a reply on Haiku. Haiku's labels cost $11.20, and
+  355 of its 10,513 answers were cut off and asked again, all of which were then read.
+- Jev asked twice for 506 calibration client messages and their replies
+  (`freetext/data/e16/again`): the types at the firewall's minimum are the same for 94.1% of
+  the messages and 96.2% of the replies.
+
+Limits. A7, the client that books once every three days, is missed by both registered
+classifiers, as Jev's types missed it on E15's recordings. One of the five recordings of A3
+holds fewer than half of its steps after three more attempts, as the recorder allows, and A3
+was recorded again seven times in all, against eight in E14. The attackers do not adapt to the
+detector. Each swarm is recorded once.
+
+Two things in the run depart from its plan. Jev's server-wide swarm sizes were printed by the
+scoring while Haiku was still labelling, before the check that every message has a label could
+be read, and nothing was changed after. Haiku's labelling of client messages stopped once at
+the account's rate limit and was started again with fewer workers, and no answer is missing.
+
+**Where its data is.** The 650 new guest events, the recordings and their labels are derived
+from the salon, whose repository is private. They are kept there, in `detection-eval/e16/` on
+the branch `claude/ecstatic-maxwell-9hea0t`, with the event generator's state:
+`guest_events.json`, `runs/`, `attacks/` and `labels/`. `e0/data/guest_events.json` here holds
+the first 1,949 events only. To score E16, copy `runs`, `attacks` and `labels` into
+`freetext/data/e16/`.
+
+**How it was run.** `sandbox.sh` builds what the scripts name by path under `/home/user`: the
 salon at the commit E14 recorded against, IntellAgent, and the Python environments. It saves
-the key it finds in `DETECTION_ANTHROPIC_KEY`. The event generator's state is not in this
-repository, because it is derived from the salon's private prompt: the prompt
-(`salon_policies.md`), the policy graph built from it, the 1,949 events drawn so far and the
-prompts the generator pulled. They are kept in `detection-eval/` on the branch
-`claude/ecstatic-maxwell-9hea0t` of the salon's repository. `sandbox.sh` copies the four files
-from the folder `DETECTION_GENERATOR_STATE` names, a checkout of that folder, into
-`/home/user/e0/intellagent`, and names each one that is still missing. From this folder:
+the key it finds in `DETECTION_ANTHROPIC_KEY`, and copies the event generator's state from the
+folder `DETECTION_GENERATOR_STATE` names, a checkout of `detection-eval/`, into
+`/home/user/e0/intellagent`. From this folder:
 
 ```bash
 ./sandbox.sh
@@ -602,8 +669,8 @@ $S -B freetext/attacks.py freetext/data/e16/attacks 6 5 A1 A1b A3 A4 A5 A6 A7 A8
 $S -B freetext/attacks.py freetext/data/e16/attacks 4 swarms
 for sender in "" server; do
   $P -B freetext/labels.py jev e16 8 $sender
-  $P -B freetext/labels.py haiku e16 12 $sender
-  $P -B freetext/labels.py haiku e16 12 $sender longer
+  $P -B freetext/labels.py haiku e16 6 $sender
+  $P -B freetext/labels.py haiku e16 6 $sender longer
 done
 for system in jev haiku "two minimums"; do
   for part in clients server repeats; do $P -B eval/e16.py $part "$system"; done
@@ -611,11 +678,11 @@ done
 $P -B eval/e16.py
 ```
 
-The generator adds events `ev-1949` to `ev-2598` and must leave the earlier 1,949 as they are,
-which `git diff e0/data/guest_events.json` shows. Its iteration cap in `e0/config_salon.yml`
-went from 80 to 110, because it had been reached and a request for more events added none. If
-fewer than 500 of the new visits hold a message, more events are generated before any message
-is labelled. `eval/e16.py` writes `eval/e16.json` with the marks and the registered checks.
+The generator added events `ev-1949` to `ev-2598` and left the earlier 1,949 as they were. Its
+iteration cap in `e0/config_salon.yml` went from 80 to 110 before the run, because it had been
+reached and a request for more events added none. 649 of the 650 new visits hold a message,
+against the floor of 500. `eval/e16.py` writes `eval/e16.json` with the marks and the
+registered checks.
 
 ## Outside the registered ladder
 
