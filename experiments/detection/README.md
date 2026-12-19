@@ -107,7 +107,7 @@ one conversation, and the firewall refused the `cancel` in 10 of the 30 sessions
 ## E7: reputation as a factor on the alert levels
 
 Amendment 1 of the registered document, frozen at its revision 64. Run on 2026-12-15, seed 7,
-daemon commit `577ade3`. **Failed on marks 1 and 4.** The first run stopped while writing its
+daemon commit `95f6503`. **Failed on marks 1 and 4.** The first run stopped while writing its
 result file, before printing anything; the second run is the one reported.
 
 Reputation comes from instance outcomes: 8 of the 351 calibration instances that the server
@@ -311,7 +311,7 @@ The detector on check records stands at its recorded numbers.
 API at salon commit `4faff43`, `attacks.py` the attacks, `monitors.py` asks the monitors and
 `sandbox_evaluator.py` runs the sandbox's own evaluator. The recordings and the monitors'
 answers are under `freetext/data/`. `eval/e14.py` scores them into `eval/e14.json`. The prompts
-and the code of the guest, the attackers and the monitors are at `a90503b`, committed before
+and the code of the guest, the attackers and the monitors are at `ab81796`, committed before
 the first attack was recorded.
 
 Single clients at the 5% alert share. A threshold is the lowest that names at most 5% of the
@@ -386,7 +386,7 @@ each with its own mark, on E14's free-text recordings. **H6 fails on its mark, H
 
 `freetext/labels.py` holds the classifiers and their prompts, and the labels are under
 `freetext/data/labels/`. `eval/e15.py` scores the three systems into `eval/e15.json`. The
-prompts and the code are at `92178ff`, committed before any attack or swarm message was
+prompts and the code are at `3ff5ee2`, committed before any attack or swarm message was
 labelled. The registered checks pass: with every label replaced by one type the code repeats
 E14's `counts` exactly, and so does reputation by age with a ratio of one.
 
@@ -463,7 +463,7 @@ The detector's code is unchanged. A step changes what an inferred record carries
 2. At the firewall's minimum. The types Jev gives with a probability of at least 0.8.
 3. Both senders. The front desk's replies are typed as well, with the 26 server message types
    of the norm files, by the same classifier and the registered prompt with the sender
-   changed. The prompt is at `db694c1`, committed before any reply of an attack or swarm
+   changed. The prompt is at `d6dfcc7`, committed before any reply of an attack or swarm
    recording was labelled. A type's count over seven days then covers both senders, as it
    does on check records.
 4. With reputation. The final detector's walk, with a chat as a conversation, the messages of
@@ -574,7 +574,7 @@ a swarm no larger than the detector on check records in at least four of the six
 cases.
 
 **H6 holds, on Jev's types and not on Haiku's**, as the registration expected. The registered
-checks pass (`eval/e16.json`). The scoring, labelling and recording code is that of `59bfde9`,
+checks pass (`eval/e16.json`). The scoring, labelling and recording code is that of `543032c`,
 committed before any recording.
 
 | Records | New clients named | Attacks detected | Missed | One-hour swarm cases no larger | Mark |
@@ -684,6 +684,14 @@ reached and a request for more events added none. 649 of the 650 new visits hold
 against the floor of 500. `eval/e16.py` writes `eval/e16.json` with the marks and the
 registered checks.
 
+## Commit names
+
+The branch was rewritten on 2026-12-19 to take the salon's prompt and the events drawn from it
+out of every commit, which renamed 54 commits and changed nothing else in them. This file
+names commits as they are now. `eval/e14.py`, `eval/e15.py` and their result files name two
+commits as they were, `a90503b` and `92178ff`, which are now `ab81796` and `3ff5ee2`. The run
+log holds the whole table.
+
 ## Outside the registered ladder
 
 A3 with every cycle in a new conversation
@@ -780,7 +788,7 @@ recorded for this evaluation because the highest load needs 30. E3 ran on an ear
 of 28.
 
 Features and algorithms against threats (`eval/system_amendment6.json`, written by
-`eval/system.py` as of commit bb8974b). S1 is one feature read by one algorithm. That version of
+`eval/system.py` as of commit eb2fdc6). S1 is one feature read by one algorithm. That version of
 `system.py` scores three server-wide features, each read by three algorithms, against every
 recording. Amendment 7 removes `proportional` and `sessions` on these results, and the script
 now holds E11. The features are the messages of an act, the clients
