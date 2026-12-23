@@ -160,7 +160,7 @@ Writing or regenerating public docs uses the `docs` skill at
 - Prefix nx commands with the workspace's package manager (e.g., `pnpm nx build`, `npm exec nx test`) - avoids using globally installed CLI
 - You have access to the Nx MCP server and its tools, use them to help the user
 - For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
-- NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
+- Check nx_docs or `--help` for a CLI flag you are unsure of
 
 ## Scaffolding & Generators
 
