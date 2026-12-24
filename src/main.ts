@@ -376,7 +376,7 @@ const serve = Effect.gen(function* () {
       ),
     );
     yield* bind(
-      serverEndpoint(conversations.sendWithId, key),
+      serverEndpoint(conversations, store, key),
       settings.host,
       settings.port,
     );

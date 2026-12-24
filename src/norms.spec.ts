@@ -151,14 +151,14 @@ interface Active {
   readonly counts: ReadonlyMap<Step, number>;
 }
 
-/** Whether some permitted sequence starts and ends an instance, and for each fact read or cleared some sequence sets it. */
+/** Whether some permitted sequence starts and ends an instance, some sequence sets each fact read, and each message that clears a fact is allowed at some point where it is set. */
 function isReachable(steps: readonly Step[]) {
   const unset = new Set(
-    steps.flatMap((step) => [
-      ...(written(step.condition ?? "").match(/\b[abc]\b/gu) ?? []),
-      ...step.clear,
-    ]),
+    steps.flatMap(
+      (step) => written(step.condition ?? "").match(/\b[abc]\b/gu) ?? [],
+    ),
   );
+  const uncleared = new Map(steps.map((step) => [step, new Set(step.clear)]));
   const seen = new Set<string>();
   const waiting: Array<Active | undefined> = [undefined];
   let ends = false;
@@ -167,6 +167,9 @@ function isReachable(steps: readonly Step[]) {
     for (const step of steps) {
       const sender = step.sender === "either" ? "client" : step.sender;
       const next = after(step, sender, active);
+      if (next !== "blocked") {
+        active?.facts.forEach((fact) => uncleared.get(step)?.delete(fact));
+      }
       if (next === "ended") {
         ends = true;
       } else if (next !== "blocked") {
@@ -180,7 +183,11 @@ function isReachable(steps: readonly Step[]) {
       }
     }
   }
-  return ends && unset.size === 0;
+  return (
+    ends &&
+    unset.size === 0 &&
+    [...uncleared.values()].every((cleared) => cleared.size === 0)
+  );
 }
 
 /** The active instance after a message, unless the message is blocked or ends it. */
@@ -238,6 +245,39 @@ it("publishes a norm exactly when each message type includes only what it may, e
       },
     ),
     { numRuns: 2000 },
+  );
+});
+
+it("publishes a precondition on field values exactly when some values meet it", () => {
+  const tests: Readonly<Record<string, readonly [string, string]>> = {
+    a: ["(equals ?one kept)", "(equals kept ?one)"],
+    b: ["(member ?two list)", "(member ?two list)"],
+    c: ["(subset ?three list)", "(subset ?three list)"],
+  };
+  fc.assert(
+    fc.property(condition, (needed) => {
+      const precondition = written(needed).replaceAll(
+        /\b[abc]\b/gu,
+        (name: string, offset: number) =>
+          tests[name]?.[offset % 2] ?? expect.unreachable(),
+      );
+      const fields =
+        "(field one :type string) (field two :type string) (field three :type list)";
+      const isPossible = facts
+        .reduce<string[][]>(
+          (sets, fact) => sets.flatMap((set) => [set, [...set, fact]]),
+          [[]],
+        )
+        .some((set) => holds(needed, new Set(set)));
+      expect(
+        compiles(`(norm sample)
+(message begin :sender client ${fields}
+  (effect (start-instance) (set kept ?one) (set list ?three)))
+(message finish :sender client ${fields}
+  (precondition ${precondition}) (effect (end-instance)))`),
+      ).toBe(isPossible);
+    }),
+    { numRuns: 1000 },
   );
 });
 

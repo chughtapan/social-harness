@@ -25,6 +25,7 @@ import {
   conversationClosed,
   PapError,
   papRequests,
+  unavailable,
   unknownConversation,
 } from "./requests.js";
 import { PapId, sessionVerifier } from "./session.js";
@@ -135,6 +136,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
               ),
             ),
           PapError: (error) => Effect.succeed(errorResponse(error)),
+          SqlError: (error) =>
+            Effect.logError(
+              "A PAP request could not use the database",
+              error,
+            ).pipe(Effect.as(errorResponse(unavailable()))),
           ConversationError: ({ type }) =>
             Effect.succeed(
               errorResponse(
@@ -296,11 +302,7 @@ function requestHandlers(
             receipt,
           );
           if (result.type === "unavailable") {
-            return yield* new PapError({
-              status: 503,
-              code: "org.social-harness/unavailable",
-              retryAfter: 5,
-            });
+            return yield* unavailable();
           }
           return result.conversationId;
         }),

@@ -157,6 +157,7 @@ it(
       expect(
         yield* submit({
           ...reply,
+          id: "unpublished",
           message: { data: { norm: "unknown", type: "say" } },
         }),
       ).toMatchObject({

@@ -30,6 +30,14 @@ export const unknownConversation = () =>
 export const conversationClosed = () =>
   new PapError({ status: 409, code: "conversation_closed" });
 
+/** The check or the database failed. The agent sends the same request again. */
+export const unavailable = () =>
+  new PapError({
+    status: 503,
+    code: "org.social-harness/unavailable",
+    retryAfter: 5,
+  });
+
 const request = Schema.Struct({ digest: Schema.String });
 
 /** Limit a caller to its own conversations and replay accepted requests by ID. */
@@ -55,6 +63,11 @@ export function papRequests(conversations: Conversations, store: Store) {
     (operation, id) => store.withConversationLock(id, operation),
   );
   return { access, record, once: onceFor(store, access) };
+}
+
+/** The SHA-256 digest of a string. */
+export function hash(value: string) {
+  return createHash("sha256").update(value).digest("base64url");
 }
 
 /**
@@ -120,8 +133,4 @@ function onceFor<E>(
       ),
     );
   });
-}
-
-function hash(value: string) {
-  return createHash("sha256").update(value).digest("base64url");
 }

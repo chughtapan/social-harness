@@ -364,6 +364,7 @@ it.prop(
           (index % 2 === 0 ? servers[0] : servers[1]).conversations.sendWithId(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
+            () => [],
           ),
         { concurrency: 6 },
       );

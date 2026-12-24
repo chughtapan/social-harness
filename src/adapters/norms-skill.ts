@@ -15,7 +15,7 @@ description: ${SKILL_DESCRIPTION}
 
 # Norms
 
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields.
 `,
     ...norms.published.map(
       ({ name, document }) =>

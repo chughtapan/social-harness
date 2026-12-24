@@ -51,7 +51,7 @@ Content-Type: application/json
 
 ### Response
 
-Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../architecture.md#firewall) also includes `feedback`, an array of strings.
+Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../architecture.md#firewall) also includes `feedback`, an array of strings. If the PAP Server sends a message again with the same `conversationId`, `sender` and `id`, Social Harness returns the first decision.
 
 | HTTP status | Meaning |
 | --- | --- |

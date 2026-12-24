@@ -1,7 +1,14 @@
 /** @file What a message type requires and changes, and whether a message meets its field constraints and precondition. */
 
 import { Ajv } from "ajv";
-import { type JSONSchema, Predicate, Record as Records, Schema } from "effect";
+import {
+  Array as Arrays,
+  type JSONSchema,
+  Order,
+  Predicate,
+  Record as Records,
+  Schema,
+} from "effect";
 import { formats } from "./fields.js";
 
 const validator = new Ajv({
@@ -310,27 +317,33 @@ export function unmet(required: Condition, context: Context) {
 /**
  * Whether some message could meet the condition, given only the facts. A test
  * that reads a field can go either way, unless both of its operands are the
- * same field or fact.
+ * same field or fact. A test that the condition repeats goes the same way
+ * each time. `assumed` holds the way chosen for each such test so far.
  */
-export function canHold(required: Condition, context: Context): boolean {
-  return (
-    evaluate(required, (test) => {
-      if (!factsIn(test).every((name) => context.facts.has(name))) {
-        return false;
-      }
-      if ("fact" in test) {
-        return true;
-      }
-      if ("equals" in test && isEqual(...test.equals)) {
-        return true;
-      }
-      if ("subset" in test && isEqual(...test.subset)) {
-        return true;
-      }
-      return valuesIn(test).some((item) => valueOf(item, context) === undefined)
-        ? undefined
-        : passes(test, context);
-    }) !== false
+export function canHold(
+  required: Condition,
+  context: Context,
+  assumed?: ReadonlyMap<string, boolean>,
+): boolean {
+  let open: string | undefined;
+  const result = evaluate(required, (test) => {
+    const known = resultOf(test, context);
+    if (known !== undefined) {
+      return known;
+    }
+    const text = testText(test);
+    const way = assumed?.get(text);
+    if (way === undefined) {
+      open ??= text;
+    }
+    return way;
+  });
+  const next = open;
+  if (result !== undefined || next === undefined) {
+    return result === true;
+  }
+  return [true, false].some((way) =>
+    canHold(required, context, new Map(assumed).set(next, way)),
   );
 }
 
@@ -392,6 +405,37 @@ function valueOf(item: Value, context: Context): unknown {
   }
   const isServer = context.sender === "server";
   return isServer === (item.participant === "sender") ? "server" : "client";
+}
+
+/** The test's result, or undefined if it depends on a value that is not known yet. */
+function resultOf(test: Test, context: Context): boolean | undefined {
+  if (!factsIn(test).every((name) => context.facts.has(name))) {
+    return false;
+  }
+  if ("fact" in test) {
+    return true;
+  }
+  if ("equals" in test && isEqual(...test.equals)) {
+    return true;
+  }
+  if ("subset" in test && isEqual(...test.subset)) {
+    return true;
+  }
+  return valuesIn(test).some((item) => valueOf(item, context) === undefined)
+    ? undefined
+    : passes(test, context);
+}
+
+/** A string that is the same for two tests that always have the same result. The operands of `equals` can come in either order. */
+function testText(test: Test): string {
+  return "equals" in test
+    ? JSON.stringify(
+        Arrays.sort(
+          test.equals.map((item) => JSON.stringify(item)),
+          Order.string,
+        ),
+      )
+    : JSON.stringify(test);
 }
 
 /** Combines the tests’ results. A result is undefined when a test could go either way. */
