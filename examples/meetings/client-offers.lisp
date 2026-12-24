@@ -1,5 +1,5 @@
 (norm client-offers
-  :description "The client sends request-propose with a topic and candidate meeting times in one message to the server. The server confirms one offered time or rejects all. Only after rejection may the client send request-propose-alternatives with the topic and revised times. Either may cancel a pending or confirmed meeting without giving a reason. To reschedule a confirmed meeting, cancel it and send a new request-propose.")
+  :description "The client sends request-propose with a topic and candidate meeting times in one message to the server. The server confirms one offered time or rejects all. Only after rejection may the client send request-propose-alternatives with the topic and revised times. Either may cancel a pending request without giving a reason. To cancel a confirmed meeting, use the cancel-meeting norm. To move one, use the reschedule-meeting norm.")
 
 (message request-propose
   :sender client
@@ -34,7 +34,7 @@
   (field slot :type string :format date-time)
   (precondition (member ?slot offered))
   (effect
-    (clear offered)))
+    (end-instance)))
 
 (message cancel
   :sender either
