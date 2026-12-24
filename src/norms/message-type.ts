@@ -425,24 +425,52 @@ function evaluateCondition(
   check: (test: Test) => boolean | undefined,
 ): boolean | undefined {
   if ("and" in required) {
-    const results = required.and.map((part) => evaluateCondition(part, check));
-    if (results.includes(false)) {
-      return false;
-    }
-    return results.includes(undefined) ? undefined : true;
+    return evaluateAnd(required.and, check);
   }
   if ("or" in required) {
-    const results = required.or.map((part) => evaluateCondition(part, check));
-    if (results.includes(true)) {
-      return true;
-    }
-    return results.includes(undefined) ? undefined : false;
+    return evaluateOr(required.or, check);
   }
   if ("not" in required) {
     const result = evaluateCondition(required.not, check);
     return result === undefined ? undefined : !result;
   }
   return check(required);
+}
+
+/** False at the first condition that fails, which skips the rest. */
+function evaluateAnd(
+  parts: readonly Condition[],
+  check: (test: Test) => boolean | undefined,
+): boolean | undefined {
+  let result: boolean | undefined = true;
+  for (const part of parts) {
+    const partResult = evaluateCondition(part, check);
+    if (partResult === false) {
+      return false;
+    }
+    if (partResult === undefined) {
+      result = undefined;
+    }
+  }
+  return result;
+}
+
+/** True at the first condition that holds, which skips the rest. */
+function evaluateOr(
+  parts: readonly Condition[],
+  check: (test: Test) => boolean | undefined,
+): boolean | undefined {
+  let result: boolean | undefined = false;
+  for (const part of parts) {
+    const partResult = evaluateCondition(part, check);
+    if (partResult === true) {
+      return true;
+    }
+    if (partResult === undefined) {
+      result = undefined;
+    }
+  }
+  return result;
 }
 
 function testPasses(test: Test, context: Context): boolean {
