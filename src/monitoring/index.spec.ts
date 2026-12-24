@@ -13,9 +13,8 @@ import {
   externalMsgId,
   UserId,
 } from "../messages.js";
-import { messageTypeRef } from "../norms.js";
 import { openConversations } from "../server.js";
-import { monitor } from "./index.js";
+import { monitor, monitoringSetting } from "./index.js";
 
 const open = Effect.gen(function* () {
   const { sql, url } = yield* openTestDatabase();
@@ -25,7 +24,8 @@ const open = Effect.gen(function* () {
 
 type Database = Effect.Effect.Success<typeof open>;
 
-const setting = {
+const decodeSettings = Schema.decodeSync(monitoringSetting);
+const setting = decodeSettings({
   signatures: {
     "busy-client": {
       type: "threshold",
@@ -33,7 +33,7 @@ const setting = {
       threshold: 3,
     },
   },
-} as const;
+});
 
 const client = (userId: string) => ({
   clientId: ClientId.make("app"),
@@ -75,12 +75,9 @@ const alerts = (database: Database, count: number) =>
     Effect.timeout("10 seconds"),
   );
 
-const messageType = Schema.decodeSync(messageTypeRef)({
-  norm: "message",
-  type: "say",
-});
+const messageType = { norm: "message", type: "say" };
 
-const messageLoad = {
+const messageLoad = decodeSettings({
   signatures: {
     "client-says": {
       type: "threshold",
@@ -89,7 +86,7 @@ const messageLoad = {
       threshold: 3,
     },
   },
-} as const;
+});
 
 const alertAbout = (userId: string, conversationId: string) => ({
   conversationId,
