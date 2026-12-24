@@ -23,7 +23,7 @@ export const text = (words: string) => ({
 });
 
 /** The public URL the endpoint is served under. No listener answers it. */
-export const POPPY_URL = "http://127.0.0.1/poppy";
+export const POPPY_URL = "https://company.test/poppy";
 
 /** The company's identifier, which Session JWTs name as their audience. */
 export const COMPANY = "https://company.test";
@@ -51,6 +51,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
+  const agent = yield* poppyAgent({ audience: COMPANY });
   const endpoint = yield* clientAgentEndpoints({
     conversations: opened.conversations,
     store: opened.store,
@@ -58,8 +59,8 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLoopbackAgents: true,
+    ca: agent.cert,
   });
-  const agent = yield* poppyAgent({ audience: COMPANY });
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));
