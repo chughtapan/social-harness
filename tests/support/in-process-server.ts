@@ -17,7 +17,7 @@ import { makeDecisionProvider } from "../../src/decision-provider.js";
 import { contentRules, type FirewallRule } from "../../src/firewall.js";
 import { messageNorm, type Norms } from "../../src/norms.js";
 import { openConversations } from "../../src/server.js";
-import { openTestDatabase } from "./database.js";
+import { openTestDatabase, type TestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -31,23 +31,24 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     readonly norms?: Norms;
     readonly provider?: Answering;
     readonly firewall?: FirewallRule;
+    /** The database of another server, to serve the same conversations. */
+    readonly database?: TestDatabase;
   } = {},
 ) {
-  const database = yield* openTestDatabase();
+  const database = options.database ?? (yield* openTestDatabase());
   const store = yield* openEvents(database.url);
   const norms = options.norms ?? messageNorm;
-  const rules = options.firewall
-    ? [options.firewall]
-    : yield* contentRules(norms.rulesFor, {
-        minimumProbability: 0.8,
-        maximumConcurrentChecks: 4,
+  const checks = norms.hasTextRules
+    ? yield* contentRules(norms.rulesFor, {
         provider:
           options.provider &&
           makeDecisionProvider({
             ...options.provider,
             timeoutMilliseconds: 5000,
           }),
-      });
+      })
+    : [];
+  const rules = options.firewall ? [options.firewall] : checks;
   const server = yield* openConversations(store, norms.published, rules);
   const handler = yield* mcpHandler(
     server,
@@ -58,9 +59,15 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     server,
     store,
     norms,
-    sql: database.sql,
+    database,
     signInAs: (
-      owner: string | { readonly issuer: string; readonly subject: string },
+      owner:
+        | string
+        | {
+            readonly issuer: string;
+            readonly subject: string;
+            readonly agentId?: string;
+          },
     ) =>
       Effect.gen(function* () {
         const identity =
@@ -69,7 +76,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
           token: "",
           clientId: identity.issuer,
           scopes: [],
-          extra: { ...identity, agentId: identity.subject },
+          extra: { agentId: identity.subject, ...identity },
         };
         const mcp = yield* connect((request) =>
           handler.fetch(request, { authInfo }),

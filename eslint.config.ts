@@ -133,7 +133,11 @@ function presetEntryOptions(rule: string): readonly unknown[] {
 /** A spec asserts the literal reasons, codes and names that are the contract under test. */
 const specAssertionRules = {
   files: ["**/*.spec.ts"],
-  rules: { "agent-code-guard/no-hardcoded-assertion-literals": "off" },
+  rules: {
+    "agent-code-guard/no-hardcoded-assertion-literals": "off",
+    // SonarJS does not count `it.prop`. Vitest fails a file without tests.
+    "sonarjs/no-empty-test-file": "off",
+  },
 };
 
 export default [

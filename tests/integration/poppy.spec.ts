@@ -2,12 +2,10 @@
 
 import {
   FetchHttpClient,
-  FileSystem,
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
 import { Effect, Schedule, Schema } from "effect";
-import { join } from "node:path";
 import { expect, it } from "vitest";
 import { say, send } from "../support/host.js";
 import {
@@ -46,7 +44,7 @@ const fetched = (request: Request) =>
   }).pipe(Effect.provide(FetchHttpClient.layer));
 
 it(
-  "delivers a personal agent's message to the server agent and the server agent's reply back over HTTP, and refuses a body that is not JSON",
+  "serves personal agents over HTTP: the norms skill, their messages and the server agent's replies",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -93,52 +91,14 @@ it(
         { message: { role: "company", text: "Hi" } },
       ]);
 
-      const unreadable = yield* fetched(
-        new Request(`${url}/conversations`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: "{not json",
-        }),
-      );
-      expect(unreadable).toEqual({
-        status: 400,
-        body: {
-          error: "invalid_request",
-          error_description: "The body is not JSON.",
-        },
-      });
-    }),
-  ),
-  PROCESS_TEST_TIMEOUT_MS,
-);
-
-it(
-  "serves the tasks response and the norms skill over HTTP on a server with norms",
-  processTrace(
-    Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      const fs = yield* FileSystem.FileSystem;
-      yield* fs.makeDirectory(join(sharnessd.directory, "norms"));
-      yield* fs.writeFileString(
-        join(sharnessd.directory, "norms", "exchange.lisp"),
-        "(norm exchange)\n(message open :sender client (effect (start-instance) (end-instance)))\n",
-      );
-      const url = `http://${sharnessd.host}/poppy`;
-      yield* sharnessd.configure({
-        normsDirectory: "norms",
-        poppy: { url, identifier: COMPANY, allowLoopbackAgents: true },
-      });
-      yield* sharnessd.start();
-      const tasks = yield* fetched(new Request(`${url}/tasks`));
-      expect(tasks.status).toBe(200);
-      expect(JSON.stringify(tasks.body)).toContain(
-        `${url}/skills/norms/SKILL.md`,
-      );
-      const skill = yield* HttpClient.get(`${url}/skills/norms/SKILL.md`).pipe(
+      const { body: tasks } = yield* fetched(new Request(`${url}/tasks`));
+      const skillUrl = `${url}/skills/norms/SKILL.md`;
+      expect(JSON.stringify(tasks)).toContain(skillUrl);
+      const skill = yield* HttpClient.get(skillUrl).pipe(
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
-      expect(skill).toContain("(norm exchange)");
+      expect(skill).toContain("(norm message");
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

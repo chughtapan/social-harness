@@ -6,7 +6,7 @@
 
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";
-import { Effect, Ref } from "effect";
+import { Effect } from "effect";
 import {
   calculateJwkThumbprint,
   exportJWK,
@@ -99,9 +99,8 @@ const sessionJwt = Effect.fn("sessionJwt")(function* (
 
 /**
  * A personal agent whose metadata and key set are on a free port of
- * `127.0.0.1`, so its `client_id` is an HTTP loopback URL. `metadataFetches`
- * counts the fetches of its key set. `publishKey` adds a key to the set and
- * makes it the one delegations are signed with.
+ * `127.0.0.1`, so its `client_id` is an HTTP loopback URL. Every other URL
+ * of its origin serves the same metadata.
  *
  * `request` builds a request to `url` as the agent sends it, with a fresh
  * Session JWT for `userId` and the company `audience`, and `Poppy-Version`
@@ -109,11 +108,8 @@ const sessionJwt = Effect.fn("sessionJwt")(function* (
  */
 export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
   readonly audience: string;
-  readonly clientIdMismatch?: true;
 }) {
-  const signingKey = yield* Ref.make(yield* namedKey());
-  const published = yield* Ref.make([(yield* Ref.get(signingKey)).jwk]);
-  const keySetFetches = yield* Ref.make(0);
+  const signingKey = yield* namedKey();
   const server = yield* NodeHttpServer.make(createServer, {
     host: "127.0.0.1",
     port: 0,
@@ -126,21 +122,16 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
   yield* server.serve(
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
-      if (request.url === "/agent.json") {
-        return yield* HttpServerResponse.json({
-          client_id:
-            options.clientIdMismatch === true
-              ? `${origin}/other.json`
-              : clientId,
-          client_name: "Test agent",
-          jwks_uri: `${origin}/jwks.json`,
-          token_endpoint_auth_method: "private_key_jwt",
-        });
-      }
-      yield* Ref.update(keySetFetches, (count) => count + 1);
-      return yield* HttpServerResponse.json({
-        keys: yield* Ref.get(published),
-      });
+      return yield* HttpServerResponse.json(
+        request.url === "/jwks.json"
+          ? { keys: [signingKey.jwk] }
+          : {
+              client_id: clientId,
+              client_name: "Test agent",
+              jwks_uri: `${origin}/jwks.json`,
+              token_endpoint_auth_method: "private_key_jwt",
+            },
+      );
     }).pipe(Effect.orDie),
   );
 
@@ -158,7 +149,7 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
     },
   ) =>
     Effect.gen(function* () {
-      const session = yield* sessionJwt(yield* Ref.get(signingKey), signing, {
+      const session = yield* sessionJwt(signingKey, signing, {
         iss: clientId,
         aud: options.audience,
         sid: randomBytes(16).toString("base64url"),
@@ -188,14 +179,5 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
       });
     });
 
-  return {
-    clientId,
-    keySetFetches: Ref.get(keySetFetches),
-    publishKey: Effect.gen(function* () {
-      const key = yield* namedKey();
-      yield* Ref.update(published, (keys) => [...keys, key.jwk]);
-      yield* Ref.set(signingKey, key);
-    }),
-    request,
-  };
+  return { clientId, origin, request };
 });

@@ -48,7 +48,7 @@ export function answersTo(
 }
 
 /** The id of the rule each question of `request` asks about, in question order. */
-export function ruleIdsOf(request: DecisionRequest): readonly string[] {
+function ruleIdsOf(request: DecisionRequest): readonly string[] {
   const state: unknown = JSON.parse(request.state);
   return Schema.decodeUnknownSync(
     Schema.Struct({

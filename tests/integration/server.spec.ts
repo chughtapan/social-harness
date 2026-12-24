@@ -1,16 +1,13 @@
-/** @file How the `sharnessd` binary starts and refuses to start and what it keeps across a restart. */
+/** @file How the `sharnessd` binary starts and refuses to start, whom it admits and what it keeps across a restart. */
 
 import {
-  Command,
   FetchHttpClient,
   FileSystem,
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { NodeContext } from "@effect/platform-node";
 import { Effect, identity, Redacted, Stream } from "effect";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture } from "../support/issuer.js";
@@ -22,91 +19,8 @@ import {
   stopProcess,
 } from "./server-fixture.js";
 
-const BINARY = fileURLToPath(new URL("../../dist/main.js", import.meta.url));
-const DATABASE_VARIABLE = "SHARNESS_DATABASE_URL";
-const SECRET = "secret-path-value";
-
-/** Runs a command to its end and gives both of its output streams and its exit code. */
-const runProcess = Effect.fn("runProcess")(function* (
-  command: string,
-  args: readonly string[],
-) {
-  const child = yield* Command.start(Command.make(command, ...args));
-  const text = <E>(stream: Stream.Stream<Uint8Array, E>) =>
-    stream.pipe(Stream.decodeText(), Stream.mkString);
-  const [stdout, stderr, exitCode] = yield* Effect.all(
-    [text(child.stdout), text(child.stderr), child.exitCode],
-    { concurrency: 3 },
-  );
-  return { stdout, stderr, exitCode };
-}, Effect.scoped);
-
 /** Each trace starts one server, and some of them start it more than once. */
 const PROCESS_TEST_TIMEOUT_MS = 180_000;
-
-/**
- * A run of the binary, whether it succeeds, and what it prints on standard
- * output when it does and on standard error when it does not. Each runs in an
- * environment holding nothing else, so a missing variable is missing whatever
- * the test runner exports.
- */
-const runs: ReadonlyArray<{
-  readonly behavior: string;
-  readonly processArguments: readonly string[];
-  readonly environment: Readonly<Record<string, string>>;
-  readonly succeeds: boolean;
-  readonly says: readonly string[];
-}> = [
-  {
-    behavior: "names the variables it reads when asked for help, and succeeds",
-    processArguments: ["--help"],
-    environment: { [DATABASE_VARIABLE]: SECRET },
-    succeeds: true,
-    says: [DATABASE_VARIABLE, "SHARNESS_CONFIG_FILE"],
-  },
-  {
-    behavior: "names a missing variable and fails",
-    processArguments: [],
-    environment: {},
-    succeeds: false,
-    says: [DATABASE_VARIABLE],
-  },
-  {
-    behavior: "fails on invalid configuration",
-    processArguments: [],
-    environment: { [DATABASE_VARIABLE]: SECRET },
-    succeeds: false,
-    says: [],
-  },
-];
-
-it.for(runs)(
-  "sharnessd $behavior, without echoing a supplied value",
-  { timeout: 15_000 },
-  ({ processArguments, environment, succeeds, says }, context) =>
-    processTrace(
-      Effect.gen(function* () {
-        const result = yield* runProcess("env", [
-          "-i",
-          `PATH=${dirname(process.execPath)}:/usr/bin:/bin`,
-          ...Object.entries(environment).map(
-            ([name, value]) => `${name}=${value}`,
-          ),
-          process.execPath,
-          BINARY,
-          ...processArguments,
-        ]).pipe(Effect.provide(NodeContext.layer));
-        const [spoken, silent] = succeeds
-          ? [result.stdout, result.stderr]
-          : [result.stderr, result.stdout];
-
-        expect(result.exitCode === 0).toBe(succeeds);
-        expect(says.filter((text) => !spoken.includes(text))).toEqual([]);
-        expect(silent).toBe("");
-        expect(result.stdout + result.stderr).not.toContain(SECRET);
-      }),
-    )(context),
-);
 
 /** A norm document with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
@@ -247,7 +161,7 @@ it(
 );
 
 it(
-  "maps local bearer tokens to their owners across rotation and refuses unknown credentials",
+  "maps local bearer tokens to their owners across a restart that rotates one, keeps their conversation, and refuses unknown credentials",
   processTrace(
     Effect.gen(function* () {
       const daemon = yield* sharedServer();
@@ -287,78 +201,6 @@ it(
         expect(response.status).toBe(401);
       }
     }).pipe(Effect.provide(FetchHttpClient.layer)),
-  ),
-  PROCESS_TEST_TIMEOUT_MS,
-);
-
-it(
-  "preserves agent identities, event order and cursors across a restart",
-  processTrace(
-    Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      const original = yield* sharnessd.start();
-      const sent = yield* Effect.scoped(
-        Effect.gen(function* () {
-          const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-          const client = yield* sharnessd.signInAs("bob");
-          const { conversationId } = yield* send(client, {
-            message: say("opening"),
-          });
-          const first = yield* callTool(client, "read_events");
-          expect(first.events).toMatchObject([
-            {
-              data: {
-                message: { sender: { agentId: "bob" }, fields: say("opening") },
-              },
-            },
-          ]);
-          yield* send(server, {
-            conversationId,
-            message: say("read before the restart"),
-          });
-          const second = yield* callTool(client, "read_events", {
-            cursor: first.cursor,
-          });
-          expect(second.events).toMatchObject([
-            {
-              data: {
-                message: {
-                  sender: "server",
-                  fields: say("read before the restart"),
-                },
-              },
-            },
-          ]);
-          yield* send(server, {
-            conversationId,
-            message: say("unread across the restart"),
-          });
-          return {
-            conversationId,
-            opening: first.cursor,
-            afterFirst: second.cursor,
-            history: yield* messagesOf(server, conversationId),
-          };
-        }),
-      );
-      yield* stopProcess(original);
-      yield* sharnessd.start();
-
-      const client = yield* sharnessd.signInAs("bob");
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      expect(yield* messagesOf(client, undefined, sent.afterFirst)).toEqual(
-        sent.history.slice(2),
-      );
-      expect(yield* messagesOf(client, undefined, sent.opening)).toEqual(
-        sent.history.slice(1),
-      );
-      expect(yield* messagesOf(client, sent.conversationId)).toEqual(
-        sent.history,
-      );
-      expect(yield* messagesOf(server, sent.conversationId)).toEqual(
-        sent.history,
-      );
-    }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
 );

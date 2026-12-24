@@ -10,7 +10,33 @@ import {
   ConversationEvent,
   type ConversationMessageEvent,
 } from "../../src/events.js";
-import { ConversationId } from "../../src/messages.js";
+import {
+  type AgentCard,
+  AgentId,
+  ClientId,
+  ConversationId,
+  type Message,
+  MsgId,
+  type Participant,
+  UserId,
+} from "../../src/messages.js";
+
+/** The Client Agent `agentId` of one user of one application, unless told otherwise. */
+export const agent = (
+  agentId: string,
+  { clientId = "app", userId = "user" } = {},
+): AgentCard => ({
+  clientId: ClientId.make(clientId),
+  userId: UserId.make(userId),
+  agentId: AgentId.make(agentId),
+});
+
+/** A message as an adapter constructs it. */
+export const messageFrom = (
+  sender: Participant,
+  fields: Message["fields"],
+  id = "message",
+): Message => ({ id: MsgId.make(id), sender, fields });
 
 /** The connection of a signed-in agent. */
 export interface SignedIn {
