@@ -219,7 +219,7 @@ export function eventReader(store: Store, excludeWith?: string) {
    * The adapter supplies the reader’s verified identity.
    * Returns only events visible to that reader.
    */
-  return Effect.fn("readEvents")(function* (
+  const readEvents = Effect.fn("readEvents")(function* (
     reader: Participant,
     { conversationId, cursor = "0" }: ReadEventsParams = {},
     limit: number = PAGE_SIZE,
@@ -265,6 +265,7 @@ export function eventReader(store: Store, excludeWith?: string) {
       after = page.cursor;
     }
   });
+  return readEvents;
 }
 
 function statusOf({ client, closed, awaitingReply }: Conversation) {
