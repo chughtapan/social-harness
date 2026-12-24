@@ -147,18 +147,10 @@ Some adapters record a receipt in the same transaction as the accepted operation
 `}`
 </pre>
 
-### `StoredResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">StoredResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
-</pre>
-
-The result of a message that was checked and stored.
-
 ### `SendResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`StoredResult`](/reference/conversations#storedresult)`  |  `[`SendUnavailableResult`](/reference/conversations#sendunavailableresult)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`  |  `[`SendUnavailableResult`](/reference/conversations#sendunavailableresult)`;`
 </pre>
 
 ### `ConversationState`
@@ -222,7 +214,6 @@ Reject an operation on an unavailable or closed conversation.
 `   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
-`     receipt: (result:  `[`StoredResult`](/reference/conversations#storedresult)`) => readonly `[`BaseEvent`](/reference/conversations#baseevent)`[],`
 `  ) => Effect.Effect<`
 `    `[`SendResult`](/reference/conversations#sendresult)`  | { readonly type:  `[`ConversationError`](/reference/conversations#conversationerror)`["type"] },`
 `    SqlError.SqlError | ParseResult.ParseError`
@@ -264,8 +255,7 @@ Returns only events visible to that reader.
 
 Sends a message for a server that supplies the conversation ID itself. The
 first message under an ID starts the conversation. An unknown or closed
-conversation is a result. The events `receipt` returns are stored with the
-message.
+conversation is a result.
 
 </div>
 

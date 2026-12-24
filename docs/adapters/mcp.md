@@ -14,7 +14,7 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 ## Shared types
 
-The tools use the [shared message](../reference/messages.mdx#message) and [conversation types](../reference/conversations.mdx). The host supplies the message fields. The authenticated connection identifies the sender.
+The tools use the [shared message](../reference/messages.mdx#message) and [conversation types](../reference/conversations.mdx). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
 
 ```typescript
 interface ConversationRef {

@@ -302,26 +302,24 @@ interface Path {
 
 /**
  * Searches the sequences of messages the norm permits. Fails unless one of
- * them starts and ends an instance, every fact that a precondition reads is
- * set in some sequence, and every message type that clears a fact is allowed
- * at some point where the fact is set. Field values and time are unknown, so
- * a test that needs them can go either way.
+ * them starts and ends an instance, and every fact that a precondition reads
+ * or an effect clears is set in some sequence, which need not reach the
+ * message that names the fact. Field values and time are unknown, so a test
+ * that needs them can go either way.
  */
 function sequenceError(
   messages: readonly MessageDeclaration[],
 ): Option.Option<string> {
-  const unset = new Set(
-    messages.flatMap(({ precondition }) =>
-      precondition === undefined ? [] : testsIn(precondition).flatMap(factsIn),
-    ),
+  const unreached = new Set(
+    messages.flatMap(({ precondition, effect }) => [
+      ...(precondition === undefined
+        ? []
+        : testsIn(precondition).flatMap(factsIn)),
+      ...(effect?.clearFacts ?? []),
+    ]),
   );
-  const uncleared = new Map(
-    messages.map(({ name, effect }) => [name, new Set(effect?.clearFacts)]),
-  );
-  // The search removes facts from both, and tells paths apart by them all.
-  const namedFacts = [
-    ...new Set([...unset, ...[...uncleared.values()].flatMap((s) => [...s])]),
-  ];
+  // The search removes facts from `unreached`, and tells paths apart by them all.
+  const namedFacts = [...unreached];
   const steps = messages.flatMap((message) => {
     const senders =
       message.sender === "either"
@@ -336,43 +334,31 @@ function sequenceError(
   while (path) {
     for (const step of steps) {
       const next = advance(path, step);
-      if (next !== undefined) {
-        removeSet(uncleared.get(step.name), path.facts);
-      }
       if (next === "end") {
         complete = true;
       } else if (
         next &&
         isNewPath(visited, namedFacts, next.facts, next.counts)
       ) {
-        removeSet(unset, next.facts);
+        markReachable(unreached, next.facts);
         pending.push(next);
       }
-      if (
-        complete &&
-        unset.size === 0 &&
-        [...uncleared.values()].every((facts) => facts.size === 0)
-      ) {
+      if (complete && unreached.size === 0) {
         return Option.none();
       }
     }
     path = pending.pop();
   }
-  const missing = new Set([
-    ...unset,
-    ...[...uncleared.values()].flatMap((facts) => [...facts]),
-  ]);
   return Option.some(
-    missing.size > 0
-      ? `No earlier message can set ${[...missing].join(", ")}.`
+    unreached.size > 0
+      ? `No earlier message can set ${[...unreached].join(", ")}.`
       : "A norm needs a sequence that starts and ends an instance.",
   );
 }
 
-/** Removes from `names` the facts that are set. */
-function removeSet(names?: Set<Fact>, facts?: Facts) {
-  for (const name of facts?.keys() ?? []) {
-    names?.delete(name);
+function markReachable(unreached: Set<Fact>, facts: Facts) {
+  for (const name of facts.keys()) {
+    unreached.delete(name);
   }
 }
 

@@ -5,6 +5,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.spec.ts"],
     // A property that builds a database on each run creates a PostgreSQL schema each time, on a server other suites share.
-    testTimeout: 60_000,
+    testTimeout: 30_000,
   },
 });

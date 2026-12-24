@@ -71,15 +71,8 @@ interface SendUnavailableResult {
   readonly type: "unavailable";
 }
 
-/**
- * The result of a message that was checked and stored.
- *
- * @category Conversation operations
- */
-export type StoredResult = SendAllowedResult | SendBlockedResult;
-
 /** @category Conversation operations */
-type SendResult = StoredResult | SendUnavailableResult;
+type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 /** @category Conversation operations */
 export interface ConversationState {
@@ -150,13 +143,11 @@ export interface Conversations {
   /**
    * Sends a message for a server that supplies the conversation ID itself. The
    * first message under an ID starts the conversation. An unknown or closed
-   * conversation is a result. The events `receipt` returns are stored with the
-   * message.
+   * conversation is a result.
    */
   readonly sendWithId: (
     id: ConversationId,
     message: Message,
-    receipt: (result: StoredResult) => readonly BaseEvent[],
   ) => Effect.Effect<
     SendResult | { readonly type: ConversationError["type"] },
     SqlError.SqlError | ParseResult.ParseError
@@ -198,7 +189,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
     id: ConversationId,
     message: Message,
     canStart: boolean,
-    receipt: (result: StoredResult) => readonly BaseEvent[],
+    receipt: Receipt,
   ) => {
     const deciding = decide(id, message, canStart);
     const save = (
@@ -207,9 +198,10 @@ export const openConversations = Effect.fn("openConversations")(function* (
       if (outcome === undefined) {
         return unavailable();
       }
-      const { result, events } = outcome;
-      const stored: StoredResult = { ...result, conversationId: id };
-      return Effect.as(store.append([...events, ...receipt(stored)]), stored);
+      return Effect.as(store.append([...outcome.events, ...receipt(id)]), {
+        ...outcome.result,
+        conversationId: id,
+      });
     };
     // Checking the norm alone is fast, so it happens under the database lock.
     if (rules.length === 0) {
@@ -248,17 +240,13 @@ export const openConversations = Effect.fn("openConversations")(function* (
       conversationId ?? (yield* newConversationId),
       message,
       conversationId === undefined,
-      (result) => receipt(result.conversationId),
+      receipt,
     );
   });
   return {
     send,
-    sendWithId: (
-      id: ConversationId,
-      message: Message,
-      receipt: (result: StoredResult) => readonly BaseEvent[],
-    ) =>
-      checkAndStore(id, message, true, receipt).pipe(
+    sendWithId: (id: ConversationId, message: Message) =>
+      checkAndStore(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
         ),

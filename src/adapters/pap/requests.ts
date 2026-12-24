@@ -65,11 +65,6 @@ export function papRequests(conversations: Conversations, store: Store) {
   return { access, record, once: onceFor(store, access) };
 }
 
-/** The SHA-256 digest of a string. */
-export function hash(value: string) {
-  return createHash("sha256").update(value).digest("base64url");
-}
-
 /**
  * Perform each request once: save it with its effects, and resolve concurrent retries by their receipt.
  * An id used again with another path or body is a conflict.
@@ -133,4 +128,8 @@ function onceFor<E>(
       ),
     );
   });
+}
+
+function hash(value: string) {
+  return createHash("sha256").update(value).digest("base64url");
 }
