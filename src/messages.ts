@@ -1,5 +1,5 @@
 /** @file Authenticated participants and the messages they exchange. */
-import { Effect, Schema } from "effect";
+import { type Brand, Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
 
 /** The application the Client Agent uses. */
@@ -9,6 +9,25 @@ export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
 /** Distinguishes agents acting for the same user. */
 export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
 
+/**
+ * The application the Client Agent uses.
+ *
+ * @category Agent identity
+ */
+export type ClientId = Brand.Branded<string, "ClientId">;
+/**
+ * Identifies a user of the application.
+ *
+ * @category Agent identity
+ */
+export type UserId = Brand.Branded<string, "UserId">;
+/**
+ * Distinguishes agents acting for the same user.
+ *
+ * @category Agent identity
+ */
+export type AgentId = Brand.Branded<string, "AgentId">;
+
 /** The verified identity of one Client Agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- This schema is shared by message and adapter boundaries.
 export const AgentCard = Schema.Struct({
@@ -17,8 +36,16 @@ export const AgentCard = Schema.Struct({
   agentId: AgentId,
 });
 
-/** The three IDs together identify one Client Agent. */
-export type AgentCard = typeof AgentCard.Type;
+/**
+ * The three IDs together identify one Client Agent.
+ *
+ * @category Agent identity
+ */
+export interface AgentCard {
+  readonly clientId: ClientId;
+  readonly userId: UserId;
+  readonly agentId: AgentId;
+}
 
 /** An existing server can assign its own message identifiers. */
 export const externalMsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
@@ -29,9 +56,10 @@ export const externalConversationId = Schema.NonEmptyString.pipe(
 
 /**
  * Identifies a message on either server.
- * @useDeclaredType
+ *
+ * @category Messages
  */
-export type MsgId = typeof externalMsgId.Type;
+export type MsgId = Brand.Branded<string, "MsgId">;
 
 /**
  * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
@@ -47,11 +75,16 @@ export const ConversationId = externalConversationId.pipe(
 );
 /**
  * Identifies a conversation on either server.
- * @useDeclaredType
+ *
+ * @category Conversation events
  */
-export type ConversationId = typeof ConversationId.Type;
+export type ConversationId = Brand.Branded<string, "ConversationId">;
 
-/** Either agent in a conversation. */
+/**
+ * Either agent in a conversation.
+ *
+ * @category Messages
+ */
 export type Participant = AgentCard | "server";
 
 /** The sender role that a message type permits. */
@@ -59,7 +92,11 @@ export function senderRole(sender: Participant) {
   return sender === "server" ? "server" : "client";
 }
 
-/** A message from either participant. */
+/**
+ * A message from either participant.
+ *
+ * @category Messages
+ */
 export interface Message {
   readonly id: MsgId;
   /** Use "server" for messages sent by or on behalf of the Server Agent. */

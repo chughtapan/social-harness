@@ -6,7 +6,7 @@ import {
   type Effect,
   type Fact,
   type FactContent,
-  factName,
+  isFact,
   isSender,
   type ListValue,
   type Value,
@@ -17,6 +17,7 @@ import {
   type Format,
   FORMATS,
   isName,
+  messageTypeName,
   type Norm,
   type Shape,
 } from "./norm.js";
@@ -106,7 +107,7 @@ function readForm(form: Declaration): Read<Form> {
       );
     }
     return {
-      name: form.name,
+      name: messageTypeName.make(form.name),
       sender,
       fields: yield* Either.all(fields.map((child) => readField(child))),
       maxPerInstance: yield* numberAttribute(form, ":max-per-instance"),
@@ -294,8 +295,8 @@ function readValue(node: SExpression): Read<Value> {
 
 function readFact(node?: SExpression): Read<Fact> {
   const name = symbol(node);
-  return name !== undefined && isName(name)
-    ? Either.right(factName.make(name))
+  return isFact(name) && isName(name)
+    ? Either.right(name)
     : Either.left("Name a fact here.");
 }
 

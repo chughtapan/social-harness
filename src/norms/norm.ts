@@ -1,12 +1,19 @@
 /** @file Parsed norm declarations and constraints shared by the compiler and the norm service. */
 
-import { Schema } from "effect";
+import { type Brand, Schema } from "effect";
 import type { Condition, Effect, Sender } from "./message-type.js";
 
 /** The message type within its norm. */
 export const messageTypeName = Schema.NonEmptyString.pipe(
   Schema.brand("MessageTypeName"),
 );
+/**
+ * The message type within its norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeName = Brand.Branded<string, "MessageTypeName">;
+
 /** A norm and the document it was compiled from. */
 export interface Norm {
   readonly name: string;
@@ -17,7 +24,7 @@ export interface Norm {
 
 /** One message declaration before the compiler converts its fields to JSON Schema. */
 export interface Form {
-  readonly name: string;
+  readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fields: readonly Field[];
   readonly maxPerInstance?: number;

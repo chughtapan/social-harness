@@ -9,7 +9,11 @@ import {
 } from "../events.js";
 import { messageTypeRef, type MessageTypeRef } from "../norms.js";
 
-/** A submitted message of a conversation with a Client Agent. */
+/**
+ * A submitted message of a conversation with a Client Agent.
+ *
+ * @category Observations
+ */
 interface ObservedMessage extends ConversationMessageEvent {
   /** The conversation's Client Agent, which sent its first message. */
   readonly client: AgentCard;
@@ -20,7 +24,7 @@ interface ObservedMessage extends ConversationMessageEvent {
 /**
  * A stored message the firewall allowed.
  *
- * @category Monitoring
+ * @category Observations
  */
 interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
@@ -30,7 +34,7 @@ interface MonitoringAllowedObservation extends ObservedMessage {
 /**
  * A stored message the firewall blocked.
  *
- * @category Monitoring
+ * @category Observations
  */
 interface MonitoringBlockedObservation extends ObservedMessage {
   readonly result: "blocked";
@@ -39,7 +43,7 @@ interface MonitoringBlockedObservation extends ObservedMessage {
 /**
  * A stored message with its firewall result.
  *
- * @category Monitoring
+ * @category Observations
  */
 export type MonitoringObservation =
   | MonitoringAllowedObservation

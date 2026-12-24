@@ -1,6 +1,6 @@
 /** @file Published norms, the facts held by an instance and the schemas for message fields. */
 import { Ajv } from "ajv";
-import { Either, type JSONSchema, Predicate, Schema } from "effect";
+import { type Brand, Either, type JSONSchema, Predicate, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
   compileDocuments,
@@ -11,6 +11,8 @@ import {
   FORMATS,
   hasFormat,
   judgedFields,
+  type MessageType,
+  type MessageTypeName,
   messageTypeName,
   nextFacts,
   opening,
@@ -46,36 +48,52 @@ export const messageTypeRef = Schema.Struct({
   norm: normName,
   type: messageTypeName,
 });
-/** Names one message type of one norm. */
-export type MessageTypeRef = typeof messageTypeRef.Type;
+/** @category Norm definition */
+type NormName = Brand.Branded<string, "NormName">;
 
-/** A message type that needs no active instance. */
-const OpeningMessageType = Schema.Struct({ ...opening, fieldsSchema });
-/** A message type that needs an active instance. */
-const FollowingMessageType = Schema.Struct({ ...following, fieldsSchema });
-const messageType = Schema.Union(OpeningMessageType, FollowingMessageType);
+/**
+ * Names one message type of one norm.
+ *
+ * @category Norm definition
+ */
+export interface MessageTypeRef {
+  readonly norm: NormName;
+  readonly type: MessageTypeName;
+}
+
+const messageType: Schema.Schema<MessageType> = Schema.Union(
+  Schema.Struct({ ...opening, fieldsSchema }),
+  Schema.Struct({ ...following, fieldsSchema }),
+);
 const norm = Schema.Struct({
   name: normName,
   description: Schema.String,
   messageTypes: Schema.Record({ key: messageTypeName, value: messageType }),
 });
 
-/** A norm describes how agents exchange messages. */
-export type Norm = typeof norm.Type;
-/** The sender, field and sequence constraints for one type of message. */
-type MessageType = typeof messageType.Type;
-type MessageTypeName = typeof messageTypeName.Type;
+/**
+ * A norm describes how agents exchange messages.
+ *
+ * @category Norm definition
+ */
+export interface Norm {
+  readonly name: NormName;
+  readonly description: string;
+  readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
+}
 
 interface PublishedMessageType {
   readonly name: MessageTypeName;
   readonly definition: MessageType;
 }
 
+/** @category Instances */
 interface NewInstance {
   readonly state: "new";
   readonly norm: Norm;
 }
 
+/** @category Instances */
 interface ActiveInstance {
   readonly state: "active";
   readonly norm: Norm;
@@ -84,24 +102,32 @@ interface ActiveInstance {
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
+/** @category Instances */
 interface EndedInstance {
   readonly state: "ended";
   readonly norm: Norm;
 }
 
-/** One execution of a norm. */
+/**
+ * One execution of a norm.
+ *
+ * @category Instances
+ */
 export type Instance = NewInstance | ActiveInstance | EndedInstance;
 
+/** @category Instances */
 interface TransitionAcceptedResult {
   readonly type: "accepted";
   readonly instance: Instance;
 }
 
+/** @category Instances */
 interface TransitionRejectedResult {
   readonly type: "rejected";
   readonly feedback: readonly string[];
 }
 
+/** @category Instances */
 type TransitionResult = TransitionAcceptedResult | TransitionRejectedResult;
 
 const decode = Schema.decodeUnknownEither(norm, { onExcessProperty: "error" });
@@ -161,6 +187,8 @@ export function compileDefinitions(documents: readonly string[]) {
  * A starting message requires a new instance.
  * Acceptance returns the updated instance.
  * Rejection returns feedback explaining what the norm requires.
+ *
+ * @category Instances
  */
 export function transition(
   instance: Instance,

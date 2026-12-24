@@ -25,7 +25,7 @@ const PAUSE = "1 second";
 /**
  * An alert in the event store.
  *
- * @category Monitoring
+ * @category Alert event
  */
 interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";

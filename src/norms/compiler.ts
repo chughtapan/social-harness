@@ -34,6 +34,7 @@ import {
   fieldOf,
   type Form,
   isName,
+  type MessageTypeName,
   type Norm,
   type Shape,
 } from "./norm.js";
@@ -43,12 +44,19 @@ export {
   type Context,
   type Facts,
   following,
+  type MessageType,
   nextFacts,
   opening,
   unmet,
 } from "./message-type.js";
 /** Names, field formats and content checks shared with the norm service. */
-export { FORMATS, hasFormat, judgedFields, messageTypeName } from "./norm.js";
+export {
+  FORMATS,
+  hasFormat,
+  judgedFields,
+  type MessageTypeName,
+  messageTypeName,
+} from "./norm.js";
 
 /** One rule applied to a norm: whether the norm breaks it, and the rule's text. The text never quotes the document. */
 type Applied = readonly [broken: boolean, rule: string];
@@ -262,7 +270,7 @@ function isListType(type?: string): boolean {
 
 interface Path {
   readonly facts?: Facts;
-  readonly counts: ReadonlyMap<string, number>;
+  readonly counts: ReadonlyMap<MessageTypeName, number>;
 }
 
 /** Explore the reachable facts, remembering which limited messages are still available. */

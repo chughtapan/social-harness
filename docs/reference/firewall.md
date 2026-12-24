@@ -2,48 +2,55 @@
 title: Firewall
 ---
 
-## Types
+## Firewall rules
 
 ```typescript
 interface FirewallAllowedResult {
-  type: "allowed";
+  readonly type: "allowed";
 }
 
 interface FirewallBlockedResult {
-  type: "blocked";
-  feedback: readonly string[];
+  readonly type: "blocked";
+  readonly feedback: readonly string[];
 }
 
+/** A completed check either permits delivery or explains what the sender can correct. */
 type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
 
 /** What Social Harness knows about the message’s conversation. */
 interface FirewallCtx {
-  conversationId: ConversationId;
-  client: AgentCard;
-
+  readonly conversationId: ConversationId;
+  readonly client: AgentCard;
   /** The message’s own norm instance, new or active. */
-  instance: Instance;
-
+  readonly instance: Instance;
   /** All active instances in the conversation. */
-  activeInstances: readonly Instance[];
+  readonly activeInstances: readonly Instance[];
 }
 
 /** The firewall is itself a rule. It runs its rules in order until one blocks. */
 interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
-  check(message: Message, ctx: FirewallCtx): FirewallResult;
+  check(
+    message: Message,
+    ctx: FirewallCtx,
+  ): Effect.Effect<FirewallResult, unknown>;
 }
+```
 
+## Firewall events
+
+```typescript
 interface FirewallAllowedEvent extends BaseEvent {
-  type: "allowed";
-  msgId: MsgId;
+  readonly type: "allowed";
+  readonly msgId: MsgId;
 }
 
 interface FirewallBlockedEvent extends BaseEvent {
-  type: "blocked";
-  msgId: MsgId;
-  feedback: readonly string[];
+  readonly type: "blocked";
+  readonly msgId: MsgId;
+  readonly feedback: readonly string[];
 }
 
+/** The result of checking the message identified by `msgId`. */
 type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 ```

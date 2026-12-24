@@ -2,85 +2,139 @@
 title: Conversations
 ---
 
-```typescript
-type ConversationId = Brand.Branded<string, "ConversationId">;
-```
-
 ## Conversation events
 
 ```typescript
+/** Shared by every event in the append-only store. */
 interface BaseEvent {
-  type: string;
-  conversationId: ConversationId;
-
+  readonly type: string;
+  readonly conversationId: ConversationId;
   /** Unix milliseconds when the event occurred. */
-  timestamp: number;
+  readonly timestamp: number;
 }
 
+/** The cursor resumes after the last entry, including at the end of the stream. */
+interface Page<T> {
+  entries: readonly T[];
+  /** Pass to the next read to continue after these entries. */
+  cursor: string;
+  hasMore: boolean;
+}
+
+/** A submission, including one the firewall blocked. */
 interface ConversationMessageEvent extends BaseEvent {
-  type: "message";
-  message: Message;
+  readonly type: "message";
+  readonly message: Message;
 }
 
 interface ConversationStateEvent extends BaseEvent {
-  type: "state";
-  closed: true;
+  readonly type: "state";
+  readonly closed: true;
 }
 
-type ConversationEvent = ConversationMessageEvent | ConversationStateEvent;
+/** A message in a conversation or its closure. */
+type ConversationEvent =
+  | ConversationMessageEvent
+  | ConversationStateEvent;
 
-interface Page<T> {
-  entries: readonly T[];
-
-  /** Pass to the next read to continue after these entries. */
-  cursor: string;
-
-  hasMore: boolean;
-}
+/** Identifies a conversation on either server. */
+type ConversationId = Brand.Branded<string, "ConversationId">;
 ```
 
 ## Conversation operations
 
 ```typescript
+/** The conversation and position to read from. */
+interface ReadEventsParams {
+  readonly conversationId?: ConversationId;
+  /** Omit to start at the beginning. */
+  readonly cursor?: string;
+}
+
+/** Some adapters record a receipt in the same transaction as the accepted operation. */
+type Receipt = (
+  id: ConversationId,
+) => Effect.Effect<readonly BaseEvent[], OperationError>;
+
+type OperationError =
+  | ConversationError
+  | SqlError.SqlError
+  | ParseResult.ParseError;
+
 interface SendAllowedResult {
-  type: "allowed";
-  conversationId: ConversationId;
+  readonly type: "allowed";
+  readonly conversationId: ConversationId;
 }
 
 interface SendBlockedResult {
-  type: "blocked";
-  conversationId: ConversationId;
-  feedback: readonly string[];
+  readonly type: "blocked";
+  readonly conversationId: ConversationId;
+  readonly feedback: readonly string[];
 }
 
 interface SendUnavailableResult {
-  type: "unavailable";
+  readonly type: "unavailable";
 }
 
 type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
-/**
- * A Client Agent omits `conversationId` to start a conversation.
- * A blocked opening message still returns the conversation ID.
- * If the check is unavailable, the sender can retry.
- */
-declare function send(message: Message, conversationId?: ConversationId): SendResult;
-
-interface ReadEventsParams {
-  conversationId?: ConversationId;
-
-  /** Omit to start at the beginning. */
-  cursor?: string;
+interface ConversationState {
+  /** The Client Agent that started the conversation. */
+  readonly client?: AgentCard;
+  /** Whether the last allowed message is the Client Agent’s. */
+  readonly awaitingReply: boolean;
+  readonly closed: boolean;
 }
 
-/**
- * The adapter supplies the reader’s verified identity.
- * Returns only events visible to that reader.
- */
-declare function readEvents(
-  reader: Participant,
-  params?: ReadEventsParams,
-): Page<ConversationEvent>;
+/** Reject an operation on an unavailable or closed conversation. */
+class ConversationError extends Data.TaggedError("ConversationError")<{
+  readonly type: "unknown_conversation" | "closed";
+}> {}
 
-declare function close(conversationId: ConversationId): void;
+/** The shared conversation operations used by both adapters. */
+interface Conversations {
+  /**
+   * A Client Agent omits `conversationId` to start a conversation.
+   * A blocked opening message still returns the conversation ID.
+   * If the check is unavailable, the sender can retry.
+   */
+  readonly send: (
+    message: Message,
+    conversationId?: ConversationId,
+    receipt?: Receipt,
+  ) => Effect.Effect<SendResult, OperationError>;
+  /**
+   * The adapter supplies the reader’s verified identity.
+   * Returns only events visible to that reader.
+   */
+  readonly readEvents: (
+    reader: Participant,
+    params?: ReadEventsParams,
+    limit?: number,
+  ) => Effect.Effect<
+    Page<ConversationEvent & { readonly cursor: string }>,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+  readonly close: (
+    conversationId: ConversationId,
+    reader: Participant,
+    receipt?: Receipt,
+  ) => Effect.Effect<void, OperationError>;
+  /** An existing server supplies the conversation ID for every message. */
+  readonly submit: (
+    id: ConversationId,
+    message: Message,
+  ) => Effect.Effect<
+    SendResult | { readonly type: ConversationError["type"] },
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+  /** The cursor of the last event in the store. */
+  readonly latest: Effect.Effect<string, SqlError.SqlError>;
+  readonly state: (
+    id: ConversationId,
+  ) => Effect.Effect<
+    ConversationState,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+}
 ```
