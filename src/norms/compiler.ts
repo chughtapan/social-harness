@@ -14,6 +14,7 @@ import {
   type Field,
   fieldOf,
   type Form,
+  isMessageLimit,
   isName,
   type Norm,
   type Relation,
@@ -21,7 +22,16 @@ import {
 } from "./norm.js";
 
 /** Constraints used by the norm service when checking messages. */
-export { FORMATS, hasFormat, isSatisfied, judgedFields } from "./norm.js";
+export {
+  fact,
+  followUpConstraints,
+  FORMATS,
+  hasFormat,
+  isSatisfied,
+  judgedFields,
+  messageTypeName,
+  roles,
+} from "./norm.js";
 
 /** One rule applied to a norm: whether the norm breaks it, and the rule's text. The text never quotes the document. */
 type Applied = readonly [broken: boolean, rule: string];
@@ -121,7 +131,7 @@ function brokenFormRule(
         "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
       ],
       [
-        max !== undefined && !(Number.isInteger(max) && max > 0),
+        max !== undefined && !isMessageLimit(max),
         ":max takes a positive integer.",
       ],
       [
@@ -208,14 +218,9 @@ function itemTypeOf(shape: Shape): string | undefined {
   return shape.type === "list" ? (shape.item?.type ?? "string") : undefined;
 }
 
-/** Whether a form can start an instance: it names its senders by role and has no `when` fact, delay or relation. */
+/** Whether a form can start an instance: its sender and fields are independent of previous messages. */
 function canStart(form: Form): boolean {
-  return (
-    !("recipientOf" in form.senders) &&
-    form.when.length === 0 &&
-    form.after === undefined &&
-    form.relations.length === 0
-  );
+  return !("recipientOf" in form.senders) && form.relations.length === 0;
 }
 
 /**
