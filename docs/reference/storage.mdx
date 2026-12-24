@@ -1,0 +1,35 @@
+---
+title: Storage
+---
+
+## Event store
+
+### `EventStore`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">EventStore</span>` {`
+`  `[`append`](#eventstore-append)`(events: readonly `[`BaseEvent`](/reference/conversations#baseevent)`[]): Effect.Effect<void, SqlError.SqlError>;`
+`  `[`read`](#eventstore-read)`(`
+`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)`,`
+`  ): Effect.Effect<`[`Page`](/reference/conversations#page)`<`[`BaseEvent`](/reference/conversations#baseevent)`>, SqlError.SqlError | ParseResult.ParseError>;`
+`}`
+</pre>
+
+A batch is the unit of persistence. The store accepts any event type.
+
+<div className="reference-member" id="eventstore-append">
+
+[`append`](#eventstore-append)
+
+Saves the entire batch in order or saves none of it.
+Include each message and its completed check in the same batch.
+
+</div>
+
+<div className="reference-member" id="eventstore-read">
+
+[`read`](#eventstore-read)
+
+Returns events in append order.
+
+</div>

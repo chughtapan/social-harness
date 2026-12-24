@@ -24,6 +24,6 @@ skills/setup/SKILL.md to show me how it works.
 - [Overview](docs/overview.mdx) · [Architecture](docs/architecture.md)
 - **Concepts** · [Norms](docs/concepts/norms.md) · [Monitoring](docs/concepts/monitoring.md)
 - **Protocol adapters** · [PAP](docs/adapters/pap.md) · [MCP](docs/adapters/mcp.md)
-- [Reference](docs/reference) · [Decision provider](docs/reference/decision-provider.md) · [Storage](docs/reference/storage.md)
+- [Reference](docs/reference) · [Decision provider](docs/reference/decision-provider.mdx) · [Storage](docs/reference/storage.mdx)
 
 [Apache-2.0](LICENSE).

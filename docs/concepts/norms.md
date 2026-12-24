@@ -173,4 +173,4 @@ A field’s `description` specifies what the field may contain.
 
 ## Related documents
 
-- [Types and transitions](../reference/norms.md)
+- [Types and transitions](../reference/norms.mdx)

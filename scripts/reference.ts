@@ -22,21 +22,20 @@ const pages = {
 
 function main() {
   const isCheck = process.argv.includes("--check");
-  const sections = readSections();
+  const { sections, render } = readSections();
   const stale = new Map<string, string>();
   for (const [title, names] of Object.entries(pages)) {
-    const path = `docs/reference/${title.toLowerCase().replaceAll(" ", "-")}.md`;
-    const text = pageOf(title, names, sections);
+    const path = `docs/reference/${slug(title)}.mdx`;
+    const parts = names.map((name) => {
+      const declarations = sections.get(name);
+      assert(declarations, `No declaration has the category ${name}.`);
+      return [`## ${name}`, ...declarations.map(render)].join("\n\n");
+    });
+    const text = [`---\ntitle: ${title}\n---`, ...parts].join("\n\n") + "\n";
     if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
       stale.set(path, text);
     }
   }
-  const shown = new Set(Object.values(pages).flat());
-  assert.deepEqual(
-    [...sections.keys()].filter((name) => !shown.has(name)),
-    [],
-    "No page shows these categories.",
-  );
   assert(
     !isCheck || stale.size === 0,
     `Run pnpm docs:reference to update ${[...stale.keys()].join(", ")}.`,
@@ -44,19 +43,6 @@ function main() {
   for (const [path, text] of stale) {
     writeFileSync(path, text);
   }
-}
-
-function pageOf(
-  title: string,
-  names: readonly string[],
-  sections: ReadonlyMap<string, readonly string[]>,
-) {
-  const parts = names.map((name) => {
-    const declarations = sections.get(name);
-    assert(declarations, `No declaration has the category ${name}.`);
-    return `## ${name}\n\n\`\`\`typescript\n${declarations.join("\n\n")}\n\`\`\`\n`;
-  });
-  return [`---\ntitle: ${title}\n---\n`, ...parts].join("\n");
 }
 
 /** The tagged declarations of each category, in file and source order. */
@@ -88,12 +74,43 @@ function readSections() {
     tagged.map(({ node }) => node),
     checker,
   );
-  const sections = new Map<string, string[]>();
+
+  const sections = new Map<string, ts.Statement[]>();
+  const links = new Map<ts.Symbol, string>();
   for (const { node, name } of tagged) {
-    const shown = `${commentOf(node)}${declarationOf(node, checker, names)}`;
-    sections.set(name, [...(sections.get(name) ?? []), shown]);
+    const page = Object.entries(pages).find(([, categories]) =>
+      categories.includes(name),
+    );
+    assert(page, `No page shows the category ${name}.`);
+    assert(ts.isDeclarationStatement(node) && node.name);
+    const symbol = checker.getSymbolAtLocation(node.name);
+    assert(symbol);
+    links.set(
+      symbol,
+      `/reference/${slug(page[0])}#${slug(node.name.getText())}`,
+    );
+    sections.set(name, [...(sections.get(name) ?? []), node]);
   }
-  return sections;
+  const render = (node: ts.Statement) => {
+    // Resolve each name in its original module. Norms and the decision provider both use FieldValue.
+    const link = (name: string) => {
+      const symbol = checker.resolveName(name, node, ts.SymbolFlags.Type, true);
+      if (!symbol) {
+        return undefined;
+      }
+      return links.get(
+        symbol.flags & ts.SymbolFlags.Alias
+          ? checker.getAliasedSymbol(symbol)
+          : symbol,
+      );
+    };
+    return renderDeclaration(
+      declarationOf(node, checker, names),
+      commentOf(node)?.text,
+      link,
+    );
+  };
+  return { sections, render };
 }
 
 /** The name of each type that a schema declares, by the text TypeScript prints for the type. */
@@ -108,19 +125,6 @@ function schemaNames(nodes: readonly ts.Statement[], checker: ts.TypeChecker) {
         ] as const,
     )
     .sort(([a], [b]) => b.length - a.length);
-}
-
-/** The declaration's comment without its `@category` tag, or nothing if the tag is all it holds. */
-function commentOf(node: ts.Statement) {
-  const doc = ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
-  const lines = (ts.getTextOfJSDocComment(doc?.comment) ?? "")
-    .trim()
-    .split("\n");
-  if (lines.length > 1) {
-    const body = lines.map((line) => ` * ${line}`.trimEnd());
-    return ["/**", ...body, " */\n"].join("\n");
-  }
-  return lines[0] === "" ? "" : `/** ${lines[0]} */\n`;
 }
 
 /** The declaration as written, except for the type of a schema and the body of a function. */
@@ -165,7 +169,7 @@ function schemaType(
     );
     return [
       ...(comment === "" ? [] : [`  /** ${comment} */`]),
-      `  readonly ${member.name}: ${named(checker.getTypeOfSymbol(member))};`,
+      `  readonly ${member.name}${member.flags & ts.SymbolFlags.Optional ? "?" : ""}: ${named(checker.getTypeOfSymbol(member))};`,
     ];
   });
   return [`interface ${own} {`, ...members, "}"].join("\n");
@@ -188,6 +192,92 @@ function printed(type: ts.Type, checker: ts.TypeChecker) {
       ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
     )
     .replaceAll('import("effect/Brand").', "");
+}
+
+/** Link type references and documented fields in the public signature, including expanded schemas. */
+function renderDeclaration(
+  source: string,
+  summary: string | undefined,
+  link: (name: string) => string | undefined,
+) {
+  const [node] = ts.createSourceFile(
+    "signature.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+  ).statements;
+  assert(node && ts.isDeclarationStatement(node) && node.name);
+  const name = node.name.getText();
+  const keyword = source.slice(0, node.name.getStart()).trim();
+  const notes: string[] = [];
+  let signature = `<span className="reference-keyword">${keyword}</span> <span className="reference-name">${name}</span>`;
+  let position = node.name.end;
+  const emit = (start: number, next: number, replacement: string) => {
+    signature += code(source.slice(position, start)) + replacement;
+    position = next;
+  };
+  const visit = (child: ts.Node) => {
+    if (ts.isPropertySignature(child) || ts.isMethodSignature(child)) {
+      const doc = commentOf(child);
+      if (doc) {
+        const field = child.name.getText();
+        const anchor = slug(`${name}-${field}`);
+        const label = `[${code(field)}](#${anchor})`;
+        notes.push(
+          `<div className="reference-member" id="${anchor}">\n\n${label}\n\n${doc.text}\n\n</div>`,
+        );
+        emit(child.getFullStart(), doc.end, "");
+        emit(child.name.getStart(), child.name.end, label);
+      }
+    }
+    if (
+      ts.isIdentifier(child) &&
+      (ts.isTypeReferenceNode(child.parent) ||
+        ts.isExpressionWithTypeArguments(child.parent))
+    ) {
+      const href = link(child.text);
+      if (href) {
+        emit(child.getStart(), child.end, `[${code(child.text)}](${href})`);
+      }
+    }
+    child.forEachChild(visit);
+  };
+  node.forEachChild(visit);
+  signature += code(source.slice(position));
+  return [
+    `### ${code(name)}`,
+    `<pre className="reference-signature">\n${signature}\n</pre>`,
+    summary,
+    ...notes,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Preserve indentation and punctuation inside Markdown links, including TypeScript generics. */
+function code(text: string) {
+  return text
+    .split("\n")
+    .map((line) => {
+      if (!line) {
+        return "";
+      }
+      const space =
+        line.startsWith(" ") && line.endsWith(" ") && line.trim() ? " " : "";
+      return "`" + space + line + space + "`";
+    })
+    .join("\n");
+}
+
+function commentOf(node: ts.Node) {
+  const doc = ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
+  const text = ts.getTextOfJSDocComment(doc?.comment)?.trim();
+  return doc && text ? { text, end: doc.end } : undefined;
+}
+
+/** Mintlify derives the anchor from the lowercased heading. */
+function slug(name: string) {
+  return name.toLowerCase().replaceAll(" ", "-");
 }
 
 main();

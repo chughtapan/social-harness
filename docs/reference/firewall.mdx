@@ -1,0 +1,129 @@
+---
+title: Firewall
+---
+
+## Firewall rules
+
+### `FirewallAllowedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedResult</span>` {`
+`  readonly type: "allowed";`
+`}`
+</pre>
+
+### `FirewallBlockedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedResult</span>` {`
+`  readonly type: "blocked";`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
+
+### `FirewallResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">FirewallResult</span>`  =  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
+</pre>
+
+A completed check either permits delivery or explains what the sender can correct.
+
+### `FirewallCtx`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly client:  `[`AgentCard`](/reference/messages#agentcard)`;`
+`   readonly  `[`instance`](#firewallctx-instance)`: `[`Instance`](/reference/norms#instance)`;`
+`   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
+`}`
+</pre>
+
+What Social Harness knows about the message’s conversation.
+
+<div className="reference-member" id="firewallctx-instance">
+
+[`instance`](#firewallctx-instance)
+
+The message’s own norm instance, new or active.
+
+</div>
+
+<div className="reference-member" id="firewallctx-activeinstances">
+
+[`activeInstances`](#firewallctx-activeinstances)
+
+All active instances in the conversation.
+
+</div>
+
+### `FirewallRule`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
+`  `[`check`](#firewallrule-check)`(`
+`     message:  `[`Message`](/reference/messages#message)`,`
+`     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
+`  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
+`}`
+</pre>
+
+The firewall is itself a rule. It runs its rules in order until one blocks.
+
+<div className="reference-member" id="firewallrule-check">
+
+[`check`](#firewallrule-check)
+
+Allows or blocks a message before it reaches its recipient.
+
+</div>
+
+## Firewall events
+
+### `FirewallAllowedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
+`  readonly type: "allowed";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
+`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`}`
+</pre>
+
+<div className="reference-member" id="firewallallowedevent-timestamp">
+
+[`timestamp`](#firewallallowedevent-timestamp)
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `FirewallBlockedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
+`  readonly type: "blocked";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
+`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
+
+<div className="reference-member" id="firewallblockedevent-timestamp">
+
+[`timestamp`](#firewallblockedevent-timestamp)
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `FirewallEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">FirewallEvent</span>`  =  `[`FirewallAllowedEvent`](/reference/firewall#firewallallowedevent)`  |  `[`FirewallBlockedEvent`](/reference/firewall#firewallblockedevent)`;`
+</pre>
+
+The result of checking the message identified by `msgId`.
