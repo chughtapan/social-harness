@@ -5,17 +5,28 @@ title: Firewall
 ## Types
 
 ```typescript
-type FirewallResult =
-  | { type: "allowed" }
-  | { type: "blocked"; feedback: readonly string[] };
+interface FirewallAllowedResult {
+  type: "allowed";
+}
+
+interface FirewallBlockedResult {
+  type: "blocked";
+  feedback: readonly string[];
+}
+
+type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
 
 /** What Social Harness knows about the message’s conversation. */
-type FirewallCtx = {
+interface FirewallCtx {
   conversationId: ConversationId;
   client: AgentCard;
-  instance: Instance; // the message’s own, new or active
-  activeInstances: readonly Instance[]; // all in the conversation
-};
+
+  /** The message’s own norm instance, new or active. */
+  instance: Instance;
+
+  /** All active instances in the conversation. */
+  activeInstances: readonly Instance[];
+}
 
 /** The firewall is itself a rule. It runs its rules in order until one blocks. */
 interface FirewallRule {
@@ -23,7 +34,16 @@ interface FirewallRule {
   check(message: Message, ctx: FirewallCtx): FirewallResult;
 }
 
-type FirewallEvent = BaseEvent & FirewallResult & {
+interface FirewallAllowedEvent extends BaseEvent {
+  type: "allowed";
   msgId: MsgId;
-};
+}
+
+interface FirewallBlockedEvent extends BaseEvent {
+  type: "blocked";
+  msgId: MsgId;
+  feedback: readonly string[];
+}
+
+type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 ```

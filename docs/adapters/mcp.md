@@ -17,7 +17,9 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 The tools use the [shared message](../reference/messages.md) and [conversation types](../reference/conversations.md). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
 
 ```typescript
-type ConversationRef = { conversationId: ConversationId };
+interface ConversationRef {
+  conversationId: ConversationId;
+}
 ```
 
 ## Tools
@@ -41,7 +43,9 @@ declare function read_skill(input: { uri: SkillUri }): { text: string };
  */
 declare function send_message(input: {
   conversationId?: ConversationId;
-  message: Message["fields"];
+
+  /** The `fields` of the `Message`. */
+  message: Record<string, unknown>;
 }): ConversationRef;
 ```
 
@@ -52,7 +56,9 @@ import type { Cursor } from "@modelcontextprotocol/server";
 import type { EventResult } from "@modelcontextprotocol/server/ext/events";
 
 /** Returns up to 50 events. Each event carries its payload in `data`. */
-declare function read_events(input: Partial<ConversationRef> & {
+declare function read_events(input: {
+  conversationId?: ConversationId;
+
   /** Omitting the cursor starts at the beginning. */
   cursor?: Cursor;
 
