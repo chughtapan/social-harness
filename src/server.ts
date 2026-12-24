@@ -6,20 +6,23 @@
  */
 
 import { Clock, Duration, Effect, PubSub, Queue, type Redacted } from "effect";
-import type { Firewall } from "./firewall.js";
+import { isDeepStrictEqual } from "node:util";
 import type { Role } from "./norms/index.js";
 import {
   type Account,
   openDatabase,
+  openEvents,
   type SignIn,
   type StoredMessage,
 } from "./database.js";
+import { checkMessageNorm, type Firewall } from "./firewall.js";
 import {
   type AgentName,
   type ConversationId,
   Message,
   type MsgId,
   newConversationId,
+  type Submission,
 } from "./messages.js";
 
 /** The largest number of messages a read returns. */
@@ -189,6 +192,39 @@ function failSend(author: AgentName, logged: Failure, reads = logged) {
     Effect.andThen(Effect.fail(reads)),
   );
 }
+
+/** Opens the server for conversations whose IDs come from the calling service. */
+export const openConversations = Effect.fn("openConversations")(function* (
+  url: Redacted.Redacted,
+) {
+  const store = yield* openEvents(url);
+  return Effect.fn("send")(function* (
+    conversationId: string,
+    message: Submission,
+  ) {
+    const { sender, fields, id } = message;
+    const owner = yield* store.owner(conversationId);
+    if (
+      owner === undefined
+        ? sender === "server"
+        : sender !== "server" && !isDeepStrictEqual(sender, owner)
+    ) {
+      return { type: "unknown_conversation" } as const;
+    }
+    const result = checkMessageNorm(fields);
+    const timestamp = yield* Clock.currentTimeMillis;
+    const sent = { type: "message", message };
+    const decision = { ...result, msgId: id };
+    yield* store.append(
+      [sent, decision].map((payload) => ({
+        conversationId,
+        timestamp,
+        payload,
+      })),
+    );
+    return { ...result, conversationId };
+  }, store.transaction);
+});
 
 /**
  * Opens the server on the database at `url`. It stays open until the scope

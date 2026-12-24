@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file The `sharnessd` executable. It reads the settings file, compiles the
- * norms, opens the server with its firewall, and serves the MCP tools over
- * HTTP to authenticated owners.
+ * norms, opens the server with its firewall, and starts the configured HTTP adapter.
  *
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
@@ -42,11 +41,12 @@ import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
 import { AgentName } from "./messages.js";
 import { compileNorms } from "./norms/index.js";
 import {
+  papIntegration,
   type PoppyEndpoint,
   poppyEndpoint,
   poppySetting,
 } from "./poppy/index.js";
-import { openServer } from "./server.js";
+import { openConversations, openServer } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -56,9 +56,18 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
 const settingsError = (message: string) => new SettingsError({ message });
 
 /** The contents of the settings file. */
-const settingsFile = Schema.Struct({
+const address = {
   port: Schema.Int.pipe(Schema.between(1, 65535)),
   host: Schema.NonEmptyString,
+};
+
+const papSettings = Schema.Struct({
+  ...address,
+  adapters: Schema.Struct({ pap: Schema.Struct({}) }),
+});
+
+const settingsFile = Schema.Struct({
+  ...address,
   authentication: authenticationSetting,
   serverAgent: Schema.Struct({
     name: AgentName,
@@ -111,14 +120,20 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   const filesystem = yield* FileSystem.FileSystem;
   const file = yield* filesystem.readFileString(settingsPath).pipe(
     Effect.flatMap(
-      Schema.decodeUnknown(Schema.parseJson(settingsFile), {
-        onExcessProperty: "error",
-      }),
+      Schema.decodeUnknown(
+        Schema.parseJson(Schema.Union(papSettings, settingsFile)),
+        {
+          onExcessProperty: "error",
+        },
+      ),
     ),
     Effect.mapError(() =>
       settingsError("The server settings file is unreadable or invalid"),
     ),
   );
+  if ("adapters" in file) {
+    return file;
+  }
   const settingsDirectory = dirname(resolve(settingsPath));
   const norms =
     file.normsDirectory === undefined
@@ -150,6 +165,24 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     norms,
     provider,
   };
+});
+
+const bind = Effect.fn("bind")(function* (
+  app: ReturnType<typeof createMcpExpressApp>,
+  host: string,
+  port: number,
+) {
+  yield* Effect.async<undefined, SettingsError>((resume) => {
+    app.listen(port, host, (failed) => {
+      resume(
+        failed === undefined
+          ? Effect.succeed(undefined)
+          : settingsError(
+              `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set another port.`,
+            ),
+      );
+    });
+  });
 });
 
 /**
@@ -191,17 +224,7 @@ const listen = Effect.fn("listen")(function* (
     }
     app.use(unreadableBody(paths));
   }
-  yield* Effect.async<undefined, SettingsError>((resume) => {
-    app.listen(port, host, (failed) => {
-      resume(
-        failed === undefined
-          ? Effect.succeed(undefined)
-          : settingsError(
-              `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set another port.`,
-            ),
-      );
-    });
-  });
+  yield* bind(app, host, port);
 });
 
 /**
@@ -240,6 +263,7 @@ const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
   "SHARNESS_CONFIG_FILE: JSON server settings file",
+  "SHARNESS_API_KEY: bearer key for the PAP server integration",
   "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
   "SHARNESS_DECISION_PROVIDER_KEY: API key of the decision provider the settings name",
   "Standard OTEL_* variables configure telemetry.",
@@ -306,6 +330,27 @@ const serve = Effect.gen(function* () {
     ),
   );
   const settings = yield* loadSettings();
+  if ("adapters" in settings) {
+    const key = yield* Config.redacted(
+      Config.nonEmptyString("SHARNESS_API_KEY"),
+    ).pipe(
+      Effect.mapError(() =>
+        settingsError("Set SHARNESS_API_KEY for the PAP server"),
+      ),
+    );
+    const send = yield* openConversations(url).pipe(
+      Effect.mapError(() =>
+        settingsError(
+          "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
+        ),
+      ),
+    );
+    yield* bind(papIntegration(send, key), settings.host, settings.port);
+    yield* Console.log(
+      `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
+    );
+    return yield* Effect.never;
+  }
   const { serverAgent, norms } = settings;
   const authentication = yield* authenticate(
     settings.authentication,

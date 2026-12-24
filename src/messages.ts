@@ -137,3 +137,16 @@ export const Message = Object.assign(messageSchema, {
       Effect.withSpan("Message.create"),
     ),
 });
+
+/** A message from a conversation the calling server already identifies. */
+export interface Submission {
+  readonly id: string;
+  readonly sender:
+    | "server"
+    | {
+        readonly clientId: string;
+        readonly userId: string;
+        readonly agentId: string;
+      };
+  readonly fields: Readonly<Record<string, unknown>>;
+}

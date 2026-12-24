@@ -213,6 +213,26 @@ export function makeFirewall(applies: {
   return { check };
 }
 
+const say = Schema.Struct({
+  norm: Schema.Literal("message"),
+  type: Schema.Literal("say"),
+  text: Schema.NonEmptyString,
+});
+
+/** The built-in message norm permits either agent to send text at any time. */
+export function checkMessageNorm(
+  fields: Readonly<Record<string, unknown>>,
+):
+  | { readonly type: "allowed" }
+  | { readonly type: "blocked"; readonly feedback: readonly string[] } {
+  return Schema.is(say, { onExcessProperty: "error" })(fields)
+    ? { type: "allowed" }
+    : {
+        type: "blocked",
+        feedback: ["Send a nonempty text message under the message norm."],
+      };
+}
+
 /** Converts a message to the shape the structure check takes. */
 function sentBy(sender: Role, message: Message, checkedAt?: number) {
   return {

@@ -49,7 +49,8 @@
     {
       "name": "database",
       "roots": [
-        "src/database.ts"
+        "src/database.ts",
+        "src/database"
       ],
       "entrypoints": [
         "src/database.ts"

@@ -295,6 +295,29 @@ const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
     Effect.withSpan("signIn"),
   );
 
+/** Starts the PAP integration against an empty database on its own loopback port. */
+export const papServer = Effect.fn("papServer")(function* () {
+  const filesystem = yield* FileSystem.FileSystem;
+  const directory = yield* filesystem.makeTempDirectoryScoped();
+  const file = join(directory, "settings.json");
+  const port = yield* reservePort;
+  const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/pap/messages`);
+  const database = yield* openTestDatabase();
+  const apiKey = "pap-integration-test";
+  yield* settingsDocument(file, {
+    port,
+    host: LOOPBACK_HOST,
+    adapters: { pap: {} },
+  });
+  const running = yield* managedProcess(...SERVER_COMMAND, {
+    SHARNESS_CONFIG_FILE: file,
+    SHARNESS_DATABASE_URL: Redacted.value(database.url),
+    SHARNESS_API_KEY: apiKey,
+  });
+  yield* awaitListening(running, endpoint);
+  return { endpoint, apiKey };
+});
+
 /**
  * Prepares one server whose server agent's owner and clients' owners sign in
  * with tokens from its own test issuer. The scope removes its directory and

@@ -13,6 +13,7 @@ import { callTool, send } from "../support/host.js";
 import { issuerFixture } from "../support/issuer.js";
 import { poppyAgent } from "../support/poppy-agent.js";
 import {
+  papServer,
   processTrace,
   received,
   SERVER_AGENT_OWNER,
@@ -214,6 +215,67 @@ it(
       expect(signedOut.headers["www-authenticate"]).toBe(
         `Bearer resource_metadata="${metadataUrl}", scope="appointments:write"`,
       );
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
+  "accepts both directions from a PAP server and rejects invalid messages before opening a conversation",
+  processTrace(
+    Effect.gen(function* () {
+      const { endpoint, apiKey } = yield* papServer();
+      const submit = (body: object | string, key = apiKey) =>
+        fetched(
+          new Request(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+            },
+            body: typeof body === "string" ? body : JSON.stringify(body),
+          }),
+        );
+      const input = {
+        conversationId: "c",
+        id: "first",
+        sender: { iss: "app", sub: "user", agent_id: "one" },
+        message: { text: "Hi" },
+      };
+      const reply = { ...input, id: "reply", sender: "server" };
+      expect((yield* submit(input, "wrong")).status).toBe(401);
+      expect(yield* submit("{")).toMatchObject({
+        status: 400,
+        body: { type: "invalid_request" },
+      });
+      for (const message of [
+        { text: "Hi", data: {} },
+        { author: { type: "human" }, text: "Hi" },
+      ]) {
+        expect((yield* submit({ ...input, message })).status).toBe(400);
+      }
+      expect((yield* submit(reply)).status).toBe(404);
+      expect(yield* submit(input)).toMatchObject({
+        status: 200,
+        body: { conversationId: "c", type: "allowed" },
+      });
+      expect(
+        yield* submit({
+          ...reply,
+          message: { data: { norm: "unknown", type: "say" } },
+        }),
+      ).toMatchObject({
+        status: 200,
+        body: {
+          conversationId: "c",
+          type: "blocked",
+          feedback: [expect.any(String)],
+        },
+      });
+      expect(yield* submit(reply)).toMatchObject({
+        status: 200,
+        body: { conversationId: "c", type: "allowed" },
+      });
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

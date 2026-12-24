@@ -1,24 +1,19 @@
----
-name: setup-server
-description: Sets up a Social Harness server and shows an owner how it works. Use when an owner asks to try Social Harness, see how norms work, or set up, deploy, change or debug their own Social Harness server.
----
-
-# Set up a Social Harness server
+# Host a server with MCP
 
 A Social Harness server connects one **server agent** to many **client**
 agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `references/spec.md` for the settings file and environment variables, and
-`references/norms.md` for the norm language.
+Read `skills/setup/references/spec.md` for the settings file and environment variables, and
+`skills/setup/references/norms.md` for the norm language.
 
 ## Show the owner how it works
 
 Run a server on the owner's machine and walk them through it. Explain each
 step as you do it, and let the owner choose what to try.
 
-1. **Choose what to try.** Read `references/norms.md` for how norms work, show
+1. **Choose what to try.** Read `skills/setup/references/norms.md` for how norms work, show
    the owner the examples in `examples/meetings/`, and decide with them what
    to try.
 2. **Start a server.** `examples/meetings/local.json` runs one on loopback.
@@ -56,7 +51,7 @@ What the server needs from where it runs:
 - `serverAgent.subject` is the token `sub` of the account the server agent
   signs in with. The owner signs in once before the first start so you can
   read it.
-- The `Dockerfile` beside this skill builds an image from a folder that
+- The [skill Dockerfile](../Dockerfile) builds an image from a folder that
   holds `settings.json` and the norms.
 
 When it works, a request without a token gets `401` and the server agent's
@@ -90,7 +85,7 @@ host and no setup. To the server agent it is a client like any other, under
 the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
-Add the `poppy` setting (`references/spec.md`, Poppy endpoint):
+Add the `poppy` setting (`skills/setup/references/spec.md`, Poppy endpoint):
 
 ```json
 "poppy": { "url": "https://<host>/poppy", "identifier": "https://<domain>" }
