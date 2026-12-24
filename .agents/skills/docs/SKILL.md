@@ -24,14 +24,6 @@ the document's structure.
 | Practical action | Tutorial: learn through a guided exercise | How-to guide: accomplish a real task |
 | Knowledge | Explanation: understand concepts and relationships | Reference: find precise facts |
 
-- A [tutorial](https://diataxis.fr/tutorials/) guides a learner through a
-  concrete exercise. Choose a reliable path, show useful results along the
-  way, and introduce concepts as the learner encounters them. Defer optional
-  alternatives so the learner can follow without prior expertise.
-- A [how-to guide](https://diataxis.fr/how-to-guides/) helps someone who knows
-  their goal complete a task in their own environment. State prerequisites,
-  necessary choices, steps, and verification. Include branches when the task
-  requires judgment, and link to background explanations.
 - [Reference](https://diataxis.fr/reference/) supports lookup during work.
   Organize facts by the contract or interface they describe. Use consistent
   names and structures so readers can find exact behavior, bounds, defaults,
@@ -48,13 +40,6 @@ page when it interrupts that purpose. Create pages for actual needs rather
 than four pages for every feature.
 
 Setup instructions live in `skills/`, for an agent to follow.
-
-Choose a reader as well as a document type. Application developers need to
-know which collaboration responsibilities the harness supplies and which they
-must build. Agent owners need to connect, approve what their agent may do, and
-withdraw that approval. Host integrators need send, receive, and recovery
-contracts. Trace the chosen reader's whole task across pages. Distinguish an
-available workflow from a proposed one before giving instructions.
 
 ## Choose the source of truth
 
@@ -105,17 +90,6 @@ Bugfix rationale, investigation outcomes, failed approaches, and change
 history belong in issues, PR descriptions, and commit messages. Remove file tours,
 dependency inventories, and narration of control flow during simplification.
 
-Useful examples have different scopes:
-
-- [MCP's protocol specification](https://modelcontextprotocol.io/specification/2025-11-25/basic)
-  defines interoperability rules separately from its SDK reference.
-- [ACP's protocol overview](https://agentclientprotocol.com/protocol/v1/overview)
-  explains participants and message flow. Its
-  [TypeDoc reference](https://agentclientprotocol.github.io/typescript-sdk/)
-  documents the TypeScript library.
-- [Exoharness's specification](https://github.com/exoharness/exo/blob/main/exoharness/docs/spec.md)
-  develops concepts and responsibilities at an architectural level.
-
 ## Compose for the reader
 
 Begin each document with a topic sentence that establishes its subject or
@@ -143,13 +117,6 @@ these questions in a paragraph. In a specification, the components describe
 contractual responsibilities and required behavior. Keep observable ordering,
 state changes, and failure conditions where they affect that contract.
 
-Apply this reasoning across technical writing. Tutorials and how-to guides
-connect a starting point to an observable result through actions. API prose
-explains the caller's obligations and effects beyond the signature.
-Explanations develop the relationships that account for the behavior. Keep
-each page at its chosen level of abstraction and link to deeper detail when
-the reader needs it.
-
 Develop one topic per paragraph. Let its opening sentence establish that
 topic and let the following sentences explain or support it. Keep related
 words close together and use parallel forms for parallel ideas. These
@@ -175,9 +142,6 @@ a common result.
 Apply DRY and distillation together. Give each fact one authoritative home and
 link to it where readers need it. Before replacing a passage with a link,
 verify that its target covers every actor and guarantee being removed.
-Track those guarantees during a specification reduction. Record each baseline
-clause and its retained clause or existing owner outside the public prose.
-Recheck referring pages when that owner changes later in the same series.
 Keep material that helps the reader
 understand, act, decide, verify or satisfy a contract. Delete material with no
 such use. Move it only when another document needs it. A rarely needed
@@ -187,14 +151,7 @@ Improve exposition by removing details and adjectives unnecessary for the
 reader's task. Replace an unclear passage instead of adding another
 explanation. Cut repeated summaries and callouts. Keep context beside the
 action or example that needs it, and links that help readers continue their
-task. Repetition within an exercise can teach a distinction, such as reading
-a message twice to show that reading does not acknowledge it.
-
-Treat a hard-to-explain boundary as a design question. Repeated exceptions,
-asides, and caveats can reveal duplicated ownership or an unnecessary layer.
-Inspect the callers and the contract before adding more explanation. Simplify
-the implementation when its guarantees permit it, and surface a conflicting
-requirement with the evidence needed to decide it.
+task.
 
 ## Revise the prose
 
@@ -214,35 +171,6 @@ Read as someone arriving from the Social Harness paper. Connect its concepts
 to the implemented system using consistent terms. Explain a necessary
 difference where readers first encounter it. Preserve the distinction between
 the paper's goals and the guarantees the implementation currently provides.
-
-Repeated qualifiers or explanations can reveal a misleading name. Inspect the
-concept, its callers, and its contract before proposing a replacement. For a
-deeper rename or API change, record the current term, proposed term, meaning,
-reader benefit, and effect on callers or compatibility. An audit proposal
-does not authorize that change.
-
-Read the complete file path with the first sentence of its file-level JSDoc.
-A newcomer should be able to predict what the file does and find it from a
-concrete task.
-If that needs unexplained qualifiers or several unrelated clauses, inspect the
-file's responsibilities before renaming it. Split, merge or move code when its
-organization causes the confusion. A longer name or comment cannot repair a
-folder that mixes unrelated owners.
-
-Test names in their surroundings. Read a path from its parent folder down to
-the file, and a sentence from the actor through the action to the result.
-Ask what a newcomer can infer at each step. Replace an unexplained qualifier
-with the action it describes: “Alice sends a message to Bob” introduces the
-idea more clearly than “an addressed send.” Keep a technical qualifier when
-it distinguishes cases the reader already understands.
-
-For a naming or organization audit, generate several plausible alternatives
-before choosing. Give independent readers the same tasks and competing names
-without the author's preference or explanation. Ask them to predict meaning
-and find information before voting. Record wrong predictions, disagreements,
-and compatibility costs alongside votes. Agent reader tests supply review
-evidence, not proof of usability with people. A popular name still has to
-describe the contract accurately.
 
 - Name the actor and use an active verb: “The daemon refuses an expired token.”
   Address readers as “you” when giving instructions.
@@ -296,35 +224,6 @@ moves. Check numerical examples and derived limits against their defining
 representation. Use the Social Harness paper to resolve questions of intent, and bring
 unresolved design choices to the owner.
 
-Load the installed Google guides that address the area under review:
-
-- `google-technical-writing` for audience, organization, and examples.
-- `google-api-documentation` for caller-facing descriptions. Follow
-  [Google's API documentation guidance](https://google.aip.dev/192) where it
-  fits the interface.
-- The relevant API design guide for resource names, methods, data models,
-  pagination, asynchronous work, errors, retries, or compatibility. Apply it
-  to the actual interface. A resource-oriented HTTP convention does not by
-  itself justify changing an Effect service or messaging protocol.
-
-An audit should make decisions easier. Trace a concrete reader or caller
-problem through the owning contract, implementation, and consumers. Challenge
-whether each responsibility, abstraction, state, and configuration choice is
-needed. Look for competing owners, repeated transformations, and special cases
-that disappear when the boundary changes. Naming follows that analysis.
-
-Recommend a specific change and explain why it beats a credible alternative.
-Show the resulting input-to-output flow, identify what is removed or
-consolidated, and state the compatibility and safety costs. Give observable
-acceptance criteria. Separate verified behavior from inference and identify
-the evidence that could change the recommendation. An unresolved question
-should name the missing evidence and how to obtain it.
-
-Rank findings by their effect on users, correctness, and system complexity.
-Keep routine repairs separate from architectural decisions. Separate current
-behavior, contract requirements, and future intent. Keep proposals and
-investigation results in the owning issue, PR, or decision record.
-
 Before a docs PR merges, give a reader without source or session context a
 task suited to the document. Have a learner complete a tutorial, a practitioner
 apply a how-to guide, a reference reader find an exact answer, or an explanation
@@ -349,40 +248,12 @@ the software clear. State the prerequisites an example assumes and link to
 their setup. Call it a quickstart only when it gives a complete path to the
 promised result.
 
-Choose a recommended starting path and explain alternatives by the needs
-they serve. Put status or limits that affect adoption beside that choice.
-
-Scope the README to its audience:
-
-| Location | Reader needs |
-| --- | --- |
-| Project root | Understand the problem, see the project in use, and choose a starting path. |
-| Library or adapter package | Understand what this package adds, install it, and use its public interface in the required host or environment. |
-| Service or image | Understand what runs, supply its prerequisites, start it, and recognize a healthy result. |
-| Source directory | Find context needed to change this area that clear code and existing documentation do not supply. Remove a README that only inventories files or repeats enforced rules. |
-
 Use headings that promise what their sections deliver. An installation section
 provides installation instructions or clearly identified routes to them. Keep
 contributor setup distinct from using a published artifact. Link to the owning
 guides and reference for complete procedures and contracts. Keep enough
 context on the page for its intended reader to understand the purpose and
 next step.
-
-Read successful examples selectively. [Zod](https://github.com/colinhacks/zod/blob/main/packages/zod/README.md#what-is-zod)
-connects schema, input, and validated result. [Flask](https://github.com/pallets/flask/blob/main/README.md#a-simple-example)
-shows a small application and how it starts. [uv](https://github.com/astral-sh/uv/blob/main/README.md#features)
-shows commands and results for named tasks. The
-[MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/README.md)
-separates client and server starting paths. Borrow the technique that serves
-our reader and apply the existing prose and distillation principles.
-
-For reader review, ask someone arriving directly at the README to explain its
-subject and choose the next action. When the README includes a usage example,
-have them identify its starting conditions and result. For a promised
-quickstart, follow through to that result. A source-directory reader should
-be able to use the context to guide a code change. Check links and examples
-in the places the README appears, including GitHub and package registries.
-Verify that published links work as well as local paths.
 
 ## Site pages
 
@@ -399,20 +270,6 @@ read_when:
   - Your agent connects but its messages do not arrive
 ---
 ```
-
-Put prerequisites before dependent actions and number steps by dependency.
-Keep commands with their expected results and likely failures. State a
-quickstart's expected time cost and observable result, such as a delivered
-message. Troubleshooting starts with the symptom or exact error, then explains
-the diagnostic, result, remedy, and verification.
-
-Keep troubleshooting headings short enough to scan. Put long diagnostic
-strings in code blocks beside their remedies, and preserve the anchors that
-diagnostic links use.
-
-Use optional detail only where a reader benefits from it. Accordions can
-hold advanced material. Reserve warnings for data loss or security. Include
-notes and follow-up links only when they add useful context.
 
 Hand-written `.mdx` pages use root-relative site links for content the site
 hosts. The `docs/*.md` pages also serve GitHub readers and can use relative
@@ -439,13 +296,9 @@ interactions where they affect use. Document exit status and output streams
 when scripts depend on them. Put platform and installation limits beside
 the affected instructions.
 
-Cite code by symbol name, such as `file.ts → handleFrame`. Use line numbers
-only in PRs, issues, and reviews, which describe a fixed revision.
-
 ## Source ownership and checks
 
-Shared site values live in `docs/docs.json` variables. Check site links with
-`pnpm -s docs:check`.
+Check site links with `pnpm -s docs:check`.
 
 Add a diagram when it makes a relationship or invariant easier to understand.
 Keep it with the explanation that owns that fact. API diagrams belong in the
