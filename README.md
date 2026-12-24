@@ -5,20 +5,14 @@ the server enforces on every message. The rules for a conversation are a
 *norm*: which messages each side may send, in what order, and what each may
 contain.
 
-[Set up Social Harness with Railway or Docker Compose](docs/setup.md) to connect a PAP server and view agent activity in Grafana.
+## Install
 
-## Try it
-
-Give a coding agent this prompt. It runs a server on your machine and walks
-you through it:
+Give your coding agent this prompt.
 
 ```text
-Clone https://github.com/chughtapan/social-harness and follow
-skills/setup-server/SKILL.md to show me how it works.
+Clone the setup-social-harness branch of https://github.com/chughtapan/social-harness
+and follow skills/setup-server/SKILL.md to install Social Harness for my PAP server.
 ```
-
-You need Node.js, and Docker or a PostgreSQL database. A Jev API key is
-optional: it turns on rules written in prose.
 
 ## Example
 
