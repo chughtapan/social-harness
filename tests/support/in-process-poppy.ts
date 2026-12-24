@@ -28,10 +28,9 @@ export const POPPY_URL = "http://127.0.0.1/poppy";
 /** The company's identifier, which Session JWTs name as their audience. */
 export const COMPANY = "https://company.test";
 
-/** A response as a test reads it: its status, its `Retry-After`, and its JSON body, or null without one. */
+/** A response as a test reads it: its status and JSON body, or null without one. */
 export interface Answered {
   readonly status: number;
-  readonly retryAfter: string | null;
   readonly body: Readonly<Record<string, unknown>> | null;
 }
 
@@ -66,7 +65,6 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
       const result = yield* Effect.tryPromise(() => response.text());
       const answered: Answered = {
         status: response.status,
-        retryAfter: response.headers.get("retry-after"),
         body:
           result === "" ? null : yield* Schema.decodeUnknown(JsonBody)(result),
       };

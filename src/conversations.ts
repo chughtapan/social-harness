@@ -434,6 +434,7 @@ function conversationReader(
         if (isClosure(event)) {
           closed = true;
           awaitingReply = false;
+          active.clear();
         }
         const pair = yield* next(event);
         if (!pair) {

@@ -6,10 +6,7 @@
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
-import {
-  ConversationEvent,
-  type ConversationMessageEvent,
-} from "../../src/events.js";
+import { ConversationEvent } from "../../src/events.js";
 import {
   type AgentCard,
   AgentId,
@@ -119,36 +116,35 @@ export const send = (
 /** The fields of a built-in text message. */
 export const say = (text: string) => ({ norm: "message", type: "say", text });
 
+/** Follow the cursor through all remaining pages, including closures. */
+export const readEvents = Effect.fn("readEvents")(function* (
+  agent: SignedIn,
+  params: { conversationId?: string; cursor?: string } = {},
+) {
+  let page = yield* callTool(agent, "read_events", params);
+  const events = [...page.events];
+  while (page.hasMore) {
+    page = yield* callTool(agent, "read_events", {
+      ...params,
+      cursor: page.cursor,
+    });
+    events.push(...page.events);
+  }
+  return { events, cursor: page.cursor };
+});
+
 /** Read all remaining messages from a conversation or across conversations. */
 export const readMessages = Effect.fn("readMessages")(function* (
   agent: SignedIn,
   params: { conversationId?: string; cursor?: string } = {},
 ) {
-  const entries: ConversationMessageEvent[] = [];
-  let { cursor } = params;
-  let page;
-  do {
-    page = yield* callTool(agent, "read_events", {
-      conversationId: params.conversationId,
-      cursor,
-    });
-    for (const { data } of page.events) {
-      if (data.type === "message") {
-        entries.push(data);
-      }
-    }
-    cursor = page.cursor;
-  } while (page.hasMore);
+  const { events, cursor } = yield* readEvents(agent, params);
+  const entries = events
+    .map(({ data }) => data)
+    .filter((event) => event.type === "message");
   return { entries, cursor };
 });
 
 /** Messages in append order as received by the agent. */
-export const messagesOf = (
-  agent: SignedIn,
-  conversationId?: string,
-  cursor?: string,
-) =>
-  Effect.map(
-    readMessages(agent, { conversationId, cursor }),
-    ({ entries }) => entries,
-  );
+export const messagesOf = (agent: SignedIn, conversationId?: string) =>
+  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);

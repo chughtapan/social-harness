@@ -8,6 +8,7 @@ import {
   agent,
   callTool,
   messageFrom,
+  readEvents,
   readMessages,
   say,
   type SignedIn,
@@ -44,7 +45,7 @@ const rule: FirewallRule = {
 
 /** The Server Agent and four Client Agents, of which the last three each differ from the first in one ID. */
 const agents = {
-  server: { issuer: "urn:social-harness:test", subject: "alice" },
+  server: "alice",
   first: { issuer: "app", subject: "user", agentId: "one" },
   otherAgent: { issuer: "app", subject: "user", agentId: "two" },
   otherUser: { issuer: "app", subject: "another", agentId: "one" },
@@ -252,9 +253,9 @@ it.prop(
       const ids = conversations.map(({ id }) => id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const reader of ["server", ...clients] as const) {
-        const read = (params: object) =>
+        const read = (params: { conversationId?: string; cursor?: string }) =>
           Effect.map(
-            callTool(connections[0][reader], "read_events", params),
+            readEvents(connections[0][reader], params),
             ({ events }) => events,
           );
         const expected = shown
