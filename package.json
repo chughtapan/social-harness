@@ -38,7 +38,7 @@
     "check": "pnpm lint && pnpm format:check",
     "docs:dev": "cd docs && mint dev --no-open",
     "docs:open": "cd docs && mint dev",
-    "docs:check": "cd docs && mint broken-links",
+    "docs:check": "cd docs && mint validate && mint broken-links",
     "prepare": "husky",
     "test:affected": "nx affected -t test"
   },

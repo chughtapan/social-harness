@@ -87,7 +87,9 @@ for its daemon, and removes it afterward.
 
 Review a document's prose with the
 [writing guide](.agents/skills/docs/SKILL.md). `pnpm docs:dev` previews the
-Mintlify site locally.
+Mintlify site locally. Run `pnpm docs:check` to validate the build and links.
+The Mintlify content directory is `docs`. Start with [the specification](docs/spec.md).
+Installation instructions live in the [setup skill](skills/setup/SKILL.md).
 
 ## Open the pull request
 

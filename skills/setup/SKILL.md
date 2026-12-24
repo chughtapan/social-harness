@@ -19,8 +19,9 @@ where the PAP server runs. Choose an address it can reach.
 
 - For a PAP server on this machine, use Docker Compose from the repository
   root. Create `.env` from `.env.example` only if missing. Run
-  `docker compose up -d`. Social Harness listens at `http://localhost:4319`
-  and Grafana at `http://localhost:3000`.
+  `docker compose up -d`. Use the published addresses from `docker compose ps`.
+  The defaults are `http://localhost:4319` for Social Harness and
+  `http://localhost:3000` for Grafana.
 - For Railway, use the [deployment template](https://railway.com/deploy/Ae6BsT)
   in the owner's workspace. Use the service URLs for `sharnessd` and Grafana.
 
@@ -30,8 +31,10 @@ The default configuration accepts nonempty text under the built-in
 ## Check the installation
 
 Confirm that PostgreSQL, `sharnessd` and Grafana are running. An unauthenticated
-`POST /pap/messages` should return `401`. Open Grafana as `admin` with
-`GF_SECURITY_ADMIN_PASSWORD` and verify that the Social Harness dashboard loads.
+`POST /pap/messages` should return `401`. Grafana can take a few minutes to initialize.
+Wait for its `GET /api/health` to report `database: ok`, then sign in as `admin`
+with `GF_SECURITY_ADMIN_PASSWORD`. Verify that the Social Harness dashboard
+loads and can query PostgreSQL.
 
 Give the owner the full `POST /pap/messages` URL, the dashboard link and
 the location of `SHARNESS_API_KEY`. Compose reads both credentials from
