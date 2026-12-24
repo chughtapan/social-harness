@@ -15,14 +15,14 @@ skill or upstream guide already states. Own as little here as possible:
 ## Skills
 
 Load the skill for the work before starting it. Repository skills live in
-`.agents/skills/`; the rest are installed with the agent host. When a named
+`.agents/skills/`; the rest ship with a dependency or the agent host. When a named
 skill or the language server is not installed, say so and continue with the
 repository's own rules.
 
 | Work | Skill |
 | --- | --- |
 | Plan, design, write, review or land any change | `checklist` |
-| Boundaries, APIs, data ownership, code organization | `software-architecture` |
+| Boundaries, APIs, data ownership, code organization | `software-architecture`, shipped in `node_modules/@chughtapan/safer-architecture-lsp/skills/` |
 | Public docs and diagrams | `docs` |
 | Hosted onboarding | [`skills/setup`](skills/setup/SKILL.md) |
 | Review a change | the host's `code-review` skill and the Google code-review author or reviewer guide |
