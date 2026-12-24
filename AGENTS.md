@@ -23,6 +23,7 @@ the repository's own rules.
 | --- | --- |
 | Plan, design, write, review or land any change | `checklist` |
 | Boundaries, APIs, data ownership, code organization | `software-architecture`, linked from `@chughtapan/safer-architecture-lsp` |
+| Write, simplify or review code | `code-style` |
 | Public docs and diagrams | `docs` |
 | Hosted onboarding | [`skills/setup`](skills/setup/SKILL.md) |
 | Review a change | the host's `code-review` skill |
