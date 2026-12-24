@@ -126,15 +126,12 @@ export const newConversationId = Effect.sync(() =>
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const maximumTextBytes = 32_768;
 
-/** A string with no unpaired surrogates, which UTF-8 cannot encode. */
-const wellFormedString = Schema.String.pipe(
+/** Text must fit its JSON representation before the adapter maps it to a message. */
+export const messageText = Schema.String.pipe(
+  // UTF-8 cannot encode unpaired surrogates.
   Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
     identifier: "WellFormedUnicodeString",
   }),
-);
-
-/** Text must fit its JSON representation before the adapter maps it to a message. */
-export const messageText = wellFormedString.pipe(
   Schema.filter(
     (text) => Buffer.byteLength(JSON.stringify(text)) <= maximumTextBytes,
   ),

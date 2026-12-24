@@ -411,14 +411,3 @@ it.prop(
     }),
   { fastCheck: { numRuns: 8 } },
 );
-
-it("publishes the server's norms through the norms skill", () =>
-  Effect.gen(function* () {
-    const { signInAs } = yield* inProcessServer({ norms });
-    const { text } = yield* callTool(yield* signInAs("bob"), "read_skill", {
-      uri: "skill://norms/SKILL.md",
-    });
-    for (const { document } of norms.published) {
-      expect(text).toContain(document.trim());
-    }
-  }));

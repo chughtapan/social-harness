@@ -118,7 +118,10 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       provider,
       minimumProbability,
     ).pipe(permits.withPermits(1));
-    const refusing = outcome(answers);
+    // A violated rule blocks the message. Without one, a rule the provider is unsure of does.
+    const violated = answers.filter(({ violates }) => violates);
+    const refusing =
+      violated.length > 0 ? violated : answers.filter(({ unsure }) => unsure);
     return refusing.length === 0
       ? { type: "allowed" }
       : { type: "blocked", feedback: refusing.map(({ rule }) => rule.text) };
@@ -138,14 +141,6 @@ function isJsonValue(value: unknown): value is JsonValue {
     typeof value === "boolean" ||
     typeof value === "number"
   );
-}
-
-/** A violated rule blocks the message. Without one, a rule the provider is unsure of does. */
-function outcome(answers: readonly Judgment[]) {
-  const violated = answers.filter((answer) => answer.violates);
-  return violated.length > 0
-    ? violated
-    : answers.filter((answer) => answer.unsure);
 }
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */

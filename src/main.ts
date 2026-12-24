@@ -145,12 +145,10 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     ),
   );
   const { normsDirectory, decisionProvider: setting, ...options } = file;
-  const directory =
-    normsDirectory === undefined
-      ? undefined
-      : resolve(dirname(settingsPath), normsDirectory);
   const norms =
-    directory === undefined ? messageNorm : yield* normsIn(directory);
+    normsDirectory === undefined
+      ? messageNorm
+      : yield* normsIn(resolve(dirname(settingsPath), normsDirectory));
   if (norms.hasTextRules && setting === undefined) {
     return yield* settingsError(
       "The norms describe message fields. Configure a decisionProvider to judge them.",

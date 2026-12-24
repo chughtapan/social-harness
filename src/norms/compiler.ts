@@ -259,7 +259,10 @@ function isWellTyped(
   if ("member" in test) {
     return right === `list of ${left}`;
   }
-  return left === right && ("equals" in test || isListType(left));
+  return (
+    left === right &&
+    ("equals" in test || left?.startsWith("list of ") === true)
+  );
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
@@ -288,10 +291,6 @@ function typeName(shape: Shape): string {
     return shape.type;
   }
   return `list of ${shape.item ? typeName(shape.item) : "string"}`;
-}
-
-function isListType(type?: string): boolean {
-  return type?.startsWith("list of ") ?? false;
 }
 
 /** What a sequence of messages leads to: the facts that are set, none before it starts an instance, and how many messages of each limited type it used. */

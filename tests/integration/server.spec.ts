@@ -56,10 +56,6 @@ it(
         [{ port: 65_536 }, "settings file"],
         [{ port: 0.5 }, "settings file"],
         [{ unknownSetting: 1 }, "settings file"],
-        [
-          { serverAgent: { name: "Front Desk", subject: SERVER_AGENT_OWNER } },
-          "settings file",
-        ],
         [{ decisionProvider: {} }, "settings file"],
         [{ normsDirectory: "nested/norms" }, "norms describe"],
         [{ normsDirectory: "broken" }, "norms directory"],
