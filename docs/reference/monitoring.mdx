@@ -18,7 +18,7 @@ An alert in the event store.
 
 <div className="reference-member" id="monitoringevent-signature">
 
-[`signature`](#monitoringevent-signature)
+`signature`
 
 The signature that raised the alert.
 
@@ -26,7 +26,7 @@ The signature that raised the alert.
 
 <div className="reference-member" id="monitoringevent-msgid">
 
-[`msgId`](#monitoringevent-msgid)
+`msgId`
 
 The message at which it raised the alert.
 
@@ -46,7 +46,7 @@ The part of an alert a signature decides.
 
 <div className="reference-member" id="monitoringfinding-client">
 
-[`client`](#monitoringfinding-client)
+`client`
 
 The Client Agent the alert names, if one.
 
@@ -54,7 +54,7 @@ The Client Agent the alert names, if one.
 
 <div className="reference-member" id="monitoringfinding-messagetype">
 
-[`messageType`](#monitoringfinding-messagetype)
+`messageType`
 
 The message type the alert names, if one.
 
@@ -62,7 +62,7 @@ The message type the alert names, if one.
 
 <div className="reference-member" id="monitoringfinding-reason">
 
-[`reason`](#monitoringfinding-reason)
+`reason`
 
 Why the signature raised the alert.
 
@@ -91,7 +91,7 @@ A submitted message of a conversation with a Client Agent.
 
 <div className="reference-member" id="observedmessage-client">
 
-[`client`](#observedmessage-client)
+`client`
 
 The conversation's Client Agent, which sent its first message.
 
@@ -99,7 +99,7 @@ The conversation's Client Agent, which sent its first message.
 
 <div className="reference-member" id="observedmessage-startsconversation">
 
-[`startsConversation`](#observedmessage-startsconversation)
+`startsConversation`
 
 Whether this is the conversation's first message.
 
@@ -163,7 +163,7 @@ One value of a feature.
 
 <div className="reference-member" id="monitoringvalue-key">
 
-[`key`](#monitoringvalue-key)
+`key`
 
 What the value is about.
 
@@ -171,7 +171,7 @@ What the value is about.
 
 <div className="reference-member" id="monitoringvalue-previous">
 
-[`previous`](#monitoringvalue-previous)
+`previous`
 
 The value just before this observation, after older entries expired.
 
@@ -191,7 +191,7 @@ A measurement kept up to date from observations.
 
 <div className="reference-member" id="monitoringfeature-observe">
 
-[`observe`](#monitoringfeature-observe)
+`observe`
 
 Adds an observation. Returns the values it changed. Monitoring MUST pass
 each observation once, in append order, to each feature a signature reads.
@@ -214,7 +214,7 @@ Reads features and decides when to raise an alert.
 
 <div className="reference-member" id="monitoringsignature-features">
 
-[`features`](#monitoringsignature-features)
+`features`
 
 The features it reads.
 
@@ -222,7 +222,7 @@ The features it reads.
 
 <div className="reference-member" id="monitoringsignature-evaluate">
 
-[`evaluate`](#monitoringsignature-evaluate)
+`evaluate`
 
 Returns a finding for each alert it raises, given what each of its features
 returned for one observation. After the features observe an observation,

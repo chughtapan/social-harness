@@ -22,14 +22,14 @@ const pages = {
 
 function main() {
   const isCheck = process.argv.includes("--check");
-  const { sections, render } = readSections();
+  const sections = readSections();
   const stale = new Map<string, string>();
   for (const [title, names] of Object.entries(pages)) {
     const path = `docs/reference/${slug(title)}.mdx`;
     const parts = names.map((name) => {
       const declarations = sections.get(name);
       assert(declarations, `No declaration has the category ${name}.`);
-      return [`## ${name}`, ...declarations.map(render)].join("\n\n");
+      return [`## ${name}`, ...declarations].join("\n\n");
     });
     const text = [`---\ntitle: ${title}\n---`, ...parts].join("\n\n") + "\n";
     if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
@@ -75,26 +75,31 @@ function readSections() {
     checker,
   );
 
-  const sections = new Map<string, ts.Statement[]>();
+  const pageByCategory = new Map(
+    Object.entries(pages).flatMap(([title, categories]) =>
+      categories.map((category) => [category, slug(title)] as const),
+    ),
+  );
   const links = new Map<ts.Symbol, string>();
   for (const { node, name } of tagged) {
-    const page = Object.entries(pages).find(([, categories]) =>
-      categories.includes(name),
-    );
+    const page = pageByCategory.get(name);
     assert(page, `No page shows the category ${name}.`);
     assert(ts.isDeclarationStatement(node) && node.name);
     const symbol = checker.getSymbolAtLocation(node.name);
     assert(symbol);
-    links.set(
-      symbol,
-      `/reference/${slug(page[0])}#${slug(node.name.getText())}`,
-    );
-    sections.set(name, [...(sections.get(name) ?? []), node]);
+    links.set(symbol, `/reference/${page}#${slug(node.name.getText())}`);
   }
-  const render = (node: ts.Statement) => {
+
+  const sections = new Map<string, string[]>();
+  for (const { node, name } of tagged) {
     // Resolve each name in its original module. Norms and the decision provider both use FieldValue.
-    const link = (name: string) => {
-      const symbol = checker.resolveName(name, node, ts.SymbolFlags.Type, true);
+    const link = (typeName: string) => {
+      const symbol = checker.resolveName(
+        typeName,
+        node,
+        ts.SymbolFlags.Type,
+        true,
+      );
       if (!symbol) {
         return undefined;
       }
@@ -104,13 +109,17 @@ function readSections() {
           : symbol,
       );
     };
-    return renderDeclaration(
-      declarationOf(node, checker, names),
-      commentOf(node)?.text,
-      link,
+    const section = sections.get(name) ?? [];
+    section.push(
+      renderDeclaration(
+        declarationOf(node, checker, names),
+        link,
+        commentOf(node)?.text,
+      ),
     );
-  };
-  return { sections, render };
+    sections.set(name, section);
+  }
+  return sections;
 }
 
 /** The name of each type that a schema declares, by the text TypeScript prints for the type. */
@@ -197,8 +206,8 @@ function printed(type: ts.Type, checker: ts.TypeChecker) {
 /** Link type references and documented fields in the public signature, including expanded schemas. */
 function renderDeclaration(
   source: string,
-  summary: string | undefined,
   link: (name: string) => string | undefined,
+  summary?: string,
 ) {
   const [node] = ts.createSourceFile(
     "signature.ts",
@@ -224,7 +233,7 @@ function renderDeclaration(
         const anchor = slug(`${name}-${field}`);
         const label = `[${code(field)}](#${anchor})`;
         notes.push(
-          `<div className="reference-member" id="${anchor}">\n\n${label}\n\n${doc.text}\n\n</div>`,
+          `<div className="reference-member" id="${anchor}">\n\n${code(field)}\n\n${doc.text}\n\n</div>`,
         );
         emit(child.getFullStart(), doc.end, "");
         emit(child.name.getStart(), child.name.end, label);
@@ -256,17 +265,16 @@ function renderDeclaration(
 
 /** Preserve indentation and punctuation inside Markdown links, including TypeScript generics. */
 function code(text: string) {
-  return text
-    .split("\n")
-    .map((line) => {
-      if (!line) {
-        return "";
-      }
-      const space =
-        line.startsWith(" ") && line.endsWith(" ") && line.trim() ? " " : "";
-      return "`" + space + line + space + "`";
-    })
-    .join("\n");
+  return text.replace(/[^\n]+/gu, (line) => {
+    let fence = "`";
+    while (line.includes(fence)) {
+      fence += "`";
+    }
+    // Markdown trims one space from each end unless the span is all spaces.
+    const outerSpaces = line.startsWith(" ") && line.endsWith(" ");
+    const pad = line.trim() && (fence.length > 1 || outerSpaces) ? " " : "";
+    return fence + pad + line + pad + fence;
+  });
 }
 
 function commentOf(node: ts.Node) {

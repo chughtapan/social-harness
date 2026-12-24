@@ -1,8 +1,9 @@
 /* Use the TypeScript colors from Mintlify's light and dark code blocks. */
-.reference-signature {
+pre.reference-signature {
   --keyword: #cf222e;
   --type: #953800;
   --member: #0550ae;
+  color: #1f2328;
   padding: 1rem;
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   border-radius: 1rem;
@@ -18,6 +19,12 @@
   --keyword: #569cd6;
   --type: #4ec9b0;
   --member: #9cdcfe;
+  color: #d4d4d4;
+}
+
+.reference-signature code {
+  color: inherit;
+  white-space: inherit;
 }
 
 .reference-signature .reference-keyword {
@@ -29,14 +36,14 @@
   color: var(--type);
 }
 
-.reference-signature a[href^="#"] {
-  color: var(--member);
-}
-
 .reference-signature a {
   border: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.reference-signature a[href^="#"] {
+  color: var(--member);
 }
 
 .reference-signature a:hover {
