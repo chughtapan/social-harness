@@ -41,7 +41,7 @@ const postBody = Schema.Struct({
   ),
   parent_conversation_id: Schema.optional(Schema.String),
 });
-type Requests = ReturnType<typeof papRequests>;
+const decodePost = Schema.decodeUnknown(Schema.parseJson(postBody));
 interface Query {
   readonly cursor?: string;
   readonly wait?: number;
@@ -209,7 +209,7 @@ function queryOf(parameters: URLSearchParams) {
 
 function requestHandlers(
   conversations: Conversations,
-  requests: Requests,
+  requests: ReturnType<typeof papRequests>,
   client: AgentCard,
 ) {
   const access = (id: ConversationId) => requests.access(id, client);
@@ -243,7 +243,9 @@ function requestHandlers(
     body: string,
     query: Query,
   ) {
-    const input = yield* decodeBody(postBody, body);
+    const input = yield* decodePost(body).pipe(
+      Effect.mapError((error) => invalidRequest(problems(error))),
+    );
     const id =
       route.kind === "start"
         ? undefined
@@ -371,15 +373,6 @@ function invalidCursor() {
 function conversationIdOf(conversationId: string) {
   return Schema.decodeUnknown(IssuedConversationId)(conversationId).pipe(
     Effect.catchTag("ParseError", () => Effect.fail(unknownConversation())),
-  );
-}
-
-/** Decodes a request body, refusing a malformed one with `invalid_request`. */
-function decodeBody<A, I>(schema: Schema.Schema<A, I>, body: string) {
-  return Schema.decodeUnknown(Schema.parseJson(schema))(body).pipe(
-    Effect.catchTag("ParseError", (error) =>
-      Effect.fail(invalidRequest(problems(error))),
-    ),
   );
 }
 

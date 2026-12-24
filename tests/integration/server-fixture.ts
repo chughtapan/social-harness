@@ -335,7 +335,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  const store = yield* openEvents(database.url).pipe(
+  yield* openEvents(database.url).pipe(
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
@@ -371,7 +371,6 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
       );
   return {
     directory,
-    store,
     endpoint,
     resource,
     host: `${LOOPBACK_HOST}:${port}`,
