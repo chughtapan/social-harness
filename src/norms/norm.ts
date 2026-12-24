@@ -1,9 +1,40 @@
 /** @file Parsed norm declarations and constraints shared by the compiler and the norm service. */
 
-import { Predicate } from "effect";
+import { Predicate, Schema } from "effect";
 
-/** The member of a conversation that sends a message: the client or the server agent. */
-export type Role = "client" | "server";
+/** Facts are named within a norm. */
+export const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
+/** The message type within its norm. */
+export const messageTypeName = Schema.NonEmptyString.pipe(
+  Schema.brand("MessageTypeName"),
+);
+/** A starting message names at least one sender role. */
+export const roles = Schema.NonEmptyArray(Schema.Literal("client", "server"));
+const senders = Schema.Union(roles, Schema.Struct({ recipientOf: fact }));
+const delay = Schema.Struct({ fact, secondsField: Schema.NonEmptyString });
+const limit = Schema.Int.pipe(Schema.positive());
+const operator = Schema.Literal("equals", "member", "subset");
+const relation = Schema.Struct({
+  field: Schema.NonEmptyString,
+  operator,
+  source: Schema.Union(
+    Schema.Struct({ type: messageTypeName, field: Schema.NonEmptyString }),
+    Schema.Struct({ fact, field: Schema.NonEmptyString }),
+  ),
+});
+
+/** Check the operator before comparing the two field types. */
+export const isOperator = Schema.is(operator);
+/** A message limit counts permitted sends within one instance. */
+export const isMessageLimit = Schema.is(limit);
+
+/** Only follow-ups may depend on earlier messages. */
+export const followUpConstraints = {
+  senders,
+  max: Schema.optional(limit),
+  after: Schema.optional(delay),
+  relations: Schema.optional(Schema.Array(relation)),
+};
 
 /** A norm and the document it was compiled from. */
 export interface Norm {
@@ -29,7 +60,7 @@ export interface Form {
 }
 
 /** A list of roles or the recipient of the message that set a fact. */
-export type Senders = readonly Role[] | { readonly recipientOf: string };
+export type Senders = typeof senders.Encoded;
 
 /**
  * One field of a form or of a record. A message must include it unless it is
@@ -86,24 +117,14 @@ export type Format = (typeof FORMATS)[number];
  * number of seconds in its field `secondsField`. The new message may be sent
  * only once that many seconds have passed since the earlier message.
  */
-export interface Delay {
-  readonly fact: string;
-  readonly secondsField: string;
-}
+export type Delay = typeof delay.Encoded;
 
 /**
  * A constraint between a field of this message and a field of an earlier message.
  * `field` must equal the source field (`equals`), be one of its items
  * (`member`), or have only items found in it (`subset`).
  */
-export interface Relation {
-  readonly operator: "equals" | "member" | "subset";
-  readonly field: string;
-  /** The latest message of a given type or the message that set a fact. */
-  readonly source:
-    | { readonly type: string; readonly field: string }
-    | { readonly fact: string; readonly field: string };
-}
+export type Relation = typeof relation.Encoded;
 
 /**
  * Whether `text` is a valid name for a norm, message type, field or fact: a

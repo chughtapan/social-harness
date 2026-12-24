@@ -1,15 +1,16 @@
 /** @file Parse norm declarations without evaluating them. */
 
-import { Either } from "effect";
+import { Either, Schema } from "effect";
 import {
   type Delay,
   type Field,
   type Form,
   type Format,
   FORMATS,
+  isOperator,
   type Norm,
   type Relation,
-  type Role,
+  roles,
   type Senders,
   type Shape,
 } from "./norm.js";
@@ -83,15 +84,15 @@ export function readNorm(document: string): Read<Norm> {
 /** Parses a `message` declaration into a form. Its attributes give the turn rule, and its child lists give the fields and relations. */
 function readForm(form: Declaration): Read<Form> {
   return Either.gen(function* () {
+    const starts = yield* booleanAttribute(form, ":starts");
+    const ends = yield* booleanAttribute(form, ":ends");
     yield* checkAttributes(form, [
       ":by",
       ":starts",
       ":ends",
-      ":when",
-      ":sets",
-      ":clears",
-      ":max",
-      ":after",
+      ...(starts ? [] : [":when", ":after", ":max"]),
+      ...(ends ? [] : [":sets"]),
+      ...(starts || ends ? [] : [":clears"]),
     ]);
     const children = yield* Either.all(form.children.map(readDeclaration));
     if (children.some(({ kind }) => kind !== "field" && kind !== "relation")) {
@@ -107,8 +108,8 @@ function readForm(form: Declaration): Read<Form> {
           .filter(({ kind }) => kind === "field")
           .map((child) => readField(child)),
       ),
-      starts: yield* booleanAttribute(form, ":starts"),
-      ends: yield* booleanAttribute(form, ":ends"),
+      starts,
+      ends,
       when: yield* names(form.attributes.get(":when")),
       clears: yield* names(form.attributes.get(":clears")),
       sets: yield* names(form.attributes.get(":sets")),
@@ -130,14 +131,11 @@ function readSenders(form: Declaration): Read<Senders> {
       ? Either.left("A recipient sender selector is (recipient (fact name)).")
       : Either.right({ recipientOf: fact });
   }
-  return Either.flatMap(names(node), (senders) => {
-    const roles = senders.flatMap((sender): Role[] =>
-      sender === "client" || sender === "server" ? [sender] : [],
-    );
-    return roles.length === 0 || roles.length !== senders.length
-      ? Either.left("Use :by client, :by server or :by (client server).")
-      : Either.right(roles);
-  });
+  return Either.filterOrLeft(
+    names(node),
+    Schema.is(roles),
+    () => "Use :by client, :by server or :by (client server).",
+  );
 }
 
 /** Parses a delay, written `:after (fact field)`: the fact to wait on, then the field of the message that set it which holds the number of seconds. */
@@ -283,11 +281,7 @@ function readRelation(form: Declaration): Read<Relation> {
     yield* checkAttributes(form, []);
     const operator = form.name;
     const [field, source, ...rest] = form.children;
-    if (
-      operator !== "equals" &&
-      operator !== "member" &&
-      operator !== "subset"
-    ) {
+    if (!isOperator(operator)) {
       return yield* Either.left(
         "A relation's operator is equals, member or subset.",
       );

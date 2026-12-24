@@ -5,10 +5,14 @@ import { type Message, senderRole } from "./messages.js";
 import {
   compileDocuments,
   definitionOf,
+  fact,
+  followUpConstraints,
   FORMATS,
   hasFormat,
   isSatisfied,
   judgedFields,
+  messageTypeName,
+  roles,
 } from "./norms/compiler.js";
 
 const validator = new Ajv({
@@ -33,11 +37,6 @@ const fields = Schema.declare<JSONSchema.JsonSchema7Object>(
   },
 );
 
-const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
-const facts = Schema.Array(fact);
-const messageTypeName = Schema.NonEmptyString.pipe(
-  Schema.brand("MessageTypeName"),
-);
 const normName = Schema.NonEmptyString.pipe(Schema.brand("NormName"));
 /** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
@@ -45,28 +44,12 @@ export const messageTypeRef = Schema.Struct({
   norm: normName,
   type: messageTypeName,
 });
-const roles = Schema.NonEmptyArray(Schema.Literal("client", "server"));
-const delay = Schema.Struct({ fact, secondsField: Schema.NonEmptyString });
-const relation = Schema.Struct({
-  field: Schema.NonEmptyString,
-  operator: Schema.Literal("equals", "member", "subset"),
-  source: Schema.Union(
-    Schema.Struct({ type: messageTypeName, field: Schema.NonEmptyString }),
-    Schema.Struct({ fact, field: Schema.NonEmptyString }),
-  ),
-});
+type Fact = typeof fact.Type;
+const facts = Schema.Array(fact);
 const yes = Schema.Literal(true);
 const no = Schema.Literal(false);
 const initial = { fields, starts: yes, senders: roles };
-const followUp = {
-  fields,
-  starts: no,
-  senders: Schema.Union(roles, Schema.Struct({ recipientOf: fact })),
-  when: facts,
-  max: Schema.optional(Schema.Int.pipe(Schema.positive())),
-  after: Schema.optional(delay),
-  relations: Schema.optional(Schema.Array(relation)),
-};
+const followUp = { fields, starts: no, when: facts, ...followUpConstraints };
 const messageType = Schema.Union(
   Schema.Struct({ ...initial, ends: no, sets: facts }),
   Schema.Struct({ ...followUp, ends: no, clears: facts, sets: facts }),
@@ -83,6 +66,7 @@ const norm = Schema.Struct({
 export type Norm = typeof norm.Type;
 /** The sender, field and sequence constraints for one type of message. */
 type MessageType = typeof messageType.Type;
+type FollowUp = Extract<MessageType, { starts: false }>;
 
 interface NewInstance {
   readonly state: "new";
@@ -100,7 +84,7 @@ interface ActiveInstance {
   readonly state: "active";
   readonly norm: Norm;
   readonly facts: typeof facts.Type;
-  readonly setters: ReadonlyMap<typeof fact.Type, PreviousMessage>;
+  readonly setters: ReadonlyMap<Fact, PreviousMessage>;
   readonly latest: ReadonlyMap<string, PreviousMessage>;
 }
 
@@ -288,10 +272,9 @@ function sequenceError(types: readonly MessageType[]) {
       return type.ends ? type.when : [...type.when, ...type.clears];
     }),
   );
-  const states = new Map<
-    string,
-    ReadonlyMap<typeof fact.Type, boolean> | undefined
-  >([["new", undefined]]);
+  const states = new Map<string, ReadonlyMap<Fact, boolean> | undefined>([
+    ["new", undefined],
+  ]);
   let complete = false;
   for (const current of states.values()) {
     for (const type of types) {
@@ -322,7 +305,7 @@ function sequenceError(types: readonly MessageType[]) {
 
 function followUpError(
   instance: ActiveInstance,
-  type: Extract<MessageType, { starts: false }>,
+  type: FollowUp,
   message: Message,
   timestamp: number,
 ) {
@@ -393,7 +376,7 @@ function nextInstance(
 function matches(
   instance: ActiveInstance,
   message: Message,
-  { field, operator, source }: typeof relation.Type,
+  { field, operator, source }: NonNullable<FollowUp["relations"]>[number],
 ) {
   const earlier =
     "fact" in source
@@ -410,7 +393,7 @@ function matches(
 
 function pendingDelay(
   instance: ActiveInstance,
-  after: typeof delay.Type,
+  after: NonNullable<FollowUp["after"]>,
   now: number,
 ) {
   const setter = instance.setters.get(after.fact);
@@ -430,7 +413,7 @@ function reject(reason: string): TransitionRejectedResult {
 function nextFacts<A>(
   type: Extract<MessageType, { ends: false }>,
   value: A,
-  before?: ReadonlyMap<typeof fact.Type, A>,
+  before?: ReadonlyMap<Fact, A>,
 ) {
   const current = new Map(before);
   if (!type.starts) {
