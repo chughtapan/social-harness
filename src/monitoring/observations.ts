@@ -54,6 +54,15 @@ export type MonitoringObservation =
   | MonitoringAllowedObservation
   | MonitoringBlockedObservation;
 
+/** What `observationBuilder` keeps between events. */
+interface ObservationContext {
+  /** The published norms, by name. */
+  readonly norms: ReadonlyMap<string, Norm>;
+  /** The Client Agent of each conversation observed so far. */
+  readonly clients: Map<ConversationId, AgentCard>;
+  readonly pairWithDecision: ReturnType<typeof decisionPairer>;
+}
+
 const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 
 /**
@@ -64,44 +73,58 @@ const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
  * norm does not publish does nothing.
  */
 export function observationBuilder(norms: readonly Norm[]) {
-  const published = new Map(norms.map((norm) => [norm.name, norm]));
-  const clients = new Map<ConversationId, AgentCard>();
-  const next = decisionPairer();
-  return Effect.fnUntraced(function* (
-    stored: BaseEvent,
-  ): Effect.fn.Return<MonitoringObservation | undefined> {
-    const pair = yield* next(stored);
-    if (!pair) {
-      return undefined;
-    }
-    const { sent, decision } = pair;
-    const known = clients.get(sent.conversationId);
-    const client = known ?? sent.message.sender;
-    if (client === "server") {
-      return undefined;
-    }
-    clients.set(sent.conversationId, client);
-    const observed = {
-      ...sent,
-      client,
-      startsConversation: known === undefined,
-    };
-    if (decision.type === "blocked") {
-      return { ...observed, result: decision.type };
-    }
-    const messageType = yield* decodeMessageType(sent.message.fields).pipe(
-      Effect.orDie,
-    );
-    const types = published.get(messageType.norm)?.messageTypes ?? {};
-    const effect = Object.hasOwn(types, messageType.type)
-      ? types[messageType.type]?.effect
-      : undefined;
-    return {
-      ...observed,
-      result: decision.type,
-      messageTypes: [messageType],
-      startsInstance: effect?.startInstance === true,
-      endsInstance: effect?.endInstance === true,
-    };
-  });
+  const context: ObservationContext = {
+    norms: new Map(norms.map((norm) => [norm.name, norm])),
+    clients: new Map(),
+    pairWithDecision: decisionPairer(),
+  };
+  return (stored: BaseEvent) => observationOf(context, stored);
+}
+
+const observationOf = Effect.fnUntraced(function* (
+  { norms, clients, pairWithDecision }: ObservationContext,
+  stored: BaseEvent,
+): Effect.fn.Return<MonitoringObservation | undefined> {
+  const pair = yield* pairWithDecision(stored);
+  if (!pair) {
+    return undefined;
+  }
+  const { sent, decision } = pair;
+  const { conversationId, message } = sent;
+
+  const knownClient = clients.get(conversationId);
+  const client = knownClient ?? message.sender;
+  if (client === "server") {
+    return undefined;
+  }
+  clients.set(conversationId, client);
+
+  const startsConversation = knownClient === undefined;
+  const observed: ObservedMessage = { ...sent, client, startsConversation };
+  if (decision.type === "blocked") {
+    return { ...observed, result: decision.type };
+  }
+
+  const decoding = decodeMessageType(message.fields);
+  const messageType = yield* Effect.orDie(decoding);
+  const effect = publishedEffect(norms, messageType);
+  return {
+    ...observed,
+    result: decision.type,
+    messageTypes: [messageType],
+    startsInstance: effect?.startInstance === true,
+    endsInstance: effect?.endInstance === true,
+  };
+});
+
+/** The effect of a message type, if its norm publishes the type. */
+function publishedEffect(
+  norms: ReadonlyMap<string, Norm>,
+  { norm, type }: MessageTypeRef,
+) {
+  const messageTypes = norms.get(norm)?.messageTypes ?? {};
+  if (!Object.hasOwn(messageTypes, type)) {
+    return undefined;
+  }
+  return messageTypes[type]?.effect;
 }

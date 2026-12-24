@@ -25,6 +25,8 @@ export interface MonitoringFinding {
   readonly reason: string;
 }
 
+type FeatureName = keyof typeof features;
+
 /**
  * Reads features and decides when to raise an alert.
  *
@@ -66,6 +68,8 @@ const signatureSetting = Schema.Union(
   }),
 );
 
+type SignatureSetting = typeof signatureSetting.Type;
+
 const SignatureName = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("SignatureName"),
 );
@@ -86,38 +90,64 @@ export const monitoringSetting = Schema.Struct({
   }),
 });
 
+/** The decoded `monitoring` settings. */
+export type MonitoringSetting = typeof monitoringSetting.Type;
+
+/** A finding with the name of the signature that made it. */
+interface SignatureFinding extends MonitoringFinding {
+  readonly signature: SignatureName;
+}
+
 /**
  * Builds the signatures of the settings. The function it returns takes each
  * observation in append order and returns what each signature found: it passes
  * the observation once to each feature, then evaluates each signature on what
  * its features returned.
  */
-export function signatureRunner(setting: typeof monitoringSetting.Type) {
+export function signatureRunner(setting: MonitoringSetting) {
   const signatures = signaturesOf(setting);
-  const used = new Set([...signatures.values()].flatMap((s) => s.features));
-  return (observation: MonitoringObservation) => {
-    const values = new Map(
-      [...used].map((feature) => [feature, feature.observe(observation)]),
-    );
-    return [...signatures].flatMap(([signature, { evaluate }]) =>
-      evaluate(values, observation.timestamp).map((finding) => ({
-        signature,
-        ...finding,
-      })),
-    );
-  };
+  const usedFeatures = new Set<MonitoringFeature>();
+  for (const signature of signatures.values()) {
+    for (const feature of signature.features) {
+      usedFeatures.add(feature);
+    }
+  }
+  return (observation: MonitoringObservation) =>
+    findingsAt(signatures, usedFeatures, observation);
 }
 
 /** Builds the signatures of the settings. Signatures that name the same feature share it. */
-function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
-  const built = new Map<keyof typeof features, MonitoringFeature>();
-  return new Map(
-    Records.toEntries(signatures).map(([name, setting]) => {
-      const feature = built.get(setting.feature) ?? features[setting.feature]();
-      built.set(setting.feature, feature);
-      return [name, thresholdSignature(feature, setting)];
-    }),
-  );
+function signaturesOf(setting: MonitoringSetting) {
+  const builtFeatures = new Map<FeatureName, MonitoringFeature>();
+  const signatures = new Map<SignatureName, MonitoringSignature>();
+  for (const [name, signature] of Records.toEntries(setting.signatures)) {
+    const featureName = signature.feature;
+    const feature = builtFeatures.get(featureName) ?? features[featureName]();
+    builtFeatures.set(featureName, feature);
+    signatures.set(name, thresholdSignature(feature, signature));
+  }
+  return signatures;
+}
+
+function findingsAt(
+  signatures: ReadonlyMap<SignatureName, MonitoringSignature>,
+  usedFeatures: ReadonlySet<MonitoringFeature>,
+  observation: MonitoringObservation,
+) {
+  const values = new Map<MonitoringFeature, readonly MonitoringValue[]>();
+  for (const feature of usedFeatures) {
+    const changed = feature.observe(observation);
+    values.set(feature, changed);
+  }
+
+  const found: SignatureFinding[] = [];
+  for (const [name, signature] of signatures) {
+    const findings = signature.evaluate(values, observation.timestamp);
+    for (const finding of findings) {
+      found.push({ signature: name, ...finding });
+    }
+  }
+  return found;
 }
 
 /**
@@ -127,24 +157,41 @@ function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
  */
 function thresholdSignature(
   feature: MonitoringFeature,
-  setting: typeof signatureSetting.Type,
+  setting: SignatureSetting,
 ): MonitoringSignature {
-  const { threshold } = setting;
-  const reads = ({ messageType }: MonitoringSubject) =>
-    !("messageType" in setting) ||
-    (messageType?.norm === setting.messageType.norm &&
-      messageType.type === setting.messageType.type);
   return {
     features: [feature],
-    evaluate: (values) =>
-      (values.get(feature) ?? [])
-        .filter(
-          ({ subject, previous, value }) =>
-            reads(subject) && previous < threshold && value >= threshold,
-        )
-        .map(({ subject, value }) => ({
-          ...subject,
-          reason: `${value} reached the threshold of ${threshold}.`,
-        })),
+    evaluate: (values) => {
+      const changed = values.get(feature) ?? [];
+      return thresholdFindings(setting, changed);
+    },
   };
+}
+
+function thresholdFindings(
+  setting: SignatureSetting,
+  changed: readonly MonitoringValue[],
+) {
+  const { threshold } = setting;
+  const findings: MonitoringFinding[] = [];
+  for (const { subject, previous, value } of changed) {
+    const reachedThreshold = previous < threshold && value >= threshold;
+    if (reachedThreshold && readsSubject(setting, subject)) {
+      const reason = `${value} reached the threshold of ${threshold}.`;
+      findings.push({ ...subject, reason });
+    }
+  }
+  return findings;
+}
+
+/** Whether a signature with this setting reads the values about the subject. */
+function readsSubject(
+  setting: SignatureSetting,
+  { messageType }: MonitoringSubject,
+) {
+  if (!("messageType" in setting)) {
+    return true;
+  }
+  const { norm, type } = setting.messageType;
+  return messageType?.norm === norm && messageType.type === type;
 }

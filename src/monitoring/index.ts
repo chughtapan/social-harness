@@ -12,7 +12,7 @@ import type { Norm } from "../norms.js";
 import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
-  type monitoringSetting,
+  type MonitoringSetting,
   type SignatureName,
   signatureRunner,
 } from "./signatures.js";
@@ -36,20 +36,10 @@ interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly msgId: MsgId;
 }
 
-/** Tries again until the database answers, and logs each failure. */
-function retried<A, E extends { readonly _tag: string }>(
-  query: Effect.Effect<A, E>,
-) {
-  return query.pipe(
-    Effect.tapError((error) =>
-      Effect.logWarning("Monitoring could not use its database", error),
-    ),
-    Effect.retry({
-      schedule: Schedule.spaced(PAUSE),
-      while: (error) => error._tag === "SqlError",
-    }),
-    Effect.orDie,
-  );
+/** What `monitor` keeps between pages of events. */
+interface MonitorContext {
+  readonly observationOf: ReturnType<typeof observationBuilder>;
+  readonly findingsAt: ReturnType<typeof signatureRunner>;
 }
 
 /**
@@ -60,53 +50,78 @@ function retried<A, E extends { readonly _tag: string }>(
 export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
   readHistory: EventStore["read"],
-  setting: typeof monitoringSetting.Type,
+  setting: MonitoringSetting,
   norms: readonly Norm[],
 ) {
-  const observationOf = observationBuilder(norms);
-  const findingsAt = signatureRunner(setting);
-  const processPage = Effect.fnUntraced(function* (
-    events: readonly BaseEvent[],
-    replaying: boolean,
-  ) {
-    const alerts: MonitoringEvent[] = [];
-    for (const event of events) {
-      const observation = yield* observationOf(event);
-      if (observation === undefined) {
-        continue;
-      }
-      const findings = findingsAt(observation);
-      if (!replaying && findings.length > 0) {
-        const timestamp = yield* Clock.currentTimeMillis;
-        for (const finding of findings) {
-          alerts.push({
-            type: "alert",
-            conversationId: observation.conversationId,
-            timestamp,
-            msgId: observation.message.id,
-            ...finding,
-          });
-        }
-      }
-    }
-    return alerts;
-  });
+  const context: MonitorContext = {
+    observationOf: observationBuilder(norms),
+    findingsAt: signatureRunner(setting),
+  };
   let cursor: string | undefined;
   let replaying = true;
   for (;;) {
-    const page = yield* retried(
-      replaying ? readHistory({ cursor }) : store.read({ cursor }),
-    );
-    const alerts = yield* processPage(page.entries, replaying);
+    const reading = replaying
+      ? readHistory({ cursor })
+      : store.read({ cursor });
+    const page = yield* retried(reading);
+    const alerts = yield* processPage(context, page.entries, replaying);
     if (alerts.length > 0) {
-      yield* store.append(alerts).pipe(retried);
+      yield* retried(store.append(alerts));
     }
     cursor = page.cursor;
-    if (!page.hasMore) {
-      if (!replaying) {
-        yield* Effect.sleep(PAUSE);
-      }
+    if (page.hasMore) {
+      continue;
+    }
+    if (replaying) {
       replaying = false;
+    } else {
+      yield* Effect.sleep(PAUSE);
     }
   }
 });
+
+/** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
+const processPage = Effect.fnUntraced(function* (
+  { observationOf, findingsAt }: MonitorContext,
+  events: readonly BaseEvent[],
+  replaying: boolean,
+) {
+  const alerts: MonitoringEvent[] = [];
+  for (const event of events) {
+    const observation = yield* observationOf(event);
+    if (observation === undefined) {
+      continue;
+    }
+    const findings = findingsAt(observation);
+    if (!replaying && findings.length > 0) {
+      const { conversationId, message } = observation;
+      const timestamp = yield* Clock.currentTimeMillis;
+      for (const finding of findings) {
+        alerts.push({
+          type: "alert",
+          conversationId,
+          timestamp,
+          msgId: message.id,
+          ...finding,
+        });
+      }
+    }
+  }
+  return alerts;
+});
+
+/** Tries again until the database answers, and logs each failure. */
+function retried<A, E extends { readonly _tag: string }>(
+  query: Effect.Effect<A, E>,
+) {
+  const logged = Effect.tapError(query, (error) =>
+    Effect.logWarning("Monitoring could not use its database", error),
+  );
+  return logged.pipe(
+    Effect.retry({
+      schedule: Schedule.spaced(PAUSE),
+      while: (error) => error._tag === "SqlError",
+    }),
+    Effect.orDie,
+  );
+}
