@@ -47,7 +47,3 @@ For example, a signature named `client-requests` raises an alert about one Clien
   "reason": "The client sent more requests than the signature allows."
 }
 ```
-
-## Related documents
-
-- [Alert event](../reference/monitoring.md)

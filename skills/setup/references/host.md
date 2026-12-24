@@ -5,7 +5,7 @@ agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `skills/setup/references/spec.md` for the settings file and environment variables, and
+Read `skills/setup/references/settings.md` for the settings file and environment variables, and
 `skills/setup/references/norms.md` for the norm language.
 
 ## Show the owner how it works
@@ -25,7 +25,7 @@ step as you do it, and let the owner choose what to try.
    from the settings and the `:description` of each string, list and record
    field, and tell the owner which rules that drops.
 3. **Be the server agent.** Connect yourself to `/mcp` with the server
-   agent's token and wait in `receive_messages`. If your session cannot
+   agent's token and wait in `read_events`. If your session cannot
    load a new MCP server, `npx @modelcontextprotocol/inspector --cli` calls
    its tools from a shell.
 4. **Hand the owner the client.** Give them a prompt for a separate agent
@@ -43,7 +43,8 @@ What the server needs from where it runs:
 
 - Clients reach it at `https://<host>/mcp`. That exact URL is
   `authentication.resource` and the audience of every access token. Tokens
-  are RS256 JWTs with the scope in a `scope` claim.
+  are RS256 JWTs with the scope in a `scope` claim, and `client_id` and
+  `agent_id` claims.
 - The proxy in front of it keeps the `Host` header.
 - It runs as one replica.
 - Agents sign in through their host's MCP sign-in, so the identity provider
@@ -54,8 +55,8 @@ What the server needs from where it runs:
 - The [skill Dockerfile](../Dockerfile) builds an image from a folder that
   holds `settings.json` and the norms.
 
-When it works, a request without a token gets `401` and the server agent's
-`status` returns `serverAgent.name`. A `401` with a token means its issuer
+When it works, a request without a token gets `401` and the server agent
+can call `read_events`. A `401` with a token means its issuer
 or audience differs from the settings. A `403` means the scope is missing or
 the `Host` header is not the resource's host.
 
@@ -65,15 +66,13 @@ purpose they described.
 
 ```text
 You are the server agent of the Social Harness server at https://<host>/mcp.
-Add it as a remote MCP server and sign in as <account>. status must return
-<serverAgent.name>. Keep calling receive_messages and answer each client
-under the norms from read_norms.
+Add it as a remote MCP server and sign in as <account>. Read the norms with
+read_skill. Keep calling read_events and answer each client under the norms.
 ```
 
 ```text
 Add the Social Harness server at https://<host>/mcp as a remote MCP server
-and sign in. Read its norms, then <what this client wants from
-<serverAgent.name>>.
+and sign in. Read its norms, then <what this client wants>.
 ```
 
 ## Offer the server to personal agents
@@ -85,7 +84,7 @@ host and no setup. To the server agent it is a client like any other, under
 the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
-Add the `poppy` setting (`skills/setup/references/spec.md`, Poppy endpoint):
+Add the `poppy` setting (`skills/setup/references/settings.md`, PAP endpoint):
 
 ```json
 "poppy": { "url": "https://<host>/poppy", "identifier": "https://<domain>" }
@@ -113,33 +112,15 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
 }
 ```
 
-With norms, `https://<host>/poppy/tasks` lists the norms as a skill that
-personal agents read, and the `description` ends: "Every message is an act of
-the norms, sent as data; read the skill the tasks endpoint lists before the
-first message." Without norms, leave out `tasks`.
+`https://<host>/poppy/tasks` lists the norms as a skill that
+personal agents read, and the `description` ends: "Read the skill the tasks
+endpoint lists before the first message."
 
 The proxy sends every request under `/poppy` to the daemon, with its path and
 `Host` header unchanged.
 
-For the server agent to act on a person's account, such as booking under
-their name, the person signs in through their personal agent at the company's
-OAuth issuer. Ask the owner which scopes the server agent needs, and what it
-may do for a signed-in account. Then:
-
-- `poppy.signIn.scopes` lists those scopes, and `poppy.identifier` is the
-  issuer.
-- The issuer gives personal agents access tokens for the resource
-  `https://<host>/poppy/conversations`: RFC 9068 JWTs (`typ` `at+jwt`) signed
-  with RS256 or ES256, carrying the agent's `client_id`, sent as bearer tokens,
-  not DPoP.
-- The proxy also sends `/.well-known/oauth-protected-resource/poppy/conversations`
-  to the daemon.
-
-The server agent asks for a sign-in with `request_sign_in`, and learns which
-account signed in from its inbox; the tools' descriptions say how.
-
 To check a deployment, Poppy's company validator (`kit/company/validate` in
 the Personal Agent Protocol repository) acts as a personal agent against it;
-its README says how to set up its test agent. Against a server with norms,
-its first conversation check fails, because its test message is text, which
+its README says how to set up its test agent. Against a server with a norms
+directory, its first conversation check fails, because its test message is text, which
 the norms refuse.
