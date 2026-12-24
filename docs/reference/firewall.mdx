@@ -81,18 +81,21 @@ Allows or blocks a message before it reaches its recipient.
 
 ## Firewall events
 
-### `FirewallAllowedEvent`
+### `CheckedMessageEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
-`  readonly type: "allowed";`
+<span className="reference-keyword">interface</span> <span className="reference-name">CheckedMessageEvent</span>` {`
+`  readonly type: "message";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
-`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`timestamp`](#checkedmessageevent-timestamp)`: number;`
+`   readonly message:  `[`Message`](/reference/messages#message)`;`
+`   readonly result:  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
 `}`
 </pre>
 
-<div className="reference-member" id="firewallallowedevent-timestamp">
+A stored message with its firewall result.
+
+<div className="reference-member" id="checkedmessageevent-timestamp">
 
 `timestamp`
 
@@ -100,30 +103,23 @@ Unix milliseconds when the event occurred.
 
 </div>
 
-### `FirewallBlockedEvent`
+### `FeedbackEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
-`  readonly type: "blocked";`
+<span className="reference-keyword">interface</span> <span className="reference-name">FeedbackEvent</span>` {`
+`  readonly type: "feedback";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
-`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
-`  readonly feedback: readonly string[];`
+`   readonly  `[`timestamp`](#feedbackevent-timestamp)`: number;`
+`   readonly message:  `[`Message`](/reference/messages#message)`;`
 `}`
 </pre>
 
-<div className="reference-member" id="firewallblockedevent-timestamp">
+The reply to a Client Agent’s blocked message. Only the Client Agent can see it.
+
+<div className="reference-member" id="feedbackevent-timestamp">
 
 `timestamp`
 
 Unix milliseconds when the event occurred.
 
 </div>
-
-### `FirewallEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FirewallEvent</span>`  =  `[`FirewallAllowedEvent`](/reference/firewall#firewallallowedevent)`  |  `[`FirewallBlockedEvent`](/reference/firewall#firewallblockedevent)`;`
-</pre>
-
-The result of checking the message identified by `msgId`.

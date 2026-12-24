@@ -15,7 +15,6 @@ import {
   SkillCatalog,
 } from "@modelcontextprotocol/server/ext/skills";
 import { Data, Effect, JSONSchema, Runtime, Schema } from "effect";
-import type { Norms } from "../../norms.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
@@ -34,8 +33,7 @@ import {
   newMsgId,
   Participant,
 } from "../../messages.js";
-import { normsSkill } from "../norms-skill.js";
-import { waitForEvents } from "../wait-for-events.js";
+import { type Norms, normsSkill } from "../../norms/index.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -99,10 +97,11 @@ const occurrences = Effect.fn("readMcpEvents")(function* (
   params: typeof read.Type,
   maxEvents?: number,
 ) {
-  const page = yield* waitForEvents(conversations, reader, {
-    ...params,
-    limit: Math.min(maxEvents ?? PAGE_SIZE, PAGE_SIZE),
-  });
+  const page = yield* conversations.readEvents(
+    reader,
+    params,
+    Math.min(maxEvents ?? PAGE_SIZE, PAGE_SIZE),
+  );
   return {
     events: page.entries.map((entry) => {
       const { cursor: eventId, ...data } = entry;

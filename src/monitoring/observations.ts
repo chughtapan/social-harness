@@ -1,13 +1,13 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
+  conversationEvent,
   type ConversationMessageEvent,
-  decisionPairer,
 } from "../events.js";
-import { MessageTypeRef } from "../norms.js";
+import { MessageTypeRef } from "../norms/index.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -50,20 +50,17 @@ export type MonitoringObservation =
   | MonitoringAllowedObservation
   | MonitoringBlockedObservation;
 
-const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /** Returns a function that takes the events in append order and builds one observation for each checked message. */
 export function observationBuilder() {
   const clients = new Map<ConversationId, AgentCard>();
-  const next = decisionPairer();
-  return Effect.fnUntraced(function* (
-    stored: BaseEvent,
-  ): Effect.fn.Return<MonitoringObservation | undefined> {
-    const pair = yield* next(stored);
-    if (!pair) {
+  return (stored: BaseEvent): MonitoringObservation | undefined => {
+    const event = conversationEvent(stored);
+    if (event?.type !== "message") {
       return undefined;
     }
-    const { sent, decision } = pair;
+    const { result, ...sent } = event;
     const known = clients.get(sent.conversationId);
     const client = known ?? sent.message.sender;
     if (client === "server") {
@@ -75,12 +72,12 @@ export function observationBuilder() {
       client,
       startsConversation: known === undefined,
     };
-    if (decision.type === "blocked") {
-      return { ...observed, result: decision.type };
-    }
-    const messageType = yield* decodeMessageType(sent.message.fields).pipe(
-      Effect.orDie,
-    );
-    return { ...observed, result: decision.type, messageTypes: [messageType] };
-  });
+    return result.type === "blocked"
+      ? { ...observed, result: result.type }
+      : {
+          ...observed,
+          result: result.type,
+          messageTypes: [decodeMessageType(sent.message.fields)],
+        };
+  };
 }

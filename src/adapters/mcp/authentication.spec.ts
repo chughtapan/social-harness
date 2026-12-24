@@ -2,7 +2,7 @@
 import { verifyBearerToken } from "@modelcontextprotocol/server";
 import { ConfigProvider, Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
-import { mcpAuthentication } from "./mcp-authentication.js";
+import { mcpAuthentication } from "./authentication.js";
 
 afterEach(() => vi.restoreAllMocks());
 

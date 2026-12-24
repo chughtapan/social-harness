@@ -1,10 +1,6 @@
-/**
- * @file Enforce the published norm before the server’s other communication policies.
- *
- * When a client reads its conversation, `events.ts` turns the feedback on its
- * blocked message into a `say`.
- */
+/** @file Enforce the published norm before the server’s other communication policies. */
 import { Clock, Effect, Predicate } from "effect";
+import type { FirewallResult } from "./events.js";
 import {
   choice,
   type DecisionProvider,
@@ -22,31 +18,13 @@ import {
   type Instance,
   type Norms,
   type TextRule,
-} from "./norms.js";
+} from "./norms/index.js";
 
 interface CheckSettings {
   readonly provider?: DecisionProvider;
   readonly minimumProbability?: number;
   readonly maximumConcurrentChecks?: number;
 }
-
-/** @category Firewall rules */
-interface FirewallAllowedResult {
-  readonly type: "allowed";
-}
-
-/** @category Firewall rules */
-interface FirewallBlockedResult {
-  readonly type: "blocked";
-  readonly feedback: readonly string[];
-}
-
-/**
- * A completed check either permits delivery or explains what the sender can correct.
- *
- * @category Firewall rules
- */
-type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
 
 /**
  * What Social Harness knows about the message’s conversation.
@@ -84,7 +62,7 @@ export function firewall(rules: readonly FirewallRule[]) {
   ) {
     const feedback = checkNorm(
       ctx.instance,
-      message,
+      { sender: senderRole(message.sender), fields: message.fields },
       timestamp ?? (yield* Clock.currentTimeMillis),
     );
     if (feedback.length > 0) {

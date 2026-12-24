@@ -74,13 +74,14 @@ it.prop(
         );
         const timestamp = Duration.toMillis(Duration.days(day));
         batches.push([
-          { type: "message", conversationId, timestamp, message },
           {
-            type: each.allowed ? "allowed" : "blocked",
+            type: "message",
             conversationId,
             timestamp,
-            msgId: message.id,
-            ...(each.allowed ? {} : { feedback: [] }),
+            message,
+            result: each.allowed
+              ? { type: "allowed" }
+              : { type: "blocked", feedback: [] },
           },
         ]);
         const counted = [

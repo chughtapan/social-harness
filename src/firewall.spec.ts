@@ -17,7 +17,7 @@ import {
 } from "./decision-provider.js";
 import { firewall, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms } from "./norms.js";
+import { compileNorms } from "./norms/index.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },

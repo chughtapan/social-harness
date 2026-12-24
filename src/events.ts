@@ -1,11 +1,6 @@
 /** @file Conversation and firewall events in the shared append-only stream, and what each participant sees of them. */
-import { Effect, Schema } from "effect";
-import {
-  ConversationId,
-  Message,
-  MsgId,
-  type Participant,
-} from "./messages.js";
+import { Schema } from "effect";
+import { ConversationId, Message, type Participant } from "./messages.js";
 
 const BaseEvent = Schema.Struct({
   type: Schema.String,
@@ -88,131 +83,76 @@ export const ConversationEvent = Schema.Union(
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
-const FirewallAllowedEvent = Schema.Struct({
-  ...BaseEvent.fields,
+const FirewallAllowedResult = Schema.Struct({
   type: Schema.Literal("allowed"),
-  msgId: MsgId,
 });
-/** @category Firewall events */
-type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
+/** @category Firewall rules */
+type FirewallAllowedResult = typeof FirewallAllowedResult.Type;
 
-const FirewallBlockedEvent = Schema.Struct({
-  ...BaseEvent.fields,
+const FirewallBlockedResult = Schema.Struct({
   type: Schema.Literal("blocked"),
-  msgId: MsgId,
   feedback: Schema.Array(Schema.String),
 });
-/** @category Firewall events */
-type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
+/** @category Firewall rules */
+type FirewallBlockedResult = typeof FirewallBlockedResult.Type;
 
 /**
- * The result of checking the message identified by `msgId`.
+ * A completed check either permits delivery or explains what the sender can correct.
+ *
+ * @category Firewall rules
+ */
+export type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
+
+const CheckedMessageEvent = Schema.Struct({
+  ...ConversationMessageEvent.fields,
+  result: Schema.Union(FirewallAllowedResult, FirewallBlockedResult),
+});
+/**
+ * A stored message with its firewall result.
  *
  * @category Firewall events
  */
-export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
+export type CheckedMessageEvent = typeof CheckedMessageEvent.Type;
 
-const decode = Schema.decodeUnknown(
-  Schema.Union(
-    ConversationMessageEvent,
-    FirewallAllowedEvent,
-    FirewallBlockedEvent,
-  ),
-);
-
-const isState = Schema.is(ConversationStateEvent);
-
-/** A closure ends the conversation for both participants. */
-export function isClosure(event: BaseEvent): event is ConversationStateEvent {
-  return event.type === "state" && isState(event);
-}
-
-/** Project completed checks and closures for a participant in these conversations. */
-export function visibleTo(reader: Participant) {
-  const next = decisionPairer();
-  return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
-    if (isClosure(event)) {
-      const { conversationId, timestamp } = event;
-      return [
-        {
-          type: "state",
-          closed: true,
-          conversationId,
-          timestamp,
-          cursor: position,
-        },
-      ] as const;
-    }
-    const pair = yield* next(event, position);
-    if (pair === undefined) {
-      return [];
-    }
-    const { sent, decision } = pair;
-    if (decision.type === "allowed") {
-      return [{ ...sent, cursor: position }];
-    }
-    if (reader === "server" || sent.message.sender === "server") {
-      return [];
-    }
-    return [
-      { ...sent, cursor: pair.position },
-      replyWithFeedback(decision, position),
-    ];
-  });
-}
-
+const FeedbackEvent = Schema.Struct({
+  ...ConversationMessageEvent.fields,
+  type: Schema.Literal("feedback"),
+});
 /**
- * Returns a function that takes events in append order. Given a decision, it
- * returns the decision with its message, and otherwise nothing. It remembers
- * the message in between, because a page can end between the two. A
- * conversation's next message always follows the decision.
+ * The reply to a Client Agent’s blocked message. Only the Client Agent can see it.
+ *
+ * @category Firewall events
  */
-export function decisionPairer() {
-  const pending = new Map<
-    ConversationId,
-    { sent: ConversationMessageEvent; position: string }
-  >();
-  return Effect.fnUntraced(function* (stored: BaseEvent, position?: string) {
-    if (
-      stored.type !== "message" &&
-      stored.type !== "allowed" &&
-      stored.type !== "blocked"
-    ) {
-      return undefined;
-    }
-    const event = yield* decode(stored).pipe(Effect.orDie);
-    const { conversationId } = event;
-    if (event.type === "message") {
-      pending.set(conversationId, { sent: event, position: position ?? "" });
-      return undefined;
-    }
-    const submission = pending.get(conversationId);
-    if (submission?.sent.message.id !== event.msgId) {
-      return undefined;
-    }
-    pending.delete(conversationId);
-    return { ...submission, decision: event };
-  });
+export type FeedbackEvent = typeof FeedbackEvent.Type;
+
+const StoredEvent = Schema.Union(
+  CheckedMessageEvent,
+  FeedbackEvent,
+  ConversationStateEvent,
+);
+const conversationTypes = new Set(["message", "feedback", "state"]);
+const decode = Schema.decodeUnknownSync(StoredEvent);
+
+/** What a participant in the conversation sees of a stored event, if anything. */
+export function visibleTo(
+  reader: Participant,
+  stored: BaseEvent,
+): ConversationEvent | undefined {
+  const event = conversationEvent(stored);
+  if (event === undefined || event.type === "state") {
+    return event;
+  }
+  if (event.type === "feedback") {
+    return reader === "server" ? undefined : { ...event, type: "message" };
+  }
+  const { result, ...sent } = event;
+  const isOwnBlocked = reader !== "server" && sent.message.sender !== "server";
+  return result.type === "allowed" || isOwnBlocked ? sent : undefined;
 }
 
-/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
-function replyWithFeedback(
-  decision: FirewallBlockedEvent,
-  position: string,
-): ConversationMessageEvent & { readonly cursor: string } {
-  return {
-    cursor: position,
-    type: "message",
-    conversationId: decision.conversationId,
-    timestamp: decision.timestamp,
-    message: {
-      id: MsgId.make(`feedback_${position}`),
-      sender: "server",
-      fields: {
-        norm: "message",
-        type: "say",
-        text: decision.feedback.join("\n"),
-      },
-    },
-  };
+/** Decodes an event of a conversation. The stream also holds other types, such as alerts. */
+export function conversationEvent(
+  event: BaseEvent,
+): typeof StoredEvent.Type | undefined {
+  return conversationTypes.has(event.type) ? decode(event) : undefined;
 }

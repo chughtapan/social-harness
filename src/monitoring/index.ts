@@ -68,7 +68,7 @@ export const monitor = Effect.fn("monitor")(function* (
   ) {
     const alerts: MonitoringEvent[] = [];
     for (const event of events) {
-      const observation = yield* observationOf(event);
+      const observation = observationOf(event);
       if (observation === undefined) {
         continue;
       }

@@ -34,7 +34,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   authenticationSetting,
   mcpAuthentication,
-} from "./adapters/mcp-authentication.js";
+} from "./adapters/mcp/authentication.js";
 import {
   type McpHandler,
   mcpHandler,
@@ -51,7 +51,7 @@ import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileNorms, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms/index.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{

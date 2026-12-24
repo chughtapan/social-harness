@@ -14,7 +14,7 @@ import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
 import { type FirewallRule, textRuleCheck } from "../../src/firewall.js";
-import { messageNorm, type Norms } from "../../src/norms.js";
+import { messageNorm, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */

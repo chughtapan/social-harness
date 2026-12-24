@@ -120,23 +120,12 @@ Some adapters record a receipt in the same transaction as the accepted operation
 `  | ParseResult.ParseError;`
 </pre>
 
-### `SendAllowedResult`
+### `SendCheckedResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
-`  readonly type: "allowed";`
+<span className="reference-keyword">type</span> <span className="reference-name">SendCheckedResult</span>`  =  `[`FirewallResult`](/reference/firewall#firewallresult)` & {`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`}`
-</pre>
-
-### `SendBlockedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`  readonly feedback: readonly string[];`
-`}`
+`};`
 </pre>
 
 ### `SendUnavailableResult`
@@ -150,7 +139,7 @@ Some adapters record a receipt in the same transaction as the accepted operation
 ### `SendResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`  |  `[`SendUnavailableResult`](/reference/conversations#sendunavailableresult)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendCheckedResult`](/reference/conversations#sendcheckedresult)`  |  `[`SendUnavailableResult`](/reference/conversations#sendunavailableresult)`;`
 </pre>
 
 ### `ConversationState`
@@ -200,7 +189,7 @@ Reject an operation on an unavailable or closed conversation.
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)`,`
+`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
 `    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`ConversationEvent`](/reference/conversations#conversationevent)` & { readonly cursor: string }>,`
@@ -245,7 +234,8 @@ If the check is unavailable, the sender can retry.
 `readEvents`
 
 The adapter supplies the reader’s verified identity.
-Returns only events visible to that reader.
+Returns only events visible to that reader. If it can see none yet,
+waits up to `wait` seconds for the first.
 
 </div>
 

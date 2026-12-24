@@ -15,7 +15,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms/index.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -387,10 +387,13 @@ it.prop(
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
       yield* store.append(
-        sent.flatMap((message) => [
-          { type: "message", conversationId, timestamp: 0, message },
-          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
-        ]),
+        sent.map((message) => ({
+          type: "message",
+          conversationId,
+          timestamp: 0,
+          message,
+          result: { type: "allowed" },
+        })),
       );
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");

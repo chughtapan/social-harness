@@ -8,7 +8,6 @@ import {
   eq,
   sql as expression,
   gt,
-  gte,
   inArray,
   lte,
 } from "drizzle-orm";
@@ -49,10 +48,7 @@ const STORE_LOCK = 1;
  * @category Event store
  */
 export interface EventStore {
-  /**
-   * Saves the entire batch in order or saves none of it.
-   * Include each message and its completed check in the same batch.
-   */
+  /** Saves the entire batch in order or saves none of it. */
   append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
 
   /** Returns events in append order. */
@@ -129,21 +125,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .pipe(Effect.map(([row]) => row)),
     /** Gives a `read` that ends at what is now the last event, however many follow. */
     historyReader: Effect.map(latest, reader),
-    owner: (conversationId: ConversationId) =>
-      db
-        .select({
-          sender: expression<unknown>`${events.payload} -> 'message' -> 'sender'`,
-        })
-        .from(events)
-        .where(
-          and(
-            eq(events.conversationId, conversationId),
-            eq(eventType, "message"),
-          ),
-        )
-        .orderBy(events.position)
-        .limit(1)
-        .pipe(Effect.map(([first]) => first?.sender)),
     /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
     withConversationLock: transactionFor(sql),
     /** Fails if the conversation has a message or its closure after the cursor. */
@@ -173,7 +154,6 @@ function scanner(db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>) {
     filter: {
       through?: bigint;
       client?: AgentCard;
-      includeCursor?: boolean;
       limit?: number;
     },
   ) {
@@ -184,7 +164,7 @@ function scanner(db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>) {
       .from(events)
       .where(
         and(
-          (filter.includeCursor === true ? gte : gt)(events.position, after),
+          gt(events.position, after),
           filter.through === undefined
             ? undefined
             : lte(events.position, filter.through),

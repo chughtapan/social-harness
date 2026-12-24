@@ -7,13 +7,12 @@ import { Effect, Either, FastCheck as fc } from "effect";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
-import { agent, messageFrom } from "../tests/support/host.js";
 import {
   checkNorm,
   compileNorms,
   type Instance,
   updateInstance,
-} from "./norms.js";
+} from "./index.js";
 
 type Role = "client" | "server";
 type Fields = Readonly<Record<string, unknown>>;
@@ -32,14 +31,7 @@ function conversation(document: string) {
   }
   let instance: Instance = { state: "new", norm };
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const message = messageFrom(
-      sender === "client" ? agent("client") : sender,
-      {
-        ...fields,
-        norm: norm.name,
-        type,
-      },
-    );
+    const message = { sender, fields: { ...fields, norm: norm.name, type } };
     const timestamp = seconds * 1000;
     if (checkNorm(instance, message, timestamp).length > 0) {
       return false;
@@ -630,7 +622,7 @@ effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const directory = fileURLToPath(
-        new URL("../examples/meetings/", import.meta.url),
+        new URL("../../examples/meetings/", import.meta.url),
       );
       const files = (yield* fs.readDirectory(directory)).filter((file) =>
         file.endsWith(".lisp"),
