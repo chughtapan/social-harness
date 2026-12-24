@@ -37,7 +37,7 @@ Branch from `main` and keep one coherent change in the pull request, including
 its tests and documentation. Follow the repository's
 [conventions](AGENTS.md).
 
-The [specification](docs/architecture.md) and the [norm language](docs/norms.md)
+The [specification](docs/architecture.md) and the [norm language](docs/concepts/norms.md)
 define the public contracts. Reconcile
 an interface change with its specification before implementation.
 

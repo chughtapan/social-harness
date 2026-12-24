@@ -31,7 +31,7 @@ contract for the area you change:
 
 - [The specification](docs/architecture.md): the daemon and its settings, messaging
   and the firewall.
-- [The norm language](docs/norms.md).
+- [The norm language](docs/concepts/norms.md).
 
 `src/norms/` is laid out as a compiler. `lisp.ts` is the frontend and the
 only module that knows the syntax. `norm.ts` is the norm it reads documents
@@ -142,7 +142,7 @@ runs safer-architecture-lsp against it.
 
 ## Docs
 
-Read the applicable section of `docs/architecture.md` or `docs/norms.md`. Reconcile a
+Read the applicable section of `docs/architecture.md` or `docs/concepts/norms.md`. Reconcile a
 boundary change with its public specification; do not leave a binding interface specification only in chat,
 agent state, or records outside this repository.
 

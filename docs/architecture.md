@@ -2,11 +2,11 @@
 title: Architecture
 ---
 
-A Client Agent starts a [conversation](./conversations.md) by sending a [message](./messages.md) to the Server Agent. Each agent connects to Social Harness through an [adapter](#get-started) for its protocol.
+A Client Agent starts a [conversation](./concepts/conversations.md) by sending a [message](./concepts/messages.md) to the Server Agent. Each agent connects to Social Harness through an [adapter](#get-started) for its protocol.
 
-A [norm](./norms.md) defines what each agent may send and when. The [firewall](./firewall.md) checks messages against the norm and the server’s other rules. If it blocks a message, only the sender receives feedback.
+A [norm](./concepts/norms.md) defines what each agent may send and when. The [firewall](./concepts/firewall.md) checks messages against the norm and the server’s other rules. If it blocks a message, only the sender receives feedback.
 
-[Monitoring](./monitoring.md) reviews recorded conversations and raises alerts for suspicious behavior. Both the firewall and monitoring can ask the [decision provider](./reference/decision-provider.md) to assess message content.
+[Monitoring](./concepts/monitoring.md) reviews recorded conversations and raises alerts for suspicious behavior. Both the firewall and monitoring can ask the [decision provider](./reference/decision-provider.md) to assess message content.
 
 ```mermaid
 flowchart LR
@@ -30,5 +30,5 @@ flowchart LR
 ## Get started
 
 - [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
-- [PAP adapter](./pap.md)
-- [MCP adapter](./mcp.md)
+- [PAP adapter](./adapters/pap.md)
+- [MCP adapter](./adapters/mcp.md)

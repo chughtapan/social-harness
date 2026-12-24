@@ -20,19 +20,19 @@
       {
         "group": "Concepts",
         "pages": [
-          "agents",
-          "messages",
-          "conversations",
-          "norms",
-          "firewall",
-          "monitoring"
+          "concepts/agents",
+          "concepts/messages",
+          "concepts/conversations",
+          "concepts/norms",
+          "concepts/firewall",
+          "concepts/monitoring"
         ]
       },
       {
         "group": "Protocol adapters",
         "pages": [
-          "pap",
-          "mcp"
+          "adapters/pap",
+          "adapters/mcp"
         ]
       },
       {

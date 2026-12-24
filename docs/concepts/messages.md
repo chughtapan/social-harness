@@ -8,4 +8,4 @@ Social Harness MAY accept free text from either agent only when the server has c
 
 ## Related documents
 
-- [`Message`](./reference/messages.md#messages)
+- [`Message`](../reference/messages.md#messages)

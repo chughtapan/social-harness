@@ -150,4 +150,4 @@ The `offered` fact records only that the Server Agent made an offer. The norm pe
 
 ## Related documents
 
-- [Types and transitions](./reference/norms.md)
+- [Types and transitions](../reference/norms.md)

@@ -15,5 +15,5 @@ Resolves #
 
 ## Contracts
 
-- [ ] A change to a public contract updates `docs/architecture.md` or `docs/norms.md`.
+- [ ] A change to a public contract updates `docs/architecture.md` or `docs/concepts/norms.md`.
 - [ ] The title says what changed for a user.

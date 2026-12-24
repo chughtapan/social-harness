@@ -10,7 +10,7 @@ Monitoring tracks each agent’s workload and each user’s activity across conv
 
 ## Inputs
 
-Monitoring reads only from the shared [event store](./reference/storage.md). It reads events asynchronously in append order, using its own cursor.
+Monitoring reads only from the shared [event store](../reference/storage.md). It reads events asynchronously in append order, using its own cursor.
 
 ```mermaid
 sequenceDiagram
@@ -27,7 +27,7 @@ sequenceDiagram
 | When it was sent | The message event’s `timestamp` |
 | Its conversation | The event’s `conversationId` |
 | The conversation’s Client Agent | The sender of the conversation’s first message |
-| Whether it was allowed or blocked | The message’s [`FirewallEvent`](./reference/firewall.md#types) |
+| Whether it was allowed or blocked | The message’s [`FirewallEvent`](../reference/firewall.md#types) |
 | Its norm and message type | The message’s `norm` and `type` fields |
 | Whether it starts or ends an instance | The message type’s definition |
 
@@ -62,7 +62,7 @@ Each detector computes **features** from events. Its algorithm uses those featur
 
 - Features and thresholds are monitoring’s settings.
 - Algorithms that read the same features MAY run side by side. Their false alarms add.
-- Monitoring MAY ask the [decision provider](./reference/decision-provider.md).
+- Monitoring MAY ask the [decision provider](../reference/decision-provider.md).
 
 ### Features
 
@@ -122,4 +122,4 @@ A [firewall rule](./firewall.md#enforcing-limits) MAY run monitoring on each mes
 
 ## Related documents
 
-- [Alert event](./reference/monitoring.md)
+- [Alert event](../reference/monitoring.md)

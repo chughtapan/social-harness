@@ -14,7 +14,7 @@ The Client Agent connects to the Server using the [Personal Agent Protocol (PAP)
 - **Server** — The PAP service that connects Client Agents to the Server Agent. An existing Server can retain its own PAP endpoints.
 - **PAP Adapter** — The Social Harness component that verifies PAP Sessions and translates messages. It can also serve PAP endpoints, depending on the integration.
 
-The PAP Adapter MUST verify each request’s **Session** and construct the [`AgentCard`](./agents.md#agent-identity) using `iss`, `sub` and `agent_id`. It MUST reject requests without `agent_id` and messages with `author.type` set to `human`.
+The PAP Adapter MUST verify each request’s **Session** and construct the [`AgentCard`](../concepts/agents.md#agent-identity) using `iss`, `sub` and `agent_id`. It MUST reject requests without `agent_id` and messages with `author.type` set to `human`.
 
 ## Norm discovery
 
@@ -51,7 +51,7 @@ Content-Type: application/json
 
 ### Response
 
-Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](./firewall.md#blocked-messages) also includes `feedback`, an array of strings.
+Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../concepts/firewall.md#blocked-messages) also includes `feedback`, an array of strings.
 
 | HTTP status | Meaning |
 | --- | --- |
@@ -67,7 +67,7 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 ## Related documents
 
 - [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
-- [Messages](./messages.md)
-- [Conversations](./conversations.md)
-- [Blocked messages](./firewall.md#blocked-messages)
-- [Norms](./norms.md)
+- [Messages](../concepts/messages.md)
+- [Conversations](../concepts/conversations.md)
+- [Blocked messages](../concepts/firewall.md#blocked-messages)
+- [Norms](../concepts/norms.md)

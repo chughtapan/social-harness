@@ -76,7 +76,7 @@ A rule returns one result.
 | `allowed` | The rule lets the message pass. |
 | `blocked` | The message does not reach its recipient. Only the sender receives `feedback`. |
 
-- A rule MAY read the [event store](./reference/storage.md) and MAY ask the [decision provider](./reference/decision-provider.md).
+- A rule MAY read the [event store](../reference/storage.md) and MAY ask the [decision provider](../reference/decision-provider.md).
 - A rule MAY append events to the event store, or keep events in a store of its own.
 - A rule does not update an instance. Social Harness starts, updates or ends the message’s instance after the firewall allows the message.
 - The firewall is itself a rule, so a firewall MAY contain another firewall.
@@ -103,7 +103,7 @@ sequenceDiagram
 | Step | The rule blocks when |
 | --- | --- |
 | Structure | The fields do not conform to the message type’s schema. |
-| Sequence | [`transition`](./reference/norms.md#types-and-transitions) rejects the message. The sender may not send this message type, or a fact it requires does not hold. |
+| Sequence | [`transition`](../reference/norms.md#types-and-transitions) rejects the message. The sender may not send this message type, or a fact it requires does not hold. |
 | Content | The decision model finds that a field does not fit its `description`. |
 
 The feedback explains what the norm requires. The firewall MUST block a message that would start a second active instance of the same norm in the same conversation. This applies even when two starting messages arrive together.
@@ -161,4 +161,4 @@ Each deployment decides which [alerts](./monitoring.md#alerts) trigger a firewal
 
 ## Related documents
 
-- [Types](./reference/firewall.md)
+- [Types](../reference/firewall.md)

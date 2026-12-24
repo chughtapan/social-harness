@@ -12,4 +12,4 @@ The **Client ID** identifies the client application. The **User ID** identifies 
 
 ## Related documents
 
-- [`AgentCard`](./reference/messages.md#agent-identity)
+- [`AgentCard`](../reference/messages.md#agent-identity)

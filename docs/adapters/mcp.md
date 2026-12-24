@@ -14,7 +14,7 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 ## Shared types
 
-The tools use the [shared message](./reference/messages.md) and [conversation types](./reference/conversations.md). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
+The tools use the [shared message](../reference/messages.md) and [conversation types](../reference/conversations.md). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
 
 ```typescript
 type ConversationRef = { conversationId: ConversationId };
@@ -72,7 +72,7 @@ declare function close_conversation(input: ConversationRef): ConversationRef;
 ## Related documents
 
 - [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
-- [Messages](./messages.md)
-- [Conversations](./conversations.md)
-- [Blocked messages](./firewall.md#blocked-messages)
-- [Norms](./norms.md)
+- [Messages](../concepts/messages.md)
+- [Conversations](../concepts/conversations.md)
+- [Blocked messages](../concepts/firewall.md#blocked-messages)
+- [Norms](../concepts/norms.md)
