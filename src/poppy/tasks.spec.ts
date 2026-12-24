@@ -80,6 +80,7 @@ it("lists one skill in its tasks response, without a Session, whose digest is th
     for (const document of documents) {
       expect(text).toContain(document.trim());
     }
+    expect(text).not.toContain("## Signing in");
     const head = yield* Effect.tryPromise(() =>
       endpoint.fetch(new Request(entry.url, { method: "HEAD" })),
     );

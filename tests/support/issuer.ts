@@ -9,11 +9,18 @@ import {
   generateKeyPair,
   SignJWT,
 } from "jose";
+import { randomBytes } from "node:crypto";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- NodeHttpServer owns the issuer listener's lifetime.
 import { createServer } from "node:http";
 
 /** The scope a token carries unless told otherwise, for the server to require. */
 export const requiredScope = "use:mcp";
+
+/** What a test changes about an access token for a personal agent: claims and header parameters that replace or add to those it would carry. */
+export interface AccessTokenChanges {
+  readonly claims?: Readonly<Record<string, unknown>>;
+  readonly header?: Readonly<Record<string, unknown>>;
+}
 
 /**
  * An OpenID issuer on a free port of `127.0.0.1`, with a key of its
@@ -21,11 +28,22 @@ export const requiredScope = "use:mcp";
  * subject's agent on a server whose resource is `audience`, for an hour and
  * with `requiredScope` unless `claims` say otherwise. The scope closes the
  * listener.
+ *
+ * `accessToken` signs, with an ES256 key, an RFC 9068 access token for a
+ * personal agent `clientId`, its user's account `subject`, the resource
+ * `audience` and `scope`, changed as `changes` says.
  */
 export const issuerFixture = Effect.fn("issuerFixture")(function* () {
   const keys = yield* Effect.tryPromise(() => generateKeyPair("RS256"));
   const publicKey = yield* Effect.tryPromise(() => exportJWK(keys.publicKey));
   const kid = yield* Effect.tryPromise(() => calculateJwkThumbprint(publicKey));
+  const ecKeys = yield* Effect.tryPromise(() => generateKeyPair("ES256"));
+  const ecPublicKey = yield* Effect.tryPromise(() =>
+    exportJWK(ecKeys.publicKey),
+  );
+  const ecKid = yield* Effect.tryPromise(() =>
+    calculateJwkThumbprint(ecPublicKey),
+  );
   const server = yield* NodeHttpServer.make(createServer, {
     host: "127.0.0.1",
     port: 0,
@@ -46,7 +64,12 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
               token_endpoint: `${issuer}token`,
               response_types_supported: ["code"],
             }
-          : { keys: [{ ...publicKey, kid, alg: "RS256" }] },
+          : {
+              keys: [
+                { ...publicKey, kid, alg: "RS256" },
+                { ...ecPublicKey, kid: ecKid, alg: "ES256" },
+              ],
+            },
       ).pipe(Effect.orDie);
     }),
   );
@@ -66,5 +89,41 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
         )
         .sign(keys.privateKey),
     );
-  return { issuer, token };
+  const accessToken = (
+    {
+      clientId,
+      subject,
+      audience,
+      scope,
+    }: {
+      readonly clientId: string;
+      readonly subject: string;
+      readonly audience: string;
+      readonly scope: string;
+    },
+    changes: AccessTokenChanges = {},
+  ) => {
+    const now = Math.floor(Date.now() / 1000);
+    return Effect.tryPromise(() =>
+      new SignJWT({
+        iss: issuer,
+        aud: audience,
+        sub: subject,
+        client_id: clientId,
+        scope,
+        iat: now,
+        exp: now + 300,
+        jti: randomBytes(16).toString("base64url"),
+        ...changes.claims,
+      })
+        .setProtectedHeader({
+          alg: "ES256",
+          typ: "at+jwt",
+          kid: ecKid,
+          ...changes.header,
+        })
+        .sign(ecKeys.privateKey),
+    ).pipe(Effect.orDie);
+  };
+  return { issuer, token, accessToken };
 });

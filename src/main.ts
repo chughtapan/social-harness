@@ -326,6 +326,7 @@ const serve = Effect.gen(function* () {
     server,
     { issuer: authentication.issuer, subject: serverAgent.subject },
     norms,
+    settings.poppy?.signIn?.scopes,
   );
   const poppy =
     settings.poppy === undefined
@@ -335,8 +336,11 @@ const serve = Effect.gen(function* () {
           norms,
           url: settings.poppy.url,
           identifier: settings.poppy.identifier,
+          ...(settings.poppy.signIn === undefined
+            ? {}
+            : { signIn: settings.poppy.signIn }),
           allowLoopbackAgents: settings.poppy.allowLoopbackAgents ?? false,
-        });
+        }).pipe(Effect.mapError(settingsError));
   yield* listen(settings, authentication, { mcp: handler, poppy });
   yield* Console.log(
     `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
