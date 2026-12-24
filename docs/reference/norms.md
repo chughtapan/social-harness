@@ -11,46 +11,128 @@ type NormName = Brand.Branded<string, "NormName">;
 type MessageTypeName = Brand.Branded<string, "MessageTypeName">;
 type Fact = Brand.Branded<string, "Fact">;
 
+/** A field of the message. */
+interface FieldValue {
+  field: string;
+}
+
+/** A fact of the instance. As a condition, it holds when the fact is set. */
+interface FactValue {
+  fact: Fact;
+}
+
+/** The agent that sends or receives the message, as "client" or "server". */
+interface ParticipantValue {
+  participant: "sender" | "recipient";
+}
+
+type Value = FieldValue | FactValue | ParticipantValue;
+
+/** Holds when every condition holds. */
+interface AndCondition {
+  and: readonly Condition[];
+}
+
+/** Holds when at least one condition holds. */
+interface OrCondition {
+  or: readonly Condition[];
+}
+
+/** Holds when the condition does not. */
+interface NotCondition {
+  not: Condition;
+}
+
+/** Holds when both values are the same. */
+interface EqualsCondition {
+  equals: readonly [Value, Value];
+}
+
+/** Holds when the first value is an item of the second. */
+interface MemberCondition {
+  member: readonly [Value, Value];
+}
+
+/** Holds when every item of the first value is an item of the second. */
+interface SubsetCondition {
+  subset: readonly [Value, Value];
+}
+
+/** Holds when the fact was last set at least that many seconds ago. */
+interface SetForAtLeastCondition {
+  setForAtLeast: readonly [FactValue, Value];
+}
+
+type Condition =
+  | FactValue
+  | AndCondition
+  | OrCondition
+  | NotCondition
+  | EqualsCondition
+  | MemberCondition
+  | SubsetCondition
+  | SetForAtLeastCondition;
+
+/** The value of each fact to set. A flag is set to true. */
+type SetFacts = Record<Fact, true | FieldValue | ParticipantValue>;
+
+interface StartingEffect {
+  startInstance: true;
+  endInstance?: never;
+  setFacts?: SetFacts;
+}
+
+interface ContinuingEffect {
+  startInstance?: never;
+  endInstance?: never;
+  clearFacts?: readonly Fact[];
+  setFacts?: SetFacts;
+}
+
+interface EndingEffect {
+  startInstance?: never;
+  endInstance: true;
+}
+
+interface StandaloneEffect {
+  startInstance: true;
+  endInstance: true;
+}
+
 interface BaseMessageType {
-  senders: readonly ("client" | "server")[];
-  fields: JSONSchema.JsonSchema7Object;
+  sender: "client" | "server" | "either";
+  fieldsSchema: JSONSchema.JsonSchema7Object;
 }
 
-interface StartingMessageType extends BaseMessageType {
-  starts: true;
-  ends: false;
-  sets: readonly Fact[];
+/** A message type that needs no active instance. */
+interface OpeningMessageType extends BaseMessageType {
+  maxPerInstance?: never;
+  precondition?: never;
+  effect: StartingEffect | StandaloneEffect;
 }
 
-interface ContinuingMessageType extends BaseMessageType {
-  starts: false;
-  ends: false;
-  when: readonly Fact[];
-  clears: readonly Fact[];
-  sets: readonly Fact[];
+/** A message type that needs an active instance. */
+interface FollowingMessageType extends BaseMessageType {
+  maxPerInstance?: number;
+  precondition?: Condition;
+  effect?: ContinuingEffect | EndingEffect;
 }
 
-interface EndingMessageType extends BaseMessageType {
-  starts: false;
-  ends: true;
-  when: readonly Fact[];
-}
-
-interface StandaloneMessageType extends BaseMessageType {
-  starts: true;
-  ends: true;
-}
-
-type MessageType =
-  | StartingMessageType
-  | ContinuingMessageType
-  | EndingMessageType
-  | StandaloneMessageType;
+type MessageType = OpeningMessageType | FollowingMessageType;
 
 interface Norm {
   name: NormName;
   description: string;
   messageTypes: Record<MessageTypeName, MessageType>;
+}
+
+/** A fact that is set. */
+interface SetFact {
+  /** A flag has the value true. */
+  value: unknown;
+
+  /** When the fact was last set. */
+  timestamp: number;
 }
 
 interface NewInstance {
@@ -61,7 +143,10 @@ interface NewInstance {
 interface ActiveInstance {
   state: "active";
   norm: Norm;
-  facts: readonly Fact[];
+  facts: Record<Fact, SetFact>;
+
+  /** How many messages of each type the instance has accepted. */
+  messageCounts: Record<MessageTypeName, number>;
 }
 
 interface EndedInstance {
@@ -90,5 +175,9 @@ type TransitionResult = TransitionAcceptedResult | TransitionRejectedResult;
  * Acceptance returns the updated instance.
  * Rejection returns feedback explaining what the norm requires.
  */
-declare function transition(instance: Instance, message: Message): TransitionResult;
+declare function transition(
+  instance: Instance,
+  message: Message,
+  timestamp: number,
+): TransitionResult;
 ```
