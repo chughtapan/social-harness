@@ -24,11 +24,11 @@ import {
   Console,
   Data,
   Effect,
+  type Either,
   Layer,
   Option,
   Order,
   Schema,
-  Struct,
 } from "effect";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -48,10 +48,10 @@ import {
 } from "./adapters/pap/index.js";
 import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
-import { makeFirewall } from "./firewall.js";
+import { contentRules, makeFirewall } from "./firewall.js";
 import { AgentName } from "./messages.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileNorms } from "./norms.js";
+import { compileDefinitions, compileNorms, messageNorm } from "./norms.js";
 import { openConversations, openServer } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
@@ -60,18 +60,6 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
 }> {}
 
 const settingsError = (message: string) => new SettingsError({ message });
-
-/** The contents of the settings file. */
-const address = {
-  port: Schema.Int.pipe(Schema.between(1, 65535)),
-  host: Schema.NonEmptyString,
-};
-
-const papSettings = Schema.Struct({
-  ...address,
-  adapters: Schema.Struct({ pap: Schema.Struct({}) }),
-  monitoring: Schema.optional(monitoringSetting),
-});
 
 const decisionProviderSetting = Schema.Struct({
   model: Schema.NonEmptyTrimmedString,
@@ -86,26 +74,35 @@ const decisionProviderSetting = Schema.Struct({
   ),
 });
 
+const common = {
+  port: Schema.Int.pipe(Schema.between(1, 65535)),
+  host: Schema.NonEmptyString,
+  normsDirectory: Schema.optional(Schema.NonEmptyString),
+  decisionProvider: Schema.optional(decisionProviderSetting),
+};
+
+const papSettings = Schema.Struct({
+  ...common,
+  adapters: Schema.Struct({ pap: Schema.Struct({}) }),
+  monitoring: Schema.optional(monitoringSetting),
+});
+
 const settingsFile = Schema.Struct({
-  ...address,
+  ...common,
   authentication: authenticationSetting,
   serverAgent: Schema.Struct({
     name: AgentName,
     subject: Schema.NonEmptyString,
   }),
-  normsDirectory: Schema.optional(Schema.NonEmptyString),
-  decisionProvider: Schema.optional(decisionProviderSetting),
   historyLimit: Schema.optional(Schema.Int.pipe(Schema.between(1, 1024))),
   poppy: Schema.optional(poppySetting),
 });
 
-/**
- * Compiles the `.lisp` files in `directory`, in file name order.
- * Subdirectories are not read. Fails if the directory cannot be read, holds
- * no `.lisp` file, holds one that does not compile, or holds two with the
- * same norm name.
- */
-const normsIn = Effect.fn("normsIn")(function* (directory: string) {
+/** Reads and compiles the directory’s `.lisp` files in file name order. */
+const normsIn = Effect.fn("normsIn")(function* <A>(
+  directory: string,
+  compile: (documents: readonly string[]) => Either.Either<A, string>,
+) {
   const filesystem = yield* FileSystem.FileSystem;
   return yield* filesystem.readDirectory(directory).pipe(
     Effect.flatMap((files) =>
@@ -116,7 +113,7 @@ const normsIn = Effect.fn("normsIn")(function* (directory: string) {
       ),
     ),
     Effect.mapError(({ message }) => message),
-    Effect.flatMap(compileNorms),
+    Effect.flatMap(compile),
     Effect.mapError((reason) =>
       settingsError(`The norms directory is invalid: ${reason}`),
     ),
@@ -151,20 +148,32 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       settingsError("The server settings file is unreadable or invalid"),
     ),
   );
-  if ("adapters" in file) {
-    return file;
-  }
-  const settingsDirectory = dirname(resolve(settingsPath));
-  const norms =
-    file.normsDirectory === undefined
+  const { normsDirectory, decisionProvider: setting, ...options } = file;
+  const directory =
+    normsDirectory === undefined
       ? undefined
-      : yield* normsIn(resolve(settingsDirectory, file.normsDirectory));
-  if (norms?.hasTextRules === true && file.decisionProvider === undefined) {
+      : resolve(dirname(settingsPath), normsDirectory);
+  const compiled =
+    "adapters" in options
+      ? {
+          ...options,
+          norms:
+            directory === undefined
+              ? messageNorm
+              : yield* normsIn(directory, compileDefinitions),
+        }
+      : {
+          ...options,
+          norms:
+            directory === undefined
+              ? undefined
+              : yield* normsIn(directory, compileNorms),
+        };
+  if (compiled.norms?.hasTextRules === true && setting === undefined) {
     return yield* settingsError(
-      "The norms describe string or list fields, which need a decisionProvider to judge them",
+      "The norms describe message fields. Configure a decisionProvider to judge them.",
     );
   }
-  const setting = file.decisionProvider;
   const client =
     setting === undefined
       ? undefined
@@ -181,8 +190,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
           setting,
         );
   return {
-    ...Struct.omit(file, "normsDirectory", "decisionProvider"),
-    norms,
+    ...compiled,
     provider: client && makeDecisionProvider(client),
     minimumProbability: setting?.minimumProbability,
     maximumConcurrentChecks: setting?.maximumConcurrentChecks,
@@ -364,7 +372,13 @@ const serve = Effect.gen(function* () {
       settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
     );
     const store = yield* openEvents(url).pipe(unopened);
-    const { submit } = yield* openConversations(store);
+    const { submit } = yield* openConversations(
+      store,
+      settings.norms.published,
+      settings.norms.hasTextRules
+        ? yield* contentRules(settings.norms.rulesFor, settings)
+        : [],
+    );
     const monitoring =
       settings.monitoring === undefined
         ? Effect.never

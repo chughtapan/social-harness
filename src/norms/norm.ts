@@ -179,24 +179,21 @@ export function fieldOf(form: Form, name: string): Field | undefined {
 /** The field types whose text the decision provider can judge. */
 const JUDGED: readonly string[] = ["string", "list", "record"];
 
-/**
- * The fields of a form that the decision provider judges: string, list and
- * record fields that have a description. `subject` is how the field's text
- * rule refers to it. Numbers and booleans are never judged.
- */
-export function judgedFields(form: Form) {
-  return form.fields.flatMap((field) =>
-    field.description === undefined || !JUDGED.includes(field.type)
-      ? []
-      : [
-          {
-            name: field.name,
-            subject:
-              field.type === "list" ? `each item of ${field.name}` : field.name,
-            description: field.description,
-          },
-        ],
-  );
+/** The decision provider judges each described string, list or record. */
+export function judgedFields(norm: string, form: Form) {
+  return form.fields.flatMap(({ name, type, description }) => {
+    if (description === undefined || !JUDGED.includes(type)) {
+      return [];
+    }
+    const subject = type === "list" ? `each item of ${name}` : name;
+    return [
+      {
+        field: name,
+        id: `${norm}.${form.performative}.${name}`,
+        text: `${subject} must contain only what its description says: ${description}`,
+      },
+    ];
+  });
 }
 
 const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;

@@ -192,15 +192,8 @@ function refusal(problem: Problem, norm?: Norm): Finding {
 function pass(progress: Progress, { act, norm, form }: Fitted): Finding {
   return {
     kind: "passed",
-    textRules: judgedFields(form).flatMap(({ name, subject, description }) =>
-      Object.hasOwn(act.fields, name)
-        ? [
-            {
-              id: `${norm.name}.${act.performative}.${name}`,
-              text: `${subject} must contain only what its description says: ${description}`,
-            },
-          ]
-        : [],
+    textRules: judgedFields(norm.name, form).filter(({ field }) =>
+      Object.hasOwn(act.fields, field),
     ),
     instance: {
       norm: norm.name,

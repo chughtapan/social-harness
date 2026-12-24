@@ -100,6 +100,11 @@ export type ConversationId = typeof ConversationId.Type;
 /** Either agent in a conversation. */
 export type Participant = AgentCard | "server";
 
+/** The sender role that a message type permits. */
+export function senderRole(sender: Participant) {
+  return sender === "server" ? "server" : "client";
+}
+
 /** A message from either participant. */
 export interface Message {
   readonly id: MsgId;
