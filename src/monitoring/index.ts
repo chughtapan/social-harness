@@ -7,6 +7,7 @@
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { AgentCard, BaseEvent, MsgId } from "../messages.js";
+import type { messageTypeRef } from "../norms.js";
 import { observations } from "./observations.js";
 import { type monitoringSetting, observer } from "./signatures.js";
 
@@ -25,6 +26,7 @@ interface MonitoringEvent extends BaseEvent {
   readonly signature: string;
   readonly msgId: MsgId;
   readonly client: AgentCard;
+  readonly messageType?: typeof messageTypeRef.Type;
   readonly reason: string;
 }
 

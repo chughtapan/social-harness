@@ -37,6 +37,13 @@ const facts = Schema.Array(fact);
 const messageTypeName = Schema.NonEmptyString.pipe(
   Schema.brand("MessageTypeName"),
 );
+const normName = Schema.NonEmptyString.pipe(Schema.brand("NormName"));
+/** Names one message type of one norm. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+export const messageTypeRef = Schema.Struct({
+  norm: normName,
+  type: messageTypeName,
+});
 const common = {
   senders: Schema.NonEmptyArray(Schema.Literal("client", "server")),
   fields,
@@ -57,7 +64,7 @@ const messageType = Schema.Union(
   Schema.Struct({ ...common, starts: yes, ends: yes }),
 );
 const norm = Schema.Struct({
-  name: Schema.NonEmptyString.pipe(Schema.brand("NormName")),
+  name: normName,
   description: Schema.String,
   messageTypes: Schema.Record({ key: messageTypeName, value: messageType }),
 });

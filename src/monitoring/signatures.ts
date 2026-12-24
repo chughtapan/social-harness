@@ -3,6 +3,18 @@
 import { Duration, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
+import { messageTypeRef } from "../norms.js";
+
+/**
+ * What a value or a finding is about: a Client Agent, or its use of one
+ * message type.
+ *
+ * @category Monitoring
+ */
+interface MonitoringKey {
+  readonly client: AgentCard;
+  readonly messageType?: typeof messageTypeRef.Type;
+}
 
 /**
  * One value of a feature.
@@ -10,8 +22,8 @@ import type { MonitoringObservation } from "./observations.js";
  * @category Monitoring
  */
 interface MonitoringValue {
-  /** The Client Agent the value is about. */
-  readonly client: AgentCard;
+  /** What the value is about. */
+  readonly key: MonitoringKey;
   /** The value just before this observation, after older entries expired. */
   readonly previous: number;
   readonly value: number;
@@ -34,9 +46,7 @@ interface MonitoringFeature {
  *
  * @category Monitoring
  */
-interface MonitoringFinding {
-  /** The Client Agent the alert names. */
-  readonly client: AgentCard;
+interface MonitoringFinding extends MonitoringKey {
   /** Why the signature raised the alert. */
   readonly reason: string;
 }
@@ -60,18 +70,31 @@ const WINDOW = Duration.toMillis("7 days");
 /** The features a signature can read, by the name the settings give them. */
 const features = {
   "client-conversation-load": clientConversationLoad,
+  "client-message-type-load": clientMessageTypeLoad,
 };
+
+const level = Schema.Int.pipe(Schema.positive());
+
+const signatureSetting = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-conversation-load"),
+    threshold: level,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-message-type-load"),
+    messageType: messageTypeRef,
+    threshold: level,
+  }),
+);
 
 /** The `monitoring` settings: each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings file nests this schema.
 export const monitoringSetting = Schema.Struct({
   signatures: Schema.Record({
     key: Schema.NonEmptyTrimmedString,
-    value: Schema.Struct({
-      type: Schema.Literal("threshold"),
-      feature: Schema.Literal("client-conversation-load"),
-      threshold: Schema.Int.pipe(Schema.positive()),
-    }),
+    value: signatureSetting,
   }),
 });
 
@@ -101,14 +124,20 @@ function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
     Object.entries(signatures).map(([name, setting]) => {
       const feature = built.get(setting.feature) ?? features[setting.feature]();
       built.set(setting.feature, feature);
-      return [name, threshold(feature, setting.threshold)];
+      return [name, threshold(feature, setting)];
     }),
   );
 }
 
-/** A string that is the same for two cards that name the same Client Agent. */
-function clientKey({ clientId, userId, agentId }: AgentCard): string {
-  return JSON.stringify([clientId, userId, agentId]);
+/** A string that is the same for two keys about the same thing. */
+function keyText({ client, messageType }: MonitoringKey): string {
+  return JSON.stringify([
+    client.clientId,
+    client.userId,
+    client.agentId,
+    messageType?.norm,
+    messageType?.type,
+  ]);
 }
 
 /**
@@ -116,42 +145,72 @@ function clientKey({ clientId, userId, agentId }: AgentCard): string {
  * or not the firewall allowed their first messages.
  */
 function clientConversationLoad(): MonitoringFeature {
-  const starts = new Map<string, readonly number[]>();
+  const count = recentCount();
   return {
-    observe: ({ client, startsConversation, timestamp }) => {
-      if (!startsConversation) {
-        return [];
-      }
-      const key = clientKey(client);
-      const recent = (starts.get(key) ?? []).filter(
-        (at) => timestamp - at < WINDOW,
-      );
-      const previous = recent.length;
-      recent.push(timestamp);
-      starts.set(key, recent);
-      return [{ client, previous, value: recent.length }];
-    },
+    observe: ({ client, startsConversation, timestamp }) =>
+      startsConversation ? [count({ client }, timestamp)] : [],
   };
 }
 
 /**
- * Raises an alert when a client's value reaches `threshold`, and again only
- * after the value has been below it.
+ * The number of allowed messages of each type in a client's conversations in
+ * the past 7 days, whichever side sent them.
+ */
+function clientMessageTypeLoad(): MonitoringFeature {
+  const count = recentCount();
+  return {
+    observe: (observation) =>
+      observation.result === "blocked"
+        ? []
+        : observation.messageTypes.map((messageType) =>
+            count(
+              { client: observation.client, messageType },
+              observation.timestamp,
+            ),
+          ),
+  };
+}
+
+/** Counts what happened under each key in the past 7 days, given in time order. */
+function recentCount() {
+  const times = new Map<string, number[]>();
+  return (key: MonitoringKey, timestamp: number): MonitoringValue => {
+    const text = keyText(key);
+    const recent = times.get(text) ?? [];
+    times.set(text, recent);
+    const oldest = recent.findIndex((at) => timestamp - at < WINDOW);
+    recent.splice(0, oldest === -1 ? recent.length : oldest);
+    const previous = recent.length;
+    recent.push(timestamp);
+    return { key, previous, value: recent.length };
+  };
+}
+
+/**
+ * Raises an alert when a value reaches the setting's threshold, and again
+ * only after the value has been below it. A setting that names a message type
+ * reads only the values about it.
  */
 function threshold(
   feature: MonitoringFeature,
-  threshold: number,
+  setting: typeof signatureSetting.Type,
 ): MonitoringSignature {
+  const { threshold } = setting;
+  const reads = ({ messageType }: MonitoringKey) =>
+    !("messageType" in setting) ||
+    (messageType?.norm === setting.messageType.norm &&
+      messageType.type === setting.messageType.type);
   return {
     features: [feature],
     evaluate: (values) =>
-      (values.get(feature) ?? []).flatMap(({ client, previous, value }) => {
-        if (previous >= threshold || value < threshold) {
-          return [];
-        }
-        return [
-          { client, reason: `${value} reached the threshold of ${threshold}.` },
-        ];
-      }),
+      (values.get(feature) ?? [])
+        .filter(
+          ({ key, previous, value }) =>
+            reads(key) && previous < threshold && value >= threshold,
+        )
+        .map(({ key, value }) => ({
+          ...key,
+          reason: `${value} reached the threshold of ${threshold}.`,
+        })),
   };
 }

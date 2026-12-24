@@ -1,7 +1,7 @@
 /** @file Alerts raised from messages sent through a real event store. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Schedule } from "effect";
+import { Effect, FastCheck as fc, Schedule, Schema } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { openEvents } from "../database.js";
@@ -13,6 +13,7 @@ import {
   PAGE_SIZE,
   UserId,
 } from "../messages.js";
+import { messageTypeRef } from "../norms.js";
 import { openConversations } from "../server.js";
 import { openMonitoring } from "./index.js";
 
@@ -74,6 +75,22 @@ const alerts = (database: Database, count: number) =>
     Effect.timeout("10 seconds"),
   );
 
+const messageType = Schema.decodeSync(messageTypeRef)({
+  norm: "message",
+  type: "say",
+});
+
+const messageLoad = {
+  signatures: {
+    "client-says": {
+      type: "threshold",
+      feature: "client-message-type-load",
+      messageType,
+      threshold: 3,
+    },
+  },
+} as const;
+
 const alertAbout = (userId: string, conversationId: string) => ({
   conversationId,
   payload: {
@@ -85,8 +102,10 @@ const alertAbout = (userId: string, conversationId: string) => ({
   },
 });
 
-const monitor = ({ store }: Database) =>
-  openMonitoring(store, setting).pipe(Effect.flatMap(Effect.forkScoped));
+const monitor = (
+  { store }: Database,
+  settings: Parameters<typeof openMonitoring>[1] = setting,
+) => openMonitoring(store, settings).pipe(Effect.flatMap(Effect.forkScoped));
 
 it("alerts once for each client that reaches the threshold", () =>
   Effect.gen(function* () {
@@ -132,3 +151,51 @@ it("counts conversations, blocked or not, and not messages", () =>
 
     expect(yield* alerts(database, 1)).toEqual([alertAbout("busy", "b3")]);
   }));
+
+const sides = fc.constantFrom<"client" | "server">("client", "server");
+const blockedBefore = fc.integer({ min: 0, max: 2 });
+
+it.prop(
+  "counts the allowed messages of either side by type, however many are blocked",
+  [sides, sides, blockedBefore, blockedBefore],
+  ([second, third, beforeSecond, beforeThird]) =>
+    Effect.gen(function* () {
+      const database = yield* open;
+      yield* monitor(database, messageLoad);
+      const busy = client("busy");
+      const conversationId = externalConversationId.make("c");
+      const from = { client: busy, server: "server" } as const;
+      const blocked = (count: number, name: string) =>
+        Array.from(Array(count).keys(), (n) => ({
+          ...say(busy, `${name}-${n}`),
+          fields: {},
+        }));
+      const messages = [
+        say(busy, "first"),
+        ...blocked(beforeSecond, "before-second"),
+        say(from[second], "second"),
+        ...blocked(beforeThird, "before-third"),
+        say(from[third], "third"),
+      ];
+      yield* Effect.forEach(
+        messages,
+        (message) => database.send(conversationId, message),
+        { concurrency: 1, discard: true },
+      );
+
+      expect(yield* alerts(database, 1)).toEqual([
+        {
+          conversationId,
+          payload: {
+            type: "alert",
+            signature: "client-says",
+            msgId: "third",
+            client: busy,
+            messageType,
+            reason: "3 reached the threshold of 3.",
+          },
+        },
+      ]);
+    }),
+  { fastCheck: { numRuns: 4 } },
+);

@@ -11,23 +11,49 @@ import {
   type Message,
   UserId,
 } from "../messages.js";
+import { messageTypeRef } from "../norms.js";
 
 /**
- * A stored message with its firewall result. `timestamp` is when it was
+ * A message of a conversation with a Client Agent. `timestamp` is when it was
  * stored, in Unix milliseconds.
- *
- * @category Monitoring
  */
-export interface MonitoringObservation {
+interface ObservedMessage {
   readonly conversationId: ConversationId;
   readonly timestamp: number;
   readonly message: Message;
   /** The conversation's Client Agent, which sent its first message. */
   readonly client: AgentCard;
-  readonly result: "allowed" | "blocked";
   /** Whether this is the conversation's first message. */
   readonly startsConversation: boolean;
 }
+
+/**
+ * A stored message the firewall allowed.
+ *
+ * @category Monitoring
+ */
+interface MonitoringAllowedObservation extends ObservedMessage {
+  readonly result: "allowed";
+  readonly messageTypes: ReadonlyArray<typeof messageTypeRef.Type>;
+}
+
+/**
+ * A stored message the firewall blocked.
+ *
+ * @category Monitoring
+ */
+interface MonitoringBlockedObservation extends ObservedMessage {
+  readonly result: "blocked";
+}
+
+/**
+ * A stored message with its firewall result.
+ *
+ * @category Monitoring
+ */
+export type MonitoringObservation =
+  | MonitoringAllowedObservation
+  | MonitoringBlockedObservation;
 
 const result = Schema.Literal("allowed", "blocked");
 
@@ -54,6 +80,8 @@ const decode = Schema.decodeUnknown(
   ),
 );
 
+const decodeMessageType = Schema.decodeUnknown(messageTypeRef);
+
 /**
  * Builds observations. The function it returns takes each stored event in
  * append order and returns an observation when the event is the firewall
@@ -64,7 +92,7 @@ export function observations() {
   // Each conversation records the check before its next message.
   const pending = new Map<
     ConversationId,
-    Pick<MonitoringObservation, "timestamp" | "message">
+    Pick<ObservedMessage, "timestamp" | "message">
   >();
   return Effect.fnUntraced(function* (
     stored: BaseEvent,
@@ -89,12 +117,18 @@ export function observations() {
       return undefined;
     }
     clients.set(conversationId, client);
-    return {
+    const observed = {
       ...sent,
       conversationId,
       client,
       startsConversation: known === undefined,
-      result: event.type,
     };
+    if (event.type === "blocked") {
+      return { ...observed, result: event.type };
+    }
+    const messageType = yield* decodeMessageType(sent.message.fields).pipe(
+      Effect.orDie,
+    );
+    return { ...observed, result: event.type, messageTypes: [messageType] };
   });
 }
