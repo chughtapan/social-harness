@@ -1,5 +1,8 @@
 /** @file Verify PAP Sessions and replay accepted requests from the conversation's event stream. */
-import { AgentIdentityClient } from "@datalayer/personal-agent-protocol";
+import {
+  AgentIdentityClient,
+  SessionError,
+} from "@datalayer/personal-agent-protocol";
 import {
   createResolvingFetch,
   IdentityClientResolver,
@@ -36,7 +39,10 @@ const refused = (cause: unknown) =>
   new PapError({
     status: 400,
     code: "invalid_session",
-    description: "Sign a fresh Session JWT with an agent_id for this request.",
+    description:
+      cause instanceof SessionError
+        ? cause.message
+        : "Include an agent_id in the Session JWT.",
     cause,
   });
 

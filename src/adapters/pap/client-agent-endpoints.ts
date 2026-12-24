@@ -3,6 +3,7 @@
  * directly. The `poppy` setting turns them on. A server that has its own PAP
  * endpoints uses `server-endpoint.ts` instead.
  */
+import { normalizedHtu } from "@datalayer/personal-agent-protocol";
 import { Effect, ParseResult, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
 import type { Store } from "../../database.js";
@@ -80,11 +81,15 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     readonly norms: Norms;
     readonly ca?: string;
   }) {
+    const publicUrl = yield* Effect.try({
+      try: () => normalizedHtu(url.href),
+      catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
+    });
     const verify = sessionVerifier(session);
     const run = Runtime.runPromise(yield* Effect.runtime());
-    const prefix = url.pathname.replace(/\/$/u, "");
-    const base = `${prefix}/conversations`;
-    const skill = skillEndpoints(norms, `${url.origin}${prefix}`);
+    const root = publicUrl.replace(/\/$/u, "");
+    const base = new URL(`${root}/conversations`).pathname;
+    const skill = skillEndpoints(norms, root);
     const requests = papRequests(conversations, store);
     const answer = (request: Request) =>
       Effect.gen(function* () {
