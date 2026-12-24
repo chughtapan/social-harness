@@ -59,8 +59,3 @@ declare function answer<Q extends Record<string, Question>>(input: {
   questions: Q;
 }): { [K in keyof Q]: Answer<Q[K]> };
 ```
-
-## Related documents
-
-- [Firewall](../architecture.md#firewall)
-- [Monitoring](../concepts/monitoring.md#features)

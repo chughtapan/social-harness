@@ -46,7 +46,15 @@ const authorization = Schema.Struct({
 });
 const decodeAuthorization = Schema.decodeUnknown(authorization);
 
-/** Bind verified credentials to the conversation and replay accepted requests by ID. */
+/**
+ * Bind verified credentials to the conversation and replay accepted requests by ID.
+ *
+ * A conversation belongs to the account it used. A request signed in to an
+ * account makes a conversation that used none use it. A request signed in to
+ * another account does not find the conversation, and a signed-out request is
+ * challenged to sign in with the scopes the account was last granted. A
+ * retried request is checked the same way before its response is given again.
+ */
 export function papRequests(
   server: Conversations,
   store: Store,
@@ -241,7 +249,10 @@ function authorizationReads(store: Store, enabled: boolean) {
   };
 }
 
-/** Save each accepted request with its effects and resolve concurrent retries by their receipt. */
+/**
+ * Save each accepted request with its effects and resolve concurrent retries by their receipt.
+ * An id used again with another path or body is a conflict.
+ */
 function acceptance<A, E>(
   store: Store,
   access: (id: ConversationId, caller: Caller) => Effect.Effect<A, E>,

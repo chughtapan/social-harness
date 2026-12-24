@@ -139,6 +139,7 @@ function isFieldValue(value: unknown): value is FieldValue {
   );
 }
 
+/** A violated rule blocks the message. Without one, a rule the provider is unsure of does. */
 function outcome(answers: readonly Answer[]) {
   const violated = answers.filter((answer) => answer.violates);
   return violated.length > 0
