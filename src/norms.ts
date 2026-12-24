@@ -1,23 +1,20 @@
 /** @file Published norms, the facts held by an instance and the schemas for message fields. */
 import { Ajv } from "ajv";
-import { Either, type JSONSchema, Order, Predicate, Schema } from "effect";
+import { Either, type JSONSchema, Predicate, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
-  canHold,
   compileDocuments,
   type Context,
   definitionOf,
   type Facts,
-  factsIn,
   following,
   FORMATS,
   hasFormat,
   judgedFields,
   messageTypeName,
+  nextFacts,
   opening,
-  testsIn,
   unmet,
-  valueOf,
 } from "./norms/compiler.js";
 
 const validator = new Ajv({
@@ -222,10 +219,6 @@ function readDefinition(input: unknown): Either.Either<Norm, string> {
         catch: (error) => String(error),
       });
     }
-    const problem = sequenceError(types);
-    if (problem !== undefined) {
-      return yield* Either.left(problem);
-    }
     return result;
   });
 }
@@ -252,50 +245,6 @@ function fieldErrors(
       ? `Unexpected field ${error.instancePath}/${String(error.params.additionalProperty)}.`
       : validator.errorsText([error], { dataVar: "fields" }),
   );
-}
-
-/** Check which facts are reachable from a starting message. */
-function sequenceError(types: readonly MessageType[]) {
-  const missing = new Set<string>(
-    types.flatMap(({ precondition, effect }) => [
-      ...(precondition === undefined
-        ? []
-        : testsIn(precondition).flatMap(factsIn)),
-      ...(effect?.clearFacts ?? []),
-    ]),
-  );
-  const states = new Map<string, ReadonlySet<string> | undefined>([
-    ["new", undefined],
-  ]);
-  let complete = false;
-  for (const current of states.values()) {
-    for (const { precondition, effect } of types) {
-      const starts = effect?.startInstance === true;
-      if (
-        starts !== (current === undefined) ||
-        (precondition !== undefined &&
-          !canHold(precondition, (name) => current?.has(name) ?? false))
-      ) {
-        continue;
-      }
-      if (effect?.endInstance) {
-        complete = true;
-      } else {
-        const active = new Set(current);
-        effect?.clearFacts?.forEach((name) => active.delete(name));
-        Object.keys(effect?.setFacts ?? {}).forEach((name) => active.add(name));
-        active.forEach((name) => missing.delete(name));
-        states.set(JSON.stringify([...active].sort(Order.string)), active);
-      }
-      if (complete && missing.size === 0) {
-        return undefined;
-      }
-    }
-  }
-  if (missing.size > 0) {
-    return `No earlier message can set ${[...missing].join(", ")}.`;
-  }
-  return "A norm needs a sequence that starts and ends an instance.";
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */
@@ -330,12 +279,7 @@ function nextInstance(
     return { norm, state: "ended" };
   }
   const context = contextOf(instance, message, timestamp);
-  const facts = new Map(context.facts);
-  effect?.clearFacts?.forEach((name) => facts.delete(name));
-  for (const [name, content] of Object.entries(effect?.setFacts ?? {})) {
-    const value = content === true ? true : valueOf(content, context);
-    facts.set(name, { value, timestamp });
-  }
+  const facts = nextFacts(context, effect);
   const messageCounts = new Map(
     instance.state === "active" ? instance.messageCounts : [],
   );
