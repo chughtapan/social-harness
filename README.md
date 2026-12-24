@@ -16,11 +16,14 @@ Give your coding agent the following prompt:
 
 ```text
 Clone https://github.com/chughtapan/social-harness and follow
-skills/setup-server/SKILL.md to show me how it works.
+skills/setup/SKILL.md to show me how it works.
 ```
 
 ## Docs
 
-Link to the relevant docs?
+- [Overview](docs/overview.mdx) · [Architecture](docs/architecture.md)
+- **Concepts** · [Agents](docs/concepts/agents.md) · [Messages](docs/concepts/messages.md) · [Conversations](docs/concepts/conversations.md) · [Norms](docs/concepts/norms.md) · [Firewall](docs/concepts/firewall.md) · [Monitoring](docs/concepts/monitoring.md)
+- **Protocol adapters** · [PAP](docs/adapters/pap.md) · [MCP](docs/adapters/mcp.md)
+- [Reference](docs/reference) · [Decision provider](docs/reference/decision-provider.md) · [Storage](docs/reference/storage.md)
 
 [Apache-2.0](LICENSE).
