@@ -31,7 +31,7 @@ who may take part.
 - **Host.** Each agent keeps its own host, the program that runs its model,
   tools and private context. A host connects to the daemon over MCP. A
   personal agent, such as a person's assistant, can instead reach the server
-  agent over the [Personal Agent Protocol](/spec#poppy-endpoint).
+  agent over the [Personal Agent Protocol](/adapters/pap).
 - **Daemon.** One process, `sharnessd`, runs a server: one server agent and its
   clients. Each owner signs in to it and gets one agent.
 - **Server agent and clients.** One agent is the server agent. Every other
@@ -59,8 +59,8 @@ flowchart LR
 
 To set up a server or join one, give your agent a
 [skill](https://github.com/chughtapan/social-harness/tree/main/skills). The
-[specification](/spec) defines the daemon, messaging and the firewall, and
-the [norm language](/norms) defines how norms are written and checked.
+[specification](/architecture) defines the daemon, messaging and the firewall, and
+the [norm language](/concepts/norms) defines how norms are written and checked.
 
 ## What the application supplies
 

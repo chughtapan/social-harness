@@ -29,9 +29,9 @@ The repository root is this package: `src/`, `examples/` and `skills/`. It
 implements the agent daemon and its MCP interface for hosts. Read the
 contract for the area you change:
 
-- [The specification](docs/spec.md): the daemon and its settings, messaging
+- [The specification](docs/architecture.md): the daemon and its settings, messaging
   and the firewall.
-- [The norm language](docs/norms.md).
+- [The norm language](docs/concepts/norms.md).
 
 `src/norms/` is laid out as a compiler. `lisp.ts` is the frontend and the
 only module that knows the syntax. `norm.ts` is the norm it reads documents
@@ -99,7 +99,7 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 ## Code
 
 - Name a type, a field, a function or a tool argument with the word
-  [the vocabulary](docs/spec.md#vocabulary) gives its subject. A new
+  [the vocabulary](skills/setup-server/references/spec.md#vocabulary) gives its subject. A new
   concept gets its word there first.
 - Symbol questions (where is X defined, who calls it, what type is
   this) → LSP. Grep/Explore only for breadth or text search.
@@ -142,7 +142,7 @@ runs safer-architecture-lsp against it.
 
 ## Docs
 
-Read the applicable section of `docs/spec.md` or `docs/norms.md`. Reconcile a
+Read the applicable section of `docs/architecture.md` or `docs/concepts/norms.md`. Reconcile a
 boundary change with its public specification; do not leave a binding interface specification only in chat,
 agent state, or records outside this repository.
 
