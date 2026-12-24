@@ -10,7 +10,7 @@ The first message starts the conversation and is its first [`message` event](../
 
 Each conversation has an append-only list of events. Social Harness records each completed check’s outcome before checking the next message in the same conversation.
 
-After a restart, Social Harness replays the events with the recorded decisions to rebuild conversations and their active instances in memory.
+After a restart, Social Harness rebuilds conversations and their active instances.
 
 ## Related documents
 
