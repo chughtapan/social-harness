@@ -6,12 +6,11 @@ A Client Agent starts a [conversation](#conversations) by sending a [message](#m
 
 A [norm](#norms) defines what each agent may send and when. The [firewall](#firewall) checks messages against the norm and the server’s other rules. If it blocks a message, only the sender receives feedback.
 
-[Monitoring](#monitoring) reviews recorded conversations and raises alerts for suspicious behavior. Both the firewall and monitoring can ask the [decision provider](#decision-provider) to assess message content.
+[Monitoring](#monitoring) reviews recorded conversations and raises alerts for suspicious behavior.
 
 ```mermaid
 flowchart LR
-    A["Adapters"] <--> M["Message"]
-    M --- C["Conversation"]
+    M["Message"] --- C["Conversation"]
     C -.-> S
     M --> S
     M --- N["Norm"]
@@ -21,8 +20,6 @@ flowchart LR
         T["Monitoring"]
         F["Firewall"]
     end
-    F -->|asks| D["Decision provider"]
-    T -. asks .-> D
     classDef base fill:#dff5ef,stroke:#207864,color:#143e35,stroke-width:2px
     class M base
 ```
@@ -87,10 +84,6 @@ If the firewall blocks a message from the Client Agent, Social Harness starts a 
 If the firewall blocks a message from the Server Agent, Social Harness returns an error with feedback to the Server Agent. The Client Agent sees neither the message nor the feedback.
 
 If an internal error prevents the check from completing, Social Harness tells the sender “service temporarily unavailable” and asks them to retry.
-
-## Decision provider
-
-The [decision provider](./reference/decision-provider.md) answers yes-or-no and multiple-choice questions.
 
 ## Monitoring
 

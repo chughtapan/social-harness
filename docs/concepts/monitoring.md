@@ -8,46 +8,24 @@ read_when:
 
 A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
 
-Monitoring turns each message the [firewall](../architecture.md#firewall) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
-
-```mermaid
-sequenceDiagram
-    participant E as Event store
-    participant M as Monitoring
-    participant F as Feature
-    participant S as Signature
-
-    M->>E: Read events
-    E-->>M: A message and its firewall result
-    loop Each feature
-        M->>F: Observation
-        F-->>M: Values
-    end
-    loop Each signature
-        M->>S: Timestamp and the values of its features
-        S-->>M: Findings
-    end
-    M->>E: Append an alert for each finding
-```
-
-## Observations
-
-By default, an allowed message has the one message type it specifies. A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.md). Monitoring MAY infer several message types or none.
-
 ## Features
 
-A feature keeps a measurement up to date as monitoring passes it observations. For each observation, it returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
+A feature returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
+
+A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.md). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
 A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
+
+Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ## Alerts
 
 Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.md#alert-event) for each finding. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
-- `conversationId` and `msgId`: The conversation and message of the observation.
+- `conversationId` and `msgId`: The conversation and message.
 - `signature`: The name the deployment gave the signature.
 - `client`, `messageType` and `reason`: As the finding gives them.
 

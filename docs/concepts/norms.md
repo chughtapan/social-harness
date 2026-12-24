@@ -21,7 +21,7 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 | Field | Meaning |
 | --- | --- |
 | `senders` | Which agents may send the message. The list contains `client`, `server`, or both. |
-| `fields` | JSON Schema for the message’s content. |
+| [`fields`](#field-constraints) | JSON Schema for the message’s content. |
 | `starts`, `ends` | Whether the message starts or ends an instance of the norm. |
 | `when` | Facts that MUST already hold in the instance. |
 | `clears`, `sets` | Facts the message removes or establishes. |
@@ -41,31 +41,8 @@ A message with `starts` set to `true` requires a new instance. Otherwise, the me
 
 Each message type MUST include exactly the fact lists shown for its `starts` and `ends` combination. A required list MAY be empty (`[]`).
 
-## Field constraints
-
-The schema applies to all fields except `norm` and `type`. `properties` defines those fields, and every field listed in `required` MUST be present. If `additionalProperties` is `false`, the message MUST omit undeclared fields.
-
-| JSON Schema type | Constraints |
-| --- | --- |
-| `string` | `minLength` and `maxLength` count Unicode code points. `format` specifies the expected format. |
-| `integer` | A whole number. `minimum` and `maximum` are inclusive. |
-| `number` | A number, including a fraction. `minimum` and `maximum` are inclusive. |
-| `boolean` | `true` or `false`. |
-| `array` | `items` defines each item’s schema. `minItems` and `maxItems` bound the number of items. |
-| `object` | `properties`, `required` and `additionalProperties` apply to the nested fields. |
-
-| Format | Value | Example |
-| --- | --- | --- |
-| `date` | A calendar date. | `2026-11-23` |
-| `time` | A time with seconds and a UTC offset. | `10:00:00Z` |
-| `date-time` | A date and time separated by `T`. | `2026-11-23T10:00:00+01:00` |
-| `duration` | An ISO 8601 duration. | `PT30M` |
-
-A field’s `description` specifies what the field may contain.
-
 ## Well-formed norms
 
-- Every message type lists at least one sender.
 - For each fact in `when` or `clears`, an earlier message can set it.
 - At least one permitted sequence of messages starts and ends an instance.
 
@@ -96,8 +73,6 @@ A field’s `description` specifies what the field may contain.
 
 The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks a slot. Either agent may decline while the booking is active.
 
-### Booking definition
-
 In this Lisp shorthand, `message` declares a message type and `:by` lists its senders. Each message requires exactly the content fields shown. Omitted `:starts` and `:ends` default to `false`.
 
 A single fact stands for a one-item list. For a `list` field, `:format` applies to each item in the array.
@@ -121,26 +96,29 @@ A single fact stands for a one-item list. For a `list` field, `:format` applies 
 (message decline :by (client server) :when () :ends true)
 ```
 
-The empty `when` list lets `decline` end an active booking before or after an offer.
-
-### Message sequence
-
-The first word in each message names its `type`. The value after `:norm` names the norm.
-
-```mermaid
-sequenceDiagram
-    participant C as Client Agent
-    participant S as Server Agent
-
-    C->>S: (request :norm booking<br/>:topic "Thesis outline")
-    Note over C,S: The booking starts with the “requested” fact.
-    S->>C: (offer :norm booking<br/>:slots ("2026-11-24T14:00:00Z")<br/>:length "PT30M")
-    Note over C,S: “offered” replaces “requested”.
-    C->>S: (pick :norm booking<br/>:slot "2026-11-24T14:00:00Z")
-    Note over C,S: The booking ends.
-```
-
 The `offered` fact records only that the Server Agent made an offer. The norm permits any valid `date-time` for `slot`, even a time outside that offer.
+
+## Field constraints
+
+The schema applies to all fields except `norm` and `type`. `properties` defines those fields, and every field listed in `required` MUST be present. If `additionalProperties` is `false`, the message MUST omit undeclared fields.
+
+| JSON Schema type | Constraints |
+| --- | --- |
+| `string` | `minLength` and `maxLength` count Unicode code points. `format` specifies the expected format. |
+| `integer` | A whole number. `minimum` and `maximum` are inclusive. |
+| `number` | A number, including a fraction. `minimum` and `maximum` are inclusive. |
+| `boolean` | `true` or `false`. |
+| `array` | `items` defines each item’s schema. `minItems` and `maxItems` bound the number of items. |
+| `object` | `properties`, `required` and `additionalProperties` apply to the nested fields. |
+
+| Format | Value | Example |
+| --- | --- | --- |
+| `date` | A calendar date. | `2026-11-23` |
+| `time` | A time with seconds and a UTC offset. | `10:00:00Z` |
+| `date-time` | A date and time separated by `T`. | `2026-11-23T10:00:00+01:00` |
+| `duration` | An ISO 8601 duration. | `PT30M` |
+
+A field’s `description` specifies what the field may contain.
 
 ## Related documents
 
