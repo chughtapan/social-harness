@@ -11,11 +11,11 @@ type ClientId = Brand.Branded<string, "ClientId">;
 type UserId = Brand.Branded<string, "UserId">;
 type AgentId = Brand.Branded<string, "AgentId">;
 
-type AgentCard = {
+interface AgentCard {
   clientId: ClientId;
   userId: UserId;
   agentId: AgentId;
-};
+}
 ```
 
 ## Messages
@@ -23,13 +23,16 @@ type AgentCard = {
 ```typescript
 type MsgId = Brand.Branded<string, "MsgId">;
 
-type Message = {
+/** Either agent in a conversation. */
+type Participant = AgentCard | "server";
+
+interface Message {
   id: MsgId;
 
   /** Use "server" for messages sent by or on behalf of the Server Agent. */
-  sender: AgentCard | "server";
+  sender: Participant;
 
   /** The fields MUST conform to the message type's schema. */
   fields: Record<string, unknown>;
-};
+}
 ```

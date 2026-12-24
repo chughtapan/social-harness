@@ -11,6 +11,6 @@ interface EventStore {
   append(events: readonly BaseEvent[]): void;
 
   /** Returns events in append order. */
-  read(params?: { conversationId?: ConversationId; cursor?: string }): Page<BaseEvent>;
+  read(params?: ReadEventsParams): Page<BaseEvent>;
 }
 ```

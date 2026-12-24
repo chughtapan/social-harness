@@ -7,26 +7,53 @@ read_when:
 ---
 
 ```typescript
-type FieldValue = string | number | boolean
-  | readonly FieldValue[]
-  | { readonly [name: string]: FieldValue };
-
-declare function boolean(input: {
+interface BooleanQuestion {
+  type: "boolean";
   instructions: string;
-}): typeof input & { type: "boolean" };
+}
+
+interface ChoiceQuestion<Key extends string = string> {
+  type: "choice";
+  instructions: string;
+
+  /** Maps each option’s key to its text. */
+  options: Record<Key, string>;
+}
+
+type Question = BooleanQuestion | ChoiceQuestion;
+
+declare function boolean(input: { instructions: string }): BooleanQuestion;
 
 declare function choice<Key extends string>(input: {
   instructions: string;
   options: Record<Key, string>;
-}): typeof input & { type: "choice" };
+}): ChoiceQuestion<Key>;
 
-type Question = ReturnType<typeof boolean | typeof choice>;
+interface BooleanAnswer {
+  /** Probability of yes, from 0 to 1. */
+  probability: number;
+}
 
+interface ChoiceAnswer<Key extends string = string> {
+  /** The key of the chosen option. */
+  value: Key;
+
+  /** Maps each option’s key to its probability. */
+  probabilities: Record<Key, number>;
+}
+
+/** The kind of answer a question gets. */
 type Answer<Q extends Question> =
-  Q extends { type: "choice"; options: infer O }
-    ? { value: keyof O; probabilities: Record<keyof O, number> }
-    : { probability: number }; // Probability of yes, from 0 to 1.
+  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : BooleanAnswer;
 
+type FieldValue =
+  | string
+  | number
+  | boolean
+  | readonly FieldValue[]
+  | { readonly [name: string]: FieldValue };
+
+/** Returns each question’s answer under the question’s name. */
 declare function answer<Q extends Record<string, Question>>(input: {
   state: Record<string, FieldValue>;
   questions: Q;
