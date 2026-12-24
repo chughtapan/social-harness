@@ -3,25 +3,41 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
+import {
+  AgentId,
+  ClientId,
+  externalConversationId,
+  externalMsgId,
+  UserId,
+} from "./messages.js";
 import { openConversations } from "./server.js";
 
-const client = { clientId: "client", userId: "user", agentId: "agent" };
+const client = {
+  clientId: ClientId.make("client"),
+  userId: UserId.make("user"),
+  agentId: AgentId.make("agent"),
+};
+const booking = externalConversationId.make("booking");
 const fields = { norm: "message", type: "say", text: "When are you free?" };
 
 it("keeps the sender and decision for both allowed and blocked messages after restart", () =>
   Effect.gen(function* () {
     const { sql, url } = yield* openTestDatabase();
     const send = yield* openConversations(url);
-    expect(yield* send("booking", { id: "1", sender: client, fields })).toEqual(
-      {
-        type: "allowed",
-        conversationId: "booking",
-      },
-    );
+    expect(
+      yield* send(booking, {
+        id: externalMsgId.make("1"),
+        sender: client,
+        fields,
+      }),
+    ).toEqual({
+      type: "allowed",
+      conversationId: "booking",
+    });
     const resume = yield* openConversations(url);
     expect(
-      yield* resume("booking", {
-        id: "2",
+      yield* resume(booking, {
+        id: externalMsgId.make("2"),
         sender: "server",
         fields: { ...fields, norm: "unknown" },
       }),
@@ -30,7 +46,11 @@ it("keeps the sender and decision for both allowed and blocked messages after re
       conversationId: "booking",
     });
     expect(
-      yield* resume("booking", { id: "3", sender: "server", fields }),
+      yield* resume(booking, {
+        id: externalMsgId.make("3"),
+        sender: "server",
+        fields,
+      }),
     ).toMatchObject({ type: "allowed" });
     const rows = yield* sql<{
       payload: { type: string };
@@ -54,14 +74,18 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
     const { url } = yield* openTestDatabase();
     const send = yield* openConversations(url);
     expect(
-      yield* send("booking", { id: "0", sender: "server", fields }),
+      yield* send(booking, {
+        id: externalMsgId.make("0"),
+        sender: "server",
+        fields,
+      }),
     ).toEqual({ type: "unknown_conversation" });
     const results = yield* Effect.forEach(
       ["one", "two"],
       (agentId) =>
-        send("booking", {
-          id: agentId,
-          sender: { ...client, agentId },
+        send(booking, {
+          id: externalMsgId.make(agentId),
+          sender: { ...client, agentId: AgentId.make(agentId) },
           fields,
         }),
       { concurrency: 2 },

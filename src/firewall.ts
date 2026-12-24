@@ -18,7 +18,7 @@ import {
   DecisionProviderError,
   type FieldValue,
 } from "./decision-provider.js";
-import { AgentName, type Message } from "./messages.js";
+import { AgentName, type TextMessage } from "./messages.js";
 
 /**
  * The saved record of one check. It holds no message content.
@@ -58,7 +58,7 @@ export type CheckRecord = typeof checkRecordSchema.Type;
  * message stored while the server had no norms.
  */
 export interface CheckedMessage {
-  readonly message: Message;
+  readonly message: TextMessage;
   readonly sender: Role;
   readonly checkedAt?: number;
 }
@@ -94,7 +94,7 @@ export interface Firewall {
    */
   readonly check: (
     sender: Role,
-    message: Message,
+    message: TextMessage,
     earlier: readonly CheckedMessage[],
   ) => Effect.Effect<Allowed | Refused>;
 }
@@ -130,7 +130,7 @@ export function makeFirewall(applies: {
   );
   const check = Effect.fnUntraced(function* (
     sender: Role,
-    message: Message,
+    message: TextMessage,
     earlier: readonly CheckedMessage[],
   ): Effect.fn.Return<Allowed | Refused> {
     const now = yield* Clock.currentTimeMillis;
@@ -244,7 +244,7 @@ export function checkMessageNorm(
 }
 
 /** Converts a message to the shape the structure check takes. */
-function sentBy(sender: Role, message: Message, checkedAt?: number) {
+function sentBy(sender: Role, message: TextMessage, checkedAt?: number) {
   return {
     ...Struct.pick(message, "msgId", "replyToMsgId", "text"),
     sender,
@@ -283,10 +283,10 @@ interface Answer {
 
 /** The message being checked, the member sending it, and the time of the check in Unix milliseconds. */
 interface Candidate {
-  readonly message: Message;
+  readonly message: TextMessage;
   readonly sender: Role;
   readonly now: number;
-  readonly earlier: readonly Message[];
+  readonly earlier: readonly TextMessage[];
   readonly historyLimit?: number;
   readonly instance?: FieldValue;
 }
@@ -364,7 +364,7 @@ function providerState(rules: readonly TextRule[], candidate: Candidate) {
 }
 
 /** The message as sent to the provider. Its id is a hash, so the provider never sees the real message id. */
-function messageForProvider({ author, recipient, msgId, text }: Message) {
+function messageForProvider({ author, recipient, msgId, text }: TextMessage) {
   const digest = createHash("sha256")
     .update(`${author}:${msgId}`)
     .digest("hex");
@@ -379,7 +379,7 @@ const HISTORY_WINDOW_BYTES = 2 * 1024 * 1024;
  * messages, dropping the oldest of those until they fit the byte limit.
  * `earlierHistoryOmitted` is true when any earlier message was left out.
  */
-function historyWindow(earlier: readonly Message[], historyLimit: number) {
+function historyWindow(earlier: readonly TextMessage[], historyLimit: number) {
   const latest = earlier.slice(-historyLimit);
   let bytes = 0;
   let kept = 0;

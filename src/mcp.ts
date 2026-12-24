@@ -19,8 +19,8 @@ import {
   AgentName,
   clientName,
   ConversationId,
-  Message,
   MsgId,
+  TextMessage,
   wellFormedString,
 } from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
@@ -41,7 +41,7 @@ const Cursor = Schema.compose(
 );
 
 /** One item of an inbox or conversation page: a message. */
-const Entry = Schema.Struct({ message: Message });
+const Entry = Schema.Struct({ message: TextMessage });
 
 const pageOfEntries = Schema.Array(Entry).pipe(Schema.maxItems(PAGE_SIZE));
 

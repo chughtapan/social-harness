@@ -6,9 +6,9 @@ import { expect, test } from "vitest";
 import {
   AgentName,
   ConversationId,
-  Message,
   MsgId,
   newConversationId,
+  TextMessage,
 } from "./messages.js";
 
 test("accepts a message identifier exactly when it encodes 32 bytes", () => {
@@ -41,7 +41,7 @@ it.prop(
   ],
   ([text]) =>
     Effect.gen(function* () {
-      const created = yield* Message.create({
+      const created = yield* TextMessage.create({
         conversationId: yield* newConversationId,
         author: AgentName.make("bob"),
         recipient: AgentName.make("alice"),
