@@ -36,17 +36,17 @@ Effect and `@effect/*` are the runtime idiom. Tooling is TypeScript;
 directly. Write `.mjs` or `.js` only for a file a tool cannot load as
 TypeScript.
 
-Load the Google guide that matches the work: `google-typescript-style` for
-`.ts`, `google-javascript-style` for JavaScript a tool requires,
-`google-shell-style` for `.sh`, `google-swe-testing`, `google-documentation-guide`,
-`google-swe-change-management`, `google-swe-builds-dependencies-and-ci` for
-build, dependency, and CI policy, `google-swe-engineering-standards` for the
-lint and architecture gates themselves, and the applicable Google code-review
-author or reviewer guide. New code meets its guide in the commit that
-introduces it; existing code is brought along by the change that touches it.
-Repository law, Effect conventions, Nx, ESLint and oxfmt take precedence. Link
-to the guide rather than copying it into the repository, and keep tests and
-documentation in the change they explain.
+Load the Google guide that matches the work: `google-swe-testing`,
+`google-documentation-guide`, `google-swe-change-management`,
+`google-swe-builds-dependencies-and-ci` for build, dependency, and CI policy,
+and `google-swe-engineering-standards` for the lint and architecture gates
+themselves. Repository law, Effect conventions, Nx, ESLint and oxfmt take
+precedence. Link to the guide rather than copying it into the repository, and
+keep tests and documentation in the change they explain.
+
+A change does not have to meet a style guide before it merges. Weekly
+routines bring merged code up to the style, readability and maintainability
+guides afterwards.
 
 State which checks and reviews actually ran.
 
