@@ -2,6 +2,7 @@
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
+/* eslint-disable agent-code-guard/prefer-effect-platform -- Drizzle queries run through @effect/sql-drizzle. */
 import {
   and,
   desc,
@@ -13,6 +14,7 @@ import {
   lte,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+/* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
 import {
   Context,
   Data,
@@ -38,7 +40,8 @@ const events = pgTable("events", {
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
-const eventType = expression`${events.payload} ->> 'type'`;
+
+type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -130,20 +133,9 @@ export const openEvents = Effect.fn("openEvents")(function* (
     /** Gives a `read` that ends at what is now the last event, however many follow. */
     historyReader: Effect.map(latest, reader),
     owner: (conversationId: ConversationId) =>
-      db
-        .select({
-          sender: expression<unknown>`${events.payload} -> 'message' -> 'sender'`,
-        })
-        .from(events)
-        .where(
-          and(
-            eq(events.conversationId, conversationId),
-            eq(eventType, "message"),
-          ),
-        )
-        .orderBy(events.position)
-        .limit(1)
-        .pipe(Effect.map(([first]) => first?.sender)),
+      firstSender(db, conversationId).pipe(
+        Effect.map(([first]) => first?.sender),
+      ),
     /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
     withConversationLock: transactionFor(sql),
     /** Fails if the conversation has a message or its closure after the cursor. */
@@ -152,22 +144,8 @@ export const openEvents = Effect.fn("openEvents")(function* (
 });
 
 /** Reads a page of events with their cursors. */
-function scanner(db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>) {
-  // The first message identifies the client even if the firewall blocked it, and can precede the cursor.
-  const opening = alias(events, "opening");
-  const owner = db
-    .select({
-      sender: expression`${opening.payload} -> 'message' -> 'sender'`,
-    })
-    .from(opening)
-    .where(
-      and(
-        eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'message'`,
-      ),
-    )
-    .orderBy(opening.position)
-    .limit(1);
+function scanner(db: Database) {
+  const owner = firstSender(db, events.conversationId);
   return Effect.fnUntraced(function* (
     { conversationId, cursor }: ReadEventsParams,
     filter: {
@@ -216,6 +194,27 @@ function scanner(db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>) {
   });
 }
 
+/** The first message identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(
+  db: Database,
+  conversationId: ConversationId | typeof events.conversationId,
+) {
+  const opening = alias(events, "opening");
+  return db
+    .select({
+      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
+    })
+    .from(opening)
+    .where(
+      and(
+        eq(opening.conversationId, conversationId),
+        expression`${opening.payload} ->> 'type' = 'message'`,
+      ),
+    )
+    .orderBy(opening.position)
+    .limit(1);
+}
+
 const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
   "ConversationChanged",
 );
@@ -230,9 +229,8 @@ function transactionFor(sql: SqlClient.SqlClient) {
     );
 }
 
-function changeCheck(
-  db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>,
-) {
+function changeCheck(db: Database) {
+  const eventType = expression`${events.payload} ->> 'type'`;
   return (id: ConversationId, cursor: string) =>
     db
       .select({ position: events.position })
@@ -254,7 +252,7 @@ function changeCheck(
 
 function appender(
   sql: SqlClient.SqlClient,
-  db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>,
+  db: Database,
 ): EventStore["append"] {
   return (batch) => {
     if (batch.length === 0) {
