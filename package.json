@@ -137,6 +137,8 @@
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@opentelemetry/sdk-trace-node": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
+    "ajv": "catalog:",
+    "ajv-formats": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "express": "catalog:",

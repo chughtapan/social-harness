@@ -1,10 +1,4 @@
-/**
- * @file The entry point of the norm language. The rest of the server imports
- * only from this file, and nothing in this folder imports from outside it.
- *
- * A norm exists in two forms: the document its author writes, which every
- * member can read, and the compiled norm, which the structure check runs.
- */
+/** @file The Lisp documents and exchanges consumed by the hosted endpoints. */
 
 import { Either, Schema } from "effect";
 import { compileNorm } from "./compiler.js";

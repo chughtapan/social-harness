@@ -23,7 +23,7 @@ import {
   Schema,
   String as Text,
 } from "effect";
-import type { Role } from "./norms/index.js";
+import type { Role } from "./norms.js";
 import {
   events,
   eventsAfter,

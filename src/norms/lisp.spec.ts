@@ -2,7 +2,7 @@
 
 import { Either, FastCheck as fc, Schema } from "effect";
 import { expect, test } from "vitest";
-import { type Act, actObject, readAct, writeAct } from "./index.js";
+import { type Act, actObject, readAct, writeAct } from "./hosted.js";
 
 /** Names as the norm language writes them. */
 const name = fc.stringMatching(/^[a-z][a-z0-9-]{0,15}$/u);

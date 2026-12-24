@@ -10,7 +10,7 @@ import { Data, Effect, Either, ParseResult, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
 import type { SignIn, SignInRequest, StoredMessage } from "../database.js";
 import { type AgentName, clientName, ConversationId } from "../messages.js";
-import { actObject, type Norms, readAct, writeAct } from "../norms/index.js";
+import { actObject, type Norms, readAct, writeAct } from "../norms.js";
 import { type Failure, MAXIMUM_WAIT_SECONDS, type Server } from "../server.js";
 import { PoppyId, sessionVerifier } from "./session.js";
 import { type AccountSignIn, accountSignIn, signInSetting } from "./sign-in.js";
