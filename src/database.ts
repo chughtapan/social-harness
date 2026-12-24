@@ -43,6 +43,7 @@ import {
   MsgId,
   type Page,
   PAGE_SIZE,
+  type ReadEventsParams,
   type TextMessage,
 } from "./messages.js";
 
@@ -315,13 +316,9 @@ export interface EventStore {
   append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
 
   /** Returns events in append order. */
-  read(params?: {
-    conversationId?: ConversationId;
-    cursor?: string;
-  }): Effect.Effect<
-    Page<BaseEvent>,
-    SqlError.SqlError | ParseResult.ParseError
-  >;
+  read(
+    params?: ReadEventsParams,
+  ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
 }
 
 const positionOf = Schema.decode(
