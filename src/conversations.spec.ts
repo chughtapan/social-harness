@@ -14,7 +14,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileDefinitions, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -22,7 +22,7 @@ const twoNorms = ["left", "right"].map(
 (message close :sender server (effect (end-instance)))`,
 );
 const norms = Either.getOrThrow(
-  compileDefinitions([
+  compileNorms([
     ...messageNorm.published.map(({ document }) => document),
     ...twoNorms,
   ]),

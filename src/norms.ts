@@ -2,7 +2,7 @@
 import { Either, Schema, Struct } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
-  compileDefinitions,
+  compileNorms,
   type Context,
   type Facts,
   fieldErrors,
@@ -16,7 +16,7 @@ import {
 
 /** A server compiles its norm documents once, at startup. */
 export {
-  compileDefinitions,
+  compileNorms,
   type Norm,
   type Norms,
   type TextRule,
@@ -68,7 +68,7 @@ export type Instance = NewInstance | ActiveInstance;
 
 /** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
 export const messageNorm = Either.getOrThrow(
-  compileDefinitions([
+  compileNorms([
     `(norm message :description "Either agent can send a text message.")
 (message say :sender either
   (field text :type string)
@@ -108,7 +108,9 @@ export function checkNorm(
   }
   const starts = definition.effect?.startInstance === true;
   if (starts && instance.state !== "new") {
-    return [`A new ${instance.norm.name} instance is required.`];
+    return [
+      `The conversation already has an active ${instance.norm.name} instance.`,
+    ];
   }
   if (!starts && instance.state !== "active") {
     return [`Start a ${instance.norm.name} instance first.`];

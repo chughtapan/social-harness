@@ -63,7 +63,7 @@ type Requirement = readonly [broken: boolean, rule: string];
 const RESERVED = ["type", "sender", "recipient"];
 
 /** Compiles the documents of one server, and fails with the reason if any is not well formed. */
-export function compileDefinitions(
+export function compileNorms(
   documents: readonly string[],
 ): Either.Either<Norms, string> {
   return Either.all(documents.map(compileNorm)).pipe(

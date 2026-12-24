@@ -154,7 +154,7 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
 });
 
 /** Supplies the MCP bearer check and the issuer used to derive agent identities. */
-export const authenticate = Effect.fn("authenticate")(function* (
+export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   authentication: typeof authenticationSetting.Type,
   host: string,
   port: number,

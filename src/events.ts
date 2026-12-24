@@ -147,8 +147,8 @@ export function visibleTo(reader: Participant) {
     if (pair === undefined) {
       return [];
     }
-    const { sent, check } = pair;
-    if (check.type === "allowed") {
+    const { sent, decision } = pair;
+    if (decision.type === "allowed") {
       return [{ ...sent, cursor: position }];
     }
     if (reader === "server" || sent.message.sender === "server") {
@@ -156,7 +156,7 @@ export function visibleTo(reader: Participant) {
     }
     return [
       { ...sent, cursor: pair.position },
-      replyWithFeedback(check, position),
+      replyWithFeedback(decision, position),
     ];
   });
 }
@@ -189,27 +189,27 @@ export function checkedMessages() {
       return undefined;
     }
     pending.delete(conversationId);
-    return { ...submission, check: event };
+    return { ...submission, decision: event };
   });
 }
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
-  check: FirewallBlockedEvent,
+  decision: FirewallBlockedEvent,
   position: string,
 ): ConversationMessageEvent & { readonly cursor: string } {
   return {
     cursor: position,
     type: "message",
-    conversationId: check.conversationId,
-    timestamp: check.timestamp,
+    conversationId: decision.conversationId,
+    timestamp: decision.timestamp,
     message: {
       id: MsgId.make(`feedback_${position}`),
       sender: "server",
       fields: {
         norm: "message",
         type: "say",
-        text: check.feedback.join("\n"),
+        text: decision.feedback.join("\n"),
       },
     },
   };

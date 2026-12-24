@@ -174,7 +174,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
     lookup: () => Effect.succeed(emptyConversation),
   });
   const load = conversationReader(store, norms, cache);
-  const check = messageChecker(norms, firewall(rules), load);
+  const decide = messageDecider(norms, firewall(rules), load);
   const locks = new Map<ConversationId, ConversationLock>();
   /**
    * Checks the message and stores it with its result, allowed or blocked. The
@@ -187,21 +187,22 @@ export const openConversations = Effect.fn("openConversations")(function* (
     canStart: boolean,
     receipt: Receipt,
   ) => {
-    const checked = check(id, message, canStart);
+    const deciding = decide(id, message, canStart);
     const save = ({
       result,
       events,
-    }: NonNullable<Effect.Effect.Success<typeof checked>>) =>
+    }: NonNullable<Effect.Effect.Success<typeof deciding>>) =>
       Effect.as(store.append([...events, ...receipt(id)]), {
         ...result,
         conversationId: id,
       });
     // Checking the norm alone is fast, so it happens under the database lock.
-    if (rules.length === 0) {
+    const checksNormOnly = rules.length === 0;
+    if (checksNormOnly) {
       return store.withConversationLock(
         id,
         Effect.gen(function* () {
-          const outcome = yield* checked;
+          const outcome = yield* deciding;
           return yield* outcome === undefined ? unavailable() : save(outcome);
         }),
       );
@@ -210,7 +211,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
     // If another server changed the conversation in the meantime, check once
     // more, and after a second change ask the sender to retry.
     const attempt = Effect.gen(function* () {
-      const outcome = yield* checked;
+      const outcome = yield* deciding;
       if (outcome === undefined) {
         return yield* unavailable();
       }
@@ -257,13 +258,13 @@ export const openConversations = Effect.fn("openConversations")(function* (
   } satisfies Conversations;
 });
 
-/** Checks a message against its conversation as stored. Returns the result and the events that record it, or nothing if the check could not be completed. */
-function messageChecker(
+/** Has the firewall decide on a message, given its conversation as stored. Returns the result and the events that record it, or nothing if the check could not be completed. */
+function messageDecider(
   norms: ReadonlyMap<string, Norm>,
-  policy: ReturnType<typeof firewall>,
+  serverFirewall: ReturnType<typeof firewall>,
   load: ReturnType<typeof conversationReader>,
 ) {
-  return Effect.fn("checkMessage")(function* (
+  return Effect.fn("decideMessage")(function* (
     conversationId: ConversationId,
     message: Message,
     canStart: boolean,
@@ -291,7 +292,7 @@ function messageChecker(
     const result =
       instance === undefined
         ? ({ type: "blocked", feedback: ["Use a published norm."] } as const)
-        : yield* policy
+        : yield* serverFirewall
             .check(
               message,
               {
@@ -438,7 +439,7 @@ function conversationReader(
         if (message.sender !== "server") {
           client ??= message.sender;
         }
-        if (pair.check.type === "allowed") {
+        if (pair.decision.type === "allowed") {
           awaitingReply = message.sender !== "server";
           applyMessage(norms, active, message, pair.sent.timestamp);
         }

@@ -12,8 +12,8 @@
   "domains": [
     {
       "name": "authentication",
-      "roots": ["src/adapters/authentication.ts"],
-      "entrypoints": ["src/adapters/authentication.ts"],
+      "roots": ["src/adapters/mcp-authentication.ts"],
+      "entrypoints": ["src/adapters/mcp-authentication.ts"],
       "reason": "Verifies bearer tokens and identifies their owners"
     },
     {

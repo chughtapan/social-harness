@@ -10,7 +10,7 @@ import { expect, it } from "vitest";
 import { agent, messageFrom } from "../tests/support/host.js";
 import {
   checkNorm,
-  compileDefinitions,
+  compileNorms,
   type Instance,
   updateInstance,
 } from "./norms.js";
@@ -19,14 +19,14 @@ type Role = "client" | "server";
 type Fields = Readonly<Record<string, unknown>>;
 
 const compiles = (...documents: readonly string[]) =>
-  Either.match(compileDefinitions(documents), {
+  Either.match(compileNorms(documents), {
     onLeft: () => false,
     onRight: () => true,
   });
 
 /** Sends messages of the document's norm in turn, and says whether each was allowed. */
 function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileDefinitions([document])).published;
+  const [norm] = Either.getOrThrow(compileNorms([document])).published;
   if (norm === undefined) {
     return expect.unreachable("A compiled document has a norm");
   }
@@ -607,7 +607,7 @@ it("publishes each document of a server as written with its name and description
         named(name, description),
       );
       const published = Either.map(
-        compileDefinitions(documents),
+        compileNorms(documents),
         (compiled) => compiled.published,
       );
       const unique =

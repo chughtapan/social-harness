@@ -62,7 +62,7 @@ export function observationBuilder() {
     if (!pair) {
       return undefined;
     }
-    const { sent, check } = pair;
+    const { sent, decision } = pair;
     const known = clients.get(sent.conversationId);
     const client = known ?? sent.message.sender;
     if (client === "server") {
@@ -74,12 +74,12 @@ export function observationBuilder() {
       client,
       startsConversation: known === undefined,
     };
-    if (check.type === "blocked") {
-      return { ...observed, result: check.type };
+    if (decision.type === "blocked") {
+      return { ...observed, result: decision.type };
     }
     const messageType = yield* decodeMessageType(sent.message.fields).pipe(
       Effect.orDie,
     );
-    return { ...observed, result: check.type, messageTypes: [messageType] };
+    return { ...observed, result: decision.type, messageTypes: [messageType] };
   });
 }

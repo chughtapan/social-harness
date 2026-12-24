@@ -154,8 +154,8 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .where(eventWithKey(key))
         .limit(1)
         .pipe(Effect.map(([row]) => row)),
-    /** Capture the replay boundary without reading any event payloads. */
-    history: Effect.map(latest, reader),
+    /** Gives a `read` that ends at what is now the last event, however many follow. */
+    historyReader: Effect.map(latest, reader),
     owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })

@@ -1,4 +1,9 @@
-/** @file Enforce the published norm before the server’s other communication policies. */
+/**
+ * @file Enforce the published norm before the server’s other communication policies.
+ *
+ * When a client reads its conversation, `events.ts` turns the feedback on its
+ * blocked message into a `say`.
+ */
 import { Clock, Effect, Predicate } from "effect";
 import {
   choice,

@@ -17,7 +17,7 @@ export const agentClaims = {
   agent_id: AgentId,
 } as const;
 
-/** Construct the Client Agent’s identity from its verified Session. */
+/** The Client Agent’s identity from its verified Session: `iss` is its Client ID, `sub` its User ID and `agent_id` its Agent ID. */
 export function agentCard(
   claims: Schema.Struct.Type<typeof agentClaims>,
 ): AgentCard {

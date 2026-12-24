@@ -2,7 +2,7 @@
 import { verifyBearerToken } from "@modelcontextprotocol/server";
 import { ConfigProvider, Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
-import { authenticate } from "./authentication.js";
+import { mcpAuthentication } from "./mcp-authentication.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -12,7 +12,7 @@ const settings = {
 } as const;
 
 const load = (host = "127.0.0.1", client = "second", server = "server") =>
-  authenticate(settings, host, 4319, server).pipe(
+  mcpAuthentication(settings, host, 4319, server).pipe(
     Effect.withConfigProvider(
       ConfigProvider.fromMap(
         new Map([

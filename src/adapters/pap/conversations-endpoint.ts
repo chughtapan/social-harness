@@ -231,6 +231,7 @@ function requestHandlers(
     return {
       conversation_id: id,
       events: page.entries.map(wireEvent),
+      // A PAP cursor is the ID of an event, so an empty page repeats the last one.
       cursor: page.entries.at(-1)?.cursor ?? query.cursor ?? "0",
       has_more: page.hasMore,
       working: awaitingReply,

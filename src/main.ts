@@ -32,9 +32,9 @@ import {
 } from "effect";
 import { dirname, join, resolve } from "node:path";
 import {
-  authenticate,
   authenticationSetting,
-} from "./adapters/authentication.js";
+  mcpAuthentication,
+} from "./adapters/mcp-authentication.js";
 import {
   type McpHandler,
   mcpHandler,
@@ -51,7 +51,7 @@ import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileDefinitions, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -109,7 +109,7 @@ const normsIn = Effect.fn("normsIn")(function* (directory: string) {
       ),
     ),
     Effect.mapError(({ message }) => message),
-    Effect.flatMap(compileDefinitions),
+    Effect.flatMap(compileNorms),
     Effect.mapError((reason) =>
       settingsError(`The norms directory is invalid: ${reason}`),
     ),
@@ -209,7 +209,7 @@ const listen = Effect.fn("listen")(function* (
     resource,
     bearerAuth,
     metadataRouter,
-  }: Effect.Effect.Success<ReturnType<typeof authenticate>>,
+  }: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
   handlers: {
     readonly mcp: McpHandler;
     readonly poppy?: ConversationsEndpoint;
@@ -364,7 +364,7 @@ const serve = Effect.gen(function* () {
       ? Effect.never
       : monitor(
           store,
-          yield* store.history.pipe(unopened),
+          yield* store.historyReader.pipe(unopened),
           settings.monitoring,
         );
   if ("adapters" in settings) {
@@ -386,7 +386,7 @@ const serve = Effect.gen(function* () {
     return yield* monitoring;
   }
   const { serverAgent } = settings;
-  const authentication = yield* authenticate(
+  const authentication = yield* mcpAuthentication(
     settings.authentication,
     settings.host,
     settings.port,

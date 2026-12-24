@@ -151,7 +151,7 @@ function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
     Record.toEntries(signatures).map(([name, setting]) => {
       const feature = built.get(setting.feature) ?? features[setting.feature]();
       built.set(setting.feature, feature);
-      return [name, threshold(feature, setting)];
+      return [name, thresholdSignature(feature, setting)];
     }),
   );
 }
@@ -223,7 +223,7 @@ function recentCount() {
  * only after the value has been below it. A setting that names a message type
  * reads only the values about it.
  */
-function threshold(
+function thresholdSignature(
   feature: MonitoringFeature,
   setting: typeof signatureSetting.Type,
 ): MonitoringSignature {
