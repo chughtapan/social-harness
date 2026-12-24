@@ -163,6 +163,7 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
         aud: options.audience,
         sid: randomBytes(16).toString("base64url"),
         sub: userId,
+        agent_id: "test-agent",
         htm: method,
         htu: url.split("?")[0],
         ...(signing.accessToken === undefined

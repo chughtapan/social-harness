@@ -16,15 +16,7 @@ import {
 } from "jose";
 import { createHash } from "node:crypto";
 import { agentKeyring } from "./agents.js";
-
-/**
- * A verified Session: the personal agent's `client_id` and the user's User ID.
- * @public
- */
-export interface Session {
-  readonly clientId: string;
-  readonly userId: string;
-}
+import { agentCard, agentClaims } from "./message.js";
 
 /**
  * A Session header that does not verify. `description` says why, for the
@@ -53,11 +45,10 @@ export const PoppyId = Schema.String.pipe(
 
 /** The claims of a Session JWT that jose does not check. */
 const SessionClaims = Schema.Struct({
-  iss: Schema.String,
+  ...agentClaims,
   aud: Schema.String,
   jti: Schema.String,
   sid: PoppyId,
-  sub: Schema.NonEmptyString,
   htm: Schema.String,
   htu: Schema.String,
   ath: Schema.optional(Schema.String),
@@ -167,7 +158,7 @@ export const sessionVerifier = Effect.fn("sessionVerifier")(function* ({
       const claims = yield* decoded(
         () => verified.payload,
         SessionClaims,
-        "The Session JWT needs one aud, a sid, sub, htm and htu.",
+        "The Session JWT needs one aud, a sid, sub, agent_id, htm and htu.",
       );
       yield* firstUse(`${iss} ${claims.jti}`);
       return yield* checkedAgainst(claims, request, addressed);
@@ -262,8 +253,7 @@ function checkedAgainst(
       }),
     );
   }
-  const session: Session = { clientId: claims.iss, userId: claims.sub };
-  return Effect.succeed(session);
+  return Effect.succeed(agentCard(claims));
 }
 
 /** The `ath` a Session JWT carries for the request's access token: its SHA-256 in base64url, or undefined without one. */
