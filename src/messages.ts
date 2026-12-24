@@ -167,3 +167,20 @@ export const TextMessage = Object.assign(messageSchema, {
       Effect.withSpan("TextMessage.create"),
     ),
 });
+
+/** Shared by every event in the append-only store. */
+export interface BaseEvent {
+  readonly type: string;
+  readonly conversationId: ConversationId;
+  readonly timestamp: number; // Unix milliseconds when the event occurred
+}
+
+/** The largest number of entries in a page. */
+export const PAGE_SIZE = 50;
+
+/** The cursor resumes after the last entry, including at the end of the stream. */
+export interface Page<T> {
+  entries: readonly T[];
+  cursor: string;
+  hasMore: boolean;
+}

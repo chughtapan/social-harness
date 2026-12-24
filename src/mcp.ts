@@ -20,16 +20,12 @@ import {
   clientName,
   ConversationId,
   MsgId,
+  PAGE_SIZE,
   TextMessage,
   wellFormedString,
 } from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
-import {
-  type Failure,
-  MAXIMUM_WAIT_SECONDS,
-  PAGE_SIZE,
-  type Server,
-} from "./server.js";
+import { type Failure, MAXIMUM_WAIT_SECONDS, type Server } from "./server.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;

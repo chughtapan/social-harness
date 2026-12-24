@@ -22,11 +22,9 @@ import {
   type Message,
   type MsgId,
   newConversationId,
+  PAGE_SIZE,
   TextMessage,
 } from "./messages.js";
-
-/** The largest number of messages a read returns. */
-export const PAGE_SIZE = 50;
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -198,32 +196,27 @@ export const openConversations = Effect.fn("openConversations")(function* (
   url: Redacted.Redacted,
 ) {
   const store = yield* openEvents(url);
-  return Effect.fn("send")(function* (
-    conversationId: ConversationId,
-    message: Message,
-  ) {
-    const { sender, fields, id } = message;
-    const owner = yield* store.owner(conversationId);
-    if (
-      owner === undefined
-        ? sender === "server"
-        : sender !== "server" && !isDeepStrictEqual(sender, owner)
-    ) {
-      return { type: "unknown_conversation" } as const;
-    }
-    const result = checkMessageNorm(fields);
-    const timestamp = yield* Clock.currentTimeMillis;
-    const sent = { type: "message", message };
-    const decision = { ...result, msgId: id };
-    yield* store.append(
-      [sent, decision].map((payload) => ({
-        conversationId,
-        timestamp,
-        payload,
-      })),
-    );
-    return { ...result, conversationId };
-  }, store.transaction);
+  return Effect.fn("send")(
+    function* (conversationId: ConversationId, message: Message) {
+      const { sender, fields, id } = message;
+      const owner = yield* store.owner(conversationId);
+      if (
+        owner === undefined
+          ? sender === "server"
+          : sender !== "server" && !isDeepStrictEqual(sender, owner)
+      ) {
+        return { type: "unknown_conversation" } as const;
+      }
+      const result = checkMessageNorm(fields);
+      const timestamp = yield* Clock.currentTimeMillis;
+      const sent = { type: "message", conversationId, timestamp, message };
+      const decision = { ...result, conversationId, timestamp, msgId: id };
+      yield* store.append([sent, decision]);
+      return { ...result, conversationId };
+    },
+    (operation, conversationId) =>
+      store.withConversation(conversationId, operation),
+  );
 });
 
 /**
