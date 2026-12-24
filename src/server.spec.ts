@@ -35,7 +35,7 @@ import {
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { prepareTables } from "./database.js";
 import { newConversationId } from "./messages.js";
-import { compileNorms } from "./norms/index.js";
+import { compileNorms } from "./norms.js";
 
 /** The text of the message a provider is asked to judge. */
 const candidateText = (request: DecisionRequest) =>

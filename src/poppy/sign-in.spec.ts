@@ -19,7 +19,7 @@ import {
   issuerFixture,
 } from "../../tests/support/issuer.js";
 import { TextMessage } from "../messages.js";
-import { compileNorms } from "../norms/index.js";
+import { compileNorms } from "../norms.js";
 
 /** The scopes the company offers personal agents. */
 const SCOPES = ["appointments:read", "appointments:write"] as const;

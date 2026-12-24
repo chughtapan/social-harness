@@ -9,7 +9,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { Effect } from "effect";
-import type { Norms } from "../../src/norms/index.js";
+import type { Norms } from "../../src/norms.js";
 import type { Answering } from "./decision-provider.js";
 import { makeDecisionProvider } from "../../src/decision-provider.js";
 import { type Firewall, makeFirewall } from "../../src/firewall.js";

@@ -37,7 +37,7 @@ import { makeFirewall } from "./firewall.js";
 import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
 import { AgentName } from "./messages.js";
 import { monitoringSetting, openMonitoring } from "./monitoring/index.js";
-import { compileNorms } from "./norms/index.js";
+import { compileNorms } from "./norms.js";
 import {
   papIntegration,
   type PoppyEndpoint,

@@ -12,7 +12,7 @@ import {
   inProcessPoppy,
   POPPY_URL,
 } from "../../tests/support/in-process-poppy.js";
-import { compileNorms } from "../norms/index.js";
+import { compileNorms } from "../norms.js";
 
 /** Two small norms, so the skill has more than one document. */
 const documents = [

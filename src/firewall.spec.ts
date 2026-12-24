@@ -11,7 +11,7 @@ import {
   TestClock,
 } from "effect";
 import { describe, expect } from "vitest";
-import type { Norms, Role, TextRule } from "./norms/index.js";
+import type { Norms, Role, TextRule } from "./norms.js";
 import {
   type Answer,
   type Answering,

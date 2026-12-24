@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it as vitestIt } from "vitest";
 import { compileNorm } from "./compiler.js";
-import { compileNorms } from "./index.js";
+import { compileNorms } from "./hosted.js";
 
 const shipped = fileURLToPath(
   new URL("../../examples/meetings/", import.meta.url),

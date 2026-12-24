@@ -80,12 +80,13 @@
     {
       "name": "norms",
       "roots": [
+        "src/norms.ts",
         "src/norms"
       ],
       "entrypoints": [
-        "src/norms/index.ts"
+        "src/norms.ts"
       ],
-      "reason": "The norm language, self-contained: its Lisp frontend, the norm it reads documents into, and the structure check that runs a norm"
+      "reason": "Published norms, their message types and instance transitions"
     },
     {
       "name": "monitoring",

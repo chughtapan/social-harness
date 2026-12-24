@@ -11,14 +11,20 @@
 
 import { Clock, Effect, Option, Schema, Struct } from "effect";
 import { createHash, randomBytes } from "node:crypto";
-import type { Norms, Role, TextRule } from "./norms/index.js";
 import {
   choice,
   type DecisionProvider,
   DecisionProviderError,
   type FieldValue,
 } from "./decision-provider.js";
-import { AgentName, type TextMessage } from "./messages.js";
+import { AgentName, type Message, type TextMessage } from "./messages.js";
+import {
+  messageNorm,
+  type Norms,
+  type Role,
+  type TextRule,
+  transition,
+} from "./norms.js";
 
 /**
  * The saved record of one check. It holds no message content.
@@ -223,24 +229,17 @@ export function makeFirewall(applies: {
   return { check };
 }
 
-const say = Schema.Struct({
-  norm: Schema.Literal("message"),
-  type: Schema.Literal("say"),
-  text: Schema.NonEmptyString,
-});
+/** A completed check either permits delivery or explains what the sender can correct. */
+type FirewallResult =
+  | { readonly type: "allowed" }
+  | { readonly type: "blocked"; readonly feedback: readonly string[] };
 
 /** The built-in message norm permits either agent to send text at any time. */
-export function checkMessageNorm(
-  fields: Readonly<Record<string, unknown>>,
-):
-  | { readonly type: "allowed" }
-  | { readonly type: "blocked"; readonly feedback: readonly string[] } {
-  return Schema.is(say, { onExcessProperty: "error" })(fields)
+export function checkMessageNorm(message: Message): FirewallResult {
+  const result = transition({ norm: messageNorm, state: "new" }, message);
+  return result.type === "accepted"
     ? { type: "allowed" }
-    : {
-        type: "blocked",
-        feedback: ["Send a nonempty text message under the message norm."],
-      };
+    : { type: "blocked", feedback: result.feedback };
 }
 
 /** Converts a message to the shape the structure check takes. */

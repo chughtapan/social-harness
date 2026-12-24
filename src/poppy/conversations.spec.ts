@@ -23,7 +23,7 @@ import { answersTo } from "../../tests/support/decision-provider.js";
 import { callTool, inboxOf, send } from "../../tests/support/host.js";
 import { inProcessPoppy } from "../../tests/support/in-process-poppy.js";
 import { newConversationId } from "../messages.js";
-import { compileNorms } from "../norms/index.js";
+import { compileNorms } from "../norms.js";
 
 /** A message an agent wrote in text. */
 const text = (words: string) => ({ author: { type: "agent" }, text: words });

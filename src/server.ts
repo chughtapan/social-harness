@@ -7,7 +7,7 @@
 
 import { Clock, Duration, Effect, PubSub, Queue, type Redacted } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { Role } from "./norms/index.js";
+import type { Role } from "./norms.js";
 import {
   type Account,
   openDatabase,
@@ -198,7 +198,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   const store = yield* openEvents(url);
   return Effect.fn("send")(
     function* (conversationId: ConversationId, message: Message) {
-      const { sender, fields, id } = message;
+      const { sender, id } = message;
       const owner = yield* store.owner(conversationId);
       if (
         owner === undefined
@@ -207,7 +207,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       ) {
         return { type: "unknown_conversation" } as const;
       }
-      const result = checkMessageNorm(fields);
+      const result = checkMessageNorm(message);
       const timestamp = yield* Clock.currentTimeMillis;
       const sent = { type: "message", conversationId, timestamp, message };
       const decision = { ...result, conversationId, timestamp, msgId: id };
