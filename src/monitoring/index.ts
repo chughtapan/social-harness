@@ -37,10 +37,10 @@ interface MonitoringEvent extends BaseEvent, MonitoringFinding {
 }
 
 /** Tries again until the database answers, and logs each failure. */
-const retried = <A, E extends { readonly _tag: string }>(
+function retried<A, E extends { readonly _tag: string }>(
   query: Effect.Effect<A, E>,
-) =>
-  query.pipe(
+) {
+  return query.pipe(
     Effect.tapError((error) =>
       Effect.logWarning("Monitoring could not use its database", error),
     ),
@@ -50,6 +50,7 @@ const retried = <A, E extends { readonly _tag: string }>(
     }),
     Effect.orDie,
   );
+}
 
 /**
  * Runs the signatures on every event in the store. `readHistory` reads only the

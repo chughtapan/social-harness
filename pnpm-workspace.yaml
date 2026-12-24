@@ -8,6 +8,7 @@ packages:
 
 catalog:
   "@chughtapan/safer-architecture-lsp": 0.3.2
+  "@datalayer/personal-agent-protocol": 1.0.4
   "@effect/language-service": ^0.87.1
   "@effect/opentelemetry": 0.64.0
   "@effect/platform": 0.97.1

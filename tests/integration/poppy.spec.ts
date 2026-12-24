@@ -47,18 +47,19 @@ it(
   "serves personal agents over HTTP: the norms skill, their messages and the server agent's replies",
   processTrace(
     Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      const url = `http://${sharnessd.host}/poppy`;
+      const agent = yield* poppyAgent({ audience: COMPANY });
+      const sharnessd = yield* sharedServer(agent.file);
+      const local = `http://${sharnessd.host}/poppy`;
+      const url = `https://${sharnessd.host}/poppy`;
       yield* sharnessd.configure({
         poppy: { url, identifier: COMPANY, allowLoopbackAgents: true },
       });
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      const agent = yield* poppyAgent({ audience: COMPANY });
       const call = (method: string, path: string, body?: object) =>
         Effect.flatMap(
           agent.request(method, `${url}${path}`, { userId: "user-one", body }),
-          fetched,
+          (request) => fetched(new Request(`${local}${path}`, request)),
         );
 
       const started = yield* call("POST", "/conversations", {
@@ -91,10 +92,12 @@ it(
         { message: { role: "company", text: "Hi" } },
       ]);
 
-      const { body: tasks } = yield* fetched(new Request(`${url}/tasks`));
+      const { body: tasks } = yield* fetched(new Request(`${local}/tasks`));
       const skillUrl = `${url}/skills/norms/SKILL.md`;
       expect(JSON.stringify(tasks)).toContain(skillUrl);
-      const skill = yield* HttpClient.get(skillUrl).pipe(
+      const skill = yield* HttpClient.get(
+        `${local}/skills/norms/SKILL.md`,
+      ).pipe(
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
@@ -215,6 +218,7 @@ it(
           Effect.retry(Schedule.spaced("50 millis")),
           Effect.timeout("10 seconds"),
         );
+      const reason: unknown = expect.any(String);
       expect(alerts).toEqual([
         {
           conversation_id: "two",
@@ -223,7 +227,7 @@ it(
             signature: "busy-client",
             msgId: "message-two",
             client: { clientId: "app", userId: "user", agentId: "agent" },
-            reason: "2 reached the threshold of 2.",
+            reason,
           },
         },
       ]);

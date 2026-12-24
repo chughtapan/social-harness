@@ -78,9 +78,9 @@ while the Server Agent uses MCP.
 
 | Property | Requirement |
 | --- | --- |
-| `url` | Required. The public URL the endpoint is served under. Conversations are at `{url}/conversations`. |
+| `url` | Required. The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`. |
 | `identifier` | Required. The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
-| `allowLoopbackAgents` | Optional, default false. Accepts personal agents whose metadata is on a loopback address, over HTTP too, for tests and local runs. |
+| `allowLoopbackAgents` | Optional, default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. |
 
 ## Decision provider
 

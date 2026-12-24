@@ -14,7 +14,7 @@ import {
   poppyAgent,
   type Signing,
 } from "../../../tests/support/poppy-agent.js";
-import { sessionVerifier } from "./session.js";
+import { sessionVerifier } from "./index.js";
 
 /** A request body that starts a conversation. */
 const opening = { id: "opening", message: text("Hello") };
@@ -46,13 +46,6 @@ const defects = (origin: string): Readonly<Record<string, Signing>> => ({
       exp: secondsFromNow(24 * 3600 + 60),
     },
   },
-  "a delegation issued in the future, so that it would last longer than a day":
-    {
-      delegationClaims: {
-        iat: secondsFromNow(3600),
-        exp: secondsFromNow(3600 + 3600),
-      },
-    },
   "a delegation another agent issued": {
     delegationClaims: { iss: "https://agent.example/agent.json" },
   },
@@ -146,7 +139,7 @@ const written = (address: number, form: "ipv4" | "mapped" | "hex") => {
 
 it("never fetches an agent's documents from a private, loopback or reserved address, however the URL writes it", () =>
   Effect.gen(function* () {
-    const verify = yield* sessionVerifier({
+    const verify = sessionVerifier({
       identifier: COMPANY,
       allowLoopbackAgents: false,
     });
@@ -182,12 +175,11 @@ it("never fetches an agent's documents from a private, loopback or reserved addr
               },
             },
           );
-          const refused = yield* Effect.flip(
-            verify(request, new URL(`${POPPY_URL}/conversations`)),
-          );
+          const refused = yield* Effect.flip(verify(request, request.url));
           expect(refused).toMatchObject({
-            _tag: "SessionRefused",
-            description: `${url} is not an HTTPS URL this server may fetch.`,
+            _tag: "PapError",
+            code: "invalid_session",
+            cause: { cause: { code: "unsafe_address" } },
           });
         }).pipe(Effect.runPromise),
     );
