@@ -84,6 +84,10 @@ directly; these items do not restate them.
   moves to the public API; delete unused public interfaces before publishing
   them; make what a sender produces correct rather than the receiver lenient;
   word tools and instructions so they work on any chat channel.
+- [ ] An MCP tool description explains its result, the failures the caller
+  can correct, and the alternative tool when callers could confuse the two.
+- [ ] A user-facing error with a known fix says what to do. Error messages
+  and CLI `--help` text carry no documentation links.
 - [ ] Name interfaces, records, branches and files for what they hold or
   deliver, never for a phase. Use the short everyday word, the ecosystem's own
   field names, and error names that state what the caller observes. New
@@ -135,8 +139,8 @@ directly; these items do not restate them.
   backward-compatibility code, and delete the old path when the new one lands.
 - [ ] Public end-to-end tests run on the CI provider's standard runners
   without secrets, on merges to main, on a schedule or by hand; private
-  end-to-end suites run by hand. No nightly suites and no runner fleets of our
-  own. Anything that accumulates has a retention policy.
+  end-to-end suites run by hand. No separate nightly suite and no runner
+  fleets of our own. Anything that accumulates has a retention policy.
 
 ## Tests and evaluations
 
