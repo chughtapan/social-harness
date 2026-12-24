@@ -53,14 +53,38 @@ export const features = {
 };
 
 /**
+ * When each subject was counted, by the subject's text. The times of a subject
+ * are in order, oldest first.
+ */
+type CountedTimes = Map<string, number[]>;
+
+/** An instance that no message has ended. */
+interface UnfinishedInstance {
+  readonly subject: MonitoringSubject;
+  readonly startedAt: number;
+}
+
+/** What `clientUnfinishedInstances` keeps between observations. */
+interface UnfinishedInstancesContext {
+  readonly countedTimes: CountedTimes;
+  /** The unfinished instances, by the text of their conversation and norm. */
+  readonly unfinished: Map<string, UnfinishedInstance>;
+}
+
+/**
  * The number of conversations a client started in the past 7 days, whether
  * or not the firewall allowed their first messages.
  */
 function clientConversationLoad(): MonitoringFeature {
-  const count = recentCount();
+  const countedTimes: CountedTimes = new Map();
   return {
-    observe: ({ client, startsConversation, timestamp }) =>
-      startsConversation ? [count.add({ client }, timestamp)] : [],
+    observe: ({ client, startsConversation, timestamp }) => {
+      if (!startsConversation) {
+        return [];
+      }
+      const changed = addTime(countedTimes, { client }, timestamp);
+      return [changed];
+    },
   };
 }
 
@@ -69,17 +93,17 @@ function clientConversationLoad(): MonitoringFeature {
  * the past 7 days, whichever side sent them.
  */
 function clientMessageTypeLoad(): MonitoringFeature {
-  const count = recentCount();
+  const countedTimes: CountedTimes = new Map();
   return {
-    observe: (observation) =>
-      observation.result === "blocked"
-        ? []
-        : observation.messageTypes.map((messageType) =>
-            count.add(
-              { client: observation.client, messageType },
-              observation.timestamp,
-            ),
-          ),
+    observe: (observation) => {
+      if (observation.result === "blocked") {
+        return [];
+      }
+      const { client, messageTypes, timestamp } = observation;
+      return messageTypes.map((messageType) =>
+        addTime(countedTimes, { client, messageType }, timestamp),
+      );
+    },
   };
 }
 
@@ -89,64 +113,94 @@ function clientMessageTypeLoad(): MonitoringFeature {
  * has at most one active instance of a norm.
  */
 function clientUnfinishedInstances(): MonitoringFeature {
-  const count = recentCount();
-  const active = new Map<string, [MonitoringSubject, number]>();
+  const context: UnfinishedInstancesContext = {
+    countedTimes: new Map(),
+    unfinished: new Map(),
+  };
   return {
-    observe: (observation) => {
-      if (
-        observation.result === "blocked" ||
-        observation.startsInstance === observation.endsInstance
-      ) {
-        return [];
-      }
-      const { client, conversationId, timestamp } = observation;
-      return observation.messageTypes.flatMap((messageType) => {
-        const instance = JSON.stringify([conversationId, messageType.norm]);
-        if (observation.startsInstance) {
-          active.set(instance, [{ client, messageType }, timestamp]);
-          return [count.add({ client, messageType }, timestamp)];
-        }
-        const started = active.get(instance);
-        active.delete(instance);
-        return started ? [count.remove(started[0], timestamp, started[1])] : [];
-      });
-    },
+    observe: (observation) => countUnfinishedInstances(context, observation),
   };
 }
 
-/**
- * Counts what happened for each subject in the past 7 days, in append order.
- * `remove` takes back the entry added at a time, once the subject no longer
- * counts it.
- */
-function recentCount() {
-  const times = new Map<string, number[]>();
-  const change =
-    (apply: (recent: number[], entry: number) => void) =>
-    (subject: MonitoringSubject, timestamp: number, entry = timestamp) => {
-      const text = subjectText(subject);
-      const recent = times.get(text) ?? [];
-      times.set(text, recent);
-      const oldest = recent.findIndex((at) => timestamp - at < WINDOW);
-      recent.splice(0, oldest === -1 ? recent.length : oldest);
-      const previous = recent.length;
-      apply(recent, entry);
-      return { subject, previous, value: recent.length };
-    };
-  return {
-    add: change((recent, timestamp) => {
-      const last = recent.at(-1);
-      recent.push(timestamp);
-      // Concurrent conversations can commit out of timestamp order.
-      if (last !== undefined && timestamp < last) {
-        recent.sort((a, b) => a - b);
-      }
-    }),
-    remove: change((recent, added) => {
-      const at = recent.indexOf(added);
-      recent.splice(at, at === -1 ? 0 : 1);
-    }),
-  };
+function countUnfinishedInstances(
+  { countedTimes, unfinished }: UnfinishedInstancesContext,
+  observation: MonitoringObservation,
+): readonly MonitoringValue[] {
+  if (observation.result === "blocked") {
+    return [];
+  }
+  const { client, conversationId, timestamp } = observation;
+  const { messageTypes, startsInstance, endsInstance } = observation;
+  // A message that starts and ends its instance leaves nothing unfinished.
+  if (startsInstance === endsInstance) {
+    return [];
+  }
+
+  const changed: MonitoringValue[] = [];
+  for (const messageType of messageTypes) {
+    const instanceText = JSON.stringify([conversationId, messageType.norm]);
+    if (startsInstance) {
+      const subject = { client, messageType };
+      unfinished.set(instanceText, { subject, startedAt: timestamp });
+      changed.push(addTime(countedTimes, subject, timestamp));
+      continue;
+    }
+    const ended = unfinished.get(instanceText);
+    unfinished.delete(instanceText);
+    if (ended !== undefined) {
+      const { subject, startedAt } = ended;
+      changed.push(removeTime(countedTimes, subject, startedAt, timestamp));
+    }
+  }
+  return changed;
+}
+
+/** Counts the subject once more, at `timestamp`. */
+function addTime(
+  countedTimes: CountedTimes,
+  subject: MonitoringSubject,
+  timestamp: number,
+): MonitoringValue {
+  const times = recentTimes(countedTimes, subject, timestamp);
+  const previous = times.length;
+  const last = times.at(-1);
+  times.push(timestamp);
+  // Concurrent conversations can commit out of timestamp order.
+  if (last !== undefined && timestamp < last) {
+    times.sort((a, b) => a - b);
+  }
+  return { subject, previous, value: times.length };
+}
+
+/** Takes back the count added at `addedAt`, unless it has expired by `timestamp`. */
+function removeTime(
+  countedTimes: CountedTimes,
+  subject: MonitoringSubject,
+  addedAt: number,
+  timestamp: number,
+): MonitoringValue {
+  const times = recentTimes(countedTimes, subject, timestamp);
+  const previous = times.length;
+  const index = times.indexOf(addedAt);
+  if (index !== -1) {
+    times.splice(index, 1);
+  }
+  return { subject, previous, value: times.length };
+}
+
+/** The subject's own list of times, after dropping those 7 days or more before `timestamp`. */
+function recentTimes(
+  countedTimes: CountedTimes,
+  subject: MonitoringSubject,
+  timestamp: number,
+) {
+  const text = subjectText(subject);
+  const times = countedTimes.get(text) ?? [];
+  countedTimes.set(text, times);
+  const firstRecent = times.findIndex((time) => timestamp - time < WINDOW);
+  const expiredCount = firstRecent === -1 ? times.length : firstRecent;
+  times.splice(0, expiredCount);
+  return times;
 }
 
 /** A string that is the same for two equal subjects. */
