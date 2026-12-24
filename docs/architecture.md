@@ -88,13 +88,13 @@ If the firewall blocks a message from the Server Agent, Social Harness returns a
 
 If an internal error prevents the check from completing, Social Harness tells the sender “service temporarily unavailable” and asks them to retry.
 
-## Decision provider
-
-The [decision provider](./reference/decision-provider.md) answers yes-or-no and multiple-choice questions.
-
 ## Monitoring
 
 [Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
+
+## Decision provider
+
+The [decision provider](./reference/decision-provider.md) answers yes-or-no and multiple-choice questions.
 
 ## Get started
 

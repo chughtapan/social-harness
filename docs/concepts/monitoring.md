@@ -8,17 +8,6 @@ read_when:
 
 A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
 
-Each deployment decides which signatures monitoring runs, and gives each a name.
-
-```mermaid
-sequenceDiagram
-    participant E as Event store
-    participant M as Monitoring
-
-    M->>E: Read events
-    M->>E: Append an alert for each finding
-```
-
 ## Features
 
 A feature returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
@@ -28,6 +17,8 @@ A deployment MAY configure monitoring to infer the message types of a `say` from
 ## Signatures
 
 A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
+
+Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ## Alerts
 
