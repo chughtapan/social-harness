@@ -191,19 +191,40 @@ export function unmet(required: Condition, context: Context) {
     .map((part) => `This message requires that ${describe(part)}.`);
 }
 
-/** Whether some message could meet the condition when exactly these facts are set. */
-export function canHold(
-  required: Condition,
-  isSet: (name: string) => boolean,
-): boolean {
+/** At startup, a comparison that needs a message field can still go either way. */
+export function canHold(required: Condition, context: Context): boolean {
   return (
     evaluate(required, (leaf) => {
-      if (!factsIn(leaf).every(isSet)) {
+      if (!factsIn(leaf).every((name) => context.facts.has(name))) {
         return false;
       }
-      return "fact" in leaf ? true : undefined;
+      if ("fact" in leaf) {
+        return true;
+      }
+      if ("equals" in leaf && isEqual(...leaf.equals)) {
+        return true;
+      }
+      if ("subset" in leaf && isEqual(...leaf.subset)) {
+        return true;
+      }
+      return valuesIn(leaf).some((item) => valueOf(item, context) === undefined)
+        ? undefined
+        : passes(leaf, context);
     }) !== false
   );
+}
+
+/** Apply the same fact changes during compilation, live checks and replay. */
+export function nextFacts(context: Context, effect?: Effect): Facts {
+  const facts = new Map(context.facts);
+  for (const name of effect?.clearFacts ?? []) {
+    facts.delete(name);
+  }
+  for (const [name, source] of Object.entries(effect?.setFacts ?? {})) {
+    const value = source === true ? true : valueOf(source, context);
+    facts.set(name, { value, timestamp: context.timestamp });
+  }
+  return facts;
 }
 
 /** Every test in a condition, at any depth. */
@@ -237,9 +258,11 @@ export function valuesIn(leaf: Test): readonly Value[] {
 }
 
 /** The value in the message or instance. A fact that is not set has none. */
-export function valueOf(item: Value, context: Context): unknown {
+function valueOf(item: Value, context: Context): unknown {
   if ("field" in item) {
-    return context.fields[item.field];
+    return Object.hasOwn(context.fields, item.field)
+      ? context.fields[item.field]
+      : undefined;
   }
   if ("fact" in item) {
     return context.facts.get(item.fact)?.value;
