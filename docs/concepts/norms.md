@@ -21,7 +21,7 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 | Field | Meaning |
 | --- | --- |
 | `senders` | Which agents may send the message. The list contains `client`, `server`, or both. |
-| `fields` | JSON Schema for the message’s content. |
+| [`fields`](#field-constraints) | JSON Schema for the message’s content. |
 | `starts`, `ends` | Whether the message starts or ends an instance of the norm. |
 | `when` | Facts that MUST already hold in the instance. |
 | `clears`, `sets` | Facts the message removes or establishes. |
