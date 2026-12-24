@@ -21,72 +21,64 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 | Field | Meaning |
 | --- | --- |
 | `sender` | Which agent may send the message: `client`, `server` or `either`. |
-| `maxPerInstance` | How many messages of this type one instance accepts. Optional. |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
-| [`precondition`](#preconditions) | The condition that MUST hold before the message. Optional. |
-| [`effect`](#effects) | What the message changes in the instance. Optional. |
-
-```json
-"pick": {
-  "sender": "client",
-  "fieldsSchema": {
-    "type": "object",
-    "required": ["slot"],
-    "properties": {
-      "slot": { "type": "string", "format": "date-time" }
-    },
-    "additionalProperties": false
-  },
-  "precondition": { "member": [{ "field": "slot" }, { "fact": "offered" }] },
-  "effect": { "endInstance": true }
-}
-```
+| `maxPerInstance` | How many messages of this type an instance MAY accept. |
+| [`precondition`](#preconditions) | Condition that MUST already hold in the instance. |
+| `effect` | Whether the message starts or ends an instance of the norm (`startInstance`, `endInstance`), and the facts it removes or establishes (`clearFacts`, `setFacts`). |
 
 ## Instances and facts
 
-A conversation can have at most one active instance of each norm.
+A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
 
-A message type whose effect has `startInstance` requires that its norm has no active instance. Every other message type requires an active instance.
+A message with `startInstance` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if it has no `precondition`.
 
-A **fact** is a named value in an instance. A fact set without a value is a flag. Facts are the fluents of [event calculus](https://en.wikipedia.org/wiki/Event_calculus): messages change them, and they persist until another message does.
+| What the message does | `startInstance` | `endInstance` | What it MAY include |
+| --- | --- | --- | --- |
+| Starts an instance | `true` | Omitted | `setFacts` |
+| Continues an instance | Omitted | Omitted | `maxPerInstance`, `precondition`, `clearFacts`, `setFacts` |
+| Ends an instance | Omitted | `true` | `maxPerInstance`, `precondition` |
+| Completes the exchange in one message | `true` | `true` | None |
+
+Each message type MUST NOT include anything other than what is shown for its `startInstance` and `endInstance` combination.
+
+A message MAY set a fact to `true`, to one of its fields, or to its `sender` or `recipient`. Setting a fact again MUST replace its value. A message MUST NOT set and clear the same fact.
 
 ## Preconditions
-
-A precondition reads the message and the facts. It changes nothing.
 
 | Condition | Holds when |
 | --- | --- |
 | `fact` | The fact is set. |
-| `and`, `or` | All of the conditions hold, or at least one does. |
-| `not` | The condition does not hold. |
-| `equals` | Both values are the same. |
+| `and`, `or`, `not` | All, at least one, or none of the conditions hold. |
+| `equals` | The two values are the same JSON value. |
 | `member` | The first value is an item of the second. |
 | `subset` | Every item of the first value is an item of the second. |
-| `setForAtLeast` | The fact was last set at least that many seconds ago. |
+| `elapsed` | The fact is set, and was last set at least as many seconds ago as its value. |
 
-A value is a `field` of the message, the value of a `fact`, or a `participant`: the message’s `sender` or `recipient`, as `client` or `server`. A comparison with a fact that is not set does not hold.
+A condition MAY compare a `field` of the message, the value of a `fact`, and the message’s `sender` or `recipient`. A comparison with a fact that is not set MUST NOT hold.
 
-## Effects
-
-| Field | Effect |
-| --- | --- |
-| `startInstance` | Starts an instance with no facts set. |
-| `clearFacts` | Clears each fact in the list. |
-| `setFacts` | Sets each fact to `true`, to a `field` of the message or to a `participant`. The new value replaces the old one. |
-| `endInstance` | Ends the instance. |
-
-A blocked message has no effect.
+```json
+"precondition": {
+  "and": [
+    { "equals": [{ "fact": "turn" }, { "participant": "sender" }] },
+    { "subset": [{ "field": "slots" }, { "fact": "offered" }] }
+  ]
+},
+"effect": {
+  "clearFacts": ["requested"],
+  "setFacts": {
+    "countered": true,
+    "offered": { "field": "slots" },
+    "turn": { "participant": "recipient" }
+  }
+}
+```
 
 ## Well-formed norms
 
-- At least one message type starts an instance, and at least one ends it.
-- A message type that starts an instance has no `precondition`, `clearFacts` or `maxPerInstance`.
-- A message type that ends an instance has no `clearFacts` or `setFacts`.
-- A message type does not set and clear the same fact.
-- Some message type sets each fact that a precondition or `clearFacts` names.
-- Every message type that sets a fact gives it the same type of value.
-- Each field that a precondition or effect names is required.
-- The values in a condition have the types it compares. `setForAtLeast` takes a number that cannot be negative.
+- For each fact in `precondition` or `clearFacts`, an earlier message can set it.
+- Every message type that sets a fact MUST give it the same type of value.
+- `fieldsSchema` MUST require each field that `precondition` or `effect` names.
+- At least one permitted sequence of messages starts and ends an instance.
 
 ## Built-in `message` norm
 
@@ -97,6 +89,7 @@ A blocked message has no effect.
   "messageTypes": {
     "say": {
       "sender": "either",
+      "effect": { "startInstance": true, "endInstance": true },
       "fieldsSchema": {
         "type": "object",
         "required": ["text"],
@@ -104,38 +97,19 @@ A blocked message has no effect.
           "text": { "type": "string" }
         },
         "additionalProperties": false
-      },
-      "effect": { "startInstance": true, "endInstance": true }
+      }
     }
   }
 }
 ```
 
-## Lisp syntax
-
-A norm can be written in Lisp. It is one `norm` form followed by one `message` form for each message type. Names from the JSON definition are written in lowercase with hyphens.
-
-| Lisp | JSON |
-| --- | --- |
-| `:keyword value` | A field with one plain value. |
-| `(field name ...)` | A property of `fieldsSchema`. It is required unless `:optional true` is given. |
-| `(items ...)` | `items` of an array field. |
-| `(precondition condition)` | `precondition` |
-| `(and a b)`, `(member a b)` | A condition with its operands in order. |
-| `offered` | `{ "fact": "offered" }` |
-| `?slot` | `{ "field": "slot" }` |
-| `?sender`, `?recipient` | `{ "participant": "sender" }`, `{ "participant": "recipient" }` |
-| `(effect ...)` | `effect` |
-| `(start-instance)`, `(end-instance)` | `"startInstance": true`, `"endInstance": true` |
-| `(clear offered)` | An entry in `clearFacts`. |
-| `(set hold-due)` | An entry in `setFacts` with the value `true`. |
-| `(set offered ?slots)` | An entry in `setFacts` with that value. |
-
-An object field contains its own `field` forms. Undeclared fields are not allowed. No field is named `norm`, `type`, `sender` or `recipient`. A `;` starts a comment that runs to the end of the line.
-
 ## Example of a booking norm
 
-The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks one of the offered slots. Either agent may decline while the booking is active.
+The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks a slot. Either agent may decline while the booking is active.
+
+In this Lisp shorthand, `message` declares a message type and `:sender` names its sender. Each message requires exactly the content fields shown. `?slot` is the message’s `slot` field, and `offered` is a fact.
+
+A fact set without a value is `true`. For a `list` field, `:format` applies to each item in the array.
 
 ```lisp
 (norm booking
@@ -151,8 +125,7 @@ The Client Agent requests a meeting, and the Server Agent offers one to three ti
 
 (message offer
   :sender server
-  (field slots :type array :min-items 1 :max-items 3
-    (items :type string :format date-time))
+  (field slots :type list :min-items 1 :max-items 3 :format date-time)
   (field length :type string :format duration)
   (precondition requested)
   (effect
@@ -171,6 +144,8 @@ The Client Agent requests a meeting, and the Server Agent offers one to three ti
   (effect
     (end-instance)))
 ```
+
+The `offered` fact holds the slots the Server Agent offered. The norm permits only one of those slots for `slot`.
 
 ## Field constraints
 

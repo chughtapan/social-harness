@@ -50,17 +50,17 @@ interface EqualsCondition {
 
 /** Holds when the first value is an item of the second. */
 interface MemberCondition {
-  member: readonly [Value, Value];
+  member: readonly [Value, FieldValue | FactValue];
 }
 
 /** Holds when every item of the first value is an item of the second. */
 interface SubsetCondition {
-  subset: readonly [Value, Value];
+  subset: readonly [FieldValue | FactValue, FieldValue | FactValue];
 }
 
-/** Holds when the fact was last set at least that many seconds ago. */
-interface SetForAtLeastCondition {
-  setForAtLeast: readonly [FactValue, Value];
+/** Holds when the fact was last set at least as many seconds ago as its value. */
+interface ElapsedCondition {
+  elapsed: FactValue;
 }
 
 type Condition =
@@ -71,7 +71,7 @@ type Condition =
   | EqualsCondition
   | MemberCondition
   | SubsetCondition
-  | SetForAtLeastCondition;
+  | ElapsedCondition;
 
 /** The value of each fact to set. A flag is set to true. */
 type SetFacts = Record<Fact, true | FieldValue | ParticipantValue>;
@@ -79,6 +79,7 @@ type SetFacts = Record<Fact, true | FieldValue | ParticipantValue>;
 interface StartingEffect {
   startInstance: true;
   endInstance?: never;
+  clearFacts?: never;
   setFacts?: SetFacts;
 }
 
@@ -92,11 +93,15 @@ interface ContinuingEffect {
 interface EndingEffect {
   startInstance?: never;
   endInstance: true;
+  clearFacts?: never;
+  setFacts?: never;
 }
 
 interface StandaloneEffect {
   startInstance: true;
   endInstance: true;
+  clearFacts?: never;
+  setFacts?: never;
 }
 
 interface BaseMessageType {
@@ -127,11 +132,11 @@ interface Norm {
 }
 
 /** A fact that is set. */
-interface SetFact {
+interface FactState {
   /** A flag has the value true. */
   value: unknown;
 
-  /** When the fact was last set. */
+  /** Unix milliseconds when the fact was last set. */
   timestamp: number;
 }
 
@@ -143,7 +148,7 @@ interface NewInstance {
 interface ActiveInstance {
   state: "active";
   norm: Norm;
-  facts: Record<Fact, SetFact>;
+  facts: Record<Fact, FactState>;
 
   /** How many messages of each type the instance has accepted. */
   messageCounts: Record<MessageTypeName, number>;
@@ -171,6 +176,7 @@ type TransitionResult = TransitionAcceptedResult | TransitionRejectedResult;
 
 /**
  * Checks a message against an instance of its norm.
+ * The timestamp is when the message is checked, in Unix milliseconds.
  * A starting message requires a new instance.
  * Acceptance returns the updated instance.
  * Rejection returns feedback explaining what the norm requires.
