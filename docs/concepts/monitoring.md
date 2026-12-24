@@ -6,6 +6,8 @@ read_when:
   - You need to interpret an alert
 ---
 
+A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
+
 Monitoring turns each message the [firewall](../architecture.md#firewall) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ```mermaid
@@ -30,27 +32,15 @@ sequenceDiagram
 
 ## Observations
 
-An observation is a [stored](../reference/storage.md) message event with:
-
-- `client`: The conversation’s Client Agent.
-- `result`: Whether the firewall allowed or blocked the message.
-- `messageTypes`: The message types of an allowed message, each with its definition from the norm. A blocked message has none.
-
-Monitoring MUST build one observation for each [`FirewallEvent`](../reference/firewall.md#types), from that event and its message.
-
 By default, an allowed message has the one message type it specifies. A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.md). Monitoring MAY infer several message types or none.
 
 ## Features
 
 A feature keeps a measurement up to date as monitoring passes it observations. For each observation, it returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
 
-Monitoring MUST pass each observation once, in append order, to each feature a signature reads.
-
 ## Signatures
 
 A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
-
-After the features observe an observation, monitoring MUST evaluate each signature once, with the observation’s timestamp and the values that signature’s features returned for the observation.
 
 ## Alerts
 

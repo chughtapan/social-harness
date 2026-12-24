@@ -26,7 +26,22 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 | `when` | Facts that MUST already hold in the instance. |
 | `clears`, `sets` | Facts the message removes or establishes. |
 
-### Field constraints
+## Instances and facts
+
+A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
+
+A message with `starts` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if `when` is empty.
+
+| What the message does | `starts` | `ends` | Fact lists to include |
+| --- | --- | --- | --- |
+| Starts an instance | `true` | `false` | `sets` |
+| Continues an instance | `false` | `false` | `when`, `clears`, `sets` |
+| Ends an instance | `false` | `true` | `when` |
+| Completes the exchange in one message | `true` | `true` | None |
+
+Each message type MUST include exactly the fact lists shown for its `starts` and `ends` combination. A required list MAY be empty (`[]`).
+
+## Field constraints
 
 The schema applies to all fields except `norm` and `type`. `properties` defines those fields, and every field listed in `required` MUST be present. If `additionalProperties` is `false`, the message MUST omit undeclared fields.
 
@@ -47,21 +62,6 @@ The schema applies to all fields except `norm` and `type`. `properties` defines 
 | `duration` | An ISO 8601 duration. | `PT30M` |
 
 A field’s `description` specifies what the field may contain.
-
-## Instances and facts
-
-A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
-
-A message with `starts` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if `when` is empty.
-
-| What the message does | `starts` | `ends` | Fact lists to include |
-| --- | --- | --- | --- |
-| Starts an instance | `true` | `false` | `sets` |
-| Continues an instance | `false` | `false` | `when`, `clears`, `sets` |
-| Ends an instance | `false` | `true` | `when` |
-| Completes the exchange in one message | `true` | `true` | None |
-
-Each message type MUST include exactly the fact lists shown for its `starts` and `ends` combination. A required list MAY be empty (`[]`).
 
 ## Well-formed norms
 
