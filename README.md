@@ -5,6 +5,8 @@ the server enforces on every message. The rules for a conversation are a
 *norm*: which messages each side may send, in what order, and what each may
 contain.
 
+[Set up Social Harness with Railway or Docker Compose](docs/setup.md) to connect a PAP server and view agent activity in Grafana.
+
 ## Try it
 
 Give a coding agent this prompt. It runs a server on your machine and walks

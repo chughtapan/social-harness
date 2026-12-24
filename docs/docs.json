@@ -17,6 +17,7 @@
             "group": "Documentation",
             "pages": [
               "overview",
+              "setup",
               "spec",
               "norms"
             ]

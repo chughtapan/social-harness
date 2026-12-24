@@ -1,24 +1,20 @@
 {
   "services": {
-    "postgres": {
+    "2469a9f2-07de-4458-9a42-50c16d0036c3": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
       "name": "postgres",
       "source": {
         "image": "postgres:17-alpine"
       },
-      "volumeMounts": {
-        "data": {
-          "mountPath": "/var/lib/postgresql/data"
-        }
-      },
       "variables": {
-        "POSTGRES_DB": {
-          "defaultValue": "harness"
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{PGHOST}}:${{PGPORT}}/${{POSTGRES_DB}}"
         },
-        "POSTGRES_PASSWORD": {
-          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
-        },
-        "POSTGRES_USER": {
-          "defaultValue": "postgres"
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata"
         },
         "PGHOST": {
           "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}"
@@ -26,24 +22,28 @@
         "PGPORT": {
           "defaultValue": "5432"
         },
-        "DATABASE_URL": {
-          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{PGHOST}}:${{PGPORT}}/${{POSTGRES_DB}}"
+        "POSTGRES_DB": {
+          "defaultValue": "harness"
         },
-        "PGDATA": {
-          "defaultValue": "/var/lib/postgresql/data/pgdata"
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres"
+        }
+      },
+      "volumeMounts": {
+        "2469a9f2-07de-4458-9a42-50c16d0036c3": {
+          "mountPath": "/var/lib/postgresql/data"
         }
       }
     },
-    "sharnessd": {
+    "4f73bfd5-8388-41f5-b41f-59f94522d50a": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
       "name": "sharnessd",
-      "source": {
-        "repo": "https://github.com/chughtapan/social-harness",
-        "branch": "setup-social-harness"
-      },
-      "build": {
-        "builder": "DOCKERFILE",
-        "dockerfilePath": "Dockerfile"
-      },
       "networking": {
         "serviceDomains": {
           "<hasDomain>:4319": {
@@ -51,28 +51,28 @@
           }
         }
       },
+      "source": {
+        "branch": "setup-social-harness",
+        "repo": "chughtapan/social-harness"
+      },
       "variables": {
         "PORT": {
           "defaultValue": "4319"
         },
+        "SHARNESS_API_KEY": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
         "SHARNESS_DATABASE_URL": {
           "defaultValue": "${{postgres.DATABASE_URL}}"
-        },
-        "SHARNESS_API_KEY": {
-          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
         }
       }
     },
-    "grafana": {
+    "80be2f70-1d87-4267-93dc-811faa6c0e55": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
       "name": "grafana",
-      "source": {
-        "repo": "https://github.com/chughtapan/social-harness",
-        "branch": "setup-social-harness"
-      },
-      "build": {
-        "builder": "DOCKERFILE",
-        "dockerfilePath": "deploy/grafana/Dockerfile"
-      },
       "networking": {
         "serviceDomains": {
           "<hasDomain>:3000": {
@@ -80,27 +80,34 @@
           }
         }
       },
+      "source": {
+        "branch": "setup-social-harness",
+        "repo": "chughtapan/social-harness"
+      },
       "variables": {
-        "PORT": {
-          "defaultValue": "3000"
-        },
-        "PGHOST": {
-          "defaultValue": "${{postgres.PGHOST}}"
-        },
-        "PGPORT": {
-          "defaultValue": "${{postgres.PGPORT}}"
+        "GF_SECURITY_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
         },
         "PGDATABASE": {
           "defaultValue": "${{postgres.POSTGRES_DB}}"
         },
-        "PGUSER": {
-          "defaultValue": "${{postgres.POSTGRES_USER}}"
+        "PGHOST": {
+          "defaultValue": "${{postgres.PGHOST}}"
         },
         "PGPASSWORD": {
           "defaultValue": "${{postgres.POSTGRES_PASSWORD}}"
         },
-        "GF_SECURITY_ADMIN_PASSWORD": {
-          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
+        "PGPORT": {
+          "defaultValue": "${{postgres.PGPORT}}"
+        },
+        "PGUSER": {
+          "defaultValue": "${{postgres.POSTGRES_USER}}"
+        },
+        "PORT": {
+          "defaultValue": "3000"
+        },
+        "RAILWAY_DOCKERFILE_PATH": {
+          "defaultValue": "deploy/grafana/Dockerfile"
         }
       }
     }

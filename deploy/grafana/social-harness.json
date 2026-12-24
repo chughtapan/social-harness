@@ -2,7 +2,7 @@
   "uid": "social-harness",
   "title": "Social Harness",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 3,
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -10,6 +10,110 @@
   "refresh": "10s",
   "timezone": "browser",
   "panels": [
+    {
+      "id": 8,
+      "title": "Active client agents",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 3,
+        "w": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT payload #> '{message,sender}') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "cyan"
+          },
+          "unit": "locale",
+          "decimals": 0
+        }
+      },
+      "description": "Client agents that sent a message in the selected time range. Each Client ID, User ID and Agent ID combination counts once."
+    },
+    {
+      "id": 9,
+      "title": "Active users",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "h": 3,
+        "w": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT (payload #>> '{message,sender,clientId}', payload #>> '{message,sender,userId}')) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "unit": "locale",
+          "decimals": 0
+        }
+      },
+      "description": "Users whose agents sent a message in the selected time range. User IDs are scoped to each client."
+    },
     {
       "id": 1,
       "title": "Active conversations",
@@ -19,10 +123,10 @@
         "type": "grafana-postgresql-datasource"
       },
       "gridPos": {
-        "x": 0,
+        "x": 16,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "h": 3,
+        "w": 8
       },
       "targets": [
         {
@@ -46,7 +150,9 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
@@ -54,7 +160,8 @@
             "mode": "fixed",
             "fixedColor": "blue"
           },
-          "unit": "short"
+          "unit": "locale",
+          "decimals": 0
         }
       }
     },
@@ -67,10 +174,10 @@
         "type": "grafana-postgresql-datasource"
       },
       "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
+        "x": 0,
+        "y": 3,
+        "h": 3,
+        "w": 8
       },
       "targets": [
         {
@@ -94,7 +201,9 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
@@ -102,7 +211,8 @@
             "mode": "fixed",
             "fixedColor": "green"
           },
-          "unit": "short"
+          "unit": "locale",
+          "decimals": 0
         }
       }
     },
@@ -115,10 +225,10 @@
         "type": "grafana-postgresql-datasource"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
+        "x": 8,
+        "y": 3,
+        "h": 3,
+        "w": 8
       },
       "targets": [
         {
@@ -142,7 +252,9 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
@@ -150,7 +262,8 @@
             "mode": "fixed",
             "fixedColor": "purple"
           },
-          "unit": "short"
+          "unit": "locale",
+          "decimals": 0
         }
       }
     },
@@ -163,10 +276,10 @@
         "type": "grafana-postgresql-datasource"
       },
       "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
+        "x": 16,
+        "y": 3,
+        "h": 3,
+        "w": 8
       },
       "targets": [
         {
@@ -190,7 +303,9 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "horizontal",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
@@ -198,7 +313,8 @@
             "mode": "fixed",
             "fixedColor": "orange"
           },
-          "unit": "short"
+          "unit": "locale",
+          "decimals": 0
         }
       }
     },
@@ -212,9 +328,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 6,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "targets": [
         {
@@ -239,7 +355,9 @@
             "stacking": {
               "mode": "normal",
               "group": "A"
-            }
+            },
+            "barMaxWidth": 28,
+            "showPoints": "never"
           }
         },
         "overrides": [
@@ -296,9 +414,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 6,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "targets": [
         {
@@ -323,7 +441,9 @@
             "stacking": {
               "mode": "normal",
               "group": "A"
-            }
+            },
+            "barMaxWidth": 28,
+            "showPoints": "never"
           }
         },
         "overrides": [
@@ -371,6 +491,90 @@
       }
     },
     {
+      "id": 10,
+      "title": "Client agent activity",
+      "type": "table",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH submissions AS (SELECT conversation_id, occurred_at_ms, payload #> '{message,sender}' AS sender, lead(payload) OVER (PARTITION BY conversation_id ORDER BY position) AS decision, payload #>> '{message,id}' AS id FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('message','allowed','blocked')) SELECT sender->>'agentId' AS \"Agent ID\", sender->>'userId' AS \"User ID\", sender->>'clientId' AS \"Client ID\", count(DISTINCT conversation_id) AS \"Conversations\", count(*) AS \"Messages sent\", count(*) FILTER (WHERE decision->>'type' = 'blocked' AND decision->>'msgId' = id) AS \"Blocked\", to_timestamp(max(occurred_at_ms) / 1000.0) AS \"Last message\" FROM submissions WHERE jsonb_typeof(sender) = 'object' GROUP BY sender ORDER BY max(occurred_at_ms) DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 70
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Blocked"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Messages sent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Conversations"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 117
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last message"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 7,
       "title": "Latest monitoring alerts",
       "type": "table",
@@ -380,9 +584,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 20,
         "w": 24,
-        "h": 7
+        "h": 5
       },
       "targets": [
         {
@@ -395,7 +599,40 @@
           "rawQuery": true,
           "rawSql": "SELECT to_timestamp(occurred_at_ms / 1000.0) AS \"Time\", payload->>'signature' AS \"Signature\", conversation_id AS \"Conversation\", payload->>'msgId' AS \"Message\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'alert' ORDER BY position DESC LIMIT 100"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Message"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Conversation"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
