@@ -10,7 +10,7 @@ A **feature** is a measurement computed from the events. A **signature** reads f
 
 ## Features
 
-A feature returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
+A feature returns one value for each subject it measures: a Client Agent, or a Client Agent’s use of one message type.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
@@ -44,6 +44,6 @@ For example, a signature named `client-requests` raises an alert about one Clien
     "agentId": "agent-1"
   },
   "messageType": { "norm": "booking", "type": "request" },
-  "reason": "The client sent more requests than the signature allows."
+  "reason": "20 reached the threshold of 20."
 }
 ```

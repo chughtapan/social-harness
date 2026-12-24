@@ -18,7 +18,7 @@ The PAP Adapter MUST verify each request’s **Session** and construct the [`Age
 
 ## Norm discovery
 
-The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
+The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#task-coverage).
 
 The Client Agent SHOULD read the skill from its advertised URL before sending its first message.
 

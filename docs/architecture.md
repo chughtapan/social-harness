@@ -52,7 +52,7 @@ An **instance** is one execution of a norm. Messages can set and clear **facts**
 
 The built-in `message` norm has one message type, `say`. Each `say` starts and ends an instance.
 
-Social Harness MAY accept free text from either agent only when the server has configured the [built-in `message` norm](./concepts/norms.md#built-in-message-norm). The adapter supplies `norm` and `type` on the sender’s behalf, mapping the text to a `say` message under that norm.
+Social Harness MAY accept free text from either agent only when the server has configured the [built-in `message` norm](./concepts/norms.md#built-in-message-norm). The PAP adapter supplies `norm` and `type` on the sender’s behalf, mapping the text to a `say` message under that norm.
 
 ## Firewall
 
@@ -87,7 +87,7 @@ If an internal error prevents the check from completing, Social Harness tells th
 
 ## Monitoring
 
-[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
+[Monitoring](./concepts/monitoring.md) tracks each Client Agent’s workload across conversations. It raises alerts without blocking messages.
 
 ## Get started
 
