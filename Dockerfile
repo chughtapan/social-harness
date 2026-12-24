@@ -12,7 +12,7 @@ COPY skills/ skills/
 RUN pnpm nx run @social-harness/social-harness:build
 WORKDIR /deploy
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN pnpm install --prod --frozen-lockfile --ignore-scripts --offline --filter @social-harness/social-harness
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --prefer-offline --filter @social-harness/social-harness
 RUN cp -R /build/dist /build/skills /build/examples /build/LICENSE .
 
 FROM node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d

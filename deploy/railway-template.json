@@ -28,13 +28,16 @@
         },
         "DATABASE_URL": {
           "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{PGHOST}}:${{PGPORT}}/${{POSTGRES_DB}}"
+        },
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata"
         }
       }
     },
     "sharnessd": {
       "name": "sharnessd",
       "source": {
-        "repo": "chughtapan/social-harness",
+        "repo": "https://github.com/chughtapan/social-harness",
         "branch": "setup-social-harness"
       },
       "build": {
@@ -43,7 +46,7 @@
       },
       "networking": {
         "serviceDomains": {
-          "<hasDomain>": {
+          "<hasDomain>:4319": {
             "port": 4319
           }
         }
@@ -63,7 +66,7 @@
     "grafana": {
       "name": "grafana",
       "source": {
-        "repo": "chughtapan/social-harness",
+        "repo": "https://github.com/chughtapan/social-harness",
         "branch": "setup-social-harness"
       },
       "build": {
@@ -72,7 +75,7 @@
       },
       "networking": {
         "serviceDomains": {
-          "<hasDomain>": {
+          "<hasDomain>:3000": {
             "port": 3000
           }
         }
