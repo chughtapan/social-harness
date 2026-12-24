@@ -3,7 +3,7 @@ name: software-architecture
 description: >-
   Design, implement and review software using shared architecture and engineering
   practices. Use for service boundaries, API and data design, code organization,
-  implementation readability, testing, documentation and architectural audits.
+  implementation readability, testing and architectural audits.
 ---
 
 # Software architecture and engineering practices
@@ -49,8 +49,6 @@ Describe caller actions, inputs, results, failures and lifetime before planning
 the implementation. Include the referenced types needed to understand the
 contract. State observable ordering, retry, cancellation and recovery behavior
 where callers depend on it. Use diagrams to clarify meaningful flows.
-Explain what identifiers name, which event and clock a timestamp records, and
-whether a notification carries work or signals that work is available.
 
 Use familiar domain names and consistent conventions across related operations,
 including list, lookup and pagination. Expose a field, setting, state or
@@ -114,24 +112,6 @@ rejection and non-disclosure tests, and independently useful interoperability
 vectors. A regenerated snapshot alone does not establish interoperability.
 An interface's use by tests does not establish a production need for it.
 
-## Write documentation at the right level
-
-Choose the reader and purpose before organizing a page. Begin with its subject
-or practical outcome, then develop concepts before details. For a system
-description, explain goals, inputs, outputs and how its components connect them.
-Use diagrams where they help readers follow that flow.
-
-Maintain specifications as contracts above the implementation. Generate API
-reference from its owning declarations and polished caller-facing documentation.
-Explain implementation only where clear code leaves a useful invariant or
-rationale unstated. Put investigations and change history in issues, PRs and
-commits. Record durable design decisions with their reasons and consequences.
-
-Give each fact one authoritative home. Cut repeated inventories and details
-unnecessary for the reader's task. Replace an unclear passage instead of adding
-explanations around it. Prefer active voice, plain words and connected sentences.
-Review the result with the source closed, then check its claims against source.
-
 ## Evolve the system deliberately
 
 Keep current scope, chosen terminology, approved behavior changes, deferrals and
@@ -150,9 +130,3 @@ fixtures, generators and documentation. Remove machinery that served only the
 old path. Respect intentional work in progress and explicit deferrals. Measure
 improvement by the concepts, owners, states and transitions readers must
 understand. File and line counts provide supporting evidence.
-
-Run checks covering affected consumers plus the repository's required gates.
-Match review to the changed contracts and risks through its review process.
-Repeat checks or review when new changes, failures or unresolved findings
-justify it. Report what changed, why it helps, the checks actually run and any
-remaining limitations.
