@@ -352,7 +352,7 @@ const serve = Effect.gen(function* () {
       settings.port,
     );
     yield* Console.log(
-      `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages`,
+      `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
     );
     return yield* Effect.never;
   }

@@ -22,7 +22,7 @@ const submission = Schema.Struct({
     ),
   ),
 });
-const decode = Schema.decodeUnknown(submission);
+const decode = Schema.decodeUnknown(Schema.parseJson(submission));
 
 /** Builds the authenticated HTTP endpoint for an existing PAP server. */
 export function papIntegration(
@@ -61,27 +61,33 @@ export function papIntegration(
       actual.length !== expected.length ||
       !timingSafeEqual(actual, expected)
     ) {
-      response.sendStatus(401);
+      response.status(401).json({ type: "unauthorized" });
       return;
     }
     next();
   });
-  app.post("/pap/messages", express.json(), (request, response) =>
-    Effect.runPromise(
-      decode(request.body).pipe(
-        Effect.matchEffect({
-          onFailure: () =>
-            Effect.succeed({ status: 400, body: { type: "invalid_request" } }),
-          onSuccess: submit,
-        }),
-        Effect.catchAll(() =>
-          Effect.succeed({ status: 503, body: { type: "unavailable" } }),
-        ),
-        Effect.tap(({ status, body }) =>
-          Effect.sync(() => response.status(status).json(body)),
+  app.post(
+    "/pap/messages",
+    express.text({ type: "application/json" }),
+    (request, response) =>
+      Effect.runPromise(
+        decode(request.body).pipe(
+          Effect.matchEffect({
+            onFailure: () =>
+              Effect.succeed({
+                status: 400,
+                body: { type: "invalid_request" },
+              }),
+            onSuccess: submit,
+          }),
+          Effect.catchAll(() =>
+            Effect.succeed({ status: 503, body: { type: "unavailable" } }),
+          ),
+          Effect.tap(({ status, body }) =>
+            Effect.sync(() => response.status(status).json(body)),
+          ),
         ),
       ),
-    ),
   );
   return app;
 }
