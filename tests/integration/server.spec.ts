@@ -36,16 +36,12 @@ it(
       const sharnessd = yield* sharedServer();
       const fs = yield* FileSystem.FileSystem;
       const write = (path: string, content: string) =>
-        fs
-          .makeDirectory(dirname(join(sharnessd.directory, path)), {
-            recursive: true,
-          })
-          .pipe(
-            Effect.zipRight(
-              fs.writeFileString(join(sharnessd.directory, path), content),
-            ),
-            Effect.as(path),
-          );
+        Effect.gen(function* () {
+          const file = join(sharnessd.directory, path);
+          yield* fs.makeDirectory(dirname(file), { recursive: true });
+          yield* fs.writeFileString(file, content);
+          return path;
+        });
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("broken/ping.lisp", "(norm ping :unheard x)");
