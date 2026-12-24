@@ -6,10 +6,6 @@ read_when:
   - You need a complete booking example
 ---
 
-Social Harness publishes norms through the `norms` skill.
-
-An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
-
 ## Norm definition
 
 | Field | Meaning |
@@ -18,7 +14,7 @@ An **instance** is one execution of a norm. Messages can set and clear **facts**
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | Maps each message type’s name to its definition. |
 
-In [`Message.fields`](./messages.md), `norm` MUST match the published norm’s `name` and `type` MUST match a key in `messageTypes`.
+In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match a key in `messageTypes`.
 
 ## Message types
 
@@ -74,8 +70,6 @@ Each message type MUST include exactly the fact lists shown for its `starts` and
 - At least one permitted sequence of messages starts and ends an instance.
 
 ## Built-in `message` norm
-
-The built-in `message` norm has one message type, `say`. Each `say` starts and ends an instance.
 
 ```json
 {
