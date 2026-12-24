@@ -182,7 +182,10 @@ it.prop(
       });
       expect(result).toMatchObject({
         type: "blocked",
-        feedback: [privacy.text],
+        feedback:
+          choice === "violation" && probability >= 0.8
+            ? [privacy.text, proposal.text]
+            : [privacy.text],
       });
     }),
 );
