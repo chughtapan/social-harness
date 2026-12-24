@@ -105,14 +105,27 @@ export function visibleTo(reader: Participant) {
     if (isClosure(event)) {
       const { conversationId, timestamp } = event;
       return [
-        { type: "state", closed: true, conversationId, timestamp },
+        {
+          type: "state",
+          closed: true,
+          conversationId,
+          timestamp,
+          cursor: position,
+        },
       ] as const;
     }
-    const pair = yield* next(event);
+    const pair = yield* next(event, position);
     if (pair === undefined) {
-      return undefined;
+      return [];
     }
-    return messages(reader, pair.sent, pair.check, position);
+    const { sent, check } = pair;
+    if (check.type === "allowed") {
+      return [{ ...sent, cursor: position }];
+    }
+    if (reader === "server" || sent.message.sender === "server") {
+      return [];
+    }
+    return [{ ...sent, cursor: pair.position }, feedbackFor(check, position)];
   });
 }
 
@@ -121,8 +134,11 @@ export function visibleTo(reader: Participant) {
  * between the two. A conversation's next message always follows the check.
  */
 export function checkedMessages() {
-  const pending = new Map<ConversationId, ConversationMessageEvent>();
-  return Effect.fnUntraced(function* (stored: BaseEvent) {
+  const pending = new Map<
+    ConversationId,
+    { sent: ConversationMessageEvent; position: string }
+  >();
+  return Effect.fnUntraced(function* (stored: BaseEvent, position?: string) {
     if (
       stored.type !== "message" &&
       stored.type !== "allowed" &&
@@ -133,46 +149,42 @@ export function checkedMessages() {
     const payload = yield* decode(stored).pipe(Effect.orDie);
     const { conversationId, timestamp } = stored;
     if (payload.type === "message") {
-      pending.set(conversationId, { ...payload, conversationId, timestamp });
+      pending.set(conversationId, {
+        sent: { ...payload, conversationId, timestamp },
+        position: position ?? "",
+      });
       return undefined;
     }
-    const sent = pending.get(conversationId);
-    if (sent === undefined || sent.message.id !== payload.msgId) {
+    const submission = pending.get(conversationId);
+    if (
+      submission === undefined ||
+      submission.sent.message.id !== payload.msgId
+    ) {
       return undefined;
     }
     pending.delete(conversationId);
     const check: FirewallEvent = { ...payload, conversationId, timestamp };
-    return { sent, check };
+    return { ...submission, check };
   });
 }
 
-function messages(
-  reader: Participant,
-  sent: ConversationMessageEvent,
-  check: FirewallEvent,
+function feedbackFor(
+  check: FirewallBlockedEvent,
   position: string,
-): ConversationMessageEvent[] {
-  if (check.type === "allowed") {
-    return [sent];
-  }
-  if (reader === "server" || sent.message.sender === "server") {
-    return [];
-  }
-  return [
-    sent,
-    {
-      type: "message",
-      conversationId: sent.conversationId,
-      timestamp: check.timestamp,
-      message: {
-        id: externalMsgId.make(`feedback:${position}`),
-        sender: "server",
-        fields: {
-          norm: "message",
-          type: "say",
-          text: check.feedback.join("\n"),
-        },
+): ConversationMessageEvent & { readonly cursor: string } {
+  return {
+    cursor: position,
+    type: "message",
+    conversationId: check.conversationId,
+    timestamp: check.timestamp,
+    message: {
+      id: externalMsgId.make(`feedback_${position}`),
+      sender: "server",
+      fields: {
+        norm: "message",
+        type: "say",
+        text: check.feedback.join("\n"),
       },
     },
-  ];
+  };
 }
