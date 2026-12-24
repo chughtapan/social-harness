@@ -8,7 +8,7 @@ import {
 } from "@modelcontextprotocol/express";
 import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { Clock, Config, Effect, Redacted, Schema } from "effect";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 const localSetting = Schema.Struct({
   mode: Schema.Literal("local"),
@@ -29,12 +29,47 @@ export const authenticationSetting = Schema.Union(
   }),
 );
 
+type LocalSetting = typeof localSetting.Type;
+type AuthenticationSetting = typeof authenticationSetting.Type;
+type OAuthSetting = Exclude<AuthenticationSetting, LocalSetting>;
+
+const LOCAL_ISSUER = "urn:social-harness:local";
 const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
+
+const isVerifiedClaims = Schema.is(
+  Schema.Struct({
+    sub: Schema.NonEmptyString,
+    client_id: Schema.NonEmptyString,
+    agent_id: Schema.NonEmptyString,
+    exp: Schema.optional(Schema.Number),
+    scope: Schema.optional(Schema.String),
+  }),
+);
+
+/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
+export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
+  authentication: AuthenticationSetting,
+  host: string,
+  port: number,
+  serverSubject: string,
+) {
+  if ("mode" in authentication) {
+    const { tokenEnvBySubject } = authentication;
+    return yield* localAuthentication(
+      host,
+      port,
+      tokenEnvBySubject,
+      serverSubject,
+    );
+  }
+  return yield* oauthAuthentication(authentication);
+});
+
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
   host: string,
   port: number,
-  tokenEnvBySubject: typeof localSetting.Type.tokenEnvBySubject,
+  tokenEnvBySubject: LocalSetting["tokenEnvBySubject"],
   serverSubject: string,
 ) {
   if (host !== "127.0.0.1" && host !== "::1") {
@@ -47,106 +82,91 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
       "Add the server agent subject to authentication.tokenEnvBySubject",
     );
   }
-  const resource = new URL(
-    `http://${host === "::1" ? "[::1]" : host}:${port}/mcp`,
-  );
-  const issuer = "urn:social-harness:local";
-  const expiresAt =
-    Math.floor((yield* Clock.currentTimeMillis) / 1000) +
-    LOCAL_TOKEN_LIFETIME_SECONDS;
-  const subjects = new Map<string, string>();
+
+  const urlHost = host === "::1" ? "[::1]" : host;
+  const resource = new URL(`http://${urlHost}:${port}/mcp`);
+  const loadedAt = yield* Clock.currentTimeMillis;
+  const expiresAt = Math.floor(loadedAt / 1000) + LOCAL_TOKEN_LIFETIME_SECONDS;
+  const subjectByToken = yield* loadLocalTokens(tokenEnvBySubject);
+  const bearerAuth: BearerAuthMiddlewareOptions = {
+    expectedResource: resource,
+    verifier: localTokenVerifier(subjectByToken, resource, expiresAt),
+  };
+  return {
+    issuer: LOCAL_ISSUER,
+    resource,
+    bearerAuth,
+    metadataRouter: undefined,
+  };
+});
+
+/** Reads each subject's token from its environment variable. Every token is distinct. */
+const loadLocalTokens = Effect.fnUntraced(function* (
+  tokenEnvBySubject: LocalSetting["tokenEnvBySubject"],
+) {
+  const subjectByToken = new Map<string, string>();
   for (const [subject, variable] of Object.entries(tokenEnvBySubject)) {
-    const secret = yield* Config.redacted(Config.nonEmptyString(variable)).pipe(
-      Effect.mapError(
-        () => `Set ${variable} to the local bearer token for ${subject}`,
-      ),
+    const tokenConfig = Config.redacted(Config.nonEmptyString(variable));
+    const secret = yield* Effect.mapError(
+      tokenConfig,
+      () => `Set ${variable} to the local bearer token for ${subject}`,
     );
     const token = Redacted.value(secret);
-    if (subjects.has(token)) {
+    if (subjectByToken.has(token)) {
       return yield* Effect.fail(
         `Give ${subject} a distinct local bearer token in ${variable}`,
       );
     }
-    subjects.set(token, subject);
+    subjectByToken.set(token, subject);
   }
-  const verifier: OAuthTokenVerifier = {
-    verifyAccessToken: (token) => {
-      const subject = subjects.get(token);
-      return subject === undefined
-        ? Promise.reject(
-            new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token"),
-          )
-        : Promise.resolve({
-            token,
-            clientId: subject,
-            scopes: [],
-            resource,
-            expiresAt,
-            extra: { issuer, subject, agentId: subject },
-          });
-    },
-  };
-  const bearerAuth: BearerAuthMiddlewareOptions = {
-    expectedResource: resource,
-    verifier,
-  };
-  return { issuer, resource, bearerAuth, metadataRouter: undefined };
+  return subjectByToken;
 });
 
-const verifiedClaims = Schema.is(
-  Schema.Struct({
-    sub: Schema.NonEmptyString,
-    client_id: Schema.NonEmptyString,
-    agent_id: Schema.NonEmptyString,
-    exp: Schema.optional(Schema.Number),
-    scope: Schema.optional(Schema.String),
-  }),
-);
+function localTokenVerifier(
+  subjectByToken: ReadonlyMap<string, string>,
+  resource: URL,
+  expiresAt: number,
+): OAuthTokenVerifier {
+  return {
+    verifyAccessToken: (token) => {
+      const subject = subjectByToken.get(token);
+      if (subject === undefined) {
+        return Promise.reject(invalidToken());
+      }
+      return Promise.resolve({
+        token,
+        clientId: subject,
+        scopes: [],
+        resource,
+        expiresAt,
+        extra: { issuer: LOCAL_ISSUER, subject, agentId: subject },
+      });
+    },
+  };
+}
 
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
-const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
-  issuer,
-  resource,
-  scope,
-}: Extract<typeof authenticationSetting.Type, { issuer: string }>) {
-  const metadata = yield* Effect.tryPromise(() =>
+const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
+  setting: OAuthSetting,
+) {
+  const { issuer, resource, scope } = setting;
+  const discovery = Effect.tryPromise(() =>
     discoverAuthorizationServerMetadata(issuer),
-  ).pipe(Effect.orElseSucceed(() => undefined));
+  );
+  const metadata = yield* Effect.orElseSucceed(discovery, () => undefined);
   if (typeof metadata?.jwks_uri !== "string") {
     return yield* Effect.fail(
       `The OAuth issuer ${issuer} did not answer with its configuration. Check authentication.issuer and that the server can reach it.`,
     );
   }
-  const keys = createRemoteJWKSet(new URL(metadata.jwks_uri));
+
+  const issuerKeys = createRemoteJWKSet(new URL(metadata.jwks_uri));
   const bearerAuth: BearerAuthMiddlewareOptions = {
     requiredScopes: [scope],
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resource),
     verifier: {
-      // eslint-disable-next-line agent-code-guard/async-keyword -- The MCP SDK's authorization API is promise-based.
-      verifyAccessToken: async (token) => {
-        const signed = await jwtVerify(token, keys, {
-          issuer,
-          audience: resource.href,
-          algorithms: ["RS256"],
-        }).catch(() => undefined);
-        if (!signed || !verifiedClaims(signed.payload)) {
-          throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token");
-        }
-        const {
-          sub,
-          scope: granted,
-          exp,
-          client_id: clientId,
-          agent_id: agentId,
-        } = signed.payload;
-        return {
-          token,
-          clientId,
-          scopes: typeof granted === "string" ? granted.split(" ") : [],
-          expiresAt: exp,
-          extra: { issuer, subject: sub, agentId },
-        };
-      },
+      verifyAccessToken: (token) =>
+        verifyOAuthToken(token, issuer, resource, issuerKeys),
     },
   };
   const metadataRouter = mcpAuthMetadataRouter({
@@ -157,19 +177,34 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
   return { issuer, resource, bearerAuth, metadataRouter };
 });
 
-/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
-export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
-  authentication: typeof authenticationSetting.Type,
-  host: string,
-  port: number,
-  serverSubject: string,
+// eslint-disable-next-line agent-code-guard/async-keyword -- The MCP SDK's authorization API is promise-based.
+async function verifyOAuthToken(
+  token: string,
+  issuer: string,
+  resource: URL,
+  issuerKeys: JWTVerifyGetKey,
 ) {
-  return "mode" in authentication
-    ? yield* localAuthentication(
-        host,
-        port,
-        authentication.tokenEnvBySubject,
-        serverSubject,
-      )
-    : yield* oauthAuthentication(authentication);
-});
+  const verifying = jwtVerify(token, issuerKeys, {
+    issuer,
+    audience: resource.href,
+    algorithms: ["RS256"],
+  });
+  const verified = await verifying.catch(() => undefined);
+  if (verified === undefined || !isVerifiedClaims(verified.payload)) {
+    throw invalidToken();
+  }
+  const claims = verified.payload;
+  const scopes =
+    typeof claims.scope === "string" ? claims.scope.split(" ") : [];
+  return {
+    token,
+    clientId: claims.client_id,
+    scopes,
+    expiresAt: claims.exp,
+    extra: { issuer, subject: claims.sub, agentId: claims.agent_id },
+  };
+}
+
+function invalidToken() {
+  return new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token");
+}
