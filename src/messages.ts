@@ -46,7 +46,8 @@ export type AgentCard = typeof AgentCard.Type;
 /** Identifies a message. */
 export const MsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
 /**
- * Identifies a message.
+ * Identifies a message. Over MCP, Social Harness makes it. Over PAP, it is the
+ * ID of the request or reply, as the caller gives it.
  *
  * @category Messages
  */
@@ -57,7 +58,8 @@ export const ConversationId = Schema.NonEmptyString.pipe(
   Schema.brand("ConversationId"),
 );
 /**
- * Identifies a conversation.
+ * Identifies a conversation. Social Harness makes it, except for a PAP server
+ * that uses `POST /pap/messages`, which supplies its own.
  *
  * @category Conversation events
  */

@@ -59,7 +59,7 @@ export interface TextRule {
 /** One rule a norm must follow: whether the norm breaks it, and the rule's text. The text never quotes the document. */
 type Requirement = readonly [broken: boolean, rule: string];
 
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. The parser refuses a field named `norm`. */
+/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
 const RESERVED = ["type", "sender", "recipient"];
 
 /** Compiles the documents of one server, and fails with the reason if any is not well formed. */
