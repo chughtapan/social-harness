@@ -1,5 +1,5 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
 import { bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 
 /** The payload contains the rest of each event, including its type. */
@@ -20,11 +20,19 @@ export const messagesIn = (conversationId: string) =>
     sql`${events.payload} ->> 'type' = 'message'`,
   );
 
-/** Apply the cursor to the global list or to one conversation. */
-export function eventsAfter(position: bigint, conversationId?: string) {
+/** The primary key places the last committed event first. */
+export const newest = desc(events.position);
+
+/** Read past a cursor, optionally stopping at the last event committed before startup. */
+export function eventsAfter(
+  position: bigint,
+  { conversationId, through }: { conversationId?: string; through?: bigint },
+) {
   const after = gt(events.position, position);
+  const range =
+    through === undefined ? after : and(after, lte(events.position, through));
   if (conversationId === undefined) {
-    return after;
+    return range;
   }
-  return and(after, eq(events.conversationId, conversationId));
+  return and(range, eq(events.conversationId, conversationId));
 }

@@ -50,7 +50,7 @@ import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { makeFirewall } from "./firewall.js";
 import { AgentName } from "./messages.js";
-import { monitoringSetting, openMonitoring } from "./monitoring/index.js";
+import { monitor, monitoringSetting } from "./monitoring/index.js";
 import { compileNorms } from "./norms.js";
 import { openConversations, openServer } from "./server.js";
 
@@ -368,7 +368,11 @@ const serve = Effect.gen(function* () {
     const monitoring =
       settings.monitoring === undefined
         ? Effect.never
-        : yield* openMonitoring(store, settings.monitoring).pipe(unopened);
+        : monitor(
+            store,
+            yield* store.history.pipe(unopened),
+            settings.monitoring,
+          );
     yield* bind(papIntegration(send, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
