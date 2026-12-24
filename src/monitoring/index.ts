@@ -4,9 +4,9 @@
  * blocks a message.
  */
 
-import { Clock, Effect, type Redacted, Schedule } from "effect";
+import { Clock, Effect, Schedule } from "effect";
+import type { EventStore } from "../database.js";
 import type { AgentCard, BaseEvent, MsgId } from "../messages.js";
-import { openEvents } from "../database.js";
 import { observations } from "./observations.js";
 import { type monitoringSetting, observer } from "./signatures.js";
 
@@ -44,48 +44,63 @@ const retried = <A, E extends { readonly _tag: string }>(
   );
 
 /**
- * Opens monitoring on the event store at `url`. The effect it returns
- * monitors until interrupted.
- *
- * Features and signatures keep their state in memory. Messages stored before
- * monitoring opened rebuild that state and raise no alerts.
+ * Replay committed events before accepting traffic, then monitor from that cursor.
+ * Only new findings produce alerts, even if two messages have the same timestamp.
  */
 export const openMonitoring = Effect.fn("openMonitoring")(function* (
-  url: Redacted.Redacted,
+  store: EventStore,
   setting: typeof monitoringSetting.Type,
 ) {
-  const store = yield* openEvents(url);
-  const opened = yield* Clock.currentTimeMillis;
   const observationOf = observations();
   const observe = observer(setting);
-  const readPage = Effect.fnUntraced(function* (from: { cursor?: string }) {
-    const { entries, cursor, hasMore } = yield* store.read(from).pipe(retried);
-    const timestamp = yield* Clock.currentTimeMillis;
+  const processPage = Effect.fnUntraced(function* (
+    events: readonly BaseEvent[],
+    live: boolean,
+  ) {
     const alerts: MonitoringEvent[] = [];
-    for (const event of entries) {
+    for (const event of events) {
       const observation = yield* observationOf(event);
       if (observation === undefined) {
         continue;
       }
-      const { conversationId, message } = observation;
       const findings = observe(observation);
-      if (observation.timestamp >= opened) {
+      if (live && findings.length > 0) {
+        const timestamp = yield* Clock.currentTimeMillis;
         for (const finding of findings) {
           alerts.push({
             type: "alert",
-            conversationId,
+            conversationId: observation.conversationId,
             timestamp,
-            msgId: message.id,
+            msgId: observation.message.id,
             ...finding,
           });
         }
       }
     }
-    yield* store.append(alerts).pipe(retried);
-    if (!hasMore) {
-      yield* Effect.sleep(PAUSE);
-    }
-    return { cursor };
+    return alerts;
   });
-  return Effect.iterate({}, { while: () => true, body: readPage });
+  let cursor: string | undefined;
+  for (;;) {
+    const page = yield* store.read({ cursor });
+    yield* processPage(page.entries, false);
+    cursor = page.cursor;
+    if (!page.hasMore) {
+      break;
+    }
+  }
+  return Effect.iterate(cursor, {
+    while: () => true,
+    body: (after) =>
+      Effect.gen(function* () {
+        const page = yield* store.read({ cursor: after }).pipe(retried);
+        const alerts = yield* processPage(page.entries, true);
+        if (alerts.length > 0) {
+          yield* store.append(alerts).pipe(retried);
+        }
+        if (!page.hasMore) {
+          yield* Effect.sleep(PAUSE);
+        }
+        return page.cursor;
+      }),
+  });
 });

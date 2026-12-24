@@ -11,7 +11,7 @@ import type { Role } from "./norms.js";
 import {
   type Account,
   openDatabase,
-  openEvents,
+  type openEvents,
   type SignIn,
   type StoredMessage,
 } from "./database.js";
@@ -44,6 +44,33 @@ export interface Failure {
   readonly checkId?: string;
   readonly feedback?: readonly string[];
   readonly scopes?: readonly string[];
+}
+
+/** Opens the server for conversations whose IDs come from the calling service. */
+export function openConversations(
+  store: Effect.Effect.Success<ReturnType<typeof openEvents>>,
+) {
+  return Effect.fn("send")(
+    function* (conversationId: ConversationId, message: Message) {
+      const { sender, id } = message;
+      const owner = yield* store.owner(conversationId);
+      if (
+        owner === undefined
+          ? sender === "server"
+          : sender !== "server" && !isDeepStrictEqual(sender, owner)
+      ) {
+        return { type: "unknown_conversation" } as const;
+      }
+      const result = checkMessageNorm(message);
+      const timestamp = yield* Clock.currentTimeMillis;
+      const sent = { type: "message", conversationId, timestamp, message };
+      const decision = { ...result, conversationId, timestamp, msgId: id };
+      yield* store.append([sent, decision]);
+      return { ...result, conversationId };
+    },
+    (operation, conversationId) =>
+      store.withConversation(conversationId, operation),
+  );
 }
 
 /** A message the firewall refused. */
@@ -190,34 +217,6 @@ function failSend(author: AgentName, logged: Failure, reads = logged) {
     Effect.andThen(Effect.fail(reads)),
   );
 }
-
-/** Opens the server for conversations whose IDs come from the calling service. */
-export const openConversations = Effect.fn("openConversations")(function* (
-  url: Redacted.Redacted,
-) {
-  const store = yield* openEvents(url);
-  return Effect.fn("send")(
-    function* (conversationId: ConversationId, message: Message) {
-      const { sender, id } = message;
-      const owner = yield* store.owner(conversationId);
-      if (
-        owner === undefined
-          ? sender === "server"
-          : sender !== "server" && !isDeepStrictEqual(sender, owner)
-      ) {
-        return { type: "unknown_conversation" } as const;
-      }
-      const result = checkMessageNorm(message);
-      const timestamp = yield* Clock.currentTimeMillis;
-      const sent = { type: "message", conversationId, timestamp, message };
-      const decision = { ...result, conversationId, timestamp, msgId: id };
-      yield* store.append([sent, decision]);
-      return { ...result, conversationId };
-    },
-    (operation, conversationId) =>
-      store.withConversation(conversationId, operation),
-  );
-});
 
 /**
  * Opens the server on the database at `url`. It stays open until the scope

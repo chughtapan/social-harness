@@ -46,6 +46,7 @@ import {
   poppyEndpoint,
   poppySetting,
 } from "./adapters/pap/index.js";
+import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { makeFirewall } from "./firewall.js";
 import { AgentName } from "./messages.js";
@@ -362,11 +363,12 @@ const serve = Effect.gen(function* () {
     const unopened = Effect.mapError(() =>
       settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
     );
-    const send = yield* openConversations(url).pipe(unopened);
+    const store = yield* openEvents(url).pipe(unopened);
+    const send = openConversations(store);
     const monitoring =
       settings.monitoring === undefined
         ? Effect.never
-        : yield* openMonitoring(url, settings.monitoring).pipe(unopened);
+        : yield* openMonitoring(store, settings.monitoring).pipe(unopened);
     yield* bind(papIntegration(send, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
