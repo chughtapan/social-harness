@@ -176,16 +176,14 @@ function scanner(db: Database) {
       )
       .orderBy(events.position)
       .limit(limit + 1);
-    const entries = rows
-      .slice(0, limit)
-      .map(({ position, conversationId, timestamp, payload }) => ({
-        cursor: String(position),
-        event: {
-          ...payload,
-          conversationId: ConversationId.make(conversationId),
-          timestamp,
-        },
-      }));
+    const entries = rows.slice(0, limit).map((row) => ({
+      cursor: String(row.position),
+      event: {
+        ...row.payload,
+        conversationId: ConversationId.make(row.conversationId),
+        timestamp: row.timestamp,
+      },
+    }));
     return {
       entries,
       cursor: entries.at(-1)?.cursor ?? String(after),

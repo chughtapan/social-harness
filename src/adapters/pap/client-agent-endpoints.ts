@@ -345,7 +345,7 @@ function wireEvent(event: ConversationEvent & { readonly cursor: string }) {
   }
   const { id, sender, fields } = event.message;
   const isText = fields.norm === "message" && fields.type === "say";
-  const content =
+  const body =
     isText &&
     typeof fields.text === "string" &&
     Object.keys(fields).length === 3
@@ -357,7 +357,7 @@ function wireEvent(event: ConversationEvent & { readonly cursor: string }) {
       id,
       role: sender === "server" ? "company" : "user",
       author: { type: "agent" },
-      ...content,
+      ...body,
     },
   };
 }
