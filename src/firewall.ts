@@ -68,15 +68,16 @@ export interface FirewallRule {
 }
 
 /** Check the norm before running the deployment’s remaining rules in order. */
-export function firewall(rules: readonly FirewallRule[]): FirewallRule {
+export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
     message: Message,
     ctx: FirewallCtx,
+    timestamp?: number,
   ) {
     const result = transition(
       ctx.instance,
       message,
-      yield* Clock.currentTimeMillis,
+      timestamp ?? (yield* Clock.currentTimeMillis),
     );
     if (result.type === "rejected") {
       return { type: "blocked", feedback: result.feedback } as const;
@@ -89,7 +90,7 @@ export function firewall(rules: readonly FirewallRule[]): FirewallRule {
     }
     return { type: "allowed" } as const;
   });
-  return { check };
+  return { check } satisfies FirewallRule;
 }
 
 /** General instructions for the provider, sent in every request's state. Each question tells the provider to apply them first. */

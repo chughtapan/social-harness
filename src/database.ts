@@ -185,9 +185,12 @@ export const openEvents = Effect.fn("openEvents")(function* (
   };
 });
 
-const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
-  "ConversationChanged",
-);
+/** The conversation has events after the cursor of a pending decision. */
+export interface ConversationChanged {
+  readonly _tag: "ConversationChanged";
+}
+
+const changed = Data.tagged<ConversationChanged>("ConversationChanged");
 
 function transactionFor(sql: SqlClient.SqlClient) {
   return <A, E>(id: ConversationId, operation: Effect.Effect<A, E>) =>
