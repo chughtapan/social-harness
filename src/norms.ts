@@ -256,12 +256,13 @@ function advance(
   if (type.starts && instance.state !== "new") {
     return reject(`A new ${norm.name} instance is required.`);
   }
-  if (!type.starts && instance.state !== "active") {
-    return reject(`Start a ${norm.name} instance first.`);
-  }
-  const current = instance.state === "active" ? instance.facts : [];
   if (!type.starts) {
-    const missing = type.when.filter((value) => !current.includes(value));
+    if (instance.state !== "active") {
+      return reject(`Start a ${norm.name} instance first.`);
+    }
+    const missing = type.when.filter(
+      (value) => !instance.facts.includes(value),
+    );
     if (missing.length > 0) {
       return reject(`This message requires ${missing.join(", ")}.`);
     }

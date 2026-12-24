@@ -11,6 +11,7 @@ import {
   Data,
   Duration,
   Effect,
+  Option,
   PubSub,
   Queue,
   type Redacted,
@@ -102,6 +103,13 @@ class ConversationError extends Data.TaggedError("ConversationError")<{
 
 type Store = Effect.Effect.Success<ReturnType<typeof openEvents>>;
 
+const emptyConversation: Conversation = { closed: false, active: new Map() };
+
+/** Conversation operations shared by the adapters. */
+export type Conversations = Effect.Effect.Success<
+  ReturnType<typeof openConversations>
+>;
+
 /** The shared conversation operations used by both adapters. */
 export const openConversations = Effect.fn("openConversations")(function* (
   store: Store,
@@ -115,7 +123,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   const cache = yield* Cache.make<ConversationId, Conversation>({
     capacity: 1000,
     timeToLive: Duration.infinity,
-    lookup: () => Effect.succeed({ closed: false, active: new Map() }),
+    lookup: () => Effect.succeed(emptyConversation),
   });
   const load = conversationReader(store, norms, cache);
   const accept = Effect.fn("accept")(
@@ -230,7 +238,10 @@ function conversationReader(
   return Effect.fn("loadConversation")(function* (
     conversationId: ConversationId,
   ) {
-    const snapshot = yield* cache.get(conversationId);
+    const snapshot = Option.getOrElse(
+      yield* cache.getOption(conversationId),
+      () => emptyConversation,
+    );
     const active = new Map(snapshot.active);
     let { cursor, client, closed } = snapshot;
     const next = checkedMessages();
@@ -256,7 +267,9 @@ function conversationReader(
       cursor = page.cursor;
       if (!page.hasMore) {
         const state = { cursor, client, closed, active };
-        yield* cache.set(conversationId, state);
+        if (client !== undefined) {
+          yield* cache.set(conversationId, state);
+        }
         return state;
       }
     }
@@ -295,7 +308,7 @@ function eventReader(store: Store) {
    * The adapter supplies the reader’s verified identity.
    * Returns only events visible to that reader.
    */
-  const readEvents = Effect.fn("readEvents")(function* (
+  return Effect.fn("readEvents")(function* (
     reader: Participant,
     { conversationId, cursor = "0" }: ReadEventsParams = {},
   ) {
@@ -335,7 +348,6 @@ function eventReader(store: Store) {
       after = page.cursor;
     }
   });
-  return readEvents;
 }
 
 /** A message the firewall refused. */
