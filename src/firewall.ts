@@ -17,9 +17,15 @@ import {
   DecisionProviderError,
   type FieldValue,
 } from "./decision-provider.js";
-import { AgentName, type Message, type TextMessage } from "./messages.js";
 import {
-  messageNorm,
+  type AgentCard,
+  AgentName,
+  type ConversationId,
+  type Message,
+  type TextMessage,
+} from "./messages.js";
+import {
+  type Instance,
   type Norms,
   type Role,
   type TextRule,
@@ -229,17 +235,56 @@ export function makeFirewall(applies: {
   return { check };
 }
 
-/** A completed check either permits delivery or explains what the sender can correct. */
-type FirewallResult =
-  | { readonly type: "allowed" }
-  | { readonly type: "blocked"; readonly feedback: readonly string[] };
+interface FirewallAllowedResult {
+  readonly type: "allowed";
+}
 
-/** The built-in message norm permits either agent to send text at any time. */
-export function checkMessageNorm(message: Message): FirewallResult {
-  const result = transition({ norm: messageNorm, state: "new" }, message);
-  return result.type === "accepted"
-    ? { type: "allowed" }
-    : { type: "blocked", feedback: result.feedback };
+interface FirewallBlockedResult {
+  readonly type: "blocked";
+  readonly feedback: readonly string[];
+}
+
+/** A completed check either permits delivery or explains what the sender can correct. */
+type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
+
+/** What Social Harness knows about the message’s conversation. */
+interface FirewallCtx {
+  readonly conversationId: ConversationId;
+  readonly client: AgentCard;
+  /** The message’s own norm instance, new or active. */
+  readonly instance: Instance;
+  /** All active instances in the conversation. */
+  readonly activeInstances: readonly Instance[];
+}
+
+/** The firewall is itself a rule. It runs its rules in order until one blocks. */
+export interface FirewallRule {
+  /** Allows or blocks a message before it reaches its recipient. */
+  check(
+    message: Message,
+    ctx: FirewallCtx,
+  ): Effect.Effect<FirewallResult, unknown>;
+}
+
+/** Check the norm before running the deployment’s remaining rules in order. */
+export function firewall(rules: readonly FirewallRule[]): FirewallRule {
+  const check = Effect.fn("check")(function* (
+    message: Message,
+    ctx: FirewallCtx,
+  ) {
+    const result = transition(ctx.instance, message);
+    if (result.type === "rejected") {
+      return { type: "blocked", feedback: result.feedback } as const;
+    }
+    for (const rule of rules) {
+      const decision = yield* rule.check(message, ctx);
+      if (decision.type === "blocked") {
+        return decision;
+      }
+    }
+    return { type: "allowed" } as const;
+  });
+  return { check };
 }
 
 /** Converts a message to the shape the structure check takes. */

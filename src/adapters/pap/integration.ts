@@ -2,13 +2,12 @@
 import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
+import type { Conversations } from "../../server.js";
 import {
   AgentId,
   ClientId,
-  type ConversationId,
   externalConversationId,
   externalMsgId,
-  type Message,
   UserId,
 } from "../../messages.js";
 
@@ -34,13 +33,17 @@ const submission = Schema.Struct({
   ),
 });
 const decode = Schema.decodeUnknown(Schema.parseJson(submission));
+const responseStatus = {
+  allowed: 200,
+  blocked: 200,
+  unknown_conversation: 404,
+  closed: 400,
+  unavailable: 503,
+};
 
 /** Builds the authenticated HTTP endpoint for an existing PAP server. */
 export function papIntegration(
-  send: (
-    conversationId: ConversationId,
-    message: Message,
-  ) => Effect.Effect<{ readonly type: string }, unknown>,
+  send: Conversations["submit"],
   apiKey: Redacted.Redacted,
 ) {
   const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
@@ -61,10 +64,7 @@ export function papIntegration(
       text: message.text,
     };
     const result = yield* send(conversationId, { id, sender: author, fields });
-    return {
-      status: result.type === "unknown_conversation" ? 404 : 200,
-      body: result,
-    };
+    return { status: responseStatus[result.type], body: result };
   });
   app.use((request, response, next) => {
     const actual = Buffer.from(request.headers.authorization ?? "");

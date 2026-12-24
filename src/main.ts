@@ -364,7 +364,7 @@ const serve = Effect.gen(function* () {
       settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
     );
     const store = yield* openEvents(url).pipe(unopened);
-    const { submit } = openConversations(store);
+    const { submit } = yield* openConversations(store);
     const monitoring =
       settings.monitoring === undefined
         ? Effect.never

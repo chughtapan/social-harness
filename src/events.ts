@@ -93,11 +93,16 @@ const decode = Schema.decodeUnknown(
   ),
 );
 
+/** A closure ends the conversation for both participants. */
+export function isClosure(event: BaseEvent): event is ConversationStateEvent {
+  return event.type === "state" && "closed" in event && event.closed === true;
+}
+
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {
   const next = checkedMessages();
   return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
-    if (event.type === "state" && "closed" in event && event.closed === true) {
+    if (isClosure(event)) {
       const { conversationId, timestamp } = event;
       return [
         { type: "state", closed: true, conversationId, timestamp },
