@@ -45,9 +45,7 @@ export const MAXIMUM_WAIT_SECONDS = 50;
  *
  * @category Conversation operations
  */
-export type Receipt = (
-  id: ConversationId,
-) => Effect.Effect<readonly BaseEvent[], OperationError>;
+export type Receipt = (id: ConversationId) => readonly BaseEvent[];
 
 /** @category Conversation operations */
 type OperationError =
@@ -77,7 +75,7 @@ interface SendUnavailableResult {
 type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 /** @category Conversation operations */
-interface ConversationState {
+export interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
   /** Whether the last allowed message is the Client Agent’s. */
@@ -100,7 +98,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 const stateFields = Struct.pick("client", "closed", "awaitingReply");
-const noReceipt: Receipt = () => Effect.succeed([]);
+const noReceipt: Receipt = () => [];
 const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
 const emptyConversation: Conversation = {
@@ -228,7 +226,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
         timestamp: yield* Clock.currentTimeMillis,
         msgId: message.id,
       };
-      const append = commit(store, conversationId, [sent, decision], receipt);
+      const append = store.append([sent, decision, ...receipt(conversationId)]);
       yield* externalChecks
         ? store.withConversation(
             conversationId,
@@ -282,11 +280,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   } satisfies Conversations;
 });
 
-/** Exclude conversations requiring credentials this adapter does not accept. */
-export function eventReader(
-  store: Store,
-  excludeWith?: string,
-): Conversations["readEvents"] {
+function eventReader(store: Store): Conversations["readEvents"] {
   return Effect.fn("readEvents")(function* (
     reader: Participant,
     { conversationId, cursor = "0" }: ReadEventsParams = {},
@@ -316,7 +310,6 @@ export function eventReader(
           through,
           client,
           includeCursor: after === cursor,
-          excludeWith: reader === "server" ? undefined : excludeWith,
           limit: Math.min(PAGE_SIZE, limit * 2 + 2),
         },
       );
@@ -333,18 +326,6 @@ export function eventReader(
       after = page.cursor;
     }
   });
-}
-
-/** Include the receipt under the same lock as the messages it authorizes. */
-function commit(
-  store: Store,
-  id: ConversationId,
-  events: readonly BaseEvent[],
-  receipt: Receipt,
-) {
-  return Effect.flatMap(receipt(id), (extra) =>
-    store.append([...events, ...extra]),
-  );
 }
 
 function conversationCloser(
@@ -371,7 +352,7 @@ function conversationCloser(
           timestamp: yield* Clock.currentTimeMillis,
         });
       }
-      yield* commit(store, conversationId, events, receipt);
+      yield* store.append([...events, ...receipt(conversationId)]);
     },
     (operation, conversationId) =>
       store.withConversation(conversationId, operation),

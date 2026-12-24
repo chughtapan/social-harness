@@ -394,6 +394,22 @@ it("refuses a request whose read after it names a bad cursor before it does anyt
     expect(yield* messagesOf(alice)).toHaveLength(1);
   }));
 
+it("accepts a request that carries the company's default access token", () =>
+  Effect.gen(function* () {
+    const { call } = yield* inProcessPoppy();
+    const started = yield* call("POST", "/conversations", {
+      body: { id: "opening", message: text("Hello") },
+      signing: { accessToken: "the-company-default-token" },
+    });
+    expect(started.status).toBe(201);
+    expect(
+      yield* call(
+        "GET",
+        `/conversations/${conversationIdOf(started.body)}/events`,
+      ),
+    ).toMatchObject({ status: 200 });
+  }));
+
 it("answers conversation_not_found alike for another user's conversation, an unknown one and an id that names none", () =>
   Effect.gen(function* () {
     const { call } = yield* inProcessPoppy();
@@ -409,7 +425,6 @@ it("answers conversation_not_found alike for another user's conversation, an unk
       expect(yield* call("GET", path, { userId })).toEqual({
         status: 404,
         retryAfter: null,
-        challenge: null,
         body: { error: "conversation_not_found" },
       });
     }

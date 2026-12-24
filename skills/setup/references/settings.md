@@ -80,7 +80,6 @@ while the Server Agent uses MCP.
 | --- | --- |
 | `url` | Required. The public URL the endpoint is served under. Conversations are at `{url}/conversations`. |
 | `identifier` | Required. The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
-| `signIn` | Optional. Lets personal agents sign their users in. Its `scopes`, required and nonempty, are those the endpoint offers. With it, `identifier` is the OAuth issuer. |
 | `allowLoopbackAgents` | Optional, default false. Accepts personal agents whose metadata is on a loopback address, over HTTP too, for tests and local runs. |
 
 ## Decision provider

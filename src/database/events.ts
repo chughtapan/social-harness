@@ -1,5 +1,5 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
-import { and, desc, eq, gt, inArray, lte, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import {
   alias,
   bigint,
@@ -21,7 +21,7 @@ export const events = pgTable("events", {
 export const eventWithKey = (key: string) =>
   sql`${events.payload} ->> 'deduplicationKey' = ${key}`;
 
-/** Restrict an adapter’s private events to one conversation and event type. */
+/** Restrict events to one conversation and event type. */
 export function eventsOfType(id: string, type: string) {
   return and(
     eq(events.conversationId, id),
@@ -64,7 +64,6 @@ export function eventsAfter(
     conversationId?: string;
     through?: bigint;
     client?: string;
-    excludeWith?: string;
   },
 ) {
   const conditions = [gt(events.position, position)];
@@ -76,22 +75,6 @@ export function eventsAfter(
   }
   if (filter.client !== undefined) {
     conditions.push(sql`(${owner}) = ${filter.client}::jsonb`);
-  }
-  if (filter.excludeWith !== undefined) {
-    const restricted = alias(events, "restricted");
-    conditions.push(
-      notExists(
-        new QueryBuilder()
-          .select({ id: restricted.position })
-          .from(restricted)
-          .where(
-            and(
-              eq(restricted.conversationId, events.conversationId),
-              sql`${restricted.payload} ->> 'type' = ${filter.excludeWith}`,
-            ),
-          ),
-      ),
-    );
   }
   return and(...conditions);
 }
