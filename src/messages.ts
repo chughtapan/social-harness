@@ -1,4 +1,4 @@
-/** @file Agent names, conversation ids, message ids and messages, with the rules each must satisfy. */
+/** @file The shared identity and message schemas. */
 
 import { Data, Effect, Schema } from "effect";
 import { createHash, randomBytes } from "node:crypto";
@@ -41,46 +41,76 @@ class CommunicationError extends Data.TaggedError("CommunicationError")<{
   }
 }
 
+/** The application the Client Agent uses. */
+export const ClientId = Schema.NonEmptyString.pipe(Schema.brand("ClientId"));
+/** Identifies a user of the application. */
+export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
+/** Distinguishes agents acting for the same user. */
+export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
+
+/** The verified identity of one Client Agent. */
+interface AgentCard {
+  readonly clientId: typeof ClientId.Type;
+  readonly userId: typeof UserId.Type;
+  readonly agentId: typeof AgentId.Type;
+}
+
+/** An existing server can assign its own message identifiers. */
+export const externalMsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
+/** An existing server can assign its own conversation identifiers. */
+export const externalConversationId = Schema.NonEmptyString.pipe(
+  Schema.brand("ConversationId"),
+);
+
 /**
- * A message id: `msg_` followed by 32 random bytes in base64url, which is 43
+ * A locally issued message id: `msg_` followed by 32 random bytes in base64url, which is 43
  * characters. The last character encodes only four bits, which limits which
  * characters it can be.
  */
-export const MsgId = Schema.String.pipe(
+export const MsgId = externalMsgId.pipe(
   Schema.pattern(/^msg_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
-  Schema.brand("MsgId"),
   Schema.annotations({
     identifier: "MsgId",
     description: "MsgId: msg_ then 43 base64url characters",
   }),
 );
 /**
- * A string that passed {@link MsgId}.
+ * Identifies a message on either server.
  * @useDeclaredType
  */
 export type MsgId = typeof MsgId.Type;
 
 /**
- * A conversation id: `cnv_` followed by 32 random bytes in base64url, which
+ * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
  * is 43 characters, as in {@link MsgId}.
  */
-export const ConversationId = Schema.String.pipe(
+export const ConversationId = externalConversationId.pipe(
   Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
-  Schema.brand("ConversationId"),
   Schema.annotations({
     identifier: "ConversationId",
     description: "ConversationId: cnv_ then 43 base64url characters",
   }),
 );
 /**
- * A string that passed {@link ConversationId}.
+ * Identifies a conversation on either server.
  * @useDeclaredType
  */
 export type ConversationId = typeof ConversationId.Type;
 
+/** A message from either participant. */
+export interface Message {
+  readonly id: MsgId;
+  /** Use "server" for messages sent by or on behalf of the Server Agent. */
+  readonly sender: AgentCard | "server";
+  /** The fields MUST conform to the message type's schema. */
+  readonly fields: Readonly<Record<string, unknown>>;
+}
+
 /** Makes the id of a new conversation. */
 export const newConversationId = Effect.sync(() =>
-  ConversationId.make(`cnv_${randomBytes(32).toString("base64url")}`),
+  Schema.decodeSync(ConversationId)(
+    `cnv_${randomBytes(32).toString("base64url")}`,
+  ),
 );
 
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
@@ -112,18 +142,18 @@ const messageSchema = Schema.Struct({
   ),
 }).pipe(
   Schema.filter(({ author, recipient }) => recipient !== author),
-  Schema.annotations({ identifier: "Message" }),
+  Schema.annotations({ identifier: "TextMessage" }),
 );
 /**
  * A value that passed the message schema.
  * @useDeclaredType
  */
-export type Message = typeof messageSchema.Type;
+export type TextMessage = typeof messageSchema.Type;
 
 /** The message schema, with `create` to make a new message. */
-export const Message = Object.assign(messageSchema, {
+export const TextMessage = Object.assign(messageSchema, {
   /** Makes a message with a new id. Fails if the message is not valid, for example when its text is too long. */
-  create: (input: Omit<Message, "msgId">) =>
+  create: (input: Omit<TextMessage, "msgId">) =>
     Effect.suspend(() =>
       Schema.decode(messageSchema)({
         ...input,
@@ -134,19 +164,6 @@ export const Message = Object.assign(messageSchema, {
         "ParseError",
         () => new CommunicationError({ reason: "content-invalid" }),
       ),
-      Effect.withSpan("Message.create"),
+      Effect.withSpan("TextMessage.create"),
     ),
 });
-
-/** A message from a conversation the calling server already identifies. */
-export interface Submission {
-  readonly id: string;
-  readonly sender:
-    | "server"
-    | {
-        readonly clientId: string;
-        readonly userId: string;
-        readonly agentId: string;
-      };
-  readonly fields: Readonly<Record<string, unknown>>;
-}

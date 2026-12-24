@@ -2,13 +2,24 @@
 import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
-import type { Submission } from "../messages.js";
+import {
+  AgentId,
+  ClientId,
+  type ConversationId,
+  externalConversationId,
+  externalMsgId,
+  type Message,
+  UserId,
+} from "../messages.js";
 
-const id = Schema.NonEmptyString;
-const session = Schema.Struct({ iss: id, sub: id, agent_id: id });
+const session = Schema.Struct({
+  iss: ClientId,
+  sub: UserId,
+  agent_id: AgentId,
+});
 const submission = Schema.Struct({
-  conversationId: id,
-  id,
+  conversationId: externalConversationId,
+  id: externalMsgId,
   sender: Schema.Union(session, Schema.Literal("server")),
   message: Schema.Struct({
     author: Schema.optional(Schema.Struct({ type: Schema.Literal("agent") })),
@@ -27,8 +38,8 @@ const decode = Schema.decodeUnknown(Schema.parseJson(submission));
 /** Builds the authenticated HTTP endpoint for an existing PAP server. */
 export function papIntegration(
   send: (
-    conversationId: string,
-    message: Submission,
+    conversationId: ConversationId,
+    message: Message,
   ) => Effect.Effect<{ readonly type: string }, unknown>,
   apiKey: Redacted.Redacted,
 ) {

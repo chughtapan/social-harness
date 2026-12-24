@@ -10,8 +10,8 @@ import { checkRecordSchema } from "../../src/firewall.js";
 import {
   AgentName,
   ConversationId,
-  Message,
   MsgId,
+  TextMessage,
 } from "../../src/messages.js";
 
 /** A signed-in owner: its agent's name and an MCP connection as it. */
@@ -26,7 +26,7 @@ const fields = Schema.decodeUnknownSync(
 
 /** An entry as a host reads it. */
 const entry = Schema.Struct({
-  message: Message,
+  message: TextMessage,
 });
 
 /** Reads an entry from what the inbox event delivers. */

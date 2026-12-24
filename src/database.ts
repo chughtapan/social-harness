@@ -33,7 +33,12 @@ import {
   type CheckRecord,
   checkRecordSchema,
 } from "./firewall.js";
-import { AgentName, ConversationId, type Message, MsgId } from "./messages.js";
+import {
+  AgentName,
+  ConversationId,
+  MsgId,
+  type TextMessage,
+} from "./messages.js";
 
 /**
  * The tables could not be prepared. The message tells the operator what to
@@ -422,7 +427,7 @@ export const openDatabase = Effect.fn("openDatabase")(function* (
      * client already made a request with its id.
      */
     store: (stored: {
-      readonly message: Message;
+      readonly message: TextMessage;
       readonly storedAt: number;
       readonly record?: CheckRecord;
       readonly request?: Request;

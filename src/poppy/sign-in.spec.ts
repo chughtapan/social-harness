@@ -18,7 +18,7 @@ import {
   type AccessTokenChanges,
   issuerFixture,
 } from "../../tests/support/issuer.js";
-import { Message } from "../messages.js";
+import { TextMessage } from "../messages.js";
 import { compileNorms } from "../norms/index.js";
 
 /** The scopes the company offers personal agents. */
@@ -54,7 +54,7 @@ const inboxEntriesOf = (agent: SignedIn, cursor = "0", wait?: number) =>
         Schema.Struct({
           entries: Schema.Array(
             Schema.Union(
-              Schema.Struct({ message: Message }),
+              Schema.Struct({ message: TextMessage }),
               Schema.Struct({
                 signIn: Schema.Struct({
                   conversationId: Schema.String,

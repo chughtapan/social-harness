@@ -26,7 +26,7 @@ import {
   makeDecisionProvider,
 } from "./decision-provider.js";
 import { type CheckedMessage, makeFirewall } from "./firewall.js";
-import { AgentName, Message, newConversationId } from "./messages.js";
+import { AgentName, newConversationId, TextMessage } from "./messages.js";
 
 type StructureCheck = Norms["structureCheck"];
 
@@ -80,7 +80,7 @@ interface Setup {
 }
 
 /** The client Bob's plain message to Alice. */
-const fromBob = Message.create({
+const fromBob = TextMessage.create({
   conversationId,
   author: bob,
   recipient: alice,
@@ -93,7 +93,7 @@ function check(sender: Role, setup: Setup = {}) {
   return Effect.gen(function* () {
     const message =
       sender === "server"
-        ? yield* Message.create({
+        ? yield* TextMessage.create({
             conversationId,
             author: alice,
             recipient: bob,
@@ -294,7 +294,7 @@ it("shows the provider only the latest earlier messages that fit its byte limit,
   Effect.gen(function* () {
     const requests: DecisionRequest[] = [];
     const large = {
-      message: yield* Message.create({
+      message: yield* TextMessage.create({
         conversationId,
         author: bob,
         recipient: alice,
@@ -434,7 +434,7 @@ describe("Firewall structure check", () => {
       const earlier = [
         { message: yield* fromBob, sender: "client" as const, checkedAt: 1 },
         {
-          message: yield* Message.create({
+          message: yield* TextMessage.create({
             conversationId,
             author: alice,
             recipient: bob,

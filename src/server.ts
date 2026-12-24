@@ -19,10 +19,10 @@ import { checkMessageNorm, type Firewall } from "./firewall.js";
 import {
   type AgentName,
   type ConversationId,
-  Message,
+  type Message,
   type MsgId,
   newConversationId,
-  type Submission,
+  TextMessage,
 } from "./messages.js";
 
 /** The largest number of messages a read returns. */
@@ -199,8 +199,8 @@ export const openConversations = Effect.fn("openConversations")(function* (
 ) {
   const store = yield* openEvents(url);
   return Effect.fn("send")(function* (
-    conversationId: string,
-    message: Submission,
+    conversationId: ConversationId,
+    message: Message,
   ) {
     const { sender, fields, id } = message;
     const owner = yield* store.owner(conversationId);
@@ -305,7 +305,7 @@ export const openServer = Effect.fn("openServer")(function* (
           : failSend(author, failure),
       ),
     );
-    const message = yield* Message.create({
+    const message = yield* TextMessage.create({
       author,
       recipient: sender === "server" ? client : name,
       conversationId,

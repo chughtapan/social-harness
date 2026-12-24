@@ -248,6 +248,10 @@ it(
         status: 400,
         body: { type: "invalid_request" },
       });
+      for (const agentId of [undefined, ""]) {
+        const sender = { ...input.sender, agent_id: agentId };
+        expect((yield* submit({ ...input, sender })).status).toBe(400);
+      }
       for (const message of [
         { text: "Hi", data: {} },
         { author: { type: "human" }, text: "Hi" },
@@ -259,6 +263,13 @@ it(
         status: 200,
         body: { conversationId: "c", type: "allowed" },
       });
+      expect(
+        (yield* submit({
+          ...input,
+          id: "other",
+          sender: { ...input.sender, agent_id: "two" },
+        })).status,
+      ).toBe(404);
       expect(
         yield* submit({
           ...reply,
