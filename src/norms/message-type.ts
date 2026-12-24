@@ -402,16 +402,12 @@ function evaluate(
   if ("and" in required || "or" in required) {
     const all = "and" in required;
     const parts = all ? required.and : required.or;
-    let result: boolean | undefined = all;
-    for (const part of parts) {
-      const value = evaluate(part, check);
-      if (value === undefined) {
-        result = undefined;
-      } else if (value !== all) {
-        return value;
-      }
+    const results = parts.map((part) => evaluate(part, check));
+    // One false part settles an `and`, and one true part an `or`.
+    if (results.includes(!all)) {
+      return !all;
     }
-    return result;
+    return results.includes(undefined) ? undefined : all;
   }
   if ("not" in required) {
     const result = evaluate(required.not, check);

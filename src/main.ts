@@ -28,6 +28,7 @@ import {
   Layer,
   Option,
   Order,
+  Predicate,
   Schema,
 } from "effect";
 import { dirname, join, resolve } from "node:path";
@@ -59,6 +60,10 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
 }> {}
 
 const settingsError = (message: string) => new SettingsError({ message });
+
+/** Fails with `message`, which says what to set, if the value is missing or invalid. */
+const required = <A>(value: Config.Config<A>, message: string) =>
+  Effect.mapError(value, () => settingsError(message));
 
 const decisionProviderSetting = Schema.Struct({
   model: Schema.NonEmptyTrimmedString,
@@ -125,10 +130,9 @@ const normsIn = Effect.fn("normsIn")(function* (directory: string) {
  * `SHARNESS_DECISION_PROVIDER_KEY`.
  */
 const loadSettings = Effect.fn("loadSettings")(function* () {
-  const settingsPath = yield* Config.string("SHARNESS_CONFIG_FILE").pipe(
-    Effect.mapError(() =>
-      settingsError("Set SHARNESS_CONFIG_FILE to the server settings file"),
-    ),
+  const settingsPath = yield* required(
+    Config.string("SHARNESS_CONFIG_FILE"),
+    "Set SHARNESS_CONFIG_FILE to the server settings file",
   );
   const filesystem = yield* FileSystem.FileSystem;
   const file = yield* filesystem.readFileString(settingsPath).pipe(
@@ -145,12 +149,10 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     ),
   );
   const { normsDirectory, decisionProvider: setting, ...options } = file;
-  const directory =
-    normsDirectory === undefined
-      ? undefined
-      : resolve(dirname(settingsPath), normsDirectory);
   const norms =
-    directory === undefined ? messageNorm : yield* normsIn(directory);
+    normsDirectory === undefined
+      ? messageNorm
+      : yield* normsIn(resolve(dirname(settingsPath), normsDirectory));
   if (norms.hasTextRules && setting === undefined) {
     return yield* settingsError(
       "The norms describe message fields. Configure a decisionProvider to judge them.",
@@ -160,14 +162,11 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     setting === undefined
       ? undefined
       : jevClient(
-          yield* Config.redacted(
-            Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
-          ).pipe(
-            Effect.mapError(() =>
-              settingsError(
-                "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
-              ),
+          yield* required(
+            Config.redacted(
+              Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
             ),
+            "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
           ),
           setting,
         );
@@ -252,7 +251,8 @@ function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
   return (error: unknown, request, response, next) => {
     if (
       paths.some((path) => request.path.startsWith(path)) &&
-      isUnparsedJson(error)
+      Predicate.hasProperty(error, "type") &&
+      error.type === "entity.parse.failed"
     ) {
       response.status(400).json({
         error: "invalid_request",
@@ -262,16 +262,6 @@ function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
       next(error);
     }
   };
-}
-
-/** Whether an error is the JSON parser's refusal of a request body. */
-function isUnparsedJson(error: unknown) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "type" in error &&
-    error.type === "entity.parse.failed"
-  );
 }
 
 /** The usage text, which lists the environment variables the server reads. */
@@ -338,12 +328,9 @@ const spanExport = Layer.unwrapEffect(
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 const serve = Effect.gen(function* () {
-  const url = yield* Config.redacted("SHARNESS_DATABASE_URL").pipe(
-    Effect.mapError(() =>
-      settingsError(
-        "Set SHARNESS_DATABASE_URL to the database the server uses",
-      ),
-    ),
+  const url = yield* required(
+    Config.redacted("SHARNESS_DATABASE_URL"),
+    "Set SHARNESS_DATABASE_URL to the database the server uses",
   );
   const settings = yield* loadSettings();
   const unopened = Effect.mapError(() =>
@@ -368,12 +355,9 @@ const serve = Effect.gen(function* () {
           settings.monitoring,
         );
   if ("adapters" in settings) {
-    const key = yield* Config.redacted(
-      Config.nonEmptyString("SHARNESS_API_KEY"),
-    ).pipe(
-      Effect.mapError(() =>
-        settingsError("Set SHARNESS_API_KEY for the PAP server"),
-      ),
+    const key = yield* required(
+      Config.redacted(Config.nonEmptyString("SHARNESS_API_KEY")),
+      "Set SHARNESS_API_KEY for the PAP server",
     );
     yield* bind(
       serverEndpoint(conversations.sendWithId, key),

@@ -86,7 +86,11 @@ const localVerifier = Effect.fn("localVerifier")(function* (
           });
     },
   };
-  return { issuer, resource, verifier };
+  const bearerAuth: BearerAuthMiddlewareOptions = {
+    expectedResource: resource,
+    verifier,
+  };
+  return { issuer, resource, bearerAuth, metadataRouter: undefined };
 });
 
 const verifiedClaims = Schema.is(
@@ -160,18 +164,12 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   port: number,
   serverSubject: string,
 ) {
-  if ("mode" in authentication) {
-    const { issuer, resource, verifier } = yield* localVerifier(
-      host,
-      port,
-      authentication.tokenEnvBySubject,
-      serverSubject,
-    );
-    const bearerAuth: BearerAuthMiddlewareOptions = {
-      expectedResource: resource,
-      verifier,
-    };
-    return { issuer, resource, bearerAuth, metadataRouter: undefined };
-  }
-  return yield* oauthAuthentication(authentication);
+  return "mode" in authentication
+    ? yield* localVerifier(
+        host,
+        port,
+        authentication.tokenEnvBySubject,
+        serverSubject,
+      )
+    : yield* oauthAuthentication(authentication);
 });
