@@ -36,12 +36,19 @@ export {
   type Context,
   type Facts,
   following,
+  type MessageType,
   nextFacts,
   opening,
   unmet,
 } from "./message-type.js";
 /** Names, field formats and content checks shared with the norm service. */
-export { FORMATS, hasFormat, judgedFields, messageTypeName } from "./norm.js";
+export {
+  FORMATS,
+  hasFormat,
+  judgedFields,
+  type MessageTypeName,
+  messageTypeName,
+} from "./norm.js";
 
 /** One rule applied to a norm: whether the norm breaks it, and the rule's text. The text never quotes the document. */
 type Applied = readonly [broken: boolean, rule: string];

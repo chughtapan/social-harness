@@ -36,7 +36,11 @@ import {
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
 
-/** A batch is the unit of persistence. The store accepts any event type. */
+/**
+ * A batch is the unit of persistence. The store accepts any event type.
+ *
+ * @category Event store
+ */
 export interface EventStore {
   /**
    * Saves the entire batch in order or saves none of it.
@@ -174,7 +178,10 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
-    withConversation: transactionFor(sql, db),
+    /** Run the operation in one transaction that holds the conversation lock. */
+    withConversation: transactionFor(sql),
+    /** Fail if the conversation has events after the cursor of a pending decision. */
+    unchangedSince: changeCheck(db),
   };
 });
 
@@ -182,32 +189,30 @@ const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
   "ConversationChanged",
 );
 
-/** Take the conversation lock before checking whether a pending decision still applies. */
-function transactionFor(
-  sql: SqlClient.SqlClient,
+function transactionFor(sql: SqlClient.SqlClient) {
+  return <A, E>(id: ConversationId, operation: Effect.Effect<A, E>) =>
+    sql.withTransaction(
+      Effect.zipRight(
+        sql`SELECT pg_advisory_xact_lock(0, hashtext(${id}))`,
+        operation,
+      ),
+    );
+}
+
+function changeCheck(
   db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>,
 ) {
-  return <A, E>(
-    id: ConversationId,
-    operation: Effect.Effect<A, E>,
-    cursor?: string,
-  ) =>
-    sql.withTransaction(
-      Effect.gen(function* () {
-        yield* sql`SELECT pg_advisory_xact_lock(0, hashtext(${id}))`;
-        if (cursor !== undefined) {
-          const changes = yield* db
-            .select({ position: events.position })
-            .from(events)
-            .where(conversationAfter(id, cursor))
-            .limit(1);
-          if (changes.length > 0) {
-            return yield* Effect.fail(changed());
-          }
-        }
-        return yield* operation;
-      }),
-    );
+  return (id: ConversationId, cursor: string) =>
+    db
+      .select({ position: events.position })
+      .from(events)
+      .where(conversationAfter(id, cursor))
+      .limit(1)
+      .pipe(
+        Effect.flatMap((changes) =>
+          changes.length > 0 ? Effect.fail(changed()) : Effect.void,
+        ),
+      );
 }
 
 function appender(

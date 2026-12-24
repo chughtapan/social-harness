@@ -16,6 +16,7 @@ import {
 } from "effect";
 import { SK as takeProbability } from "effect/Function";
 
+/** @category Questions and answers */
 interface ChoiceQuestion<Key extends string = string> {
   readonly type: "choice";
   readonly instructions: string;
@@ -24,6 +25,7 @@ interface ChoiceQuestion<Key extends string = string> {
   readonly options: Record<Key, string>;
 }
 
+/** @category Questions and answers */
 interface ChoiceAnswer<Key extends string = string> {
   /** The key of the chosen option. */
   readonly value: Key;
@@ -32,11 +34,19 @@ interface ChoiceAnswer<Key extends string = string> {
   readonly probabilities: Record<Key, number>;
 }
 
-/** The answer to a question, whose keys are those of the question’s options. */
+/**
+ * The answer to a question, whose keys are those of the question’s options.
+ *
+ * @category Questions and answers
+ */
 type Answer<Q extends ChoiceQuestion> =
   Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : never;
 
-/** A provider assesses JSON data supplied by its caller. */
+/**
+ * A provider assesses JSON data supplied by its caller.
+ *
+ * @category Questions and answers
+ */
 export type FieldValue =
   | string
   | number
@@ -44,7 +54,11 @@ export type FieldValue =
   | readonly FieldValue[]
   | { readonly [name: string]: FieldValue };
 
-/** Preserve the option names in both the selected value and the probability map. */
+/**
+ * Preserve the option names in both the selected value and the probability map.
+ *
+ * @category Questions and answers
+ */
 export function choice<Key extends string>(input: {
   instructions: string;
   options: Record<Key, string>;
@@ -85,11 +99,14 @@ const decisionResponse = Schema.Struct({
 });
 /**
  * A decoded provider response.
- * @useDeclaredType
  */
 export type DecisionResponse = typeof decisionResponse.Type;
 
-/** The provider gave no usable answer. `transient` is true when sending the request again might succeed. */
+/**
+ * The provider gave no usable answer. `transient` is true when sending the request again might succeed.
+ *
+ * @category Questions and answers
+ */
 export class DecisionProviderError extends Data.TaggedError(
   "DecisionProviderError",
 )<{ readonly transient: boolean }> {}
@@ -102,13 +119,22 @@ export interface DecisionClient {
   ) => Effect.Effect<DecisionResponse, DecisionProviderError>;
 }
 
-/** Batches independent questions about the same state into one request. */
-export function makeDecisionProvider(client: DecisionClient) {
+/**
+ * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
+ *
+ * @category Questions and answers
+ */
+export interface DecisionProvider {
   /** Returns each question’s answer under the question’s name. */
-  function answer<Q extends Record<string, ChoiceQuestion>>(input: {
+  answer<Q extends Record<string, ChoiceQuestion>>(input: {
     state: Record<string, FieldValue>;
     questions: Q;
-  }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError> {
+  }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
+}
+
+/** Batches independent questions about the same state into one request. */
+export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
+  const answer: DecisionProvider["answer"] = (input) => {
     const noAnswer = new DecisionProviderError({ transient: false });
     const questions = Records.map(
       input.questions,
@@ -151,12 +177,9 @@ export function makeDecisionProvider(client: DecisionClient) {
           : Effect.fail(noAnswer);
       }),
     );
-  }
+  };
   return { answer };
 }
-
-/** The caller supplies the state and chooses the questions for each batch. */
-export type DecisionProvider = ReturnType<typeof makeDecisionProvider>;
 
 const jevUrl = "https://api.typesafe.ai/v1/systemone";
 /** The largest response body that is read, in bytes. */

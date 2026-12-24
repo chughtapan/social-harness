@@ -4,7 +4,9 @@ import { Either } from "effect";
 import {
   type Condition,
   type Effect,
+  type Fact,
   type FactContent,
+  isFact,
   isSender,
   type ListValue,
   type Value,
@@ -236,10 +238,10 @@ function readEffect(form: Declaration): Read<Effect> {
 /** One item of an effect. */
 type Change =
   | { readonly kind: "start-instance" | "end-instance"; readonly fact?: never }
-  | { readonly kind: "clear"; readonly fact: string }
+  | { readonly kind: "clear"; readonly fact: Fact }
   | {
       readonly kind: "set";
-      readonly fact: string;
+      readonly fact: Fact;
       readonly content: FactContent;
     };
 
@@ -290,9 +292,9 @@ function readValue(node: SExpression): Read<Value> {
     : Either.map(readFact(node), (fact) => ({ fact }));
 }
 
-function readFact(node?: SExpression): Read<string> {
+function readFact(node?: SExpression): Read<Fact> {
   const name = symbol(node);
-  return name !== undefined && isName(name)
+  return isFact(name) && isName(name)
     ? Either.right(name)
     : Either.left("Name a fact here.");
 }

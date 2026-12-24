@@ -23,6 +23,8 @@ const DEFAULT_MAX_LINES = 1050;
 const documentationRules = {
   "jsdoc/require-param": "off",
   "jsdoc/require-returns": "off",
+  // A category is the Reference section that shows the declaration.
+  "jsdoc/informative-docs": ["error", { excludedTags: ["category"] }],
 };
 
 /** One TypeScript project covers every linted file. */

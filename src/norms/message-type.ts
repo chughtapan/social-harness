@@ -1,82 +1,141 @@
 /** @file What a message type requires and changes besides its fields, and whether a message meets its precondition. */
 
-import { Predicate, Schema } from "effect";
+import { type Brand, type JSONSchema, Predicate, Schema } from "effect";
 
+const fact = Schema.typeSchema(
+  Schema.NonEmptyString.pipe(Schema.brand("Fact")),
+);
 /** Facts are named within a norm. */
-const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
+export const isFact = Schema.is(fact);
+/**
+ * Facts are named within a norm.
+ *
+ * @category Preconditions
+ */
+export type Fact = Brand.Branded<string, "Fact">;
 
-type Fact = typeof fact.Type;
-
-/** A field of the message. */
+/**
+ * A field of the message.
+ *
+ * @category Preconditions
+ */
 interface FieldValue {
   readonly field: string;
 }
 
-/** A fact of the instance. As a condition, it holds when the fact is set. */
-interface FactValue<F = string> {
-  readonly fact: F;
+/**
+ * A fact of the instance. As a condition, it holds when the fact is set.
+ *
+ * @category Preconditions
+ */
+interface FactValue {
+  readonly fact: Fact;
 }
 
-/** The agent that sends or receives the message, as "client" or "server". */
+/**
+ * The agent that sends or receives the message, as "client" or "server".
+ *
+ * @category Preconditions
+ */
 interface ParticipantValue {
   readonly participant: "sender" | "recipient";
 }
 
-/** A value that can be a list. */
-export type ListValue<F = string> = FieldValue | FactValue<F>;
+/**
+ * A value that can be a list.
+ *
+ * @category Preconditions
+ */
+export type ListValue = FieldValue | FactValue;
 
-/** What a condition compares. */
-export type Value<F = string> = ListValue<F> | ParticipantValue;
+/**
+ * What a condition compares.
+ *
+ * @category Preconditions
+ */
+export type Value = ListValue | ParticipantValue;
 
-/** Holds when both values are the same. */
-interface EqualsCondition<F> {
-  readonly equals: readonly [Value<F>, Value<F>];
+/**
+ * Holds when both values are the same.
+ *
+ * @category Preconditions
+ */
+interface EqualsCondition {
+  readonly equals: readonly [Value, Value];
 }
 
-/** Holds when the first value is an item of the second. */
-interface MemberCondition<F> {
-  readonly member: readonly [Value<F>, ListValue<F>];
+/**
+ * Holds when the first value is an item of the second.
+ *
+ * @category Preconditions
+ */
+interface MemberCondition {
+  readonly member: readonly [Value, ListValue];
 }
 
-/** Holds when every item of the first value is an item of the second. */
-interface SubsetCondition<F> {
-  readonly subset: readonly [ListValue<F>, ListValue<F>];
+/**
+ * Holds when every item of the first value is an item of the second.
+ *
+ * @category Preconditions
+ */
+interface SubsetCondition {
+  readonly subset: readonly [ListValue, ListValue];
 }
 
-/** Holds when the number of seconds the fact holds has passed since it was set. */
-interface ElapsedCondition<F> {
-  readonly elapsed: FactValue<F>;
+/**
+ * Holds when the number of seconds the fact holds has passed since it was set.
+ *
+ * @category Preconditions
+ */
+interface ElapsedCondition {
+  readonly elapsed: FactValue;
 }
 
-/** A condition that contains no other condition. */
-export type Test<F = string> =
-  | FactValue<F>
-  | EqualsCondition<F>
-  | MemberCondition<F>
-  | SubsetCondition<F>
-  | ElapsedCondition<F>;
+/**
+ * A condition that contains no other condition.
+ *
+ * @category Preconditions
+ */
+export type Test =
+  | FactValue
+  | EqualsCondition
+  | MemberCondition
+  | SubsetCondition
+  | ElapsedCondition;
 
-/** Holds when every condition holds. */
-interface AndCondition<F> {
-  readonly and: ReadonlyArray<Condition<F>>;
+/**
+ * Holds when every condition holds.
+ *
+ * @category Preconditions
+ */
+interface AndCondition {
+  readonly and: readonly Condition[];
 }
 
-/** Holds when at least one condition holds. */
-interface OrCondition<F> {
-  readonly or: ReadonlyArray<Condition<F>>;
+/**
+ * Holds when at least one condition holds.
+ *
+ * @category Preconditions
+ */
+interface OrCondition {
+  readonly or: readonly Condition[];
 }
 
-/** Holds when the condition does not. */
-interface NotCondition<F> {
-  readonly not: Condition<F>;
+/**
+ * Holds when the condition does not.
+ *
+ * @category Preconditions
+ */
+interface NotCondition {
+  readonly not: Condition;
 }
 
-/** What must hold for a message to be allowed. */
-export type Condition<F = string> =
-  | Test<F>
-  | AndCondition<F>
-  | OrCondition<F>
-  | NotCondition<F>;
+/**
+ * What must hold for a message to be allowed.
+ *
+ * @category Preconditions
+ */
+export type Condition = Test | AndCondition | OrCondition | NotCondition;
 
 const fieldValue = Schema.Struct({ field: Schema.NonEmptyString });
 const factValue = Schema.Struct({ fact });
@@ -85,7 +144,7 @@ const participantValue = Schema.Struct({
 });
 const listValue = Schema.Union(fieldValue, factValue);
 const value = Schema.Union(listValue, participantValue);
-const condition: Schema.Schema<Condition<Fact>, Condition> = Schema.Union(
+const condition: Schema.Schema<Condition> = Schema.Union(
   factValue,
   Schema.Struct({ equals: Schema.Tuple(value, value) }),
   Schema.Struct({ member: Schema.Tuple(value, listValue) }),
@@ -96,9 +155,17 @@ const condition: Schema.Schema<Condition<Fact>, Condition> = Schema.Union(
   Schema.Struct({ not: Schema.suspend(() => condition) }),
 );
 
-const sender = Schema.Literal("client", "server", "either");
-/** Which agent may send a message. */
-export type Sender = typeof sender.Type;
+const sender: Schema.Schema<Sender> = Schema.Literal(
+  "client",
+  "server",
+  "either",
+);
+/**
+ * Which agent may send a message.
+ *
+ * @category Norm definition
+ */
+export type Sender = "client" | "server" | "either";
 /** Whether a name says who may send a message. */
 export const isSender = Schema.is(sender);
 const limit = Schema.Int.pipe(Schema.positive());
@@ -108,11 +175,9 @@ export const isMessageLimit = Schema.is(limit);
 const yes = Schema.Literal(true);
 const absent = Schema.optional(Schema.Never);
 const factContent = Schema.Union(yes, fieldValue, participantValue);
-/** The value of each fact to set. A flag is set to true. */
-const SetFacts = Schema.Record({
-  key: fact,
-  value: factContent,
-});
+const setFacts = Schema.optional(
+  Schema.Record({ key: fact, value: factContent }),
+);
 const standalone = Schema.Struct({
   startInstance: yes,
   endInstance: yes,
@@ -123,13 +188,13 @@ const starting = Schema.Struct({
   startInstance: yes,
   endInstance: absent,
   clearFacts: absent,
-  setFacts: Schema.optional(SetFacts),
+  setFacts,
 });
 const continuing = Schema.Struct({
   startInstance: absent,
   endInstance: absent,
   clearFacts: Schema.optional(Schema.Array(fact)),
-  setFacts: Schema.optional(SetFacts),
+  setFacts,
 });
 const ending = Schema.Struct({
   startInstance: absent,
@@ -153,18 +218,100 @@ export const following = {
   effect: Schema.optional(Schema.Union(ending, continuing)),
 };
 
-/** What a message changes in its instance. */
+/**
+ * The value of each fact to set. A flag is set to true.
+ *
+ * @category Effects
+ */
+type SetFacts = Readonly<Record<Fact, FactContent>>;
+
+/** @category Effects */
+interface StartingEffect {
+  readonly startInstance: true;
+  readonly endInstance?: never;
+  readonly clearFacts?: never;
+  readonly setFacts?: SetFacts;
+}
+
+/** @category Effects */
+interface ContinuingEffect {
+  readonly startInstance?: never;
+  readonly endInstance?: never;
+  readonly clearFacts?: readonly Fact[];
+  readonly setFacts?: SetFacts;
+}
+
+/** @category Effects */
+interface EndingEffect {
+  readonly startInstance?: never;
+  readonly endInstance: true;
+  readonly clearFacts?: never;
+  readonly setFacts?: never;
+}
+
+/** @category Effects */
+interface StandaloneEffect {
+  readonly startInstance: true;
+  readonly endInstance: true;
+  readonly clearFacts?: never;
+  readonly setFacts?: never;
+}
+
+/** @category Norm definition */
+interface BaseMessageType {
+  readonly sender: Sender;
+  readonly fieldsSchema: JSONSchema.JsonSchema7Object;
+}
+
+/**
+ * A message type that needs no active instance.
+ *
+ * @category Norm definition
+ */
+interface OpeningMessageType extends BaseMessageType {
+  readonly maxPerInstance?: never;
+  readonly precondition?: never;
+  readonly effect: StartingEffect | StandaloneEffect;
+}
+
+/**
+ * A message type that needs an active instance.
+ *
+ * @category Norm definition
+ */
+interface FollowingMessageType extends BaseMessageType {
+  readonly maxPerInstance?: number;
+  readonly precondition?: Condition;
+  readonly effect?: ContinuingEffect | EndingEffect;
+}
+
+/**
+ * The sender, field and sequence constraints for one type of message.
+ *
+ * @category Norm definition
+ */
+export type MessageType = OpeningMessageType | FollowingMessageType;
+
+/** What a message changes in its instance, before the norm service checks which changes it combines. */
 export interface Effect {
   readonly startInstance?: true;
   readonly endInstance?: true;
-  readonly clearFacts?: readonly string[];
-  readonly setFacts?: typeof SetFacts.Encoded;
+  readonly clearFacts?: readonly Fact[];
+  readonly setFacts?: SetFacts;
 }
 
-/** What a fact is set to. A flag is set to true. */
-export type FactContent = typeof factContent.Encoded;
+/**
+ * What a fact is set to. A flag is set to true.
+ *
+ * @category Effects
+ */
+export type FactContent = true | FieldValue | ParticipantValue;
 
-/** A fact that is set. */
+/**
+ * A fact that is set.
+ *
+ * @category Instances
+ */
 interface FactState {
   /** A flag has the value true. */
   readonly value: unknown;
@@ -172,7 +319,11 @@ interface FactState {
   readonly timestamp: number;
 }
 
-/** The facts of an instance that are set. */
+/**
+ * The facts of an instance that are set.
+ *
+ * @category Instances
+ */
 export type Facts = ReadonlyMap<string, FactState>;
 
 /** A message and the instance it is checked against. */
@@ -239,7 +390,7 @@ export function testsIn(required: Condition): readonly Test[] {
 }
 
 /** The facts a test reads. */
-export function factsIn(leaf: Test): readonly string[] {
+export function factsIn(leaf: Test): readonly Fact[] {
   return valuesIn(leaf).flatMap((item) => ("fact" in item ? [item.fact] : []));
 }
 

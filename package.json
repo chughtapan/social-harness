@@ -39,7 +39,7 @@
     "docs:reference": "node scripts/reference.ts",
     "docs:dev": "cd docs && mint dev --no-open",
     "docs:open": "cd docs && mint dev",
-    "docs:check": "cd docs && mint broken-links",
+    "docs:check": "node scripts/reference.ts --check && cd docs && mint broken-links",
     "prepare": "husky",
     "test:affected": "nx affected -t test"
   },
