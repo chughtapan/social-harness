@@ -35,6 +35,10 @@ declare function read_skill(input: { uri: SkillUri }): { text: string };
 ### send_message
 
 ```typescript
+/**
+ * The conversation ID confirms that Social Harness accepted the request.
+ * Use `read_events` to see the outcome.
+ */
 declare function send_message(input: {
   conversationId?: ConversationId;
   message: Message["fields"];
