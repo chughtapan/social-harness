@@ -3,23 +3,13 @@ import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Conversations } from "../../server.js";
-import {
-  AgentId,
-  ClientId,
-  externalConversationId,
-  externalMsgId,
-  UserId,
-} from "../../messages.js";
+import { externalConversationId, externalMsgId } from "../../messages.js";
+import { agentCard, agentClaims } from "./message.js";
 
-const session = Schema.Struct({
-  iss: ClientId,
-  sub: UserId,
-  agent_id: AgentId,
-});
 const submission = Schema.Struct({
   conversationId: externalConversationId,
   id: externalMsgId,
-  sender: Schema.Union(session, Schema.Literal("server")),
+  sender: Schema.Union(Schema.Struct(agentClaims), Schema.Literal("server")),
   message: Schema.Struct({
     author: Schema.optional(Schema.Struct({ type: Schema.Literal("agent") })),
     text: Schema.optional(Schema.String),
@@ -50,14 +40,7 @@ export function papIntegration(
   const app = express();
   const submit = Effect.fn("submit")(function* (input: typeof submission.Type) {
     const { sender, conversationId, message, id } = input;
-    const author =
-      sender === "server"
-        ? sender
-        : {
-            clientId: sender.iss,
-            userId: sender.sub,
-            agentId: sender.agent_id,
-          };
+    const author = sender === "server" ? sender : agentCard(sender);
     const fields = message.data ?? {
       norm: "message",
       type: "say",

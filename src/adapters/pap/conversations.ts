@@ -9,13 +9,14 @@
 import { Data, Effect, Either, ParseResult, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
 import type { SignIn, SignInRequest, StoredMessage } from "../../database.js";
-import { type AgentName, clientName, ConversationId } from "../../messages.js";
+import { type AgentName, ConversationId } from "../../messages.js";
 import { actObject, type Norms, readAct, writeAct } from "../../norms.js";
 import {
   type Failure,
   MAXIMUM_WAIT_SECONDS,
   type Server,
 } from "../../server.js";
+import { clientAgentName } from "./message.js";
 import { PoppyId, sessionVerifier } from "./session.js";
 import { type AccountSignIn, accountSignIn, signInSetting } from "./sign-in.js";
 import { normsSkill } from "./tasks.js";
@@ -182,7 +183,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       const conversations = conversationsOf(
         server,
         {
-          client: clientName(session.clientId, session.userId),
+          client: clientAgentName(session),
           ...(signIn === undefined ? {} : { signIn }),
         },
         takes,
@@ -556,6 +557,9 @@ function posted(
  * Without norms it is `text`, and the message has no `data`.
  */
 function textOf(message: typeof PoppyMessage.Type, takes: Takes) {
+  if (message.author.type !== "agent") {
+    return Effect.fail(invalidRequest("Only agents can send messages."));
+  }
   if (
     [message.text, message.data, message.context, message.extensions].every(
       (part) => part === undefined,
