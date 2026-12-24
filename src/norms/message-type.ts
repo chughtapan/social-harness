@@ -1,11 +1,12 @@
 /** @file What a message type requires and changes besides its fields, and whether a message meets its precondition. */
 
-import { Predicate, Schema } from "effect";
+import { Predicate, Record as Records, Schema } from "effect";
 
 /** Facts are named within a norm. */
-const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
+export const factName = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
 
-type Fact = typeof fact.Type;
+/** The key of a fact in a norm instance. */
+export type Fact = typeof factName.Type;
 
 /** A field of the message. */
 interface FieldValue {
@@ -13,7 +14,7 @@ interface FieldValue {
 }
 
 /** A fact of the instance. As a condition, it holds when the fact is set. */
-interface FactValue<F = string> {
+interface FactValue<F = Fact> {
   readonly fact: F;
 }
 
@@ -23,10 +24,10 @@ interface ParticipantValue {
 }
 
 /** A value that can be a list. */
-export type ListValue<F = string> = FieldValue | FactValue<F>;
+export type ListValue<F = Fact> = FieldValue | FactValue<F>;
 
 /** What a condition compares. */
-export type Value<F = string> = ListValue<F> | ParticipantValue;
+export type Value<F = Fact> = ListValue<F> | ParticipantValue;
 
 /** Holds when both values are the same. */
 interface EqualsCondition<F> {
@@ -49,7 +50,7 @@ interface ElapsedCondition<F> {
 }
 
 /** A condition that contains no other condition. */
-export type Test<F = string> =
+export type Test<F = Fact> =
   | FactValue<F>
   | EqualsCondition<F>
   | MemberCondition<F>
@@ -72,20 +73,20 @@ interface NotCondition<F> {
 }
 
 /** What must hold for a message to be allowed. */
-export type Condition<F = string> =
+export type Condition<F = Fact> =
   | Test<F>
   | AndCondition<F>
   | OrCondition<F>
   | NotCondition<F>;
 
 const fieldValue = Schema.Struct({ field: Schema.NonEmptyString });
-const factValue = Schema.Struct({ fact });
+const factValue = Schema.Struct({ fact: factName });
 const participantValue = Schema.Struct({
   participant: Schema.Literal("sender", "recipient"),
 });
 const listValue = Schema.Union(fieldValue, factValue);
 const value = Schema.Union(listValue, participantValue);
-const condition: Schema.Schema<Condition<Fact>, Condition> = Schema.Union(
+const condition: Schema.Schema<Condition, Condition<string>> = Schema.Union(
   factValue,
   Schema.Struct({ equals: Schema.Tuple(value, value) }),
   Schema.Struct({ member: Schema.Tuple(value, listValue) }),
@@ -110,7 +111,7 @@ const absent = Schema.optional(Schema.Never);
 const factContent = Schema.Union(yes, fieldValue, participantValue);
 /** The value of each fact to set. A flag is set to true. */
 const SetFacts = Schema.Record({
-  key: fact,
+  key: factName,
   value: factContent,
 });
 const standalone = Schema.Struct({
@@ -128,7 +129,7 @@ const starting = Schema.Struct({
 const continuing = Schema.Struct({
   startInstance: absent,
   endInstance: absent,
-  clearFacts: Schema.optional(Schema.Array(fact)),
+  clearFacts: Schema.optional(Schema.Array(factName)),
   setFacts: Schema.optional(SetFacts),
 });
 const ending = Schema.Struct({
@@ -157,8 +158,8 @@ export const following = {
 export interface Effect {
   readonly startInstance?: true;
   readonly endInstance?: true;
-  readonly clearFacts?: readonly string[];
-  readonly setFacts?: typeof SetFacts.Encoded;
+  readonly clearFacts?: readonly Fact[];
+  readonly setFacts?: typeof SetFacts.Type;
 }
 
 /** What a fact is set to. A flag is set to true. */
@@ -173,7 +174,7 @@ interface FactState {
 }
 
 /** The facts of an instance that are set. */
-export type Facts = ReadonlyMap<string, FactState>;
+export type Facts = ReadonlyMap<Fact, FactState>;
 
 /** A message and the instance it is checked against. */
 export interface Context {
@@ -220,7 +221,7 @@ export function nextFacts(context: Context, effect?: Effect): Facts {
   for (const name of effect?.clearFacts ?? []) {
     facts.delete(name);
   }
-  for (const [name, source] of Object.entries(effect?.setFacts ?? {})) {
+  for (const [name, source] of Records.toEntries(effect?.setFacts ?? {})) {
     const value = source === true ? true : valueOf(source, context);
     facts.set(name, { value, timestamp: context.timestamp });
   }
@@ -239,7 +240,7 @@ export function testsIn(required: Condition): readonly Test[] {
 }
 
 /** The facts a test reads. */
-export function factsIn(leaf: Test): readonly string[] {
+export function factsIn(leaf: Test): readonly Fact[] {
   return valuesIn(leaf).flatMap((item) => ("fact" in item ? [item.fact] : []));
 }
 
