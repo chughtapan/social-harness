@@ -14,6 +14,7 @@ import {
   Schema,
   Stream,
 } from "effect";
+import { SK as takeProbability } from "effect/Function";
 
 /** @category Questions and answers */
 interface ChoiceQuestion<Key extends string = string> {
@@ -163,7 +164,14 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
           ({ options }: ChoiceQuestion, id) => {
             const result = answers[id];
             return result !== undefined && Object.hasOwn(options, result.choice)
-              ? { value: result.choice, probabilities: result.probabilities }
+              ? {
+                  value: result.choice,
+                  probabilities: Records.intersection(
+                    options,
+                    result.probabilities,
+                    takeProbability,
+                  ),
+                }
               : undefined;
           },
         );
