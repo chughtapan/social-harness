@@ -10,7 +10,7 @@ import {
   externalMsgId,
   type Message,
   UserId,
-} from "../messages.js";
+} from "../../messages.js";
 
 const session = Schema.Struct({
   iss: ClientId,

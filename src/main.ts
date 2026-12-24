@@ -31,19 +31,26 @@ import {
   Struct,
 } from "effect";
 import { dirname, join, resolve } from "node:path";
-import { authenticate, authenticationSetting } from "./authentication.js";
-import { jevClient, makeDecisionProvider } from "./decision-provider.js";
-import { makeFirewall } from "./firewall.js";
-import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
-import { AgentName } from "./messages.js";
-import { monitoringSetting, openMonitoring } from "./monitoring/index.js";
-import { compileNorms } from "./norms.js";
+import {
+  authenticate,
+  authenticationSetting,
+} from "./adapters/authentication.js";
+import {
+  type McpHandler,
+  mcpHandler,
+  packageVersion,
+} from "./adapters/mcp/index.js";
 import {
   papIntegration,
   type PoppyEndpoint,
   poppyEndpoint,
   poppySetting,
-} from "./poppy/index.js";
+} from "./adapters/pap/index.js";
+import { jevClient, makeDecisionProvider } from "./decision-provider.js";
+import { makeFirewall } from "./firewall.js";
+import { AgentName } from "./messages.js";
+import { monitoringSetting, openMonitoring } from "./monitoring/index.js";
+import { compileNorms } from "./norms.js";
 import { openConversations, openServer } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */

@@ -8,7 +8,7 @@
 
 import { Data, Effect, Schema } from "effect";
 import { jwtVerify } from "jose";
-import type { Account } from "../database.js";
+import type { Account } from "../../database.js";
 import { issuerKeys } from "../authentication.js";
 
 /** The `poppy.signIn` setting: the `scopes` the server agent can ask a personal agent's user to sign in with. */

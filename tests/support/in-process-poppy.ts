@@ -5,7 +5,7 @@
  */
 
 import { Effect, Schema } from "effect";
-import { poppyEndpoint } from "../../src/poppy/index.js";
+import { poppyEndpoint } from "../../src/adapters/pap/index.js";
 import { inProcessServer } from "./in-process-server.js";
 import { poppyAgent, type Signing } from "./poppy-agent.js";
 

@@ -9,17 +9,17 @@
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, Either, FastCheck as fc, Fiber, Schema } from "effect";
 import { expect } from "vitest";
-import { callTool, send, type SignedIn } from "../../tests/support/host.js";
+import { callTool, send, type SignedIn } from "../../../tests/support/host.js";
 import {
   inProcessPoppy,
   POPPY_URL,
-} from "../../tests/support/in-process-poppy.js";
+} from "../../../tests/support/in-process-poppy.js";
 import {
   type AccessTokenChanges,
   issuerFixture,
-} from "../../tests/support/issuer.js";
-import { TextMessage } from "../messages.js";
-import { compileNorms } from "../norms.js";
+} from "../../../tests/support/issuer.js";
+import { TextMessage } from "../../messages.js";
+import { compileNorms } from "../../norms.js";
 
 /** The scopes the company offers personal agents. */
 const SCOPES = ["appointments:read", "appointments:write"] as const;
