@@ -8,6 +8,7 @@ import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
+import type { Norm } from "../norms.js";
 import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
@@ -59,8 +60,9 @@ export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
   readHistory: EventStore["read"],
   setting: typeof monitoringSetting.Type,
+  norms: readonly Norm[],
 ) {
-  const observationOf = observationBuilder();
+  const observationOf = observationBuilder(norms);
   const findingsAt = signatureRunner(setting);
   const processPage = Effect.fnUntraced(function* (
     events: readonly BaseEvent[],

@@ -1,12 +1,20 @@
 /** @file What docs/concepts/monitoring.md says of signatures and alerts, over an event store. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Duration, Effect, FastCheck as fc, Schedule, Schema } from "effect";
+import {
+  Duration,
+  Effect,
+  Either,
+  FastCheck as fc,
+  Schedule,
+  Schema,
+} from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
 import { openEvents } from "../database.js";
 import { ConversationId } from "../messages.js";
+import { compileNorms, type Norm } from "../norms.js";
 import { monitor, monitoringSetting } from "./index.js";
 
 const agentIds = ["one", "two"] as const;
@@ -23,6 +31,68 @@ const submission = fc.record({
   days: fc.constantFrom(0, 0, 0.5, 3, 7),
 });
 
+/** One submitted message and the firewall's result, as the store holds them. */
+function checked(
+  id: string,
+  day: number,
+  message: ReturnType<typeof messageFrom>,
+  allowed = true,
+) {
+  const conversationId = ConversationId.make(id);
+  const timestamp = Duration.toMillis(Duration.days(day));
+  return [
+    { type: "message", conversationId, timestamp, message },
+    {
+      type: allowed ? "allowed" : "blocked",
+      conversationId,
+      timestamp,
+      msgId: message.id,
+      ...(allowed ? {} : { feedback: [] }),
+    },
+  ];
+}
+
+/** Stores the first batches, starts monitoring, stores the rest, and expects exactly these alerts. */
+const expectAlerts = Effect.fn(function* ({
+  batches,
+  stored,
+  signatures,
+  norms,
+  alerts,
+}: {
+  batches: ReadonlyArray<ReturnType<typeof checked>>;
+  stored: number;
+  signatures: unknown;
+  norms: readonly Norm[];
+  alerts: readonly object[];
+}) {
+  const { sql, url } = yield* openTestDatabase();
+  const store = yield* openEvents(url);
+  const settings = Schema.decodeUnknownSync(monitoringSetting)({ signatures });
+  yield* Effect.forEach(batches.slice(0, stored), store.append, {
+    concurrency: 1,
+  });
+  yield* Effect.forkScoped(
+    monitor(store, yield* store.historyReader, settings, norms),
+  );
+  yield* Effect.forEach(batches.slice(stored), store.append, {
+    concurrency: 1,
+  });
+  const appended = sql<{ alert: object }>`
+    SELECT payload || jsonb_build_object('conversationId', conversation_id) AS alert
+    FROM events WHERE payload ->> 'type' = 'alert' ORDER BY position`;
+  const rows = yield* appended.pipe(
+    Effect.repeat({
+      until: (found) => found.length >= alerts.length,
+      schedule: Schedule.spaced("50 millis"),
+    }),
+    Effect.zipRight(Effect.sleep("100 millis")),
+    Effect.zipRight(appended),
+    Effect.timeout("10 seconds"),
+  );
+  expect(rows.map(({ alert }) => alert)).toEqual(alerts);
+});
+
 /** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
 const reaches = (threshold: number, days: readonly number[]) =>
   days.filter((day) => day > (days.at(-1) ?? 0) - 7).length === threshold;
@@ -37,23 +107,19 @@ it.prop(
   ],
   ([submissions, stored, conversations, requests]) =>
     Effect.gen(function* () {
-      const { sql, url } = yield* openTestDatabase();
-      const store = yield* openEvents(url);
-      const settings = Schema.decodeSync(monitoringSetting)({
-        signatures: {
-          "client-conversations": {
-            type: "threshold",
-            feature: "client-conversation-load",
-            threshold: conversations,
-          },
-          "client-requests": {
-            type: "threshold",
-            feature: "client-message-type-load",
-            messageType: request,
-            threshold: requests,
-          },
+      const signatures = {
+        "client-conversations": {
+          type: "threshold",
+          feature: "client-conversation-load",
+          threshold: conversations,
         },
-      });
+        "client-requests": {
+          type: "threshold",
+          feature: "client-message-type-load",
+          messageType: request,
+          threshold: requests,
+        },
+      };
 
       const started = new Set<string>();
       const seen = new Map<string, number[]>();
@@ -64,7 +130,6 @@ it.prop(
         day += each.days;
         const client = agent(each.client);
         const id = `${each.client}-${each.conversation}`;
-        const conversationId = ConversationId.make(id);
         const starts = !started.has(id);
         started.add(id);
         const message = messageFrom(
@@ -72,17 +137,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        const timestamp = Duration.toMillis(Duration.days(day));
-        batches.push([
-          { type: "message", conversationId, timestamp, message },
-          {
-            type: each.allowed ? "allowed" : "blocked",
-            conversationId,
-            timestamp,
-            msgId: message.id,
-            ...(each.allowed ? {} : { feedback: [] }),
-          },
-        ]);
+        batches.push(checked(id, day, message, each.allowed));
         const counted = [
           [starts, "client-conversations", conversations, {}],
           [
@@ -110,28 +165,92 @@ it.prop(
         }
       }
 
-      yield* Effect.forEach(batches.slice(0, stored), store.append, {
-        concurrency: 1,
+      yield* expectAlerts({ batches, stored, signatures, norms: [], alerts });
+    }),
+  { fastCheck: { numRuns: 8 } },
+);
+
+const booking = Either.getOrThrow(
+  compileNorms([
+    `(norm booking :description "The client requests and the server holds, then confirms.")
+(message request :sender client (effect (start-instance)))
+(message hold :sender server)
+(message confirm :sender server (effect (end-instance)))`,
+  ]),
+).published;
+
+it.prop(
+  "appends one alert each time the instances a client's requests started in 7 days, and nothing has ended, reach a signature's threshold",
+  [
+    fc.array(
+      fc.record({
+        client: fc.constantFrom(...agentIds),
+        conversation: fc.nat({ max: 5 }),
+        /** What the server sends when the conversation has an active instance. */
+        reply: fc.constantFrom("hold", "confirm"),
+        days: fc.constantFrom(0, 0, 0.5, 3, 7),
+      }),
+      { minLength: 10, maxLength: 60 },
+    ),
+    fc.integer({ min: 1, max: 4 }),
+  ],
+  ([steps, threshold]) =>
+    Effect.gen(function* () {
+      /** The day each active instance started, by conversation. */
+      const active = new Map<string, number>();
+      const alerts: object[] = [];
+      const batches = [];
+      let day = 0;
+      for (const [index, each] of steps.entries()) {
+        day += each.days;
+        const client = agent(each.client);
+        const id = `${each.client}-${each.conversation}`;
+        const type = active.has(id) ? each.reply : "request";
+        const message = messageFrom(
+          type === "request" ? client : "server",
+          { norm: "booking", type },
+          `message-${index}`,
+        );
+        batches.push(checked(id, day, message));
+        if (type === "confirm") {
+          active.delete(id);
+        }
+        if (type !== "request") {
+          continue;
+        }
+        active.set(id, day);
+        const today = day;
+        const unfinished = [...active].filter(
+          ([other, started]) =>
+            other.startsWith(each.client) && started > today - 7,
+        );
+        if (unfinished.length === threshold) {
+          alerts.push({
+            type: "alert",
+            conversationId: id,
+            msgId: message.id,
+            signature: "client-unfinished",
+            client,
+            messageType: request,
+            reason: `${threshold} reached the threshold of ${threshold}.`,
+          });
+        }
+      }
+      const signatures = {
+        "client-unfinished": {
+          type: "threshold",
+          feature: "client-unfinished-instances",
+          messageType: request,
+          threshold,
+        },
+      };
+      yield* expectAlerts({
+        batches,
+        stored: 0,
+        signatures,
+        norms: booking,
+        alerts,
       });
-      yield* Effect.forkScoped(
-        monitor(store, yield* store.historyReader, settings),
-      );
-      yield* Effect.forEach(batches.slice(stored), store.append, {
-        concurrency: 1,
-      });
-      const appended = sql<{ alert: object }>`
-        SELECT payload || jsonb_build_object('conversationId', conversation_id) AS alert
-        FROM events WHERE payload ->> 'type' = 'alert' ORDER BY position`;
-      const rows = yield* appended.pipe(
-        Effect.repeat({
-          until: (found) => found.length >= alerts.length,
-          schedule: Schedule.spaced("50 millis"),
-        }),
-        Effect.zipRight(Effect.sleep("100 millis")),
-        Effect.zipRight(appended),
-        Effect.timeout("10 seconds"),
-      );
-      expect(rows.map(({ alert }) => alert)).toEqual(alerts);
     }),
   { fastCheck: { numRuns: 8 } },
 );
