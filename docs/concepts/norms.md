@@ -20,30 +20,68 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 
 | Field | Meaning |
 | --- | --- |
-| `senders` | Which agents may send the message. The list contains `client`, `server`, or both. |
-| [`fields`](#field-constraints) | JSON Schema for the message’s content. |
-| `starts`, `ends` | Whether the message starts or ends an instance of the norm. |
-| `when` | Facts that MUST already hold in the instance. |
-| `clears`, `sets` | Facts the message removes or establishes. |
+| `sender` | Which agent may send the message: `client`, `server` or `either`. |
+| [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
+| `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
+| [`precondition`](#preconditions) | Condition that MUST already hold in the instance. |
+| `effect` | Whether the message starts or ends an instance of the norm (`startInstance`, `endInstance`), and the facts it removes or establishes (`clearFacts`, `setFacts`). |
 
 ## Instances and facts
 
 A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
 
-A message with `starts` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if `when` is empty.
+A message with `startInstance` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if it has no `precondition`.
 
-| What the message does | `starts` | `ends` | Fact lists to include |
+| What the message does | `startInstance` | `endInstance` | What it MAY include |
 | --- | --- | --- | --- |
-| Starts an instance | `true` | `false` | `sets` |
-| Continues an instance | `false` | `false` | `when`, `clears`, `sets` |
-| Ends an instance | `false` | `true` | `when` |
+| Starts an instance | `true` | Omitted | `setFacts` |
+| Continues an instance | Omitted | Omitted | `maxPerInstance`, `precondition`, `clearFacts`, `setFacts` |
+| Ends an instance | Omitted | `true` | `maxPerInstance`, `precondition` |
 | Completes the exchange in one message | `true` | `true` | None |
 
-Each message type MUST include exactly the fact lists shown for its `starts` and `ends` combination. A required list MAY be empty (`[]`).
+Each message type MUST omit any of these fields not shown for its `startInstance` and `endInstance` combination.
+
+A message MAY set a fact to `true`, to one of its fields, or to its `sender` or `recipient`. Setting a fact again MUST replace its value. A message MUST NOT set and clear the same fact.
+
+```json
+"effect": {
+  "clearFacts": ["requested"],
+  "setFacts": {
+    "countered": true,
+    "offered": { "field": "slots" },
+    "turn": { "participant": "recipient" }
+  }
+}
+```
+
+## Preconditions
+
+A condition MAY compare a `field` of the message, the value of a `fact`, and the message’s `sender` or `recipient`. A comparison with a fact that is not set MUST NOT hold.
+
+| Condition | Holds when |
+| --- | --- |
+| `fact` | The fact is set. |
+| `and`, `or` | All, or at least one, of the conditions hold. |
+| `not` | The condition does not hold. |
+| `equals` | The two values are the same JSON value. |
+| `member` | The first value is an item of the second. |
+| `subset` | Every item of the first value is an item of the second. |
+| `elapsed` | The fact’s value is a number of seconds, and at least that long has passed since it was set. |
+
+```json
+"precondition": {
+  "and": [
+    { "equals": [{ "fact": "turn" }, { "participant": "sender" }] },
+    { "subset": [{ "field": "slots" }, { "fact": "offered" }] }
+  ]
+}
+```
 
 ## Well-formed norms
 
-- For each fact in `when` or `clears`, an earlier message can set it.
+- For each fact in `precondition` or `clearFacts`, an earlier message can set it.
+- Every message type that sets a fact MUST give it the same type of value.
+- `fieldsSchema` MUST require each field that `precondition` or `effect` names.
 - At least one permitted sequence of messages starts and ends an instance.
 
 ## Built-in `message` norm
@@ -54,9 +92,9 @@ Each message type MUST include exactly the fact lists shown for its `starts` and
   "description": "Either agent can send a text message.",
   "messageTypes": {
     "say": {
-      "senders": ["client", "server"],
-      "starts": true, "ends": true,
-      "fields": {
+      "sender": "either",
+      "effect": { "startInstance": true, "endInstance": true },
+      "fieldsSchema": {
         "type": "object",
         "required": ["text"],
         "properties": {
@@ -73,30 +111,43 @@ Each message type MUST include exactly the fact lists shown for its `starts` and
 
 The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks a slot. Either agent may decline while the booking is active.
 
-In this Lisp shorthand, `message` declares a message type and `:by` lists its senders. Each message requires exactly the content fields shown. Omitted `:starts` and `:ends` default to `false`.
+In this Lisp shorthand, `message` declares a message type and `:sender` names its sender. Each message requires exactly the content fields shown. `?slot` is the message’s `slot` field, `?sender` and `?recipient` are its two agents, and `offered` is a fact.
 
-A single fact stands for a one-item list. For a `list` field, `:format` applies to each item in the array.
+A fact set without a value is `true`. For a `list` field, `:format` applies to each item in the array.
 
 ```lisp
 (norm booking
   :description "The client asks for a meeting, the server offers slots, and the client picks one.")
 
-(message request :by client :starts true :sets requested
+(message request
+  :sender client
   (field topic :type string :min-length 1 :max-length 200
-    :description "The subject of the meeting."))
+    :description "The subject of the meeting.")
+  (effect
+    (start-instance)
+    (set requested)))
 
-(message offer :by server :when requested
-  :clears requested :sets offered
+(message offer
+  :sender server
   (field slots :type list :min-items 1 :max-items 3 :format date-time)
-  (field length :type string :format duration))
+  (field length :type string :format duration)
+  (precondition requested)
+  (effect
+    (clear requested)
+    (set offered ?slots)))
 
-(message pick :by client :when offered :ends true
-  (field slot :type string :format date-time))
+(message pick
+  :sender client
+  (field slot :type string :format date-time)
+  (precondition (member ?slot offered))
+  (effect
+    (end-instance)))
 
-(message decline :by (client server) :when () :ends true)
+(message decline
+  :sender either
+  (effect
+    (end-instance)))
 ```
-
-The `offered` fact records only that the Server Agent made an offer. The norm permits any valid `date-time` for `slot`, even a time outside that offer.
 
 ## Field constraints
 
