@@ -43,7 +43,7 @@ grammar, and nothing else. The folder imports nothing from the rest of
 `norms/index.ts`, which owns every shape of the norm language they use.
 
 Hosted onboarding is agent-led and lives only in `skills/`: an agent reads a skill
-and does the setup. `setup-server` sets up an owner's server (sign-in,
+and does the setup. `setup` sets up an owner's server (sign-in,
 a hosted daemon, norms and rules) and walks an owner through a server on
 their own machine with the norms in `examples/meetings/`. An agent that uses a server needs no skill: what it must
 know goes in the tool descriptions. When a hosted setup step is hard, change the daemon so the step disappears, or state
@@ -99,7 +99,7 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 ## Code
 
 - Name a type, a field, a function or a tool argument with the word
-  [the vocabulary](skills/setup-server/references/spec.md#vocabulary) gives its subject. A new
+  [the vocabulary](skills/setup/references/spec.md#vocabulary) gives its subject. A new
   concept gets its word there first.
 - Symbol questions (where is X defined, who calls it, what type is
   this) → LSP. Grep/Explore only for breadth or text search.
