@@ -1,19 +1,9 @@
-/** @file A message identifier encodes 32 bytes, and a message is created only with well-formed text within the size limit. */
+/** @file A conversation identifier encodes 32 bytes, and a message is created only with well-formed text within the size limit. */
 
 import { effect as it } from "@effect/vitest";
 import { Effect, Encoding, FastCheck as fc, Schema } from "effect";
 import { expect, test } from "vitest";
-import { ConversationId, messageText, MsgId } from "./messages.js";
-
-test("accepts a message identifier exactly when it encodes 32 bytes", () => {
-  fc.assert(
-    fc.property(fc.uint8Array({ maxLength: 48 }), (bytes) => {
-      expect(Schema.is(MsgId)(`msg_${Encoding.encodeBase64Url(bytes)}`)).toBe(
-        bytes.length === 32,
-      );
-    }),
-  );
-});
+import { ConversationId, messageText } from "./messages.js";
 
 test("accepts a conversation identifier exactly when it encodes 32 bytes", () => {
   fc.assert(

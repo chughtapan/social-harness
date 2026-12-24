@@ -390,11 +390,7 @@ const serve = Effect.gen(function* () {
           server,
           store,
           norms,
-          url: settings.poppy.url,
-          identifier: settings.poppy.identifier,
-          ...(settings.poppy.signIn === undefined
-            ? {}
-            : { signIn: settings.poppy.signIn }),
+          ...settings.poppy,
           allowLoopbackAgents: settings.poppy.allowLoopbackAgents ?? false,
         }).pipe(Effect.mapError(settingsError));
   const handler = yield* mcpHandler(

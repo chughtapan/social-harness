@@ -13,13 +13,18 @@ import {
   externalMsgId,
   UserId,
 } from "../messages.js";
+import { messageNorm } from "../norms.js";
 import { openConversations } from "../server.js";
 import { monitor, monitoringSetting } from "./index.js";
 
 const open = Effect.gen(function* () {
   const { sql, url } = yield* openTestDatabase();
   const store = yield* openEvents(url);
-  return { sql, store, send: (yield* openConversations(store)).submit };
+  return {
+    sql,
+    store,
+    send: (yield* openConversations(store, messageNorm.published, [])).submit,
+  };
 });
 
 type Database = Effect.Effect.Success<typeof open>;

@@ -9,19 +9,9 @@ const SKILL_DESCRIPTION =
   "Read the server’s norms before sending your first message.";
 const CACHE_CONTROL = "max-age=300";
 
-const SIGNING_IN = `
-## Signing in
-
-Some messages need your user's account. The agent then adds an \`authorization\`
-event that names the scopes it needs, after your latest message. Sign your user in
-for those scopes, then keep reading the conversation from that event with the
-access token: the agent answers your message once the account is in use. Don't
-send the message again.
-`;
-
 /** Serve the tasks index and its skill from the public PAP endpoint. */
-export function normsSkill(norms: Norms, url: string, signIn = false) {
-  const skill = signIn ? skillText(norms) + SIGNING_IN : skillText(norms);
+export function normsSkill(norms: Norms, url: string) {
+  const skill = skillText(norms);
   const skillUrl = `${url}/skills/${SKILL_NAME}/SKILL.md`;
   const tasks = {
     skill_index: {
@@ -38,7 +28,6 @@ export function normsSkill(norms: Norms, url: string, signIn = false) {
     },
   };
   return {
-    tasksUrl: `${url}/tasks`,
     answer: (method: string, addressed: string): Response | undefined => {
       if (method === "GET" && addressed === `${url}/tasks`) {
         return Response.json(tasks, {

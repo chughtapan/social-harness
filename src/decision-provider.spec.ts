@@ -3,7 +3,6 @@ import { effect as it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect, expectTypeOf } from "vitest";
 import {
-  boolean,
   choice,
   type DecisionResponse,
   makeDecisionProvider,
@@ -12,7 +11,10 @@ import {
 const input = {
   state: { fields: { text: "3 pm" }, times: ["3 pm", "5 pm"] },
   questions: {
-    available: boolean({ instructions: "Is the requested time available?" }),
+    available: choice({
+      instructions: "Is the requested time available?",
+      options: { yes: "Yes", no: "No" },
+    }),
     topic: choice({
       instructions: "What is the topic?",
       options: { time: "A time", place: "A location" },
@@ -32,13 +34,13 @@ function ask(batch: DecisionResponse["answers"]) {
   }).answer(input);
 }
 
-it("returns the probability of yes and the chosen option with its distribution", () =>
+it("returns each question's chosen option with its distribution", () =>
   Effect.gen(function* () {
     const result = yield* ask(answers);
-    expectTypeOf(result.available.probability).toEqualTypeOf<number>();
+    expectTypeOf(result.available.value).toEqualTypeOf<"yes" | "no">();
     expectTypeOf(result.topic.value).toEqualTypeOf<"time" | "place">();
     expect(result).toEqual({
-      available: { probability: 0.3 },
+      available: { value: "no", probabilities: { yes: 0.3, no: 0.7 } },
       topic: { value: "time", probabilities: { time: 0.95, place: 0.05 } },
     });
   }));
@@ -55,10 +57,6 @@ it.each([
   {
     reason: "a choice outside the options",
     batch: { ...answers, topic: { ...answers.topic, choice: "date" } },
-  },
-  {
-    reason: "an invalid yes-or-no answer",
-    batch: { ...answers, available: { ...answers.available, choice: "maybe" } },
   },
 ])("rejects a batch with $reason", ({ batch }) =>
   Effect.gen(function* () {

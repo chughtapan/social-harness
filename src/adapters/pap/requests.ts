@@ -40,11 +40,6 @@ const grant = Schema.Struct({
   }),
 });
 const request = Schema.Struct({ digest: Schema.String });
-const authorization = Schema.Struct({
-  msgId: Schema.String,
-  scopes: Schema.Array(Schema.String),
-});
-const decodeAuthorization = Schema.decodeUnknown(authorization);
 
 /**
  * Bind verified credentials to the conversation and replay accepted requests by ID.
@@ -58,7 +53,6 @@ const decodeAuthorization = Schema.decodeUnknown(authorization);
 export function papRequests(
   server: Conversations,
   store: Store,
-  scopes: readonly string[],
   accounts?: AccountSignIn,
 ) {
   const account = Effect.fn("papAccount")(function* (id: ConversationId) {
@@ -131,14 +125,11 @@ export function papRequests(
     (operation, id) => store.withConversation(id, operation),
   );
   return {
-    account,
     access,
-    requestSignIn: signInRequests(server, store, accounts ? scopes : []),
     bind,
     record,
     accept: acceptance(store, access, authorize),
     unsigned: authorize({}),
-    ...authorizationReads(store, accounts !== undefined),
   };
 }
 
@@ -159,93 +150,6 @@ export function withoutAccounts(
     close: (id, reader) =>
       server.close(id, reader, reader === "server" ? undefined : unsigned),
     readEvents: eventReader(store, "pap.account"),
-  };
-}
-
-function signInRequests(
-  server: Conversations,
-  store: Store,
-  scopes: readonly string[],
-) {
-  return Effect.fn("requestSignIn")(
-    function* (id: ConversationId, requested: readonly string[]) {
-      const state = yield* server.state(id);
-      const supported =
-        requested.length > 0 &&
-        requested.every((scope) => scopes.includes(scope));
-      if (
-        !supported ||
-        !state.awaitingReply ||
-        !(yield* store.latestOf(id, "pap.request"))
-      ) {
-        return yield* new PoppyError({
-          status: 400,
-          code: "sign_in_unavailable",
-        });
-      }
-      const key = `pap:authorization:${id}:${state.awaitingReply}`;
-      if (yield* store.lookup(key)) {
-        return yield* new PoppyError({
-          status: 409,
-          code: "sign_in_requested",
-        });
-      }
-      const event = {
-        type: "pap.authorization",
-        deduplicationKey: key,
-        conversationId: id,
-        timestamp: yield* Clock.currentTimeMillis,
-        msgId: state.awaitingReply,
-        scopes: requested,
-      };
-      yield* store.append([event]);
-      return { conversationId: id };
-    },
-    (operation, id) => store.withConversation(id, operation),
-  );
-}
-
-function authorizationReads(store: Store, enabled: boolean) {
-  return {
-    authorizations: Effect.fn("papAuthorizations")(function* (
-      id: ConversationId,
-      cursor: string,
-    ) {
-      if (!enabled) {
-        return [];
-      }
-      const rows = yield* store.matching(id, "pap.authorization", cursor);
-      return yield* Effect.forEach(
-        rows,
-        ({ position, timestamp, payload }) =>
-          Effect.map(decodeAuthorization(payload), ({ scopes }) => ({
-            id: String(position),
-            type: "authorization",
-            created_at: new Date(timestamp).toISOString(),
-            error: "insufficient_scope",
-            scope: scopes.join(" "),
-          })),
-        { concurrency: 1 },
-      );
-    }),
-    working: Effect.fn("papWorking")(function* (
-      id: ConversationId,
-      pending?: string,
-      signedIn?: Account,
-    ) {
-      if (!pending || !enabled) {
-        return pending !== undefined;
-      }
-      const last = yield* store.latestOf(id, "pap.authorization");
-      if (!last) {
-        return true;
-      }
-      const { msgId, scopes } = yield* decodeAuthorization(last.payload);
-      return (
-        msgId !== pending ||
-        scopes.every((scope) => signedIn?.scopes.includes(scope))
-      );
-    }),
   };
 }
 

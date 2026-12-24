@@ -542,31 +542,6 @@ it("returns every conversation's messages in order and limits each client to its
     );
   }));
 
-it("reads conversation openings a page of fifty at a time, continuing after the cursor a page returned", () =>
-  Effect.gen(function* () {
-    const { alice, bob } = yield* aliceAndBob();
-    const started = yield* Effect.forEach(
-      Array.from({ length: 51 }),
-      () =>
-        Effect.map(
-          send(bob, { message: say("Hello") }),
-          ({ conversationId }) => conversationId,
-        ),
-      { concurrency: 1 },
-    );
-
-    const first = yield* callTool(alice, "read_events");
-    const rest = yield* callTool(alice, "read_events", {
-      cursor: first.cursor,
-    });
-
-    expect(
-      [...first.events, ...rest.events].map(({ data }) => data.conversationId),
-    ).toEqual(started);
-    expect(first.events).toHaveLength(50);
-    expect(rest.hasMore).toBe(false);
-  }));
-
 it("prepares an empty database and leaves a prepared one as it is", () =>
   Effect.gen(function* () {
     const { url } = yield* openTestDatabase();

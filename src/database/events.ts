@@ -22,9 +22,9 @@ export const eventWithKey = (key: string) =>
   sql`${events.payload} ->> 'deduplicationKey' = ${key}`;
 
 /** Restrict an adapter’s private events to one conversation and event type. */
-export function eventsOfType(id: string, type: string, after: bigint) {
+export function eventsOfType(id: string, type: string) {
   return and(
-    eventsAfter(after, { conversationId: id }),
+    eq(events.conversationId, id),
     sql`${events.payload} ->> 'type' = ${type}`,
   );
 }
@@ -50,14 +50,10 @@ const owner = new QueryBuilder()
 export const newest = desc(events.position);
 
 /** Monitoring alerts and other observations never change the conversation. */
-export function conversationAfter(
-  conversationId: string,
-  cursor: string,
-  types: string[],
-) {
+export function conversationAfter(conversationId: string, cursor: string) {
   return and(
     eventsAfter(BigInt(cursor), { conversationId }),
-    inArray(sql`${events.payload} ->> 'type'`, types),
+    inArray(sql`${events.payload} ->> 'type'`, ["message", "state"]),
   );
 }
 

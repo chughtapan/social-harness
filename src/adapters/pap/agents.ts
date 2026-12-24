@@ -24,11 +24,11 @@ import { type LookupAddress, lookup as resolve } from "node:dns";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 
 /**
- * A personal agent's metadata, keys or signature could not be used.
- * `description` says why, for the agent's developer; it carries no secret.
+ * A Session that does not verify, or whose agent's metadata or keys could not
+ * be used. `description` says why, for the agent's developer; it carries no secret.
  * @public
  */
-export class AgentRefused extends Data.TaggedError("AgentRefused")<{
+export class SessionRefused extends Data.TaggedError("SessionRefused")<{
   readonly description: string;
 }> {}
 
@@ -141,7 +141,9 @@ export const agentKeyring = Effect.fn("agentKeyring")(function* (
         Effect.timeoutFail({
           duration: FETCH_TIMEOUT,
           onTimeout: () =>
-            new AgentRefused({ description: `${url} did not answer in time.` }),
+            new SessionRefused({
+              description: `${url} did not answer in time.`,
+            }),
         }),
       ),
     );
@@ -151,7 +153,7 @@ export const agentKeyring = Effect.fn("agentKeyring")(function* (
       Effect.gen(function* () {
         const metadata = yield* fetchJson(clientId, ClientMetadata);
         if (metadata.client_id !== clientId) {
-          return yield* new AgentRefused({
+          return yield* new SessionRefused({
             description: "The client metadata names another client_id.",
           });
         }
@@ -188,7 +190,7 @@ export const agentKeyring = Effect.fn("agentKeyring")(function* (
         Effect.catchTag(
           "UnknownKey",
           () =>
-            new AgentRefused({
+            new SessionRefused({
               description: "No key in the agent's key set signed the JWT.",
             }),
         ),
@@ -210,19 +212,19 @@ function verifyWith(
       "code" in cause &&
       cause.code === "ERR_JWKS_NO_MATCHING_KEY"
         ? new UnknownKey()
-        : new AgentRefused({ description: "The JWT does not verify." }),
+        : new SessionRefused({ description: "The JWT does not verify." }),
   }).pipe(Effect.map(({ payload }) => payload));
 }
 
 function unreadable(url: string) {
-  return new AgentRefused({ description: `${url} could not be read.` });
+  return new SessionRefused({ description: `${url} could not be read.` });
 }
 
 /** The body of a 200 response as text. It stops reading, and fails, past `FETCH_BYTES`. */
 function okText(url: string, response: HttpClientResponse.HttpClientResponse) {
   if (response.status !== 200) {
     return Effect.fail(
-      new AgentRefused({
+      new SessionRefused({
         description: `${url} answered with HTTP ${response.status}.`,
       }),
     );
@@ -238,7 +240,9 @@ function okText(url: string, response: HttpClientResponse.HttpClientResponse) {
     ),
     Effect.flatMap(({ chunks, size }) =>
       size > FETCH_BYTES
-        ? Effect.fail(new AgentRefused({ description: `${url} is too large.` }))
+        ? Effect.fail(
+            new SessionRefused({ description: `${url} is too large.` }),
+          )
         : Effect.succeed(
             Buffer.concat(Chunk.toReadonlyArray(chunks)).toString("utf8"),
           ),
@@ -261,7 +265,7 @@ function agentUrl(url: string, allowLoopback: boolean) {
   return parsed !== null && secure && reachable
     ? Effect.succeed(parsed)
     : Effect.fail(
-        new AgentRefused({
+        new SessionRefused({
           description: `${url} is not an HTTPS URL this server may fetch.`,
         }),
       );

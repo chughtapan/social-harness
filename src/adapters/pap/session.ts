@@ -5,7 +5,7 @@
  * agent and its user; nothing else a request carries does.
  */
 
-import { Clock, Data, Effect, Schema } from "effect";
+import { Clock, Effect, Schema } from "effect";
 import {
   calculateJwkThumbprint,
   decodeJwt,
@@ -15,17 +15,8 @@ import {
   jwtVerify,
 } from "jose";
 import { createHash } from "node:crypto";
-import { agentKeyring } from "./agents.js";
+import { agentKeyring, SessionRefused } from "./agents.js";
 import { agentCard, agentClaims } from "./message.js";
-
-/**
- * A Session header that does not verify. `description` says why, for the
- * personal agent's developer; it carries no secret.
- * @public
- */
-export class SessionRefused extends Data.TaggedError("SessionRefused")<{
-  readonly description: string;
-}> {}
 
 /** The header of a Session JWT, which names its delegated key by thumbprint and carries the delegation. */
 const SessionHeader = Schema.Struct({
@@ -116,58 +107,55 @@ export const sessionVerifier = Effect.fn("sessionVerifier")(function* ({
       );
       return Effect.void;
     });
-  return Effect.fn("verifySession")(
-    function* (request: Request, addressed: URL) {
-      const jwt = request.headers.get("poppy-session") ?? "";
-      const header = yield* decoded(
-        () => decodeProtectedHeader(jwt),
-        SessionHeader,
-        "The Session JWT needs typ poppy-session+jwt, alg ES256, a kid and a poppy_dlg delegation.",
-      );
-      const { iss } = yield* decoded(
-        () => decodeJwt(jwt),
-        Schema.Struct({ iss: Schema.String }),
-        "The Session JWT names no iss.",
-      );
-      const delegation = yield* keyring.verify(header.poppy_dlg, iss, {
-        algorithms: ["ES256", "PS384"],
-        typ: "poppy-delegation+jwt",
-        issuer: iss,
-        maxTokenAge: DELEGATION_SECONDS,
-        clockTolerance: CLOCK_SKEW_SECONDS,
-        requiredClaims: ["iat", "exp", "jti", "cnf"],
-      });
-      const key = yield* delegatedKey(delegation, header.kid);
-      const verified = yield* Effect.tryPromise({
-        try: () =>
-          jwtVerify(jwt, key, {
-            algorithms: ["ES256"],
-            typ: "poppy-session+jwt",
-            issuer: iss,
-            audience: identifier,
-            maxTokenAge: SESSION_AGE_SECONDS,
-            clockTolerance: CLOCK_SKEW_SECONDS,
-            requiredClaims: ["jti"],
-          }),
-        catch: () =>
-          new SessionRefused({
-            description:
-              "The Session JWT does not verify: check its signature, aud and iat.",
-          }),
-      });
-      const claims = yield* decoded(
-        () => verified.payload,
-        SessionClaims,
-        "The Session JWT needs one aud, a sid, sub, agent_id, htm and htu.",
-      );
-      yield* firstUse(`${iss} ${claims.jti}`);
-      return yield* checkedAgainst(claims, request, addressed);
-    },
-    Effect.catchTag(
-      "AgentRefused",
-      ({ description }) => new SessionRefused({ description }),
-    ),
-  );
+  return Effect.fn("verifySession")(function* (
+    request: Request,
+    addressed: URL,
+  ) {
+    const jwt = request.headers.get("poppy-session") ?? "";
+    const header = yield* decoded(
+      () => decodeProtectedHeader(jwt),
+      SessionHeader,
+      "The Session JWT needs typ poppy-session+jwt, alg ES256, a kid and a poppy_dlg delegation.",
+    );
+    const { iss } = yield* decoded(
+      () => decodeJwt(jwt),
+      Schema.Struct({ iss: Schema.String }),
+      "The Session JWT names no iss.",
+    );
+    const delegation = yield* keyring.verify(header.poppy_dlg, iss, {
+      algorithms: ["ES256", "PS384"],
+      typ: "poppy-delegation+jwt",
+      issuer: iss,
+      maxTokenAge: DELEGATION_SECONDS,
+      clockTolerance: CLOCK_SKEW_SECONDS,
+      requiredClaims: ["iat", "exp", "jti", "cnf"],
+    });
+    const key = yield* delegatedKey(delegation, header.kid);
+    const verified = yield* Effect.tryPromise({
+      try: () =>
+        jwtVerify(jwt, key, {
+          algorithms: ["ES256"],
+          typ: "poppy-session+jwt",
+          issuer: iss,
+          audience: identifier,
+          maxTokenAge: SESSION_AGE_SECONDS,
+          clockTolerance: CLOCK_SKEW_SECONDS,
+          requiredClaims: ["jti"],
+        }),
+      catch: () =>
+        new SessionRefused({
+          description:
+            "The Session JWT does not verify: check its signature, aud and iat.",
+        }),
+    });
+    const claims = yield* decoded(
+      () => verified.payload,
+      SessionClaims,
+      "The Session JWT needs one aud, a sid, sub, agent_id, htm and htu.",
+    );
+    yield* firstUse(`${iss} ${claims.jti}`);
+    return yield* checkedAgainst(claims, request, addressed);
+  });
 });
 
 /**

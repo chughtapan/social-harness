@@ -36,7 +36,8 @@ export interface Answered {
   readonly body: Readonly<Record<string, unknown>> | null;
 }
 
-const JsonBody = Schema.parseJson(
+/** A JSON object a response carries. */
+export const JsonBody = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
 );
 

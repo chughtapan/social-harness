@@ -28,26 +28,15 @@ export const externalConversationId = Schema.NonEmptyString.pipe(
 );
 
 /**
- * A locally issued message id: `msg_` followed by 32 random bytes in base64url, which is 43
- * characters. The last character encodes only four bits, which limits which
- * characters it can be.
- */
-export const MsgId = externalMsgId.pipe(
-  Schema.pattern(/^msg_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
-  Schema.annotations({
-    identifier: "MsgId",
-    description: "MsgId: msg_ then 43 base64url characters",
-  }),
-);
-/**
  * Identifies a message on either server.
  * @useDeclaredType
  */
-export type MsgId = typeof MsgId.Type;
+export type MsgId = typeof externalMsgId.Type;
 
 /**
  * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
- * is 43 characters, as in {@link MsgId}.
+ * is 43 characters. The last character encodes only four bits, which limits which
+ * characters it can be.
  */
 export const ConversationId = externalConversationId.pipe(
   Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
@@ -105,5 +94,5 @@ export const messageText = wellFormedString.pipe(
 
 /** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() =>
-  Schema.decodeSync(MsgId)(`msg_${randomBytes(32).toString("base64url")}`),
+  externalMsgId.make(`msg_${randomBytes(32).toString("base64url")}`),
 );
