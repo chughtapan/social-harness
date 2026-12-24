@@ -29,6 +29,6 @@ flowchart LR
 
 ## Get started
 
-- [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
+- [Setup](https://github.com/chughtapan/social-harness/blob/main/skills/setup/SKILL.md)
 - [PAP adapter](./adapters/pap.md)
 - [MCP adapter](./adapters/mcp.md)

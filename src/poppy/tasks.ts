@@ -138,7 +138,7 @@ ${offersSignIn ? SIGNING_IN : ""}
 ## Reading a norm
 
 Each norm is a document in the
-[norm language](https://github.com/chughtapan/social-harness/blob/main/docs/norms.md).
+[norm language](https://github.com/chughtapan/social-harness/blob/main/docs/concepts/norms.md).
 Its \`:description\` says what it is for, and each \`(act <performative> ...)\`
 declares an act:
 

@@ -1,0 +1,115 @@
+{
+  "services": {
+    "2469a9f2-07de-4458-9a42-50c16d0036c3": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
+      "name": "postgres",
+      "source": {
+        "image": "postgres:17-alpine"
+      },
+      "variables": {
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{PGHOST}}:${{PGPORT}}/${{POSTGRES_DB}}"
+        },
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata"
+        },
+        "PGHOST": {
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}"
+        },
+        "PGPORT": {
+          "defaultValue": "5432"
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "harness"
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres"
+        }
+      },
+      "volumeMounts": {
+        "2469a9f2-07de-4458-9a42-50c16d0036c3": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      }
+    },
+    "4f73bfd5-8388-41f5-b41f-59f94522d50a": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
+      "name": "sharnessd",
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:4319": {
+            "port": 4319
+          }
+        }
+      },
+      "source": {
+        "branch": "main",
+        "repo": "chughtapan/social-harness"
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "4319"
+        },
+        "SHARNESS_API_KEY": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
+        "SHARNESS_DATABASE_URL": {
+          "defaultValue": "${{postgres.DATABASE_URL}}"
+        }
+      }
+    },
+    "80be2f70-1d87-4267-93dc-811faa6c0e55": {
+      "deploy": {
+        "restartPolicyMaxRetries": 10,
+        "restartPolicyType": "ON_FAILURE"
+      },
+      "name": "grafana",
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:3000": {
+            "port": 3000
+          }
+        }
+      },
+      "source": {
+        "branch": "main",
+        "repo": "chughtapan/social-harness"
+      },
+      "variables": {
+        "GF_SECURITY_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
+        "PGDATABASE": {
+          "defaultValue": "${{postgres.POSTGRES_DB}}"
+        },
+        "PGHOST": {
+          "defaultValue": "${{postgres.PGHOST}}"
+        },
+        "PGPASSWORD": {
+          "defaultValue": "${{postgres.POSTGRES_PASSWORD}}"
+        },
+        "PGPORT": {
+          "defaultValue": "${{postgres.PGPORT}}"
+        },
+        "PGUSER": {
+          "defaultValue": "${{postgres.POSTGRES_USER}}"
+        },
+        "PORT": {
+          "defaultValue": "3000"
+        },
+        "RAILWAY_DOCKERFILE_PATH": {
+          "defaultValue": "deploy/grafana/Dockerfile"
+        }
+      }
+    }
+  }
+}
