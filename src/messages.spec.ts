@@ -3,7 +3,13 @@
 import { effect as it } from "@effect/vitest";
 import { Effect, Encoding, FastCheck as fc, Schema } from "effect";
 import { expect, test } from "vitest";
-import { AgentName, Message, MsgId } from "./messages.js";
+import {
+  AgentName,
+  ConversationId,
+  Message,
+  MsgId,
+  newConversationId,
+} from "./messages.js";
 
 test("accepts a message identifier exactly when it encodes 32 bytes", () => {
   fc.assert(
@@ -11,6 +17,16 @@ test("accepts a message identifier exactly when it encodes 32 bytes", () => {
       expect(Schema.is(MsgId)(`msg_${Encoding.encodeBase64Url(bytes)}`)).toBe(
         bytes.length === 32,
       );
+    }),
+  );
+});
+
+test("accepts a conversation identifier exactly when it encodes 32 bytes", () => {
+  fc.assert(
+    fc.property(fc.uint8Array({ maxLength: 48 }), (bytes) => {
+      expect(
+        Schema.is(ConversationId)(`cnv_${Encoding.encodeBase64Url(bytes)}`),
+      ).toBe(bytes.length === 32);
     }),
   );
 });
@@ -26,6 +42,7 @@ it.prop(
   ([text]) =>
     Effect.gen(function* () {
       const created = yield* Message.create({
+        conversationId: yield* newConversationId,
         author: AgentName.make("bob"),
         recipient: AgentName.make("alice"),
         text,

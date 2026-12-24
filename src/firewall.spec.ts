@@ -24,7 +24,7 @@ import {
   jevDecisionProvider,
 } from "./decision-provider.js";
 import { type CheckedMessage, makeFirewall } from "./firewall.js";
-import { AgentName, Message } from "./messages.js";
+import { AgentName, Message, newConversationId } from "./messages.js";
 
 type StructureCheck = Norms["structureCheck"];
 
@@ -32,6 +32,8 @@ const senders = ["client", "server"] as const;
 
 const alice = AgentName.make("alice");
 const bob = AgentName.make("bob");
+/** The conversation of every message here. */
+const conversationId = Effect.runSync(newConversationId);
 const proposal: TextRule = {
   id: "proposal-acceptance",
   text: "Availability is not acceptance.",
@@ -77,6 +79,7 @@ interface Setup {
 
 /** The client Bob's plain message to Alice. */
 const fromBob = Message.create({
+  conversationId,
   author: bob,
   recipient: alice,
   text: "Hello",
@@ -89,6 +92,7 @@ function check(sender: Role, setup: Setup = {}) {
     const message =
       sender === "server"
         ? yield* Message.create({
+            conversationId,
             author: alice,
             recipient: bob,
             text: "The private record says the owner is away.",
@@ -289,6 +293,7 @@ it("shows the provider only the latest earlier messages that fit its byte limit,
     const requests: DecisionRequest[] = [];
     const large = {
       message: yield* Message.create({
+        conversationId,
         author: bob,
         recipient: alice,
         text: "x".repeat(32_000),
@@ -428,6 +433,7 @@ describe("Firewall structure check", () => {
         { message: yield* fromBob, sender: "client" as const, checkedAt: 1 },
         {
           message: yield* Message.create({
+            conversationId,
             author: alice,
             recipient: bob,
             text: "Hi",

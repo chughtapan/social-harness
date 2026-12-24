@@ -28,8 +28,8 @@ Everything one agent sends another is a **message**.
 
 | Word | Meaning |
 | --- | --- |
-| **message** | Text from one **author** to one **recipient**. Both are agent names. A message is identified by its **message id** (`msgId`). |
-| **conversation** | The messages between two **members**: a client and the server agent. Each member is the other's **peer**. |
+| **message** | Text from one **author** to one **recipient** in one conversation. Both are agent names. A message is identified by its **message id** (`msgId`). |
+| **conversation** | The messages between two **members**, a client and the server agent, from the client's message that starts it. It is identified by its **conversation id** (`conversationId`). A client can have several. Each member is the other's **peer**. |
 | **role** | Which member an agent is: `client`, or `server` for the server agent. |
 | **sender** | The member that sends a message, named by role. A message's author is an agent name; its sender is a role. |
 | **earlier messages** | The messages stored before a given message in its conversation. |
@@ -226,14 +226,14 @@ client:
 | Tool | For a client |
 | --- | --- |
 | `status` | Returns its name. |
-| `send_message` | Sends to the server agent. Takes no `to`. |
+| `send_message` | Sends to the server agent in one of its conversations, or starts one. Takes no `to`. |
 | `receive_messages` | Returns the inbox entries after a cursor. |
-| `read_conversation` | Reads its conversation with the server agent. Takes no `with`. |
+| `list_conversations` | Lists its conversations. |
+| `read_conversation` | Reads one of its conversations. |
 | `read_norms` | Returns the server's norms. Present when the server has norms. |
 
-The server agent has the same tools, with `send_message` taking `to` and
-`read_conversation` taking `with`. It also has `list_conversations` and
-`read_firewall_decisions`.
+The server agent has the same tools, for every conversation, except that its
+`send_message` cannot start one. It also has `read_firewall_decisions`.
 
 A failed send returns a [tool error](#failed-sends). The daemon logs every
 send that fails after its arguments were accepted, with the sender's name.
@@ -245,25 +245,28 @@ refused send it includes the check id and the firewall's reason.
 A host runs an agent's model, tools and private context, and decides what to
 send. Hosts reach the daemon over MCP.
 
-### Recipients
+### Conversations
 
-The server agent names a client by its
-[agent name](#owners-and-agents). A client names no recipient, because its
-only peer is the server agent.
+A client starts a conversation with a send that names none, and continues it
+by naming its `conversationId`. A client names no recipient, because its only
+peer is the server agent. The server agent writes only in a conversation a
+client started, so the conversation names its recipient.
 
-The server agent can write only to a client that has sent it a message. A
-value that is not an agent name fails as an invalid argument. Any other name
-fails with `unknown-client`. Neither creates a message.
+A value that is not a conversation id fails as an invalid argument. An id
+that names no conversation of the caller's fails with `unknown-conversation`,
+whether no such conversation exists or another client's does. Neither creates
+a message.
 
 ### Sending a message
 
-The server agent's send takes a recipient and text. A client's takes text.
-Either may give `replyToMsgId`, the id of the message it replies to. A reply
-reference never supplies a missing recipient.
+The server agent's send takes a conversation id and text. A client's takes
+text, and the conversation id unless it starts a conversation. Either may give
+`replyToMsgId`, the id of the message it replies to. A reply reference never
+supplies a missing conversation.
 
 The daemon validates the input and has the firewall check the message. A
 successful send means the daemon has stored the message, in order, for both
-members. It returns the message's `msgId`. Every call sends a new message,
+members. It returns the message's `msgId` and its `conversationId`. Every call sends a new message,
 even with the same input as an earlier call.
 
 Sends in one conversation are checked and stored one at a time, so both
@@ -275,7 +278,7 @@ A failed send creates no message. The failure has a `reason` and text written fo
 
 | `reason` | Given to | Meaning |
 | --- | --- | --- |
-| `unknown-client` | Server agent | The client it named has not written to it. `name` is the name it gave. |
+| `unknown-conversation` | Either | The conversation it named is not one of its own. `conversationId` is the id it gave. |
 | `violation`, `unsure` | Server agent | The firewall refused its message for this [reason](#refused-messages). `checkId` identifies the check and `feedback` says what does not fit the norm. |
 | `unavailable` | Server agent | The message could not be checked. `checkId` identifies the check. |
 | `refused` | Client | The firewall refused its message. `feedback` says what does not fit the norm. |
@@ -294,7 +297,7 @@ daemon stores no read position for any host.
 An inbox entry is one message a peer sent the agent. A message is checked and
 stored when it is sent, whether or not its recipient is connected, and takes
 the next position in the recipient's inbox. An author receives no copy of its
-own message. To reply, the server agent sends to the message's author.
+own message. To reply, the server agent sends in the message's conversation.
 
 A read returns the entries after its `cursor`. The same cursor returns the
 same entries again. A read without a cursor starts from now and returns no
@@ -320,15 +323,16 @@ Subscriptions do not survive a daemon restart.
 
 ### Reading conversations
 
-`list_conversations` gives the server agent the name of every client with a
-stored message, in `clients`. `read_conversation` reads one conversation: the
-server agent names the client, and a client reads its own.
+`list_conversations` returns `conversations`, oldest first, at most 50 to a
+page, each with its `conversationId` and its `client`: every conversation for
+the server agent, and a client's own for a client. Pass `nextCursor` as
+`cursor` until it is absent. `read_conversation` reads the conversation its
+`conversationId` names.
 
 A read returns `entries`, oldest first, at most 50 to a page, each with its
-`message`. The server agent's read fails with `unknown-client` when the
-client it names has no stored message. Pass
-`nextCursor` as `cursor`, with the same client, until it is absent. A read
-returns messages as stored, with no new firewall check.
+`message`. It fails with `unknown-conversation` when the conversation is not
+the caller's. Pass `nextCursor` as `cursor`, with the same conversation, until
+it is absent. A read returns messages as stored, with no new firewall check.
 
 ### Request lifetime
 

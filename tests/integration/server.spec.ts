@@ -307,10 +307,11 @@ it(
           expect(server.name).toBe(SERVER_AGENT_NAME);
 
           const opening = yield* send(client, { text: "opening" });
+          const { conversationId } = opening;
           const start = yield* readInbox(client);
           expect(start.entries).toEqual([]);
           const first = yield* send(server, {
-            to: client.name,
+            conversationId,
             text: "read before the restart",
           });
           const read = yield* readInbox(client, start.nextCursor);
@@ -318,11 +319,12 @@ it(
             { message: { msgId: first.msgId } },
           ]);
           const unread = yield* send(server, {
-            to: client.name,
+            conversationId,
             text: "unread across the restart",
           });
           return {
             client: client.name,
+            conversationId,
             opening: opening.msgId,
             ids: [first.msgId, unread.msgId],
             cursors: [start.nextCursor, read.nextCursor],
@@ -345,7 +347,9 @@ it(
           (entry) => entry.message.msgId,
         ),
       ).toEqual(sent.ids);
-      const history = yield* callTool(client, "read_conversation");
+      const history = yield* callTool(client, "read_conversation", {
+        conversationId: sent.conversationId,
+      });
       expect(history.entries.map((entry) => entry.message.msgId)).toEqual([
         sent.opening,
         ...sent.ids,
