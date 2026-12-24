@@ -18,6 +18,7 @@ import {
   Effect,
   Layer,
   Order,
+  type ParseResult,
   type Redacted,
   Schema,
   String as Text,
@@ -25,6 +26,7 @@ import {
 import type { Role } from "./norms/index.js";
 import {
   events,
+  eventsAfter,
   sender as eventSender,
   messagesIn,
 } from "./database/events.js";
@@ -34,16 +36,14 @@ import {
   checkRecordSchema,
 } from "./firewall.js";
 import {
-  type AgentCard,
-  AgentId,
   AgentName,
-  ClientId,
+  type BaseEvent,
   ConversationId,
   externalConversationId,
-  externalMsgId,
   MsgId,
+  type Page,
+  PAGE_SIZE,
   type TextMessage,
-  UserId,
 } from "./messages.js";
 
 /**
@@ -306,48 +306,27 @@ function nextPlace(sql: SqlClient.SqlClient) {
   return sql.literal("nextval(pg_get_serial_sequence('messages', 'sequence'))");
 }
 
-/** A client agent's identity, as {@link AgentCard} has it. */
-const agentCard = Schema.Struct({
-  clientId: ClientId,
-  userId: UserId,
-  agentId: AgentId,
-});
+/** A batch is the unit of persistence. The store accepts any event type. */
+export interface EventStore {
+  /**
+   * Saves the entire batch in order or saves none of it.
+   * Include each message and its completed check in the same batch.
+   */
+  append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
 
-/** One message of the event store with the firewall's result, as `checked` selects it. */
-const CheckedSubmissionRow = Schema.Struct({
-  position: Schema.BigInt,
-  conversationId: externalConversationId,
-  timestamp: Schema.NumberFromString,
-  message: Schema.Struct({
-    id: externalMsgId,
-    sender: Schema.Union(Schema.Literal("server"), agentCard),
-    fields: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-  }),
-  client: agentCard,
-  result: Schema.Literal("allowed", "blocked"),
-  startsConversation: Schema.Boolean,
-});
-/**
- * A stored message with its firewall result. `position` is the result's place
- * in the event store, and `client` the conversation's client agent.
- * `timestamp` is when the message was stored, in Unix milliseconds.
- * @useDeclaredType
- */
-export type CheckedSubmission = typeof CheckedSubmissionRow.Type;
-
-/**
- * An alert to append. `signature` names the signature that raised it, `msgId`
- * the message at which it did, and `client` the client agent it concerns.
- * `timestamp` is when it is appended, in Unix milliseconds.
- */
-export interface Alert {
-  readonly conversationId: ConversationId;
-  readonly timestamp: number;
-  readonly signature: string;
-  readonly msgId: MsgId;
-  readonly client: AgentCard;
-  readonly reason: string;
+  /** Returns events in append order. */
+  read(params?: {
+    conversationId?: ConversationId;
+    cursor?: string;
+  }): Effect.Effect<
+    Page<BaseEvent>,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
 }
+
+const positionOf = Schema.decode(
+  Schema.BigInt.pipe(Schema.betweenBigInt(0n, 9_223_372_036_854_775_807n)),
+);
 
 /** Opens the event store for this deployment. */
 export const openEvents = Effect.fn("openEvents")(function* (
@@ -368,68 +347,51 @@ export const openEvents = Effect.fn("openEvents")(function* (
     )`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
-  /** Serialize the first sender lookup and append so two clients cannot claim one conversation. */
-  const transaction = <A>(operation: Effect.Effect<A, SqlError.SqlError>) =>
-    sql.withTransaction(
-      Effect.zipRight(
-        sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
-        operation,
-      ),
-    );
+  const store: EventStore = {
+    append(batch) {
+      if (batch.length === 0) {
+        return Effect.void;
+      }
+      const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+        conversationId,
+        timestamp,
+        payload,
+      }));
+      // A cursor must never advance past a batch that has yet to commit.
+      return sql
+        .withTransaction(
+          Effect.zipRight(
+            sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
+            db.insert(events).values(rows),
+          ),
+        )
+        .pipe(Effect.asVoid);
+    },
+    read({ conversationId, cursor } = {}) {
+      return Effect.gen(function* () {
+        const after = yield* positionOf(cursor ?? "0");
+        const rows = yield* db
+          .select()
+          .from(events)
+          .where(eventsAfter(after, conversationId))
+          .orderBy(events.position)
+          .limit(PAGE_SIZE + 1);
+        const page = rows.slice(0, PAGE_SIZE);
+        return {
+          entries: page.map(({ conversationId, timestamp, payload }) => ({
+            ...payload,
+            conversationId: externalConversationId.make(conversationId),
+            timestamp,
+          })),
+          cursor: String(page.at(-1)?.position ?? after),
+          hasMore: rows.length > PAGE_SIZE,
+        };
+      });
+    },
+  };
   return {
-    /** The position of the newest event, or zero when there is none. */
-    newest: sql`SELECT COALESCE(MAX(position), 0) AS position FROM events`.pipe(
-      Effect.flatMap(
-        Schema.decodeUnknown(
-          Schema.Tuple(Schema.Struct({ position: Schema.BigInt })),
-        ),
-      ),
-      Effect.catchTag("ParseError", Effect.die),
-      Effect.map(([{ position }]) => position),
-    ),
-    /** Reads the messages whose results come after the position `after`, in append order. */
-    checked: (after: bigint, limit: number) =>
-      sql`SELECT result.position, result.conversation_id AS "conversationId",
-          sent.occurred_at_ms AS timestamp, sent.payload -> 'message' AS message,
-          first.payload #> '{message,sender}' AS client,
-          result.payload ->> 'type' AS result,
-          sent.position = first.position AS "startsConversation"
-        FROM events result
-        CROSS JOIN LATERAL (
-          SELECT position, occurred_at_ms, payload FROM events
-          WHERE conversation_id = result.conversation_id AND position < result.position
-            AND payload ->> 'type' = 'message'
-            AND payload #>> '{message,id}' = result.payload ->> 'msgId'
-          ORDER BY position DESC LIMIT 1
-        ) sent
-        CROSS JOIN LATERAL (
-          SELECT position, payload FROM events
-          WHERE conversation_id = result.conversation_id AND payload ->> 'type' = 'message'
-          ORDER BY position LIMIT 1
-        ) first
-        WHERE result.position > ${after.toString()}::bigint
-          AND result.payload ->> 'type' IN ('allowed', 'blocked')
-        ORDER BY result.position LIMIT ${limit}`.pipe(
-        Effect.flatMap(
-          Schema.decodeUnknown(Schema.Array(CheckedSubmissionRow)),
-        ),
-        Effect.catchTag("ParseError", Effect.die),
-      ),
-    /** Appends alerts in the order given. */
-    raise: (alerts: readonly Alert[]) =>
-      transaction(
-        db
-          .insert(events)
-          .values(
-            alerts.map(({ conversationId, timestamp, ...alert }) => ({
-              conversationId,
-              timestamp,
-              payload: { type: "alert", ...alert },
-            })),
-          )
-          .pipe(Effect.asVoid),
-      ),
-    owner: (conversationId: string) =>
+    ...store,
+    owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })
         .from(events)
@@ -437,12 +399,17 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
-    append: (batch: ReadonlyArray<typeof events.$inferInsert>) =>
-      db
-        .insert(events)
-        .values([...batch])
-        .pipe(Effect.asVoid),
-    transaction,
+    /** Serialize checks for one conversation across concurrent connections. */
+    withConversation: <A, E>(
+      conversationId: ConversationId,
+      operation: Effect.Effect<A, E>,
+    ) =>
+      sql.withTransaction(
+        Effect.zipRight(
+          sql`SELECT pg_advisory_xact_lock(0, hashtext(${conversationId}))`,
+          operation,
+        ),
+      ),
   };
 });
 

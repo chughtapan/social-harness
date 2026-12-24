@@ -30,7 +30,6 @@ function alertDays(days: readonly number[]) {
   return days.filter((day, index) => {
     const id = String(index);
     const findings = observe({
-      position: BigInt(index),
       conversationId: externalConversationId.make(id),
       timestamp: Duration.toMillis(Duration.days(day)),
       message: { id: externalMsgId.make(id), sender: client, fields: {} },

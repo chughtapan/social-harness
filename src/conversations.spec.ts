@@ -3,6 +3,7 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
+import { openEvents } from "./database.js";
 import {
   AgentId,
   ClientId,
@@ -72,6 +73,10 @@ it("keeps the sender and decision for both allowed and blocked messages after re
 it("only one agent can open a conversation, even on simultaneous submissions", () =>
   Effect.gen(function* () {
     const { url } = yield* openTestDatabase();
+    const store = yield* openEvents(url);
+    yield* store.append([
+      { type: "custom", conversationId: booking, timestamp: 1 },
+    ]);
     const send = yield* openConversations(url);
     expect(
       yield* send(booking, {
@@ -80,12 +85,13 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
         fields,
       }),
     ).toEqual({ type: "unknown_conversation" });
+    const other = yield* openConversations(url);
     const results = yield* Effect.forEach(
-      ["one", "two"],
-      (agentId) =>
-        send(booking, {
-          id: externalMsgId.make(agentId),
-          sender: { ...client, agentId: AgentId.make(agentId) },
+      [send, other],
+      (submit, index) =>
+        submit(booking, {
+          id: externalMsgId.make(String(index)),
+          sender: { ...client, agentId: AgentId.make(String(index)) },
           fields,
         }),
       { concurrency: 2 },

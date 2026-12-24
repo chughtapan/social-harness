@@ -5,25 +5,41 @@
  */
 
 import { Clock, Effect, type Redacted, Schedule } from "effect";
-import { type Alert, openEvents } from "../database.js";
+import type { AgentCard, BaseEvent, MsgId } from "../messages.js";
+import { openEvents } from "../database.js";
+import { observations } from "./observations.js";
 import { type monitoringSetting, observer } from "./signatures.js";
 
 /** The `monitoring` setting. */
 export { monitoringSetting } from "./signatures.js";
 
-/** The largest number of messages read at once. */
-const PAGE_SIZE = 500;
-
-/** How long to wait for new messages after reading them all, and before a failed query is tried again. */
+/** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
 
-/** Tries a failed query again until it succeeds, and logs each failure. */
-const retried = <A, E>(query: Effect.Effect<A, E>) =>
+/**
+ * An alert in the event store. `signature` names the signature that raised it
+ * and `msgId` the message at which it did.
+ */
+interface MonitoringEvent extends BaseEvent {
+  readonly type: "alert";
+  readonly signature: string;
+  readonly msgId: MsgId;
+  readonly client: AgentCard;
+  readonly reason: string;
+}
+
+/** Tries again until the database answers, and logs each failure. */
+const retried = <A, E extends { readonly _tag: string }>(
+  query: Effect.Effect<A, E>,
+) =>
   query.pipe(
     Effect.tapError((error) =>
-      Effect.logWarning("Monitoring could not reach its database", error),
+      Effect.logWarning("Monitoring could not use its database", error),
     ),
-    Effect.retry(Schedule.spaced(PAUSE)),
+    Effect.retry({
+      schedule: Schedule.spaced(PAUSE),
+      while: (error) => error._tag === "SqlError",
+    }),
     Effect.orDie,
   );
 
@@ -39,33 +55,37 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
   setting: typeof monitoringSetting.Type,
 ) {
   const store = yield* openEvents(url);
+  const opened = yield* Clock.currentTimeMillis;
+  const observationOf = observations();
   const observe = observer(setting);
-  const opened = yield* store.newest;
-  let after = 0n;
-  return Effect.gen(function* () {
-    const observations = yield* store.checked(after, PAGE_SIZE).pipe(retried);
-    const now = yield* Clock.currentTimeMillis;
-    const alerts: Alert[] = [];
-    for (const observation of observations) {
-      const { position, conversationId, message } = observation;
+  const readPage = Effect.fnUntraced(function* (from: { cursor?: string }) {
+    const { entries, cursor, hasMore } = yield* store.read(from).pipe(retried);
+    const timestamp = yield* Clock.currentTimeMillis;
+    const alerts: MonitoringEvent[] = [];
+    for (const event of entries) {
+      const observation = yield* observationOf(event);
+      if (observation === undefined) {
+        continue;
+      }
+      const { conversationId, message } = observation;
       const findings = observe(observation);
-      if (position > opened) {
+      if (observation.timestamp >= opened) {
         for (const finding of findings) {
           alerts.push({
-            ...finding,
+            type: "alert",
             conversationId,
-            timestamp: now,
+            timestamp,
             msgId: message.id,
+            ...finding,
           });
         }
       }
-      after = position;
     }
-    if (alerts.length > 0) {
-      yield* store.raise(alerts).pipe(retried);
-    }
-    if (observations.length < PAGE_SIZE) {
+    yield* store.append(alerts).pipe(retried);
+    if (!hasMore) {
       yield* Effect.sleep(PAUSE);
     }
-  }).pipe(Effect.forever);
+    return { cursor };
+  });
+  return Effect.iterate({}, { while: () => true, body: readPage });
 });

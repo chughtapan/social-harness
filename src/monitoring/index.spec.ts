@@ -9,6 +9,7 @@ import {
   ClientId,
   externalConversationId,
   externalMsgId,
+  PAGE_SIZE,
   UserId,
 } from "../messages.js";
 import { openConversations } from "../server.js";
@@ -98,10 +99,11 @@ it("alerts once for each client that reaches the threshold", () =>
 it("counts stored conversations without alerting about them", () =>
   Effect.gen(function* () {
     const database = yield* openTestDatabase();
-    yield* start(database, "past", ["p1", "p2", "p3"]);
+    const past = Array.from(Array(PAGE_SIZE).keys(), (n) => `p${n}`);
+    yield* start(database, "past", past);
     yield* start(database, "busy", ["b1", "b2"]);
     yield* monitor(database);
-    yield* start(database, "past", ["p4"]);
+    yield* start(database, "past", ["later"]);
     yield* start(database, "busy", ["b3"]);
 
     expect(yield* alerts(database, 1)).toEqual([alertAbout("busy", "b3")]);

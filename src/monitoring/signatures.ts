@@ -1,15 +1,8 @@
 /** @file The features and signatures monitoring runs, and the settings that choose them. */
 
 import { Duration, Schema } from "effect";
-import type { CheckedSubmission } from "../database.js";
 import type { AgentCard } from "../messages.js";
-
-/**
- * A stored message with its firewall result.
- *
- * @category Monitoring
- */
-type MonitoringObservation = CheckedSubmission;
+import type { MonitoringObservation } from "./observations.js";
 
 /**
  * One value of a feature.
