@@ -10,19 +10,21 @@ import { execFileSync } from "node:child_process";
 import { lstatSync, readlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// eslint-disable-next-line sonarjs/no-os-command-from-path -- Developer tooling intentionally resolves installed commands through the caller’s PATH.
-const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-  encoding: "utf8",
-}).trim();
-
 interface Violation {
   readonly path: string;
   readonly problem: string;
 }
 
 function main(): void {
-  const agentFiles = tracked("*AGENTS.md");
-  const violations = agentFiles.flatMap((file) => checkAgentFile(file) ?? []);
+  const repoRoot = findRepoRoot();
+  const agentFiles = trackedFiles(repoRoot, "*AGENTS.md");
+  const violations: Violation[] = [];
+  for (const agentFile of agentFiles) {
+    const violation = checkAgentFile(repoRoot, agentFile);
+    if (violation !== null) {
+      violations.push(violation);
+    }
+  }
   if (violations.length === 0) {
     console.log(
       `[check-agent-files] PASS — ${agentFiles.length} AGENTS.md file(s), each with a CLAUDE.md symlink.`,
@@ -30,9 +32,9 @@ function main(): void {
     process.exit(0);
   }
   console.error("[check-agent-files] FAIL\n");
-  for (const v of violations) {
-    console.error(`  ${v.path}`);
-    console.error(`    ${v.problem}`);
+  for (const { path, problem } of violations) {
+    console.error(`  ${path}`);
+    console.error(`    ${problem}`);
     console.error(
       "    → fix with: git rm --cached <path> && rm <path> && " +
         "ln -s AGENTS.md <path> && git add <path>\n",
@@ -41,16 +43,24 @@ function main(): void {
   process.exit(1);
 }
 
-function tracked(pattern: string): readonly string[] {
+function findRepoRoot(): string {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- Developer tooling intentionally resolves installed commands through the caller’s PATH.
-  return execFileSync("git", ["-C", repoRoot, "ls-files", pattern], {
+  const output = execFileSync("git", ["rev-parse", "--show-toplevel"], {
     encoding: "utf8",
-  })
-    .split("\n")
-    .filter((p) => p.length > 0);
+  });
+  return output.trim();
 }
 
-function checkAgentFile(agentFile: string): Violation | null {
+function trackedFiles(repoRoot: string, pattern: string): readonly string[] {
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- Developer tooling intentionally resolves installed commands through the caller’s PATH.
+  const output = execFileSync("git", ["-C", repoRoot, "ls-files", pattern], {
+    encoding: "utf8",
+  });
+  const lines = output.split("\n");
+  return lines.filter((line) => line.length > 0);
+}
+
+function checkAgentFile(repoRoot: string, agentFile: string): Violation | null {
   const claudeFile = join(dirname(agentFile), "CLAUDE.md");
   const absolute = join(repoRoot, claudeFile);
   let stat;
