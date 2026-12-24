@@ -7,6 +7,7 @@ import {
   externalMsgId,
   type Message,
   type MsgId,
+  type Participant,
   UserId,
 } from "./messages.js";
 
@@ -41,6 +42,16 @@ export interface ConversationMessageEvent extends BaseEvent {
   readonly type: "message";
   readonly message: Message;
 }
+
+interface ConversationStateEvent extends BaseEvent {
+  readonly type: "state";
+  readonly closed: true;
+}
+
+/** A message in a conversation or its closure. */
+export type ConversationEvent =
+  | ConversationMessageEvent
+  | ConversationStateEvent;
 
 interface FirewallAllowedEvent extends BaseEvent {
   readonly type: "allowed";
@@ -82,6 +93,24 @@ const decode = Schema.decodeUnknown(
   ),
 );
 
+/** Project completed checks and closures for a participant in these conversations. */
+export function visibleTo(reader: Participant) {
+  const next = checkedMessages();
+  return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
+    if (event.type === "state" && "closed" in event && event.closed === true) {
+      const { conversationId, timestamp } = event;
+      return [
+        { type: "state", closed: true, conversationId, timestamp },
+      ] as const;
+    }
+    const pair = yield* next(event);
+    if (pair === undefined) {
+      return undefined;
+    }
+    return messages(reader, pair.sent, pair.check, position);
+  });
+}
+
 /**
  * Each reader joins messages to their checks in append order. A page can end
  * between the two. A conversation's next message always follows the check.
@@ -110,4 +139,35 @@ export function checkedMessages() {
     const check: FirewallEvent = { ...payload, conversationId, timestamp };
     return { sent, check };
   });
+}
+
+function messages(
+  reader: Participant,
+  sent: ConversationMessageEvent,
+  check: FirewallEvent,
+  position: string,
+): ConversationMessageEvent[] {
+  if (check.type === "allowed") {
+    return [sent];
+  }
+  if (reader === "server" || sent.message.sender === "server") {
+    return [];
+  }
+  return [
+    sent,
+    {
+      type: "message",
+      conversationId: sent.conversationId,
+      timestamp: check.timestamp,
+      message: {
+        id: externalMsgId.make(`feedback:${position}`),
+        sender: "server",
+        fields: {
+          norm: "message",
+          type: "say",
+          text: check.feedback.join("\n"),
+        },
+      },
+    },
+  ];
 }

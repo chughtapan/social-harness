@@ -1,6 +1,13 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
 import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
-import { bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  alias,
+  bigint,
+  jsonb,
+  pgTable,
+  QueryBuilder,
+  text,
+} from "drizzle-orm/pg-core";
 
 /** The payload contains the rest of each event, including its type. */
 export const events = pgTable("events", {
@@ -20,19 +27,37 @@ export const messagesIn = (conversationId: string) =>
     sql`${events.payload} ->> 'type' = 'message'`,
   );
 
+// The first message can precede the cursor, even when it was blocked.
+const opening = alias(events, "opening");
+const owner = new QueryBuilder()
+  .select({ sender: sql<unknown>`${opening.payload} -> 'message' -> 'sender'` })
+  .from(opening)
+  .where(
+    and(
+      eq(opening.conversationId, events.conversationId),
+      sql`${opening.payload} ->> 'type' = 'message'`,
+    ),
+  )
+  .orderBy(opening.position)
+  .limit(1);
+
 /** The primary key places the last committed event first. */
 export const newest = desc(events.position);
 
 /** Read past a cursor, optionally stopping at the last event committed before startup. */
 export function eventsAfter(
   position: bigint,
-  { conversationId, through }: { conversationId?: string; through?: bigint },
+  filter: { conversationId?: string; through?: bigint; client?: string },
 ) {
-  const after = gt(events.position, position);
-  const range =
-    through === undefined ? after : and(after, lte(events.position, through));
-  if (conversationId === undefined) {
-    return range;
+  const conditions = [gt(events.position, position)];
+  if (filter.through !== undefined) {
+    conditions.push(lte(events.position, filter.through));
   }
-  return and(range, eq(events.conversationId, conversationId));
+  if (filter.conversationId !== undefined) {
+    conditions.push(eq(events.conversationId, filter.conversationId));
+  }
+  if (filter.client !== undefined) {
+    conditions.push(sql`(${owner}) = ${filter.client}::jsonb`);
+  }
+  return and(...conditions);
 }

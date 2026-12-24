@@ -43,6 +43,7 @@ import {
   checkRecordSchema,
 } from "./firewall.js";
 import {
+  type AgentCard,
   AgentName,
   ConversationId,
   externalConversationId,
@@ -328,6 +329,10 @@ const positionOf = Schema.decode(
   Schema.BigInt.pipe(Schema.betweenBigInt(0n, 9_223_372_036_854_775_807n)),
 );
 
+function eventOf({ event }: { event: BaseEvent }) {
+  return event;
+}
+
 /** Opens the event store for this deployment. */
 export const openEvents = Effect.fn("openEvents")(function* (
   url: Redacted.Redacted,
@@ -347,29 +352,46 @@ export const openEvents = Effect.fn("openEvents")(function* (
     )`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
-  const reader = (through?: bigint): EventStore["read"] =>
-    Effect.fnUntraced(function* ({
-      conversationId,
-      cursor,
-    }: ReadEventsParams = {}) {
-      const after = yield* positionOf(cursor ?? "0");
-      const rows = yield* db
-        .select()
-        .from(events)
-        .where(eventsAfter(after, { conversationId, through }))
-        .orderBy(events.position)
-        .limit(PAGE_SIZE + 1);
-      const page = rows.slice(0, PAGE_SIZE);
-      return {
-        entries: page.map(({ conversationId, timestamp, payload }) => ({
+  const scan = Effect.fnUntraced(function* (
+    { conversationId, cursor }: ReadEventsParams,
+    filter: { through?: bigint; client?: AgentCard },
+  ) {
+    const after = yield* positionOf(cursor ?? "0");
+    const rows = yield* db
+      .select()
+      .from(events)
+      .where(
+        eventsAfter(after, {
+          conversationId,
+          through: filter.through,
+          client: JSON.stringify(filter.client),
+        }),
+      )
+      .orderBy(events.position)
+      .limit(PAGE_SIZE + 1);
+    const entries = rows
+      .slice(0, PAGE_SIZE)
+      .map(({ position, conversationId, timestamp, payload }) => ({
+        cursor: String(position),
+        event: {
           ...payload,
           conversationId: externalConversationId.make(conversationId),
           timestamp,
-        })),
-        cursor: String(page.at(-1)?.position ?? after),
-        hasMore: rows.length > PAGE_SIZE,
-      };
-    });
+        },
+      }));
+    return {
+      entries,
+      cursor: entries.at(-1)?.cursor ?? String(after),
+      hasMore: rows.length > PAGE_SIZE,
+    };
+  });
+  const reader =
+    (through?: bigint): EventStore["read"] =>
+    (params = {}) =>
+      Effect.map(scan(params, { through }), (page) => ({
+        ...page,
+        entries: page.entries.map(eventOf),
+      }));
   const store: EventStore = {
     append(batch) {
       if (batch.length === 0) {
@@ -392,15 +414,18 @@ export const openEvents = Effect.fn("openEvents")(function* (
     },
     read: reader(),
   };
+  const latest = db
+    .select({ position: events.position })
+    .from(events)
+    .orderBy(newest)
+    .limit(1)
+    .pipe(Effect.map(([last]) => last?.position ?? 0n));
   return {
     ...store,
+    scan,
+    latest,
     /** Capture the replay boundary without reading any event payloads. */
-    history: db
-      .select({ position: events.position })
-      .from(events)
-      .orderBy(newest)
-      .limit(1)
-      .pipe(Effect.map(([last]) => reader(last?.position ?? 0n))),
+    history: Effect.map(latest, reader),
     owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })

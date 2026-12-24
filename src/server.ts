@@ -16,9 +16,12 @@ import {
   type StoredMessage,
 } from "./database.js";
 import {
+  type ConversationEvent,
   type ConversationMessageEvent,
   type FirewallEvent,
   PAGE_SIZE,
+  type ReadEventsParams,
+  visibleTo,
 } from "./events.js";
 import { checkMessageNorm, type Firewall } from "./firewall.js";
 import {
@@ -27,6 +30,7 @@ import {
   type Message,
   type MsgId,
   newConversationId,
+  type Participant,
   TextMessage,
 } from "./messages.js";
 
@@ -54,7 +58,7 @@ export interface Failure {
 export function openConversations(
   store: Effect.Effect.Success<ReturnType<typeof openEvents>>,
 ) {
-  return Effect.fn("send")(
+  const submit = Effect.fn("submit")(
     function* (conversationId: ConversationId, message: Message) {
       const { sender, id } = message;
       const owner = yield* store.owner(conversationId);
@@ -85,6 +89,51 @@ export function openConversations(
     (operation, conversationId) =>
       store.withConversation(conversationId, operation),
   );
+  /**
+   * The adapter supplies the reader’s verified identity.
+   * Returns only events visible to that reader.
+   */
+  const readEvents = Effect.fn("readEvents")(function* (
+    reader: Participant,
+    { conversationId, cursor = "0" }: ReadEventsParams = {},
+  ) {
+    const entries: ConversationEvent[] = [];
+    if (
+      conversationId !== undefined &&
+      reader !== "server" &&
+      !isDeepStrictEqual(reader, yield* store.owner(conversationId))
+    ) {
+      return { entries, cursor, hasMore: false };
+    }
+    const client =
+      reader === "server" || conversationId !== undefined ? undefined : reader;
+    const visible = visibleTo(reader);
+    const through = yield* store.latest;
+    let after = cursor;
+    for (;;) {
+      const page = yield* store.scan(
+        { conversationId, cursor: after },
+        { through, client },
+      );
+      for (const row of page.entries) {
+        const events = yield* visible(row.event, row.cursor);
+        if (events === undefined) {
+          continue;
+        }
+        // Resume before the submission if its reply would fall on another page.
+        if (entries.length + events.length > PAGE_SIZE) {
+          return { entries, cursor, hasMore: true };
+        }
+        entries.push(...events);
+        cursor = row.cursor;
+      }
+      if (!page.hasMore) {
+        return { entries, cursor: String(through), hasMore: false };
+      }
+      after = page.cursor;
+    }
+  });
+  return { submit, readEvents };
 }
 
 /** A message the firewall refused. */
