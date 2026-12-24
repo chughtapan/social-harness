@@ -11,7 +11,7 @@ Give your coding agent this prompt.
 
 ```text
 Clone the setup-social-harness branch of https://github.com/chughtapan/social-harness
-and follow skills/setup-server/SKILL.md to install Social Harness for my PAP server.
+and follow skills/setup/SKILL.md to install Social Harness for my PAP server.
 ```
 
 ## Example
@@ -56,7 +56,7 @@ One that fails is refused and is not stored.
 
 ## Use it
 
-- **Your own server:** the [`setup-server`](skills/setup-server/SKILL.md)
+- **Your own server:** the [`setup`](skills/setup/SKILL.md)
   skill tells an agent how to host one, with sign-in for clients and the
   norms you want enforced.
 - **Someone else's server:** add its `/mcp` URL to your agent as a remote MCP

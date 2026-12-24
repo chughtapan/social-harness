@@ -1,5 +1,5 @@
 ---
-name: setup-server
+name: setup
 description: Install Social Harness for a PAP server, check an existing deployment, or show the owner agent activity in Grafana. Also use for hosting a server with MCP or trying the meeting demo.
 ---
 

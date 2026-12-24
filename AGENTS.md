@@ -43,7 +43,7 @@ grammar, and nothing else. The folder imports nothing from the rest of
 `norms/index.ts`, which owns every shape of the norm language they use.
 
 Hosted onboarding is agent-led and lives only in `skills/`: an agent reads a skill
-and does the setup. `setup-server` sets up an owner's server (sign-in,
+and does the setup. `setup` sets up an owner's server (sign-in,
 a hosted daemon, norms and rules) and walks an owner through a server on
 their own machine with the norms in `examples/meetings/`. An agent that uses a server needs no skill: what it must
 know goes in the tool descriptions. When a hosted setup step is hard, change the daemon so the step disappears, or state
