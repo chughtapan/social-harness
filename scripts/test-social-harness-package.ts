@@ -13,70 +13,59 @@ class PackCheckError extends Data.TaggedError("PackCheckError")<{
   readonly message: string;
 }> {}
 
-/** Runs a command in `cwd` with its output shown, and fails unless it exits with zero. */
-function run(cwd: string, command: string, ...args: readonly string[]) {
-  return Command.make(command, ...args).pipe(
-    Command.workingDirectory(cwd),
-    Command.stdout("inherit"),
-    Command.stderr("inherit"),
-    Command.exitCode,
-    Effect.filterOrFail(
-      (code) => code === 0,
-      (code) =>
-        new PackCheckError({
-          message: `${[command, ...args].join(" ")} exited with ${code}`,
-        }),
-    ),
-  );
-}
+/** The fields of the root `package.json` that the check reads. */
+const PackageManifest = Schema.parseJson(
+  Schema.Struct({
+    name: Schema.String,
+    packageManager: Schema.String,
+  }),
+);
 
-const check = Effect.gen(function* () {
+const decodePackageManifest = Schema.decodeUnknown(PackageManifest);
+
+const checkPackedPackage = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const scratch = yield* fs.makeTempDirectoryScoped({
     prefix: "sharness-social-harness-pack-",
   });
-  const { name, packageManager } = yield* fs
-    .readFileString(join(root, "package.json"))
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeUnknown(
-          Schema.parseJson(
-            Schema.Struct({
-              name: Schema.String,
-              packageManager: Schema.String,
-            }),
-          ),
-        ),
-      ),
-    );
+  const manifestText = yield* fs.readFileString(join(root, "package.json"));
+  const { name, packageManager } = yield* decodePackageManifest(manifestText);
+
   yield* run(root, "pnpm", "pack", "--pack-destination", scratch);
   const [tarball] = yield* fs.readDirectory(scratch);
+  const tarballPath = join(scratch, tarball ?? "");
+
   const consumer = join(scratch, "consumer");
+  const consumerManifest = {
+    name: "sharness-packed-consumer",
+    private: true,
+    packageManager,
+    dependencies: { [name]: `file:${tarballPath}` },
+  };
   yield* fs.makeDirectory(consumer);
   yield* fs.writeFileString(
     join(consumer, "package.json"),
-    JSON.stringify({
-      name: "sharness-packed-consumer",
-      private: true,
-      packageManager,
-      dependencies: { [name]: `file:${join(scratch, tarball ?? "")}` },
-    }),
+    JSON.stringify(consumerManifest),
   );
   yield* run(consumer, "pnpm", "install", "--prefer-offline");
-  const usage = yield* Command.make(
-    join(consumer, "node_modules", ".bin", "sharnessd"),
-    "--help",
-  ).pipe(Command.workingDirectory(consumer), Command.string);
+
+  const installedModules = join(consumer, "node_modules");
+  const sharnessd = join(installedModules, ".bin", "sharnessd");
+  const help = Command.make(sharnessd, "--help").pipe(
+    Command.workingDirectory(consumer),
+  );
+  const usage = yield* Command.string(help);
   if (!usage.includes("Usage: sharnessd")) {
     return yield* new PackCheckError({
       message: `expected the installed sharnessd --help to print its usage, got:\n${usage}`,
     });
   }
-  const installed = join(consumer, "node_modules", name, norm);
-  if (
-    (yield* fs.readFileString(installed)) !==
-    (yield* fs.readFileString(join(root, norm)))
-  ) {
+
+  const installedNorm = yield* fs.readFileString(
+    join(installedModules, name, norm),
+  );
+  const repositoryNorm = yield* fs.readFileString(join(root, norm));
+  if (installedNorm !== repositoryNorm) {
     return yield* new PackCheckError({
       message: "the packed example norm differs from the repository's",
     });
@@ -84,4 +73,24 @@ const check = Effect.gen(function* () {
   yield* Console.log("social-harness package consumer check passed");
 }).pipe(Effect.scoped, Effect.withSpan("packedPackageCheck"));
 
-NodeRuntime.runMain(check.pipe(Effect.provide(NodeContext.layer)));
+/** Runs a command in `cwd` with its output shown, and fails unless it exits with zero. */
+function run(cwd: string, command: string, ...args: readonly string[]) {
+  return Effect.gen(function* () {
+    const shown = Command.make(command, ...args).pipe(
+      Command.workingDirectory(cwd),
+      Command.stdout("inherit"),
+      Command.stderr("inherit"),
+    );
+    const exitCode = yield* Command.exitCode(shown);
+    if (exitCode !== 0) {
+      const commandLine = [command, ...args].join(" ");
+      return yield* new PackCheckError({
+        message: `${commandLine} exited with ${exitCode}`,
+      });
+    }
+    return exitCode;
+  });
+}
+
+const checkWithNode = Effect.provide(checkPackedPackage, NodeContext.layer);
+NodeRuntime.runMain(checkWithNode);
