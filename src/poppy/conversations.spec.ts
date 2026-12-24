@@ -224,7 +224,8 @@ it("refuses an act out of turn with the firewall's feedback, and an act its chec
     expect(outOfTurn.status).toBe(400);
     expect(outOfTurn.body).toEqual({
       error: "org.social-harness/refused",
-      error_description: "Error: confirm is not valid for hold-then-confirm.",
+      error_description:
+        "Error: confirm is not valid for hold-then-confirm.\nThe norms and their acts are in the skill http://127.0.0.1/poppy/skills/norms/SKILL.md.",
     });
 
     const { norms } = yield* holdThenConfirm;
