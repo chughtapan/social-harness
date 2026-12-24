@@ -406,6 +406,12 @@ function readShape(
     const [low, high] = yield* Either.all(
       BOUNDS[type].map((bound) => numberAttribute(declaration, bound)),
     );
+    const names = children.map(({ name }) => name);
+    if (!areBounds(type, low, high) || new Set(names).size !== names.length) {
+      return yield* Either.left(
+        "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
+      );
+    }
     switch (type) {
       case "string":
         return {
@@ -442,6 +448,18 @@ function readShape(
       }
     }
   });
+}
+
+/** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
+function areBounds(type: TypeName, low?: number, high?: number) {
+  const ordered = low === undefined || high === undefined || low <= high;
+  const counts = type === "string" || type === "list" ? [low, high] : [];
+  return (
+    ordered &&
+    counts.every(
+      (count) => count === undefined || (Number.isInteger(count) && count >= 0),
+    )
+  );
 }
 
 /** Parses the child declarations a type allows: fields in a record, at most one item in a list, and none in any other type. */

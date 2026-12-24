@@ -178,9 +178,9 @@ function normError(norm: ParsedNorm): string | undefined {
  * Returns the first rule a message type breaks, if any. `facts` holds the
  * type of every fact that some message type in the norm sets.
  *
- * The main rules: field names are unique, bounds are in order, and the limit
- * is a positive integer. The precondition and effect name only facts in
- * `facts` and required fields, and each test compares values of suitable types.
+ * The main rules: field names are unique, and the limit is a positive integer.
+ * The precondition and effect name only facts in `facts` and required fields,
+ * and each test compares values of suitable types.
  */
 function messageError(
   message: MessageDeclaration,
@@ -202,10 +202,6 @@ function messageError(
     [
       new Set(fieldNames).size !== fieldNames.length,
       "Field names must be unique within a message.",
-    ],
-    [
-      !message.fields.every(isWellShaped),
-      "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
     ],
     [
       maxPerInstance !== undefined &&
@@ -416,57 +412,6 @@ function usesNoMore(left: Path["counts"], right: Path["counts"]) {
     }
   }
   return true;
-}
-
-/**
- * Whether a shape is well formed. Its lower bound is at most its upper
- * bound, and for a string or a list both are whole numbers of zero or more.
- * A record's field names are unique. A list's item and a record's
- * fields are well formed in turn.
- */
-function isWellShaped(shape: Shape): boolean {
-  const { low, high, counted } = boundsOf(shape);
-  const ordered = low === undefined || high === undefined || low <= high;
-  const whole = [low, high]
-    .flatMap((bound) => bound ?? [])
-    .every((bound) => Number.isInteger(bound) && bound >= 0);
-  if (!ordered || (counted && !whole)) {
-    return false;
-  }
-  if (shape.type === "list") {
-    return shape.item === undefined || isWellShaped(shape.item);
-  }
-  if (shape.type !== "record") {
-    return true;
-  }
-  const names = shape.fields.map((field) => field.name);
-  return (
-    new Set(names).size === names.length && shape.fields.every(isWellShaped)
-  );
-}
-
-/** A shape's lower and upper bound. `counted` is true for a string or a list, whose bounds count code points or items. */
-function boundsOf(shape: Shape): {
-  readonly low?: number;
-  readonly high?: number;
-  readonly counted: boolean;
-} {
-  switch (shape.type) {
-    case "string":
-      return { low: shape.minLength, high: shape.maxLength, counted: true };
-    case "integer":
-    case "number":
-      return { low: shape.minimum, high: shape.maximum, counted: false };
-    case "list":
-      return { low: shape.minItems, high: shape.maxItems, counted: true };
-    case "boolean":
-    case "record":
-      return { counted: false };
-    default: {
-      const exhaustive: never = shape;
-      return exhaustive;
-    }
-  }
 }
 
 /** Returns the text of the first rule in the list that is broken. */
