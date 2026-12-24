@@ -4,6 +4,7 @@ import {
   FetchHttpClient,
   HttpClient,
   HttpClientRequest,
+  type HttpClientResponse,
 } from "@effect/platform";
 import {
   Data,
@@ -66,19 +67,17 @@ export function choice<Key extends string>(input: {
   return { ...input, type: "choice" };
 }
 
+/** A question as Jev receives it, with its options as criteria. */
+interface RequestQuestion {
+  readonly type: "choice";
+  readonly instructions: string;
+  readonly criteria: Readonly<Record<string, string>>;
+}
+
 /** Jev receives JSON state and one set of criteria per question. */
 export interface DecisionRequest {
   readonly state: string;
-  readonly questions: Readonly<
-    Record<
-      string,
-      {
-        readonly type: "choice";
-        readonly instructions: string;
-        readonly criteria: Readonly<Record<string, string>>;
-      }
-    >
-  >;
+  readonly questions: Readonly<Record<string, RequestQuestion>>;
 }
 
 /**
@@ -101,6 +100,9 @@ const decisionResponse = Schema.Struct({
  * A decoded provider response.
  */
 export type DecisionResponse = typeof decisionResponse.Type;
+
+/** The provider's answer to one question, before it is checked against the options. */
+type ResponseAnswer = DecisionResponse["answers"][string];
 
 /**
  * The provider gave no usable answer. `transient` is true when sending the request again might succeed.
@@ -134,56 +136,17 @@ export interface DecisionProvider {
 
 /** Batches independent questions about the same state into one request. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
-  const answer: DecisionProvider["answer"] = (input) => {
-    const noAnswer = new DecisionProviderError({ transient: false });
-    const questions = Records.map(
-      input.questions,
-      ({ type, instructions, options }: ChoiceQuestion) => ({
-        type,
-        instructions,
-        criteria: options,
-      }),
-    );
-    const request = { state: JSON.stringify(input.state), questions };
-    return Effect.suspend(() => client.answer(request)).pipe(
-      Effect.retry({
-        times: 2,
-        schedule: Schedule.exponential("250 millis"),
-        while: (error) => error.transient,
-      }),
-      Effect.timeoutFail({
-        duration: client.timeoutMilliseconds,
-        onTimeout: () => noAnswer,
-      }),
-      Effect.flatMap(({ answers }) => {
-        const results = Records.map(
-          input.questions,
-          ({ options }: ChoiceQuestion, id) => {
-            const result = answers[id];
-            return result !== undefined && Object.hasOwn(options, result.choice)
-              ? {
-                  value: result.choice,
-                  probabilities: Records.intersection(
-                    options,
-                    result.probabilities,
-                    takeSecond,
-                  ),
-                }
-              : undefined;
-          },
-        );
-        return complete(input.questions, results)
-          ? Effect.succeed(results)
-          : Effect.fail(noAnswer);
-      }),
-    );
+  return {
+    answer: ({ state, questions }) => answerQuestions(client, state, questions),
   };
-  return { answer };
 }
 
-const JEV_URL = "https://api.typesafe.ai/v1/systemone";
-/** The largest response body that is read, in bytes. */
-const MAXIMUM_RESPONSE_BYTES = 1_048_576;
+/** The model that answers, and how long one answer may take with its retries. */
+interface JevSetting {
+  readonly model: string;
+  readonly timeoutMilliseconds: number;
+}
+
 /**
  * Makes the Jev provider from the settings. The API key is sent as a bearer
  * token.
@@ -195,46 +158,12 @@ const MAXIMUM_RESPONSE_BYTES = 1_048_576;
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
-  setting: { readonly model: string; readonly timeoutMilliseconds: number },
+  setting: JevSetting,
 ): DecisionClient {
-  const fail = (transient: boolean) =>
-    Effect.fail(new DecisionProviderError({ transient }));
-  const answer = Effect.fn("Jev.answer")(function* (request: DecisionRequest) {
-    const client = yield* HttpClient.HttpClient;
-    const response = yield* HttpClientRequest.post(JEV_URL).pipe(
-      HttpClientRequest.bearerToken(apiKey),
-      HttpClientRequest.bodyJson({ model: setting.model, ...request }),
-      Effect.orDie,
-      Effect.flatMap(client.execute),
-      Effect.catchAll(() => fail(true)),
-    );
-    const decoder = new TextDecoder();
-    const body = yield* response.stream.pipe(
-      Stream.runFoldEffect({ bytes: 0, text: "" }, (current, chunk) => {
-        const bytes = current.bytes + chunk.byteLength;
-        return bytes > MAXIMUM_RESPONSE_BYTES
-          ? fail(false)
-          : Effect.succeed({
-              bytes,
-              text: current.text + decoder.decode(chunk, { stream: true }),
-            });
-      }),
-      Effect.map((current) => current.text + decoder.decode()),
-      Effect.catchTag("ResponseError", (error) =>
-        error.reason === "EmptyBody" ? Effect.succeed("") : fail(true),
-      ),
-    );
-    if (response.status < 200 || response.status >= 300) {
-      return yield* fail(response.status === 429 || response.status >= 500);
-    }
-    return yield* Schema.decodeUnknown(Schema.parseJson(decisionResponse))(
-      body,
-    ).pipe(Effect.catchAll(() => fail(false)));
-  });
   return {
     timeoutMilliseconds: setting.timeoutMilliseconds,
     answer: (request) =>
-      answer(request).pipe(
+      askJev(apiKey, setting.model, request).pipe(
         Effect.provide(FetchHttpClient.layer),
         Effect.provideService(FetchHttpClient.RequestInit, {
           redirect: "error",
@@ -243,18 +172,130 @@ export function jevClient(
   };
 }
 
-/** A missing answer or probability invalidates the whole batch. */
-function complete<Q extends Record<string, ChoiceQuestion>>(
-  questions: Q,
-  results: Record<string, ChoiceAnswer | undefined>,
-): results is { [K in keyof Q]: Answer<Q[K]> } {
-  return Object.entries(questions).every(([id, question]) => {
-    const result = results[id];
-    return (
-      result !== undefined &&
-      Object.keys(question.options).every((key) =>
-        Object.hasOwn(result.probabilities, key),
-      )
-    );
-  });
+const answerQuestions = Effect.fnUntraced(function* <
+  Q extends Record<string, ChoiceQuestion>,
+>(client: DecisionClient, state: Record<string, JsonValue>, questions: Q) {
+  const request: DecisionRequest = {
+    state: JSON.stringify(state),
+    questions: Records.map(questions, requestQuestion),
+  };
+  const response = yield* Effect.suspend(() => client.answer(request)).pipe(
+    Effect.retry({
+      times: 2,
+      schedule: Schedule.exponential("250 millis"),
+      while: (error) => error.transient,
+    }),
+    Effect.timeoutFail({
+      duration: client.timeoutMilliseconds,
+      onTimeout: () => new DecisionProviderError({ transient: false }),
+    }),
+  );
+  const answers = Records.map(questions, ({ options }: ChoiceQuestion, id) =>
+    choiceAnswer(options, response.answers[id]),
+  );
+  if (!isComplete(questions, answers)) {
+    return yield* new DecisionProviderError({ transient: false });
+  }
+  return answers;
+});
+
+function requestQuestion(question: ChoiceQuestion): RequestQuestion {
+  const { type, instructions, options } = question;
+  return { type, instructions, criteria: options };
 }
+
+/** The provider's answer to a question with these options, or nothing if it chose none of them. */
+function choiceAnswer(
+  options: ChoiceQuestion["options"],
+  answer?: ResponseAnswer,
+): ChoiceAnswer | undefined {
+  if (answer === undefined || !Object.hasOwn(options, answer.choice)) {
+    return undefined;
+  }
+  const probabilities = Records.intersection(
+    options,
+    answer.probabilities,
+    takeSecond,
+  );
+  return { value: answer.choice, probabilities };
+}
+
+/** A missing answer or probability invalidates the whole batch. */
+function isComplete<Q extends Record<string, ChoiceQuestion>>(
+  questions: Q,
+  answers: Record<string, ChoiceAnswer | undefined>,
+): answers is { [K in keyof Q]: Answer<Q[K]> } {
+  for (const [id, question] of Object.entries(questions)) {
+    const answer = answers[id];
+    if (answer === undefined) {
+      return false;
+    }
+    const optionKeys = Object.keys(question.options);
+    const hasEveryProbability = optionKeys.every((key) =>
+      Object.hasOwn(answer.probabilities, key),
+    );
+    if (!hasEveryProbability) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
+/** The largest response body that is read, in bytes. */
+const MAXIMUM_RESPONSE_BYTES = 1_048_576;
+
+const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
+
+const askJev = Effect.fn("Jev.answer")(function* (
+  apiKey: Redacted.Redacted,
+  model: string,
+  request: DecisionRequest,
+) {
+  const client = yield* HttpClient.HttpClient;
+  const emptyPost = HttpClientRequest.post(JEV_URL);
+  const authorizedPost = HttpClientRequest.bearerToken(emptyPost, apiKey);
+  const encodingBody = HttpClientRequest.bodyJson(authorizedPost, {
+    model,
+    ...request,
+  });
+  const post = yield* Effect.orDie(encodingBody);
+  const response = yield* Effect.catchAll(
+    client.execute(post),
+    () => new DecisionProviderError({ transient: true }),
+  );
+  const body = yield* readBody(response);
+
+  const { status } = response;
+  if (status < 200 || status >= 300) {
+    const transient = status === 429 || status >= 500;
+    return yield* new DecisionProviderError({ transient });
+  }
+  return yield* Effect.catchAll(
+    decodeResponse(body),
+    () => new DecisionProviderError({ transient: false }),
+  );
+});
+
+/** Reads the body as text, and fails once it passes the largest size. */
+const readBody = Effect.fnUntraced(function* (
+  response: HttpClientResponse.HttpClientResponse,
+) {
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  const readChunk = Effect.fnUntraced(function* (chunk: Uint8Array) {
+    bytes += chunk.byteLength;
+    if (bytes > MAXIMUM_RESPONSE_BYTES) {
+      return yield* new DecisionProviderError({ transient: false });
+    }
+    text += decoder.decode(chunk, { stream: true });
+  });
+  const reading = Stream.runForEach(response.stream, readChunk);
+  yield* Effect.catchTag(reading, "ResponseError", (error) =>
+    error.reason === "EmptyBody"
+      ? Effect.void
+      : new DecisionProviderError({ transient: true }),
+  );
+  return text + decoder.decode();
+});

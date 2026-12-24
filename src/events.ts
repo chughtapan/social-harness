@@ -112,7 +112,7 @@ type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-const decode = Schema.decodeUnknown(
+const decodeMessageOrDecision = Schema.decodeUnknown(
   Schema.Union(
     ConversationMessageEvent,
     FirewallAllowedEvent,
@@ -120,45 +120,53 @@ const decode = Schema.decodeUnknown(
   ),
 );
 
-const isState = Schema.is(ConversationStateEvent);
+const isStateEvent = Schema.is(ConversationStateEvent);
 
 /** A closure ends the conversation for both participants. */
 export function isClosure(event: BaseEvent): event is ConversationStateEvent {
-  return event.type === "state" && isState(event);
+  return event.type === "state" && isStateEvent(event);
 }
 
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {
-  const next = decisionPairer();
+  const pairWithDecision = decisionPairer();
   return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
     if (isClosure(event)) {
       const { conversationId, timestamp } = event;
-      return [
-        {
-          type: "state",
-          closed: true,
-          conversationId,
-          timestamp,
-          cursor: position,
-        },
-      ] as const;
+      const closure = {
+        type: "state",
+        closed: true,
+        conversationId,
+        timestamp,
+        cursor: position,
+      } as const;
+      return [closure] as const;
     }
-    const pair = yield* next(event, position);
+
+    const pair = yield* pairWithDecision(event, position);
     if (pair === undefined) {
       return [];
     }
     const { sent, decision } = pair;
     if (decision.type === "allowed") {
-      return [{ ...sent, cursor: position }];
+      const delivered = { ...sent, cursor: position };
+      return [delivered];
     }
+
+    // Only the client that sent a blocked message sees it, with its feedback.
     if (reader === "server" || sent.message.sender === "server") {
       return [];
     }
-    return [
-      { ...sent, cursor: pair.position },
-      replyWithFeedback(decision, position),
-    ];
+    const blocked = { ...sent, cursor: pair.position };
+    const reply = replyWithFeedback(decision, position);
+    return [blocked, reply];
   });
+}
+
+/** A stored message whose decision has not been read yet. */
+interface PendingMessage {
+  readonly sent: ConversationMessageEvent;
+  readonly position: string;
 }
 
 /**
@@ -168,10 +176,7 @@ export function visibleTo(reader: Participant) {
  * conversation's next message always follows the decision.
  */
 export function decisionPairer() {
-  const pending = new Map<
-    ConversationId,
-    { sent: ConversationMessageEvent; position: string }
-  >();
+  const pending = new Map<ConversationId, PendingMessage>();
   return Effect.fnUntraced(function* (stored: BaseEvent, position?: string) {
     if (
       stored.type !== "message" &&
@@ -180,18 +185,18 @@ export function decisionPairer() {
     ) {
       return undefined;
     }
-    const event = yield* decode(stored).pipe(Effect.orDie);
+    const event = yield* Effect.orDie(decodeMessageOrDecision(stored));
     const { conversationId } = event;
     if (event.type === "message") {
       pending.set(conversationId, { sent: event, position: position ?? "" });
       return undefined;
     }
-    const submission = pending.get(conversationId);
-    if (submission?.sent.message.id !== event.msgId) {
+    const pendingMessage = pending.get(conversationId);
+    if (pendingMessage?.sent.message.id !== event.msgId) {
       return undefined;
     }
     pending.delete(conversationId);
-    return { ...submission, decision: event };
+    return { ...pendingMessage, decision: event };
   });
 }
 
@@ -200,6 +205,7 @@ function replyWithFeedback(
   decision: FirewallBlockedEvent,
   position: string,
 ): ConversationMessageEvent & { readonly cursor: string } {
+  const text = decision.feedback.join("\n");
   return {
     cursor: position,
     type: "message",
@@ -208,11 +214,7 @@ function replyWithFeedback(
     message: {
       id: MsgId.make(`feedback_${position}`),
       sender: "server",
-      fields: {
-        norm: "message",
-        type: "say",
-        text: decision.feedback.join("\n"),
-      },
+      fields: { norm: "message", type: "say", text },
     },
   };
 }
