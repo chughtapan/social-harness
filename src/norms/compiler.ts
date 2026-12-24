@@ -3,7 +3,7 @@
  * well formed.
  *
  * The well-formedness rules work on the parsed norm, not on its text. They
- * guarantee what the structure check relies on: every fact, field and act a
+ * guarantee what the norm service relies on: every fact, field and message a
  * form refers to exists, and every turn rule can be evaluated.
  */
 
@@ -11,7 +11,6 @@ import { Array, Either, type JSONSchema, Option } from "effect";
 import { readNorm } from "./lisp.js";
 import {
   type Delay,
-  type EarlierAct,
   type Field,
   fieldOf,
   type Form,
@@ -28,7 +27,7 @@ export { FORMATS, hasFormat, isSatisfied, judgedFields } from "./norm.js";
 type Applied = readonly [broken: boolean, rule: string];
 
 const NAME_RULE =
-  "A norm, an act, a field and a fact each have a lowercase name: a letter, then letters, digits or hyphens, 64 characters at most.";
+  "Start each norm, message type, field and fact name with a lowercase letter. Use at most 64 lowercase letters, digits or hyphens.";
 
 /** Parse all documents before publishing any of their norms. */
 export function compileDocuments(documents: readonly string[]) {
@@ -50,7 +49,7 @@ export function definitionOf({ name, description, forms }: Norm) {
     name,
     description,
     messageTypes: Object.fromEntries(
-      forms.map((form) => [form.performative, definitionOfMessage(form)]),
+      forms.map((form) => [form.name, definitionOfMessage(form)]),
     ),
   };
 }
@@ -67,22 +66,19 @@ export function compileNorm(document: string): Either.Either<Norm, string> {
 
 /**
  * Returns the first rule the norm breaks, if any. The rules: every name is
- * a valid name, each performative has exactly one form, at least one form
+ * a valid name, each message type has exactly one form, at least one form
  * starts an instance, and every form is well formed.
  */
 function brokenRule(norm: Norm): Option.Option<string> {
-  const performatives = norm.forms.map((form) => form.performative);
+  const names = norm.forms.map((form) => form.name);
   const facts = new Set(norm.forms.flatMap((form) => form.sets));
   return Option.orElse(
     firstBroken([
-      [![norm.name, ...performatives, ...facts].every(isName), NAME_RULE],
-      [
-        new Set(performatives).size !== performatives.length,
-        "An act has exactly one declared form.",
-      ],
+      [![norm.name, ...names, ...facts].every(isName), NAME_RULE],
+      [new Set(names).size !== names.length, "Declare each message type once."],
       [
         !norm.forms.some((form) => form.starts),
-        "Declare at least one act with :starts true.",
+        "Declare at least one message with :starts true.",
       ],
     ]),
     () =>
@@ -98,8 +94,8 @@ function brokenRule(norm: Norm): Option.Option<string> {
  *
  * The main rules: field names are valid and unique, and bounds are in
  * order. `max` is a positive integer. Every fact the form reads or clears
- * is in `facts`. A form that starts an instance depends on no earlier act.
- * A delay and each relation refer only to fields that the earlier act is
+ * is in `facts`. A form that starts an instance depends on no earlier message.
+ * A delay and each relation refer only to fields that the earlier message is
  * guaranteed to have.
  */
 function brokenFormRule(
@@ -108,7 +104,7 @@ function brokenFormRule(
   facts: ReadonlySet<string>,
 ): Option.Option<string> {
   const fieldNames = form.fields.map((field) => field.name);
-  const { by, max, delay } = form;
+  const { senders, max, after } = form;
   return Option.orElse(
     firstBroken([
       [!fieldNames.every(isName), NAME_RULE],
@@ -129,24 +125,20 @@ function brokenFormRule(
         ":max takes a positive integer.",
       ],
       [
-        by.kind === "roles" && by.roles.length === 0,
-        "An act's :by names client, server or both.",
-      ],
-      [
-        by.kind === "recipient" && !facts.has(by.fact),
-        "A recipient sender selector names a fact no act sets.",
+        "recipientOf" in senders && !facts.has(senders.recipientOf),
+        "Use a fact set by a message to identify the recipient.",
       ],
       [
         ![...form.when, ...form.clears].every((fact) => facts.has(fact)),
-        ":when and :clears name facts some act sets.",
+        "Use only facts that a message sets in :when and :clears.",
       ],
       [
         form.starts && !canStart(form),
-        "An act that starts an instance names its senders by role and cannot depend on an earlier act.",
+        "A message that starts an instance names its senders by role and cannot depend on an earlier message.",
       ],
       [
-        delay !== undefined && !canWait(norm, form, delay),
-        "A delay waits on a fact of its act's :when, and names a required nonnegative integer field of every act that sets that fact.",
+        after !== undefined && !canWait(norm, form, after),
+        "Use a fact from :when for the delay. Every message that sets it must require a nonnegative integer for the delay field.",
       ],
     ]),
     () =>
@@ -219,15 +211,15 @@ function itemTypeOf(shape: Shape): string | undefined {
 /** Whether a form can start an instance: it names its senders by role and has no `when` fact, delay or relation. */
 function canStart(form: Form): boolean {
   return (
-    form.by.kind === "roles" &&
+    !("recipientOf" in form.senders) &&
     form.when.length === 0 &&
-    form.delay === undefined &&
+    form.after === undefined &&
     form.relations.length === 0
   );
 }
 
 /**
- * Whether the structure check can always evaluate `delay`. Two things make
+ * Whether the norm service can always evaluate `delay`. Two things make
  * that true. The form lists the delay's fact in `when`, so the fact is set
  * whenever the delay is checked. And every form that sets the fact requires
  * the seconds field as an integer of zero or more.
@@ -253,7 +245,7 @@ function canWait(norm: Norm, form: Form, delay: Delay): boolean {
  * Returns the first rule a relation breaks, if any.
  *
  * The relation's field must be declared on the form. The source's field must
- * be required on every form the source can refer to, so the earlier act
+ * be required on every form the source can refer to, so the earlier message
  * always has it. The field types must suit the operator: `equals` compares
  * two fields of the same type, `member` a field with a list whose items have
  * its type, and `subset` two lists whose items have the same type.
@@ -264,7 +256,7 @@ function brokenRelationRule(
   { operator, field, source }: Relation,
 ): Option.Option<string> {
   const compared = fieldOf(form, field);
-  const sources = formsOf(norm, source.act).map((earlier) =>
+  const sources = formsOf(norm, source).map((earlier) =>
     fieldOf(earlier, source.field),
   );
   const suits = (declared: Field) => {
@@ -289,7 +281,7 @@ function brokenRelationRule(
       compared === undefined ||
         sources.length === 0 ||
         sources.some((declared) => declared?.optional !== false),
-      "A relation compares a declared field with a required field of every earlier act its source may name.",
+      "A relation compares a declared field with a required field of every earlier message its source may name.",
     ],
     [
       !sources.every((declared) => declared !== undefined && suits(declared)),
@@ -298,12 +290,12 @@ function brokenRelationRule(
   ]);
 }
 
-/** The forms an earlier-act reference can refer to: the form with that performative, or every form that sets that fact. */
-function formsOf(norm: Norm, earlier: EarlierAct): readonly Form[] {
+/** Every message type that can supply a relation’s source field. */
+function formsOf(norm: Norm, source: Relation["source"]): readonly Form[] {
   return norm.forms.filter((form) =>
-    earlier.kind === "performative"
-      ? form.performative === earlier.performative
-      : form.sets.includes(earlier.fact),
+    "fact" in source
+      ? form.sets.includes(source.fact)
+      : form.name === source.type,
   );
 }
 
@@ -316,8 +308,8 @@ function firstBroken(applied: readonly Applied[]): Option.Option<string> {
 }
 
 function definitionOfMessage(form: Form) {
-  const { by, starts, ends, when, clears, sets, max, delay, relations } = form;
-  const senders = by.kind === "roles" ? by.roles : { recipientOf: by.fact };
+  const { senders, starts, ends, when, clears, sets, max, after, relations } =
+    form;
   const base = { senders, fields: objectSchema(form.fields), starts, ends };
   if (starts) {
     return ends ? base : { ...base, sets };
@@ -327,8 +319,8 @@ function definitionOfMessage(form: Form) {
     when,
     ...(ends ? {} : { clears, sets }),
     max,
-    after: delay,
-    relations: relations.map(relationOf),
+    after,
+    relations,
   };
 }
 
@@ -369,17 +361,5 @@ function objectSchema(fields: readonly Field[]): JSONSchema.JsonSchema7Object {
     properties: Object.fromEntries(properties),
     required,
     additionalProperties: false,
-  };
-}
-
-function relationOf({ field, operator, source }: Relation) {
-  const previous = source.act;
-  return {
-    field,
-    operator,
-    source:
-      previous.kind === "fact"
-        ? { fact: previous.fact, field: source.field }
-        : { type: previous.performative, field: source.field },
   };
 }

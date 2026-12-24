@@ -148,7 +148,7 @@ export function compileDefinitions(documents: readonly string[]) {
         for (const form of declaration.forms) {
           const fields = judgedFields(declaration.name, form);
           if (fields.length > 0) {
-            rules.set(`${declaration.name}.${form.performative}`, fields);
+            rules.set(`${declaration.name}.${form.name}`, fields);
           }
         }
         return Either.map(
