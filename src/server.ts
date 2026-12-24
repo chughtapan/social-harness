@@ -10,7 +10,7 @@ import {
   type ParseResult,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { ConversationChanged, Store } from "./database.js";
+import type { Store } from "./database.js";
 import {
   type BaseEvent,
   checkedMessages,
@@ -99,6 +99,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 const noReceipt: Receipt = () => Effect.succeed([]);
+const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
 const emptyConversation: Conversation = {
   awaitingReply: false,
@@ -180,7 +181,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       conversationId: ConversationId,
       message: Message,
       canStart: boolean,
-      receipt: Receipt = noReceipt,
+      receipt: Receipt,
     ) {
       const state = yield* load(conversationId);
       const client = state.client ?? (canStart ? message.sender : undefined);
@@ -215,11 +216,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
                 },
                 sent.timestamp,
               )
-              .pipe(
-                Effect.catchAll(() =>
-                  Effect.succeed({ type: "unavailable" } as const),
-                ),
-              );
+              .pipe(Effect.catchAll(unavailable));
       if (result.type === "unavailable") {
         return result;
       }
@@ -242,7 +239,14 @@ export const openConversations = Effect.fn("openConversations")(function* (
       return { ...result, conversationId } satisfies SendResult;
     },
     (operation, id) => {
-      const attempt = retryOnChange(operation);
+      // Retry once if a different server wrote while the provider ran.
+      const attempt = operation.pipe(
+        Effect.retry({
+          times: 1,
+          while: (error) => error._tag === "ConversationChanged",
+        }),
+        Effect.catchTag("ConversationChanged", unavailable),
+      );
       // The provider runs outside a transaction, so this server serializes its own sends.
       return externalChecks
         ? withConversationLock(locks, id, attempt)
@@ -264,7 +268,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   return {
     send,
     submit: (id: ConversationId, message: Message) =>
-      accept(id, message, true).pipe(
+      accept(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
         ),
@@ -330,21 +334,6 @@ export function eventReader(store: Store, excludeWith?: string) {
     },
   );
   return readEvents;
-}
-
-/** Retry once if a different server wrote while the provider ran. */
-function retryOnChange<A, E extends { readonly _tag: string }>(
-  operation: Effect.Effect<A, E | ConversationChanged>,
-) {
-  return operation.pipe(
-    Effect.retry({
-      times: 1,
-      while: (error) => error._tag === "ConversationChanged",
-    }),
-    Effect.catchTag("ConversationChanged", () =>
-      Effect.succeed({ type: "unavailable" } as const),
-    ),
-  );
 }
 
 /** Include the receipt under the same lock as the messages it authorizes. */

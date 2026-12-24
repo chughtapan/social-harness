@@ -61,7 +61,9 @@ export const poppySetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
   signIn: Schema.optional(signInSetting),
-  allowLoopbackAgents: Schema.optional(Schema.Boolean),
+  allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
+    default: () => false,
+  }),
 });
 
 /** Serve the configured PAP paths with the same conversations as the MCP adapter. */
@@ -163,8 +165,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const endpoint: PoppyEndpoint = {
     paths: [
       base,
-      `${prefix}/tasks`,
-      `${prefix}/skills`,
+      ...skill.paths,
       ...(accounts === undefined ? [] : [accounts.metadataPath]),
     ],
     fetch: (request) => run(answer(request), { signal: request.signal }),

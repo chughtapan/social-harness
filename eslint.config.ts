@@ -5,8 +5,6 @@
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import { plugin as guard } from "eslint-plugin-agent-code-guard";
 
-type GuardPreset = typeof guard.configs.documentation;
-
 /** Build outputs, dependencies and agent state are not linted. */
 const globalIgnores = {
   ignores: ["**/dist/**", "**/node_modules/**", "**/*.d.ts", ".claude/**"],
@@ -41,7 +39,6 @@ const languageOptions = {
 /** Rules for `// eslint-disable` comments in every TypeScript file. */
 const disableCommentRules = {
   files: ["**/*.ts"],
-  languageOptions,
   plugins: { "eslint-comments": comments },
   rules: {
     "eslint-comments/require-description": ["error", { ignore: [] }],
@@ -133,23 +130,11 @@ function presetEntryOptions(rule: string): readonly unknown[] {
   return Array.isArray(entry) ? entry.slice(1) : [];
 }
 
-function makePresetBlock(files: readonly string[], preset: GuardPreset) {
-  return {
-    files: [...files],
-    languageOptions,
-    plugins: preset.plugins,
-    rules: preset.rules,
-  };
-}
-
 /** A spec asserts the literal reasons, codes and names that are the contract under test. */
 const specAssertionRules = {
   files: ["**/*.spec.ts"],
   rules: { "agent-code-guard/no-hardcoded-assertion-literals": "off" },
 };
-
-/** The specs that start `sharnessd` processes. */
-const INTEGRATION_SPECS = ["tests/integration/**/*.spec.ts"];
 
 export default [
   globalIgnores,
@@ -162,13 +147,17 @@ export default [
   },
   disableCommentRules,
   {
-    ...makePresetBlock(["src/**/index.ts"], guard.configs.documentation),
+    files: ["src/**/index.ts"],
+    plugins: guard.configs.documentation.plugins,
     rules: { ...guard.configs.documentation.rules, ...documentationRules },
   },
-  makePresetBlock(INTEGRATION_SPECS, guard.configs.integrationTests),
   {
-    files: INTEGRATION_SPECS,
-    rules: { "agent-code-guard/no-example-only-tests": "off" },
+    files: ["tests/integration/**/*.spec.ts"],
+    plugins: guard.configs.integrationTests.plugins,
+    rules: {
+      ...guard.configs.integrationTests.rules,
+      "agent-code-guard/no-example-only-tests": "off",
+    },
   },
   configModuleRules,
   specAssertionRules,
