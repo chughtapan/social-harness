@@ -61,7 +61,7 @@ interface Declaration {
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
 /** The bound attributes each field type accepts. */
-const bounds = {
+const BOUNDS = {
   string: [":min-length", ":max-length"],
   integer: [":minimum", ":maximum"],
   number: [":minimum", ":maximum"],
@@ -70,7 +70,7 @@ const bounds = {
   record: [],
 } as const;
 
-type TypeName = keyof typeof bounds;
+type TypeName = keyof typeof BOUNDS;
 
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per message type. */
 export function readNorm(document: string): Read<ParsedNorm> {
@@ -385,7 +385,7 @@ function readShape(
   also: readonly string[],
 ): Read<Shape> {
   return Either.gen(function* () {
-    const type = Object.keys(bounds).find(
+    const type = Object.keys(BOUNDS).find(
       (known): known is TypeName =>
         known === symbol(declaration.attributes.get(":type")),
     );
@@ -400,11 +400,11 @@ function readShape(
     yield* checkAttributes(declaration, [
       ":type",
       ...also,
-      ...bounds[type],
+      ...BOUNDS[type],
       ...(formatted ? [":format"] : []),
     ]);
     const [low, high] = yield* Either.all(
-      bounds[type].map((bound) => numberAttribute(declaration, bound)),
+      BOUNDS[type].map((bound) => numberAttribute(declaration, bound)),
     );
     switch (type) {
       case "string":

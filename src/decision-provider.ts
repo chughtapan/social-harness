@@ -181,9 +181,9 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return { answer };
 }
 
-const jevUrl = "https://api.typesafe.ai/v1/systemone";
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 /** The largest response body that is read, in bytes. */
-const maximumResponseBytes = 1_048_576;
+const MAXIMUM_RESPONSE_BYTES = 1_048_576;
 /**
  * Makes the Jev provider from the settings. The API key is sent as a bearer
  * token.
@@ -201,7 +201,7 @@ export function jevClient(
     Effect.fail(new DecisionProviderError({ transient }));
   const answer = Effect.fn("Jev.answer")(function* (request: DecisionRequest) {
     const client = yield* HttpClient.HttpClient;
-    const response = yield* HttpClientRequest.post(jevUrl).pipe(
+    const response = yield* HttpClientRequest.post(JEV_URL).pipe(
       HttpClientRequest.bearerToken(apiKey),
       HttpClientRequest.bodyJson({ model: setting.model, ...request }),
       Effect.orDie,
@@ -212,7 +212,7 @@ export function jevClient(
     const body = yield* response.stream.pipe(
       Stream.runFoldEffect({ bytes: 0, text: "" }, (current, chunk) => {
         const bytes = current.bytes + chunk.byteLength;
-        return bytes > maximumResponseBytes
+        return bytes > MAXIMUM_RESPONSE_BYTES
           ? fail(false)
           : Effect.succeed({
               bytes,

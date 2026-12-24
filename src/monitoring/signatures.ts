@@ -1,6 +1,6 @@
 /** @file The signatures monitoring runs, and the settings that choose them and their features. */
 
-import { Record, Schema } from "effect";
+import { Record as Records, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
 import { MessageTypeRef } from "../norms.js";
@@ -109,7 +109,7 @@ export function signatureRunner(setting: typeof monitoringSetting.Type) {
 function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
   const built = new Map<keyof typeof features, MonitoringFeature>();
   return new Map(
-    Record.toEntries(signatures).map(([name, setting]) => {
+    Records.toEntries(signatures).map(([name, setting]) => {
       const feature = built.get(setting.feature) ?? features[setting.feature]();
       built.set(setting.feature, feature);
       return [name, thresholdSignature(feature, setting)];

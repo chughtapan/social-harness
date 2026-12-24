@@ -59,7 +59,9 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-const settingsError = (message: string) => new SettingsError({ message });
+function settingsError(message: string) {
+  return new SettingsError({ message });
+}
 
 /** Fails with `message`, which says what to set, if the value is missing or invalid. */
 const required = <A>(value: Config.Config<A>, message: string) =>
@@ -244,7 +246,7 @@ const listen = Effect.fn("listen")(function* (
 
 /**
  * Answers a request under one of `paths` whose body the JSON parser refused
- * with Poppy's `invalid_request`, instead of the framework's HTML page.
+ * with PAP's `invalid_request`, instead of the framework's HTML page.
  * Express takes a handler of four parameters for an error handler.
  */
 function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
@@ -280,14 +282,15 @@ const UNEXPLAINED_FAILURE =
   "The server could not start. Check SHARNESS_CONFIG_FILE and SHARNESS_DATABASE_URL; run sharnessd --help for what each names.";
 
 /** Prints `line` to standard error and sets the exit status to 1. */
-const exitUnsuccessfully = (line: string) =>
-  Console.error(line).pipe(
+function exitUnsuccessfully(line: string) {
+  return Console.error(line).pipe(
     Effect.andThen(
       Effect.sync(() => {
         process.exitCode = 1;
       }),
     ),
   );
+}
 
 /**
  * Sends OpenTelemetry's own warnings and errors to standard error. The

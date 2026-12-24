@@ -22,13 +22,7 @@ interface Violation {
 
 function main(): void {
   const agentFiles = tracked("*AGENTS.md");
-  const violations: Violation[] = [];
-  for (const agentFile of agentFiles) {
-    const violation = checkAgentFile(agentFile);
-    if (violation !== null) {
-      violations.push(violation);
-    }
-  }
+  const violations = agentFiles.flatMap((file) => checkAgentFile(file) ?? []);
   if (violations.length === 0) {
     console.log(
       `[check-agent-files] PASS — ${agentFiles.length} AGENTS.md file(s), each with a CLAUDE.md symlink.`,
