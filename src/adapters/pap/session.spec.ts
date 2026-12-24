@@ -175,9 +175,7 @@ it("never fetches an agent's documents from a private, loopback or reserved addr
               },
             },
           );
-          const refused = yield* Effect.flip(
-            verify(request, new URL(`${POPPY_URL}/conversations`)),
-          );
+          const refused = yield* Effect.flip(verify(request, request.url));
           expect(refused).toMatchObject({
             _tag: "PapError",
             code: "invalid_session",

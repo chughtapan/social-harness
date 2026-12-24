@@ -86,18 +86,19 @@ const serverStatus = {
 };
 const invalidSubmission = { status: 400, body: { type: "invalid_request" } };
 const responder = { handoff: "none", responder: "agent" } as const;
-const actions = new Set([
-  "POST messages",
-  "POST close",
-  "POST handoff",
-  "POST handoff/cancel",
-  "GET events",
+const actions = new Map<string, "messages" | "close" | "handoff" | "events">([
+  ["POST messages", "messages"],
+  ["POST close", "close"],
+  ["POST handoff", "handoff"],
+  ["POST handoff/cancel", "handoff"],
+  ["GET events", "events"],
 ]);
 
 class PapError extends Data.TaggedError("PapError")<{
   readonly status: number;
   readonly code: string;
   readonly description?: string;
+  readonly retryAfter?: number;
   readonly cause?: unknown;
 }> {}
 
@@ -108,6 +109,12 @@ const invalidCursor = () =>
   new PapError({ status: 400, code: "invalid_cursor" });
 const invalidRequest = (description: string) =>
   new PapError({ status: 400, code: "invalid_request", description });
+const unavailable = () =>
+  new PapError({
+    status: 503,
+    code: "org.social-harness/unavailable",
+    retryAfter: 5,
+  });
 const refused = (cause: unknown) =>
   new PapError({
     status: 400,
@@ -217,7 +224,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
           code: "version_unsupported",
         });
       }
-      const client = yield* verify(request, new URL(target));
+      const client = yield* verify(request, target);
       return yield* exchange(client, request, route);
     });
     const endpoint: ClientAgentEndpoints = {
@@ -281,7 +288,7 @@ export function sessionVerifier({
   const replayCache = new MemoryReplayCache();
   return Effect.fn("verifySession")(function* (
     request: Request,
-    addressed: URL,
+    addressed: string,
   ) {
     const now = new Date(yield* Clock.currentTimeMillis);
     const jwt = request.headers.get(SESSION_HEADER) ?? "";
@@ -293,7 +300,7 @@ export function sessionVerifier({
         verifySessionJwt(jwt, {
           issuer: identifier,
           method: request.method,
-          url: addressed.href,
+          url: addressed,
           now,
           resolve,
           replayCache,
@@ -325,14 +332,14 @@ function fieldsOf({ text, data }: typeof content.Type) {
 
 function routeOf(method: string, url: URL, base: string) {
   if (method === "POST" && url.pathname === base) {
-    return { action: "start", id: undefined, url };
+    return { action: "start", id: undefined, url } as const;
   }
   if (!url.pathname.startsWith(`${base}/`)) {
     return undefined;
   }
   const [id, ...parts] = url.pathname.slice(base.length + 1).split("/");
-  const action = parts.join("/");
-  return actions.has(`${method} ${action}`) ? { action, id, url } : undefined;
+  const action = actions.get(`${method} ${parts.join("/")}`);
+  return action ? { action, id, url } : undefined;
 }
 
 const owned = Effect.fn("papOwner")(function* (
@@ -421,12 +428,13 @@ function conversationHandler(conversations: Conversations, store: Store) {
     if (!first.working || first.has_more) {
       return Response.json(first, { status });
     }
-    yield* waitForEvents(conversations, client, {
+    const next = yield* waitForEvents(conversations, client, {
       conversationId,
       cursor: first.cursor,
       wait,
     });
-    return Response.json(yield* read(conversationId), { status });
+    const page = next.entries.length ? yield* read(conversationId) : first;
+    return Response.json(page, { status });
   });
 }
 
@@ -445,7 +453,7 @@ function postHandler(conversations: Conversations, store: Store) {
   return Effect.fn("postPapRequest")(function* (
     client: AgentCard,
     request: Request,
-    route: NonNullable<ReturnType<typeof routeOf>>,
+    { action, url }: NonNullable<ReturnType<typeof routeOf>>,
     id?: ConversationId,
   ) {
     const body = yield* Effect.tryPromise({
@@ -470,7 +478,7 @@ function postHandler(conversations: Conversations, store: Store) {
     const { clientId, userId, agentId } = client;
     const key =
       "pap:" + hash(JSON.stringify([clientId, userId, agentId, input.id]));
-    const digest = hash(`${route.url.pathname}\n${body}`);
+    const digest = hash(`${url.pathname}\n${body}`);
     const replay = Effect.gen(function* () {
       const row = yield* store.lookup(key);
       if (!row) {
@@ -505,11 +513,11 @@ function postHandler(conversations: Conversations, store: Store) {
       },
     ];
     const perform = Effect.gen(function* () {
-      if (id && route.action === "close") {
+      if (id && action === "close") {
         yield* conversations.close(id, client, receipt);
         return id;
       }
-      if (id && route.action.startsWith("handoff")) {
+      if (id && action === "handoff") {
         return yield* record(id, receipt);
       }
       const fields = input.message && fieldsOf(input.message);
@@ -524,10 +532,7 @@ function postHandler(conversations: Conversations, store: Store) {
         receipt,
       );
       if (result.type === "unavailable") {
-        return yield* new PapError({
-          status: 503,
-          code: "org.social-harness/unavailable",
-        });
+        return yield* unavailable();
       }
       return result.conversationId;
     });
@@ -574,12 +579,12 @@ function wireEvent(
   };
 }
 
-function errorResponse({ status, code, description }: PapError) {
+function errorResponse({ status, code, description, retryAfter }: PapError) {
   return Response.json(
     { error: code, error_description: description },
     {
       status,
-      headers: status === 503 ? { "retry-after": "5" } : {},
+      headers: retryAfter ? { "retry-after": String(retryAfter) } : {},
     },
   );
 }
