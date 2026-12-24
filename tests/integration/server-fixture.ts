@@ -321,7 +321,9 @@ export const papServer = Effect.fn("papServer")(function* (
  * with tokens from its own test issuer. The scope removes its directory and
  * stops its issuer and every process and connection it started.
  */
-export const sharedServer = Effect.fn("sharedServer")(function* () {
+export const sharedServer = Effect.fn("sharedServer")(function* (
+  extraCa?: string,
+) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem
     .makeTempDirectoryScoped({ prefix: "sharness-server-" })
@@ -338,6 +340,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   );
   const restrictedUrl = yield* restrictedLogin(database);
   const environment = {
+    ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
     SHARNESS_TEST_SERVER_TOKEN: "test-server",
     SHARNESS_TEST_CLIENT_TOKEN: "test-client",
     SHARNESS_TEST_ROTATED_TOKEN: "rotated-client",

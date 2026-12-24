@@ -400,7 +400,7 @@ const serve = Effect.gen(function* () {
           store,
           norms,
           ...settings.poppy,
-        });
+        }).pipe(Effect.mapError(settingsError));
   const handler = yield* mcpHandler(
     conversations,
     { issuer: authentication.issuer, subject: serverAgent.subject },
