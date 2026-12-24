@@ -313,7 +313,7 @@ it("tells personal agents in the norms skill how to answer a request to sign in"
     const { endpoint } = yield* inProcessPoppy({
       norms: Either.getOrThrow(
         compileDefinitions([
-          "(norm exchange)\n(message open :by client :starts true :ends true)",
+          "(norm exchange)\n(message open :sender client (effect (start-instance) (end-instance)))",
         ]),
       ),
       signIn: { issuer: issuer.issuer, scopes: [...SCOPES] },

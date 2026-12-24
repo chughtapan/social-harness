@@ -53,15 +53,18 @@ function sequence({ initial }: ReturnType<typeof normFrom>) {
 
 const turns = normFrom(`
 (norm turns)
-(message offer :by (client server) :starts true :sets offered
-  (field value :type string))
-(message counter :by (recipient (fact offered)) :when offered :sets offered
-  (field value :type string))
-(message choose :by (recipient (fact offered)) :when offered
-  :clears offered :sets selected
+(message offer :sender either
   (field value :type string)
-  (relation equals value (previous (fact offered) value)))
-(message finish :by (client server) :ends true)
+  (effect (start-instance) (set offered ?value) (set turn ?recipient)))
+(message counter :sender either
+  (field value :type string)
+  (precondition (equals turn ?sender))
+  (effect (set offered ?value) (set turn ?recipient)))
+(message choose :sender either
+  (field value :type string)
+  (precondition (and (equals turn ?sender) (equals ?value offered)))
+  (effect (clear offered) (clear turn) (set selected)))
+(message finish :sender either (effect (end-instance)))
 `);
 
 const step = fc.record({
@@ -120,11 +123,12 @@ it("permits a message with a delay and a limit only once its fact is that old an
       ({ wait, elapsed, maximum, sent }) => {
         const timed = normFrom(`
 (norm timed)
-(message hold :by client :starts true :sets held
-  (field wait :type integer :minimum 0))
-(message poll :by (client server) :when held :max ${maximum}
-  :after (held wait))
-(message finish :by server :when held :ends true)
+(message hold :sender client
+  (field wait :type integer :minimum 0)
+  (effect (start-instance) (set wait-seconds ?wait)))
+(message poll :sender either :max-per-instance ${maximum}
+  (precondition (elapsed wait-seconds)))
+(message finish :sender server (effect (end-instance)))
 `);
         const send = sequence(timed);
         const start = 1_000;
@@ -148,9 +152,12 @@ it("permits a message with a delay and a limit only once its fact is that old an
 /** The client's `open` starts an instance and the server's `close` ends it. */
 const exchange = normFrom(`
 (norm exchange)
-(message open :by client :starts true :sets opened
-  (field value :type string))
-(message close :by server :when opened :ends true)
+(message open :sender client
+  (field value :type string)
+  (effect (start-instance) (set opened)))
+(message close :sender server
+  (precondition opened)
+  (effect (end-instance)))
 `);
 
 it("refuses text when the published norm does not support it", () => {
@@ -165,7 +172,8 @@ it("refuses text when the published norm does not support it", () => {
 it("passes a message with one text rule for each described string or list field it states, which requires the field to contain only what its description says", () => {
   const described = normFrom(`
 (norm described)
-(message ask :by client :starts true :ends true
+(message ask :sender client
+  (effect (start-instance) (end-instance))
   (field topic :type string :description "The subject.")
   (field slots :type list :description "One slot.")
   (field note :type string :optional true :description "A short note.")
@@ -258,7 +266,8 @@ it.each([
 const sampleOf = (fields: readonly string[]) =>
   normFrom(`
 (norm sample)
-(message open :by client :starts true :ends true
+(message open :sender client
+  (effect (start-instance) (end-instance))
   ${fields.join("\n  ")})
 `);
 
@@ -462,14 +471,17 @@ it("requires a list of nonempty items whose count is within its bounds", () => {
 /** The client offers slots, the server keeps some of them, and the client picks one of those kept. */
 const picking = normFrom(`
 (norm picking)
-(message offer :by client :starts true :sets offered
-  (field slots :type list :min-items 1))
-(message keep :by server :when offered :sets kept
+(message offer :sender client
   (field slots :type list :min-items 1)
-  (relation subset slots (previous offer slots)))
-(message pick :by client :when kept :ends true
+  (effect (start-instance) (set offered ?slots)))
+(message keep :sender server
+  (field slots :type list :min-items 1)
+  (precondition (subset ?slots offered))
+  (effect (set kept ?slots)))
+(message pick :sender client
   (field slot :type string)
-  (relation member slot (previous (fact kept) slots)))
+  (precondition (member ?slot kept))
+  (effect (end-instance)))
 `);
 
 it("requires a list to be a subset of an earlier list, and a string to be one of an earlier list's items", () => {
@@ -494,4 +506,97 @@ it("requires a list to be a subset of an earlier list, and a string to be one of
       },
     ),
   );
+});
+
+/** `grade` sets flags and values, and `check` passes only if its precondition holds. */
+const checking = (precondition: string) => {
+  const send = sequence(
+    normFrom(`
+(norm checking)
+(message grade :sender client
+  (field tags :type list)
+  (field record :type record (field day :type string) (field seats :type integer))
+  (effect (start-instance) (set graded) (set tagged ?tags) (set booked ?record) (set turn ?recipient)))
+(message other :sender client (effect (set unused) (set later ?recipient)))
+(message check :sender either
+  (field record :type record (field seats :type integer) (field day :type string))
+  (precondition ${precondition})
+  (effect (end-instance)))`),
+  );
+  send(client, {
+    norm: "checking",
+    type: "grade",
+    tags: [],
+    record: { day: "mon", seats: 2 },
+  });
+  return send(server, {
+    norm: "checking",
+    type: "check",
+    record: { seats: 2, day: "mon" },
+  });
+};
+
+it.each([
+  ["graded", true],
+  ["unused", false],
+  ["(not unused)", true],
+  ["(and graded unused)", false],
+  ["(or unused graded)", true],
+  ["(not (and graded unused))", true],
+  ["(equals turn ?sender)", true],
+  ["(equals turn ?recipient)", false],
+  ["(equals ?record booked)", true],
+  ["(subset tagged tagged)", true],
+  ["(equals later ?sender)", false],
+  ["(not (equals later ?sender))", true],
+])("decides whether the precondition %s holds", (precondition, holds) => {
+  expect(checking(precondition)).toBe(holds);
+});
+
+it("replaces a fact’s value and restarts its time when a message sets it again", () => {
+  const send = sequence(
+    normFrom(`
+(norm again)
+(message begin :sender client
+  (field wait :type integer)
+  (effect (start-instance) (set wait-seconds ?wait)))
+(message extend :sender client
+  (field wait :type integer)
+  (effect (set wait-seconds ?wait)))
+(message finish :sender client
+  (precondition (elapsed wait-seconds))
+  (effect (end-instance)))`),
+  );
+  const finish = { norm: "again", type: "finish" };
+  expect(send(client, { norm: "again", type: "begin", wait: 5 }, 0)).toBe(true);
+  expect(send(client, { norm: "again", type: "extend", wait: 2 }, 4_000)).toBe(
+    true,
+  );
+  expect(send(client, finish, 5_999)).toBe(false);
+  expect(send(client, finish, 6_000)).toBe(true);
+});
+
+it("explains each part of the precondition that a message does not meet", () => {
+  const { initial } = normFrom(`
+(norm explained)
+(message begin :sender client
+  (field slots :type list)
+  (effect (start-instance) (set offered ?slots) (set turn ?recipient)))
+(message pick :sender either
+  (field slot :type string)
+  (precondition (and offered (equals turn ?sender) (member ?slot offered)))
+  (effect (end-instance)))`);
+  const begun = applyAllowed(
+    initial,
+    message(client, { norm: "explained", type: "begin", slots: ["mon"] }),
+    0,
+  );
+  const pick = { norm: "explained", type: "pick", slot: "tue" };
+  expect(transition(begun, message(client, pick), 0)).toEqual({
+    type: "rejected",
+    feedback: [
+      "This message requires that turn equals the sender.",
+      "This message requires that the field slot is an item of offered.",
+    ],
+  });
 });

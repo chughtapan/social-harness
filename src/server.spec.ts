@@ -233,8 +233,9 @@ it("interrupts only the aborted call, whose conversation the next send then uses
 const chat = Either.getOrThrow(
   compileDefinitions([
     `(norm chat)
-(message say :by (client server) :starts true :ends true
-  (field words :type string :description "Nothing private."))
+(message say :sender either
+  (field words :type string :description "Nothing private.")
+  (effect (start-instance) (end-instance)))
 `,
   ]),
 );
@@ -401,8 +402,8 @@ it("asks the sender to retry without persisting a failed check", () =>
 const exchange = Either.getOrThrow(
   compileDefinitions([
     `(norm exchange)
-(message open :by client :starts true :sets opened)
-(message close :by server :when opened :ends true)
+(message open :sender client (effect (start-instance) (set opened)))
+(message close :sender server (precondition opened) (effect (end-instance)))
 `,
   ]),
 );

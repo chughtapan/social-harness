@@ -313,11 +313,16 @@ it("does every request once, whatever id and message the agent gives it", () =>
 const asking = Either.getOrThrow(
   compileDefinitions([
     `(norm ask)
-(message question :by client :starts true :sets asked
-  (field words :type string :description "A question."))
-(message detail :by client :when asked :clears asked :sets detailed
-  (field words :type string :description "More about the question."))
-(message answer :by server :when detailed :ends true)
+(message question :sender client
+  (field words :type string :description "A question.")
+  (effect (start-instance) (set asked)))
+(message detail :sender client
+  (field words :type string :description "More about the question.")
+  (precondition asked)
+  (effect (clear asked) (set detailed)))
+(message answer :sender server
+  (precondition detailed)
+  (effect (end-instance)))
 `,
   ]),
 );

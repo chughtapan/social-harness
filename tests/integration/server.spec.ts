@@ -110,8 +110,9 @@ it.for(runs)(
 
 /** A norm document with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
-(message ask :by client :starts true :ends true
-  (field question :type string :description "One polite question."))
+(message ask :sender client
+  (field question :type string :description "One polite question.")
+  (effect (start-instance) (end-instance)))
 `;
 
 it(

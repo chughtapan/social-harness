@@ -3,16 +3,21 @@ import { Ajv } from "ajv";
 import { Either, type JSONSchema, Order, Predicate, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
+  canHold,
   compileDocuments,
+  type Context,
   definitionOf,
-  fact,
-  followUpConstraints,
+  type Facts,
+  factsIn,
+  following,
   FORMATS,
   hasFormat,
-  isSatisfied,
   judgedFields,
   messageTypeName,
-  roles,
+  opening,
+  testsIn,
+  unmet,
+  valueOf,
 } from "./norms/compiler.js";
 
 const validator = new Ajv({
@@ -24,7 +29,7 @@ for (const format of FORMATS) {
   validator.addFormat(format, (text: string) => hasFormat(text, format));
 }
 
-const fields = Schema.declare<JSONSchema.JsonSchema7Object>(
+const fieldsSchema = Schema.declare<JSONSchema.JsonSchema7Object>(
   (input): input is JSONSchema.JsonSchema7Object => {
     if (!Predicate.isRecord(input) || input.type !== "object") {
       return false;
@@ -47,17 +52,9 @@ export const messageTypeRef = Schema.Struct({
 /** Names one message type of one norm. */
 export type MessageTypeRef = typeof messageTypeRef.Type;
 
-type Fact = typeof fact.Type;
-const facts = Schema.Array(fact);
-const yes = Schema.Literal(true);
-const no = Schema.Literal(false);
-const initial = { fields, starts: yes, senders: roles };
-const followUp = { fields, starts: no, when: facts, ...followUpConstraints };
 const messageType = Schema.Union(
-  Schema.Struct({ ...initial, ends: no, sets: facts }),
-  Schema.Struct({ ...followUp, ends: no, clears: facts, sets: facts }),
-  Schema.Struct({ ...followUp, ends: yes }),
-  Schema.Struct({ ...initial, ends: yes }),
+  Schema.Struct({ ...opening, fieldsSchema }),
+  Schema.Struct({ ...following, fieldsSchema }),
 );
 const norm = Schema.Struct({
   name: normName,
@@ -69,26 +66,18 @@ const norm = Schema.Struct({
 export type Norm = typeof norm.Type;
 /** The sender, field and sequence constraints for one type of message. */
 type MessageType = typeof messageType.Type;
-type FollowUp = Extract<MessageType, { starts: false }>;
 
 interface NewInstance {
   readonly state: "new";
   readonly norm: Norm;
 }
 
-interface PreviousMessage {
-  readonly fromServer: boolean;
-  readonly fields: Message["fields"];
-  readonly timestamp: number;
-  readonly count: number;
-}
-
 interface ActiveInstance {
   readonly state: "active";
   readonly norm: Norm;
-  readonly facts: typeof facts.Type;
-  readonly setters: ReadonlyMap<Fact, PreviousMessage>;
-  readonly latest: ReadonlyMap<string, PreviousMessage>;
+  readonly facts: Facts;
+  /** How many messages of each type the instance has accepted. */
+  readonly messageCounts: ReadonlyMap<string, number>;
 }
 
 interface EndedInstance {
@@ -117,8 +106,9 @@ const decode = Schema.decodeUnknownEither(norm, { onExcessProperty: "error" });
 export const messageNorm = Either.getOrThrow(
   compileDefinitions([
     `(norm message :description "Either agent can send a text message.")
-(message say :by (client server) :starts true :ends true
-  (field text :type string))`,
+(message say :sender either
+  (field text :type string)
+  (effect (start-instance) (end-instance)))`,
   ]),
 );
 
@@ -163,6 +153,7 @@ export function compileDefinitions(documents: readonly string[]) {
 
 /**
  * Checks a message against an instance of its norm.
+ * The timestamp is when the message is checked, in Unix milliseconds.
  * A starting message requires a new instance.
  * Acceptance returns the updated instance.
  * Rejection returns feedback explaining what the norm requires.
@@ -185,22 +176,19 @@ export function transition(
     return { type: "rejected", feedback };
   }
   const sender = senderRole(message.sender);
-  const { senders } = definition;
-  if (!("recipientOf" in senders) && !senders.includes(sender)) {
+  if (definition.sender !== "either" && definition.sender !== sender) {
     return reject(`The ${sender} may not send this message type.`);
   }
-  if (definition.starts) {
-    if (instance.state !== "new") {
-      return reject(`A new ${instance.norm.name} instance is required.`);
-    }
-  } else {
-    if (instance.state !== "active") {
-      return reject(`Start a ${instance.norm.name} instance first.`);
-    }
-    const problem = followUpError(instance, definition, message, timestamp);
-    if (problem !== undefined) {
-      return reject(problem);
-    }
+  const starts = definition.effect?.startInstance === true;
+  if (starts && instance.state !== "new") {
+    return reject(`A new ${instance.norm.name} instance is required.`);
+  }
+  if (!starts && instance.state !== "active") {
+    return reject(`Start a ${instance.norm.name} instance first.`);
+  }
+  const problems = instanceErrors(instance, definition, message, timestamp);
+  if (problems.length > 0) {
+    return { type: "rejected", feedback: problems };
   }
   return {
     type: "accepted",
@@ -229,7 +217,7 @@ function readDefinition(input: unknown): Either.Either<Norm, string> {
     const types: MessageType[] = Object.values(result.messageTypes);
     for (const type of types) {
       yield* Either.try({
-        try: () => validator.compile(type.fields),
+        try: () => validator.compile(type.fieldsSchema),
         catch: (error) => String(error),
       });
     }
@@ -254,7 +242,7 @@ function fieldErrors(
   type: MessageType,
   content: Readonly<Record<string, unknown>>,
 ) {
-  const validate = validator.compile(type.fields);
+  const validate = validator.compile(type.fieldsSchema);
   if (validate(content)) {
     return [];
   }
@@ -267,33 +255,36 @@ function fieldErrors(
 
 /** Check which facts are reachable from a starting message. */
 function sequenceError(types: readonly MessageType[]) {
-  const missing = new Set(
-    types.flatMap((type) => {
-      if (type.starts) {
-        return [];
-      }
-      return type.ends ? type.when : [...type.when, ...type.clears];
-    }),
+  const missing = new Set<string>(
+    types.flatMap(({ precondition, effect }) => [
+      ...(precondition === undefined
+        ? []
+        : testsIn(precondition).flatMap(factsIn)),
+      ...(effect?.clearFacts ?? []),
+    ]),
   );
-  const states = new Map<string, ReadonlyMap<Fact, boolean> | undefined>([
+  const states = new Map<string, ReadonlySet<string> | undefined>([
     ["new", undefined],
   ]);
   let complete = false;
   for (const current of states.values()) {
-    for (const type of types) {
-      const enabled = type.starts
-        ? current === undefined
-        : current !== undefined && type.when.every((name) => current.has(name));
-      if (!enabled) {
+    for (const { precondition, effect } of types) {
+      const starts = effect?.startInstance === true;
+      if (
+        starts !== (current === undefined) ||
+        (precondition !== undefined &&
+          !canHold(precondition, (name) => current?.has(name) ?? false))
+      ) {
         continue;
       }
-      if (type.ends) {
+      if (effect?.endInstance) {
         complete = true;
       } else {
-        const active = nextFacts(type, true, current);
-        const names = [...active.keys()].sort(Order.string);
-        names.forEach((value) => missing.delete(value));
-        states.set(JSON.stringify(names), active);
+        const active = new Set(current);
+        effect?.clearFacts?.forEach((name) => active.delete(name));
+        Object.keys(effect?.setFacts ?? {}).forEach((name) => active.add(name));
+        active.forEach((name) => missing.delete(name));
+        states.set(JSON.stringify([...active].sort(Order.string)), active);
       }
       if (complete && missing.size === 0) {
         return undefined;
@@ -306,126 +297,63 @@ function sequenceError(types: readonly MessageType[]) {
   return "A norm needs a sequence that starts and ends an instance.";
 }
 
-function followUpError(
-  instance: ActiveInstance,
-  type: FollowUp,
+/** The limit and the parts of the precondition that the message does not meet. */
+function instanceErrors(
+  instance: Instance,
+  { maxPerInstance, precondition }: MessageType,
   message: Message,
   timestamp: number,
-) {
-  const missing = type.when.filter((value) => !instance.setters.has(value));
-  if (missing.length > 0) {
-    return `This message requires ${missing.join(", ")}.`;
+): readonly string[] {
+  if (instance.state !== "active") {
+    return [];
   }
-  if ("recipientOf" in type.senders) {
-    const setter = instance.setters.get(type.senders.recipientOf);
-    if (!setter || setter.fromServer === (message.sender === "server")) {
-      return `Only the recipient of the message that set ${type.senders.recipientOf} may reply.`;
-    }
+  const count = instance.messageCounts.get(String(message.fields.type)) ?? 0;
+  if (maxPerInstance !== undefined && count >= maxPerInstance) {
+    return [
+      `This instance allows at most ${maxPerInstance} messages of this type.`,
+    ];
   }
-  if (type.max !== undefined) {
-    const previous = instance.latest.get(String(message.fields.type));
-    if (previous !== undefined && previous.count >= type.max) {
-      return `This instance allows at most ${type.max} messages of this type.`;
-    }
-  }
-  if (
-    type.after !== undefined &&
-    pendingDelay(instance, type.after, timestamp)
-  ) {
-    return `Wait the number of seconds in ${type.after.secondsField} before sending this message.`;
-  }
-  const failed = type.relations?.find(
-    (rule) => !matches(instance, message, rule),
-  );
-  if (failed) {
-    return `The field ${failed.field} must satisfy ${failed.operator} against ${failed.source.field}.`;
-  }
-  return undefined;
+  return precondition === undefined
+    ? []
+    : unmet(precondition, contextOf(instance, message, timestamp));
 }
 
 function nextInstance(
   instance: Instance,
-  type: MessageType,
+  { effect }: MessageType,
   message: Message,
   timestamp: number,
 ): ActiveInstance | EndedInstance {
   const { norm } = instance;
-  if (type.ends) {
+  if (effect?.endInstance) {
     return { norm, state: "ended" };
   }
-  const previous = instance.state === "active" ? instance : undefined;
-  const latest = new Map(previous?.latest);
-  const key = String(message.fields.type);
-  const record = {
-    fromServer: message.sender === "server",
-    fields: message.fields,
-    timestamp,
-    count: (latest.get(key)?.count ?? 0) + 1,
-  };
-  latest.set(key, record);
-  const setters = nextFacts(type, record, previous?.setters);
-  return {
-    norm,
-    state: "active",
-    get facts() {
-      return [...setters.keys()];
-    },
-    latest,
-    setters,
-  };
+  const context = contextOf(instance, message, timestamp);
+  const facts = new Map(context.facts);
+  effect?.clearFacts?.forEach((name) => facts.delete(name));
+  for (const [name, content] of Object.entries(effect?.setFacts ?? {})) {
+    const value = content === true ? true : valueOf(content, context);
+    facts.set(name, { value, timestamp });
+  }
+  const messageCounts = new Map(
+    instance.state === "active" ? instance.messageCounts : [],
+  );
+  const type = String(message.fields.type);
+  messageCounts.set(type, (messageCounts.get(type) ?? 0) + 1);
+  return { norm, state: "active", facts, messageCounts };
 }
 
-/** A relation compares one field with the message that set a fact or the latest of a type. */
-function matches(
-  instance: ActiveInstance,
-  message: Message,
-  { field, operator, source }: NonNullable<FollowUp["relations"]>[number],
-) {
-  const earlier =
-    "fact" in source
-      ? instance.setters.get(source.fact)
-      : instance.latest.get(source.type);
-  const expected = earlier?.fields[source.field];
-  const actual = message.fields[field];
-  return (
-    actual !== undefined &&
-    expected !== undefined &&
-    isSatisfied(operator, actual, expected)
-  );
-}
-
-function pendingDelay(
-  instance: ActiveInstance,
-  after: NonNullable<FollowUp["after"]>,
-  now: number,
-) {
-  const setter = instance.setters.get(after.fact);
-  const seconds = setter?.fields[after.secondsField];
-  return (
-    !setter ||
-    typeof seconds !== "number" ||
-    now < setter.timestamp + seconds * 1000
-  );
+/** What a precondition or effect reads. Only an active instance has facts. */
+function contextOf(
+  instance: Instance,
+  { sender, fields }: Message,
+  timestamp: number,
+): Context {
+  const facts =
+    instance.state === "active" ? instance.facts : new Map<never, never>();
+  return { sender: senderRole(sender), fields, facts, timestamp };
 }
 
 function reject(reason: string): TransitionRejectedResult {
   return { type: "rejected", feedback: [reason] };
-}
-
-/** Clears precede sets. A fact that is already set is still a single fact. */
-function nextFacts<A>(
-  type: Extract<MessageType, { ends: false }>,
-  value: A,
-  before?: ReadonlyMap<Fact, A>,
-) {
-  const current = new Map(before);
-  if (!type.starts) {
-    for (const name of type.clears) {
-      current.delete(name);
-    }
-  }
-  for (const name of type.sets) {
-    current.set(name, value);
-  }
-  return current;
 }

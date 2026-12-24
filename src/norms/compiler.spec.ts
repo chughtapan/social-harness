@@ -56,10 +56,11 @@ function document(declared: Fields, extra: Splices = {}) {
   );
   return [
     `(norm sample${extra.norm ?? ""})`,
-    `(message open :by client :starts true :sets begun${extra.open ?? ""}`,
+    `(message open :sender client${extra.open ?? ""}`,
     ...lines,
-    ")",
-    `(message close :by (client server) :when begun :ends true${extra.close ?? ""})`,
+    "  (effect (start-instance) (set begun)))",
+    "(message close :sender either",
+    `  (precondition begun) (effect (end-instance))${extra.close ?? ""})`,
   ].join("\n");
 }
 
@@ -100,9 +101,6 @@ vitestIt(
     );
   },
 );
-
-/** A document whose `open` has one field. */
-const sample = document([{ name: "topic", type: "string", optional: false }]);
 
 vitestIt.each<keyof Splices>(["norm", "open", "field", "close"])(
   "refuses a document whose %s declaration has an attribute it does not take",
@@ -165,80 +163,119 @@ vitestIt.each([
   (...[, declared, expected]) => {
     expect(
       refused(
-        `(norm sample)\n(message open :by client :starts true :ends true (field topic ${declared}))`,
+        `(norm sample)\n(message open :sender client (field topic ${declared}) (effect (start-instance) (end-instance)))`,
       ),
     ).toBe(expected);
   },
 );
 
-vitestIt.each([
-  ["a sender that is neither role", "(client server)", "(client absent)"],
-  ["a fact it clears", ":ends true)", ":ends true :clears absent)"],
-  ["a fact it waits on", ":ends true)", ":ends true :after (absent wait))"],
-  [
-    "a message a relation reads",
-    ":ends true)",
-    ":ends true (field copy :type string) (relation equals copy (previous absent copy)))",
-  ],
-  [
-    "a field a relation constrains",
-    ":ends true)",
-    ":ends true (relation equals absent (previous open absent)))",
-  ],
-  [
-    "a field of the message a relation reads",
-    ":ends true)",
-    ":ends true (field copy :type string) (relation equals copy (previous open absent)))",
-  ],
-])(
-  "refuses a document that names %s it does not declare",
-  (...[, declared, undeclared]) => {
-    expect(sample).toContain(declared);
-    expect(refused(sample.replace(declared, undeclared))).toBe(true);
-  },
-);
-
-vitestIt.each(["member", "subset"])(
-  "refuses a %s relation that compares a string with a string",
-  (operator) => {
-    expect(
-      refused(
-        sample.replace(
-          ":ends true)",
-          `:ends true (field copy :type string) (relation ${operator} copy (previous open topic)))`,
-        ),
-      ),
-    ).toBe(true);
-  },
-);
-
-/** A norm whose `poll` waits a delay after `hold` and repeats its topic. */
-const waiting = `(norm waiting)
-(message hold :by client :starts true :sets held
-  (field wait :type integer :minimum 0)
-  (field topic :type string))
-(message poll :by client :when held :after (held wait) :ends true
+/** A norm that uses each condition, with a fact of each type of value. */
+const conditions = `(norm conditions)
+(message hold :sender client
+  (field wait :type integer)
+  (field topic :type string)
+  (field slots :type list)
+  (effect (start-instance)
+    (set held) (set wait-seconds ?wait) (set about ?topic)
+    (set offered ?slots) (set turn ?recipient)))
+(message poll :sender either :max-per-instance 2
   (field copy :type string)
-  (relation equals copy (previous hold topic)))
+  (field note :type string :optional true)
+  (field some :type list)
+  (precondition (and held (elapsed wait-seconds) (equals ?copy about)
+    (or (member ?copy offered) (subset ?some offered))
+    (not (equals turn ?sender))))
+  (effect (clear held) (set about ?copy) (set seen)))
+(message close :sender server (effect (end-instance)))
 `;
 
+vitestIt("compiles a norm that uses every condition and effect", () => {
+  expect(refused(conditions)).toBe(false);
+});
+
 vitestIt.each([
+  ["an unknown sender", ":sender either", ":sender absent"],
+  ["a limit of zero", ":max-per-instance 2", ":max-per-instance 0"],
+  ["an undeclared fact in a condition", "(and held", "(and absent"],
+  ["an undeclared fact in an effect", "(clear held)", "(clear absent)"],
+  ["an undeclared field", "(equals ?copy about)", "(equals ?absent about)"],
   [
-    "a delay after a fact its message does not wait on",
-    ":when held :after (held wait)",
-    ":after (held wait)",
+    "an optional field in a condition",
+    "(equals ?copy about)",
+    "(equals ?note about)",
+  ],
+  ["an optional field in an effect", "(set about ?copy)", "(set about ?note)"],
+  ["values of two types in one fact", "(set about ?copy)", "(set about ?some)"],
+  [
+    "equals on values of two types",
+    "(equals ?copy about)",
+    "(equals ?copy offered)",
+  ],
+  ["member of a string", "(member ?copy offered)", "(member ?copy about)"],
+  ["subset of a string", "(subset ?some offered)", "(subset ?copy about)"],
+  ["member of an agent", "(member ?copy offered)", "(member ?copy ?sender)"],
+  ["elapsed on a string", "(elapsed wait-seconds)", "(elapsed about)"],
+  ["an unknown operator", "(or (member", "(xor (member"],
+  ["not with two conditions", "(not (equals", "(not held (equals"],
+  ["and with no condition", "(and held", "(and (and) held"],
+  ["a fact set from another fact", "(set about ?copy)", "(set about turn)"],
+  [
+    "a fact set and cleared by one message",
+    "(clear held)",
+    "(clear held) (set held)",
   ],
   [
-    "a relation that reads an optional field of an earlier message",
-    "(field topic :type string)",
-    "(field topic :type string :optional true)",
+    "a start that clears a fact",
+    "(effect (start-instance)",
+    "(effect (start-instance) (clear seen)",
   ],
+  [
+    "a start with a precondition",
+    "(effect (start-instance)",
+    "(precondition held) (effect (start-instance)",
+  ],
+  [
+    "an end that sets a fact",
+    "(effect (end-instance))",
+    "(effect (end-instance) (set held))",
+  ],
+  [
+    "two effects",
+    "(effect (end-instance))",
+    "(effect (end-instance)) (effect (set held))",
+  ],
+  ["a field named sender", "(field note", "(field sender"],
+])("refuses a document with %s", (...[, declared, broken]) => {
+  expect(conditions).toContain(declared);
+  expect(refused(conditions.replace(declared, broken))).toBe(true);
+});
+
+/** A norm whose `finish` needs the given precondition after `begin` sets `begun`. */
+const reaching = (precondition: string) =>
+  Either.match(
+    compileDefinitions([
+      `(norm reaching)
+(message begin :sender client (effect (start-instance) (set begun)))
+(message advance :sender client
+  (precondition begun)
+  (effect (clear begun) (set advanced)))
+(message finish :sender client
+  (precondition ${precondition})
+  (effect (end-instance)))`,
+    ]),
+    { onLeft: () => false, onRight: () => true },
+  );
+
+vitestIt.each([
+  ["advanced", true],
+  ["(not begun)", true],
+  ["(or (and begun advanced) advanced)", true],
+  ["(and begun advanced)", false],
+  ["(not (or begun advanced))", false],
 ])(
-  "refuses a document with %s, which a check could not settle",
-  (...[, settled, unsettled]) => {
-    expect(refused(waiting)).toBe(false);
-    expect(waiting).toContain(settled);
-    expect(refused(waiting.replace(settled, unsettled))).toBe(true);
+  "compiles a norm that ends after the precondition %s only if some sequence can meet it",
+  (precondition, compiles) => {
+    expect(reaching(precondition)).toBe(compiles);
   },
 );
 
@@ -250,8 +287,9 @@ vitestIt(
         [
           "; a comment before the header",
           '(norm quoted :description "a \\"b\\" (c); d\\n")',
-          "(message ask :by client :starts true :ends true ; a trailing comment",
-          '  (field words :type string :description "Say (please); then \\\\ ask."))',
+          "(message ask :sender client ; a trailing comment",
+          '  (field words :type string :description "Say (please); then \\\\ ask.")',
+          "  (effect (start-instance) (end-instance)))",
         ].join("\n"),
       ),
     );
@@ -266,7 +304,7 @@ vitestIt(
 /** A document of the norm `name`, whose one message opens and ends an instance. */
 const documentOf = (name: string) =>
   `(norm ${name})
-(message ask :by client :starts true :ends true)
+(message ask :sender client (effect (start-instance) (end-instance)))
 `;
 
 vitestIt(
@@ -292,7 +330,7 @@ vitestIt.each([
   ["two documents of one norm", [documentOf("ask"), documentOf("ask")]],
   [
     "a document that names a sender that is neither role",
-    [documentOf("ask").replace(":by client", ":by absent")],
+    [documentOf("ask").replace(":sender client", ":sender absent")],
   ],
   ["a document that is not closed", [`${documentOf("ask")}(`]],
 ])("compiles no norms from %s", (...[, documents]) => {
