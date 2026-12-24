@@ -146,12 +146,5 @@ export const readMessages = Effect.fn("readMessages")(function* (
 });
 
 /** Messages in append order as received by the agent. */
-export const messagesOf = (
-  agent: SignedIn,
-  conversationId?: string,
-  cursor?: string,
-) =>
-  Effect.map(
-    readMessages(agent, { conversationId, cursor }),
-    ({ entries }) => entries,
-  );
+export const messagesOf = (agent: SignedIn, conversationId?: string) =>
+  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);

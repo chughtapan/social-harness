@@ -179,5 +179,5 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
       });
     });
 
-  return { clientId, origin, request };
+  return { origin, request };
 });
