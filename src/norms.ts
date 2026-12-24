@@ -1,5 +1,5 @@
 /** @file Published norms, the instances of a norm and the messages each instance allows. */
-import { Either, Schema, Struct } from "effect";
+import { Either, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
   compileNorms,
@@ -89,15 +89,16 @@ export function checkNorm(
   message: Message,
   timestamp: number,
 ): readonly string[] {
-  const published = messageTypeOf(instance.norm, message.fields.type);
+  const { norm, type, ...fields } = message.fields;
+  if (norm !== instance.norm.name) {
+    return [`Use the ${instance.norm.name} norm.`];
+  }
+  const published = messageTypeOf(instance.norm, type);
   if (!published) {
     return [`Use a published message type for ${instance.norm.name}.`];
   }
   const { definition } = published;
-  const feedback = fieldErrors(
-    definition,
-    Struct.omit(message.fields, "norm", "type"),
-  );
+  const feedback = fieldErrors(definition, fields);
   if (feedback.length > 0) {
     return feedback;
   }

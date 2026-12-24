@@ -212,7 +212,7 @@ const listen = Effect.fn("listen")(function* (
   }: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
   handlers: {
     readonly mcp: McpHandler;
-    readonly poppy?: ClientAgentEndpoints;
+    readonly pap?: ClientAgentEndpoints;
   },
 ) {
   const app = createMcpExpressApp({
@@ -230,9 +230,9 @@ const listen = Effect.fn("listen")(function* (
   app.all("/mcp", requireBearerAuth(bearerAuth), (request, response) =>
     node(request, response, request.body),
   );
-  if (handlers.poppy !== undefined) {
-    const { paths } = handlers.poppy;
-    const answer = toNodeHandler(handlers.poppy);
+  if (handlers.pap !== undefined) {
+    const { paths } = handlers.pap;
+    const answer = toNodeHandler(handlers.pap);
     for (const path of paths) {
       app.all(`${path}{/*rest}`, (request, response) =>
         answer(request, response, request.body),
@@ -392,7 +392,7 @@ const serve = Effect.gen(function* () {
     settings.port,
     serverAgent.subject,
   ).pipe(Effect.mapError(settingsError));
-  const poppy =
+  const pap =
     settings.poppy === undefined
       ? undefined
       : yield* clientAgentEndpoints({
@@ -406,7 +406,7 @@ const serve = Effect.gen(function* () {
     { issuer: authentication.issuer, subject: serverAgent.subject },
     norms,
   ).pipe(Effect.mapError(({ message }) => settingsError(message)));
-  yield* listen(settings, authentication, { mcp: handler, poppy });
+  yield* listen(settings, authentication, { mcp: handler, pap });
   yield* Console.log(
     `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
   );

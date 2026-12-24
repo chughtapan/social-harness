@@ -34,7 +34,7 @@ import {
   newMsgId,
   Participant,
 } from "../../messages.js";
-import { skillText } from "../norms-skill.js";
+import { normsSkill } from "../norms-skill.js";
 import { waitForEvents } from "../wait-for-events.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
@@ -125,7 +125,7 @@ export const mcpHandler: (
 ) => Effect.Effect<McpHandler, Error> = Effect.fn("mcpHandler")(
   function* (conversations, serverAgent, norms) {
     const run = Runtime.runPromise(yield* Effect.runtime());
-    const text = skillText(norms);
+    const { text } = normsSkill(norms);
     const skills = yield* Effect.tryPromise({
       try: () =>
         SkillCatalog.load(memorySkillFiles({ "norms/SKILL.md": text }), {

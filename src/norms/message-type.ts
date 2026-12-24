@@ -321,10 +321,10 @@ export function canHold(required: Condition, context: Context): boolean {
       if ("fact" in test) {
         return true;
       }
-      if ("equals" in test && isSameOperand(...test.equals)) {
+      if ("equals" in test && isEqual(...test.equals)) {
         return true;
       }
-      if ("subset" in test && isSameOperand(...test.subset)) {
+      if ("subset" in test && isEqual(...test.subset)) {
         return true;
       }
       return valuesIn(test).some((item) => valueOf(item, context) === undefined)
@@ -477,11 +477,6 @@ function nameOf(item: Value): string {
 
 function isItem(item: unknown, list: unknown): boolean {
   return Array.isArray(list) && list.some((other) => isEqual(item, other));
-}
-
-/** Whether two operands name the same field, fact or agent, and so have the same value whatever it is. */
-function isSameOperand(left: Value, right: Value): boolean {
-  return isEqual(left, right);
 }
 
 /** Whether two values are the same: lists in the same order, and records with the same fields in any order. */

@@ -4,6 +4,7 @@
  * endpoints uses `server-endpoint.ts` instead.
  */
 import { Effect, ParseResult, Runtime, Schema } from "effect";
+import { createHash } from "node:crypto";
 import type { Store } from "../../database.js";
 import type { Norms } from "../../norms.js";
 import {
@@ -87,7 +88,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const run = Runtime.runPromise(yield* Effect.runtime());
     const prefix = url.pathname.replace(/\/$/u, "");
     const base = `${prefix}/conversations`;
-    const skill = normsSkill(norms, `${url.origin}${prefix}`);
+    const skill = skillEndpoints(norms, `${url.origin}${prefix}`);
     const requests = papRequests(conversations, store);
     const answer = (request: Request) =>
       Effect.gen(function* () {
@@ -418,4 +419,49 @@ function errorResponse({ status, code, description, retryAfter }: PapError) {
         retryAfter === undefined ? {} : { "retry-after": String(retryAfter) },
     },
   );
+}
+
+const SKILL_INDEX_SCHEMA =
+  "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
+const CACHE_CONTROL = "max-age=300";
+
+/** Serve the tasks index and its skill from the public PAP endpoint. */
+function skillEndpoints(norms: Norms, url: string) {
+  const { name, description, text } = normsSkill(norms);
+  const tasksUrl = `${url}/tasks`;
+  const skillsUrl = `${url}/skills`;
+  const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
+  const tasks = {
+    skill_index: {
+      $schema: SKILL_INDEX_SCHEMA,
+      skills: [
+        {
+          name,
+          description,
+          type: "skill-md",
+          url: skillUrl,
+          digest: `sha256:${createHash("sha256").update(text).digest("hex")}`,
+        },
+      ],
+    },
+  };
+  return {
+    paths: [new URL(tasksUrl).pathname, new URL(skillsUrl).pathname],
+    answer: (method: string, addressed: string): Response | undefined => {
+      if (method === "GET" && addressed === tasksUrl) {
+        return Response.json(tasks, {
+          headers: { "cache-control": CACHE_CONTROL },
+        });
+      }
+      if (addressed !== skillUrl || (method !== "GET" && method !== "HEAD")) {
+        return undefined;
+      }
+      return new Response(method === "GET" ? text : null, {
+        headers: {
+          "content-type": "text/markdown; charset=utf-8",
+          "cache-control": CACHE_CONTROL,
+        },
+      });
+    },
+  };
 }

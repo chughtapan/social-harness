@@ -192,24 +192,20 @@ export const openConversations = Effect.fn("openConversations")(function* (
     receipt: Receipt,
   ) => {
     const deciding = decide(id, message, canStart);
-    const save = ({
-      result,
-      events,
-    }: NonNullable<Effect.Effect.Success<typeof deciding>>) =>
-      Effect.as(store.append([...events, ...receipt(id)]), {
-        ...result,
+    const save = (
+      outcome: Effect.Effect.Success<typeof deciding>,
+    ): Effect.Effect<SendResult, SqlError.SqlError> => {
+      if (outcome === undefined) {
+        return unavailable();
+      }
+      return Effect.as(store.append([...outcome.events, ...receipt(id)]), {
+        ...outcome.result,
         conversationId: id,
       });
+    };
     // Checking the norm alone is fast, so it happens under the database lock.
-    const checksNormOnly = rules.length === 0;
-    if (checksNormOnly) {
-      return store.withConversationLock(
-        id,
-        Effect.gen(function* () {
-          const outcome = yield* deciding;
-          return yield* outcome === undefined ? unavailable() : save(outcome);
-        }),
-      );
+    if (rules.length === 0) {
+      return store.withConversationLock(id, Effect.flatMap(deciding, save));
     }
     // A rule can take seconds, so the check runs before the database lock.
     // If another server changed the conversation in the meantime, check once

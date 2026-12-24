@@ -9,12 +9,10 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { Effect } from "effect";
-import type { Answering } from "./decision-provider.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
-import { makeDecisionProvider } from "../../src/decision-provider.js";
 import { type FirewallRule, textRuleCheck } from "../../src/firewall.js";
 import { messageNorm, type Norms } from "../../src/norms.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
@@ -29,7 +27,6 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: {
     readonly norms?: Norms;
-    readonly provider?: Answering;
     readonly firewall?: FirewallRule;
     /** The database of another server, to serve the same conversations. */
     readonly database?: TestDatabase;
@@ -39,16 +36,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const store = yield* openEvents(database.url);
   const norms = options.norms ?? messageNorm;
   const checks = norms.hasTextRules
-    ? [
-        yield* textRuleCheck(norms.textRulesFor, {
-          provider:
-            options.provider &&
-            makeDecisionProvider({
-              ...options.provider,
-              timeoutMilliseconds: 5000,
-            }),
-        }),
-      ]
+    ? [yield* textRuleCheck(norms.textRulesFor, {})]
     : [];
   const rules = options.firewall ? [options.firewall] : checks;
   const conversations = yield* openConversations(store, norms.published, rules);
