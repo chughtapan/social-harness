@@ -175,7 +175,7 @@ function clientMessageTypeLoad(): MonitoringFeature {
   };
 }
 
-/** Counts what happened under each key in the past 7 days, given in time order. */
+/** Counts what happened under each key in the past 7 days, in append order. */
 function recentCount() {
   const times = new Map<string, number[]>();
   return (key: MonitoringKey, timestamp: number): MonitoringValue => {
@@ -185,7 +185,12 @@ function recentCount() {
     const oldest = recent.findIndex((at) => timestamp - at < WINDOW);
     recent.splice(0, oldest === -1 ? recent.length : oldest);
     const previous = recent.length;
+    const last = recent.at(-1);
     recent.push(timestamp);
+    // Concurrent conversations can commit out of timestamp order.
+    if (last !== undefined && timestamp < last) {
+      recent.sort((a, b) => a - b);
+    }
     return { key, previous, value: recent.length };
   };
 }
