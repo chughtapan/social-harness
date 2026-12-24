@@ -72,8 +72,8 @@ const CLOCK_SKEW_SECONDS = 30;
  * the delegation with the agent's keys, the JWT with the delegated key, and
  * the claims against the company and the request, and returns the Client Agent.
  * A Session JWT is accepted once: its `jti` is remembered for as long as its
- * `iat` keeps it within the acceptance window, in this process, which is the
- * daemon's only one.
+ * `iat` keeps it within the acceptance window, in this process only. The host
+ * runs the server as one replica, so no other process would accept it again.
  */
 export const sessionVerifier = Effect.fn("sessionVerifier")(function* ({
   identifier,

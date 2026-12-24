@@ -43,21 +43,21 @@ export const AgentCard = Schema.Struct({
  */
 export type AgentCard = typeof AgentCard.Type;
 
-/** Identifies a message on either server. */
+/** Identifies a message. */
 export const MsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
 /**
- * Identifies a message on either server.
+ * Identifies a message.
  *
  * @category Messages
  */
 export type MsgId = typeof MsgId.Type;
 
-/** Identifies a conversation on either server. */
+/** Identifies a conversation. */
 export const ConversationId = Schema.NonEmptyString.pipe(
   Schema.brand("ConversationId"),
 );
 /**
- * Identifies a conversation on either server.
+ * Identifies a conversation.
  *
  * @category Conversation events
  */
