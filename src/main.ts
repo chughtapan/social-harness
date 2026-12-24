@@ -24,7 +24,6 @@ import {
   Console,
   Data,
   Effect,
-  type Either,
   Layer,
   Option,
   Order,
@@ -48,11 +47,10 @@ import {
 } from "./adapters/pap/index.js";
 import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
-import { contentRules, makeFirewall } from "./firewall.js";
-import { AgentName } from "./messages.js";
+import { contentRules } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileDefinitions, compileNorms, messageNorm } from "./norms.js";
-import { openConversations, openServer } from "./server.js";
+import { compileDefinitions, messageNorm } from "./norms.js";
+import { openConversations } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -79,30 +77,25 @@ const common = {
   host: Schema.NonEmptyString,
   normsDirectory: Schema.optional(Schema.NonEmptyString),
   decisionProvider: Schema.optional(decisionProviderSetting),
+  monitoring: Schema.optional(monitoringSetting),
 };
 
 const papSettings = Schema.Struct({
   ...common,
   adapters: Schema.Struct({ pap: Schema.Struct({}) }),
-  monitoring: Schema.optional(monitoringSetting),
 });
 
 const settingsFile = Schema.Struct({
   ...common,
   authentication: authenticationSetting,
   serverAgent: Schema.Struct({
-    name: AgentName,
     subject: Schema.NonEmptyString,
   }),
-  historyLimit: Schema.optional(Schema.Int.pipe(Schema.between(1, 1024))),
   poppy: Schema.optional(poppySetting),
 });
 
 /** Reads and compiles the directory’s `.lisp` files in file name order. */
-const normsIn = Effect.fn("normsIn")(function* <A>(
-  directory: string,
-  compile: (documents: readonly string[]) => Either.Either<A, string>,
-) {
+const normsIn = Effect.fn("normsIn")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
   return yield* filesystem.readDirectory(directory).pipe(
     Effect.flatMap((files) =>
@@ -113,7 +106,7 @@ const normsIn = Effect.fn("normsIn")(function* <A>(
       ),
     ),
     Effect.mapError(({ message }) => message),
-    Effect.flatMap(compile),
+    Effect.flatMap(compileDefinitions),
     Effect.mapError((reason) =>
       settingsError(`The norms directory is invalid: ${reason}`),
     ),
@@ -153,23 +146,9 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     normsDirectory === undefined
       ? undefined
       : resolve(dirname(settingsPath), normsDirectory);
-  const compiled =
-    "adapters" in options
-      ? {
-          ...options,
-          norms:
-            directory === undefined
-              ? messageNorm
-              : yield* normsIn(directory, compileDefinitions),
-        }
-      : {
-          ...options,
-          norms:
-            directory === undefined
-              ? undefined
-              : yield* normsIn(directory, compileNorms),
-        };
-  if (compiled.norms?.hasTextRules === true && setting === undefined) {
+  const norms =
+    directory === undefined ? messageNorm : yield* normsIn(directory);
+  if (norms.hasTextRules && setting === undefined) {
     return yield* settingsError(
       "The norms describe message fields. Configure a decisionProvider to judge them.",
     );
@@ -190,7 +169,8 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
           setting,
         );
   return {
-    ...compiled,
+    ...options,
+    norms,
     provider: client && makeDecisionProvider(client),
     minimumProbability: setting?.minimumProbability,
     maximumConcurrentChecks: setting?.maximumConcurrentChecks,
@@ -360,6 +340,24 @@ const serve = Effect.gen(function* () {
     ),
   );
   const settings = yield* loadSettings();
+  const unopened = Effect.mapError(() =>
+    settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
+  );
+  const store = yield* openEvents(url).pipe(unopened);
+  const { norms } = settings;
+  const server = yield* openConversations(
+    store,
+    norms.published,
+    norms.hasTextRules ? yield* contentRules(norms.rulesFor, settings) : [],
+  );
+  const monitoring =
+    settings.monitoring === undefined
+      ? Effect.never
+      : monitor(
+          store,
+          yield* store.history.pipe(unopened),
+          settings.monitoring,
+        );
   if ("adapters" in settings) {
     const key = yield* Config.redacted(
       Config.nonEmptyString("SHARNESS_API_KEY"),
@@ -368,60 +366,29 @@ const serve = Effect.gen(function* () {
         settingsError("Set SHARNESS_API_KEY for the PAP server"),
       ),
     );
-    const unopened = Effect.mapError(() =>
-      settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
+    yield* bind(
+      papIntegration(server.submit, key),
+      settings.host,
+      settings.port,
     );
-    const store = yield* openEvents(url).pipe(unopened);
-    const { submit } = yield* openConversations(
-      store,
-      settings.norms.published,
-      settings.norms.hasTextRules
-        ? yield* contentRules(settings.norms.rulesFor, settings)
-        : [],
-    );
-    const monitoring =
-      settings.monitoring === undefined
-        ? Effect.never
-        : monitor(
-            store,
-            yield* store.history.pipe(unopened),
-            settings.monitoring,
-          );
-    yield* bind(papIntegration(submit, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
     );
     return yield* monitoring;
   }
-  const { serverAgent, norms } = settings;
+  const { serverAgent } = settings;
   const authentication = yield* authenticate(
     settings.authentication,
     settings.host,
     settings.port,
     serverAgent.subject,
   ).pipe(Effect.mapError(settingsError));
-  const server = yield* openServer(
-    url,
-    serverAgent.name,
-    makeFirewall({
-      norms,
-      provider: settings.provider,
-      minimumProbability: settings.minimumProbability,
-      maximumConcurrentChecks: settings.maximumConcurrentChecks,
-      historyLimit: settings.historyLimit,
-    }),
-  );
-  const handler = yield* mcpHandler(
-    server,
-    { issuer: authentication.issuer, subject: serverAgent.subject },
-    norms,
-    settings.poppy?.signIn?.scopes,
-  );
   const poppy =
     settings.poppy === undefined
       ? undefined
       : yield* poppyEndpoint({
           server,
+          store,
           norms,
           url: settings.poppy.url,
           identifier: settings.poppy.identifier,
@@ -430,11 +397,16 @@ const serve = Effect.gen(function* () {
             : { signIn: settings.poppy.signIn }),
           allowLoopbackAgents: settings.poppy.allowLoopbackAgents ?? false,
         }).pipe(Effect.mapError(settingsError));
+  const handler = yield* mcpHandler(
+    poppy?.forHosts ?? server,
+    { issuer: authentication.issuer, subject: serverAgent.subject },
+    norms,
+  ).pipe(Effect.mapError(({ message }) => settingsError(message)));
   yield* listen(settings, authentication, { mcp: handler, poppy });
   yield* Console.log(
     `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
   );
-  return yield* Effect.never;
+  return yield* monitoring;
 }).pipe(
   Effect.scoped,
   Effect.withSpan("serve"),
@@ -452,10 +424,8 @@ NodeRuntime.runMain(
     }
     return exitUnsuccessfully(HELP_MESSAGE);
   }).pipe(
-    Effect.catchTag(
-      "SettingsError",
-      "DatabasePreparationError",
-      ({ message }) => exitUnsuccessfully(message),
+    Effect.catchTag("SettingsError", ({ message }) =>
+      exitUnsuccessfully(message),
     ),
     Effect.catchAll(() => exitUnsuccessfully(UNEXPLAINED_FAILURE)),
   ),

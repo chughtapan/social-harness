@@ -1,5 +1,5 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
-import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, notExists, sql } from "drizzle-orm";
 import {
   alias,
   bigint,
@@ -17,15 +17,20 @@ export const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
+/** Find the committed event for an operation that must run only once. */
+export const eventWithKey = (key: string) =>
+  sql`${events.payload} ->> 'deduplicationKey' = ${key}`;
+
+/** Restrict an adapter’s private events to one conversation and event type. */
+export function eventsOfType(id: string, type: string, after: bigint) {
+  return and(
+    eventsAfter(after, { conversationId: id }),
+    sql`${events.payload} ->> 'type' = ${type}`,
+  );
+}
+
 /** The first message identifies the client even if the firewall blocked it. */
 export const sender = sql<unknown>`${events.payload} -> 'message' -> 'sender'`;
-
-/** Restricts the lookup to messages in one conversation. */
-export const messagesIn = (conversationId: string) =>
-  and(
-    eq(events.conversationId, conversationId),
-    sql`${events.payload} ->> 'type' = 'message'`,
-  );
 
 // The first message can precede the cursor, even when it was blocked.
 const opening = alias(events, "opening");
@@ -59,7 +64,12 @@ export function conversationAfter(
 /** Read past a cursor, optionally stopping at the last event committed before startup. */
 export function eventsAfter(
   position: bigint,
-  filter: { conversationId?: string; through?: bigint; client?: string },
+  filter: {
+    conversationId?: string;
+    through?: bigint;
+    client?: string;
+    excludeWith?: string;
+  },
 ) {
   const conditions = [gt(events.position, position)];
   if (filter.through !== undefined) {
@@ -70,6 +80,22 @@ export function eventsAfter(
   }
   if (filter.client !== undefined) {
     conditions.push(sql`(${owner}) = ${filter.client}::jsonb`);
+  }
+  if (filter.excludeWith !== undefined) {
+    const restricted = alias(events, "restricted");
+    conditions.push(
+      notExists(
+        new QueryBuilder()
+          .select({ id: restricted.position })
+          .from(restricted)
+          .where(
+            and(
+              eq(restricted.conversationId, events.conversationId),
+              sql`${restricted.payload} ->> 'type' = ${filter.excludeWith}`,
+            ),
+          ),
+      ),
+    );
   }
   return and(...conditions);
 }

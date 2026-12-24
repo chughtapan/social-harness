@@ -8,16 +8,15 @@ import {
   HttpClientRequest,
 } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
-import { Effect, identity, Redacted, Schedule, Stream } from "effect";
+import { Effect, identity, Redacted, Stream } from "effect";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { callTool, send, type SignedIn } from "../support/host.js";
+import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture } from "../support/issuer.js";
 import {
-  inboxStream,
+  conversationStream,
   processTrace,
-  SERVER_AGENT_NAME,
   SERVER_AGENT_OWNER,
   sharedServer,
   stopProcess,
@@ -111,7 +110,7 @@ it.for(runs)(
 
 /** A norm document with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
-(act ask :by client :starts true :ends true
+(message ask :by client :starts true :ends true
   (field question :type string :description "One polite question."))
 `;
 
@@ -146,8 +145,6 @@ it(
           { serverAgent: { name: "Front Desk", subject: SERVER_AGENT_OWNER } },
           "settings file",
         ],
-        [{ historyLimit: 0 }, "settings file"],
-        [{ historyLimit: 1025 }, "settings file"],
         [{ decisionProvider: {} }, "settings file"],
         [{ normsDirectory: "nested/norms" }, "norms describe"],
         [{ normsDirectory: "broken" }, "norms directory"],
@@ -171,18 +168,15 @@ it(
         settings,
       );
       yield* sharnessd.configure({
-        historyLimit: 1024,
         decisionProvider: { model: "configured-model" },
         normsDirectory: "nested/norms",
       });
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      const shown = yield* Effect.tryPromise(() =>
-        server.mcp.callTool({ name: "read_norms", arguments: {} }),
-      );
-      expect(shown.structuredContent).toMatchObject({
-        norms: [{ name: "ping", document: describedNorm }],
+      const shown = yield* callTool(server, "read_skill", {
+        uri: "skill://norms/SKILL.md",
       });
+      expect(shown.text).toContain(describedNorm.trim());
 
       const occupied = yield* sharnessd.startupFailure();
       expect(occupied.exitCode).toBe(1);
@@ -227,13 +221,23 @@ it(
       ).toBe(403);
 
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      expect(server.name).toBe(SERVER_AGENT_NAME);
       const bob = yield* sharnessd.signInAs("bob");
-      expect(bob.name).toMatch(/^agent-[0-9a-f]{24}$/u);
-      expect((yield* sharnessd.signInAs("bob")).name).toBe(bob.name);
-
-      yield* Effect.forkScoped(Stream.runDrain(inboxStream(bob, "0", "push")));
-      yield* callTool(bob, "receive_messages");
+      const { conversationId } = yield* send(bob, { message: say("Hello") });
+      const history = yield* messagesOf(server, conversationId);
+      expect(history).toMatchObject([
+        {
+          message: {
+            sender: { clientId: "test-client", userId: "bob", agentId: "bob" },
+          },
+        },
+      ]);
+      expect(
+        yield* messagesOf(yield* sharnessd.signInAs("bob"), conversationId),
+      ).toEqual(history);
+      yield* Effect.forkScoped(
+        Stream.runDrain(conversationStream(bob, "0", "push")),
+      );
+      yield* callTool(bob, "read_events");
       yield* stopProcess(running);
       expect(running.child.signalCode).toBeNull();
     }).pipe(Effect.provide(FetchHttpClient.layer)),
@@ -257,19 +261,20 @@ it(
         authentication: settings("SHARNESS_TEST_CLIENT_TOKEN"),
       });
       const first = yield* daemon.start();
-      expect((yield* daemon.connectWith("test-server")).name).toBe(
-        SERVER_AGENT_NAME,
-      );
+      const server = yield* daemon.connectWith("test-server");
       const client = yield* daemon.connectWith("test-client");
-      expect(client.name).toMatch(/^agent-[0-9a-f]{24}$/u);
+      const { conversationId } = yield* send(client, { message: say("Hello") });
+      const before = yield* messagesOf(server, conversationId);
+      expect(before).toMatchObject([
+        { message: { sender: { userId: "client", agentId: "client" } } },
+      ]);
       yield* stopProcess(first);
       yield* daemon.configure({
         authentication: settings("SHARNESS_TEST_ROTATED_TOKEN"),
       });
       yield* daemon.start();
-      expect((yield* daemon.connectWith("rotated-client")).name).toBe(
-        client.name,
-      );
+      const rotated = yield* daemon.connectWith("rotated-client");
+      expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
       const http = yield* HttpClient.HttpClient;
       for (const token of ["", "unknown", "test-client"]) {
         const request = HttpClientRequest.post(daemon.endpoint);
@@ -285,17 +290,8 @@ it(
   PROCESS_TEST_TIMEOUT_MS,
 );
 
-/** The agent's inbox entries after `cursor`, read again until there is one. Without a cursor the read starts from now. */
-const readInbox = (agent: SignedIn, cursor?: string) =>
-  callTool(agent, "receive_messages", { cursor }).pipe(
-    Effect.filterOrFail(
-      (page) => cursor === undefined || page.entries.length > 0,
-    ),
-    Effect.retry(Schedule.spaced("50 millis")),
-  );
-
 it(
-  "keeps each owner's agent name, history and inbox across a restart, where a cursor from before it reads the same entries",
+  "preserves agent identities, event order and cursors across a restart",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -304,30 +300,43 @@ it(
         Effect.gen(function* () {
           const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
           const client = yield* sharnessd.signInAs("bob");
-          expect(server.name).toBe(SERVER_AGENT_NAME);
-
-          const opening = yield* send(client, { text: "opening" });
-          const { conversationId } = opening;
-          const start = yield* readInbox(client);
-          expect(start.entries).toEqual([]);
-          const first = yield* send(server, {
-            conversationId,
-            text: "read before the restart",
+          const { conversationId } = yield* send(client, {
+            message: say("opening"),
           });
-          const read = yield* readInbox(client, start.nextCursor);
-          expect(read.entries).toMatchObject([
-            { message: { msgId: first.msgId } },
+          const first = yield* callTool(client, "read_events");
+          expect(first.events).toMatchObject([
+            {
+              data: {
+                message: { sender: { agentId: "bob" }, fields: say("opening") },
+              },
+            },
           ]);
-          const unread = yield* send(server, {
+          yield* send(server, {
             conversationId,
-            text: "unread across the restart",
+            message: say("read before the restart"),
+          });
+          const second = yield* callTool(client, "read_events", {
+            cursor: first.cursor,
+          });
+          expect(second.events).toMatchObject([
+            {
+              data: {
+                message: {
+                  sender: "server",
+                  fields: say("read before the restart"),
+                },
+              },
+            },
+          ]);
+          yield* send(server, {
+            conversationId,
+            message: say("unread across the restart"),
           });
           return {
-            client: client.name,
             conversationId,
-            opening: opening.msgId,
-            ids: [first.msgId, unread.msgId],
-            cursors: [start.nextCursor, read.nextCursor],
+            opening: first.cursor,
+            afterFirst: second.cursor,
+            history: yield* messagesOf(server, conversationId),
           };
         }),
       );
@@ -336,24 +345,18 @@ it(
 
       const client = yield* sharnessd.signInAs("bob");
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      expect(client.name).toBe(sent.client);
-      expect(server.name).toBe(SERVER_AGENT_NAME);
-      const [start, afterFirst] = sent.cursors;
-      expect((yield* readInbox(client, afterFirst)).entries).toMatchObject([
-        { message: { msgId: sent.ids[1] } },
-      ]);
-      expect(
-        (yield* readInbox(client, start)).entries.map(
-          (entry) => entry.message.msgId,
-        ),
-      ).toEqual(sent.ids);
-      const history = yield* callTool(client, "read_conversation", {
-        conversationId: sent.conversationId,
-      });
-      expect(history.entries.map((entry) => entry.message.msgId)).toEqual([
-        sent.opening,
-        ...sent.ids,
-      ]);
+      expect(yield* messagesOf(client, undefined, sent.afterFirst)).toEqual(
+        sent.history.slice(2),
+      );
+      expect(yield* messagesOf(client, undefined, sent.opening)).toEqual(
+        sent.history.slice(1),
+      );
+      expect(yield* messagesOf(client, sent.conversationId)).toEqual(
+        sent.history,
+      );
+      expect(yield* messagesOf(server, sent.conversationId)).toEqual(
+        sent.history,
+      );
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

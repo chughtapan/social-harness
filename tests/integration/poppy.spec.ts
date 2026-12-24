@@ -9,7 +9,8 @@ import {
 import { Effect, Schedule, Schema } from "effect";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { callTool, send } from "../support/host.js";
+import { say, send } from "../support/host.js";
+import { conversationIdOf } from "../support/in-process-poppy.js";
 import { issuerFixture } from "../support/issuer.js";
 import { poppyAgent } from "../support/poppy-agent.js";
 import {
@@ -71,14 +72,16 @@ it(
         message: { author: { type: "agent" }, text: "Hello" },
       });
       expect(started.status).toBe(201);
-      const conversationId = String(started.body.conversation_id);
+      const conversationId = conversationIdOf(started.body);
       const [opening] = yield* received(server, 1);
-      expect(opening).toMatchObject({ conversationId, text: "Hello" });
-
-      const reply = yield* send(server, {
+      expect(opening).toMatchObject({
         conversationId,
-        text: "Hi",
-        replyToMsgId: opening?.msgId,
+        message: { fields: say("Hello") },
+      });
+
+      yield* send(server, {
+        conversationId,
+        message: say("Hi"),
       });
       const read = yield* call(
         "GET",
@@ -89,7 +92,10 @@ it(
         working: false,
         closed: false,
       });
-      expect(JSON.stringify(read.body.events)).toContain(reply.msgId);
+      expect(read.body.events).toMatchObject([
+        { message: { role: "user", id: "opening" } },
+        { message: { role: "company", text: "Hi" } },
+      ]);
 
       const unreadable = yield* fetched(
         new Request(`${url}/conversations`, {
@@ -119,7 +125,7 @@ it(
       yield* fs.makeDirectory(join(sharnessd.directory, "norms"));
       yield* fs.writeFileString(
         join(sharnessd.directory, "norms", "exchange.lisp"),
-        "(norm exchange)\n(act open :by client :starts true :ends true)\n",
+        "(norm exchange)\n(message open :by client :starts true :ends true)\n",
       );
       const url = `http://${sharnessd.host}/poppy`;
       yield* sharnessd.configure({
@@ -158,7 +164,6 @@ it(
         },
       });
       yield* sharnessd.start();
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const metadataUrl = `http://${sharnessd.host}/.well-known/oauth-protected-resource/poppy/conversations`;
       const metadata = yield* fetched(new Request(metadataUrl));
       expect(metadata).toEqual({
@@ -190,15 +195,15 @@ it(
         fetched,
       );
       expect(started.status).toBe(201);
-      const conversationId = String(started.body.conversation_id);
+      const conversationId = conversationIdOf(started.body);
       expect(
-        (yield* callTool(server, "list_conversations")).conversations,
-      ).toMatchObject([
-        {
-          conversationId,
+        yield* sharnessd.store.latestOf(conversationId, "pap.account"),
+      ).toMatchObject({
+        conversationId,
+        payload: {
           account: { subject: "account-one", scopes: ["appointments:write"] },
         },
-      ]);
+      });
 
       const signedOut = yield* Effect.flatMap(
         agent.request("GET", `${url}/conversations/${conversationId}/events`, {

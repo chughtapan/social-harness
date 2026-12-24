@@ -6,8 +6,21 @@
 
 import { Effect, Schema } from "effect";
 import { poppyEndpoint } from "../../src/adapters/pap/index.js";
+import { ConversationId } from "../../src/messages.js";
 import { inProcessServer } from "./in-process-server.js";
 import { poppyAgent, type Signing } from "./poppy-agent.js";
+
+/** The PAP conversation ID in an accepted response. */
+export const conversationIdOf = (body: unknown) =>
+  Schema.decodeUnknownSync(Schema.Struct({ conversation_id: ConversationId }))(
+    body,
+  ).conversation_id;
+
+/** A PAP agent's plain text input. */
+export const text = (words: string) => ({
+  author: { type: "agent" },
+  text: words,
+});
 
 /** The public URL the endpoint is served under. No listener answers it. */
 export const POPPY_URL = "http://127.0.0.1/poppy";
@@ -43,17 +56,13 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     };
   } = {},
 ) {
-  const opened = yield* inProcessServer({
-    ...options,
-    ...(options.signIn === undefined
-      ? {}
-      : { signInScopes: options.signIn.scopes }),
-  });
+  const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
   const identifier = options.signIn?.issuer ?? COMPANY;
   const endpoint = yield* poppyEndpoint({
     server: opened.server,
-    norms: options.norms,
+    store: opened.store,
+    norms: opened.norms,
     url: new URL(POPPY_URL),
     identifier,
     ...(options.signIn === undefined
@@ -65,12 +74,13 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));
-      const text = yield* Effect.tryPromise(() => response.text());
+      const result = yield* Effect.tryPromise(() => response.text());
       const answered: Answered = {
         status: response.status,
         retryAfter: response.headers.get("retry-after"),
         challenge: response.headers.get("www-authenticate"),
-        body: text === "" ? null : yield* Schema.decodeUnknown(JsonBody)(text),
+        body:
+          result === "" ? null : yield* Schema.decodeUnknown(JsonBody)(result),
       };
       return answered;
     }).pipe(Effect.orDie);

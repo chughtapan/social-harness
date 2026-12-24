@@ -1,9 +1,4 @@
-/**
- * @file What agents observe of the server through their tools: the tools of
- * their role, each call's result or failure, sends and their checks, the
- * inbox, history and conversations; and what opening it does to its
- * database.
- */
+/** @file Conversation operations as observed through the two agents' MCP connections. */
 
 import { FileSystem } from "@effect/platform";
 import { NodeFileSystem } from "@effect/platform-node";
@@ -20,7 +15,7 @@ import {
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 import type { DecisionRequest } from "./decision-provider.js";
-import type { Firewall } from "./firewall.js";
+import type { FirewallRule } from "./firewall.js";
 import { openTestDatabase } from "../tests/support/database.js";
 import {
   type Answering,
@@ -28,106 +23,95 @@ import {
 } from "../tests/support/decision-provider.js";
 import {
   callTool,
-  inboxOf,
+  messagesOf,
+  readMessages,
+  say,
   send,
   type SignedIn,
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
-import { prepareTables } from "./database.js";
+import { openEvents } from "./database.js";
 import { newConversationId } from "./messages.js";
-import { compileNorms } from "./norms.js";
+import { compileDefinitions } from "./norms.js";
 
 /** The text of the message a provider is asked to judge. */
 const candidateText = (request: DecisionRequest) =>
   Schema.decodeUnknownSync(
     Schema.parseJson(
-      Schema.Struct({ candidate: Schema.Struct({ text: Schema.String }) }),
+      Schema.Struct({ candidate: Schema.Struct({ words: Schema.String }) }),
     ),
-  )(request.state).candidate.text;
+  )(request.state).candidate.words;
 
 /** A firewall that allows every message a client sends and decides each of the server agent's with `decide`. */
 const decidingServerMessages = (
-  decide: () => ReturnType<Firewall["check"]>,
-): Firewall => ({
-  check: (sender) =>
-    sender === "server" ? decide() : Effect.succeed({ kind: "allowed" }),
+  decide: () => ReturnType<FirewallRule["check"]>,
+): FirewallRule => ({
+  check: ({ sender }) =>
+    sender === "server" ? decide() : Effect.succeed({ type: "allowed" }),
 });
 
-it("gives the server agent its tools, and a status result that names the agent", () =>
+/** A server with its server agent Alice and her client Bob signed in. */
+const aliceAndBob = (options?: Parameters<typeof inProcessServer>[0]) =>
   Effect.gen(function* () {
-    const server = yield* inProcessServer();
+    const server = yield* inProcessServer(options);
     const alice = yield* server.signInAs("alice");
+    const bob = yield* server.signInAs("bob");
+    return { server, alice, bob };
+  });
+
+const toolsForAgents = new Set([
+  "read_skill",
+  "send_message",
+  "read_events",
+  "close_conversation",
+]);
+
+it("gives the server agent the conversation tools and the norms skill", () =>
+  Effect.gen(function* () {
+    const { alice } = yield* aliceAndBob();
     const { tools } = yield* Effect.tryPromise(() => alice.mcp.listTools());
-    expect(new Set(tools.map((tool) => tool.name))).toEqual(
-      new Set([
-        "close_conversation",
-        "list_conversations",
-        "read_conversation",
-        "read_firewall_decisions",
-        "receive_messages",
-        "send_message",
-        "status",
-      ]),
-    );
+    expect(new Set(tools.map((tool) => tool.name))).toEqual(toolsForAgents);
     const reply = yield* Effect.tryPromise(() =>
-      alice.mcp.callTool({ name: "status", arguments: {} }),
+      alice.mcp.callTool({
+        name: "read_skill",
+        arguments: { uri: "skill://norms/SKILL.md" },
+      }),
     );
-    expect(reply.structuredContent).toEqual({ agentName: "alice" });
+    expect(
+      Schema.decodeUnknownSync(Schema.Struct({ text: Schema.String }))(
+        reply.structuredContent,
+      ).text,
+    ).toContain("(norm message");
     expect(reply.content).toEqual([
       { type: "text", text: JSON.stringify(reply.structuredContent) },
     ]);
   }));
 
-it("gives a client tools that name no recipient, and a send that starts a conversation unless it names one", () =>
+it("lets a client start a conversation by leaving out the conversation ID", () =>
   Effect.gen(function* () {
-    const server = yield* inProcessServer();
-    const bob = yield* server.signInAs("bob");
+    const { bob } = yield* aliceAndBob();
     const { tools } = yield* Effect.tryPromise(() => bob.mcp.listTools());
-    expect(new Set(tools.map((tool) => tool.name))).toEqual(
-      new Set([
-        "close_conversation",
-        "list_conversations",
-        "read_conversation",
-        "receive_messages",
-        "send_message",
-        "status",
-      ]),
-    );
+    expect(new Set(tools.map((tool) => tool.name))).toEqual(toolsForAgents);
     expect(
       Object.keys(
         tools.find((tool) => tool.name === "send_message")?.inputSchema
           .properties ?? {},
       ),
-    ).toEqual(["conversationId", "text", "replyToMsgId"]);
-    const hello = yield* send(bob, { text: "hello" });
-    const again = yield* send(bob, {
-      conversationId: hello.conversationId,
-      text: "again",
-    });
-    const other = yield* send(bob, { text: "elsewhere" });
-    expect(again.conversationId).toBe(hello.conversationId);
-    expect(other.conversationId).not.toBe(hello.conversationId);
-    expect(
-      (yield* callTool(bob, "read_conversation", {
-        conversationId: hello.conversationId,
-      })).entries,
-    ).toEqual(
-      [hello, again].map(({ msgId }, index) => ({
-        message: {
-          author: bob.name,
-          recipient: "alice",
-          conversationId: hello.conversationId,
-          msgId,
-          text: index === 0 ? "hello" : "again",
-        },
+    ).toEqual(["conversationId", "message"]);
+    const { conversationId } = yield* send(bob, { message: say("hello") });
+    const again = yield* send(bob, { conversationId, message: say("again") });
+    const other = yield* send(bob, { message: say("elsewhere") });
+    expect(again.conversationId).toBe(conversationId);
+    expect(other.conversationId).not.toBe(conversationId);
+    expect(yield* messagesOf(bob, conversationId)).toMatchObject(
+      ["hello", "again"].map((words) => ({
+        conversationId,
+        message: { sender: { agentId: "bob" }, fields: say(words) },
       })),
     );
-    expect(yield* callTool(bob, "list_conversations")).toEqual({
-      conversations: [hello, other].map(({ conversationId }) => ({
-        conversationId,
-        client: bob.name,
-      })),
-    });
+    expect(
+      (yield* messagesOf(bob)).map((event) => event.conversationId),
+    ).toEqual([conversationId, conversationId, other.conversationId]);
   }));
 
 it("refuses a call with a wrong or an unknown argument without running the tool", () =>
@@ -135,10 +119,10 @@ it("refuses a call with a wrong or an unknown argument without running the tool"
     const server = yield* inProcessServer();
     const alice = yield* server.signInAs("alice");
     const conversationId = yield* newConversationId;
-    for (const wrong of [{ text: 1 }, { extra_field: "x" }]) {
+    for (const wrong of [{ message: 1 }, { extra_field: "x" }]) {
       const failure = yield* callTool(alice, "send_message", {
         conversationId,
-        text: "hello",
+        message: say("hello"),
         ...wrong,
       }).pipe(Effect.flip);
       expect(failure.message).toContain(Object.keys(wrong)[0]);
@@ -147,39 +131,31 @@ it("refuses a call with a wrong or an unknown argument without running the tool"
 
 it("answers a failed call with the failure's message and its fields", () =>
   Effect.gen(function* () {
-    const refusals = [
-      {
-        reason: "violation" as const,
-        checkId: "chk_1",
-        feedback: ["Send a greeting first."],
-      },
-      {
-        reason: "unsure" as const,
-        checkId: "chk_2",
-        feedback: ["Say only what the greeting needs."],
-      },
+    const feedback = [
+      "Send a greeting first.",
+      "Say only what the greeting needs.",
     ];
-    const pending = [...refusals];
-    const server = yield* inProcessServer({
+    const pending = [...feedback];
+    const { server, alice, bob } = yield* aliceAndBob({
       firewall: decidingServerMessages(() =>
-        Effect.map(Effect.fromNullable(pending.shift()), (next) => ({
-          kind: "refused" as const,
-          ...next,
+        Effect.map(Effect.fromNullable(pending.shift()), (text) => ({
+          type: "blocked" as const,
+          feedback: [text],
         })).pipe(Effect.orDie),
       ),
     });
-    const alice = yield* server.signInAs("alice");
-    const bob = yield* server.signInAs("bob");
     const carol = yield* server.signInAs("carol");
-    const { conversationId } = yield* send(bob, { text: "hi" });
-    const said: Readonly<Record<string, string>> = {
-      chk_1: "Error: Send a greeting first. Check: chk_1; violation.",
-      chk_2: "Error: Say only what the greeting needs. Check: chk_2; unsure.",
-    };
-    for (const fields of refusals) {
+    const { conversationId } = yield* send(bob, { message: say("hi") });
+    for (const message of feedback) {
       expect(
-        yield* send(alice, { conversationId, text: "hello" }).pipe(Effect.flip),
-      ).toEqual({ ...fields, message: said[fields.checkId] });
+        yield* Effect.flip(
+          send(alice, { conversationId, message: say("hello") }),
+        ),
+      ).toEqual({
+        reason: "blocked",
+        feedback: [message],
+        message,
+      });
     }
     const stranger = yield* newConversationId;
     for (const [agent, named] of [
@@ -187,19 +163,15 @@ it("answers a failed call with the failure's message and its fields", () =>
       [carol, stranger],
       [carol, conversationId],
     ] as const) {
-      const refusal = {
-        reason: "unknown-conversation",
-        conversationId: named,
-        message: `You have no conversation ${named}. Use list_conversations to see yours.`,
-      };
-      expect(
-        yield* Effect.flip(send(agent, { conversationId: named, text: "hi" })),
-      ).toEqual(refusal);
       expect(
         yield* Effect.flip(
-          callTool(agent, "read_conversation", { conversationId: named }),
+          send(agent, { conversationId: named, message: say("hi") }),
         ),
-      ).toEqual(refusal);
+      ).toEqual({
+        reason: "unknown_conversation",
+        message: "Unknown conversation. Check the conversation ID.",
+      });
+      expect(yield* messagesOf(agent, named)).toEqual([]);
     }
   }));
 
@@ -212,18 +184,17 @@ it("answers a call that dies without the defect's text", () =>
     });
     const alice = yield* server.signInAs("alice");
     const bob = yield* server.signInAs("bob");
-    const { conversationId } = yield* send(bob, { text: "hi" });
-    const died = yield* send(alice, { conversationId, text: "hello" }).pipe(
-      Effect.flip,
-    );
+    const { conversationId } = yield* send(bob, { message: say("hi") });
+    const died = yield* send(alice, {
+      conversationId,
+      message: say("hello"),
+    }).pipe(Effect.flip);
     expect(Object.keys(died)).toEqual(["message"]);
     expect(died.message).not.toContain("PRIVATE");
-    yield* server.sql`DROP TABLE firewall_checks`;
-    const failure = yield* callTool(alice, "read_firewall_decisions").pipe(
-      Effect.flip,
-    );
-    expect(Object.keys(failure)).toEqual(["message"]);
-    expect(failure.message).not.toContain("firewall_checks");
+    yield* server.sql`DROP TABLE events`;
+    const failure = yield* callTool(alice, "read_events").pipe(Effect.flip);
+    expect(failure).toHaveProperty("message");
+    expect(failure.message).not.toContain("relation");
   }));
 
 it("interrupts only the aborted call, whose conversation the next send then uses", () =>
@@ -235,7 +206,7 @@ it("interrupts only the aborted call, whose conversation the next send then uses
       firewall: decidingServerMessages(() =>
         Effect.suspend(() => {
           if (!first) {
-            return Effect.succeed({ kind: "allowed" as const });
+            return Effect.succeed({ type: "allowed" as const });
           }
           first = false;
           return Deferred.succeed(entered, undefined).pipe(
@@ -247,30 +218,28 @@ it("interrupts only the aborted call, whose conversation the next send then uses
     });
     const alice = yield* server.signInAs("alice");
     const bob = yield* server.signInAs("bob");
-    const { conversationId } = yield* send(bob, { text: "hi" });
-    const hello = { conversationId, text: "hello" };
+    const { conversationId } = yield* send(bob, { message: say("hi") });
+    const hello = { conversationId, message: say("hello") };
 
     const waiting = yield* Effect.fork(send(alice, hello));
     yield* Deferred.await(entered);
     yield* Fiber.interrupt(waiting);
     yield* Deferred.await(interrupted);
 
-    expect(yield* send(alice, hello)).toHaveProperty("msgId");
+    expect(yield* send(alice, hello)).toEqual({ conversationId });
   }));
 
-/** A norm of one act that either member sends, whose described field gives it the one text rule here. */
+/** A norm of one message type that either member sends, whose described field gives it the one text rule here. */
 const chat = Either.getOrThrow(
-  compileNorms([
+  compileDefinitions([
     `(norm chat)
-(act say :by (client server) :starts true :ends true
+(message say :by (client server) :starts true :ends true
   (field words :type string :description "Nothing private."))
 `,
   ]),
 );
 
-/** The act `say` with `words`. */
-const say = (words: string) =>
-  `(say :norm chat :words ${JSON.stringify(words)})`;
+const chatMessage = (words: string) => ({ norm: "chat", type: "say", words });
 
 /** What the sender of a `say` that breaks the field's description reads. */
 const nothingPrivate =
@@ -283,49 +252,27 @@ const privateViolation: Answering = {
       answersTo(
         request,
         {},
-        candidateText(request) === say("private") ? "violation" : "compliant",
+        candidateText(request) === "private" ? "violation" : "compliant",
       ),
     ),
 };
 
-/** A server with its server agent Alice and her client Bob signed in. */
-const aliceAndBob = (options?: Parameters<typeof inProcessServer>[0]) =>
-  Effect.gen(function* () {
-    const server = yield* inProcessServer(options);
-    const alice = yield* server.signInAs("alice");
-    const bob = yield* server.signInAs("bob");
-    return { server, alice, bob };
-  });
-
-/** Whether `agent` sent or received each message on the first page of a conversation it is in. */
-const historyOf = (agent: SignedIn, conversationId: string) =>
-  Effect.map(
-    callTool(agent, "read_conversation", { conversationId }),
-    ({ entries }) =>
-      entries.map((entry) =>
-        entry.message.author === agent.name ? "sent" : "received",
-      ),
-  );
-
-it("stores each send as a new message to the agent it names, with the reply reference it gives", () =>
+it("stores each send as a new message in the conversation", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob();
-
-    const { conversationId } = yield* send(bob, { text: "Hello" });
-    const first = yield* send(alice, { conversationId, text: "Hello" });
-    const second = yield* send(alice, {
+    const { conversationId } = yield* send(bob, { message: say("Hello") });
+    yield* send(alice, { conversationId, message: say("Hello") });
+    yield* send(alice, { conversationId, message: say("Hello") });
+    const [, first, second] = yield* messagesOf(bob, conversationId);
+    expect(first).toMatchObject({
       conversationId,
-      text: "Hello",
-      replyToMsgId: first.msgId,
+      message: { sender: "server", fields: say("Hello") },
     });
-
-    const [stored, reply] = yield* inboxOf(bob);
-    expect(stored).toMatchObject({ msgId: first.msgId, recipient: bob.name });
-    expect(stored).not.toHaveProperty("replyToMsgId");
-    expect(reply).toMatchObject({
-      msgId: second.msgId,
-      replyToMsgId: first.msgId,
+    expect(second).toMatchObject({
+      conversationId,
+      message: { sender: "server", fields: say("Hello") },
     });
+    expect(first?.message.id).not.toBe(second?.message.id);
   }));
 
 it("checks the messages of one conversation in order while another conversation progresses", () =>
@@ -340,7 +287,7 @@ it("checks the messages of one conversation in order while another conversation 
           Effect.gen(function* () {
             const text = candidateText(request);
             assessed.push(text);
-            if (text === say("First")) {
+            if (text === "First") {
               yield* Deferred.succeed(entered, undefined);
               yield* Deferred.await(release);
             }
@@ -349,238 +296,199 @@ it("checks the messages of one conversation in order while another conversation 
       },
     });
     const carol = yield* server.signInAs("carol");
-    const texts = Effect.map(inboxOf(alice), (messages) =>
-      messages.map((message) => message.text),
+    const texts = Effect.map(messagesOf(alice), (messages) =>
+      messages.map(({ message }) => message.fields.words),
     );
-    const { conversationId } = yield* send(bob, { text: say("Opening") });
+    const { conversationId } = yield* send(bob, {
+      message: chatMessage("Opening"),
+    });
 
     const first = yield* Effect.forkScoped(
-      send(bob, { conversationId, text: say("First") }),
+      send(bob, { conversationId, message: chatMessage("First") }),
     );
     yield* Deferred.await(entered);
     const second = yield* Effect.forkScoped(
-      send(bob, { conversationId, text: say("Second") }),
+      send(bob, { conversationId, message: chatMessage("Second") }),
     );
-    yield* send(bob, { text: say("Elsewhere") });
-    yield* send(carol, { text: say("Independent") });
+    yield* send(bob, { message: chatMessage("Elsewhere") });
+    yield* send(carol, { message: chatMessage("Independent") });
 
-    const progressed = [say("Opening"), say("Elsewhere"), say("Independent")];
+    const progressed = ["Opening", "Elsewhere", "Independent"];
     expect(yield* texts).toEqual(progressed);
-    expect(assessed).toEqual([
-      say("Opening"),
-      say("First"),
-      say("Elsewhere"),
-      say("Independent"),
-    ]);
+    expect(assessed).toEqual(["Opening", "First", "Elsewhere", "Independent"]);
     yield* Deferred.succeed(release, undefined);
     yield* Fiber.joinAll([first, second]);
-    expect(yield* texts).toEqual([...progressed, say("First"), say("Second")]);
-    expect(assessed.at(-1)).toBe(say("Second"));
+    expect(yield* texts).toEqual([...progressed, "First", "Second"]);
+    expect(assessed.at(-1)).toBe("Second");
   }));
 
-it("reads the inbox a page of fifty at a time after a cursor, the same page again for the same cursor, and nothing earlier without one", () =>
+it("reads events in pages of fifty and repeats the same page for the same cursor", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob();
-    const receive = (cursor?: string) =>
-      callTool(alice, "receive_messages", { cursor });
-    const start = yield* receive();
-    expect(start.entries).toEqual([]);
+    const read = (cursor?: string) =>
+      callTool(alice, "read_events", { cursor });
+    const start = yield* read();
+    expect(start.events).toEqual([]);
     const sent = yield* Effect.forEach(
       Array.from({ length: 57 }),
-      () => Effect.map(send(bob, { text: "Hello" }), ({ msgId }) => msgId),
+      () =>
+        Effect.map(
+          send(bob, { message: say("Hello") }),
+          ({ conversationId }) => conversationId,
+        ),
       { concurrency: 1 },
     );
-
-    const first = yield* receive(start.nextCursor);
-    const rest = yield* receive(first.nextCursor);
-
-    expect(first.entries.map((entry) => entry.message.msgId)).toEqual(
+    const first = yield* read(start.cursor);
+    const rest = yield* read(first.cursor);
+    expect(first.events.map(({ data }) => data.conversationId)).toEqual(
       sent.slice(0, 50),
     );
-    expect(rest.entries.map((entry) => entry.message.msgId)).toEqual(
+    expect(rest.events.map(({ data }) => data.conversationId)).toEqual(
       sent.slice(50),
     );
-    expect(yield* receive(first.nextCursor)).toEqual(rest);
-    expect(yield* receive()).toEqual({
-      entries: [],
-      nextCursor: rest.nextCursor,
-    });
+    expect(yield* read(first.cursor)).toEqual(rest);
+    expect(yield* read()).toEqual(first);
   }));
 
-it("fails a send whose described field breaks its description, telling the server agent the whole refusal and a client only the feedback, and keeps the decision but not the message", () =>
+it("retains both firewall decisions and returns blocked feedback only to the sender", () =>
   Effect.gen(function* () {
-    const { alice, bob } = yield* aliceAndBob({
+    const { server, alice, bob } = yield* aliceAndBob({
       norms: chat,
       provider: privateViolation,
     });
-    const { conversationId } = yield* send(bob, { text: say("hello") });
-
-    expect(
-      yield* Effect.flip(send(bob, { conversationId, text: say("private") })),
-    ).toEqual({
-      reason: "refused",
-      feedback: [nothingPrivate],
-      message: `Error: ${nothingPrivate}`,
+    const { conversationId } = yield* send(bob, {
+      message: chatMessage("hello"),
     });
-    expect(
-      yield* Effect.flip(send(alice, { conversationId, text: say("private") })),
-    ).toMatchObject({
-      reason: "violation",
+    const privateMessage = { conversationId, message: chatMessage("private") };
+    expect(yield* send(bob, privateMessage)).toEqual({ conversationId });
+    expect(yield* Effect.flip(send(alice, privateMessage))).toMatchObject({
+      reason: "blocked",
       feedback: [nothingPrivate],
     });
-
-    const refusedBy = {
-      client: bob.name,
-      decision: "refused",
-      reason: "violation",
-      refusedBy: [{ ruleId: "chat.say.words", feedback: nothingPrivate }],
-    };
+    const decisions = yield* server.store.read({ conversationId });
     expect(
-      (yield* callTool(alice, "read_firewall_decisions")).decisions,
+      decisions.entries.filter((entry) => entry.type !== "message"),
     ).toMatchObject([
-      { sender: "server", ...refusedBy },
-      { sender: "client", ...refusedBy },
-      { sender: "client", client: bob.name, decision: "allowed" },
+      { type: "allowed" },
+      { type: "blocked", feedback: [nothingPrivate] },
+      { type: "blocked", feedback: [nothingPrivate] },
     ]);
-    expect(yield* historyOf(bob, conversationId)).toEqual(["sent"]);
-    expect(yield* inboxOf(bob)).toEqual([]);
+    expect(yield* messagesOf(alice, conversationId)).toHaveLength(1);
+    expect(yield* messagesOf(bob, conversationId)).toMatchObject([
+      { message: { fields: chatMessage("hello") } },
+      { message: { fields: privateMessage.message } },
+      { message: { sender: "server", fields: say(nothingPrivate) } },
+    ]);
   }));
 
-it("tells a client only that the server is unavailable, and stores nothing, when the check of its message could not run", () =>
+it("asks the sender to retry without persisting a failed check", () =>
   Effect.gen(function* () {
-    const { alice, bob } = yield* aliceAndBob({
+    const { server, bob } = yield* aliceAndBob({
       norms: chat,
       provider: { answer: () => Effect.succeed({ answers: {} }) },
     });
-
-    expect(yield* send(bob, { text: say("Hello") }).pipe(Effect.flip)).toEqual({
-      reason: "unavailable",
-      message: "The server is unavailable. Try again later.",
-    });
-
     expect(
-      (yield* callTool(alice, "read_firewall_decisions")).decisions,
-    ).toEqual([]);
-    expect(yield* callTool(bob, "list_conversations")).toEqual({
-      conversations: [],
+      yield* Effect.flip(send(bob, { message: chatMessage("Hello") })),
+    ).toEqual({
+      reason: "unavailable",
+      message: "Service temporarily unavailable. Try again.",
     });
+    expect((yield* server.store.read()).entries).toEqual([]);
+    expect(yield* messagesOf(bob)).toEqual([]);
   }));
 
 /** The client's `open` starts an instance and the server's `close` ends it. */
 const exchange = Either.getOrThrow(
-  compileNorms([
+  compileDefinitions([
     `(norm exchange)
-(act open :by client :starts true :sets opened)
-(act close :by server :when opened :ends true)
+(message open :by client :starts true :sets opened)
+(message close :by server :when opened :ends true)
 `,
   ]),
 );
 
-it("refuses what the norms a server publishes do not accept, plain text and an act out of turn alike, telling the client only what to correct, and the conversation goes on", () =>
+const open = { norm: "exchange", type: "open" };
+const close = { norm: "exchange", type: "close" };
+
+it("returns feedback to a client that uses an unpublished norm or sends out of turn", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob({ norms: exchange });
-
-    for (const text of ["Hello, can you help?", "(close :norm exchange)"]) {
-      const refusal = yield* send(bob, { text }).pipe(Effect.flip);
-      expect(refusal.reason).toBe("refused");
-      expect(new Set(Object.keys(refusal))).toEqual(
-        new Set(["reason", "feedback", "message"]),
-      );
+    for (const message of [say("Hello, can you help?"), close]) {
+      const { conversationId } = yield* send(bob, { message });
+      const history = yield* messagesOf(bob, conversationId);
+      expect(history).toMatchObject([
+        { message: { fields: message } },
+        { message: { sender: "server" } },
+      ]);
+      expect(history[1]?.message.fields.text).toBeTypeOf("string");
     }
-    yield* send(bob, { text: "(open :norm exchange)" });
-    expect(yield* inboxOf(alice)).toHaveLength(1);
+    yield* send(bob, { message: open });
+    expect(yield* messagesOf(alice)).toHaveLength(1);
   }));
 
-it("checks each act of a norm against the whole conversation, though the provider's history window has one message", () =>
+it("starts a fresh norm instance each time the previous instance ends", () =>
   Effect.gen(function* () {
-    const { alice, bob } = yield* aliceAndBob({
-      historyLimit: 1,
-      norms: exchange,
-    });
-
+    const { alice, bob } = yield* aliceAndBob({ norms: exchange });
     let conversationId: string | undefined;
     for (let instance = 0; instance < 3; instance += 1) {
-      const opened = yield* send(bob, {
-        conversationId,
-        text: "(open :norm exchange)",
-      });
+      const opened = yield* send(bob, { conversationId, message: open });
       conversationId = opened.conversationId;
-      yield* send(alice, {
-        conversationId,
-        text: "(close :norm exchange)",
-        replyToMsgId: opened.msgId,
-      });
+      yield* send(alice, { conversationId, message: close });
     }
-
-    const opened = yield* inboxOf(alice);
+    const opened = (yield* messagesOf(alice)).filter(
+      ({ message }) => message.sender !== "server",
+    );
     expect(opened).toHaveLength(3);
-    expect(new Set(opened.map((message) => message.conversationId))).toEqual(
+    expect(new Set(opened.map((event) => event.conversationId))).toEqual(
       new Set([conversationId]),
     );
   }));
 
-it("runs one norm instance in each of a client's conversations, and refuses a reply into another conversation", () =>
+it("runs one norm instance in each of a client's conversations", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob({ norms: exchange });
-    const open = { text: "(open :norm exchange)" };
-    const first = yield* send(bob, open);
-    const second = yield* send(bob, open);
-    const close = (
-      conversationId: string,
-      replyToMsgId: (typeof first)["msgId"],
-    ) =>
-      send(alice, {
-        conversationId,
-        text: "(close :norm exchange)",
-        replyToMsgId,
-      });
-
+    const first = yield* send(bob, { message: open });
+    const second = yield* send(bob, { message: open });
+    yield* send(alice, { ...first, message: close });
+    yield* send(alice, { ...second, message: close });
+    yield* send(bob, { ...second, message: open });
     expect(
-      (yield* close(second.conversationId, first.msgId).pipe(Effect.flip))
-        .reason,
-    ).toBe("violation");
-    yield* close(first.conversationId, first.msgId);
-    yield* close(second.conversationId, second.msgId);
-    expect(
-      (yield* send(bob, {
-        conversationId: second.conversationId,
-        ...open,
-      })).conversationId,
-    ).toBe(second.conversationId);
+      (yield* messagesOf(alice, second.conversationId)).map(
+        ({ message }) => message.fields,
+      ),
+    ).toEqual([open, close, open]);
   }));
 
 it("continues a conversation's history from the cursor a page returned, with what was sent since", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob();
-    const { conversationId } = yield* send(bob, { text: "Message 0" });
-    const say = (text: string) => send(bob, { conversationId, text });
-    for (let index = 1; index < 51; index += 1) {
-      yield* say(`Message ${index}`);
+    const { conversationId } = yield* send(bob, { message: say("Message 0") });
+    const write = (text: string) =>
+      send(bob, { conversationId, message: say(text) });
+    for (let i = 1; i < 51; i += 1) {
+      yield* write(`Message ${i}`);
     }
-    yield* send(bob, { text: "Another conversation" });
-
-    const first = yield* callTool(alice, "read_conversation", {
+    yield* send(bob, { message: say("Another conversation") });
+    const first = yield* callTool(alice, "read_events", { conversationId });
+    yield* write("Later message");
+    const rest = yield* callTool(alice, "read_events", {
       conversationId,
+      cursor: first.cursor,
     });
-    yield* say("Later message");
-    const rest = yield* callTool(alice, "read_conversation", {
-      conversationId,
-      cursor: first.nextCursor,
-    });
-
-    expect(first.entries).toHaveLength(50);
-    expect(rest.entries.map((entry) => entry.message.text)).toEqual([
-      "Message 50",
-      "Later message",
-    ]);
-    expect(rest.nextCursor).toBeUndefined();
+    expect(first.events).toHaveLength(50);
+    expect(rest.events).toMatchObject(
+      ["Message 50", "Later message"].map((text) => ({
+        data: { message: { fields: say(text) } },
+      })),
+    );
+    expect(rest.hasMore).toBe(false);
   }));
 
 it("closes a conversation for both members, who can still read it, while their other conversations go on", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob();
-    const { conversationId } = yield* send(bob, { text: "Hello" });
-    const other = yield* send(bob, { text: "Elsewhere" });
+    const { conversationId } = yield* send(bob, { message: say("Hello") });
+    const other = yield* send(bob, { message: say("Elsewhere") });
 
     for (const closer of [bob, alice]) {
       expect(
@@ -589,110 +497,107 @@ it("closes a conversation for both members, who can still read it, while their o
     }
     for (const sender of [bob, alice]) {
       expect(
-        yield* send(sender, { conversationId, text: "Late" }).pipe(Effect.flip),
+        yield* send(sender, { conversationId, message: say("Late") }).pipe(
+          Effect.flip,
+        ),
       ).toEqual({
-        reason: "conversation-closed",
-        conversationId,
-        message: `Conversation ${conversationId} is closed, so nothing more can be sent in it.`,
+        reason: "closed",
+        message: "This conversation is closed.",
       });
     }
-    expect(yield* historyOf(alice, conversationId)).toEqual(["received"]);
+    expect(yield* messagesOf(alice, conversationId)).toMatchObject([
+      { message: { fields: say("Hello") } },
+    ]);
     yield* send(alice, {
       conversationId: other.conversationId,
-      text: "Still open",
+      message: say("Still open"),
     });
     expect(
       yield* callTool(bob, "close_conversation", {
         conversationId: yield* newConversationId,
       }).pipe(Effect.flip),
-    ).toMatchObject({ reason: "unknown-conversation" });
+    ).toMatchObject({ reason: "unknown_conversation" });
   }));
 
-it("lists every conversation once, oldest first, with its client, and a client only its own", () =>
+it("returns every conversation's messages in order and limits each client to its own", () =>
   Effect.gen(function* () {
     const server = yield* inProcessServer();
     const alice = yield* server.signInAs("alice");
-    const listed: Array<{ conversationId: string; client: string }> = [];
-    for (const owner of ["one", "two", "three", "two"]) {
-      const client = yield* server.signInAs(owner);
-      const { conversationId } = yield* send(client, { text: "Hello" });
-      yield* send(client, { conversationId, text: "Again" });
-      listed.push({ conversationId, client: client.name });
+    const expected: Array<{
+      conversationId: string;
+      message: { sender: { userId: string } };
+    }> = [];
+    for (const userId of ["one", "two", "three", "two"]) {
+      const client = yield* server.signInAs(userId);
+      const { conversationId } = yield* send(client, { message: say("Hello") });
+      yield* send(client, { conversationId, message: say("Again") });
+      const event = { conversationId, message: { sender: { userId } } };
+      expected.push(event, event);
     }
     const two = yield* server.signInAs("two");
-
-    expect(yield* callTool(alice, "list_conversations")).toEqual({
-      conversations: listed,
-    });
-    expect(yield* callTool(two, "list_conversations")).toEqual({
-      conversations: listed.filter(({ client }) => client === two.name),
-    });
+    expect(yield* messagesOf(alice)).toMatchObject(expected);
+    expect(yield* messagesOf(two)).toMatchObject(
+      expected.filter(({ message }) => message.sender.userId === "two"),
+    );
   }));
 
-it("lists conversations a page of fifty at a time, continuing after the cursor a page returned", () =>
+it("reads conversation openings a page of fifty at a time, continuing after the cursor a page returned", () =>
   Effect.gen(function* () {
     const { alice, bob } = yield* aliceAndBob();
     const started = yield* Effect.forEach(
       Array.from({ length: 51 }),
       () =>
         Effect.map(
-          send(bob, { text: "Hello" }),
+          send(bob, { message: say("Hello") }),
           ({ conversationId }) => conversationId,
         ),
       { concurrency: 1 },
     );
 
-    const first = yield* callTool(alice, "list_conversations");
-    const rest = yield* callTool(alice, "list_conversations", {
-      cursor: first.nextCursor,
+    const first = yield* callTool(alice, "read_events");
+    const rest = yield* callTool(alice, "read_events", {
+      cursor: first.cursor,
     });
 
     expect(
-      [...first.conversations, ...rest.conversations].map(
-        ({ conversationId }) => conversationId,
-      ),
+      [...first.events, ...rest.events].map(({ data }) => data.conversationId),
     ).toEqual(started);
-    expect(first.conversations).toHaveLength(50);
-    expect(rest.nextCursor).toBeUndefined();
+    expect(first.events).toHaveLength(50);
+    expect(rest.hasMore).toBe(false);
   }));
 
 it("prepares an empty database and leaves a prepared one as it is", () =>
   Effect.gen(function* () {
-    const database = yield* openTestDatabase();
-    yield* prepareTables(database.sql);
-    yield* database.sql`INSERT INTO firewall_checks (checked_at, record) VALUES (1, 'kept')`;
-    yield* prepareTables(database.sql);
-    expect(yield* database.sql`SELECT record FROM firewall_checks`).toEqual([
-      { record: "kept" },
-    ]);
-    expect(yield* database.sql`SELECT * FROM messages`).toEqual([]);
+    const { url } = yield* openTestDatabase();
+    const store = yield* openEvents(url);
+    const event = {
+      conversationId: yield* newConversationId,
+      timestamp: 1,
+      type: "kept",
+    };
+    yield* store.append([event]);
+    expect((yield* (yield* openEvents(url)).read()).entries).toEqual([event]);
   }));
 
-it("rejects a database whose tables another version of the server created", () =>
+it("refuses an incompatible event table", () =>
   Effect.gen(function* () {
     const database = yield* openTestDatabase();
-    yield* prepareTables(database.sql);
-    yield* database.sql`ALTER TABLE firewall_checks RENAME COLUMN checked_at TO decided_at`;
-
-    expect(yield* prepareTables(database.sql).pipe(Effect.flip)).toMatchObject({
-      reason: "schema",
-    });
+    yield* database.sql`CREATE TABLE events (value TEXT NOT NULL)`;
+    expect(yield* Effect.flip(openEvents(database.url))).toHaveProperty(
+      "_tag",
+      "SqlError",
+    );
   }));
 
-it("rejects a database that has other tables without changing their records", () =>
+it("leaves records in unrelated tables unchanged", () =>
   Effect.gen(function* () {
     const database = yield* openTestDatabase();
     yield* database.sql`CREATE TABLE retained (value TEXT NOT NULL)`;
     yield* database.sql`INSERT INTO retained VALUES ('prior installation')`;
-    expect(yield* prepareTables(database.sql).pipe(Effect.flip)).toMatchObject({
-      reason: "schema",
-    });
+    yield* openEvents(database.url);
     expect(yield* database.sql`SELECT * FROM retained`).toEqual([
       { value: "prior installation" },
     ]);
-    expect(
-      yield* database.sql`SELECT tablename AS name FROM pg_tables WHERE schemaname=current_schema()`,
-    ).toEqual([{ name: "retained" }]);
   }));
 
 const accounts = fc.array(
@@ -704,62 +609,51 @@ const accounts = fc.array(
 );
 
 it.prop(
-  "gives each issuer and subject pair one name of its own, however many sign in at once or again",
+  "keeps the same identity for each issuer and subject across concurrent connections",
   [accounts],
   ([owners]) =>
     Effect.gen(function* () {
       const server = yield* inProcessServer();
-      const nameOf = (owner: (typeof owners)[number]) =>
-        Effect.map(server.signInAs(owner), (signedIn) => signedIn.name);
-      const names = yield* Effect.forEach(owners, nameOf, {
+      const identityOf = (owner: (typeof owners)[number]) =>
+        Effect.gen(function* () {
+          const client = yield* server.signInAs(owner);
+          const { conversationId } = yield* send(client, {
+            message: say("Hello"),
+          });
+          return (yield* messagesOf(client, conversationId))[0]?.message.sender;
+        });
+      const identities = yield* Effect.forEach(owners, identityOf, {
         concurrency: owners.length,
       });
-      expect(yield* Effect.forEach(owners, nameOf, { concurrency: 1 })).toEqual(
-        names,
-      );
       expect(
-        new Set(
-          owners.map(
-            (owner, index) =>
-              `${owner.issuer} ${owner.subject} ${names[index] ?? ""}`,
-          ),
-        ).size,
-      ).toBe(new Set(names).size);
+        yield* Effect.forEach(owners, identityOf, { concurrency: 1 }),
+      ).toEqual(identities);
+      expect(identities).toEqual(
+        owners.map(({ issuer, subject }) => ({
+          clientId: issuer,
+          userId: subject,
+          agentId: subject,
+        })),
+      );
     }),
   { fastCheck: { numRuns: 10 } },
 );
 
-/** A server whose firewall refuses exactly the messages whose text is `refused`, with Alice and two clients signed in. */
 const refusingByText = Effect.gen(function* () {
-  const check: Firewall["check"] = (...[, message]) =>
+  const check: FirewallRule["check"] = (message) =>
     Effect.succeed(
-      message.text === "refused"
-        ? {
-            kind: "refused",
-            checkId: "chk_refused",
-            reason: "violation",
-            feedback: ["Not that."],
-          }
-        : { kind: "allowed" },
+      message.fields.text === "refused"
+        ? { type: "blocked", feedback: ["Not that."] }
+        : { type: "allowed" },
     );
-  const server = yield* inProcessServer({
-    firewall: { check },
-  });
-  const alice = yield* server.signInAs("alice");
-  const clients = {
-    bob: yield* server.signInAs("bob"),
-    carol: yield* server.signInAs("carol"),
-  };
-  /** The ids of the messages Alice may read after `cursor`, in read order, with the cursor to read on from. */
-  const inbox = (cursor?: string) =>
-    Effect.map(
-      callTool(alice, "receive_messages", { cursor }),
-      ({ entries, nextCursor }) => ({
-        ids: entries.map(({ message }) => message.msgId),
-        nextCursor,
-      }),
-    );
-  return { clients, inbox };
+  const { server, alice, bob } = yield* aliceAndBob({ firewall: { check } });
+  const clients = { bob, carol: yield* server.signInAs("carol") };
+  const read = (cursor?: string) =>
+    Effect.map(readMessages(alice, { cursor }), (page) => ({
+      ids: page.entries.map((entry) => entry.conversationId),
+      cursor: page.cursor,
+    }));
+  return { clients, read, latest: server.store.latest };
 });
 
 const steps = fc.array(
@@ -778,33 +672,30 @@ const steps = fc.array(
   { maxLength: 40 },
 );
 
-it("returns, for any cursor a read gave, every message that became readable since that read in the order it did, and none for a read without a cursor", () =>
+it("returns the visible messages that followed any cursor in append order", () =>
   Effect.gen(function* () {
-    const { clients, inbox } = yield* refusingByText;
-    /** The ids of the messages alice may read, in the order they were stored. */
-    const expected: string[] = [];
-    /** Each cursor a read returned, with the count of messages readable when it did. */
-    const cursors: Array<{ cursor: string; through: number }> = [];
+    const { clients, read, latest } = yield* refusingByText;
     const holds = fc.asyncProperty(steps, (sequence) =>
       Effect.gen(function* () {
+        const start = String(yield* latest);
+        const expected: string[] = [];
+        const cursors: Array<{ cursor: string; through: number }> = [];
         for (const step of sequence) {
           if (step.step === "send") {
-            const sender = clients[step.author];
+            const sent = yield* send(clients[step.author], {
+              message: say(step.readable ? "hello" : "refused"),
+            });
             if (step.readable) {
-              expected.push((yield* send(sender, { text: "hello" })).msgId);
-            } else {
-              yield* Effect.flip(send(sender, { text: "refused" }));
+              expected.push(sent.conversationId);
             }
           } else {
             const presented =
               step.cursor === undefined
                 ? undefined
                 : cursors.at(-1 - step.cursor);
-            const read = yield* inbox(presented?.cursor);
-            expect(read.ids).toEqual(
-              expected.slice(presented?.through ?? expected.length),
-            );
-            cursors.push({ cursor: read.nextCursor, through: expected.length });
+            const page = yield* read(presented?.cursor ?? start);
+            expect(page.ids).toEqual(expected.slice(presented?.through ?? 0));
+            cursors.push({ cursor: page.cursor, through: expected.length });
           }
         }
       }).pipe(Effect.runPromise),
@@ -812,24 +703,24 @@ it("returns, for any cursor a read gave, every message that became readable sinc
     yield* Effect.tryPromise(() => fc.assert(holds, { numRuns: 30 }));
   }));
 
-it("gives messages stored at the same time distinct places in their recipient's read order", () =>
+it("gives simultaneous messages distinct places in the event stream", () =>
   Effect.gen(function* () {
-    const { clients, inbox } = yield* refusingByText;
+    const { clients, read } = yield* refusingByText;
     const sent = yield* Effect.forEach(
       Arr.makeBy(12, (index) => (index % 2 === 0 ? "bob" : "carol")),
       (author) =>
         Effect.map(
-          send(clients[author], { text: "hello" }),
-          ({ msgId }) => msgId,
+          send(clients[author], { message: say("hello") }),
+          ({ conversationId }) => conversationId,
         ),
       { concurrency: 12 },
     );
-    const read = yield* inbox("0");
-    expect(new Set(read.ids)).toEqual(new Set(sent));
-    expect(read.nextCursor).toBe("12");
+    const page = yield* read("0");
+    expect(new Set(page.ids)).toEqual(new Set(sent));
+    expect((yield* read(page.cursor)).ids).toEqual([]);
   }));
 
-it("delivers the six hold-then-confirm acts and refuses a check-in before the hold ends", () =>
+it("delivers the six hold-then-confirm messages and refuses a check-in before the hold ends", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const document = yield* fs.readFileString(
@@ -837,56 +728,51 @@ it("delivers the six hold-then-confirm acts and refuses a check-in before the ho
         new URL("../examples/meetings/hold-then-confirm.lisp", import.meta.url),
       ),
     );
-    const norms = Either.getOrThrow(compileNorms([document]));
+    const norms = Either.getOrThrow(compileDefinitions([document]));
     const { alice, bob } = yield* aliceAndBob({
       norms,
       provider: { answer: (request) => Effect.succeed(answersTo(request)) },
     });
-    const request = yield* send(bob, {
-      text: '(request :norm hold-then-confirm :topic "Thesis outline")',
-    });
-    const { conversationId } = request;
-    const proposal = yield* send(alice, {
-      conversationId,
-      replyToMsgId: request.msgId,
-      text: '(propose :norm hold-then-confirm :options ("2030-06-03T15:00:00Z" "2030-06-04T15:00:00Z") :length "PT30M")',
-    });
-    const acceptance = yield* send(bob, {
-      conversationId,
-      replyToMsgId: proposal.msgId,
-      text: '(accept-proposal :norm hold-then-confirm :available ("2030-06-04T15:00:00Z"))',
-    });
-    const hold = yield* send(alice, {
-      conversationId,
-      replyToMsgId: acceptance.msgId,
-      text: "(agree :norm hold-then-confirm :recheck-after 5)",
-    });
-    const checkIn = {
-      conversationId,
-      replyToMsgId: hold.msgId,
-      text: "(query-if :norm hold-then-confirm)",
+    const norm = "hold-then-confirm";
+    const slot = "2030-06-04T15:00:00Z";
+    const request = { norm, type: "request", topic: "Thesis outline" };
+    const { conversationId } = yield* send(bob, { message: request });
+    const write = (
+      agent: SignedIn,
+      message: Readonly<Record<string, unknown>>,
+    ) => send(agent, { conversationId, message });
+    const proposal = {
+      norm,
+      type: "propose",
+      options: ["2030-06-03T15:00:00Z", slot],
+      length: "PT30M",
     };
-    expect((yield* send(bob, checkIn).pipe(Effect.flip)).reason).toBe(
-      "refused",
-    );
+    const acceptance = { norm, type: "accept-proposal", available: [slot] };
+    const hold = { norm, type: "agree", "recheck-after": 5 };
+    const checkIn = { norm, type: "query-if" };
+    const confirm = { norm, type: "confirm", slot };
+    yield* write(alice, proposal);
+    yield* write(bob, acceptance);
+    yield* write(alice, hold);
+    yield* write(bob, checkIn);
+    const feedback = (yield* messagesOf(bob, conversationId)).at(-1)?.message;
+    expect(feedback?.sender).toBe("server");
+    expect(feedback?.fields.text).toBeTypeOf("string");
     yield* Effect.sleep("5 seconds");
-    const query = yield* send(bob, checkIn);
-    const confirm = yield* send(alice, {
-      conversationId,
-      replyToMsgId: query.msgId,
-      text: '(confirm :norm hold-then-confirm :slot "2030-06-04T15:00:00Z")',
-    });
-    const ids = [request, proposal, acceptance, hold, query, confirm].map(
-      (sent) => sent.msgId,
-    );
-    const clientHistory = yield* callTool(bob, "read_conversation", {
-      conversationId,
-    });
-    const serverHistory = yield* callTool(alice, "read_conversation", {
-      conversationId,
-    });
-    expect(clientHistory.entries.map((entry) => entry.message.msgId)).toEqual(
-      ids,
-    );
-    expect(serverHistory.entries).toEqual(clientHistory.entries);
+    yield* write(bob, checkIn);
+    yield* write(alice, confirm);
+    const clientHistory = yield* messagesOf(bob, conversationId);
+    const serverHistory = yield* messagesOf(alice, conversationId);
+    expect(serverHistory.map(({ message }) => message.fields)).toEqual([
+      request,
+      proposal,
+      acceptance,
+      hold,
+      checkIn,
+      confirm,
+    ]);
+    expect(serverHistory).toEqual([
+      ...clientHistory.slice(0, 4),
+      ...clientHistory.slice(6),
+    ]);
   }).pipe(Effect.provide(NodeFileSystem.layer)));

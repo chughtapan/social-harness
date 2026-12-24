@@ -8,7 +8,7 @@
       "client": "SHARNESS_CLIENT_TOKEN"
     }
   },
-  "serverAgent": { "name": "server", "subject": "server" },
+  "serverAgent": { "subject": "server" },
   "normsDirectory": ".",
   "decisionProvider": { "model": "jev-latest" }
 }

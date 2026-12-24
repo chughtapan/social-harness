@@ -79,7 +79,11 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
     claims: { readonly scope?: string; readonly secondsLeft?: number } = {},
   ) =>
     Effect.tryPromise(() =>
-      new SignJWT({ scope: claims.scope ?? requiredScope })
+      new SignJWT({
+        client_id: "test-client",
+        agent_id: subject,
+        scope: claims.scope ?? requiredScope,
+      })
         .setProtectedHeader({ alg: "RS256", kid })
         .setIssuer(issuer)
         .setAudience(audience)

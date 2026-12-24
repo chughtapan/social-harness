@@ -21,6 +21,9 @@ import {
   type Shape,
 } from "./norm.js";
 
+/** Constraints used by the norm service when checking messages. */
+export { FORMATS, hasFormat, isSatisfied, judgedFields } from "./norm.js";
+
 /** One rule applied to a norm: whether the norm breaks it, and the rule's text. The text never quotes the document. */
 type Applied = readonly [broken: boolean, rule: string];
 

@@ -61,7 +61,7 @@
       "entrypoints": [
         "src/database.ts"
       ],
-      "reason": "The tables: each message with the firewall's check of it, and the record of each check"
+      "reason": "Append and read events in a shared PostgreSQL table"
     },
     {
       "name": "server",
@@ -71,7 +71,7 @@
       "entrypoints": [
         "src/server.ts"
       ],
-      "reason": "What agents do: send messages, read their inbox and their conversation"
+      "reason": "Send messages, read events and close conversations"
     },
     {
       "name": "mcp",

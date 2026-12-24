@@ -82,7 +82,7 @@ const localVerifier = Effect.fn("localVerifier")(function* (
             scopes: [],
             resource,
             expiresAt,
-            extra: { issuer, subject },
+            extra: { issuer, subject, agentId: subject },
           });
     },
   };
@@ -109,6 +109,16 @@ export const issuerKeys = Effect.fn("issuerKeys")(function* (
   return { metadata, keys: createRemoteJWKSet(new URL(metadata.jwks_uri)) };
 });
 
+const verifiedClaims = Schema.is(
+  Schema.Struct({
+    sub: Schema.NonEmptyString,
+    client_id: Schema.NonEmptyString,
+    agent_id: Schema.NonEmptyString,
+    exp: Schema.optional(Schema.Number),
+    scope: Schema.optional(Schema.String),
+  }),
+);
+
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
 const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
   issuer,
@@ -127,16 +137,22 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
           audience: resource.href,
           algorithms: ["RS256"],
         }).catch(() => undefined);
-        if (!signed?.payload.sub) {
+        if (!signed || !verifiedClaims(signed.payload)) {
           throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token");
         }
-        const { sub, scope: granted, exp } = signed.payload;
+        const {
+          sub,
+          scope: granted,
+          exp,
+          client_id: clientId,
+          agent_id: agentId,
+        } = signed.payload;
         return {
           token,
-          clientId: "",
+          clientId,
           scopes: typeof granted === "string" ? granted.split(" ") : [],
           expiresAt: exp,
-          extra: { issuer, subject: sub },
+          extra: { issuer, subject: sub, agentId },
         };
       },
     },

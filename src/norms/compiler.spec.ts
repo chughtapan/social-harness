@@ -4,13 +4,11 @@ import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, Either, FastCheck as fc } from "effect";
-import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it as vitestIt } from "vitest";
 import { compileDefinitions } from "../norms.js";
 import { compileNorm } from "./compiler.js";
-import { compileNorms } from "./hosted.js";
 
 const shipped = fileURLToPath(
   new URL("../../examples/meetings/", import.meta.url),
@@ -83,7 +81,7 @@ it("compiles every shipped norm document to the norm its file is named for", () 
   }).pipe(Effect.provide(NodeContext.layer)));
 
 vitestIt(
-  "compiles a document to a norm with that document, its digest, and a form requiring exactly the fields not marked optional",
+  "compiles a document to a norm with that document and a form requiring exactly the fields not marked optional",
   () => {
     fc.assert(
       fc.property(fields, (declared) => {
@@ -91,9 +89,6 @@ vitestIt(
         const norm = Either.getOrThrow(compileNorm(text));
         const open = norm.forms.find((form) => form.performative === "open");
         expect(norm.document).toBe(text);
-        expect(norm.digest).toBe(
-          createHash("sha256").update(text, "utf8").digest("hex"),
-        );
         expect(
           open?.fields.map(({ name, type, optional }) => ({
             name,
@@ -278,10 +273,10 @@ vitestIt(
   "compiles the norms of several documents, and publishes each with its name, its description and its whole document",
   () => {
     const norms = Either.getOrThrow(
-      compileNorms([documentOf("second"), documentOf("first")]),
+      compileDefinitions([documentOf("second"), documentOf("first")]),
     );
 
-    expect(norms.documents).toEqual(
+    expect(norms.published).toMatchObject(
       ["second", "first"].map((name) => ({
         name,
         description: "",
@@ -302,7 +297,7 @@ vitestIt.each([
   ["a document that is not closed", [`${documentOf("ask")}(`]],
 ])("compiles no norms from %s", (...[, documents]) => {
   expect(
-    Either.match(compileNorms(documents), {
+    Either.match(compileDefinitions(documents), {
       onLeft: () => "none",
       onRight: () => "compiled",
     }),

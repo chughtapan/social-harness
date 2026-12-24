@@ -8,8 +8,13 @@
 
 import { Data, Effect, Schema } from "effect";
 import { jwtVerify } from "jose";
-import type { Account } from "../../database.js";
 import { issuerKeys } from "../authentication.js";
+
+/** The account that the PAP server verified for this request. */
+export interface Account {
+  readonly subject: string;
+  readonly scopes: readonly string[];
+}
 
 /** The `poppy.signIn` setting: the `scopes` the server agent can ask a personal agent's user to sign in with. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.

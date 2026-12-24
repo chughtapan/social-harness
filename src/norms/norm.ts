@@ -19,16 +19,12 @@ import { Predicate } from "effect";
 /** The member of a conversation that sends a message: the client or the server agent. */
 export type Role = "client" | "server";
 
-/**
- * One norm. `document` is the text it was compiled from, and `digest` is
- * the SHA-256 of that text.
- */
+/** A norm and the document it was compiled from. */
 export interface Norm {
   readonly name: string;
   readonly description: string;
   readonly forms: readonly Form[];
   readonly document: string;
-  readonly digest: string;
 }
 
 /**
@@ -142,21 +138,6 @@ export type EarlierAct =
   | { readonly kind: "performative"; readonly performative: string }
   | { readonly kind: "fact"; readonly fact: string };
 
-/** A field's value: any JSON value except null. */
-export type FieldValue =
-  | string
-  | number
-  | boolean
-  | readonly FieldValue[]
-  | { readonly [name: string]: FieldValue };
-
-/** One act. `fields` maps each field name the act includes to its value. */
-export interface Act {
-  readonly performative: string;
-  readonly norm: string;
-  readonly fields: Readonly<Record<string, FieldValue>>;
-}
-
 /**
  * Whether `text` is a valid name for a norm, performative, field or fact: a
  * lowercase letter followed by lowercase letters, digits or hyphens, at
@@ -164,11 +145,6 @@ export interface Act {
  */
 export function isName(text: string): boolean {
   return /^[a-z][a-z0-9-]{0,63}$/u.test(text);
-}
-
-/** Whether a value is a list, rather than a record or a single value. */
-export function isList(value: FieldValue): value is readonly FieldValue[] {
-  return Array.isArray(value);
 }
 
 /** Finds a form's field by name, or returns undefined. */

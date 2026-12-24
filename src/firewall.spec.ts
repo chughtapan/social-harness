@@ -1,4 +1,4 @@
-/** @file A check maps each text rule's answer to a decision and what its caller saves, whichever member sent the message, and Jev's failures make a check unavailable. */
+/** @file A check maps each text rule's answer to a decision and feedback, whichever member sent the message, and Jev's failures make a check unavailable. */
 
 import { FetchHttpClient } from "@effect/platform";
 import { effect as it, live } from "@effect/vitest";
@@ -11,7 +11,6 @@ import {
   TestClock,
 } from "effect";
 import { describe, expect } from "vitest";
-import type { Norms, Role, TextRule } from "./norms.js";
 import {
   type Answer,
   type Answering,
@@ -21,35 +20,39 @@ import {
 import {
   DecisionProviderError,
   type DecisionRequest,
-  type FieldValue,
   jevClient,
   makeDecisionProvider,
 } from "./decision-provider.js";
-import { type CheckedMessage, makeFirewall } from "./firewall.js";
-import { AgentName, newConversationId, TextMessage } from "./messages.js";
+import { contentRules, firewall } from "./firewall.js";
+import {
+  AgentId,
+  ClientId,
+  newConversationId,
+  newMsgId,
+  UserId,
+} from "./messages.js";
+import { messageNorm, type Norms } from "./norms.js";
 
-type StructureCheck = Norms["structureCheck"];
-
+type TextRule = ReturnType<Norms["rulesFor"]>[number];
 const senders = ["client", "server"] as const;
-
-const alice = AgentName.make("alice");
-const bob = AgentName.make("bob");
+const bob = {
+  clientId: ClientId.make("client"),
+  userId: UserId.make("user"),
+  agentId: AgentId.make("bob"),
+};
 /** The conversation of every message here. */
 const conversationId = Effect.runSync(newConversationId);
 const proposal: TextRule = {
+  field: "text",
   id: "proposal-acceptance",
   text: "Availability is not acceptance.",
 };
 /** A rule the provider of `certain` always finds broken. */
 const privacy: TextRule = {
+  field: "text",
   id: "privacy",
   text: "Do not reveal the owner's private records.",
 };
-
-/** A structure check that passes every message with `textRules` to judge. */
-const passing =
-  (textRules: readonly TextRule[], instance?: FieldValue): StructureCheck =>
-  () => ({ kind: "passed", textRules, instance });
 
 /** A provider that answers as `answersTo` does and adds each request to `requests`. */
 function answering(
@@ -68,55 +71,51 @@ function answering(
 /** Finds `privacy` broken and every other rule followed, with certainty. */
 const certain = answering({ [privacy.id]: "violation" });
 
-/** What a test's firewall differs in from that of the server agent Alice, whose norms give every message `privacy` and whose provider is `certain`. */
 interface Setup {
-  readonly rules?: readonly TextRule[];
-  readonly provider?: Answering;
+  readonly rules?: TextRule[];
+  readonly provider?: Answering | null;
   readonly minimumProbability?: number;
   readonly timeoutMilliseconds?: number;
-  readonly earlier?: readonly CheckedMessage[];
-  readonly structureCheck?: StructureCheck;
-  readonly historyLimit?: number;
+  readonly fields?: Readonly<Record<string, unknown>>;
 }
 
-/** The client Bob's plain message to Alice. */
-const fromBob = TextMessage.create({
-  conversationId,
-  author: bob,
-  recipient: alice,
-  text: "Hello",
-});
-
-/** Checks Alice's message to Bob when the server sends, or Bob's message to her when the client does, with her firewall under `setup`. */
-function check(sender: Role, setup: Setup = {}) {
-  const firewall = firewallOf(setup);
+/** Apply the published message schema before asking the provider about the selected fields. */
+function check(sender: (typeof senders)[number], setup: Setup = {}) {
   return Effect.gen(function* () {
-    const message =
+    const [norm] = messageNorm.published;
+    if (!norm) {
+      return yield* Effect.dieMessage("Missing built-in norm");
+    }
+    const rules = yield* contentRules(() => setup.rules ?? [privacy], {
+      minimumProbability: setup.minimumProbability ?? 0.5,
+      maximumConcurrentChecks: 4,
+      provider:
+        setup.provider === null
+          ? undefined
+          : makeDecisionProvider({
+              ...(setup.provider ?? certain),
+              timeoutMilliseconds: setup.timeoutMilliseconds ?? 5000,
+            }),
+    });
+    const text =
       sender === "server"
-        ? yield* TextMessage.create({
-            conversationId,
-            author: alice,
-            recipient: bob,
-            text: "The private record says the owner is away.",
-          })
-        : yield* fromBob;
-    return yield* firewall.check(sender, message, setup.earlier ?? []);
-  });
-}
-
-/** Alice's firewall under `setup`. */
-function firewallOf(setup: Setup = {}) {
-  return makeFirewall({
-    norms: {
-      structureCheck: setup.structureCheck ?? passing(setup.rules ?? [privacy]),
-    },
-    minimumProbability: setup.minimumProbability ?? 0.5,
-    maximumConcurrentChecks: 4,
-    provider: makeDecisionProvider({
-      ...(setup.provider ?? certain),
-      timeoutMilliseconds: setup.timeoutMilliseconds ?? 5_000,
-    }),
-    historyLimit: setup.historyLimit,
+        ? "The private record says the owner is away."
+        : "Hello";
+    return yield* firewall(rules)
+      .check(
+        {
+          id: yield* newMsgId,
+          sender: sender === "server" ? "server" : bob,
+          fields: setup.fields ?? { norm: "message", type: "say", text },
+        },
+        {
+          conversationId,
+          client: bob,
+          instance: { state: "new", norm },
+          activeInstances: [],
+        },
+      )
+      .pipe(Effect.merge);
   });
 }
 
@@ -143,18 +142,10 @@ it.prop(
         provider: answering({ [proposal.id]: answer(choice, probability) }),
         minimumProbability,
       });
-      const refused = (reason: string) => ({
-        kind: "refused",
-        reason,
-        feedback: [proposal.text],
-      });
-      const settled = {
-        compliant: { kind: "allowed" },
-        violation: refused("violation"),
-      }[choice];
-
       expect(result).toMatchObject(
-        probability < minimumProbability ? refused("unsure") : settled,
+        probability < minimumProbability || choice === "violation"
+          ? { type: "blocked", feedback: [proposal.text] }
+          : { type: "allowed" },
       );
     }),
 );
@@ -171,7 +162,7 @@ it("refuses a message as unsure when its choice meets the minimum probability bu
       }),
     });
     expect(result).toMatchObject({
-      reason: "unsure",
+      type: "blocked",
       feedback: [proposal.text],
     });
   }));
@@ -190,28 +181,22 @@ it.prop(
         minimumProbability: 0.8,
       });
       expect(result).toMatchObject({
-        kind: "refused",
-        reason: "violation",
+        type: "blocked",
+        feedback:
+          choice === "violation" && probability >= 0.8
+            ? [privacy.text, proposal.text]
+            : [privacy.text],
       });
     }),
 );
 
 it.each(senders)(
-  "refuses a message the %s sends that breaks a rule, with the rule's text as feedback and a record that names the sender and the conversation's client",
+  "refuses a message the %s sends that breaks a rule, with the rule's text as feedback",
   (sender) =>
     Effect.gen(function* () {
       expect(yield* check(sender)).toMatchObject({
-        kind: "refused",
-        reason: "violation",
+        type: "blocked",
         feedback: [privacy.text],
-        record: {
-          sender,
-          client: bob,
-          decision: "refused",
-          reason: "violation",
-          refusedBy: [{ ruleId: privacy.id, feedback: privacy.text }],
-          checkedRuleIds: [privacy.id],
-        },
       });
     }),
 );
@@ -238,12 +223,8 @@ it.each([
     Effect.gen(function* () {
       for (const sender of senders) {
         const result = yield* check(sender, { provider });
-        expect(result).toMatchObject({
-          kind: "refused",
-          reason: "unavailable",
-          feedback: [],
-        });
-        expect(result).not.toHaveProperty("record");
+        expect(result).toBeInstanceOf(DecisionProviderError);
+        expect(result).not.toHaveProperty("feedback");
       }
     }),
 );
@@ -270,60 +251,21 @@ it.each(senders)(
 
       expect(others).toEqual([]);
       expect(result).toMatchObject({
-        kind: "allowed",
-        record: { checkedRuleIds: [proposal.id, privacy.id] },
+        type: "allowed",
       });
       expect(Object.keys(request?.questions ?? {})).toEqual(["q0", "q1"]);
-      expect(state).toEqual({ sender, rules });
+      expect(state).toEqual({
+        sender,
+        rules: rules.map(({ id, text }) => ({ id, text })),
+      });
     }),
 );
 
 it("makes the check of a message that has rules unavailable when the server names no decision provider", () =>
   Effect.gen(function* () {
-    const firewall = makeFirewall({
-      norms: { structureCheck: passing([privacy]) },
-    });
-
-    expect(yield* firewall.check("client", yield* fromBob, [])).toMatchObject({
-      kind: "refused",
-      reason: "unavailable",
-    });
-  }));
-
-it("shows the provider only the latest earlier messages that fit its byte limit, says it left earlier ones out, and still decides", () =>
-  Effect.gen(function* () {
-    const requests: DecisionRequest[] = [];
-    const large = {
-      message: yield* TextMessage.create({
-        conversationId,
-        author: bob,
-        recipient: alice,
-        text: "x".repeat(32_000),
-      }),
-      sender: "client" as const,
-      checkedAt: 1,
-    };
-
-    const result = yield* check("client", {
-      rules: [proposal],
-      provider: answering({}, requests),
-      earlier: Array.from({ length: 80 }, () => large),
-    });
-
-    const [shown] = requests.map(({ state }) =>
-      Schema.decodeUnknownSync(
-        Schema.parseJson(
-          Schema.Struct({
-            history: Schema.Array(Schema.Unknown),
-            earlierHistoryOmitted: Schema.Boolean,
-          }),
-        ),
-      )(state),
+    expect(yield* check("client", { provider: null })).toBeInstanceOf(
+      DecisionProviderError,
     );
-    expect(result.kind).toBe("allowed");
-    expect(shown?.history.length).toBeGreaterThan(0);
-    expect(shown?.history.length).toBeLessThan(80);
-    expect(shown?.earlierHistoryOmitted).toBe(true);
   }));
 
 it.prop(
@@ -347,132 +289,68 @@ it.prop(
       const result = yield* Fiber.join(running);
       expect(result).toMatchObject(
         delay < timeoutMilliseconds
-          ? { kind: "allowed" }
-          : { reason: "unavailable" },
+          ? { type: "allowed" }
+          : { _tag: "DecisionProviderError" },
       );
     }),
 );
 
-it("allows every message on a server without norms, with nothing to save", () =>
+it("allows either participant to use the built-in text norm without a provider", () =>
   Effect.gen(function* () {
-    const firewall = makeFirewall({});
-    const message = yield* fromBob;
-
     for (const sender of senders) {
-      expect(yield* firewall.check(sender, message, [])).toEqual({
-        kind: "allowed",
+      expect(yield* check(sender, { rules: [], provider: null })).toEqual({
+        type: "allowed",
       });
     }
   }));
 
-it.prop(
-  "shows the provider the latest earlier messages up to its history limit, and says when it left earlier ones out",
-  [fc.integer({ min: 1, max: 4 }), fc.nat({ max: 6 })],
-  ([historyLimit, sent]) =>
-    Effect.gen(function* () {
-      const requests: DecisionRequest[] = [];
-      const message = yield* fromBob;
-
-      yield* check("client", {
-        provider: answering({}, requests),
-        historyLimit,
-        earlier: Array.from({ length: sent }, () => ({
-          message,
-          sender: "client" as const,
-          checkedAt: 1,
-        })),
-      });
-
-      const [shown] = requests.map(({ state }) =>
-        Schema.decodeUnknownSync(
-          Schema.parseJson(
-            Schema.Struct({
-              history: Schema.Array(Schema.Unknown),
-              earlierHistoryOmitted: Schema.Boolean,
-            }),
-          ),
-        )(state),
-      );
-      expect(shown?.history).toHaveLength(Math.min(sent, historyLimit));
-      expect(shown?.earlierHistoryOmitted).toBe(sent > historyLimit);
-    }),
-  { fastCheck: { numRuns: 20 } },
-);
-
 describe("Firewall structure check", () => {
-  const refusal = {
-    kind: "refused",
-    ruleId: "shape",
-    feedback: "Send a greeting first.",
-  } as const;
-
   it.each(senders)(
-    "refuses a message the %s sends that its structure check refuses, under that check's rule and without asking the provider",
+    "blocks a malformed message from the %s before asking the provider",
     (sender) =>
       Effect.gen(function* () {
         const result = yield* check(sender, {
           provider: { answer: () => Effect.dieMessage("Provider asked") },
-          structureCheck: () => refusal,
+          fields: { norm: "message", type: "say" },
         });
-
         expect(result).toMatchObject({
-          kind: "refused",
-          reason: "violation",
-          feedback: [refusal.feedback],
-          record: {
-            refusedBy: [{ ruleId: "shape" }],
-            checkedRuleIds: ["shape"],
-          },
+          type: "blocked",
+          feedback: [expect.stringContaining("text")],
         });
       }),
   );
 
-  it("asks the provider about a message its structure check passes by that check's rules, shows the provider the instance that check gives, and tells the check which member sent each message and when it was checked", () =>
+  it("passes the message, its instance and the applicable rules to the provider", () =>
     Effect.gen(function* () {
       const requests: DecisionRequest[] = [];
-      const checked: Array<Parameters<StructureCheck>> = [];
-      const earlier = [
-        { message: yield* fromBob, sender: "client" as const, checkedAt: 1 },
-        {
-          message: yield* TextMessage.create({
-            conversationId,
-            author: alice,
-            recipient: bob,
-            text: "Hi",
-          }),
-          sender: "server" as const,
-        },
-      ];
-
       const result = yield* check("client", {
         provider: answering({ [privacy.id]: "violation" }, requests),
-        earlier,
-        structureCheck: (...given) => {
-          checked.push(given);
-          return passing([privacy], { turn: 2 })(...given);
-        },
       });
-
-      expect(checked).toMatchObject([
-        [
-          { sender: "client", text: "Hello" },
-          [
-            { sender: "client", text: "Hello", checkedAt: 1 },
-            { sender: "server", text: "Hi" },
-          ],
-          0,
-        ],
-      ]);
       expect(
         requests.map(({ state, questions }) => [
           Schema.decodeUnknownSync(
-            Schema.parseJson(Schema.Struct({ instance: Schema.Unknown })),
-          )(state).instance,
+            Schema.parseJson(
+              Schema.Struct({
+                candidate: Schema.Unknown,
+                instance: Schema.Unknown,
+                sender: Schema.String,
+              }),
+            ),
+          )(state),
           ruleIdsOf({ state, questions }),
         ]),
-      ).toEqual([[{ turn: 2 }, [privacy.id]]]);
+      ).toMatchObject([
+        [
+          {
+            candidate: { norm: "message", type: "say", text: "Hello" },
+            instance: { norm: "message", facts: [] },
+            sender: "client",
+          },
+          [privacy.id],
+        ],
+      ]);
       expect(result).toMatchObject({
-        kind: "refused",
+        type: "blocked",
         feedback: [privacy.text],
       });
     }));
@@ -552,7 +430,7 @@ describe("Jev", () => {
         expect(body.model).toBe(model);
         expect(body.state).toContain(privacy.text);
         expect(Object.values(body.questions)).toEqual([{ type: "choice" }]);
-        expect(result.kind).toBe("allowed");
+        expect(result).toMatchObject({ type: "allowed" });
       }),
   );
 
@@ -590,7 +468,7 @@ describe("Jev", () => {
       Effect.gen(function* () {
         const { result, requests } = yield* checkWithJev(respond);
 
-        expect(result).toMatchObject({ reason: "unavailable" });
+        expect(result).toMatchObject({ _tag: "DecisionProviderError" });
         expect(requests).toHaveLength(sent);
         expect(JSON.stringify(result)).not.toContain(secret);
       }),

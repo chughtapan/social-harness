@@ -1,45 +1,6 @@
-/** @file The shared identity and message schemas. */
-
-import { Data, Effect, Schema } from "effect";
-import { createHash, randomBytes } from "node:crypto";
-
-/** An agent's name. The server agent's name comes from the settings. A client's name is derived from its owner. */
-export const AgentName = Schema.String.pipe(
-  Schema.minLength(3),
-  Schema.maxLength(32),
-  Schema.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-  Schema.brand("AgentName"),
-  Schema.annotations({
-    identifier: "AgentName",
-    description:
-      "an agent name: 3 to 32 lowercase letters, digits or single hyphens, starting and ending with a letter or digit",
-  }),
-);
-/** A string that passed {@link AgentName}. */
-export type AgentName = typeof AgentName.Type;
-
-/**
- * The name of the client whose owner is `subject` at `issuer`: `agent-` and
- * the first 24 hexadecimal characters of the SHA-256 of the issuer, a zero
- * byte and the subject. An owner has the same name on every request.
- */
-export function clientName(issuer: string, subject: string) {
-  return AgentName.make(
-    `agent-${createHash("sha256")
-      .update(`${issuer}\0${subject}`)
-      .digest("hex")
-      .slice(0, 24)}`,
-  );
-}
-
-/** A message could not be created, usually because its text is not valid Unicode or is too long. */
-class CommunicationError extends Data.TaggedError("CommunicationError")<{
-  readonly reason: "content-invalid";
-}> {
-  override get message(): string {
-    return "send failed: the message content is invalid";
-  }
-}
+/** @file Authenticated participants and the messages they exchange. */
+import { Effect, Schema } from "effect";
+import { randomBytes } from "node:crypto";
 
 /** The application the Client Agent uses. */
 export const ClientId = Schema.NonEmptyString.pipe(Schema.brand("ClientId"));
@@ -49,11 +10,15 @@ export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
 export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
 
 /** The verified identity of one Client Agent. */
-export interface AgentCard {
-  readonly clientId: typeof ClientId.Type;
-  readonly userId: typeof UserId.Type;
-  readonly agentId: typeof AgentId.Type;
-}
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- This schema is shared by message and adapter boundaries.
+export const AgentCard = Schema.Struct({
+  clientId: ClientId,
+  userId: UserId,
+  agentId: AgentId,
+});
+
+/** The three IDs together identify one Client Agent. */
+export type AgentCard = typeof AgentCard.Type;
 
 /** An existing server can assign its own message identifiers. */
 export const externalMsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
@@ -125,53 +90,20 @@ export const newConversationId = Effect.sync(() =>
 const maximumTextBytes = 32_768;
 
 /** A string with no unpaired surrogates, which UTF-8 cannot encode. */
-export const wellFormedString = Schema.String.pipe(
+const wellFormedString = Schema.String.pipe(
   Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
     identifier: "WellFormedUnicodeString",
   }),
 );
 
-/**
- * One message from its author to its recipient, in the conversation
- * `conversationId`. A message never changes after it is created.
- * `replyToMsgId` is the id of the message it replies to, if the sender gave
- * one.
- */
-const messageSchema = Schema.Struct({
-  author: AgentName,
-  recipient: AgentName,
-  conversationId: ConversationId,
-  msgId: MsgId,
-  replyToMsgId: Schema.optional(MsgId),
-  text: wellFormedString.pipe(
-    Schema.filter(
-      (text) => Buffer.byteLength(JSON.stringify(text)) <= maximumTextBytes,
-    ),
+/** Text must fit its JSON representation before the adapter maps it to a message. */
+export const messageText = wellFormedString.pipe(
+  Schema.filter(
+    (text) => Buffer.byteLength(JSON.stringify(text)) <= maximumTextBytes,
   ),
-}).pipe(
-  Schema.filter(({ author, recipient }) => recipient !== author),
-  Schema.annotations({ identifier: "TextMessage" }),
 );
-/**
- * A value that passed the message schema.
- * @useDeclaredType
- */
-export type TextMessage = typeof messageSchema.Type;
 
-/** The message schema, with `create` to make a new message. */
-export const TextMessage = Object.assign(messageSchema, {
-  /** Makes a message with a new id. Fails if the message is not valid, for example when its text is too long. */
-  create: (input: Omit<TextMessage, "msgId">) =>
-    Effect.suspend(() =>
-      Schema.decode(messageSchema)({
-        ...input,
-        msgId: `msg_${randomBytes(32).toString("base64url")}`,
-      }),
-    ).pipe(
-      Effect.catchTag(
-        "ParseError",
-        () => new CommunicationError({ reason: "content-invalid" }),
-      ),
-      Effect.withSpan("TextMessage.create"),
-    ),
-});
+/** Allocate a message ID when the sender’s protocol supplies none. */
+export const newMsgId = Effect.sync(() =>
+  Schema.decodeSync(MsgId)(`msg_${randomBytes(32).toString("base64url")}`),
+);
