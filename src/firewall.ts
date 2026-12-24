@@ -22,19 +22,29 @@ interface CheckSettings {
   readonly maximumConcurrentChecks?: number;
 }
 
+/** @category Firewall rules */
 interface FirewallAllowedResult {
   readonly type: "allowed";
 }
 
+/** @category Firewall rules */
 interface FirewallBlockedResult {
   readonly type: "blocked";
   readonly feedback: readonly string[];
 }
 
-/** A completed check either permits delivery or explains what the sender can correct. */
+/**
+ * A completed check either permits delivery or explains what the sender can correct.
+ *
+ * @category Firewall rules
+ */
 type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
 
-/** What Social Harness knows about the message’s conversation. */
+/**
+ * What Social Harness knows about the message’s conversation.
+ *
+ * @category Firewall rules
+ */
 interface FirewallCtx {
   readonly conversationId: ConversationId;
   readonly client: AgentCard;
@@ -44,7 +54,11 @@ interface FirewallCtx {
   readonly activeInstances: readonly Instance[];
 }
 
-/** The firewall is itself a rule. It runs its rules in order until one blocks. */
+/**
+ * The firewall is itself a rule. It runs its rules in order until one blocks.
+ *
+ * @category Firewall rules
+ */
 export interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
   check(

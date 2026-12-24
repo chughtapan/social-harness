@@ -18,6 +18,7 @@ import {
   type ConversationMessageEvent,
   type FirewallEvent,
   isClosure,
+  type Page,
   PAGE_SIZE,
   type ReadEventsParams,
   visibleTo,
@@ -38,40 +39,61 @@ import { applyAllowed, type Instance, type Norm } from "./norms.js";
  */
 export const MAXIMUM_WAIT_SECONDS = 50;
 
-/** Some adapters record a receipt in the same transaction as the accepted operation. */
+/**
+ * Some adapters record a receipt in the same transaction as the accepted operation.
+ *
+ * @category Conversation operations
+ */
 export type Receipt = (
   id: ConversationId,
-) => Effect.Effect<
-  readonly BaseEvent[],
-  SqlError.SqlError | ParseResult.ParseError | ConversationError
->;
+) => Effect.Effect<readonly BaseEvent[], OperationError>;
 
+/** @category Conversation operations */
+type OperationError =
+  | ConversationError
+  | SqlError.SqlError
+  | ParseResult.ParseError;
+
+/** @category Conversation operations */
 interface SendAllowedResult {
   readonly type: "allowed";
   readonly conversationId: ConversationId;
 }
 
+/** @category Conversation operations */
 interface SendBlockedResult {
   readonly type: "blocked";
   readonly conversationId: ConversationId;
   readonly feedback: readonly string[];
 }
 
+/** @category Conversation operations */
 interface SendUnavailableResult {
   readonly type: "unavailable";
 }
 
+/** @category Conversation operations */
 type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
-interface Conversation {
+/** @category Conversation operations */
+interface ConversationState {
+  /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
+  /** Whether the last allowed message is the Client Agent’s. */
   readonly awaitingReply: boolean;
   readonly closed: boolean;
+}
+
+interface Conversation extends ConversationState {
   readonly active: ReadonlyMap<string, Instance>;
   readonly cursor?: string;
 }
 
-/** Reject an operation on an unavailable or closed conversation. */
+/**
+ * Reject an operation on an unavailable or closed conversation.
+ *
+ * @category Conversation operations
+ */
 export class ConversationError extends Data.TaggedError("ConversationError")<{
   readonly type: "unknown_conversation" | "closed";
 }> {}
@@ -84,10 +106,56 @@ const emptyConversation: Conversation = {
   active: new Map(),
 };
 
-/** Conversation operations shared by the adapters. */
-export type Conversations = Effect.Effect.Success<
-  ReturnType<typeof openConversations>
->;
+/**
+ * The shared conversation operations used by both adapters.
+ *
+ * @category Conversation operations
+ */
+export interface Conversations {
+  /**
+   * A Client Agent omits `conversationId` to start a conversation.
+   * A blocked opening message still returns the conversation ID.
+   * If the check is unavailable, the sender can retry.
+   */
+  readonly send: (
+    message: Message,
+    conversationId?: ConversationId,
+    receipt?: Receipt,
+  ) => Effect.Effect<SendResult, OperationError>;
+  /**
+   * The adapter supplies the reader’s verified identity.
+   * Returns only events visible to that reader.
+   */
+  readonly readEvents: (
+    reader: Participant,
+    params?: ReadEventsParams,
+    limit?: number,
+  ) => Effect.Effect<
+    Page<ConversationEvent & { readonly cursor: string }>,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+  readonly close: (
+    conversationId: ConversationId,
+    reader: Participant,
+    receipt?: Receipt,
+  ) => Effect.Effect<void, OperationError>;
+  /** An existing server supplies the conversation ID for every message. */
+  readonly submit: (
+    id: ConversationId,
+    message: Message,
+  ) => Effect.Effect<
+    SendResult | { readonly type: ConversationError["type"] },
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+  /** The cursor of the last event in the store. */
+  readonly latest: Effect.Effect<string, SqlError.SqlError>;
+  readonly state: (
+    id: ConversationId,
+  ) => Effect.Effect<
+    ConversationState,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+}
 
 /** The shared conversation operations used by both adapters. */
 export const openConversations = Effect.fn("openConversations")(function* (
@@ -159,15 +227,18 @@ export const openConversations = Effect.fn("openConversations")(function* (
       };
       const append = commit(store, conversationId, [sent, decision], receipt);
       yield* externalChecks
-        ? store.withConversation(conversationId, append, state.cursor)
+        ? store.withConversation(
+            conversationId,
+            Effect.zipRight(
+              store.unchangedSince(conversationId, state.cursor),
+              append,
+            ),
+          )
         : append;
       return { ...result, conversationId } satisfies SendResult;
     },
     (operation, id) => {
-      if (!externalChecks) {
-        return store.withConversation(id, operation);
-      }
-      // Serialize here while the provider runs. Retry once if a different server wrote first.
+      // Retry once if a different server wrote while the provider ran.
       const attempt = operation.pipe(
         Effect.retry({
           times: 1,
@@ -177,14 +248,12 @@ export const openConversations = Effect.fn("openConversations")(function* (
           Effect.succeed({ type: "unavailable" } as const),
         ),
       );
-      return withConversationLock(locks, id, attempt);
+      // The provider runs outside a transaction, so this server serializes its own sends.
+      return externalChecks
+        ? withConversationLock(locks, id, attempt)
+        : store.withConversation(id, attempt);
     },
   );
-  /**
-   * A Client Agent omits `conversationId` to start a conversation.
-   * A blocked opening message still returns the conversation ID.
-   * If the check is unavailable, the sender can retry.
-   */
   const send = Effect.fn("send")(function* (
     message: Message,
     conversationId?: ConversationId,
@@ -208,67 +277,63 @@ export const openConversations = Effect.fn("openConversations")(function* (
     close: conversationCloser(store, load),
     readEvents: eventReader(store),
     latest: Effect.map(store.latest, String),
-    state: (id: ConversationId) =>
-      Effect.map(load(id), ({ client, closed, awaitingReply }) => ({
-        client,
-        closed,
-        awaitingReply,
-      })),
-  };
+    state: load,
+  } satisfies Conversations;
 });
 
 /** Exclude conversations requiring credentials this adapter does not accept. */
 export function eventReader(store: Store, excludeWith?: string) {
-  /**
-   * The adapter supplies the reader’s verified identity.
-   * Returns only events visible to that reader.
-   */
-  const readEvents = Effect.fn("readEvents")(function* (
-    reader: Participant,
-    { conversationId, cursor = "0" }: ReadEventsParams = {},
-    limit: number = PAGE_SIZE,
-  ) {
-    const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
-    const through = yield* store.latest;
-    if (cursor === String(through)) {
-      return { entries, cursor, hasMore: false };
-    }
-    if (
-      conversationId !== undefined &&
-      reader !== "server" &&
-      !isDeepStrictEqual(reader, yield* store.owner(conversationId))
+  const readEvents: Conversations["readEvents"] = Effect.fn("readEvents")(
+    function* (
+      reader: Participant,
+      { conversationId, cursor = "0" }: ReadEventsParams = {},
+      limit: number = PAGE_SIZE,
     ) {
-      return { entries, cursor, hasMore: false };
-    }
-    const client =
-      reader === "server" || conversationId !== undefined ? undefined : reader;
-    const visible = visibleTo(reader);
-    let after = cursor;
-    // A client may resume between its blocked submission and the feedback.
-    for (;;) {
-      const page = yield* store.scan(
-        { conversationId, cursor: after },
-        {
-          through,
-          client,
-          includeCursor: after === cursor,
-          excludeWith: reader === "server" ? undefined : excludeWith,
-          limit: Math.min(PAGE_SIZE, limit * 2 + 2),
-        },
-      );
-      for (const row of page.entries) {
-        const events = yield* visible(row.event, row.cursor);
-        entries.push(...events.filter((event) => event.cursor !== cursor));
-        if (entries.length > limit) {
-          return fullPage(entries, limit, cursor);
+      const entries: Array<ConversationEvent & { readonly cursor: string }> =
+        [];
+      const through = yield* store.latest;
+      if (cursor === String(through)) {
+        return { entries, cursor, hasMore: false };
+      }
+      if (
+        conversationId !== undefined &&
+        reader !== "server" &&
+        !isDeepStrictEqual(reader, yield* store.owner(conversationId))
+      ) {
+        return { entries, cursor, hasMore: false };
+      }
+      const client =
+        reader === "server" || conversationId !== undefined
+          ? undefined
+          : reader;
+      const visible = visibleTo(reader);
+      let after = cursor;
+      // A client may resume between its blocked submission and the feedback.
+      for (;;) {
+        const page = yield* store.scan(
+          { conversationId, cursor: after },
+          {
+            through,
+            client,
+            includeCursor: after === cursor,
+            excludeWith: reader === "server" ? undefined : excludeWith,
+            limit: Math.min(PAGE_SIZE, limit * 2 + 2),
+          },
+        );
+        for (const row of page.entries) {
+          const events = yield* visible(row.event, row.cursor);
+          entries.push(...events.filter((event) => event.cursor !== cursor));
+          if (entries.length > limit) {
+            return fullPage(entries, limit, cursor);
+          }
         }
+        if (!page.hasMore) {
+          return { entries, cursor: String(through), hasMore: false };
+        }
+        after = page.cursor;
       }
-      if (!page.hasMore) {
-        return { entries, cursor: String(through), hasMore: false };
-      }
-      after = page.cursor;
-    }
-  });
+    },
+  );
   return readEvents;
 }
 

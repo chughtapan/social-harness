@@ -1,6 +1,6 @@
 /** @file The features and signatures monitoring runs, and the settings that choose them. */
 
-import { Duration, Record, Schema } from "effect";
+import { type Brand, Duration, Record, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
 import { messageTypeRef, type MessageTypeRef } from "../norms.js";
@@ -8,7 +8,7 @@ import { messageTypeRef, type MessageTypeRef } from "../norms.js";
 /**
  * Features measure a Client Agent’s activity across conversations or for a single message type.
  *
- * @category Monitoring
+ * @category Features and signatures
  */
 interface MonitoringKey {
   readonly client: AgentCard;
@@ -18,7 +18,7 @@ interface MonitoringKey {
 /**
  * One value of a feature.
  *
- * @category Monitoring
+ * @category Features and signatures
  */
 interface MonitoringValue {
   /** What the value is about. */
@@ -31,7 +31,7 @@ interface MonitoringValue {
 /**
  * A measurement kept up to date from observations.
  *
- * @category Monitoring
+ * @category Features and signatures
  */
 interface MonitoringFeature {
   /**
@@ -46,7 +46,7 @@ interface MonitoringFeature {
 /**
  * The part of an alert a signature decides.
  *
- * @category Monitoring
+ * @category Alert event
  */
 export interface MonitoringFinding {
   /** The Client Agent the alert names, if one. */
@@ -60,7 +60,7 @@ export interface MonitoringFinding {
 /**
  * Reads features and decides when to raise an alert.
  *
- * @category Monitoring
+ * @category Features and signatures
  */
 interface MonitoringSignature {
   /** The features it reads. */
@@ -106,8 +106,12 @@ const signatureName = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("SignatureName"),
 );
 
-/** The name a deployment assigns to a signature. */
-export type SignatureName = typeof signatureName.Type;
+/**
+ * The name a deployment assigns to a signature.
+ *
+ * @category Alert event
+ */
+export type SignatureName = Brand.Branded<string, "SignatureName">;
 
 /** The `monitoring` settings: each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings file nests this schema.

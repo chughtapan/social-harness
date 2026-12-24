@@ -10,7 +10,11 @@ import {
   type Participant,
 } from "./messages.js";
 
-/** Shared by every event in the append-only store. */
+/**
+ * Shared by every event in the append-only store.
+ *
+ * @category Conversation events
+ */
 export interface BaseEvent {
   readonly type: string;
   readonly conversationId: ConversationId;
@@ -30,7 +34,11 @@ export const cursorSchema = Schema.String.pipe(
   }),
 );
 
-/** The cursor resumes after the last entry, including at the end of the stream. */
+/**
+ * The cursor resumes after the last entry, including at the end of the stream.
+ *
+ * @category Conversation events
+ */
 export interface Page<T> {
   entries: readonly T[];
   /** Pass to the next read to continue after these entries. */
@@ -38,41 +46,60 @@ export interface Page<T> {
   hasMore: boolean;
 }
 
-/** The conversation and position to read from. */
+/**
+ * The conversation and position to read from.
+ *
+ * @category Conversation operations
+ */
 export interface ReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
   readonly cursor?: string;
 }
 
-/** A submission, including one the firewall blocked. */
+/**
+ * A submission, including one the firewall blocked.
+ *
+ * @category Conversation events
+ */
 export interface ConversationMessageEvent extends BaseEvent {
   readonly type: "message";
   readonly message: Message;
 }
 
+/** @category Conversation events */
 interface ConversationStateEvent extends BaseEvent {
   readonly type: "state";
   readonly closed: true;
 }
 
-/** A message in a conversation or its closure. */
+/**
+ * A message in a conversation or its closure.
+ *
+ * @category Conversation events
+ */
 export type ConversationEvent =
   | ConversationMessageEvent
   | ConversationStateEvent;
 
+/** @category Firewall events */
 interface FirewallAllowedEvent extends BaseEvent {
   readonly type: "allowed";
   readonly msgId: MsgId;
 }
 
+/** @category Firewall events */
 interface FirewallBlockedEvent extends BaseEvent {
   readonly type: "blocked";
   readonly msgId: MsgId;
   readonly feedback: readonly string[];
 }
 
-/** The result of checking the message identified by `msgId`. */
+/**
+ * The result of checking the message identified by `msgId`.
+ *
+ * @category Firewall events
+ */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
 /** Message and participant schemas used to decode stored events and adapter payloads. */
