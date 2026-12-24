@@ -14,7 +14,7 @@ import {
   poppyAgent,
   type Signing,
 } from "../../../tests/support/poppy-agent.js";
-import { sessionVerifier } from "./requests.js";
+import { sessionVerifier } from "./index.js";
 
 /** A request body that starts a conversation. */
 const opening = { id: "opening", message: text("Hello") };
@@ -175,9 +175,7 @@ it("never fetches an agent's documents from a private, loopback or reserved addr
               },
             },
           );
-          const refused = yield* Effect.flip(
-            verify(request, new URL(`${POPPY_URL}/conversations`)),
-          );
+          const refused = yield* Effect.flip(verify(request, request.url));
           expect(refused).toMatchObject({
             _tag: "PapError",
             code: "invalid_session",
