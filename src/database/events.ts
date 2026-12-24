@@ -1,5 +1,5 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
-import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import {
   alias,
   bigint,
@@ -43,6 +43,18 @@ const owner = new QueryBuilder()
 
 /** The primary key places the last committed event first. */
 export const newest = desc(events.position);
+
+/** Monitoring alerts and other observations never change the conversation. */
+export function conversationAfter(
+  conversationId: string,
+  cursor: string,
+  types: string[],
+) {
+  return and(
+    eventsAfter(BigInt(cursor), { conversationId }),
+    inArray(sql`${events.payload} ->> 'type'`, types),
+  );
+}
 
 /** Read past a cursor, optionally stopping at the last event committed before startup. */
 export function eventsAfter(

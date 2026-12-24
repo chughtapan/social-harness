@@ -126,6 +126,8 @@ export const openConversations = Effect.fn("openConversations")(function* (
     lookup: () => Effect.succeed(emptyConversation),
   });
   const load = conversationReader(store, norms, cache);
+  const externalChecks = rules.length > 0;
+  const locks = new Map<ConversationId, ConversationLock>();
   const accept = Effect.fn("accept")(
     function* (
       conversationId: ConversationId,
@@ -175,11 +177,30 @@ export const openConversations = Effect.fn("openConversations")(function* (
         timestamp: yield* Clock.currentTimeMillis,
         msgId: message.id,
       };
-      yield* store.append([sent, decision]);
+      const append = store.append([sent, decision]);
+      yield* externalChecks
+        ? store.withConversation(conversationId, append, state.cursor)
+        : append;
       return { ...result, conversationId } satisfies SendResult;
     },
-    (operation, conversationId) =>
-      store.withConversation(conversationId, operation),
+    (operation, id) => {
+      if (!externalChecks) {
+        return store.withConversation(id, operation);
+      }
+      // Serialize here while the provider runs. Retry once if a different server wrote first.
+      const attempt = operation.pipe(
+        Effect.retry({
+          times: 1,
+          while: (error) => error._tag === "ConversationChanged",
+        }),
+        Effect.catchTag("ConversationChanged", () =>
+          Effect.succeed({ type: "unavailable" } as const),
+        ),
+      );
+      return Effect.scoped(
+        Effect.zipRight(lockConversation(locks, id), attempt),
+      );
+    },
   );
   /**
    * A Client Agent omits `conversationId` to start a conversation.
@@ -203,7 +224,19 @@ export const openConversations = Effect.fn("openConversations")(function* (
         Effect.succeed({ type }),
       ),
     );
-  const close = Effect.fn("close")(
+  return {
+    send,
+    submit,
+    close: conversationCloser(store, load),
+    readEvents: eventReader(store),
+  };
+});
+
+function conversationCloser(
+  store: Store,
+  load: ReturnType<typeof conversationReader>,
+) {
+  return Effect.fn("close")(
     function* (conversationId: ConversationId, reader: Participant) {
       const { client, closed } = yield* load(conversationId);
       if (!client || !participant(reader, client)) {
@@ -222,14 +255,13 @@ export const openConversations = Effect.fn("openConversations")(function* (
     (operation, conversationId) =>
       store.withConversation(conversationId, operation),
   );
-  return { send, submit, close, readEvents: eventReader(store) };
-});
+}
 
 function participant(reader: Participant, client: AgentCard) {
   return reader === "server" || isDeepStrictEqual(client, reader);
 }
 
-/** Only committed events enter the cache. Each write already holds the conversation lock. */
+/** Only committed events enter the cache. */
 function conversationReader(
   store: Store,
   norms: ReadonlyMap<string, Norm>,

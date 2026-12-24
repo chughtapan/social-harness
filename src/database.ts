@@ -25,6 +25,7 @@ import {
 } from "effect";
 import type { Role } from "./norms.js";
 import {
+  conversationAfter,
   events,
   eventsAfter,
   sender as eventSender,
@@ -33,6 +34,7 @@ import {
 } from "./database/events.js";
 import {
   type BaseEvent,
+  type ConversationEvent,
   type Page,
   PAGE_SIZE,
   type ReadEventsParams,
@@ -434,19 +436,45 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
-    /** Serialize checks for one conversation across concurrent connections. */
-    withConversation: <A, E>(
-      conversationId: ConversationId,
-      operation: Effect.Effect<A, E>,
-    ) =>
-      sql.withTransaction(
-        Effect.zipRight(
-          sql`SELECT pg_advisory_xact_lock(0, hashtext(${conversationId}))`,
-          operation,
-        ),
-      ),
+    withConversation: transactionFor(sql, db),
   };
 });
+
+const conversationTypes: Array<ConversationEvent["type"]> = [
+  "message",
+  "state",
+];
+const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
+  "ConversationChanged",
+);
+
+/** Take the conversation lock before checking whether a pending decision still applies. */
+function transactionFor(
+  sql: SqlClient.SqlClient,
+  db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>,
+) {
+  return <A, E>(
+    id: ConversationId,
+    operation: Effect.Effect<A, E>,
+    cursor?: string,
+  ) =>
+    sql.withTransaction(
+      Effect.gen(function* () {
+        yield* sql`SELECT pg_advisory_xact_lock(0, hashtext(${id}))`;
+        if (cursor !== undefined) {
+          const changes = yield* db
+            .select({ position: events.position })
+            .from(events)
+            .where(conversationAfter(id, cursor, conversationTypes))
+            .limit(1);
+          if (changes.length > 0) {
+            return yield* Effect.fail(changed());
+          }
+        }
+        return yield* operation;
+      }),
+    );
+}
 
 /**
  * Connects to the database at `url`, prepares the tables and returns the
