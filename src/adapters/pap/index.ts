@@ -363,7 +363,6 @@ const query = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
   return { cursor, wait };
 });
 
-/** Validate the cursor before accepting a send that can wait for events. */
 function conversationHandler(conversations: Conversations, store: Store) {
   const post = postHandler(conversations, store);
   return Effect.fn("papConversation")(function* (

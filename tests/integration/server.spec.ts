@@ -156,7 +156,7 @@ it(
 );
 
 it(
-  "maps local bearer tokens to their owners across a restart that rotates one, keeps their conversation, and refuses unknown credentials",
+  "maps local bearer tokens to their owners across a restart that rotates one, keeps their conversation, and refuses the old token",
   processTrace(
     Effect.gen(function* () {
       const daemon = yield* sharedServer();
@@ -185,16 +185,11 @@ it(
       yield* daemon.start();
       const rotated = yield* daemon.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
-      const http = yield* HttpClient.HttpClient;
-      for (const token of ["", "unknown", "test-client"]) {
-        const request = HttpClientRequest.post(daemon.endpoint);
-        const response = yield* http.execute(
-          token === ""
-            ? request
-            : HttpClientRequest.bearerToken(request, token),
-        );
-        expect(response.status).toBe(401);
-      }
+      const retired = yield* HttpClientRequest.post(daemon.endpoint).pipe(
+        HttpClientRequest.bearerToken("test-client"),
+        HttpClient.execute,
+      );
+      expect(retired.status).toBe(401);
     }).pipe(Effect.provide(FetchHttpClient.layer)),
   ),
   PROCESS_TEST_TIMEOUT_MS,

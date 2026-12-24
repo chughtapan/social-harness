@@ -22,12 +22,8 @@
     },
     {
       "name": "events",
-      "roots": [
-        "src/events.ts"
-      ],
-      "entrypoints": [
-        "src/events.ts"
-      ],
+      "roots": ["src/events.ts"],
+      "entrypoints": ["src/events.ts"],
       "reason": "Conversation and firewall events shared by readers of the event stream"
     },
     {

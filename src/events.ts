@@ -146,8 +146,8 @@ export function visibleTo(
     return reader === "server" ? undefined : { ...event, type: "message" };
   }
   const { result, ...sent } = event;
-  const isOwnBlocked = reader !== "server" && sent.message.sender !== "server";
-  return result.type === "allowed" || isOwnBlocked ? sent : undefined;
+  const isOwn = reader !== "server" && sent.message.sender !== "server";
+  return result.type === "allowed" || isOwn ? sent : undefined;
 }
 
 /** Decodes an event of a conversation. The stream also holds other types, such as alerts. */
