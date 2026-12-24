@@ -28,11 +28,10 @@ export const POPPY_URL = "http://127.0.0.1/poppy";
 /** The company's identifier, which Session JWTs name as their audience. */
 export const COMPANY = "https://company.test";
 
-/** A response as a test reads it: its status, its `Retry-After` and `WWW-Authenticate`, and its JSON body, or null without one. */
+/** A response as a test reads it: its status, its `Retry-After`, and its JSON body, or null without one. */
 export interface Answered {
   readonly status: number;
   readonly retryAfter: string | null;
-  readonly challenge: string | null;
   readonly body: Readonly<Record<string, unknown>> | null;
 }
 
@@ -43,35 +42,24 @@ export const JsonBody = Schema.parseJson(
 
 /**
  * A server, as `inProcessServer` makes it with `options`, its server agent
- * Alice signed in, its Poppy endpoint, and a personal agent. With `signIn`,
- * personal agents sign in at the OAuth issuer `issuer`, the company's
- * identifier, to accounts that grant `scopes`. `call` sends the endpoint a
+ * Alice signed in, its Poppy endpoint, and a personal agent. `call` sends the endpoint a
  * request to the path under `POPPY_URL`, as the agent's user `userId`,
  * signed as `signing` says.
  */
 export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
-  options: Parameters<typeof inProcessServer>[0] & {
-    readonly signIn?: {
-      readonly issuer: string;
-      readonly scopes: readonly [string, ...string[]];
-    };
-  } = {},
+  options: Parameters<typeof inProcessServer>[0] = {},
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
-  const identifier = options.signIn?.issuer ?? COMPANY;
   const endpoint = yield* poppyEndpoint({
     server: opened.server,
     store: opened.store,
     norms: opened.norms,
     url: new URL(POPPY_URL),
-    identifier,
-    ...(options.signIn === undefined
-      ? {}
-      : { signIn: { scopes: options.signIn.scopes } }),
+    identifier: COMPANY,
     allowLoopbackAgents: true,
-  }).pipe(Effect.orDie);
-  const agent = yield* poppyAgent({ audience: identifier });
+  });
+  const agent = yield* poppyAgent({ audience: COMPANY });
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));
@@ -79,7 +67,6 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
       const answered: Answered = {
         status: response.status,
         retryAfter: response.headers.get("retry-after"),
-        challenge: response.headers.get("www-authenticate"),
         body:
           result === "" ? null : yield* Schema.decodeUnknown(JsonBody)(result),
       };

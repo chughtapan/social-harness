@@ -16,8 +16,8 @@ import {
   events,
   eventsAfter,
   sender as eventSender,
-  eventsOfType,
   eventWithKey,
+  messagesOf,
   newest,
 } from "./database/events.js";
 import {
@@ -100,7 +100,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
       through?: bigint;
       client?: AgentCard;
       includeCursor?: boolean;
-      excludeWith?: string;
       limit?: number;
     },
   ) {
@@ -113,7 +112,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
         eventsAfter(filter.includeCursor === true ? after - 1n : after, {
           conversationId,
           through: filter.through,
-          excludeWith: filter.excludeWith,
           client: JSON.stringify(filter.client),
         }),
       )
@@ -153,14 +151,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
     read: reader(),
     scan,
     latest,
-    latestOf: (id: ConversationId, type: string) =>
-      db
-        .select()
-        .from(events)
-        .where(eventsOfType(id, type))
-        .orderBy(newest)
-        .limit(1)
-        .pipe(Effect.map(([row]) => row)),
     lookup: (key: string) =>
       db
         .select()
@@ -174,7 +164,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
       db
         .select({ sender: eventSender })
         .from(events)
-        .where(eventsOfType(conversationId, "message"))
+        .where(messagesOf(conversationId))
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),

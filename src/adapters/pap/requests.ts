@@ -1,24 +1,21 @@
-/** @file PAP request receipts and account grants share the conversation's append-only stream. */
+/** @file PAP request receipts share the conversation's append-only stream. */
 import { Clock, Data, Effect, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "../../database.js";
-import type { Account, AccountSignIn } from "./sign-in.js";
-import { type AgentCard, ConversationId } from "../../messages.js";
-import {
-  ConversationError,
-  type Conversations,
-  eventReader,
-  type Receipt,
+import type {
+  Conversations,
+  ConversationState,
+  Receipt,
 } from "../../server.js";
+import { type AgentCard, ConversationId } from "../../messages.js";
 
 /** A PAP failure with the HTTP response fields required by the protocol. */
 export class PoppyError extends Data.TaggedError("PoppyError")<{
   readonly status: number;
-  readonly code?: string;
+  readonly code: string;
   readonly description?: string;
   readonly retryAfter?: number;
-  readonly challenge?: string;
 }> {}
 
 /** Unknown conversations and conversations owned by another agent look alike. */
@@ -29,141 +26,42 @@ export const unknownConversation = () =>
 export const conversationClosed = () =>
   new PoppyError({ status: 409, code: "conversation_closed" });
 
-interface Caller {
-  readonly client: AgentCard;
-  readonly signedIn?: Account;
-}
-const grant = Schema.Struct({
-  account: Schema.Struct({
-    subject: Schema.String,
-    scopes: Schema.Array(Schema.String),
-  }),
-});
 const request = Schema.Struct({ digest: Schema.String });
 
-/**
- * Bind verified credentials to the conversation and replay accepted requests by ID.
- *
- * A conversation belongs to the account it used. A request signed in to an
- * account makes a conversation that used none use it. A request signed in to
- * another account does not find the conversation, and a signed-out request is
- * challenged to sign in with the scopes the account was last granted. A
- * retried request is checked the same way before its response is given again.
- */
-export function papRequests(
-  server: Conversations,
-  store: Store,
-  accounts?: AccountSignIn,
-) {
-  const account = Effect.fn("papAccount")(function* (id: ConversationId) {
-    const last = yield* store.latestOf(id, "pap.account");
-    if (!last) {
-      return undefined;
-    }
-    return (yield* Schema.decodeUnknown(grant)(last.payload)).account;
-  });
-  const grants = Effect.fn("papGrants")(function* (
-    id: ConversationId,
-    { signedIn }: Pick<Caller, "signedIn">,
-  ) {
-    if (!accounts) {
-      return [];
-    }
-    const current = yield* account(id);
-    if (current && !signedIn) {
-      return yield* new PoppyError({
-        status: 401,
-        challenge: accounts.challenge(current.scopes),
-      });
-    }
-    if (current && current.subject !== signedIn?.subject) {
-      return yield* unknownConversation();
-    }
-    if (!signedIn || isDeepStrictEqual(current, signedIn)) {
-      return [];
-    }
-    return [
-      {
-        type: "pap.account",
-        conversationId: id,
-        timestamp: yield* Clock.currentTimeMillis,
-        account: signedIn,
-      },
-    ];
-  });
+/** Limit a caller to its own conversations and replay accepted requests by ID. */
+export function papRequests(server: Conversations, store: Store) {
   const access = Effect.fn("papAccess")(function* (
     id: ConversationId,
-    caller: Caller,
+    client: AgentCard,
   ) {
-    const state = yield* server.state(id);
-    if (!isDeepStrictEqual(caller.client, state.client)) {
+    const state: ConversationState = yield* server.state(id);
+    if (!isDeepStrictEqual(client, state.client)) {
       return yield* unknownConversation();
     }
-    const changes = yield* grants(id, caller);
-    return { ...state, changed: changes.length > 0 };
+    return state;
   });
-  const bind = (id: ConversationId, caller: Caller) =>
-    store.withConversation(
-      id,
-      Effect.flatMap(grants(id, caller), (changes) => store.append(changes)),
-    );
-  const authorize =
-    (caller: Pick<Caller, "signedIn">): Receipt =>
-    (id) =>
-      grants(id, caller).pipe(
-        Effect.catchTag("PoppyError", () =>
-          Effect.fail(new ConversationError({ type: "unknown_conversation" })),
-        ),
-      );
   const record = Effect.fn("recordPapRequest")(
     function* (id: ConversationId, receipt: Receipt) {
       if ((yield* server.state(id)).closed) {
         return yield* conversationClosed();
       }
-      yield* store.append(yield* receipt(id));
+      yield* store.append(receipt(id));
     },
     (operation, id) => store.withConversation(id, operation),
   );
-  return {
-    access,
-    bind,
-    record,
-    accept: acceptance(store, access, authorize),
-    unsigned: authorize({}),
-  };
-}
-
-/** Limit clients without PAP credentials to conversations that do not require them. */
-export function withoutAccounts(
-  server: Conversations,
-  store: Store,
-  unsigned: Receipt,
-): Conversations {
-  return {
-    ...server,
-    send: (message, id) =>
-      server.send(
-        message,
-        id,
-        message.sender === "server" || !id ? undefined : unsigned,
-      ),
-    close: (id, reader) =>
-      server.close(id, reader, reader === "server" ? undefined : unsigned),
-    readEvents: eventReader(store, "pap.account"),
-  };
+  return { access, record, accept: acceptance(store, access) };
 }
 
 /**
  * Save each accepted request with its effects and resolve concurrent retries by their receipt.
  * An id used again with another path or body is a conflict.
  */
-function acceptance<A, E>(
+function acceptance<E>(
   store: Store,
-  access: (id: ConversationId, caller: Caller) => Effect.Effect<A, E>,
-  authorize: (caller: Caller) => Receipt,
+  access: (id: ConversationId, client: AgentCard) => Effect.Effect<unknown, E>,
 ) {
   return Effect.fn("acceptPapRequest")(function* <F>(
-    caller: Caller,
+    client: AgentCard,
     {
       requestId,
       path,
@@ -171,7 +69,7 @@ function acceptance<A, E>(
     }: { requestId: string; path: string; body: string },
     perform: (receipt: Receipt) => Effect.Effect<ConversationId, F>,
   ) {
-    const { clientId, userId, agentId } = caller.client;
+    const { clientId, userId, agentId } = client;
     const key =
       "pap:" + hash(JSON.stringify([clientId, userId, agentId, requestId]));
     const digest = hash(`${path}\n${body}`);
@@ -183,7 +81,7 @@ function acceptance<A, E>(
       const id = yield* Schema.decodeUnknown(ConversationId)(
         row.conversationId,
       );
-      yield* access(id, caller);
+      yield* access(id, client);
       const earlier = yield* Schema.decodeUnknown(request)(row.payload);
       if (earlier.digest !== digest) {
         return yield* new PoppyError({
@@ -198,18 +96,15 @@ function acceptance<A, E>(
       return existing;
     }
     const timestamp = yield* Clock.currentTimeMillis;
-    const grants = authorize(caller);
-    const receipt: Receipt = (conversationId) =>
-      Effect.map(grants(conversationId), (changes) => [
-        {
-          type: "pap.request",
-          conversationId,
-          timestamp,
-          deduplicationKey: key,
-          digest,
-        },
-        ...changes,
-      ]);
+    const receipt = (conversationId: ConversationId) => [
+      {
+        type: "pap.request",
+        conversationId,
+        timestamp,
+        deduplicationKey: key,
+        digest,
+      },
+    ];
     // A simultaneous retry may have committed first while we were checking.
     return yield* perform(receipt).pipe(
       Effect.catchAll((error) =>

@@ -391,9 +391,9 @@ const serve = Effect.gen(function* () {
           store,
           norms,
           ...settings.poppy,
-        }).pipe(Effect.mapError(settingsError));
+        });
   const handler = yield* mcpHandler(
-    poppy?.forHosts ?? server,
+    server,
     { issuer: authentication.issuer, subject: serverAgent.subject },
     norms,
   ).pipe(Effect.mapError(({ message }) => settingsError(message)));

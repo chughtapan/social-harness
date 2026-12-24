@@ -52,9 +52,7 @@ interface ReadEventsParams {
 }
 
 /** Some adapters record a receipt in the same transaction as the accepted operation. */
-type Receipt = (
-  id: ConversationId,
-) => Effect.Effect<readonly BaseEvent[], OperationError>;
+type Receipt = (id: ConversationId) => readonly BaseEvent[];
 
 type OperationError =
   | ConversationError

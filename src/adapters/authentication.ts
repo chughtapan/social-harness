@@ -89,26 +89,6 @@ const localVerifier = Effect.fn("localVerifier")(function* (
   return { issuer, resource, verifier };
 });
 
-/**
- * Loads the metadata of the OAuth issuer `issuer` and the key set its tokens
- * are signed with. `setting` names the setting that gives the issuer, for the
- * message when the issuer does not answer.
- */
-export const issuerKeys = Effect.fn("issuerKeys")(function* (
-  issuer: string,
-  setting: string,
-) {
-  const metadata = yield* Effect.tryPromise(() =>
-    discoverAuthorizationServerMetadata(issuer),
-  ).pipe(Effect.orElseSucceed(() => undefined));
-  if (typeof metadata?.jwks_uri !== "string") {
-    return yield* Effect.fail(
-      `The OAuth issuer ${issuer} did not answer with its configuration. Check ${setting} and that the server can reach it.`,
-    );
-  }
-  return { metadata, keys: createRemoteJWKSet(new URL(metadata.jwks_uri)) };
-});
-
 const verifiedClaims = Schema.is(
   Schema.Struct({
     sub: Schema.NonEmptyString,
@@ -125,7 +105,15 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
   resource,
   scope,
 }: Extract<typeof authenticationSetting.Type, { issuer: string }>) {
-  const { metadata, keys } = yield* issuerKeys(issuer, "authentication.issuer");
+  const metadata = yield* Effect.tryPromise(() =>
+    discoverAuthorizationServerMetadata(issuer),
+  ).pipe(Effect.orElseSucceed(() => undefined));
+  if (typeof metadata?.jwks_uri !== "string") {
+    return yield* Effect.fail(
+      `The OAuth issuer ${issuer} did not answer with its configuration. Check authentication.issuer and that the server can reach it.`,
+    );
+  }
+  const keys = createRemoteJWKSet(new URL(metadata.jwks_uri));
   const bearerAuth: BearerAuthMiddlewareOptions = {
     requiredScopes: [scope],
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resource),

@@ -15,15 +15,8 @@ import {
   papRequests,
   PoppyError,
   unknownConversation,
-  withoutAccounts,
 } from "./requests.js";
 import { PoppyId, sessionVerifier } from "./session.js";
-import {
-  type Account,
-  type AccountSignIn,
-  accountSignIn,
-  signInSetting,
-} from "./sign-in.js";
 import { normsSkill } from "./tasks.js";
 
 const postBody = Schema.Struct({
@@ -52,15 +45,13 @@ type Route =
 
 /**
  * The `poppy` setting: the public `url` under which the endpoint is served,
- * the company's `identifier`, `signIn` when personal agents can sign their
- * users in to an account, and `allowLoopbackAgents`, which lets personal
+ * the company's `identifier`, and `allowLoopbackAgents`, which lets personal
  * agents on this machine be verified, for tests and local runs.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const poppySetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
-  signIn: Schema.optional(signInSetting),
   allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
     default: () => false,
   }),
@@ -73,7 +64,6 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   norms,
   url,
   identifier,
-  signIn,
   allowLoopbackAgents,
 }: {
   readonly server: Conversations;
@@ -81,7 +71,6 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   readonly norms: Norms;
   readonly url: URL;
   readonly identifier: string;
-  readonly signIn?: typeof signInSetting.Type;
   readonly allowLoopbackAgents: boolean;
 }) {
   const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
@@ -89,24 +78,14 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const prefix = url.pathname.replace(/\/$/u, "");
   const base = `${prefix}/conversations`;
   const skill = normsSkill(norms, `${url.origin}${prefix}`);
-  const accounts =
-    signIn === undefined
-      ? undefined
-      : yield* accountSignIn({
-          issuer: identifier,
-          resource: new URL(base, url.origin),
-          scopes: signIn.scopes,
-        });
-  const requests = papRequests(server, store, accounts);
+  const requests = papRequests(server, store);
   const answer = (request: Request) =>
     Effect.gen(function* () {
-      const addressed = new URL(new URL(request.url).pathname, url.origin);
+      const { pathname, searchParams } = new URL(request.url);
+      const addressed = new URL(pathname, url.origin);
       const published = skill.answer(request.method, addressed.href);
       if (published !== undefined) {
         return published;
-      }
-      if (addressed.pathname === accounts?.metadataPath) {
-        return accounts.metadata(request.method);
       }
       const route = routeOf(request.method, addressed.pathname, base);
       if (route === undefined) {
@@ -118,10 +97,9 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
           code: "version_unsupported",
         });
       }
-      const session = yield* verify(request, addressed);
-      const signIn = yield* signInOf(request, session.clientId, accounts);
-      const conversations = conversationsOf(server, requests, session, signIn);
-      const query = yield* queryOf(new URL(request.url).searchParams);
+      const client = yield* verify(request, addressed);
+      const conversations = conversationsOf(server, requests, client);
+      const query = yield* queryOf(searchParams);
       if (route.kind === "events") {
         return json(
           200,
@@ -163,54 +141,17 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       ),
     );
   const endpoint: PoppyEndpoint = {
-    paths: [
-      base,
-      ...skill.paths,
-      ...(accounts === undefined ? [] : [accounts.metadataPath]),
-    ],
+    paths: [base, ...skill.paths],
     fetch: (request) => run(answer(request), { signal: request.signal }),
-    forHosts: accounts
-      ? withoutAccounts(server, store, requests.unsigned)
-      : server,
   };
   return endpoint;
 });
 
 /** The endpoint: the paths of its requests, each with the paths under it, and the fetch handler that answers them. */
 export interface PoppyEndpoint {
-  readonly forHosts: Conversations;
   readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
   readonly fetch: (request: Request) => Promise<Response>;
-}
-
-/**
- * The sign-in of a request. Where personal agents can sign in, it is the
- * account the request's access token is for, if it has one, and a refused
- * token is answered with a challenge. Elsewhere there is none, and an access
- * token is not read: with no protected resource metadata to say otherwise,
- * Poppy has a signed-in personal agent send the company's default token to
- * every endpoint, and the Session's `ath` already covers it.
- */
-function signInOf(
-  request: Request,
-  clientId: string,
-  accounts?: AccountSignIn,
-) {
-  if (accounts === undefined) {
-    return Effect.succeed(undefined);
-  }
-  return accounts.account(request, clientId).pipe(
-    Effect.catchTag("TokenRefused", () =>
-      Effect.fail(
-        new PoppyError({
-          status: 401,
-          code: "invalid_token",
-          challenge: accounts.challenge("invalid_token"),
-        }),
-      ),
-    ),
-  );
 }
 
 /** What a request to `pathname` with `method` asks, or undefined for a path or method the endpoint does not serve. */
@@ -267,20 +208,15 @@ function conversationsOf(
   server: Conversations,
   requests: Requests,
   client: AgentCard,
-  signedIn?: Account,
 ) {
-  const caller = { client, signedIn };
-  const access = (id: ConversationId) => requests.access(id, caller);
+  const access = (id: ConversationId) => requests.access(id, client);
   const validateCursor = cursorValidator(server, client);
   const read = Effect.fn("readPapEvents")(function* (
     id: ConversationId,
     query: Query,
   ) {
-    const state = yield* access(id);
+    yield* access(id);
     yield* validateCursor(id, query.cursor ?? "0");
-    if (state.changed) {
-      yield* requests.bind(id, caller);
-    }
     const page = yield* readEvents(server, client, {
       conversationId: id,
       ...query,
@@ -324,7 +260,7 @@ function conversationsOf(
       return yield* invalidCursor();
     }
     const conversationId = yield* requests.accept(
-      caller,
+      client,
       { requestId: input.id, path, body },
       (receipt) =>
         Effect.gen(function* () {
@@ -458,31 +394,17 @@ function json(status: number, body: object) {
   return Response.json(body, { status });
 }
 
-/**
- * The response for a Poppy error, with `Retry-After` when it has a wait and
- * `WWW-Authenticate` when it has a challenge. An error without a code has no
- * body.
- */
-function errorResponse({
-  status,
-  code,
-  description,
-  retryAfter,
-  challenge,
-}: PoppyError) {
-  const headers = {
-    ...(retryAfter === undefined ? {} : { "retry-after": String(retryAfter) }),
-    ...(challenge === undefined ? {} : { "www-authenticate": challenge }),
-  };
-  return code === undefined
-    ? new Response(null, { status, headers })
-    : Response.json(
-        {
-          error: code,
-          ...(description === undefined
-            ? {}
-            : { error_description: description }),
-        },
-        { status, headers },
-      );
+/** The response for a Poppy error, with `Retry-After` when it has a wait. */
+function errorResponse({ status, code, description, retryAfter }: PoppyError) {
+  return Response.json(
+    {
+      error: code,
+      ...(description === undefined ? {} : { error_description: description }),
+    },
+    {
+      status,
+      headers:
+        retryAfter === undefined ? {} : { "retry-after": String(retryAfter) },
+    },
+  );
 }
