@@ -364,7 +364,7 @@ const serve = Effect.gen(function* () {
       settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
     );
     const store = yield* openEvents(url).pipe(unopened);
-    const send = openConversations(store);
+    const { submit } = openConversations(store);
     const monitoring =
       settings.monitoring === undefined
         ? Effect.never
@@ -373,7 +373,7 @@ const serve = Effect.gen(function* () {
             yield* store.history.pipe(unopened),
             settings.monitoring,
           );
-    yield* bind(papIntegration(send, key), settings.host, settings.port);
+    yield* bind(papIntegration(submit, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
     );

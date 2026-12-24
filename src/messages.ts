@@ -98,7 +98,7 @@ export const ConversationId = externalConversationId.pipe(
 export type ConversationId = typeof ConversationId.Type;
 
 /** Either agent in a conversation. */
-type Participant = AgentCard | "server";
+export type Participant = AgentCard | "server";
 
 /** A message from either participant. */
 export interface Message {

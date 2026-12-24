@@ -20,7 +20,7 @@ import { monitor } from "./index.js";
 const open = Effect.gen(function* () {
   const { sql, url } = yield* openTestDatabase();
   const store = yield* openEvents(url);
-  return { sql, store, send: openConversations(store) };
+  return { sql, store, send: openConversations(store).submit };
 });
 
 type Database = Effect.Effect.Success<typeof open>;
