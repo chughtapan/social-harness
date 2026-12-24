@@ -1,19 +1,18 @@
 /** @file The features and signatures monitoring runs, and the settings that choose them. */
 
-import { Duration, Schema } from "effect";
+import { Duration, Record, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
-import { messageTypeRef } from "../norms.js";
+import { messageTypeRef, type MessageTypeRef } from "../norms.js";
 
 /**
- * What a value or a finding is about: a Client Agent, or its use of one
- * message type.
+ * Features measure a Client Agent’s activity across conversations or for a single message type.
  *
  * @category Monitoring
  */
 interface MonitoringKey {
   readonly client: AgentCard;
-  readonly messageType?: typeof messageTypeRef.Type;
+  readonly messageType?: MessageTypeRef;
 }
 
 /**
@@ -49,7 +48,11 @@ interface MonitoringFeature {
  *
  * @category Monitoring
  */
-interface MonitoringFinding extends MonitoringKey {
+export interface MonitoringFinding {
+  /** The Client Agent the alert names, if one. */
+  readonly client?: AgentCard;
+  /** The message type the alert names, if one. */
+  readonly messageType?: MessageTypeRef;
   /** Why the signature raised the alert. */
   readonly reason: string;
 }
@@ -99,11 +102,18 @@ const signatureSetting = Schema.Union(
   }),
 );
 
+const signatureName = Schema.NonEmptyTrimmedString.pipe(
+  Schema.brand("SignatureName"),
+);
+
+/** The name a deployment assigns to a signature. */
+export type SignatureName = typeof signatureName.Type;
+
 /** The `monitoring` settings: each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings file nests this schema.
 export const monitoringSetting = Schema.Struct({
   signatures: Schema.Record({
-    key: Schema.NonEmptyTrimmedString,
+    key: signatureName,
     value: signatureSetting,
   }),
 });
@@ -134,7 +144,7 @@ export function observer(setting: typeof monitoringSetting.Type) {
 function signaturesOf({ signatures }: typeof monitoringSetting.Type) {
   const built = new Map<keyof typeof features, MonitoringFeature>();
   return new Map(
-    Object.entries(signatures).map(([name, setting]) => {
+    Record.toEntries(signatures).map(([name, setting]) => {
       const feature = built.get(setting.feature) ?? features[setting.feature]();
       built.set(setting.feature, feature);
       return [name, threshold(feature, setting)];

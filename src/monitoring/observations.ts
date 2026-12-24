@@ -7,7 +7,7 @@ import {
   checkedMessages,
   type ConversationMessageEvent,
 } from "../events.js";
-import { messageTypeRef } from "../norms.js";
+import { messageTypeRef, type MessageTypeRef } from "../norms.js";
 
 /** A submitted message of a conversation with a Client Agent. */
 interface ObservedMessage extends ConversationMessageEvent {
@@ -24,7 +24,7 @@ interface ObservedMessage extends ConversationMessageEvent {
  */
 interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
-  readonly messageTypes: ReadonlyArray<typeof messageTypeRef.Type>;
+  readonly messageTypes: readonly MessageTypeRef[];
 }
 
 /**
