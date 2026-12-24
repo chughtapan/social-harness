@@ -46,7 +46,7 @@ interface FirewallBlockedResult {
  *
  * @category Firewall rules
  */
-type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
+export type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
 
 /**
  * What Social Harness knows about the message’s conversation.
