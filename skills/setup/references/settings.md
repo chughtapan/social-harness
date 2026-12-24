@@ -43,7 +43,7 @@ A daemon that serves [MCP](../../../docs/adapters/mcp.md) takes these instead:
 | Property | Requirement |
 | --- | --- |
 | `authentication` | Required. See [MCP authentication](#mcp-authentication). |
-| `serverAgent` | Required. The `subject` of the Server Agent's access token. Every other subject is a Client Agent's user. |
+| `serverAgent.subject` | Required. The `subject` of the Server Agent's access token. Every other subject is a Client Agent's user. |
 | `poppy` | Optional. The [PAP endpoint](#pap-endpoint). |
 
 ## MCP authentication
