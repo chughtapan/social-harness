@@ -108,12 +108,11 @@ export const isMessageLimit = Schema.is(limit);
 const yes = Schema.Literal(true);
 const absent = Schema.optional(Schema.Never);
 const factContent = Schema.Union(yes, fieldValue, participantValue);
-const setFacts = Schema.optional(
-  Schema.Record({
-    key: fact,
-    value: factContent,
-  }),
-);
+/** The value of each fact to set. A flag is set to true. */
+const SetFacts = Schema.Record({
+  key: fact,
+  value: factContent,
+});
 const standalone = Schema.Struct({
   startInstance: yes,
   endInstance: yes,
@@ -124,13 +123,13 @@ const starting = Schema.Struct({
   startInstance: yes,
   endInstance: absent,
   clearFacts: absent,
-  setFacts,
+  setFacts: Schema.optional(SetFacts),
 });
 const continuing = Schema.Struct({
   startInstance: absent,
   endInstance: absent,
   clearFacts: Schema.optional(Schema.Array(fact)),
-  setFacts,
+  setFacts: Schema.optional(SetFacts),
 });
 const ending = Schema.Struct({
   startInstance: absent,
@@ -159,8 +158,7 @@ export interface Effect {
   readonly startInstance?: true;
   readonly endInstance?: true;
   readonly clearFacts?: readonly string[];
-  /** The value of each fact to set. */
-  readonly setFacts?: Readonly<Record<string, FactContent>>;
+  readonly setFacts?: typeof SetFacts.Encoded;
 }
 
 /** What a fact is set to. A flag is set to true. */

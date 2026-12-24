@@ -52,10 +52,11 @@ export const messageTypeRef = Schema.Struct({
 /** Names one message type of one norm. */
 export type MessageTypeRef = typeof messageTypeRef.Type;
 
-const messageType = Schema.Union(
-  Schema.Struct({ ...opening, fieldsSchema }),
-  Schema.Struct({ ...following, fieldsSchema }),
-);
+/** A message type that needs no active instance. */
+const OpeningMessageType = Schema.Struct({ ...opening, fieldsSchema });
+/** A message type that needs an active instance. */
+const FollowingMessageType = Schema.Struct({ ...following, fieldsSchema });
+const messageType = Schema.Union(OpeningMessageType, FollowingMessageType);
 const norm = Schema.Struct({
   name: normName,
   description: Schema.String,
