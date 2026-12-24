@@ -22,7 +22,7 @@ repository's own rules.
 | Work | Skill |
 | --- | --- |
 | Plan, design, write, review or land any change | `checklist` |
-| Boundaries, APIs, data ownership, code organization | `software-architecture`, shipped in `node_modules/@chughtapan/safer-architecture-lsp/skills/` |
+| Boundaries, APIs, data ownership, code organization | `software-architecture`, linked from `@chughtapan/safer-architecture-lsp` |
 | Public docs and diagrams | `docs` |
 | Hosted onboarding | [`skills/setup`](skills/setup/SKILL.md) |
 | Review a change | the host's `code-review` skill and the Google code-review author or reviewer guide |
