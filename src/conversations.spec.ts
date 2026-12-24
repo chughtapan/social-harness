@@ -24,7 +24,7 @@ const fields = { norm: "message", type: "say", text: "When are you free?" };
 it("keeps the sender and decision for both allowed and blocked messages after restart", () =>
   Effect.gen(function* () {
     const { sql, url } = yield* openTestDatabase();
-    const send = yield* openConversations(url);
+    const send = openConversations(yield* openEvents(url));
     expect(
       yield* send(booking, {
         id: externalMsgId.make("1"),
@@ -35,7 +35,7 @@ it("keeps the sender and decision for both allowed and blocked messages after re
       type: "allowed",
       conversationId: "booking",
     });
-    const resume = yield* openConversations(url);
+    const resume = openConversations(yield* openEvents(url));
     expect(
       yield* resume(booking, {
         id: externalMsgId.make("2"),
@@ -77,7 +77,7 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
     yield* store.append([
       { type: "custom", conversationId: booking, timestamp: 1 },
     ]);
-    const send = yield* openConversations(url);
+    const send = openConversations(store);
     expect(
       yield* send(booking, {
         id: externalMsgId.make("0"),
@@ -85,7 +85,7 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
         fields,
       }),
     ).toEqual({ type: "unknown_conversation" });
-    const other = yield* openConversations(url);
+    const other = openConversations(yield* openEvents(url));
     const results = yield* Effect.forEach(
       [send, other],
       (submit, index) =>

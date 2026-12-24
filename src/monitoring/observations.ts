@@ -9,7 +9,6 @@ import {
   type ConversationId,
   externalMsgId,
   type Message,
-  type MsgId,
   UserId,
 } from "../messages.js";
 
@@ -62,9 +61,10 @@ const decode = Schema.decodeUnknown(
  */
 export function observations() {
   const clients = new Map<ConversationId, AgentCard>();
-  const unchecked = new Map<
-    MsgId,
-    Pick<MonitoringObservation, "message" | "client" | "startsConversation">
+  // Each conversation records the check before its next message.
+  const pending = new Map<
+    ConversationId,
+    Pick<MonitoringObservation, "timestamp" | "message">
   >();
   return Effect.fnUntraced(function* (
     stored: BaseEvent,
@@ -75,21 +75,26 @@ export function observations() {
     const { conversationId, timestamp } = stored;
     const event = yield* decode(stored).pipe(Effect.orDie);
     if (event.type === "message") {
-      const { message } = event;
-      const known = clients.get(conversationId);
-      const client = known ?? message.sender;
-      if (client !== "server") {
-        clients.set(conversationId, client);
-        unchecked.set(message.id, {
-          message,
-          client,
-          startsConversation: known === undefined,
-        });
-      }
+      pending.set(conversationId, { message: event.message, timestamp });
       return undefined;
     }
-    const sent = unchecked.get(event.msgId);
-    unchecked.delete(event.msgId);
-    return sent && { ...sent, conversationId, timestamp, result: event.type };
+    const sent = pending.get(conversationId);
+    if (sent === undefined || sent.message.id !== event.msgId) {
+      return undefined;
+    }
+    pending.delete(conversationId);
+    const known = clients.get(conversationId);
+    const client = known ?? sent.message.sender;
+    if (client === "server") {
+      return undefined;
+    }
+    clients.set(conversationId, client);
+    return {
+      ...sent,
+      conversationId,
+      client,
+      startsConversation: known === undefined,
+      result: event.type,
+    };
   });
 }

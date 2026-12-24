@@ -4,6 +4,7 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, Schedule } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
+import { openEvents } from "../database.js";
 import {
   AgentId,
   ClientId,
@@ -15,7 +16,13 @@ import {
 import { openConversations } from "../server.js";
 import { openMonitoring } from "./index.js";
 
-type Database = Effect.Effect.Success<ReturnType<typeof openTestDatabase>>;
+const open = Effect.gen(function* () {
+  const { sql, url } = yield* openTestDatabase();
+  const store = yield* openEvents(url);
+  return { sql, store, send: openConversations(store) };
+});
+
+type Database = Effect.Effect.Success<typeof open>;
 
 const setting = {
   signatures: {
@@ -41,11 +48,10 @@ const say = (sender: ReturnType<typeof client> | "server", id: string) => ({
 
 /** Starts one conversation for each id, in order. */
 const start = Effect.fnUntraced(function* (
-  { url }: Database,
+  { send }: Database,
   userId: string,
   ids: readonly string[],
 ) {
-  const send = yield* openConversations(url);
   yield* Effect.forEach(
     ids,
     (id) => send(externalConversationId.make(id), say(client(userId), id)),
@@ -79,12 +85,12 @@ const alertAbout = (userId: string, conversationId: string) => ({
   },
 });
 
-const monitor = ({ url }: Database) =>
-  openMonitoring(url, setting).pipe(Effect.flatMap(Effect.forkScoped));
+const monitor = ({ store }: Database) =>
+  openMonitoring(store, setting).pipe(Effect.flatMap(Effect.forkScoped));
 
 it("alerts once for each client that reaches the threshold", () =>
   Effect.gen(function* () {
-    const database = yield* openTestDatabase();
+    const database = yield* open;
     yield* monitor(database);
     yield* start(database, "quiet", ["q1", "q2"]);
     yield* start(database, "busy", ["b1", "b2", "b3", "b4"]);
@@ -98,7 +104,7 @@ it("alerts once for each client that reaches the threshold", () =>
 
 it("counts stored conversations without alerting about them", () =>
   Effect.gen(function* () {
-    const database = yield* openTestDatabase();
+    const database = yield* open;
     const past = Array.from(Array(PAGE_SIZE).keys(), (n) => `p${n}`);
     yield* start(database, "past", past);
     yield* start(database, "busy", ["b1", "b2"]);
@@ -111,9 +117,9 @@ it("counts stored conversations without alerting about them", () =>
 
 it("counts conversations, blocked or not, and not messages", () =>
   Effect.gen(function* () {
-    const database = yield* openTestDatabase();
+    const database = yield* open;
     yield* monitor(database);
-    const send = yield* openConversations(database.url);
+    const { send } = database;
     const busy = client("busy");
     const b1 = externalConversationId.make("b1");
     const b2 = externalConversationId.make("b2");
