@@ -67,7 +67,8 @@ For a local experiment, select `"mode": "local"` and supply
 environment variable holding its bearer token. Include the Server Agent's
 subject. Each token must be nonempty and distinct. Local mode accepts the
 literal loopback addresses `127.0.0.1` and `::1`. The endpoint is HTTP on the
-configured port at `/mcp`. The tokens expire one hour after startup.
+configured port at `/mcp`. The tokens expire one hour after startup. Restart
+with fresh values to rotate them.
 
 ## PAP endpoint
 
@@ -90,6 +91,9 @@ while the Server Agent uses MCP.
 | `minimumProbability` | From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. |
 | `timeoutMilliseconds` | Default 15000. The time all of one check's requests may take together. |
 | `maximumConcurrentChecks` | From 1 to 32, default 4. How many checks may ask the provider at once. |
+
+A check retries twice after a failure that may be temporary, such as a rate
+limit.
 
 ## Monitoring
 

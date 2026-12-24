@@ -137,12 +137,16 @@ export const openConversations = Effect.fn("openConversations")(function* (
         instance === undefined
           ? ({ type: "blocked", feedback: ["Use a published norm."] } as const)
           : yield* policy
-              .check(message, {
-                conversationId,
-                client,
-                instance,
-                activeInstances: [...state.active.values()],
-              })
+              .check(
+                message,
+                {
+                  conversationId,
+                  client,
+                  instance,
+                  activeInstances: [...state.active.values()],
+                },
+                sent.timestamp,
+              )
               .pipe(
                 Effect.catchAll(() =>
                   Effect.succeed({ type: "unavailable" } as const),

@@ -10,9 +10,13 @@
 import { Array, Either, type JSONSchema, Option } from "effect";
 import { readNorm } from "./lisp.js";
 import {
+  canHold,
+  type Context,
   type FactContent,
+  type Facts,
   factsIn,
   isMessageLimit,
+  nextFacts,
   type Test,
   testsIn,
   type Value,
@@ -29,15 +33,12 @@ import {
 
 /** Conditions and message type parts used by the norm service when checking messages. */
 export {
-  canHold,
   type Context,
   type Facts,
-  factsIn,
   following,
+  nextFacts,
   opening,
-  testsIn,
   unmet,
-  valueOf,
 } from "./message-type.js";
 /** Names, field formats and content checks shared with the norm service. */
 export { FORMATS, hasFormat, judgedFields, messageTypeName } from "./norm.js";
@@ -82,10 +83,13 @@ export function definitionOf({ name, description, forms }: Norm) {
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 export function compileNorm(document: string): Either.Either<Norm, string> {
   return Either.flatMap(readNorm(document), (norm) =>
-    Option.match(brokenRule(norm), {
-      onNone: () => Either.right(norm),
-      onSome: (rule) => Either.left(rule),
-    }),
+    Option.match(
+      Option.orElse(brokenRule(norm), () => sequenceError(norm.forms)),
+      {
+        onNone: () => Either.right(norm),
+        onSome: (rule) => Either.left(rule),
+      },
+    ),
   );
 }
 
@@ -110,6 +114,10 @@ function brokenRule(norm: Norm): Option.Option<string> {
       [
         !norm.forms.some((form) => form.effect.startInstance),
         "Declare at least one message with (start-instance).",
+      ],
+      [
+        !norm.forms.some((form) => form.effect.endInstance),
+        "Declare at least one message with (end-instance).",
       ],
     ]),
     () =>
@@ -243,6 +251,132 @@ function typeName(shape: Shape): string {
 
 function isListType(type?: string): boolean {
   return type?.startsWith("list of ") ?? false;
+}
+
+interface Path {
+  readonly facts?: Facts;
+  readonly counts: ReadonlyMap<string, number>;
+}
+
+/** Explore the reachable facts, remembering which limited messages are still available. */
+function sequenceError(forms: readonly Form[]): Option.Option<string> {
+  const missing = new Set(
+    forms.flatMap(({ precondition, effect }) => [
+      ...(precondition === undefined
+        ? []
+        : testsIn(precondition).flatMap(factsIn)),
+      ...(effect.clearFacts ?? []),
+    ]),
+  );
+  const relevant = [...missing];
+  const steps = forms.flatMap((form) => {
+    const senders =
+      form.sender === "either"
+        ? (["client", "server"] as const)
+        : [form.sender];
+    return senders.map((sender) => ({ ...form, sender }));
+  });
+  const pending: Path[] = [{ counts: new Map() }];
+  const visited = new Map<string, Array<Path["counts"]>>();
+  let complete = false;
+  let path = pending.pop();
+  while (path) {
+    for (const step of steps) {
+      const next = advance(path, step);
+      if (next === "end") {
+        complete = true;
+      } else if (
+        next &&
+        isNewPath(visited, relevant, next.facts, next.counts)
+      ) {
+        markReachable(missing, next.facts);
+        pending.push(next);
+      }
+      if (complete && missing.size === 0) {
+        return Option.none();
+      }
+    }
+    path = pending.pop();
+  }
+  return Option.some(
+    missing.size > 0
+      ? `No earlier message can set ${[...missing].join(", ")}.`
+      : "A norm needs a sequence that starts and ends an instance.",
+  );
+}
+
+function markReachable(missing: Set<string>, facts: Facts) {
+  for (const name of facts.keys()) {
+    missing.delete(name);
+  }
+}
+
+function advance(
+  { facts, counts }: Path,
+  step: Form & { sender: Context["sender"] },
+) {
+  const { name, sender, effect, precondition, maxPerInstance } = step;
+  if ((effect.startInstance === true) !== (facts === undefined)) {
+    return undefined;
+  }
+  const count = counts.get(name) ?? 0;
+  if (maxPerInstance !== undefined && count >= maxPerInstance) {
+    return undefined;
+  }
+  // No field values or time have been supplied at startup.
+  const context: Context = {
+    sender,
+    facts: facts ?? new Map(),
+    fields: {},
+    timestamp: 0,
+  };
+  if (precondition && !canHold(precondition, context)) {
+    return undefined;
+  }
+  if (effect.endInstance) {
+    return "end";
+  }
+  return {
+    facts: nextFacts(context, effect),
+    counts:
+      maxPerInstance === undefined
+        ? counts
+        : new Map(counts).set(name, count + 1),
+  };
+}
+
+/** A path that already reached the same facts using fewer messages can do everything this one can. */
+function isNewPath(
+  visited: Map<string, Array<Path["counts"]>>,
+  relevant: readonly string[],
+  facts: Facts,
+  counts: Path["counts"],
+) {
+  // A missing fact differs from a set fact whose field value is unknown.
+  const key = JSON.stringify(
+    relevant.map((name) => {
+      const fact = facts.get(name);
+      return fact && [fact.value];
+    }),
+  );
+  const paths = visited.get(key) ?? [];
+  if (paths.some((earlier) => usesNoMore(earlier, counts))) {
+    return false;
+  }
+  visited.set(key, [
+    ...paths.filter((earlier) => !usesNoMore(counts, earlier)),
+    counts,
+  ]);
+  return true;
+}
+
+function usesNoMore(left: Path["counts"], right: Path["counts"]) {
+  for (const [name, used] of left) {
+    if (used > (right.get(name) ?? 0)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
