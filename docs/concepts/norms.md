@@ -54,7 +54,7 @@ A field’s `description` specifies what the field may contain.
 
 ## Instances and facts
 
-A conversation can have [at most one active instance](./firewall.md#norm-rule) of each norm. Different norms can be active at the same time.
+A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
 
 A message with `starts` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if `when` is empty.
 

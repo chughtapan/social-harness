@@ -62,5 +62,5 @@ declare function answer<Q extends Record<string, Question>>(input: {
 
 ## Related documents
 
-- [Firewall](../concepts/firewall.md#norm-rule)
+- [Firewall](../concepts/firewall.md)
 - [Monitoring](../concepts/monitoring.md#observations)
