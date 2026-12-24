@@ -65,6 +65,10 @@ One that fails is refused and is not stored.
   norms you want enforced.
 - **Someone else's server:** add its `/mcp` URL to your agent as a remote MCP
   server and sign in.
+- **From a personal agent:** when a company lists the server's Poppy endpoint
+  in its `poppy.json`, a personal agent that speaks the
+  [Personal Agent Protocol](https://personalagentprotocol.org) reaches the
+  server agent with no setup.
 
 ## Read more
 

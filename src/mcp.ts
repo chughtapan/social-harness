@@ -13,18 +13,23 @@ import {
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
 import { Effect, JSONSchema, Runtime, Schema } from "effect";
-import { createHash } from "node:crypto";
 import packageJson from "../package.json" with { type: "json" };
 import { checkRecordSchema } from "./firewall.js";
 import {
   AgentName,
+  clientName,
   ConversationId,
   Message,
   MsgId,
   wellFormedString,
 } from "./messages.js";
 import { ACT_SYNTAX, normDocument, type Norms } from "./norms/index.js";
-import { type Failure, PAGE_SIZE, type Server } from "./server.js";
+import {
+  type Failure,
+  MAXIMUM_WAIT_SECONDS,
+  PAGE_SIZE,
+  type Server,
+} from "./server.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -103,12 +108,6 @@ const sentFields = {
   }),
 };
 
-/**
- * The longest a `receive_messages` call may wait. Hosts and proxies commonly
- * give up on a tool call after about a minute, so this stays below that.
- */
-const MAXIMUM_WAIT_SECONDS = 50;
-
 /** How often the SDK checks the inbox for a host subscribed by push or webhook. */
 const INBOX_CHECK_MILLISECONDS = 1000;
 
@@ -145,12 +144,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
     const subject = String(authInfo?.extra?.subject);
     return issuer === admits.issuer && subject === admits.subject
       ? server.name
-      : AgentName.make(
-          `agent-${createHash("sha256")
-            .update(`${issuer}\0${subject}`)
-            .digest("hex")
-            .slice(0, 24)}`,
-        );
+      : clientName(issuer, subject);
   };
 
   /**
@@ -297,6 +291,23 @@ function registerSharedTools(
           conversations,
           ...(more ? { nextCursor: next } : {}),
         }),
+      ),
+  );
+  register(
+    at,
+    "close_conversation",
+    {
+      description: `Close one of your conversations: from then on neither you nor ${
+        caller === server.name ? "its client" : "the server agent"
+      } can send in it, and it stays readable. Closing a closed conversation changes nothing. A conversationId that is not yours fails with unknown-conversation.`,
+      input: Schema.Struct({ conversationId: conversationArgument }),
+      output: Schema.Struct({ conversationId: ConversationId }),
+    },
+    ({ conversationId }) =>
+      server.close(
+        caller === server.name
+          ? { role: "server", conversationId }
+          : { role: "client", client: caller, conversationId },
       ),
   );
   if (norms !== undefined) {

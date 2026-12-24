@@ -80,3 +80,51 @@ Add the Social Harness server at https://<host>/mcp as a remote MCP server
 and sign in. Read its norms, then <what this client wants from
 <serverAgent.name>>.
 ```
+
+## Offer the server to personal agents
+
+A personal agent is a person's own assistant. It finds a company through the
+company's `poppy.json` and talks to the server agent over the
+[Personal Agent Protocol](https://personalagentprotocol.org) (Poppy), with no
+host and no setup. To the server agent it is a client like any other, under
+the same norms. Ask the owner which company domain will list the server, and
+who serves that domain's files.
+
+Add the `poppy` setting (`docs/spec.md`, Poppy endpoint):
+
+```json
+"poppy": { "url": "https://<host>/poppy", "identifier": "https://<domain>" }
+```
+
+`url` is where the endpoint is served. `identifier` is the company's OAuth
+issuer if it has one, and `https://<domain>` otherwise.
+
+The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
+
+```json
+{
+  "protocol_version": "1.0",
+  "organization": { "name": "<company>", "domain": "<domain>" },
+  "agent": {
+    "protocols": [
+      {
+        "type": "poppy",
+        "endpoint": "https://<host>/poppy/conversations",
+        "description": "<what the server agent helps with>"
+      }
+    ]
+  }
+}
+```
+
+With norms, the `description` also says that every message is an act of the
+norms, sent as `data`.
+
+The proxy sends every request under `/poppy` to the daemon, with its path and
+`Host` header unchanged.
+
+To check a deployment, Poppy's company validator (`kit/company/validate` in
+the Personal Agent Protocol repository) acts as a personal agent against it;
+its README says how to set up its test agent. Against a server with norms,
+its first conversation check fails, because its test message is text, which
+the norms refuse.

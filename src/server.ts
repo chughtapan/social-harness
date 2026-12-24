@@ -4,7 +4,7 @@
  * agent and one client, and its conversation id identifies it.
  */
 
-import { Duration, Effect, PubSub, Queue, type Redacted } from "effect";
+import { Clock, Duration, Effect, PubSub, Queue, type Redacted } from "effect";
 import type { Firewall } from "./firewall.js";
 import type { Role } from "./norms/index.js";
 import { openDatabase, type StoredMessage } from "./database.js";
@@ -18,6 +18,12 @@ import {
 
 /** The largest number of messages a read returns. */
 export const PAGE_SIZE = 50;
+
+/**
+ * The longest a read may wait for something new. Clients and proxies commonly
+ * give up on a request after about a minute, so this stays below that.
+ */
+export const MAXIMUM_WAIT_SECONDS = 50;
 
 /**
  * A failed operation. `message` is the text shown to the agent's model.
@@ -77,6 +83,35 @@ function unknownConversation(conversationId: ConversationId): Failure {
   };
 }
 
+/** The failure for a send in a closed conversation. */
+function conversationClosed(conversationId: ConversationId): Failure {
+  return {
+    reason: "conversation-closed",
+    conversationId,
+    message: `Conversation ${conversationId} is closed, so nothing more can be sent in it.`,
+  };
+}
+
+/**
+ * The failure for a request whose id its client already gave another request.
+ * Nothing it asked for was done; the earlier request stands.
+ */
+function requestRepeated(requestId: string): Failure {
+  return {
+    reason: "request-repeated",
+    message: `Request ${requestId} was made before, so it was not done again.`,
+  };
+}
+
+/** The failure for a read after a cursor that is not a place in its conversation. */
+function unknownCursor(conversationId: ConversationId): Failure {
+  return {
+    reason: "unknown-cursor",
+    conversationId,
+    message: `The cursor is not a place in conversation ${conversationId}.`,
+  };
+}
+
 /**
  * Who sends or reads, and in which conversation. A client gives its name, and
  * no conversation id when it starts a conversation. The server agent names
@@ -89,6 +124,19 @@ type Member =
       readonly conversationId?: ConversationId;
     }
   | { readonly role: "server"; readonly conversationId: ConversationId };
+
+/** A member and the existing conversation it acts in. */
+type Addressed = Member & { readonly conversationId: ConversationId };
+
+/**
+ * A client's request that a send or a close stores with what it does: the
+ * id the client gave the request and the digest of its path and body, so a
+ * retry of it can be told from a different request with the same id.
+ */
+export interface Identified {
+  readonly requestId: string;
+  readonly digest: string;
+}
 
 /** Logs `logged`, then fails the send with `reads`, the failure the sender is given. For a client's refused send, `logged` is the fuller version the server agent would get. */
 function failSend(author: AgentName, logged: Failure, reads = logged) {
@@ -116,13 +164,21 @@ export const openServer = Effect.fn("openServer")(function* (
   const database = yield* openDatabase(url, name);
   /** The lock of each conversation a send holds or waits for, keyed by conversation id. */
   const conversationLocks = new Map<ConversationId, ConversationLock>();
-  /** Receives an agent's name each time a new message is stored for that agent. */
+  /** Receives an agent's name each time a new message is stored for that agent, and a client's when its conversation closes. */
   const readable = yield* PubSub.unbounded<AgentName>();
+  const opened: Opened = { database, conversationLocks, readable };
 
   /**
    * Sends one message as `member`, in the conversation it names, or in a new
    * one when a client names none. Returns the message's id and its
-   * conversation's.
+   * conversation's. With `repliesToNewest`, the message replies to the
+   * conversation's newest message as it stands when the send holds the
+   * conversation's lock.
+   *
+   * `request`, when given, is stored with the message. A request whose id
+   * its client already used fails with `request-repeated` and sends nothing,
+   * whether the earlier request finished before this one took the lock or
+   * while it was being checked.
    *
    * The firewall's check depends on the conversation's earlier messages, so
    * the conversation's lock is held from reading them until the new message
@@ -133,27 +189,39 @@ export const openServer = Effect.fn("openServer")(function* (
    */
   const send = Effect.fn("send")(function* (
     member: Member,
-    sent: { readonly text: string; readonly replyToMsgId?: MsgId },
+    sent: {
+      readonly text: string;
+      readonly replyToMsgId?: MsgId;
+      readonly repliesToNewest?: true;
+    },
+    request?: Identified,
   ) {
     const conversationId = member.conversationId ?? (yield* newConversationId);
     yield* lockConversation(conversationLocks, conversationId);
     const earlier = yield* database.conversation(conversationId);
-    const owner = earlier[0] && clientIn(earlier[0]);
     const sender = member.role;
     const author = member.role === "server" ? name : member.client;
-    const client = member.role === "server" ? owner : member.client;
-    if (
-      client === undefined ||
-      (member.conversationId !== undefined && owner !== client)
-    ) {
-      return yield* failSend(author, unknownConversation(conversationId));
-    }
+    const client = yield* admitted(database, {
+      member,
+      conversationId,
+      earlier,
+      request,
+    }).pipe(
+      Effect.catchAll((failure) =>
+        failure.reason === "request-repeated"
+          ? Effect.fail(failure)
+          : failSend(author, failure),
+      ),
+    );
     const message = yield* Message.create({
       author,
       recipient: sender === "server" ? client : name,
       conversationId,
       text: sent.text,
-      replyToMsgId: sent.replyToMsgId,
+      replyToMsgId:
+        sent.repliesToNewest === true
+          ? earlier.at(-1)?.message.msgId
+          : sent.replyToMsgId,
     }).pipe(Effect.catchAll((invalid) => failSend(author, invalid)));
     const decision = yield* firewall.check(sender, message, earlier);
     if (decision.kind === "refused") {
@@ -166,7 +234,20 @@ export const openServer = Effect.fn("openServer")(function* (
         refusalFor(sender, decision),
       );
     }
-    yield* database.store(message, decision.record);
+    const stored = yield* database.store({
+      message,
+      storedAt: yield* Clock.currentTimeMillis,
+      record: decision.record,
+      request: request && {
+        ...request,
+        client,
+        conversationId,
+        msgId: message.msgId,
+      },
+    });
+    if (!stored && request !== undefined) {
+      return yield* Effect.fail(requestRepeated(request.requestId));
+    }
     yield* PubSub.publish(readable, message.recipient);
     return { msgId: message.msgId, conversationId };
   }, Effect.scoped);
@@ -208,64 +289,226 @@ export const openServer = Effect.fn("openServer")(function* (
     return yield* inbox(reader, { limit: PAGE_SIZE, after: page.next });
   }, Effect.scoped);
 
-  /**
-   * Reads a page of the conversation `member` names, oldest message first.
-   * Fails if it is not the member's: one with no stored message, or, for a
-   * client, another client's.
-   */
-  const conversation = Effect.fn("readConversation")(function* (
-    member: Member & { readonly conversationId: ConversationId },
-    after: number,
-  ) {
-    const { conversationId } = member;
-    const client = yield* database.clientOf(conversationId);
-    if (
-      client === undefined ||
-      (member.role === "client" && client !== member.client)
-    ) {
-      return yield* Effect.fail(unknownConversation(conversationId));
-    }
-    return pageOf(
-      yield* database.conversation(conversationId, after, PAGE_SIZE + 1),
-      PAGE_SIZE,
-      after,
-    );
-  });
-
   return {
     /** The server agent's name. */
     name,
     send,
+    close: makeClose(opened),
+    recordRequest: makeRecordRequest(database),
+    /** The request `client` identified by `requestId`, or none. */
+    request: database.request,
+    state: makeState(database),
     inbox,
     receive,
-    conversation,
-    /**
-     * Lists a page of the conversations `reader` is in, oldest first, after
-     * the place `after`: every one for the server agent, and a client's own
-     * for a client. A conversation's place is that of its first message.
-     */
-    conversations: (reader: AgentName, after: number) =>
-      Effect.map(
-        database.conversations(
-          after,
-          PAGE_SIZE + 1,
-          reader === name ? undefined : reader,
-        ),
-        (listed) => {
-          const page = listed.slice(0, PAGE_SIZE);
-          return {
-            conversations: page.map(({ conversationId, client }) => ({
-              conversationId,
-              client,
-            })),
-            next: page.at(-1)?.sequence ?? after,
-            more: listed.length > PAGE_SIZE,
-          };
-        },
-      ),
+    conversation: makeConversation(database),
+    follow: makeFollow(opened),
+    conversations: makeConversations(database, name),
     records: database.records,
   };
 });
+
+/** The database an open server uses. */
+type Database = Effect.Effect.Success<ReturnType<typeof openDatabase>>;
+
+/** What an open server's operations share: its database, its conversation locks, and the hub that wakes readers waiting for an agent. */
+interface Opened {
+  readonly database: Database;
+  readonly conversationLocks: Map<ConversationId, ConversationLock>;
+  readonly readable: PubSub.PubSub<AgentName>;
+}
+
+/**
+ * The client of the conversation `member` names. Fails if it is not the
+ * member's: one with no stored message, or, for a client, another client's.
+ */
+function ownerOf(database: Database, member: Addressed) {
+  return Effect.gen(function* () {
+    const client = yield* database.clientOf(member.conversationId);
+    return client === undefined ||
+      (member.role === "client" && client !== member.client)
+      ? yield* Effect.fail(unknownConversation(member.conversationId))
+      : client;
+  }).pipe(Effect.withSpan("ownerOf"));
+}
+
+/**
+ * Makes the read of a page of the conversation `member` names, oldest message
+ * first. It fails if the conversation is not the member's: one with no stored
+ * message, or, for a client, another client's.
+ */
+function makeConversation(database: Database) {
+  return Effect.fn("readConversation")(function* (
+    member: Addressed,
+    after: number,
+  ) {
+    yield* ownerOf(database, member);
+    return pageOf(
+      yield* database.conversation(member.conversationId, after, PAGE_SIZE + 1),
+      PAGE_SIZE,
+      after,
+    );
+  });
+}
+
+/**
+ * Closes the conversation `member` names, so neither member can send in it
+ * again. Closing a closed conversation changes nothing, but still stores
+ * `request`. A close waits for a send in progress in the conversation. Like
+ * a send, it fails with `request-repeated` when the request's client gave its
+ * id to another request.
+ */
+function makeClose({ database, conversationLocks, readable }: Opened) {
+  return Effect.fn("close")(function* (
+    member: Addressed,
+    request?: Identified,
+  ) {
+    const { conversationId } = member;
+    yield* lockConversation(conversationLocks, conversationId);
+    const client = yield* ownerOf(database, member);
+    const closed = yield* database.close({
+      conversationId,
+      closedAt: yield* Clock.currentTimeMillis,
+      request: request && { ...request, client, conversationId, msgId: null },
+    });
+    if (!closed && request !== undefined) {
+      return yield* Effect.fail(requestRepeated(request.requestId));
+    }
+    yield* PubSub.publish(readable, client);
+    return { conversationId };
+  }, Effect.scoped);
+}
+
+/**
+ * Stores a request that changes nothing in the conversation `member`
+ * names, so that a retry of it is recognized. Fails if the conversation is
+ * closed.
+ */
+function makeRecordRequest(database: Database) {
+  return Effect.fn("recordRequest")(function* (
+    member: Addressed,
+    request: Identified,
+  ) {
+    const { conversationId } = member;
+    const client = yield* ownerOf(database, member);
+    if ((yield* database.closedAt(conversationId)) !== undefined) {
+      return yield* Effect.fail(conversationClosed(conversationId));
+    }
+    if (
+      !(yield* database.saveRequest({
+        ...request,
+        client,
+        conversationId,
+        msgId: null,
+      }))
+    ) {
+      return yield* Effect.fail(requestRepeated(request.requestId));
+    }
+    return { conversationId };
+  });
+}
+
+/**
+ * Reads a page of one of `member`'s conversations as its client follows
+ * it: the stored messages after the place `after`, each sent by a request
+ * with the id in `requestIds` when the client identified it; when the
+ * conversation was closed; and its `latest` message.
+ * `after` is zero or the place of a message in the conversation.
+ *
+ * With `wait`, a read of an open conversation that finds no message waits
+ * up to `wait` seconds for the client to have something new, and reads
+ * again. It subscribes before the first read, as `receive` does.
+ */
+function makeFollow({ database, readable }: Opened) {
+  return Effect.fn("follow")(function* (
+    member: Addressed & { readonly role: "client" },
+    { after, wait }: { readonly after: number; readonly wait?: number },
+  ) {
+    const { conversationId } = member;
+    const woken = yield* PubSub.subscribe(readable);
+    yield* ownerOf(database, member);
+    if (after !== 0 && !(yield* database.isPlaceIn(conversationId, after))) {
+      return yield* Effect.fail(unknownCursor(conversationId));
+    }
+    const read = Effect.gen(function* () {
+      const stored = yield* database.conversation(
+        conversationId,
+        after,
+        PAGE_SIZE + 1,
+      );
+      const page = stored.slice(0, PAGE_SIZE);
+      return {
+        messages: page,
+        requestIds: yield* database.requestIds(
+          member.client,
+          page.flatMap(({ sender, message }) =>
+            sender === "client" ? [message.msgId] : [],
+          ),
+        ),
+        next: page.at(-1)?.sequence ?? after,
+        more: stored.length > PAGE_SIZE,
+        closedAt: yield* database.closedAt(conversationId),
+        latest: yield* database.latestIn(conversationId),
+      };
+    });
+    const first = yield* read;
+    if (
+      wait === undefined ||
+      first.messages.length > 0 ||
+      first.closedAt !== undefined
+    ) {
+      return first;
+    }
+    yield* Queue.take(woken).pipe(
+      Effect.repeat({ until: (woke) => woke === member.client }),
+      Effect.timeoutOption(Duration.seconds(wait)),
+    );
+    return yield* read;
+  }, Effect.scoped);
+}
+
+/**
+ * Makes the read of the state of the conversation `member` names: its
+ * `latest` message, with the member that sent it, and when it was closed.
+ * It fails as a read does if the conversation is not the member's.
+ */
+function makeState(database: Database) {
+  return (member: Addressed) =>
+    Effect.zipRight(
+      ownerOf(database, member),
+      Effect.all({
+        latest: database.latestIn(member.conversationId),
+        closedAt: database.closedAt(member.conversationId),
+      }),
+    );
+}
+
+/**
+ * Makes the read of a page of the conversations `reader` is in, oldest
+ * first, after the place `after`: every one for the server agent, named
+ * `serverAgent`, and a client's own for a client. A conversation's place is
+ * that of its first message.
+ */
+function makeConversations(database: Database, serverAgent: AgentName) {
+  return (reader: AgentName, after: number) =>
+    Effect.map(
+      database.conversations(
+        after,
+        PAGE_SIZE + 1,
+        reader === serverAgent ? undefined : reader,
+      ),
+      (listed) => {
+        const page = listed.slice(0, PAGE_SIZE);
+        return {
+          conversations: page.map(({ conversationId, client }) => ({
+            conversationId,
+            client,
+          })),
+          next: page.at(-1)?.sequence ?? after,
+          more: listed.length > PAGE_SIZE,
+        };
+      },
+    );
+}
 
 /** The operations of an open server. */
 export type Server = Effect.Effect.Success<ReturnType<typeof openServer>>;
@@ -278,6 +521,51 @@ function pageOf(stored: readonly StoredMessage[], limit: number, from: number) {
     next: page.at(-1)?.sequence ?? from,
     more: stored.length > limit,
   };
+}
+
+/**
+ * The client of the conversation a send is in, once the send may go on to its
+ * check: a client starts the conversation, or it is the member's and open;
+ * and the request, when there is one, was not made before. The conversation's
+ * lock is held, and `earlier` holds its stored messages.
+ */
+function admitted(
+  database: Database,
+  {
+    member,
+    conversationId,
+    earlier,
+    request,
+  }: {
+    readonly member: Member;
+    readonly conversationId: ConversationId;
+    readonly earlier: readonly StoredMessage[];
+    readonly request?: Identified;
+  },
+) {
+  return Effect.gen(function* () {
+    const owner = earlier[0] && clientIn(earlier[0]);
+    const client = member.role === "server" ? owner : member.client;
+    if (
+      client === undefined ||
+      (member.conversationId !== undefined && owner !== client)
+    ) {
+      return yield* Effect.fail(unknownConversation(conversationId));
+    }
+    if (
+      earlier.length > 0 &&
+      (yield* database.closedAt(conversationId)) !== undefined
+    ) {
+      return yield* Effect.fail(conversationClosed(conversationId));
+    }
+    if (
+      request !== undefined &&
+      (yield* database.request(client, request.requestId)) !== undefined
+    ) {
+      return yield* Effect.fail(requestRepeated(request.requestId));
+    }
+    return client;
+  });
 }
 
 /** The client of the conversation a stored message belongs to. */

@@ -29,7 +29,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
  * `alice`, behind a firewall with the given norms, the provider that judges
  * their text rules and the history limit, or one that allows every message.
  * `firewall` replaces that firewall. `signInAs` gives an MCP connection as the agent of an owner:
- * the owner a name stands for, or the owner given.
+ * the owner a name stands for, or the owner given. `server` is the open
+ * server, for the endpoints a test puts on it.
  */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: {
@@ -61,6 +62,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     options.norms,
   );
   return {
+    server,
     sql: database.sql,
     signInAs: (
       owner: string | { readonly issuer: string; readonly subject: string },

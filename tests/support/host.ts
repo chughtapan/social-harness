@@ -50,6 +50,7 @@ const results = {
     entries: Schema.Array(entry),
     nextCursor: Schema.optional(Schema.String),
   }),
+  close_conversation: Schema.Struct({ conversationId: ConversationId }),
   read_firewall_decisions: Schema.Struct({
     decisions: Schema.Array(checkRecordSchema),
   }),

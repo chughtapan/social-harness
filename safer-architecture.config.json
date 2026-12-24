@@ -85,9 +85,26 @@
         "src/norms/index.ts"
       ],
       "reason": "The norm language, self-contained: its Lisp frontend, the norm it reads documents into, and the structure check that runs a norm"
+    },
+    {
+      "name": "poppy",
+      "roots": [
+        "src/poppy"
+      ],
+      "entrypoints": [
+        "src/poppy/index.ts"
+      ],
+      "reason": "The Poppy endpoint, through which personal agents reach the server agent as clients: Session verification, the conversation requests and their events"
     }
   ],
   "layers": [
+    {
+      "name": "poppy",
+      "folders": [
+        "poppy"
+      ],
+      "reason": "The Poppy endpoint sits on the server and imports the norm language to read and write acts; nothing below imports it"
+    },
     {
       "name": "norms",
       "folders": [

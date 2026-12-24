@@ -1,7 +1,7 @@
 /** @file Agent names, conversation ids, message ids and messages, with the rules each must satisfy. */
 
 import { Data, Effect, Schema } from "effect";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 /** An agent's name. The server agent's name comes from the settings. A client's name is derived from its owner. */
 export const AgentName = Schema.String.pipe(
@@ -17,6 +17,20 @@ export const AgentName = Schema.String.pipe(
 );
 /** A string that passed {@link AgentName}. */
 export type AgentName = typeof AgentName.Type;
+
+/**
+ * The name of the client whose owner is `subject` at `issuer`: `agent-` and
+ * the first 24 hexadecimal characters of the SHA-256 of the issuer, a zero
+ * byte and the subject. An owner has the same name on every request.
+ */
+export function clientName(issuer: string, subject: string) {
+  return AgentName.make(
+    `agent-${createHash("sha256")
+      .update(`${issuer}\0${subject}`)
+      .digest("hex")
+      .slice(0, 24)}`,
+  );
+}
 
 /** A message could not be created, usually because its text is not valid Unicode or is too long. */
 class CommunicationError extends Data.TaggedError("CommunicationError")<{

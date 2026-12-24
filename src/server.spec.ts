@@ -60,6 +60,7 @@ it("gives the server agent its tools, and a status result that names the agent",
     const { tools } = yield* Effect.tryPromise(() => alice.mcp.listTools());
     expect(new Set(tools.map((tool) => tool.name))).toEqual(
       new Set([
+        "close_conversation",
         "list_conversations",
         "read_conversation",
         "read_firewall_decisions",
@@ -84,6 +85,7 @@ it("gives a client tools that name no recipient, and a send that starts a conver
     const { tools } = yield* Effect.tryPromise(() => bob.mcp.listTools());
     expect(new Set(tools.map((tool) => tool.name))).toEqual(
       new Set([
+        "close_conversation",
         "list_conversations",
         "read_conversation",
         "receive_messages",
@@ -572,6 +574,38 @@ it("continues a conversation's history from the cursor a page returned, with wha
       "Later message",
     ]);
     expect(rest.nextCursor).toBeUndefined();
+  }));
+
+it("closes a conversation for both members, who can still read it, while their other conversations go on", () =>
+  Effect.gen(function* () {
+    const { alice, bob } = yield* aliceAndBob();
+    const { conversationId } = yield* send(bob, { text: "Hello" });
+    const other = yield* send(bob, { text: "Elsewhere" });
+
+    for (const closer of [bob, alice]) {
+      expect(
+        yield* callTool(closer, "close_conversation", { conversationId }),
+      ).toEqual({ conversationId });
+    }
+    for (const sender of [bob, alice]) {
+      expect(
+        yield* send(sender, { conversationId, text: "Late" }).pipe(Effect.flip),
+      ).toEqual({
+        reason: "conversation-closed",
+        conversationId,
+        message: `Conversation ${conversationId} is closed, so nothing more can be sent in it.`,
+      });
+    }
+    expect(yield* historyOf(alice, conversationId)).toEqual(["received"]);
+    yield* send(alice, {
+      conversationId: other.conversationId,
+      text: "Still open",
+    });
+    expect(
+      yield* callTool(bob, "close_conversation", {
+        conversationId: yield* newConversationId,
+      }).pipe(Effect.flip),
+    ).toMatchObject({ reason: "unknown-conversation" });
   }));
 
 it("lists every conversation once, oldest first, with its client, and a client only its own", () =>
