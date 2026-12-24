@@ -20,11 +20,7 @@
       {
         "group": "Concepts",
         "pages": [
-          "concepts/agents",
-          "concepts/messages",
-          "concepts/conversations",
           "concepts/norms",
-          "concepts/firewall",
           "concepts/monitoring"
         ]
       },

@@ -6,11 +6,7 @@ read_when:
   - You need to interpret an alert
 ---
 
-Monitoring tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
-
-A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
-
-Monitoring turns each message the [firewall](./firewall.md) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
+Monitoring turns each message the [firewall](../architecture.md#firewall) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ```mermaid
 sequenceDiagram
