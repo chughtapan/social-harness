@@ -1,11 +1,11 @@
-/** @file Monitoring observes each submission together with its firewall result. */
+/** @file Monitoring observes each message together with its firewall result. */
 
 import { Effect, Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
-  checkedMessages,
   type ConversationMessageEvent,
+  decisionPairer,
 } from "../events.js";
 import { MessageTypeRef } from "../norms.js";
 
@@ -28,6 +28,7 @@ interface ObservedMessage extends ConversationMessageEvent {
  */
 interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
+  /** The message type the sender named, alone in the list. */
   readonly messageTypes: readonly MessageTypeRef[];
 }
 
@@ -51,10 +52,10 @@ export type MonitoringObservation =
 
 const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 
-/** Build one observation for each checked message in the stream. */
-export function observations() {
+/** Returns a function that takes the events in append order and builds one observation for each checked message. */
+export function observationBuilder() {
   const clients = new Map<ConversationId, AgentCard>();
-  const next = checkedMessages();
+  const next = decisionPairer();
   return Effect.fnUntraced(function* (
     stored: BaseEvent,
   ): Effect.fn.Return<MonitoringObservation | undefined> {
@@ -62,7 +63,7 @@ export function observations() {
     if (!pair) {
       return undefined;
     }
-    const { sent, check } = pair;
+    const { sent, decision } = pair;
     const known = clients.get(sent.conversationId);
     const client = known ?? sent.message.sender;
     if (client === "server") {
@@ -74,12 +75,12 @@ export function observations() {
       client,
       startsConversation: known === undefined,
     };
-    if (check.type === "blocked") {
-      return { ...observed, result: check.type };
+    if (decision.type === "blocked") {
+      return { ...observed, result: decision.type };
     }
     const messageType = yield* decodeMessageType(sent.message.fields).pipe(
       Effect.orDie,
     );
-    return { ...observed, result: check.type, messageTypes: [messageType] };
+    return { ...observed, result: decision.type, messageTypes: [messageType] };
   });
 }

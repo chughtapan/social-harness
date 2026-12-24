@@ -15,7 +15,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileDefinitions, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -23,7 +23,7 @@ const twoNorms = ["left", "right"].map(
 (message close :sender server (effect (end-instance)))`,
 );
 const norms = Either.getOrThrow(
-  compileDefinitions([
+  compileNorms([
     ...messageNorm.published.map(({ document }) => document),
     ...twoNorms,
   ]),
@@ -361,7 +361,7 @@ it.prop(
       const results = yield* Effect.forEach(
         agentIds,
         (agentId, index) =>
-          (index % 2 === 0 ? servers[0] : servers[1]).server.submit(
+          (index % 2 === 0 ? servers[0] : servers[1]).conversations.sendWithId(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
           ),
@@ -380,8 +380,7 @@ it.prop(
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
-      const { server: conversations, store, signInAs } =
-        yield* inProcessServer();
+      const { conversations, store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>

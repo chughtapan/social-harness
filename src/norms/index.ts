@@ -2,7 +2,7 @@
 
 /** A server compiles its norm documents once, at startup. */
 export {
-  compileDefinitions,
+  compileNorms,
   type Norm,
   type Norms,
   type TextRule,

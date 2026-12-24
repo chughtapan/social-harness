@@ -110,11 +110,19 @@ Whether this is the conversation's first message.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAllowedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
 `  readonly result: "allowed";`
-`   readonly messageTypes: readonly  `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
+`   readonly  `[`messageTypes`](#monitoringallowedobservation-messagetypes)`: readonly `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
 `}`
 </pre>
 
 A stored message the firewall allowed.
+
+<div className="reference-member" id="monitoringallowedobservation-messagetypes">
+
+`messageTypes`
+
+The message type the sender named, alone in the list.
+
+</div>
 
 ### `MonitoringBlockedObservation`
 
@@ -138,22 +146,22 @@ A stored message with its firewall result.
 
 ## Features and signatures
 
-### `MonitoringKey`
+### `MonitoringSubject`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringKey</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
 `   readonly client:  `[`AgentCard`](/reference/messages#agentcard)`;`
 `   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
 
-Features measure a Client Agent’s activity across conversations or for a single message type.
+What a feature’s value is about: one Client Agent, or its use of one message type.
 
 ### `MonitoringValue`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringValue</span>` {`
-`   readonly  `[`key`](#monitoringvalue-key)`: `[`MonitoringKey`](/reference/monitoring#monitoringkey)`;`
+`   readonly  `[`subject`](#monitoringvalue-subject)`: `[`MonitoringSubject`](/reference/monitoring#monitoringsubject)`;`
 `   readonly  `[`previous`](#monitoringvalue-previous)`: number;`
 `  readonly value: number;`
 `}`
@@ -161,9 +169,9 @@ Features measure a Client Agent’s activity across conversations or for a singl
 
 One value of a feature.
 
-<div className="reference-member" id="monitoringvalue-key">
+<div className="reference-member" id="monitoringvalue-subject">
 
-`key`
+`subject`
 
 What the value is about.
 
@@ -227,7 +235,7 @@ The features it reads.
 Returns a finding for each alert it raises, given what each of its features
 returned for one observation. After the features observe an observation,
 monitoring MUST evaluate each signature once, with the observation’s
-timestamp and the values that signature’s features returned for the
-observation.
+timestamp and the values that every feature in use returned for the
+observation. The signature reads those of its own features.
 
 </div>

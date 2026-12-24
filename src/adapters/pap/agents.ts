@@ -1,8 +1,9 @@
 /**
  * @file A personal agent's keys: the key set its client metadata names,
- * fetched from URLs the agent gives. Every fetch is HTTPS, follows no
- * redirect, sends no credential, has a time and size limit, and never
- * connects to a loopback, private or link-local address.
+ * fetched from URLs the agent gives. Every fetch follows no redirect,
+ * sends no credential and has a time and size limit. It is HTTPS and never
+ * connects to a loopback, private or link-local address, except that
+ * `allowLoopbackAgents` permits this machine.
  */
 
 import { HttpClient, type HttpClientResponse } from "@effect/platform";

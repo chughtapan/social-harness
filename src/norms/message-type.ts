@@ -303,34 +303,38 @@ export function fieldErrors(
 export function unmet(required: Condition, context: Context) {
   const parts = "and" in required ? required.and : [required];
   return parts
-    .filter((part) => !evaluate(part, (leaf) => passes(leaf, context)))
+    .filter((part) => !evaluate(part, (test) => passes(test, context)))
     .map((part) => `This message requires that ${describe(part)}.`);
 }
 
-/** At startup, a comparison that needs a message field can still go either way. */
+/**
+ * Whether some message could meet the condition, given only the facts. A test
+ * that reads a field can go either way, unless both of its operands are the
+ * same field or fact.
+ */
 export function canHold(required: Condition, context: Context): boolean {
   return (
-    evaluate(required, (leaf) => {
-      if (!factsIn(leaf).every((name) => context.facts.has(name))) {
+    evaluate(required, (test) => {
+      if (!factsIn(test).every((name) => context.facts.has(name))) {
         return false;
       }
-      if ("fact" in leaf) {
+      if ("fact" in test) {
         return true;
       }
-      if ("equals" in leaf && isEqual(...leaf.equals)) {
+      if ("equals" in test && isEqual(...test.equals)) {
         return true;
       }
-      if ("subset" in leaf && isEqual(...leaf.subset)) {
+      if ("subset" in test && isEqual(...test.subset)) {
         return true;
       }
-      return valuesIn(leaf).some((item) => valueOf(item, context) === undefined)
+      return valuesIn(test).some((item) => valueOf(item, context) === undefined)
         ? undefined
-        : passes(leaf, context);
+        : passes(test, context);
     }) !== false
   );
 }
 
-/** Apply the same fact changes during compilation, live checks and replay. */
+/** The facts after a message’s effect. The compiler’s search and the instance update both use it. */
 export function nextFacts(
   context: Context,
   effect: MessageType["effect"],
@@ -358,22 +362,22 @@ export function testsIn(required: Condition): readonly Test[] {
 }
 
 /** The facts a test reads. */
-export function factsIn(leaf: Test): readonly Fact[] {
-  return valuesIn(leaf).flatMap((item) => ("fact" in item ? [item.fact] : []));
+export function factsIn(test: Test): readonly Fact[] {
+  return valuesIn(test).flatMap((item) => ("fact" in item ? [item.fact] : []));
 }
 
 /** The values a test reads. */
-export function valuesIn(leaf: Test): readonly Value[] {
-  if ("fact" in leaf) {
-    return [leaf];
+export function valuesIn(test: Test): readonly Value[] {
+  if ("fact" in test) {
+    return [test];
   }
-  if ("elapsed" in leaf) {
-    return [leaf.elapsed];
+  if ("elapsed" in test) {
+    return [test.elapsed];
   }
-  if ("equals" in leaf) {
-    return leaf.equals;
+  if ("equals" in test) {
+    return test.equals;
   }
-  return "member" in leaf ? leaf.member : leaf.subset;
+  return "member" in test ? test.member : test.subset;
 }
 
 /** The value in the message or instance. A fact that is not set has none. */
@@ -393,7 +397,7 @@ function valueOf(item: Value, context: Context): unknown {
 /** Combines the tests’ results. A result is undefined when a test could go either way. */
 function evaluate(
   required: Condition,
-  check: (leaf: Test) => boolean | undefined,
+  check: (test: Test) => boolean | undefined,
 ): boolean | undefined {
   if ("and" in required || "or" in required) {
     const all = "and" in required;
@@ -416,25 +420,25 @@ function evaluate(
   return check(required);
 }
 
-function passes(leaf: Test, context: Context): boolean {
-  if ("fact" in leaf) {
-    return context.facts.has(leaf.fact);
+function passes(test: Test, context: Context): boolean {
+  if ("fact" in test) {
+    return context.facts.has(test.fact);
   }
-  if ("elapsed" in leaf) {
-    const state = context.facts.get(leaf.elapsed.fact);
+  if ("elapsed" in test) {
+    const state = context.facts.get(test.elapsed.fact);
     return (
       typeof state?.value === "number" &&
       context.timestamp >= state.timestamp + state.value * 1000
     );
   }
-  const [left, right] = valuesIn(leaf).map((item) => valueOf(item, context));
+  const [left, right] = valuesIn(test).map((item) => valueOf(item, context));
   if (left === undefined || right === undefined) {
     return false;
   }
-  if ("equals" in leaf) {
+  if ("equals" in test) {
     return isEqual(left, right);
   }
-  return "member" in leaf
+  return "member" in test
     ? isItem(left, right)
     : Array.isArray(left) && left.every((item) => isItem(item, right));
 }

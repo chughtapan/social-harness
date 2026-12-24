@@ -92,7 +92,7 @@ function readSections() {
 
   const sections = new Map<string, string[]>();
   for (const { node, name } of tagged) {
-    // Resolve each name in its original module. Norms and the decision provider both use FieldValue.
+    // Two modules can declare the same name, so resolve it in the module that uses it.
     const link = (typeName: string) => {
       const symbol = checker.resolveName(
         typeName,

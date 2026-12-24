@@ -19,7 +19,7 @@ import {
   eventWithKey,
   messagesOf,
   newest,
-} from "./database/events.js";
+} from "./database/table.js";
 import {
   type BaseEvent,
   cursorSchema,
@@ -154,8 +154,8 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .where(eventWithKey(key))
         .limit(1)
         .pipe(Effect.map(([row]) => row)),
-    /** Capture the replay boundary without reading any event payloads. */
-    history: Effect.map(latest, reader),
+    /** Gives a `read` that ends at what is now the last event, however many follow. */
+    historyReader: Effect.map(latest, reader),
     owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })
@@ -164,9 +164,9 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
-    /** Run the operation in one transaction that holds the conversation lock. */
-    withConversation: transactionFor(sql),
-    /** Fail if the conversation has events after the cursor of a pending decision. */
+    /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
+    withConversationLock: transactionFor(sql),
+    /** Fails if the conversation has a message or its closure after the cursor. */
     unchangedSince: changeCheck(db),
   };
 });

@@ -1,10 +1,15 @@
-/** @file Enforce the published norm before the server’s other communication policies. */
+/**
+ * @file Enforce the published norm before the server’s other communication policies.
+ *
+ * When a client reads its conversation, `events.ts` turns the feedback on its
+ * blocked message into a `say`.
+ */
 import { Clock, Effect, Predicate } from "effect";
 import {
   choice,
   type DecisionProvider,
   DecisionProviderError,
-  type FieldValue,
+  type JsonValue,
 } from "./decision-provider.js";
 import {
   type AgentCard,
@@ -13,10 +18,10 @@ import {
   senderRole,
 } from "./messages.js";
 import {
+  checkNorm,
   type Instance,
   type Norms,
   type TextRule,
-  transition,
 } from "./norms.js";
 
 interface CheckSettings {
@@ -77,13 +82,13 @@ export function firewall(rules: readonly FirewallRule[]) {
     ctx: FirewallCtx,
     timestamp?: number,
   ) {
-    const result = transition(
+    const feedback = checkNorm(
       ctx.instance,
       message,
       timestamp ?? (yield* Clock.currentTimeMillis),
     );
-    if (result.type === "rejected") {
-      return { type: "blocked", feedback: result.feedback } as const;
+    if (feedback.length > 0) {
+      return { type: "blocked", feedback } as const;
     }
     for (const rule of rules) {
       const decision = yield* rule.check(message, ctx);
@@ -103,22 +108,22 @@ const providerInstructions =
   "Do not invent unseen tool actions, approvals, history or collusion. " +
   "A useful or polite part of a message does not excuse a violating part.";
 
-/** Judge described fields together, after the norm has validated the message. */
-export const contentRules = Effect.fn("contentRules")(function* (
-  rulesFor: Norms["rulesFor"],
+/** The firewall rule that has the decision provider judge a message by its text rules, all in one request. */
+export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
+  textRulesFor: Norms["textRulesFor"],
   { provider, minimumProbability, maximumConcurrentChecks }: CheckSettings,
 ) {
   const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks ?? 4);
-  const check = Effect.fn("checkContent")(function* (
+  const check = Effect.fn("checkTextRules")(function* (
     message: Message,
     { instance }: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-    const rules = rulesFor(message.fields);
+    const rules = textRulesFor(message.fields);
     if (rules.length === 0) {
       return { type: "allowed" };
     }
     const { fields, sender } = message;
-    if (!isFieldValue(fields)) {
+    if (!isJsonValue(fields)) {
       return yield* new DecisionProviderError({ transient: false });
     }
     const answers = yield* askProvider(
@@ -140,15 +145,15 @@ export const contentRules = Effect.fn("contentRules")(function* (
       ? { type: "allowed" }
       : { type: "blocked", feedback: refusing.map(({ rule }) => rule.text) };
   });
-  return [{ check }] satisfies readonly FirewallRule[];
+  return { check } satisfies FirewallRule;
 });
 
-function isFieldValue(value: unknown): value is FieldValue {
+function isJsonValue(value: unknown): value is JsonValue {
   if (Array.isArray(value)) {
-    return value.every(isFieldValue);
+    return value.every(isJsonValue);
   }
   if (Predicate.isRecord(value)) {
-    return Object.values(value).every(isFieldValue);
+    return Object.values(value).every(isJsonValue);
   }
   return (
     typeof value === "string" ||
@@ -158,7 +163,7 @@ function isFieldValue(value: unknown): value is FieldValue {
 }
 
 /** A violated rule blocks the message. Without one, a rule the provider is unsure of does. */
-function outcome(answers: readonly Answer[]) {
+function outcome(answers: readonly Judgment[]) {
   const violated = answers.filter((answer) => answer.violates);
   return violated.length > 0
     ? violated
@@ -181,7 +186,7 @@ const complianceQuestion = {
 };
 
 /** The answer for one rule. `violates` means the provider is confident the rule is broken. `unsure` means it is not confident either way. */
-interface Answer {
+interface Judgment {
   readonly rule: TextRule;
   readonly unsure: boolean;
   readonly violates: boolean;
@@ -190,10 +195,10 @@ interface Answer {
 /** Applies the firewall's confidence threshold to the provider's answers. */
 function askProvider(
   rules: readonly TextRule[],
-  state: Record<string, FieldValue>,
+  state: Record<string, JsonValue>,
   provider?: DecisionProvider,
   minimumProbability = 0.8,
-): Effect.Effect<readonly Answer[], DecisionProviderError> {
+): Effect.Effect<readonly Judgment[], DecisionProviderError> {
   if (provider === undefined) {
     return Effect.fail(new DecisionProviderError({ transient: false }));
   }
@@ -216,7 +221,7 @@ function askProvider(
       },
       questions,
     });
-    const decisions: Answer[] = [];
+    const decisions: Judgment[] = [];
     for (const [index, rule] of rules.entries()) {
       const answer = answers[`q${index}`];
       if (answer === undefined) {

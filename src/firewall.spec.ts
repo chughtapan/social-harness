@@ -15,9 +15,9 @@ import {
   jevClient,
   makeDecisionProvider,
 } from "./decision-provider.js";
-import { contentRules, firewall } from "./firewall.js";
+import { firewall, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
-import { compileDefinitions } from "./norms.js";
+import { compileNorms } from "./norms.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -31,8 +31,8 @@ const describedFields = {
 type FieldName = keyof typeof describedFields;
 const names = ["topic", "slots", "place"] as const;
 
-const { published, rulesFor } = Either.getOrThrow(
-  compileDefinitions([
+const { published, textRulesFor } = Either.getOrThrow(
+  compileNorms([
     `(norm asked)
 (message ask :sender either (field seats :type integer :description "Seats.")
   ${names.map((name) => `(field ${name} :type ${describedFields[name].type} :optional true :description "${describedFields[name].description}")`).join("\n  ")}
@@ -51,11 +51,11 @@ const check = Effect.fnUntraced(function* (
     return expect.unreachable("A compiled document has a norm");
   }
   const client = agent("client");
-  const rules = yield* contentRules(rulesFor, {
+  const rule = yield* textRuleCheck(textRulesFor, {
     minimumProbability,
     provider: makeDecisionProvider({ timeoutMilliseconds: 5000, ...provider }),
   });
-  return yield* firewall(rules)
+  return yield* firewall([rule])
     .check(
       messageFrom(client, {
         norm: "asked",

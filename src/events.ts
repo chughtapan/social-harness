@@ -1,4 +1,4 @@
-/** @file Conversation and firewall events in the shared append-only stream. */
+/** @file Conversation and firewall events in the shared append-only stream, and what each participant sees of them. */
 import { Effect, Schema } from "effect";
 import {
   ConversationId,
@@ -61,7 +61,7 @@ const ConversationMessageEvent = Schema.Struct({
   message: Message,
 });
 /**
- * A submission, including one the firewall blocked.
+ * A stored message, including one the firewall blocked.
  *
  * @category Conversation events
  */
@@ -129,7 +129,7 @@ export function isClosure(event: BaseEvent): event is ConversationStateEvent {
 
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {
-  const next = checkedMessages();
+  const next = decisionPairer();
   return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
     if (isClosure(event)) {
       const { conversationId, timestamp } = event;
@@ -147,22 +147,27 @@ export function visibleTo(reader: Participant) {
     if (pair === undefined) {
       return [];
     }
-    const { sent, check } = pair;
-    if (check.type === "allowed") {
+    const { sent, decision } = pair;
+    if (decision.type === "allowed") {
       return [{ ...sent, cursor: position }];
     }
     if (reader === "server" || sent.message.sender === "server") {
       return [];
     }
-    return [{ ...sent, cursor: pair.position }, feedbackFor(check, position)];
+    return [
+      { ...sent, cursor: pair.position },
+      replyWithFeedback(decision, position),
+    ];
   });
 }
 
 /**
- * Each reader joins messages to their checks in append order. A page can end
- * between the two. A conversation's next message always follows the check.
+ * Returns a function that takes events in append order. Given a decision, it
+ * returns the decision with its message, and otherwise nothing. It remembers
+ * the message in between, because a page can end between the two. A
+ * conversation's next message always follows the decision.
  */
-export function checkedMessages() {
+export function decisionPairer() {
   const pending = new Map<
     ConversationId,
     { sent: ConversationMessageEvent; position: string }
@@ -186,26 +191,27 @@ export function checkedMessages() {
       return undefined;
     }
     pending.delete(conversationId);
-    return { ...submission, check: event };
+    return { ...submission, decision: event };
   });
 }
 
-function feedbackFor(
-  check: FirewallBlockedEvent,
+/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
+function replyWithFeedback(
+  decision: FirewallBlockedEvent,
   position: string,
 ): ConversationMessageEvent & { readonly cursor: string } {
   return {
     cursor: position,
     type: "message",
-    conversationId: check.conversationId,
-    timestamp: check.timestamp,
+    conversationId: decision.conversationId,
+    timestamp: decision.timestamp,
     message: {
       id: MsgId.make(`feedback_${position}`),
       sender: "server",
       fields: {
         norm: "message",
         type: "say",
-        text: check.feedback.join("\n"),
+        text: decision.feedback.join("\n"),
       },
     },
   };

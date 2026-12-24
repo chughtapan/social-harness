@@ -55,7 +55,7 @@ Social Harness returns HTTP `200` for either decision with `conversationId` and 
 
 | HTTP status | Meaning |
 | --- | --- |
-| `400` | Invalid request. |
+| `400` | Invalid request, or the conversation is closed. |
 | `401` | Missing or invalid API key. |
 | `404` | Unknown conversation for this sender. |
 | `503` | Social Harness could not complete the check. |

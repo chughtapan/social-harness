@@ -55,7 +55,7 @@ Pass to the next read to continue after these entries.
 `}`
 </pre>
 
-A submission, including one the firewall blocked.
+A stored message, including one the firewall blocked.
 
 <div className="reference-member" id="conversationmessageevent-timestamp">
 
@@ -98,28 +98,10 @@ A message in a conversation or its closure.
 <span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
 </pre>
 
-Identifies a conversation on either server.
+Identifies a conversation. Social Harness makes it, except for a PAP server
+that uses `POST /pap/messages`, which supplies its own.
 
 ## Conversation operations
-
-### `ReadEventsParams`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
-`}`
-</pre>
-
-The conversation and position to read from.
-
-<div className="reference-member" id="readeventsparams-cursor">
-
-`cursor`
-
-Omit to start at the beginning.
-
-</div>
 
 ### `Receipt`
 
@@ -229,7 +211,7 @@ Reject an operation on an unavailable or closed conversation.
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`submit`](#conversations-submit)`: (`
+`   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
 `  ) => Effect.Effect<`
@@ -267,11 +249,13 @@ Returns only events visible to that reader.
 
 </div>
 
-<div className="reference-member" id="conversations-submit">
+<div className="reference-member" id="conversations-sendwithid">
 
-`submit`
+`sendWithId`
 
-An existing server supplies the conversation ID for every message.
+Sends a message for a server that supplies the conversation ID itself. The
+first message under an ID starts the conversation. An unknown or closed
+conversation is a result.
 
 </div>
 
@@ -280,5 +264,24 @@ An existing server supplies the conversation ID for every message.
 `latest`
 
 The cursor of the last event in the store.
+
+</div>
+
+### `ReadEventsParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
+`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
+`}`
+</pre>
+
+The conversation and position to read from.
+
+<div className="reference-member" id="readeventsparams-cursor">
+
+`cursor`
+
+Omit to start at the beginning.
 
 </div>

@@ -56,15 +56,15 @@ Maps each option’s key to its probability.
 
 The answer to a question, whose keys are those of the question’s options.
 
-### `FieldValue`
+### `JsonValue`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FieldValue</span>` =`
+<span className="reference-keyword">type</span> <span className="reference-name">JsonValue</span>` =`
 `  | string`
 `  | number`
 `  | boolean`
-`   | readonly  `[`FieldValue`](/reference/decision-provider#fieldvalue)`[]`
-`   | { readonly [name: string]:  `[`FieldValue`](/reference/decision-provider#fieldvalue)` };`
+`   | readonly  `[`JsonValue`](/reference/decision-provider#jsonvalue)`[]`
+`   | { readonly [name: string]:  `[`JsonValue`](/reference/decision-provider#jsonvalue)` };`
 </pre>
 
 A provider assesses JSON data supplied by its caller.
@@ -95,7 +95,7 @@ The provider gave no usable answer. `transient` is true when sending the request
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">DecisionProvider</span>` {`
 `  `[`answer`](#decisionprovider-answer)`<Q extends Record<string, `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`>>(input: {`
-`     state: Record<string,  `[`FieldValue`](/reference/decision-provider#fieldvalue)`>;`
+`     state: Record<string,  `[`JsonValue`](/reference/decision-provider#jsonvalue)`>;`
 `    questions: Q;`
 `   }): Effect.Effect<{ [K in keyof Q]:  `[`Answer`](/reference/decision-provider#answer)`<Q[K]> }, `[`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)`>;`
 `}`

@@ -113,7 +113,9 @@ it.prop(
       yield* Effect.forEach(batches.slice(0, stored), store.append, {
         concurrency: 1,
       });
-      yield* Effect.forkScoped(monitor(store, yield* store.history, settings));
+      yield* Effect.forkScoped(
+        monitor(store, yield* store.historyReader, settings),
+      );
       yield* Effect.forEach(batches.slice(stored), store.append, {
         concurrency: 1,
       });

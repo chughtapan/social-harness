@@ -8,41 +8,46 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 import { agent, messageFrom } from "../tests/support/host.js";
-import { compileDefinitions, type Instance, transition } from "./norms.js";
+import {
+  checkNorm,
+  compileNorms,
+  type Instance,
+  updateInstance,
+} from "./norms.js";
 
 type Role = "client" | "server";
 type Fields = Readonly<Record<string, unknown>>;
 
 const compiles = (...documents: readonly string[]) =>
-  Either.match(compileDefinitions(documents), {
+  Either.match(compileNorms(documents), {
     onLeft: () => false,
     onRight: () => true,
   });
 
 /** Sends messages of the document's norm in turn, and says whether each was allowed. */
 function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileDefinitions([document])).published;
+  const [norm] = Either.getOrThrow(compileNorms([document])).published;
   if (norm === undefined) {
     return expect.unreachable("A compiled document has a norm");
   }
   let instance: Instance = { state: "new", norm };
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const result = transition(
-      instance,
-      messageFrom(sender === "client" ? agent("client") : sender, {
+    const message = messageFrom(
+      sender === "client" ? agent("client") : sender,
+      {
         ...fields,
         norm: norm.name,
         type,
-      }),
-      seconds * 1000,
+      },
     );
-    if (result.type === "rejected") {
+    const timestamp = seconds * 1000;
+    if (checkNorm(instance, message, timestamp).length > 0) {
       return false;
     }
-    instance =
-      result.instance.state === "ended"
-        ? { state: "new", norm }
-        : result.instance;
+    instance = updateInstance(instance, message, timestamp) ?? {
+      state: "new",
+      norm,
+    };
     return true;
   };
 }
@@ -602,7 +607,7 @@ it("publishes each document of a server as written with its name and description
         named(name, description),
       );
       const published = Either.map(
-        compileDefinitions(documents),
+        compileNorms(documents),
         (compiled) => compiled.published,
       );
       const unique =

@@ -1,5 +1,5 @@
 /**
- * @file The Poppy Session header: the JWT a personal agent signs for each
+ * @file The PAP Session header: the JWT a personal agent signs for each
  * request with a delegated key, which a key from its client metadata vouches
  * for in a delegation the JWT carries. Verifying it identifies the personal
  * agent and its user; nothing else a request carries does.
@@ -27,10 +27,10 @@ const SessionHeader = Schema.Struct({
 });
 
 /**
- * An id Poppy lets either party choose, such as a Session ID or a request id:
+ * An id PAP lets either party choose, such as a Session ID or a request id:
  * 1 to 256 URL-safe base64 characters.
  */
-export const PoppyId = Schema.String.pipe(
+export const PapId = Schema.String.pipe(
   Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u),
 );
 
@@ -39,7 +39,7 @@ const SessionClaims = Schema.Struct({
   ...agentClaims,
   aud: Schema.String,
   jti: Schema.String,
-  sid: PoppyId,
+  sid: PapId,
   htm: Schema.String,
   htu: Schema.String,
   ath: Schema.optional(Schema.String),
@@ -70,10 +70,11 @@ const CLOCK_SKEW_SECONDS = 30;
  * The verifier takes a request and the URL the personal agent addressed it
  * to, which may differ from the request's own URL behind a proxy. It checks
  * the delegation with the agent's keys, the JWT with the delegated key, and
- * the claims against the company and the request, and returns the Session.
+ * the claims against the company and the request, and returns the Client Agent.
  * A Session JWT is accepted once: its `jti` is remembered for as long as its
- * `iat` keeps it within the acceptance window, in this process, which is the
- * daemon's only one.
+ * `iat` keeps it within the acceptance window, in this process only. After a
+ * restart, or on another replica, one still within the window is accepted
+ * again.
  */
 export const sessionVerifier = Effect.fn("sessionVerifier")(function* ({
   identifier,
@@ -214,7 +215,7 @@ function delegatedKey(delegation: JWTPayload, kid: string) {
 /**
  * Checks the claims against the request: `htm` and `htu` name it, ignoring
  * the query, and `ath` is the hash of its access token, or absent without
- * one. Returns the Session the claims name.
+ * one. Returns the Client Agent the claims name.
  */
 function checkedAgainst(
   claims: typeof SessionClaims.Type,

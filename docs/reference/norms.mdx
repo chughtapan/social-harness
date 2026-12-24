@@ -310,6 +310,8 @@ What a fact is set to. A flag is set to true.
 `}`
 </pre>
 
+The norm has no active instance, so only a starting message is allowed.
+
 ### `ActiveInstance`
 
 <pre className="reference-signature">
@@ -329,62 +331,42 @@ How many messages of each type the instance has accepted.
 
 </div>
 
-### `EndedInstance`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">EndedInstance</span>` {`
-`  readonly state: "ended";`
-`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
-`}`
-</pre>
-
 ### `Instance`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Instance</span>`  =  `[`NewInstance`](/reference/norms#newinstance)`  |  `[`ActiveInstance`](/reference/norms#activeinstance)`  |  `[`EndedInstance`](/reference/norms#endedinstance)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">Instance</span>`  =  `[`NewInstance`](/reference/norms#newinstance)`  |  `[`ActiveInstance`](/reference/norms#activeinstance)`;`
 </pre>
 
 One execution of a norm.
 
-### `TransitionAcceptedResult`
+### `checkNorm`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">TransitionAcceptedResult</span>` {`
-`  readonly type: "accepted";`
-`   readonly instance:  `[`Instance`](/reference/norms#instance)`;`
-`}`
-</pre>
-
-### `TransitionRejectedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">TransitionRejectedResult</span>` {`
-`  readonly type: "rejected";`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
-
-### `TransitionResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">TransitionResult</span>`  =  `[`TransitionAcceptedResult`](/reference/norms#transitionacceptedresult)`  |  `[`TransitionRejectedResult`](/reference/norms#transitionrejectedresult)`;`
-</pre>
-
-### `transition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">declare function</span> <span className="reference-name">transition</span>`(`
+<span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
 `   message:  `[`Message`](/reference/messages#message)`,`
 `  timestamp: number,`
-`): `[`TransitionResult`](/reference/norms#transitionresult)`;`
+`): readonly string[];`
 </pre>
 
-Checks a message against an instance of its norm.
+Checks a message against the instance of the norm it names.
 The timestamp is when the message is checked, in Unix milliseconds.
 A starting message requires a new instance.
-Acceptance returns the updated instance.
-Rejection returns feedback explaining what the norm requires.
+Returns feedback explaining what the norm requires, or nothing if it permits the message.
+
+### `updateInstance`
+
+<pre className="reference-signature">
+<span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
+`   instance:  `[`Instance`](/reference/norms#instance)`,`
+`   message:  `[`Message`](/reference/messages#message)`,`
+`  timestamp: number,`
+`): `[`ActiveInstance`](/reference/norms#activeinstance)` | undefined;`
+</pre>
+
+Starts, updates or ends the instance with an allowed message.
+The timestamp is when the message was checked, in Unix milliseconds.
+Returns the active instance, or nothing if the message ended it.
 
 ### `FactState`
 

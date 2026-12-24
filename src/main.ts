@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * @file The `sharnessd` executable. It reads the settings file, compiles the
- * norms, opens the server with its firewall, and starts the configured HTTP adapter.
+ * norms, opens the conversations with their firewall, serves the configured
+ * adapters over HTTP, and runs monitoring.
  *
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
@@ -31,26 +32,26 @@ import {
 } from "effect";
 import { dirname, join, resolve } from "node:path";
 import {
-  authenticate,
   authenticationSetting,
-} from "./adapters/authentication.js";
+  mcpAuthentication,
+} from "./adapters/mcp-authentication.js";
 import {
   type McpHandler,
   mcpHandler,
   packageVersion,
 } from "./adapters/mcp/index.js";
 import {
-  papIntegration,
-  type PoppyEndpoint,
-  poppyEndpoint,
-  poppySetting,
+  type ClientAgentEndpoints,
+  clientAgentEndpoints,
+  clientAgentEndpointsSetting,
+  serverEndpoint,
 } from "./adapters/pap/index.js";
+import { openConversations } from "./conversations.js";
 import { openEvents } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
-import { contentRules } from "./firewall.js";
+import { textRuleCheck } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileDefinitions, messageNorm } from "./norms.js";
-import { openConversations } from "./server.js";
+import { compileNorms, messageNorm } from "./norms.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -80,18 +81,20 @@ const common = {
   monitoring: Schema.optional(monitoringSetting),
 };
 
-const papSettings = Schema.Struct({
+/** The settings that serve `POST /pap/messages` alone. */
+const papServerSettings = Schema.Struct({
   ...common,
   adapters: Schema.Struct({ pap: Schema.Struct({}) }),
 });
 
-const settingsFile = Schema.Struct({
+/** The settings that serve MCP, and the PAP endpoints for Client Agents if `poppy` is set. */
+const mcpSettings = Schema.Struct({
   ...common,
   authentication: authenticationSetting,
   serverAgent: Schema.Struct({
     subject: Schema.NonEmptyString,
   }),
-  poppy: Schema.optional(poppySetting),
+  poppy: Schema.optional(clientAgentEndpointsSetting),
 });
 
 /** Reads and compiles the directory’s `.lisp` files in file name order. */
@@ -106,7 +109,7 @@ const normsIn = Effect.fn("normsIn")(function* (directory: string) {
       ),
     ),
     Effect.mapError(({ message }) => message),
-    Effect.flatMap(compileDefinitions),
+    Effect.flatMap(compileNorms),
     Effect.mapError((reason) =>
       settingsError(`The norms directory is invalid: ${reason}`),
     ),
@@ -131,7 +134,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   const file = yield* filesystem.readFileString(settingsPath).pipe(
     Effect.flatMap(
       Schema.decodeUnknown(
-        Schema.parseJson(Schema.Union(papSettings, settingsFile)),
+        Schema.parseJson(Schema.Union(papServerSettings, mcpSettings)),
         {
           onExcessProperty: "error",
         },
@@ -197,17 +200,20 @@ const bind = Effect.fn("bind")(function* (
 
 /**
  * Serves MCP behind the configured verifier, and publishes issuer metadata
- * when available. Serves the Poppy endpoint too when the settings have one:
+ * when available. Serves the PAP endpoint too when the settings have one:
  * the requests at its paths, which its own public host may address.
  */
 const listen = Effect.fn("listen")(function* (
-  { host, port, poppy }: typeof settingsFile.Type,
+  { host, port, poppy }: typeof mcpSettings.Type,
   {
     resource,
     bearerAuth,
     metadataRouter,
-  }: Effect.Effect.Success<ReturnType<typeof authenticate>>,
-  handlers: { readonly mcp: McpHandler; readonly poppy?: PoppyEndpoint },
+  }: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
+  handlers: {
+    readonly mcp: McpHandler;
+    readonly pap?: ClientAgentEndpoints;
+  },
 ) {
   const app = createMcpExpressApp({
     host,
@@ -224,9 +230,9 @@ const listen = Effect.fn("listen")(function* (
   app.all("/mcp", requireBearerAuth(bearerAuth), (request, response) =>
     node(request, response, request.body),
   );
-  if (handlers.poppy !== undefined) {
-    const { paths } = handlers.poppy;
-    const answer = toNodeHandler(handlers.poppy);
+  if (handlers.pap !== undefined) {
+    const { paths } = handlers.pap;
+    const answer = toNodeHandler(handlers.pap);
     for (const path of paths) {
       app.all(`${path}{/*rest}`, (request, response) =>
         answer(request, response, request.body),
@@ -345,17 +351,20 @@ const serve = Effect.gen(function* () {
   );
   const store = yield* openEvents(url).pipe(unopened);
   const { norms } = settings;
-  const server = yield* openConversations(
+  const conversations = yield* openConversations(
     store,
     norms.published,
-    norms.hasTextRules ? yield* contentRules(norms.rulesFor, settings) : [],
+    norms.hasTextRules
+      ? [yield* textRuleCheck(norms.textRulesFor, settings)]
+      : [],
   );
+  // HTTP is served in the background, and this keeps the process running.
   const monitoring =
     settings.monitoring === undefined
       ? Effect.never
       : monitor(
           store,
-          yield* store.history.pipe(unopened),
+          yield* store.historyReader.pipe(unopened),
           settings.monitoring,
         );
   if ("adapters" in settings) {
@@ -367,7 +376,7 @@ const serve = Effect.gen(function* () {
       ),
     );
     yield* bind(
-      papIntegration(server.submit, key),
+      serverEndpoint(conversations.sendWithId, key),
       settings.host,
       settings.port,
     );
@@ -377,27 +386,27 @@ const serve = Effect.gen(function* () {
     return yield* monitoring;
   }
   const { serverAgent } = settings;
-  const authentication = yield* authenticate(
+  const authentication = yield* mcpAuthentication(
     settings.authentication,
     settings.host,
     settings.port,
     serverAgent.subject,
   ).pipe(Effect.mapError(settingsError));
-  const poppy =
+  const pap =
     settings.poppy === undefined
       ? undefined
-      : yield* poppyEndpoint({
-          server,
+      : yield* clientAgentEndpoints({
+          conversations,
           store,
           norms,
           ...settings.poppy,
         });
   const handler = yield* mcpHandler(
-    server,
+    conversations,
     { issuer: authentication.issuer, subject: serverAgent.subject },
     norms,
   ).pipe(Effect.mapError(({ message }) => settingsError(message)));
-  yield* listen(settings, authentication, { mcp: handler, poppy });
+  yield* listen(settings, authentication, { mcp: handler, pap });
   yield* Console.log(
     `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
   );

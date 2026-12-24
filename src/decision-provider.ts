@@ -14,7 +14,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { SK as takeProbability } from "effect/Function";
+import { SK as takeSecond } from "effect/Function";
 
 /** @category Questions and answers */
 interface ChoiceQuestion<Key extends string = string> {
@@ -47,12 +47,12 @@ type Answer<Q extends ChoiceQuestion> =
  *
  * @category Questions and answers
  */
-export type FieldValue =
+export type JsonValue =
   | string
   | number
   | boolean
-  | readonly FieldValue[]
-  | { readonly [name: string]: FieldValue };
+  | readonly JsonValue[]
+  | { readonly [name: string]: JsonValue };
 
 /**
  * Preserve the option names in both the selected value and the probability map.
@@ -127,7 +127,7 @@ export interface DecisionClient {
 export interface DecisionProvider {
   /** Returns each question’s answer under the question’s name. */
   answer<Q extends Record<string, ChoiceQuestion>>(input: {
-    state: Record<string, FieldValue>;
+    state: Record<string, JsonValue>;
     questions: Q;
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
 }
@@ -166,7 +166,7 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
                   probabilities: Records.intersection(
                     options,
                     result.probabilities,
-                    takeProbability,
+                    takeSecond,
                   ),
                 }
               : undefined;

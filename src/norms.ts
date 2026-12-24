@@ -2,7 +2,7 @@
 import { Either, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
-  compileDefinitions,
+  compileNorms,
   type Context,
   type Facts,
   fieldErrors,
@@ -16,7 +16,7 @@ import {
 
 /** A server compiles its norm documents once, at startup. */
 export {
-  compileDefinitions,
+  compileNorms,
   type Norm,
   type Norms,
   type TextRule,
@@ -40,7 +40,11 @@ interface PublishedMessageType {
   readonly definition: MessageType;
 }
 
-/** @category Instances */
+/**
+ * The norm has no active instance, so only a starting message is allowed.
+ *
+ * @category Instances
+ */
 interface NewInstance {
   readonly state: "new";
   readonly norm: Norm;
@@ -55,37 +59,16 @@ interface ActiveInstance {
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
-/** @category Instances */
-interface EndedInstance {
-  readonly state: "ended";
-  readonly norm: Norm;
-}
-
 /**
  * One execution of a norm.
  *
  * @category Instances
  */
-export type Instance = NewInstance | ActiveInstance | EndedInstance;
+export type Instance = NewInstance | ActiveInstance;
 
-/** @category Instances */
-interface TransitionAcceptedResult {
-  readonly type: "accepted";
-  readonly instance: Instance;
-}
-
-/** @category Instances */
-interface TransitionRejectedResult {
-  readonly type: "rejected";
-  readonly feedback: readonly string[];
-}
-
-/** @category Instances */
-type TransitionResult = TransitionAcceptedResult | TransitionRejectedResult;
-
-/** The built-in text exchange used by the default PAP deployment. */
+/** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
 export const messageNorm = Either.getOrThrow(
-  compileDefinitions([
+  compileNorms([
     `(norm message :description "Either agent can send a text message.")
 (message say :sender either
   (field text :type string)
@@ -94,69 +77,79 @@ export const messageNorm = Either.getOrThrow(
 );
 
 /**
- * Checks a message against an instance of its norm.
+ * Checks a message against the instance of the norm it names.
  * The timestamp is when the message is checked, in Unix milliseconds.
  * A starting message requires a new instance.
- * Acceptance returns the updated instance.
- * Rejection returns feedback explaining what the norm requires.
+ * Returns feedback explaining what the norm requires, or nothing if it permits the message.
  *
  * @category Instances
  */
-export function transition(
+export function checkNorm(
   instance: Instance,
   message: Message,
   timestamp: number,
-): TransitionResult {
-  const { norm, type, ...content } = message.fields;
+): readonly string[] {
+  const { norm, type, ...fields } = message.fields;
   if (norm !== instance.norm.name) {
-    return reject(`Use the ${instance.norm.name} norm.`);
+    return [`Use the ${instance.norm.name} norm.`];
   }
   const published = messageTypeOf(instance.norm, type);
   if (!published) {
-    return reject(`Use a published message type for ${instance.norm.name}.`);
+    return [`Use a published message type for ${instance.norm.name}.`];
   }
   const { definition } = published;
-  const feedback = fieldErrors(definition, content);
+  const feedback = fieldErrors(definition, fields);
   if (feedback.length > 0) {
-    return { type: "rejected", feedback };
+    return feedback;
   }
   const context = contextOf(instance, message, timestamp);
   const { sender } = context;
   if (definition.sender !== "either" && definition.sender !== sender) {
-    return reject(`The ${sender} may not send this message type.`);
+    return [`The ${sender} may not send this message type.`];
   }
   const starts = definition.effect?.startInstance === true;
   if (starts && instance.state !== "new") {
-    return reject(`A new ${instance.norm.name} instance is required.`);
+    return [
+      `The conversation already has an active ${instance.norm.name} instance.`,
+    ];
   }
   if (!starts && instance.state !== "active") {
-    return reject(`Start a ${instance.norm.name} instance first.`);
+    return [`Start a ${instance.norm.name} instance first.`];
   }
-  const problems = instanceErrors(instance, published, context);
-  if (problems.length > 0) {
-    return { type: "rejected", feedback: problems };
-  }
-  return {
-    type: "accepted",
-    instance: nextInstance(instance, published, context),
-  };
+  return instanceErrors(instance, published, context);
 }
 
-/** Restore an allowed message without repeating the firewall check. */
-export function applyAllowed(
+/**
+ * Starts, updates or ends the instance with an allowed message.
+ * The timestamp is when the message was checked, in Unix milliseconds.
+ * Returns the active instance, or nothing if the message ended it.
+ *
+ * @category Instances
+ */
+export function updateInstance(
   instance: Instance,
   message: Message,
   timestamp: number,
-): Instance {
-  const published = messageTypeOf(instance.norm, message.fields.type);
+): ActiveInstance | undefined {
+  const { norm } = instance;
+  const published = messageTypeOf(norm, message.fields.type);
+  // Only a stored message can name a type its norm no longer publishes.
   if (!published) {
-    return instance;
+    return instance.state === "active" ? instance : undefined;
   }
-  return nextInstance(
-    instance,
-    published,
+  const { name, definition } = published;
+  if (definition.effect?.endInstance) {
+    return undefined;
+  }
+  const facts = nextFacts(
     contextOf(instance, message, timestamp),
+    definition.effect,
   );
+  const messageCounts = new Map(
+    instance.state === "active" ? instance.messageCounts : [],
+  );
+  messageCounts.set(name, (messageCounts.get(name) ?? 0) + 1);
+  return { norm, state: "active", facts, messageCounts };
 }
 
 /** Only published message types can be used in a conversation. */
@@ -190,24 +183,6 @@ function instanceErrors(
   return precondition === undefined ? [] : unmet(precondition, context);
 }
 
-function nextInstance(
-  instance: Instance,
-  { name, definition }: PublishedMessageType,
-  context: Context,
-): ActiveInstance | EndedInstance {
-  const { norm } = instance;
-  const { effect } = definition;
-  if (effect?.endInstance) {
-    return { norm, state: "ended" };
-  }
-  const facts = nextFacts(context, effect);
-  const messageCounts = new Map(
-    instance.state === "active" ? instance.messageCounts : [],
-  );
-  messageCounts.set(name, (messageCounts.get(name) ?? 0) + 1);
-  return { norm, state: "active", facts, messageCounts };
-}
-
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
   instance: Instance,
@@ -217,8 +192,4 @@ function contextOf(
   const facts =
     instance.state === "active" ? instance.facts : new Map<never, never>();
   return { sender: senderRole(sender), fields, facts, timestamp };
-}
-
-function reject(reason: string): TransitionRejectedResult {
-  return { type: "rejected", feedback: [reason] };
 }

@@ -49,7 +49,7 @@ const owner = new QueryBuilder()
 /** The primary key places the last committed event first. */
 export const newest = desc(events.position);
 
-/** Monitoring alerts and other observations never change the conversation. */
+/** The events after the cursor that can change the conversation: its messages and its closure. */
 export function conversationAfter(conversationId: string, cursor: string) {
   return and(
     eventsAfter(BigInt(cursor), { conversationId }),
@@ -57,7 +57,7 @@ export function conversationAfter(conversationId: string, cursor: string) {
   );
 }
 
-/** Read past a cursor, optionally stopping at the last event committed before startup. */
+/** The events after a position, up to and including `through` if given. */
 export function eventsAfter(
   position: bigint,
   filter: {

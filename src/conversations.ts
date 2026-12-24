@@ -14,9 +14,9 @@ import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
 import {
   type BaseEvent,
-  checkedMessages,
   type ConversationEvent,
   type ConversationMessageEvent,
+  decisionPairer,
   type FirewallEvent,
   isClosure,
   type Page,
@@ -32,7 +32,7 @@ import {
   newConversationId,
   type Participant,
 } from "./messages.js";
-import { applyAllowed, type Instance, type Norm } from "./norms.js";
+import { type Instance, type Norm, updateInstance } from "./norms.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -140,8 +140,12 @@ export interface Conversations {
     reader: Participant,
     receipt?: Receipt,
   ) => Effect.Effect<void, OperationError>;
-  /** An existing server supplies the conversation ID for every message. */
-  readonly submit: (
+  /**
+   * Sends a message for a server that supplies the conversation ID itself. The
+   * first message under an ID starts the conversation. An unknown or closed
+   * conversation is a result.
+   */
+  readonly sendWithId: (
     id: ConversationId,
     message: Message,
   ) => Effect.Effect<
@@ -167,98 +171,72 @@ export const openConversations = Effect.fn("openConversations")(function* (
   const norms = new Map<string, Norm>(
     published.map((norm) => [norm.name, norm]),
   );
-  const policy = firewall(rules);
   const cache = yield* Cache.make<ConversationId, Conversation>({
     capacity: 1000,
     timeToLive: Duration.infinity,
+    // Unused: a load must not store an unknown conversation.
     lookup: () => Effect.succeed(emptyConversation),
   });
   const load = conversationReader(store, norms, cache);
-  const externalChecks = rules.length > 0;
+  const decide = messageDecider(norms, firewall(rules), load);
   const locks = new Map<ConversationId, ConversationLock>();
-  const accept = Effect.fn("accept")(
-    function* (
-      conversationId: ConversationId,
-      message: Message,
-      canStart: boolean,
-      receipt: Receipt,
-    ) {
-      const state = yield* load(conversationId);
-      const client = state.client ?? (canStart ? message.sender : undefined);
-      if (
-        !client ||
-        client === "server" ||
-        !participant(message.sender, client)
-      ) {
-        return yield* new ConversationError({ type: "unknown_conversation" });
+  /**
+   * Checks the message and stores it with its result, allowed or blocked. The
+   * result holds for the conversation as it is when both are stored. The next
+   * load applies the message to its norm instance.
+   */
+  const checkAndStore = (
+    id: ConversationId,
+    message: Message,
+    canStart: boolean,
+    receipt: Receipt,
+  ) => {
+    const deciding = decide(id, message, canStart);
+    const save = (
+      outcome: Effect.Effect.Success<typeof deciding>,
+    ): Effect.Effect<SendResult, SqlError.SqlError> => {
+      if (outcome === undefined) {
+        return unavailable();
       }
-      if (state.closed) {
-        return yield* new ConversationError({ type: "closed" });
+      return Effect.as(store.append([...outcome.events, ...receipt(id)]), {
+        ...outcome.result,
+        conversationId: id,
+      });
+    };
+    // Checking the norm alone is fast, so it happens under the database lock.
+    if (rules.length === 0) {
+      return store.withConversationLock(id, Effect.flatMap(deciding, save));
+    }
+    // A rule can take seconds, so the check runs before the database lock.
+    // If another server changed the conversation in the meantime, check once
+    // more, and after a second change ask the sender to retry.
+    const attempt = Effect.gen(function* () {
+      const outcome = yield* deciding;
+      if (outcome === undefined) {
+        return yield* unavailable();
       }
-      const instance = instanceOf(norms, state.active, message);
-      const sent: ConversationMessageEvent = {
-        type: "message",
-        conversationId,
-        timestamp: yield* Clock.currentTimeMillis,
-        message,
-      };
-      const result =
-        instance === undefined
-          ? ({ type: "blocked", feedback: ["Use a published norm."] } as const)
-          : yield* policy
-              .check(
-                message,
-                {
-                  conversationId,
-                  client,
-                  instance,
-                  activeInstances: [...state.active.values()],
-                },
-                sent.timestamp,
-              )
-              .pipe(Effect.catchAll(unavailable));
-      if (result.type === "unavailable") {
-        return result;
-      }
-      const decision: FirewallEvent = {
-        ...result,
-        conversationId,
-        timestamp: yield* Clock.currentTimeMillis,
-        msgId: message.id,
-      };
-      const append = store.append([sent, decision, ...receipt(conversationId)]);
-      yield* externalChecks
-        ? store.withConversation(
-            conversationId,
-            Effect.zipRight(
-              store.unchangedSince(conversationId, state.cursor),
-              append,
-            ),
-          )
-        : append;
-      return { ...result, conversationId } satisfies SendResult;
-    },
-    (operation, id) => {
-      // Retry once if a different server wrote while the provider ran.
-      const attempt = operation.pipe(
-        Effect.retry({
-          times: 1,
-          while: (error) => error._tag === "ConversationChanged",
-        }),
-        Effect.catchTag("ConversationChanged", unavailable),
+      return yield* store.withConversationLock(
+        id,
+        Effect.zipRight(
+          store.unchangedSince(id, outcome.cursor),
+          save(outcome),
+        ),
       );
-      // The provider runs outside a transaction, so this server serializes its own sends.
-      return externalChecks
-        ? withConversationLock(locks, id, attempt)
-        : store.withConversation(id, attempt);
-    },
-  );
+    }).pipe(
+      Effect.retry({
+        times: 1,
+        while: (error) => error._tag === "ConversationChanged",
+      }),
+      Effect.catchTag("ConversationChanged", unavailable),
+    );
+    return inTurn(locks, id, attempt);
+  };
   const send = Effect.fn("send")(function* (
     message: Message,
     conversationId?: ConversationId,
     receipt: Receipt = noReceipt,
   ) {
-    return yield* accept(
+    return yield* checkAndStore(
       conversationId ?? (yield* newConversationId),
       message,
       conversationId === undefined,
@@ -267,8 +245,8 @@ export const openConversations = Effect.fn("openConversations")(function* (
   });
   return {
     send,
-    submit: (id: ConversationId, message: Message) =>
-      accept(id, message, true, noReceipt).pipe(
+    sendWithId: (id: ConversationId, message: Message) =>
+      checkAndStore(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
         ),
@@ -279,6 +257,64 @@ export const openConversations = Effect.fn("openConversations")(function* (
     state: (id) => Effect.map(load(id), stateFields),
   } satisfies Conversations;
 });
+
+/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it, or nothing if the check could not be completed. */
+function messageDecider(
+  norms: ReadonlyMap<string, Norm>,
+  serverFirewall: ReturnType<typeof firewall>,
+  load: ReturnType<typeof conversationReader>,
+) {
+  return Effect.fn("decideMessage")(function* (
+    conversationId: ConversationId,
+    message: Message,
+    canStart: boolean,
+  ) {
+    const { cursor, closed, active, ...state } = yield* load(conversationId);
+    const client = state.client ?? (canStart ? message.sender : undefined);
+    if (
+      !client ||
+      client === "server" ||
+      !isParticipant(message.sender, client)
+    ) {
+      return yield* new ConversationError({ type: "unknown_conversation" });
+    }
+    if (closed) {
+      return yield* new ConversationError({ type: "closed" });
+    }
+    const instance = instanceOf(norms, active, message);
+    const sent: ConversationMessageEvent = {
+      type: "message",
+      conversationId,
+      timestamp: yield* Clock.currentTimeMillis,
+      message,
+    };
+    const result =
+      instance === undefined
+        ? ({ type: "blocked", feedback: ["Use a published norm."] } as const)
+        : yield* serverFirewall
+            .check(
+              message,
+              {
+                conversationId,
+                client,
+                instance,
+                activeInstances: [...active.values()],
+              },
+              sent.timestamp,
+            )
+            .pipe(Effect.catchAll(unavailable));
+    if (result.type === "unavailable") {
+      return undefined;
+    }
+    const decision: FirewallEvent = {
+      ...result,
+      conversationId,
+      timestamp: yield* Clock.currentTimeMillis,
+      msgId: message.id,
+    };
+    return { cursor, result, events: [sent, decision] } as const;
+  });
+}
 
 function eventReader(store: Store): Conversations["readEvents"] {
   return Effect.fn("readEvents")(function* (
@@ -302,7 +338,10 @@ function eventReader(store: Store): Conversations["readEvents"] {
       reader === "server" || conversationId !== undefined ? undefined : reader;
     const visible = visibleTo(reader);
     let after = cursor;
-    // A client may resume between its blocked submission and the feedback.
+    // Each message takes two stored events. A client reads its blocked message
+    // from the first and the reply from the second, and a page can end between
+    // them. So the scan starts at the cursor's own event to pair the two again,
+    // and that event is not returned.
     for (;;) {
       const page = yield* store.scan(
         { conversationId, cursor: after },
@@ -339,7 +378,7 @@ function conversationCloser(
       receipt: Receipt = noReceipt,
     ) {
       const { client, closed } = yield* load(conversationId);
-      if (!client || !participant(reader, client)) {
+      if (!client || !isParticipant(reader, client)) {
         return yield* new ConversationError({ type: "unknown_conversation" });
       }
 
@@ -355,15 +394,20 @@ function conversationCloser(
       yield* store.append([...events, ...receipt(conversationId)]);
     },
     (operation, conversationId) =>
-      store.withConversation(conversationId, operation),
+      store.withConversationLock(conversationId, operation),
   );
 }
 
-function participant(reader: Participant, client: AgentCard) {
+function isParticipant(reader: Participant, client: AgentCard) {
   return reader === "server" || isDeepStrictEqual(client, reader);
 }
 
-/** Only committed events enter the cache. */
+/**
+ * Loads a conversation from its events. The store holds no instances: each
+ * allowed message starts, updates or ends one as it is read. The cache keeps
+ * the result, so the next load reads only the events after it. Only committed
+ * events enter the cache.
+ */
 function conversationReader(
   store: Store,
   norms: ReadonlyMap<string, Norm>,
@@ -378,7 +422,7 @@ function conversationReader(
     );
     const active = new Map(snapshot.active);
     let { cursor, client, closed, awaitingReply } = snapshot;
-    const next = checkedMessages();
+    const next = decisionPairer();
     let page;
     do {
       page = yield* store.read({ conversationId, cursor });
@@ -396,9 +440,9 @@ function conversationReader(
         if (message.sender !== "server") {
           client ??= message.sender;
         }
-        if (pair.check.type === "allowed") {
+        if (pair.decision.type === "allowed") {
           awaitingReply = message.sender !== "server";
-          restoreInstance(norms, active, message, pair.sent.timestamp);
+          applyMessage(norms, active, message, pair.sent.timestamp);
         }
       }
       cursor = page.cursor;
@@ -411,7 +455,7 @@ function conversationReader(
   });
 }
 
-function restoreInstance(
+function applyMessage(
   norms: ReadonlyMap<string, Norm>,
   active: Map<string, Instance>,
   message: Message,
@@ -421,11 +465,11 @@ function restoreInstance(
   if (instance === undefined) {
     return;
   }
-  const next = applyAllowed(instance, message, timestamp);
-  if (next.state === "active") {
-    active.set(next.norm.name, next);
+  const next = updateInstance(instance, message, timestamp);
+  if (next === undefined) {
+    active.delete(instance.norm.name);
   } else {
-    active.delete(next.norm.name);
+    active.set(instance.norm.name, next);
   }
 }
 
@@ -459,11 +503,11 @@ interface ConversationLock {
 }
 
 /**
- * Serializes concurrent sends for the same conversation. A lock is in `locks` only
+ * Runs this server's sends to one conversation one at a time. A lock is in `locks` only
  * while a send holds it or waits for it, so the map stays as small as the
  * sends in progress, whatever ids callers name.
  */
-function withConversationLock<A, E, R>(
+function inTurn<A, E, R>(
   locks: Map<ConversationId, ConversationLock>,
   conversationId: ConversationId,
   send: Effect.Effect<A, E, R>,
