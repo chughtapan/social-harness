@@ -12,7 +12,7 @@ A **feature** is a measurement computed from the events. A **signature** reads f
 
 A feature returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
 
-A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.md). Monitoring MAY infer several message types or none.
+A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
@@ -22,7 +22,7 @@ Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ## Alerts
 
-Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.md#alert-event) for each finding. The alert includes:
+Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.mdx#monitoringevent) for each finding. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
 - `conversationId` and `msgId`: The conversation and message.

@@ -1,0 +1,63 @@
+/* Use the TypeScript colors from Mintlify's light and dark code blocks. */
+pre.reference-signature {
+  --keyword: #cf222e;
+  --type: #953800;
+  --member: #0550ae;
+  color: #1f2328;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, currentColor 2%, transparent);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dark .reference-signature {
+  --keyword: #569cd6;
+  --type: #4ec9b0;
+  --member: #9cdcfe;
+  color: #d4d4d4;
+}
+
+.reference-signature code {
+  color: inherit;
+  white-space: inherit;
+}
+
+.reference-signature .reference-keyword {
+  color: var(--keyword);
+}
+
+.reference-signature .reference-name,
+.reference-signature a {
+  color: var(--type);
+}
+
+.reference-signature a {
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.reference-signature a[href^="#"] {
+  color: var(--member);
+}
+
+.reference-signature a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.reference-member {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 1.25rem;
+  scroll-margin-top: 8rem;
+}
+
+.reference-member + .reference-member {
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
