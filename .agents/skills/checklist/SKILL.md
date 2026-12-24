@@ -19,7 +19,7 @@ person it acts for.
 ## Where the system is heading
 
 The project lead's design doc, "System Architecture: Social Harness Frontdoor
-for the Internet", is the goal plans and docs serve (audit rule 11.5):
+for the Internet", is the goal plans and docs serve:
 
 - An application defines which agents may join, the norms for each role, the
   actions an agent may take without asking its owner, and how a member is

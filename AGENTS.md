@@ -15,7 +15,9 @@ skill or upstream guide already states. Own as little here as possible:
 ## Skills
 
 Load the skill for the work before starting it. Repository skills live in
-`.agents/skills/`; the rest are installed with the agent host.
+`.agents/skills/`; the rest are installed with the agent host. When a named
+skill or the language server is not installed, say so and continue with the
+repository's own rules.
 
 | Work | Skill |
 | --- | --- |

@@ -11,41 +11,16 @@ description: |
 Write documentation that helps readers learn, complete tasks, find precise
 answers, or understand the system. This guide records the owner's writing
 preferences and the repository's publishing conventions. Refine it as we
-review documents together. `AGENTS.md` defines documentation authority.
+review documents together.
 
 ## Choose the reader's purpose
 
-[Diátaxis](https://diataxis.fr/compass/) distinguishes two dimensions: learning
-or working, and action or knowledge. Choose the reader's need before choosing
-the document's structure.
-
-| Reader needs | While learning | While working |
-| --- | --- | --- |
-| Practical action | Tutorial: learn through a guided exercise | How-to guide: accomplish a real task |
-| Knowledge | Explanation: understand concepts and relationships | Reference: find precise facts |
-
-- A [tutorial](https://diataxis.fr/tutorials/) guides a learner through a
-  concrete exercise. Choose a reliable path, show useful results along the
-  way, and introduce concepts as the learner encounters them. Defer optional
-  alternatives so the learner can follow without prior expertise.
-- A [how-to guide](https://diataxis.fr/how-to-guides/) helps someone who knows
-  their goal complete a task in their own environment. State prerequisites,
-  necessary choices, steps, and verification. Include branches when the task
-  requires judgment, and link to background explanations.
-- [Reference](https://diataxis.fr/reference/) supports lookup during work.
-  Organize facts by the contract or interface they describe. Use consistent
-  names and structures so readers can find exact behavior, bounds, defaults,
-  and failures without reading the page from the beginning.
-- [Explanation](https://diataxis.fr/explanation/) develops understanding of a
-  bounded subject. Connect concepts, assumptions, constraints, and
-  consequences. Explain why a property matters or a design works. Link to
-  decision evidence where it helps, while keeping investigation history in
-  its owning record.
-
-Use these forms where readers need them. A short definition or example can
-orient a reference reader. Move a sustained lesson or discussion to its own
-page when it interrupts that purpose. Create pages for actual needs rather
-than four pages for every feature.
+Choose the reader's need before the document's structure, using the four
+[Diátaxis](https://diataxis.fr/compass/) forms: tutorial, how-to guide,
+reference and explanation. A short definition or example can orient a
+reference reader. Move a sustained lesson or discussion to its own page when
+it interrupts that purpose. Create pages for actual needs rather than four
+pages for every feature.
 
 Setup instructions live in `skills/`, for an agent to follow.
 
@@ -143,18 +118,11 @@ these questions in a paragraph. In a specification, the components describe
 contractual responsibilities and required behavior. Keep observable ordering,
 state changes, and failure conditions where they affect that contract.
 
-Apply this reasoning across technical writing. Tutorials and how-to guides
-connect a starting point to an observable result through actions. API prose
-explains the caller's obligations and effects beyond the signature.
-Explanations develop the relationships that account for the behavior. Keep
-each page at its chosen level of abstraction and link to deeper detail when
-the reader needs it.
-
-Develop one topic per paragraph. Let its opening sentence establish that
-topic and let the following sentences explain or support it. Keep related
-words close together and use parallel forms for parallel ideas. These
-composition principles come from
-[The Elements of Style](https://www.gutenberg.org/files/37134/37134-h/37134-h.htm).
+Keep each page at its chosen level of abstraction and link to deeper detail
+when the reader needs it. Follow the composition principles of
+[The Elements of Style](https://www.gutenberg.org/files/37134/37134-h/37134-h.htm):
+one topic per paragraph, related words together, parallel forms for parallel
+ideas.
 Use the installed `google-documentation-guide` for the broader documentation
 guidance.
 
@@ -220,14 +188,6 @@ concept, its callers, and its contract before proposing a replacement. For a
 deeper rename or API change, record the current term, proposed term, meaning,
 reader benefit, and effect on callers or compatibility. An audit proposal
 does not authorize that change.
-
-Read the complete file path with the first sentence of its file-level JSDoc.
-A newcomer should be able to predict what the file does and find it from a
-concrete task.
-If that needs unexplained qualifiers or several unrelated clauses, inspect the
-file's responsibilities before renaming it. Split, merge or move code when its
-organization causes the confusion. A longer name or comment cannot repair a
-folder that mixes unrelated owners.
 
 Test names in their surroundings. Read a path from its parent folder down to
 the file, and a sentence from the actor through the action to the result.
@@ -307,24 +267,6 @@ Load the installed Google guides that address the area under review:
   to the actual interface. A resource-oriented HTTP convention does not by
   itself justify changing an Effect service or messaging protocol.
 
-An audit should make decisions easier. Trace a concrete reader or caller
-problem through the owning contract, implementation, and consumers. Challenge
-whether each responsibility, abstraction, state, and configuration choice is
-needed. Look for competing owners, repeated transformations, and special cases
-that disappear when the boundary changes. Naming follows that analysis.
-
-Recommend a specific change and explain why it beats a credible alternative.
-Show the resulting input-to-output flow, identify what is removed or
-consolidated, and state the compatibility and safety costs. Give observable
-acceptance criteria. Separate verified behavior from inference and identify
-the evidence that could change the recommendation. An unresolved question
-should name the missing evidence and how to obtain it.
-
-Rank findings by their effect on users, correctness, and system complexity.
-Keep routine repairs separate from architectural decisions. Separate current
-behavior, contract requirements, and future intent. Keep proposals and
-investigation results in the owning issue, PR, or decision record.
-
 Before a docs PR merges, give a reader without source or session context a
 task suited to the document. Have a learner complete a tutorial, a practitioner
 apply a how-to guide, a reference reader find an exact answer, or an explanation
@@ -361,12 +303,8 @@ Scope the README to its audience:
 | Service or image | Understand what runs, supply its prerequisites, start it, and recognize a healthy result. |
 | Source directory | Find context needed to change this area that clear code and existing documentation do not supply. Remove a README that only inventories files or repeats enforced rules. |
 
-Use headings that promise what their sections deliver. An installation section
-provides installation instructions or clearly identified routes to them. Keep
-contributor setup distinct from using a published artifact. Link to the owning
-guides and reference for complete procedures and contracts. Keep enough
-context on the page for its intended reader to understand the purpose and
-next step.
+Keep contributor setup distinct from using a published artifact. Link to the
+owning guides and reference for complete procedures and contracts.
 
 Read successful examples selectively. [Zod](https://github.com/colinhacks/zod/blob/main/packages/zod/README.md#what-is-zod)
 connects schema, input, and validated result. [Flask](https://github.com/pallets/flask/blob/main/README.md#a-simple-example)
@@ -439,13 +377,10 @@ interactions where they affect use. Document exit status and output streams
 when scripts depend on them. Put platform and installation limits beside
 the affected instructions.
 
-Cite code by symbol name, such as `file.ts → handleFrame`. Use line numbers
-only in PRs, issues, and reviews, which describe a fixed revision.
-
 ## Source ownership and checks
 
-Shared site values live in `docs/docs.json` variables. Check site links with
-`pnpm -s docs:check`.
+[CONTRIBUTING.md](../../../CONTRIBUTING.md#before-submitting-a-pr) has the
+site link check.
 
 Add a diagram when it makes a relationship or invariant easier to understand.
 Keep it with the explanation that owns that fact. API diagrams belong in the

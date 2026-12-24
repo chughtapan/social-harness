@@ -3,7 +3,7 @@ name: software-architecture
 description: >-
   Design, implement and review software using shared architecture and engineering
   practices. Use for service boundaries, API and data design, code organization,
-  implementation readability, testing, documentation and architectural audits.
+  implementation readability and architectural audits.
 ---
 
 # Software architecture and engineering practices
@@ -12,6 +12,9 @@ Build systems whose contracts, ownership and ordinary execution paths are easy
 to understand. Apply these principles to new work as well as existing code.
 Use the repository's language, framework and tooling conventions for concrete
 implementation choices. Keep product-specific guarantees in its specifications.
+The `checklist` skill holds the project's rules, the `docs` skill its writing
+guide and `google-swe-testing` its testing practice; this skill does not
+restate them.
 
 ## Begin with the problem and its consumers
 
@@ -19,11 +22,6 @@ Identify the system's goal, inputs, outputs, consumers and constraints. Trace
 real use cases before choosing components. Distinguish requirements from choices
 inherited from an implementation. Explaining how a mechanism works does not
 establish why it is needed.
-
-Look for an existing dependency, platform feature or service that already owns
-the responsibility. Use its supported interface. Introduce custom machinery
-when it supplies a needed capability, and explain the tradeoff against the
-existing option. Design extensions for actual variation among consumers.
 
 ## Give responsibilities coherent boundaries
 
@@ -49,23 +47,17 @@ Describe caller actions, inputs, results, failures and lifetime before planning
 the implementation. Include the referenced types needed to understand the
 contract. State observable ordering, retry, cancellation and recovery behavior
 where callers depend on it. Use diagrams to clarify meaningful flows.
-Explain what identifiers name, which event and clock a timestamp records, and
-whether a notification carries work or signals that work is available.
 
 Use familiar domain names and consistent conventions across related operations,
 including list, lookup and pagination. Expose a field, setting, state or
 notification payload when a consumer acts on it. Keep internal budgets and
 bookkeeping with their owner. Represent the domain's meaningful states directly.
 
-Keep a finite set closed when the system owns its members. Preserve the
-extensibility of values owned by providers, platforms or other external systems.
-Separate configurable policy from the mechanism that applies it. Put settings
-where the people responsible for changing them can maintain them.
+Separate configurable policy from the mechanism that applies it.
 
 ## Own data and validation
 
-Give each fact, invariant and authoritative state one owner. Derive other views
-where practical. Use the caller's semantic values across component boundaries.
+Use the caller's semantic values across component boundaries.
 Keep wire records, database rows and recovery bookkeeping inside their owner.
 Retain distinct representations when their contracts differ, such as signed
 bytes and content a particular reader may see.
@@ -96,41 +88,13 @@ plain, precise names over unexplained qualifiers. If naming remains difficult,
 inspect the responsibilities before inventing another synonym. Carry a rename
 through its consumers and examples.
 
-For a naming audit, compare plausible alternatives and have independent readers
-predict meaning before seeing the author's explanation. Keep mistakes and
-disagreements, and verify the chosen name against the contract and source.
+## Keep tests that protect a contract
 
-## Test behavior through the owning contract
-
-Test observable behavior and meaningful invariants through public interfaces.
-Use service tests for the behavior a service owns and real integration tests for
-interactions between components. Use properties when they express an invariant
-across meaningful inputs. Follow the repository's test layout and keep related
-cases with their owner.
-
-Prefer assertions that survive internal refactoring. Remove tests that merely
-pin private layout, helper calls or retired symbols. Preserve observable
-rejection and non-disclosure tests, and independently useful interoperability
-vectors. A regenerated snapshot alone does not establish interoperability.
-An interface's use by tests does not establish a production need for it.
-
-## Write documentation at the right level
-
-Choose the reader and purpose before organizing a page. Begin with its subject
-or practical outcome, then develop concepts before details. For a system
-description, explain goals, inputs, outputs and how its components connect them.
-Use diagrams where they help readers follow that flow.
-
-Maintain specifications as contracts above the implementation. Generate API
-reference from its owning declarations and polished caller-facing documentation.
-Explain implementation only where clear code leaves a useful invariant or
-rationale unstated. Put investigations and change history in issues, PRs and
-commits. Record durable design decisions with their reasons and consequences.
-
-Give each fact one authoritative home. Cut repeated inventories and details
-unnecessary for the reader's task. Replace an unclear passage instead of adding
-explanations around it. Prefer active voice, plain words and connected sentences.
-Review the result with the source closed, then check its claims against source.
+Use properties when they express an invariant across meaningful inputs.
+Preserve observable rejection and non-disclosure tests, and independently
+useful interoperability vectors. A regenerated snapshot alone does not
+establish interoperability. An interface's use by tests does not establish a
+production need for it.
 
 ## Evolve the system deliberately
 
@@ -156,3 +120,23 @@ Match review to the changed contracts and risks through its review process.
 Repeat checks or review when new changes, failures or unresolved findings
 justify it. Report what changed, why it helps, the checks actually run and any
 remaining limitations.
+
+## Audit
+
+An audit should make decisions easier. Trace a concrete reader or caller
+problem through the owning contract, implementation, and consumers. Challenge
+whether each responsibility, abstraction, state, and configuration choice is
+needed. Look for competing owners, repeated transformations, and special cases
+that disappear when the boundary changes. Naming follows that analysis.
+
+Recommend a specific change and explain why it beats a credible alternative.
+Show the resulting input-to-output flow, identify what is removed or
+consolidated, and state the compatibility and safety costs. Give observable
+acceptance criteria. Separate verified behavior from inference and identify
+the evidence that could change the recommendation. An unresolved question
+should name the missing evidence and how to obtain it.
+
+Rank findings by their effect on users, correctness, and system complexity.
+Keep routine repairs separate from architectural decisions. Separate current
+behavior, contract requirements, and future intent. Keep proposals and
+investigation results in the owning issue, PR, or decision record.
