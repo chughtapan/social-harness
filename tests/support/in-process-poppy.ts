@@ -58,7 +58,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLoopbackAgents: true,
-  }).pipe(Effect.orDie);
+  });
   const agent = yield* poppyAgent({ audience: COMPANY });
   const send = (request: Request) =>
     Effect.gen(function* () {

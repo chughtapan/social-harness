@@ -16,8 +16,8 @@ import {
   events,
   eventsAfter,
   sender as eventSender,
-  eventsOfType,
   eventWithKey,
+  messagesOf,
   newest,
 } from "./database/events.js";
 import {
@@ -164,7 +164,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
       db
         .select({ sender: eventSender })
         .from(events)
-        .where(eventsOfType(conversationId, "message"))
+        .where(messagesOf(conversationId))
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),

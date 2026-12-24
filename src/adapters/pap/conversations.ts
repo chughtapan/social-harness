@@ -81,7 +81,8 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const requests = papRequests(server, store);
   const answer = (request: Request) =>
     Effect.gen(function* () {
-      const addressed = new URL(new URL(request.url).pathname, url.origin);
+      const { pathname, searchParams } = new URL(request.url);
+      const addressed = new URL(pathname, url.origin);
       const published = skill.answer(request.method, addressed.href);
       if (published !== undefined) {
         return published;
@@ -98,7 +99,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
       }
       const client = yield* verify(request, addressed);
       const conversations = conversationsOf(server, requests, client);
-      const query = yield* queryOf(new URL(request.url).searchParams);
+      const query = yield* queryOf(searchParams);
       if (route.kind === "events") {
         return json(
           200,

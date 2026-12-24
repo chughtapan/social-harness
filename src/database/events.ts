@@ -21,11 +21,11 @@ export const events = pgTable("events", {
 export const eventWithKey = (key: string) =>
   sql`${events.payload} ->> 'deduplicationKey' = ${key}`;
 
-/** Restrict events to one conversation and event type. */
-export function eventsOfType(id: string, type: string) {
+/** Restrict the owner lookup to messages in this conversation. */
+export function messagesOf(id: string) {
   return and(
     eq(events.conversationId, id),
-    sql`${events.payload} ->> 'type' = ${type}`,
+    sql`${events.payload} ->> 'type' = 'message'`,
   );
 }
 

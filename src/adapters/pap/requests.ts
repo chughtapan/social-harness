@@ -56,9 +56,9 @@ export function papRequests(server: Conversations, store: Store) {
  * Save each accepted request with its effects and resolve concurrent retries by their receipt.
  * An id used again with another path or body is a conflict.
  */
-function acceptance<A, E>(
+function acceptance<E>(
   store: Store,
-  access: (id: ConversationId, client: AgentCard) => Effect.Effect<A, E>,
+  access: (id: ConversationId, client: AgentCard) => Effect.Effect<unknown, E>,
 ) {
   return Effect.fn("acceptPapRequest")(function* <F>(
     client: AgentCard,
