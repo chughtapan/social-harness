@@ -153,6 +153,7 @@ export function compileDefinitions(documents: readonly string[]) {
 
 /**
  * Checks a message against an instance of its norm.
+ * The timestamp is when the message is checked, in Unix milliseconds.
  * A starting message requires a new instance.
  * Acceptance returns the updated instance.
  * Rejection returns feedback explaining what the norm requires.

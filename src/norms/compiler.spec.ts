@@ -213,6 +213,7 @@ vitestIt.each([
   ],
   ["member of a string", "(member ?copy offered)", "(member ?copy about)"],
   ["subset of a string", "(subset ?some offered)", "(subset ?copy about)"],
+  ["member of an agent", "(member ?copy offered)", "(member ?copy ?sender)"],
   ["elapsed on a string", "(elapsed wait-seconds)", "(elapsed about)"],
   ["an unknown operator", "(or (member", "(xor (member"],
   ["not with two conditions", "(not (equals", "(not held (equals"],

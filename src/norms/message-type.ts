@@ -5,41 +5,92 @@ import { Predicate, Schema } from "effect";
 /** Facts are named within a norm. */
 const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
 
+type Fact = typeof fact.Type;
+
+/** A field of the message. */
+interface FieldValue {
+  readonly field: string;
+}
+
+/** A fact of the instance. As a condition, it holds when the fact is set. */
+interface FactValue<F = string> {
+  readonly fact: F;
+}
+
+/** The agent that sends or receives the message, as "client" or "server". */
+interface ParticipantValue {
+  readonly participant: "sender" | "recipient";
+}
+
+/** What a condition compares. */
+export type Value<F = string> = FieldValue | FactValue<F> | ParticipantValue;
+
+/** A value that can be a list. */
+export type ListValue<F = string> = FieldValue | FactValue<F>;
+
+/** Holds when both values are the same. */
+interface EqualsCondition<F> {
+  readonly equals: readonly [Value<F>, Value<F>];
+}
+
+/** Holds when the first value is an item of the second. */
+interface MemberCondition<F> {
+  readonly member: readonly [Value<F>, ListValue<F>];
+}
+
+/** Holds when every item of the first value is an item of the second. */
+interface SubsetCondition<F> {
+  readonly subset: readonly [ListValue<F>, ListValue<F>];
+}
+
+/** Holds when the number of seconds the fact holds has passed since it was set. */
+interface ElapsedCondition<F> {
+  readonly elapsed: FactValue<F>;
+}
+
+/** A condition that contains no other condition. */
+export type Test<F = string> =
+  | FactValue<F>
+  | EqualsCondition<F>
+  | MemberCondition<F>
+  | SubsetCondition<F>
+  | ElapsedCondition<F>;
+
+/** Holds when every condition holds. */
+interface AndCondition<F> {
+  readonly and: ReadonlyArray<Condition<F>>;
+}
+
+/** Holds when at least one condition holds. */
+interface OrCondition<F> {
+  readonly or: ReadonlyArray<Condition<F>>;
+}
+
+/** Holds when the condition does not. */
+interface NotCondition<F> {
+  readonly not: Condition<F>;
+}
+
+/** What must hold for a message to be allowed. */
+export type Condition<F = string> =
+  | Test<F>
+  | AndCondition<F>
+  | OrCondition<F>
+  | NotCondition<F>;
+
 const fieldValue = Schema.Struct({ field: Schema.NonEmptyString });
+const factValue = Schema.Struct({ fact });
 const participantValue = Schema.Struct({
   participant: Schema.Literal("sender", "recipient"),
 });
-const factValue = Schema.Struct({ fact });
 const value = Schema.Union(fieldValue, factValue, participantValue);
-const pair = Schema.Tuple(value, value);
-const test = Schema.Union(
+const listValue = Schema.Union(fieldValue, factValue);
+const condition: Schema.Schema<Condition<Fact>, Condition> = Schema.Union(
   factValue,
+  Schema.Struct({ equals: Schema.Tuple(value, value) }),
+  Schema.Struct({ member: Schema.Tuple(value, listValue) }),
+  Schema.Struct({ subset: Schema.Tuple(listValue, listValue) }),
   Schema.Struct({ elapsed: factValue }),
-  Schema.Struct({ equals: pair }),
-  Schema.Struct({ member: pair }),
-  Schema.Struct({ subset: pair }),
-);
-
-/** What a condition compares: a field, the value of a fact or an agent. */
-export type Value = typeof value.Encoded;
-
-/** A condition that contains no other condition. */
-export type Test = typeof test.Encoded;
-
-type Compound<T> =
-  | T
-  | { readonly and: ReadonlyArray<Compound<T>> }
-  | { readonly or: ReadonlyArray<Compound<T>> }
-  | { readonly not: Compound<T> };
-
-/** What must hold for a message to be allowed. */
-export type Condition = Compound<Test>;
-
-const condition: Schema.Schema<
-  Compound<typeof test.Type>,
-  Condition
-> = Schema.Union(
-  test,
   Schema.Struct({ and: Schema.Array(Schema.suspend(() => condition)) }),
   Schema.Struct({ or: Schema.Array(Schema.suspend(() => condition)) }),
   Schema.Struct({ not: Schema.suspend(() => condition) }),
@@ -107,17 +158,16 @@ export interface Effect {
   readonly startInstance?: true;
   readonly endInstance?: true;
   readonly clearFacts?: readonly string[];
+  /** The value of each fact to set. */
   readonly setFacts?: Readonly<Record<string, FactContent>>;
 }
 
-/** What a fact is set to: true, a field of the message or one of its agents. */
-export type FactContent =
-  | true
-  | typeof fieldValue.Encoded
-  | typeof participantValue.Encoded;
+/** What a fact is set to. A flag is set to true. */
+export type FactContent = true | FieldValue | ParticipantValue;
 
-/** The value of a fact that is set. A flag has the value true. */
+/** A fact that is set. */
 interface FactState {
+  /** A flag has the value true. */
   readonly value: unknown;
   /** Unix milliseconds when the fact was last set. */
   readonly timestamp: number;

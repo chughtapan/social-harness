@@ -6,6 +6,7 @@ import {
   type Effect,
   type FactContent,
   isSender,
+  type ListValue,
   type Value,
 } from "./message-type.js";
 import {
@@ -155,11 +156,20 @@ function readCondition(node: SExpression): Read<Condition> {
         Either.map(readFact(operand), (fact) => ({ elapsed: { fact } })),
       );
     case "equals":
-      return Either.map(readPair(operator, operands), (equals) => ({ equals }));
+      return Either.map(
+        readPair(operator, operands, readValue, readValue),
+        (equals) => ({ equals }),
+      );
     case "member":
-      return Either.map(readPair(operator, operands), (member) => ({ member }));
+      return Either.map(
+        readPair(operator, operands, readValue, readList),
+        (member) => ({ member }),
+      );
     case "subset":
-      return Either.map(readPair(operator, operands), (subset) => ({ subset }));
+      return Either.map(
+        readPair(operator, operands, readList, readList),
+        (subset) => ({ subset }),
+      );
     default:
       return Either.left(
         "A condition is a fact or one of and, or, not, equals, member, subset and elapsed.",
@@ -176,13 +186,23 @@ function only(
     : Either.right(operand);
 }
 
-function readPair(
+function readPair<A, B>(
   operator: string,
   [left, right, ...rest]: readonly SExpression[],
-): Read<readonly [Value, Value]> {
+  readLeft: (node: SExpression) => Read<A>,
+  readRight: (node: SExpression) => Read<B>,
+): Read<readonly [A, B]> {
   return left === undefined || right === undefined || rest.length > 0
     ? Either.left(`${operator} compares two values.`)
-    : Either.all([readValue(left), readValue(right)]);
+    : Either.all([readLeft(left), readRight(right)]);
+}
+
+function readList(node: SExpression): Read<ListValue> {
+  return Either.flatMap(readValue(node), (list) =>
+    "participant" in list
+      ? Either.left("An agent is not a list.")
+      : Either.right(list),
+  );
 }
 
 /** Parses `(effect ...)`, whose items start or end the instance and set or clear facts. */
