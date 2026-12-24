@@ -1,15 +1,13 @@
 /**
- * @file What a personal agent and the server agent observe of signing in at
- * the Poppy endpoint: a conversation belongs to the account it used, the
- * server agent asks for a sign-in and learns of it through PAP, and access
- * tokens the company's issuer did not sign for this endpoint and agent are
- * refused.
+ * @file What a personal agent observes of signing in at the Poppy endpoint: a
+ * conversation belongs to the account it used, and access tokens the company's
+ * issuer did not sign for this endpoint and agent are refused.
  */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Either, FastCheck as fc } from "effect";
+import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
-import { messagesOf, say, send } from "../../../tests/support/host.js";
+import { messagesOf, say } from "../../../tests/support/host.js";
 import {
   conversationIdOf,
   inProcessPoppy,
@@ -20,7 +18,6 @@ import {
   type AccessTokenChanges,
   issuerFixture,
 } from "../../../tests/support/issuer.js";
-import { compileDefinitions } from "../../norms.js";
 
 /** The scopes the company offers personal agents. */
 const SCOPES = ["appointments:read", "appointments:write"] as const;
@@ -72,9 +69,9 @@ it("publishes the endpoint's protected resource metadata, naming the company's i
     });
   }));
 
-it("keeps a conversation started signed in to its account: the server agent sees the account, a signed-out request is challenged and another account's is not found", () =>
+it("keeps a conversation started signed in to its account: a signed-out request is challenged and another account's is not found", () =>
   Effect.gen(function* () {
-    const { call, alice, endpoint, tokenFor } = yield* signingIn;
+    const { call, alice, tokenFor } = yield* signingIn;
     const token = yield* tokenFor("account-one");
     const opening = {
       id: "opening",
@@ -86,9 +83,7 @@ it("keeps a conversation started signed in to its account: the server agent sees
     });
     expect(started.status).toBe(201);
     const conversationId = conversationIdOf(started.body);
-    const account = { subject: "account-one", scopes: [...SCOPES] };
 
-    expect(yield* endpoint.account(conversationId)).toEqual(account);
     expect(yield* messagesOf(alice, conversationId)).toMatchObject([
       {
         message: {
@@ -159,58 +154,28 @@ it("keeps every conversation to the account it was started in, whatever its subj
     yield* Effect.tryPromise(() => fc.assert(holds, { numRuns: 20 }));
   }));
 
-it("asks a signed-out conversation's agent to sign in, after the newest message, and tells the server agent of the account it signs in to and its later scopes", () =>
+it("gives a conversation to the account that first signs in to it, and challenges a signed-out request with the scopes last granted", () =>
   Effect.gen(function* () {
-    const { call, endpoint, store, tokenFor } = yield* signingIn;
+    const { call, tokenFor } = yield* signingIn;
     const started = yield* call("POST", "/conversations", {
       body: { id: "opening", message: text("Move my appointment") },
     });
-    const conversationId = conversationIdOf(started.body);
-    const ask = endpoint.requestSignIn(conversationId, ["appointments:write"]);
-    expect(yield* ask).toEqual({ conversationId });
-    expect(yield* Effect.flip(ask)).toMatchObject({
-      code: "sign_in_requested",
-    });
-
-    const events = `/conversations/${conversationId}/events`;
-    const asked = yield* call("GET", events);
-    expect(asked.body).toMatchObject({
-      working: false,
-      events: [
-        { type: "message" },
-        {
-          type: "authorization",
-          error: "insufficient_scope",
-          scope: "appointments:write",
-        },
-      ],
-    });
-    const cursor = String(asked.body?.cursor);
-    expect(cursor).toMatch(/^\d+$/u);
-    expect(
-      (yield* call("GET", `${events}?cursor=${cursor}`)).body,
-    ).toMatchObject({ events: [], cursor });
+    const events = `/conversations/${conversationIdOf(started.body)}/events`;
+    expect(yield* call("GET", events)).toMatchObject({ status: 200 });
 
     const readOnly = yield* tokenFor("account-one", "appointments:read");
-    expect(
-      (yield* call("GET", events, { signing: { accessToken: readOnly } })).body,
-    ).toMatchObject({ working: false });
     yield* call("GET", events, { signing: { accessToken: readOnly } });
+    expect(yield* call("GET", events)).toMatchObject({
+      status: 401,
+      challenge: `Bearer resource_metadata="${METADATA}", scope="appointments:read"`,
+    });
+
     const everything = yield* tokenFor("account-one");
-    expect(
-      (yield* call("GET", events, { signing: { accessToken: everything } }))
-        .body,
-    ).toMatchObject({ working: true });
-    const reordered = yield* tokenFor(
-      "account-one",
-      "appointments:write appointments:read appointments:write",
-    );
-    yield* call("GET", events, { signing: { accessToken: reordered } });
-    const changes = yield* store.matching(conversationId, "pap.account", "0");
-    expect(changes.map((event) => event.payload)).toMatchObject([
-      { account: { subject: "account-one", scopes: ["appointments:read"] } },
-      { account: { subject: "account-one", scopes: [...SCOPES] } },
-    ]);
+    yield* call("GET", events, { signing: { accessToken: everything } });
+    expect(yield* call("GET", events)).toMatchObject({
+      status: 401,
+      challenge: `Bearer resource_metadata="${METADATA}", scope="${ALL_SCOPES}"`,
+    });
   }));
 
 it.each([
@@ -262,27 +227,18 @@ it.each([
 
 it("reads no access token where personal agents cannot sign in, and continues the request signed out", () =>
   Effect.gen(function* () {
-    const { call, endpoint } = yield* inProcessPoppy();
+    const { call } = yield* inProcessPoppy();
     const started = yield* call("POST", "/conversations", {
       body: { id: "opening", message: text("Hello") },
       signing: { accessToken: "the-company-default-token" },
     });
     expect(started.status).toBe(201);
     expect(
-      yield* endpoint.account(conversationIdOf(started.body)),
-    ).toBeUndefined();
-  }));
-
-it("does not ask a client that reaches the server over MCP to sign in", () =>
-  Effect.gen(function* () {
-    const { endpoint, signInAs } = yield* signingIn;
-    const bob = yield* signInAs("bob");
-    const { conversationId } = yield* send(bob, { message: say("Hello") });
-    expect(
-      yield* Effect.flip(
-        endpoint.requestSignIn(conversationId, ["appointments:read"]),
+      yield* call(
+        "GET",
+        `/conversations/${conversationIdOf(started.body)}/events`,
       ),
-    ).toMatchObject({ code: "sign_in_unavailable" });
+    ).toMatchObject({ status: 200 });
   }));
 
 it("lets only one of two accounts that sign in to a conversation at once keep it", () =>
@@ -305,23 +261,4 @@ it("lets only one of two accounts that sign in to a conversation at once keep it
     expect(
       answers.map(({ status }) => status).sort((one, other) => one - other),
     ).toEqual([200, 404]);
-  }));
-
-it("tells personal agents in the norms skill how to answer a request to sign in", () =>
-  Effect.gen(function* () {
-    const issuer = yield* issuerFixture();
-    const { endpoint } = yield* inProcessPoppy({
-      norms: Either.getOrThrow(
-        compileDefinitions([
-          "(norm exchange)\n(message open :sender client (effect (start-instance) (end-instance)))",
-        ]),
-      ),
-      signIn: { issuer: issuer.issuer, scopes: [...SCOPES] },
-    });
-    const skill = yield* Effect.tryPromise(() =>
-      endpoint.fetch(new Request(`${POPPY_URL}/skills/norms/SKILL.md`)),
-    );
-    expect(yield* Effect.tryPromise(() => skill.text())).toContain(
-      "## Signing in",
-    );
   }));

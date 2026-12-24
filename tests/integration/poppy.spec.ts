@@ -10,7 +10,11 @@ import { Effect, Schedule, Schema } from "effect";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { say, send } from "../support/host.js";
-import { conversationIdOf } from "../support/in-process-poppy.js";
+import {
+  COMPANY,
+  conversationIdOf,
+  JsonBody,
+} from "../support/in-process-poppy.js";
 import { issuerFixture } from "../support/issuer.js";
 import { poppyAgent } from "../support/poppy-agent.js";
 import {
@@ -23,13 +27,6 @@ import {
 
 /** Each trace starts one server. */
 const PROCESS_TEST_TIMEOUT_MS = 120_000;
-
-/** The company's identifier, which Session JWTs name as their audience. */
-const COMPANY = "https://company.test";
-
-const JsonBody = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-);
 
 /** Sends a request as a personal agent built it over HTTP, and reads the status and JSON body of the response. */
 const fetched = (request: Request) =>

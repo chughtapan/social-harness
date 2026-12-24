@@ -1,17 +1,12 @@
 ---
 title: Decision provider
-description: The decision provider answers yes-or-no and multiple-choice questions using `state`, the data the caller supplies for assessment.
+description: The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
 read_when:
   - You need the question types
   - You need the answer types
 ---
 
 ```typescript
-interface BooleanQuestion {
-  type: "boolean";
-  instructions: string;
-}
-
 interface ChoiceQuestion<Key extends string = string> {
   type: "choice";
   instructions: string;
@@ -20,19 +15,10 @@ interface ChoiceQuestion<Key extends string = string> {
   options: Record<Key, string>;
 }
 
-type Question = BooleanQuestion | ChoiceQuestion;
-
-declare function boolean(input: { instructions: string }): BooleanQuestion;
-
 declare function choice<Key extends string>(input: {
   instructions: string;
   options: Record<Key, string>;
 }): ChoiceQuestion<Key>;
-
-interface BooleanAnswer {
-  /** Probability of yes, from 0 to 1. */
-  probability: number;
-}
 
 interface ChoiceAnswer<Key extends string = string> {
   /** The key of the chosen option. */
@@ -42,9 +28,9 @@ interface ChoiceAnswer<Key extends string = string> {
   probabilities: Record<Key, number>;
 }
 
-/** The kind of answer a question gets. */
-type Answer<Q extends Question> =
-  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : BooleanAnswer;
+/** The answer to a question, whose keys are those of the question’s options. */
+type Answer<Q extends ChoiceQuestion> =
+  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : never;
 
 type FieldValue =
   | string
@@ -54,7 +40,7 @@ type FieldValue =
   | { readonly [name: string]: FieldValue };
 
 /** Returns each question’s answer under the question’s name. */
-declare function answer<Q extends Record<string, Question>>(input: {
+declare function answer<Q extends Record<string, ChoiceQuestion>>(input: {
   state: Record<string, FieldValue>;
   questions: Q;
 }): { [K in keyof Q]: Answer<Q[K]> };

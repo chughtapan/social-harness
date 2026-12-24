@@ -22,7 +22,6 @@ import {
 } from "./database/events.js";
 import {
   type BaseEvent,
-  type ConversationEvent,
   cursorSchema,
   type Page,
   PAGE_SIZE,
@@ -139,7 +138,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
         ...page,
         entries: page.entries.map(eventOf),
       }));
-  const store = eventStore(sql, db, reader());
   const latest = db
     .select({ position: events.position })
     .from(events)
@@ -147,24 +145,18 @@ export const openEvents = Effect.fn("openEvents")(function* (
     .limit(1)
     .pipe(Effect.map(([last]) => last?.position ?? 0n));
   return {
-    ...store,
+    append: appender(sql, db),
+    read: reader(),
     scan,
     latest,
     latestOf: (id: ConversationId, type: string) =>
       db
         .select()
         .from(events)
-        .where(eventsOfType(id, type, 0n))
+        .where(eventsOfType(id, type))
         .orderBy(newest)
         .limit(1)
         .pipe(Effect.map(([row]) => row)),
-    matching: (id: ConversationId, type: string, cursor: string) =>
-      db
-        .select()
-        .from(events)
-        .where(eventsOfType(id, type, BigInt(cursor)))
-        .orderBy(events.position)
-        .limit(PAGE_SIZE + 1),
     lookup: (key: string) =>
       db
         .select()
@@ -178,7 +170,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
       db
         .select({ sender: eventSender })
         .from(events)
-        .where(eventsOfType(conversationId, "message", 0n))
+        .where(eventsOfType(conversationId, "message"))
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
@@ -186,10 +178,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
   };
 });
 
-const conversationTypes: Array<ConversationEvent["type"]> = [
-  "message",
-  "state",
-];
 const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
   "ConversationChanged",
 );
@@ -211,7 +199,7 @@ function transactionFor(
           const changes = yield* db
             .select({ position: events.position })
             .from(events)
-            .where(conversationAfter(id, cursor, conversationTypes))
+            .where(conversationAfter(id, cursor))
             .limit(1);
           if (changes.length > 0) {
             return yield* Effect.fail(changed());
@@ -222,31 +210,27 @@ function transactionFor(
     );
 }
 
-function eventStore(
+function appender(
   sql: SqlClient.SqlClient,
   db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>,
-  read: EventStore["read"],
-): EventStore {
-  return {
-    append(batch) {
-      if (batch.length === 0) {
-        return Effect.void;
-      }
-      const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
-        conversationId,
-        timestamp,
-        payload,
-      }));
-      // A cursor must never advance past a batch that has yet to commit.
-      return sql
-        .withTransaction(
-          Effect.zipRight(
-            sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
-            db.insert(events).values(rows),
-          ),
-        )
-        .pipe(Effect.asVoid);
-    },
-    read,
+): EventStore["append"] {
+  return (batch) => {
+    if (batch.length === 0) {
+      return Effect.void;
+    }
+    const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+      conversationId,
+      timestamp,
+      payload,
+    }));
+    // A cursor must never advance past a batch that has yet to commit.
+    return sql
+      .withTransaction(
+        Effect.zipRight(
+          sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
+          db.insert(events).values(rows),
+        ),
+      )
+      .pipe(Effect.asVoid);
   };
 }

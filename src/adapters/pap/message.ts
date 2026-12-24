@@ -45,15 +45,23 @@ export function fieldsOf({
     : undefined;
 }
 
-/** Wait from the most recent cursor so a read never scans the same hidden events twice. */
-export const waitForEvents = Effect.fn("waitForEvents")(function* <
-  P extends { readonly entries: readonly unknown[]; readonly cursor: string },
-  E,
->(
-  read: (cursor: string) => Effect.Effect<P, E>,
-  { cursor, wait }: { readonly cursor?: string; readonly wait?: number },
-): Effect.fn.Return<P, E> {
-  const first = yield* read(cursor ?? "0");
+/**
+ * The PAP and MCP adapters use the same ordered, participant-visible stream.
+ * Wait from the most recent cursor so a read never scans the same hidden events twice.
+ */
+export const readEvents = Effect.fn("waitForEvents")(function* (
+  server: Conversations,
+  reader: Participant,
+  {
+    conversationId,
+    cursor,
+    wait,
+    limit,
+  }: ReadEventsParams & { readonly wait?: number; readonly limit?: number },
+) {
+  const read = (from?: string) =>
+    server.readEvents(reader, { conversationId, cursor: from }, limit);
+  const first = yield* read(cursor);
   if (first.entries.length > 0 || !wait) {
     return first;
   }
@@ -75,21 +83,3 @@ export const waitForEvents = Effect.fn("waitForEvents")(function* <
     }),
   );
 });
-
-/** The PAP and MCP adapters use the same ordered, participant-visible stream. */
-export function readEvents(
-  server: Conversations,
-  reader: Participant,
-  params: ReadEventsParams & {
-    readonly wait?: number;
-    readonly limit?: number;
-  },
-): ReturnType<Conversations["readEvents"]> {
-  const read = (cursor?: string) =>
-    server.readEvents(
-      reader,
-      { conversationId: params.conversationId, cursor },
-      params.limit,
-    );
-  return waitForEvents(read, params);
-}

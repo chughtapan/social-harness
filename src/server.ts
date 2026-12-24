@@ -30,12 +30,7 @@ import {
   newConversationId,
   type Participant,
 } from "./messages.js";
-import {
-  applyAllowed,
-  type Instance,
-  messageNorm,
-  type Norm,
-} from "./norms.js";
+import { applyAllowed, type Instance, type Norm } from "./norms.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -70,7 +65,7 @@ type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 interface Conversation {
   readonly client?: AgentCard;
-  readonly awaitingReply?: Message["id"];
+  readonly awaitingReply: boolean;
   readonly closed: boolean;
   readonly active: ReadonlyMap<string, Instance>;
   readonly cursor?: string;
@@ -82,8 +77,13 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 const noReceipt: Receipt = () => Effect.succeed([]);
+const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
-const emptyConversation: Conversation = { closed: false, active: new Map() };
+const emptyConversation: Conversation = {
+  awaitingReply: false,
+  closed: false,
+  active: new Map(),
+};
 
 /** Conversation operations shared by the adapters. */
 export type Conversations = Effect.Effect.Success<
@@ -93,11 +93,11 @@ export type Conversations = Effect.Effect.Success<
 /** The shared conversation operations used by both adapters. */
 export const openConversations = Effect.fn("openConversations")(function* (
   store: Store,
-  published?: readonly Norm[],
-  rules: readonly FirewallRule[] = [],
+  published: readonly Norm[],
+  rules: readonly FirewallRule[],
 ) {
   const norms = new Map<string, Norm>(
-    (published ?? messageNorm.published).map((norm) => [norm.name, norm]),
+    published.map((norm) => [norm.name, norm]),
   );
   const policy = firewall(rules);
   const cache = yield* Cache.make<ConversationId, Conversation>({
@@ -113,7 +113,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       conversationId: ConversationId,
       message: Message,
       canStart: boolean,
-      receipt: Receipt = noReceipt,
+      receipt: Receipt,
     ) {
       const state = yield* load(conversationId);
       const client = state.client ?? (canStart ? message.sender : undefined);
@@ -148,11 +148,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
                 },
                 sent.timestamp,
               )
-              .pipe(
-                Effect.catchAll(() =>
-                  Effect.succeed({ type: "unavailable" } as const),
-                ),
-              );
+              .pipe(Effect.catchAll(unavailable));
       if (result.type === "unavailable") {
         return result;
       }
@@ -178,9 +174,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
           times: 1,
           while: (error) => error._tag === "ConversationChanged",
         }),
-        Effect.catchTag("ConversationChanged", () =>
-          Effect.succeed({ type: "unavailable" } as const),
-        ),
+        Effect.catchTag("ConversationChanged", unavailable),
       );
       return withConversationLock(locks, id, attempt);
     },
@@ -205,7 +199,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   return {
     send,
     submit: (id: ConversationId, message: Message) =>
-      accept(id, message, true).pipe(
+      accept(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
         ),
@@ -213,7 +207,12 @@ export const openConversations = Effect.fn("openConversations")(function* (
     close: conversationCloser(store, load),
     readEvents: eventReader(store),
     latest: Effect.map(store.latest, String),
-    state: (id: ConversationId) => Effect.map(load(id), statusOf),
+    state: (id: ConversationId) =>
+      Effect.map(load(id), ({ client, closed, awaitingReply }) => ({
+        client,
+        closed,
+        awaitingReply,
+      })),
   };
 });
 
@@ -272,10 +271,6 @@ export function eventReader(store: Store, excludeWith?: string) {
   return readEvents;
 }
 
-function statusOf({ client, closed, awaitingReply }: Conversation) {
-  return { client, closed, awaitingReply };
-}
-
 /** Include the receipt under the same lock as the messages it authorizes. */
 function commit(
   store: Store,
@@ -283,11 +278,9 @@ function commit(
   events: readonly BaseEvent[],
   receipt: Receipt,
 ) {
-  return receipt === noReceipt
-    ? store.append(events)
-    : Effect.flatMap(receipt(id), (extra) =>
-        store.append([...events, ...extra]),
-      );
+  return Effect.flatMap(receipt(id), (extra) =>
+    store.append([...events, ...extra]),
+  );
 }
 
 function conversationCloser(
@@ -347,7 +340,7 @@ function conversationReader(
       for (const event of page.entries) {
         if (isClosure(event)) {
           closed = true;
-          awaitingReply = undefined;
+          awaitingReply = false;
           active.clear();
         }
         const pair = yield* next(event);
@@ -359,7 +352,7 @@ function conversationReader(
           client ??= message.sender;
         }
         if (pair.check.type === "allowed") {
-          awaitingReply = message.sender === "server" ? undefined : message.id;
+          awaitingReply = message.sender !== "server";
           restoreInstance(norms, active, message, pair.sent.timestamp);
         }
       }

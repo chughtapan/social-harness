@@ -2,18 +2,14 @@
 import { Effect, ParseResult, Runtime, Schema } from "effect";
 import type { Store } from "../../database.js";
 import type { Norms } from "../../norms.js";
-import {
-  type ConversationEvent,
-  cursorSchema,
-  PAGE_SIZE,
-} from "../../events.js";
+import { type ConversationEvent, cursorSchema } from "../../events.js";
 import {
   type AgentCard,
   ConversationId,
   externalMsgId,
 } from "../../messages.js";
 import { type Conversations, MAXIMUM_WAIT_SECONDS } from "../../server.js";
-import { content, fieldsOf, waitForEvents } from "./message.js";
+import { content, fieldsOf, readEvents } from "./message.js";
 import {
   conversationClosed,
   papRequests,
@@ -65,7 +61,9 @@ export const poppySetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
   signIn: Schema.optional(signInSetting),
-  allowLoopbackAgents: Schema.optional(Schema.Boolean),
+  allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
+    default: () => false,
+  }),
 });
 
 /** Serve the configured PAP paths with the same conversations as the MCP adapter. */
@@ -90,11 +88,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const run = Runtime.runPromise(yield* Effect.runtime());
   const prefix = url.pathname.replace(/\/$/u, "");
   const base = `${prefix}/conversations`;
-  const skill = normsSkill(
-    norms,
-    `${url.origin}${prefix}`,
-    signIn !== undefined,
-  );
+  const skill = normsSkill(norms, `${url.origin}${prefix}`);
   const accounts =
     signIn === undefined
       ? undefined
@@ -103,7 +97,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
           resource: new URL(base, url.origin),
           scopes: signIn.scopes,
         });
-  const requests = papRequests(server, store, signIn?.scopes ?? [], accounts);
+  const requests = papRequests(server, store, accounts);
   const answer = (request: Request) =>
     Effect.gen(function* () {
       const addressed = new URL(new URL(request.url).pathname, url.origin);
@@ -171,13 +165,10 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
   const endpoint: PoppyEndpoint = {
     paths: [
       base,
-      new URL(skill.tasksUrl).pathname,
-      `${prefix}/skills`,
+      ...skill.paths,
       ...(accounts === undefined ? [] : [accounts.metadataPath]),
     ],
     fetch: (request) => run(answer(request), { signal: request.signal }),
-    account: requests.account,
-    requestSignIn: requests.requestSignIn,
     forHosts: accounts
       ? withoutAccounts(server, store, requests.unsigned)
       : server,
@@ -186,8 +177,7 @@ export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
 });
 
 /** The endpoint: the paths of its requests, each with the paths under it, and the fetch handler that answers them. */
-export interface PoppyEndpoint
-  extends Pick<Requests, "account" | "requestSignIn"> {
+export interface PoppyEndpoint {
   readonly forHosts: Conversations;
   readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
@@ -281,7 +271,7 @@ function conversationsOf(
 ) {
   const caller = { client, signedIn };
   const access = (id: ConversationId) => requests.access(id, caller);
-  const validateCursor = cursorValidator(server, requests, client);
+  const validateCursor = cursorValidator(server, client);
   const read = Effect.fn("readPapEvents")(function* (
     id: ConversationId,
     query: Query,
@@ -291,17 +281,17 @@ function conversationsOf(
     if (state.changed) {
       yield* requests.bind(id, caller);
     }
-    const page = yield* waitForEvents(
-      pagesOf(server, requests, client, id),
-      query,
-    );
+    const page = yield* readEvents(server, client, {
+      conversationId: id,
+      ...query,
+    });
     const { closed, awaitingReply } = yield* access(id);
     return {
       conversation_id: id,
-      events: page.entries,
-      cursor: page.entries.at(-1)?.id ?? query.cursor ?? "0",
+      events: page.entries.map(wireEvent),
+      cursor: page.entries.at(-1)?.cursor ?? query.cursor ?? "0",
       has_more: page.hasMore,
-      working: yield* requests.working(id, awaitingReply, signedIn),
+      working: awaitingReply,
       handoff: "none",
       responder: "agent",
       closed,
@@ -375,7 +365,8 @@ function conversationsOf(
     if (!first.working || first.has_more) {
       return json(status, first);
     }
-    yield* waitForEvents(pagesOf(server, requests, client, conversationId), {
+    yield* readEvents(server, client, {
+      conversationId,
       cursor: first.cursor,
       wait: query.wait,
     });
@@ -384,11 +375,7 @@ function conversationsOf(
   return { read, post };
 }
 
-function cursorValidator(
-  server: Conversations,
-  requests: Requests,
-  client: AgentCard,
-) {
+function cursorValidator(server: Conversations, client: AgentCard) {
   return Effect.fn("validateCursor")(function* (
     conversationId: ConversationId,
     cursor: string,
@@ -402,39 +389,9 @@ function cursorValidator(
       { conversationId, cursor: before },
       1,
     );
-    if (
-      page.entries[0]?.cursor !== cursor &&
-      (yield* requests.authorizations(conversationId, before))[0]?.id !== cursor
-    ) {
+    if (page.entries[0]?.cursor !== cursor) {
       return yield* invalidCursor();
     }
-  });
-}
-
-/** Merge PAP authorization requests with visible conversation events in commit order. */
-function pagesOf(
-  server: Conversations,
-  requests: Requests,
-  client: AgentCard,
-  conversationId: ConversationId,
-) {
-  return Effect.fnUntraced(function* (cursor: string) {
-    const page = yield* server.readEvents(client, { conversationId, cursor });
-    const authorizations =
-      page.cursor === cursor
-        ? []
-        : yield* requests.authorizations(conversationId, cursor);
-    const events = [
-      ...page.entries.map(wireEvent),
-      ...authorizations.filter(
-        (event) => BigInt(event.id) <= BigInt(page.cursor),
-      ),
-    ].sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)));
-    return {
-      entries: events.slice(0, PAGE_SIZE),
-      cursor: page.cursor,
-      hasMore: page.hasMore || events.length > PAGE_SIZE,
-    };
   });
 }
 

@@ -81,11 +81,6 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 The root `safer-architecture.config.json` is hand-maintained. `pnpm arch:check`
 runs safer-architecture-lsp against it.
 
-## Verify
-
-`pnpm lint` needs a prior `pnpm build` — typed linting resolves against built
-`.d.ts` outputs, and CI builds first.
-
 ## Docs
 
 Reconcile a boundary change with its public specification. Use the

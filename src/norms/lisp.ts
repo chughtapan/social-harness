@@ -30,11 +30,12 @@ type SExpression =
 
 /**
  * One declaration of a document, such as `(message offer :sender server ...)`: its
- * keyword, its name, its `:attribute value` pairs and its remaining items.
+ * keyword, its name (empty if its kind takes none), its `:attribute value` pairs
+ * and its remaining items.
  */
 interface Declaration {
   readonly kind: string;
-  readonly name?: string;
+  readonly name: string;
   readonly attributes: ReadonlyMap<string, SExpression>;
   readonly children: readonly SExpression[];
 }
@@ -57,10 +58,7 @@ type TypeName = keyof typeof bounds;
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per form. */
 export function readNorm(document: string): Read<Norm> {
   return Either.gen(function* () {
-    const expressions = yield* Either.mapLeft(
-      readSExpressions(document),
-      ({ detail, offset }) => `${detail} Offset ${offset}.`,
-    );
+    const expressions = yield* readSExpressions(document);
     const [header, ...body] = yield* Either.all(
       expressions.map(readDeclaration),
     );
@@ -73,8 +71,8 @@ export function readNorm(document: string): Read<Norm> {
       );
     }
     yield* checkAttributes(header, [":description"]);
-    if (header.name === undefined || header.children.length !== 0) {
-      return yield* Either.left("A norm has a name and no child declarations.");
+    if (header.children.length !== 0) {
+      return yield* Either.left("A norm has no child declarations.");
     }
     return {
       name: header.name,
@@ -106,7 +104,7 @@ function readForm(form: Declaration): Read<Form> {
       );
     }
     return {
-      name: form.name ?? "",
+      name: form.name,
       sender,
       fields: yield* Either.all(fields.map((child) => readField(child))),
       maxPerInstance: yield* numberAttribute(form, ":max-per-instance"),
@@ -306,7 +304,7 @@ function readFact(node?: SExpression): Read<string> {
  */
 function readField(form: Declaration, nested = false): Read<Field> {
   return Either.gen(function* () {
-    if (form.name === undefined || form.name === "norm") {
+    if (form.name === "norm") {
       return yield* Either.left("Give the field a name other than 'norm'.");
     }
     if (nested && form.attributes.has(":description")) {
@@ -441,7 +439,7 @@ function readDeclaration(node: SExpression): Read<Declaration> {
     declarationItems(named ? tail.slice(1) : tail),
     (items): Declaration => ({
       kind: head.value,
-      ...(named && first?.kind === "symbol" ? { name: first.value } : {}),
+      name: named && first?.kind === "symbol" ? first.value : "",
       ...items,
     }),
   );
@@ -540,12 +538,7 @@ function symbol(node?: SExpression): string | undefined {
  *
  * A `;` starts a comment that runs to the end of the line.
  */
-function readSExpressions(
-  text: string,
-): Either.Either<
-  readonly SExpression[],
-  { readonly offset: number; readonly detail: string }
-> {
+function readSExpressions(text: string): Read<readonly SExpression[]> {
   const roots: SExpression[] = [];
   const stack: SExpression[][] = [roots];
   const tokens = /\s+|;[^\r\n]*|[()]|"(?:[^"\\]|\\[\s\S])*"|[^\s();"]+/uy;
@@ -558,13 +551,13 @@ function readSExpressions(
         ? "Expected a complete token."
         : acceptToken(token, stack);
     if (refusal !== undefined) {
-      return Either.left({ offset, detail: refusal });
+      return Either.left(`${refusal} Offset ${offset}.`);
     }
     offset = tokens.lastIndex;
   }
   return stack.length === 1
     ? Either.right(roots)
-    : Either.left({ offset, detail: "An opening parenthesis is not closed." });
+    : Either.left(`An opening parenthesis is not closed. Offset ${offset}.`);
 }
 
 /** Adds one token to the innermost open list, skipping whitespace and allowed comments. Returns an error message if the token is not acceptable. */

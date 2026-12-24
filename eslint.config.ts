@@ -1,13 +1,9 @@
 /**
- * @file The repository's one ESLint flat configuration. Each section names
- * the paths it covers: the root package's `src/` and test fixtures, the root
- * modules with `scripts/`, and the integration tests.
+ * @file The repository's one ESLint flat configuration: the strict preset on
+ * every TypeScript file, then the presets for barrels and integration tests.
  */
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import { plugin as guard } from "eslint-plugin-agent-code-guard";
-
-type StrictRules = ReturnType<typeof makeStrictRules>;
-type GuardPreset = typeof guard.configs.documentation;
 
 /** Build outputs, dependencies and agent state are not linted. */
 const globalIgnores = {
@@ -16,14 +12,12 @@ const globalIgnores = {
 
 /** ESLint and Vitest load a configuration module through its default export. */
 const configModuleRules = {
-  files: ["*.config.ts", "**/*.config.ts"],
+  files: ["**/*.config.ts"],
   rules: { "import-x/no-default-export": "off" },
 };
 
 /** Per-file line ceiling, counting neither blanks nor comments. */
 const DEFAULT_MAX_LINES = 1050;
-
-const PACKAGE_SOURCE_FILES = ["src/**/*.ts", "tests/support/**/*.ts", "*.ts"];
 
 /** Signatures describe parameters and returns; prose adds caller obligations. */
 const documentationRules = {
@@ -34,23 +28,6 @@ const documentationRules = {
 /** One TypeScript project covers every linted file. */
 const languageOptions = {
   ...guard.configs.strict.languageOptions,
-  globals: {
-    AbortController: "readonly",
-    AbortSignal: "readonly",
-    Buffer: "readonly",
-    Response: "readonly",
-    TextDecoder: "readonly",
-    TextEncoder: "readonly",
-    URL: "readonly",
-    clearInterval: "readonly",
-    clearTimeout: "readonly",
-    console: "readonly",
-    crypto: "readonly",
-    fetch: "readonly",
-    process: "readonly",
-    setInterval: "readonly",
-    setTimeout: "readonly",
-  },
   parserOptions: {
     project: ["./tsconfig.check.json"],
     tsconfigRootDir: import.meta.dirname,
@@ -60,46 +37,11 @@ const languageOptions = {
 /** Rules for `// eslint-disable` comments in every TypeScript file. */
 const disableCommentRules = {
   files: ["**/*.ts"],
-  languageOptions,
   plugins: { "eslint-comments": comments },
   rules: {
     "eslint-comments/require-description": ["error", { ignore: [] }],
   },
 };
-
-/**
- * A package's sections, with paths relative to the package: the strict preset
- * on its sources and root modules, plus the barrel-documentation preset.
- */
-function packageSections() {
-  return [
-    makeStrictBlock(PACKAGE_SOURCE_FILES, makeStrictRules()),
-    {
-      ...makePresetBlock(["src/**/index.ts"], guard.configs.documentation),
-      rules: { ...guard.configs.documentation.rules, ...documentationRules },
-    },
-  ];
-}
-
-/**
- * The strict preset on the root modules and the Node-run scripts under
- * `scripts/`.
- */
-function rootSection() {
-  return makeStrictBlock(["*.ts", "scripts/**/*.ts"], makeStrictRules());
-}
-
-/** Sections for process suites: the strict preset on every TypeScript file plus the integration-test preset on specs. */
-function integrationSections() {
-  return [
-    makeStrictBlock(["**/*.ts"], makeStrictRules()),
-    makePresetBlock(["**/*.spec.ts"], guard.configs.integrationTests),
-    {
-      files: ["**/*.spec.ts"],
-      rules: { "agent-code-guard/no-example-only-tests": "off" },
-    },
-  ];
-}
 
 function makeStrictRules() {
   return {
@@ -186,62 +128,35 @@ function presetEntryOptions(rule: string): readonly unknown[] {
   return Array.isArray(entry) ? entry.slice(1) : [];
 }
 
-function makeStrictBlock(files: readonly string[], rules: StrictRules) {
-  return {
-    files: [...files],
-    languageOptions,
-    plugins: guard.configs.strict.plugins,
-    settings: guard.configs.strict.settings,
-    rules,
-  };
-}
-
-function makePresetBlock(files: readonly string[], preset: GuardPreset) {
-  return {
-    files: [...files],
-    languageOptions,
-    plugins: preset.plugins,
-    rules: preset.rules,
-  };
-}
-
 /** A spec asserts the literal reasons, codes and names that are the contract under test. */
 const specAssertionRules = {
   files: ["**/*.spec.ts"],
   rules: { "agent-code-guard/no-hardcoded-assertion-literals": "off" },
 };
 
-/**
- * Places a project's sections at its folder: every `files` and `ignores`
- * pattern is read relative to `folder`.
- */
-function at<Section extends object>(
-  folder: string,
-  sections: readonly Section[],
-): Section[] {
-  const within = (patterns: readonly string[]) =>
-    patterns.map((pattern) => `${folder}/${pattern}`);
-  return sections.map((section) => ({
-    ...section,
-    ...("files" in section && isPatterns(section.files)
-      ? { files: within(section.files) }
-      : {}),
-    ...("ignores" in section && isPatterns(section.ignores)
-      ? { ignores: within(section.ignores) }
-      : {}),
-  }));
-}
-
-function isPatterns(value: unknown): value is readonly string[] {
-  return Array.isArray(value);
-}
-
 export default [
   globalIgnores,
-  rootSection(),
+  {
+    files: ["**/*.ts"],
+    languageOptions,
+    plugins: guard.configs.strict.plugins,
+    settings: guard.configs.strict.settings,
+    rules: makeStrictRules(),
+  },
   disableCommentRules,
-  ...packageSections(),
-  ...at("tests/integration", integrationSections()),
+  {
+    files: ["src/**/index.ts"],
+    plugins: guard.configs.documentation.plugins,
+    rules: { ...guard.configs.documentation.rules, ...documentationRules },
+  },
+  {
+    files: ["tests/integration/**/*.spec.ts"],
+    plugins: guard.configs.integrationTests.plugins,
+    rules: {
+      ...guard.configs.integrationTests.rules,
+      "agent-code-guard/no-example-only-tests": "off",
+    },
+  },
   configModuleRules,
   specAssertionRules,
 ];

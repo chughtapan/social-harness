@@ -9,7 +9,6 @@
       "default",
       "!{projectRoot}/**/*.spec.ts",
       "!{projectRoot}/tests/**",
-      "!{projectRoot}/vitest.integration.config.ts",
       "!{projectRoot}/safer-architecture.config.json"
     ],
     "sources": [
@@ -37,10 +36,6 @@
       "dependsOn": [
         "^build"
       ],
-      "inputs": [
-        "production",
-        "^production"
-      ],
       "outputs": [
         "{projectRoot}/dist"
       ],
@@ -61,34 +56,17 @@
       "dependsOn": [
         "^build"
       ],
-      "inputs": [
-        "sources",
-        "^production",
-        "{workspaceRoot}/vitest.config.ts"
-      ],
       "cache": true
     },
     "test:integration": {
       "dependsOn": [
         "^build"
       ],
-      "inputs": [
-        "sources",
-        "^production",
-        {
-          "runtime": "node --version"
-        }
-      ],
       "cache": true
     },
     "lint": {
       "dependsOn": [
         "^build"
-      ],
-      "inputs": [
-        "default",
-        "^production",
-        "lintConfiguration"
       ],
       "cache": true
     },
