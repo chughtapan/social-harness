@@ -1,23 +1,40 @@
-/**
- * @file The data model of a norm. The parser produces these values and the
- * structure check runs on them. Every type here is plain data that prints
- * as JSON.
- *
- * An act is one message's content: a performative, a norm name and field
- * values. A performative is the name of a kind of act, such as `offer`. An
- * instance is one run of a norm in a conversation, from an act that starts
- * it to an act that ends it. A fact is a named flag of an instance, which
- * acts set and clear.
- *
- * A norm is a set of forms, one per performative. A form says which fields
- * an act carries, who may send it, which facts must be set first, and which
- * facts it sets and clears.
- */
+/** @file Parsed norm declarations and constraints shared by the compiler and the norm service. */
 
-import { Predicate } from "effect";
+import { Predicate, Schema } from "effect";
 
-/** The member of a conversation that sends a message: the client or the server agent. */
-export type Role = "client" | "server";
+/** Facts are named within a norm. */
+export const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
+/** The message type within its norm. */
+export const messageTypeName = Schema.NonEmptyString.pipe(
+  Schema.brand("MessageTypeName"),
+);
+/** A starting message names at least one sender role. */
+export const roles = Schema.NonEmptyArray(Schema.Literal("client", "server"));
+const senders = Schema.Union(roles, Schema.Struct({ recipientOf: fact }));
+const delay = Schema.Struct({ fact, secondsField: Schema.NonEmptyString });
+const limit = Schema.Int.pipe(Schema.positive());
+const operator = Schema.Literal("equals", "member", "subset");
+const relation = Schema.Struct({
+  field: Schema.NonEmptyString,
+  operator,
+  source: Schema.Union(
+    Schema.Struct({ type: messageTypeName, field: Schema.NonEmptyString }),
+    Schema.Struct({ fact, field: Schema.NonEmptyString }),
+  ),
+});
+
+/** Check the operator before comparing the two field types. */
+export const isOperator = Schema.is(operator);
+/** A message limit counts permitted sends within one instance. */
+export const isMessageLimit = Schema.is(limit);
+
+/** Only follow-ups may depend on earlier messages. */
+export const followUpConstraints = {
+  senders,
+  max: Schema.optional(limit),
+  after: Schema.optional(delay),
+  relations: Schema.optional(Schema.Array(relation)),
+};
 
 /** A norm and the document it was compiled from. */
 export interface Norm {
@@ -27,22 +44,10 @@ export interface Norm {
   readonly document: string;
 }
 
-/**
- * The form of one performative, including its turn rule: the conditions
- * for sending an act of it.
- *
- * The form requires all of these: `by` permits the sender, every fact in
- * `when` is set, fewer than `max` acts of this performative were sent in
- * the instance, the `delay` has passed, and every relation in `relations`
- * is satisfied. The structure check also requires a valid reply reference.
- *
- * `starts` means the act starts an instance, and `ends` means it ends one.
- * When an act that does not end the instance passes, the facts in `clears`
- * are cleared and then the facts in `sets` are set.
- */
+/** One message declaration before the compiler converts its fields to JSON Schema. */
 export interface Form {
-  readonly performative: string;
-  readonly by: Senders;
+  readonly name: string;
+  readonly senders: Senders;
   readonly fields: readonly Field[];
   readonly starts: boolean;
   readonly ends: boolean;
@@ -50,20 +55,15 @@ export interface Form {
   readonly clears: readonly string[];
   readonly sets: readonly string[];
   readonly max?: number;
-  readonly delay?: Delay;
+  readonly after?: Delay;
   readonly relations: readonly Relation[];
 }
 
-/**
- * Who may send an act: a member with one of `roles`, or the member that
- * received the message which set `fact`.
- */
-export type Senders =
-  | { readonly kind: "roles"; readonly roles: readonly Role[] }
-  | { readonly kind: "recipient"; readonly fact: string };
+/** A list of roles or the recipient of the message that set a fact. */
+export type Senders = typeof senders.Encoded;
 
 /**
- * One field of a form or of a record. An act must include it unless it is
+ * One field of a form or of a record. A message must include it unless it is
  * `optional`. `description` says what the field should contain, and the
  * decision provider judges the field's text against it.
  */
@@ -113,33 +113,21 @@ export const FORMATS = ["date", "time", "date-time", "duration"] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
- * A required wait before an act. The earlier act that set `fact` carries a
- * number of seconds in its field `secondsField`. The new act may be sent
- * only once that many seconds have passed since the earlier act.
+ * A required wait before a message. The earlier message that set `fact` carries a
+ * number of seconds in its field `secondsField`. The new message may be sent
+ * only once that many seconds have passed since the earlier message.
  */
-export interface Delay {
-  readonly fact: string;
-  readonly secondsField: string;
-}
+export type Delay = typeof delay.Encoded;
 
 /**
- * A constraint between a field of this act and a field of an earlier act.
+ * A constraint between a field of this message and a field of an earlier message.
  * `field` must equal the source field (`equals`), be one of its items
  * (`member`), or have only items found in it (`subset`).
  */
-export interface Relation {
-  readonly operator: "equals" | "member" | "subset";
-  readonly field: string;
-  readonly source: { readonly act: EarlierAct; readonly field: string };
-}
-
-/** A reference to an earlier act in the reply chain: the latest act with a given performative, or the act that set a given fact. */
-export type EarlierAct =
-  | { readonly kind: "performative"; readonly performative: string }
-  | { readonly kind: "fact"; readonly fact: string };
+export type Relation = typeof relation.Encoded;
 
 /**
- * Whether `text` is a valid name for a norm, performative, field or fact: a
+ * Whether `text` is a valid name for a norm, message type, field or fact: a
  * lowercase letter followed by lowercase letters, digits or hyphens, at
  * most 64 characters in all.
  */
@@ -165,7 +153,7 @@ export function judgedFields(norm: string, form: Form) {
     return [
       {
         field: name,
-        id: `${norm}.${form.performative}.${name}`,
+        id: `${norm}.${form.name}.${name}`,
         text: `${subject} must contain only what its description says: ${description}`,
       },
     ];
