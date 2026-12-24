@@ -15,6 +15,11 @@ import {
   type SignIn,
   type StoredMessage,
 } from "./database.js";
+import {
+  type ConversationMessageEvent,
+  type FirewallEvent,
+  PAGE_SIZE,
+} from "./events.js";
 import { checkMessageNorm, type Firewall } from "./firewall.js";
 import {
   type AgentName,
@@ -22,7 +27,6 @@ import {
   type Message,
   type MsgId,
   newConversationId,
-  PAGE_SIZE,
   TextMessage,
 } from "./messages.js";
 
@@ -63,8 +67,18 @@ export function openConversations(
       }
       const result = checkMessageNorm(message);
       const timestamp = yield* Clock.currentTimeMillis;
-      const sent = { type: "message", conversationId, timestamp, message };
-      const decision = { ...result, conversationId, timestamp, msgId: id };
+      const sent: ConversationMessageEvent = {
+        type: "message",
+        conversationId,
+        timestamp,
+        message,
+      };
+      const decision: FirewallEvent = {
+        ...result,
+        conversationId,
+        timestamp,
+        msgId: id,
+      };
       yield* store.append([sent, decision]);
       return { ...result, conversationId };
     },

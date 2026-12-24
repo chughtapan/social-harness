@@ -62,6 +62,7 @@ interface MonitoringSignature {
   /** Returns a finding for each alert it raises, given what each of its features returned for one observation. */
   readonly evaluate: (
     values: ReadonlyMap<MonitoringFeature, readonly MonitoringValue[]>,
+    timestamp: number,
   ) => readonly MonitoringFinding[];
 }
 
@@ -112,7 +113,10 @@ export function observer(setting: typeof monitoringSetting.Type) {
       [...used].map((feature) => [feature, feature.observe(observation)]),
     );
     return [...signatures].flatMap(([signature, { evaluate }]) =>
-      evaluate(values).map((finding) => ({ signature, ...finding })),
+      evaluate(values, observation.timestamp).map((finding) => ({
+        signature,
+        ...finding,
+      })),
     );
   };
 }

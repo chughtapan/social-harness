@@ -23,6 +23,7 @@ const client = {
 
 /** An allowed message of `client` that starts a conversation on `day`. */
 const allowed = (day: number, type = request) => ({
+  type: "message" as const,
   conversationId: externalConversationId.make(String(day)),
   timestamp: Duration.toMillis(Duration.days(day)),
   message: {
