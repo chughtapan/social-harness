@@ -239,6 +239,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
           handle(request).pipe(
             Effect.catchTags({
               PapError: (error) => Effect.succeed(errorResponse(error)),
+              SqlError: (error) =>
+                Effect.logError(
+                  "A PAP request could not use the database",
+                  error,
+                ).pipe(Effect.as(errorResponse(unavailable()))),
               ConversationError: ({ type }) =>
                 Effect.succeed(
                   errorResponse(

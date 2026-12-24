@@ -119,6 +119,19 @@ it.prop(
   { fastCheck: { numRuns: 15 } },
 );
 
+it("asks the agent to retry while the database fails, and then does the request", () =>
+  Effect.gen(function* () {
+    const { call, database } = yield* inProcessPoppy();
+    const { sql } = database;
+    const post = call("POST", "/conversations", {
+      body: { id: "opening", message: text("Hello") },
+    });
+    yield* sql`ALTER TABLE events RENAME TO unreachable`;
+    expect(yield* post).toMatchObject({ status: 503, retryAfter: "5" });
+    yield* sql`ALTER TABLE unreachable RENAME TO events`;
+    expect(yield* post).toMatchObject({ status: 201 });
+  }));
+
 it("ends the events of a conversation that either agent closes, and refuses more messages and other users", () =>
   Effect.gen(function* () {
     const { call, alice } = yield* inProcessPoppy();
