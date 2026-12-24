@@ -22,23 +22,27 @@ interface Page<T> {
 }
 
 /** A submission, including one the firewall blocked. */
-interface ConversationMessageEvent extends BaseEvent {
+interface ConversationMessageEvent {
   readonly type: "message";
+  readonly conversationId: ConversationId;
+  /** Unix milliseconds when the event occurred. */
+  readonly timestamp: number;
   readonly message: Message;
 }
 
-interface ConversationStateEvent extends BaseEvent {
+interface ConversationStateEvent {
   readonly type: "state";
+  readonly conversationId: ConversationId;
+  /** Unix milliseconds when the event occurred. */
+  readonly timestamp: number;
   readonly closed: true;
 }
 
 /** A message in a conversation or its closure. */
-type ConversationEvent =
-  | ConversationMessageEvent
-  | ConversationStateEvent;
+type ConversationEvent = ConversationMessageEvent | ConversationStateEvent;
 
 /** Identifies a conversation on either server. */
-type ConversationId = Brand.Branded<string, "ConversationId">;
+type ConversationId = string & Brand<"ConversationId">;
 ```
 
 ## Conversation operations

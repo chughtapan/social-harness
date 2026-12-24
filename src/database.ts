@@ -27,11 +27,7 @@ import {
   PAGE_SIZE,
   type ReadEventsParams,
 } from "./events.js";
-import {
-  type AgentCard,
-  type ConversationId,
-  externalConversationId,
-} from "./messages.js";
+import { type AgentCard, ConversationId } from "./messages.js";
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -123,7 +119,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
         cursor: String(position),
         event: {
           ...payload,
-          conversationId: externalConversationId.make(conversationId),
+          conversationId: ConversationId.make(conversationId),
           timestamp,
         },
       }));

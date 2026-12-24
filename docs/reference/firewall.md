@@ -40,13 +40,19 @@ interface FirewallRule {
 ## Firewall events
 
 ```typescript
-interface FirewallAllowedEvent extends BaseEvent {
+interface FirewallAllowedEvent {
   readonly type: "allowed";
+  readonly conversationId: ConversationId;
+  /** Unix milliseconds when the event occurred. */
+  readonly timestamp: number;
   readonly msgId: MsgId;
 }
 
-interface FirewallBlockedEvent extends BaseEvent {
+interface FirewallBlockedEvent {
   readonly type: "blocked";
+  readonly conversationId: ConversationId;
+  /** Unix milliseconds when the event occurred. */
+  readonly timestamp: number;
   readonly msgId: MsgId;
   readonly feedback: readonly string[];
 }

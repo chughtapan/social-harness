@@ -7,8 +7,8 @@ import { openEvents } from "./database.js";
 import {
   AgentId,
   ClientId,
-  externalConversationId,
-  externalMsgId,
+  ConversationId,
+  MsgId,
   UserId,
 } from "./messages.js";
 import { messageNorm } from "./norms.js";
@@ -19,7 +19,7 @@ const client = {
   userId: UserId.make("user"),
   agentId: AgentId.make("agent"),
 };
-const booking = externalConversationId.make("booking");
+const booking = ConversationId.make("booking");
 const fields = { norm: "message", type: "say", text: "When are you free?" };
 
 it("keeps the sender and decision for both allowed and blocked messages after restart", () =>
@@ -32,7 +32,7 @@ it("keeps the sender and decision for both allowed and blocked messages after re
     )).submit;
     expect(
       yield* send(booking, {
-        id: externalMsgId.make("1"),
+        id: MsgId.make("1"),
         sender: client,
         fields,
       }),
@@ -47,7 +47,7 @@ it("keeps the sender and decision for both allowed and blocked messages after re
     )).submit;
     expect(
       yield* resume(booking, {
-        id: externalMsgId.make("2"),
+        id: MsgId.make("2"),
         sender: "server",
         fields: { ...fields, norm: "unknown" },
       }),
@@ -57,7 +57,7 @@ it("keeps the sender and decision for both allowed and blocked messages after re
     });
     expect(
       yield* resume(booking, {
-        id: externalMsgId.make("3"),
+        id: MsgId.make("3"),
         sender: "server",
         fields,
       }),
@@ -90,7 +90,7 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
       .submit;
     expect(
       yield* send(booking, {
-        id: externalMsgId.make("0"),
+        id: MsgId.make("0"),
         sender: "server",
         fields,
       }),
@@ -104,7 +104,7 @@ it("only one agent can open a conversation, even on simultaneous submissions", (
       [send, other],
       (submit, index) =>
         submit(booking, {
-          id: externalMsgId.make(String(index)),
+          id: MsgId.make(String(index)),
           sender: { ...client, agentId: AgentId.make(String(index)) },
           fields,
         }),

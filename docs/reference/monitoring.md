@@ -25,7 +25,7 @@ interface MonitoringFinding {
 }
 
 /** The name a deployment assigns to a signature. */
-type SignatureName = Brand.Branded<string, "SignatureName">;
+type SignatureName = string & Brand<"SignatureName">;
 ```
 
 ## Observations

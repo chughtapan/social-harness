@@ -8,7 +8,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it as vitestIt } from "vitest";
 import { compileDefinitions } from "../norms.js";
-import { compileNorm } from "./compiler.js";
 
 const shipped = fileURLToPath(
   new URL("../../examples/meetings/", import.meta.url),
@@ -16,7 +15,7 @@ const shipped = fileURLToPath(
 
 /** Whether a document compiles to nothing. */
 const refused = (document: string) =>
-  Either.match(compileNorm(document), {
+  Either.match(compileDefinitions([document]), {
     onLeft: () => true,
     onRight: () => false,
   });
@@ -87,16 +86,14 @@ vitestIt(
     fc.assert(
       fc.property(fields, (declared) => {
         const text = document(declared);
-        const norm = Either.getOrThrow(compileNorm(text));
-        const open = norm.forms.find((form) => form.name === "open");
-        expect(norm.document).toBe(text);
+        const norm = Either.getOrThrow(compileDefinitions([text])).published[0];
+        expect(norm?.document).toBe(text);
         expect(
-          open?.fields.map(({ name, type, optional }) => ({
-            name,
-            type,
-            optional,
-          })),
-        ).toEqual(declared);
+          Object.values(norm?.messageTypes ?? {})[0]?.fieldsSchema,
+        ).toMatchObject({
+          required: declared.filter((f) => !f.optional).map((f) => f.name),
+          additionalProperties: false,
+        });
       }),
     );
   },
@@ -282,8 +279,8 @@ vitestIt.each([
 vitestIt(
   "reads quoted text with escapes, parentheses and semicolons as one string, and skips comments",
   () => {
-    const norm = Either.getOrThrow(
-      compileNorm(
+    const [norm] = Either.getOrThrow(
+      compileDefinitions([
         [
           "; a comment before the header",
           '(norm quoted :description "a \\"b\\" (c); d\\n")',
@@ -291,13 +288,13 @@ vitestIt(
           '  (field words :type string :description "Say (please); then \\\\ ask.")',
           "  (effect (start-instance) (end-instance)))",
         ].join("\n"),
-      ),
-    );
+      ]),
+    ).published;
 
-    expect(norm.description).toBe('a "b" (c); d\n');
-    expect(norm.forms).toMatchObject([
-      { fields: [{ description: "Say (please); then \\ ask." }] },
-    ]);
+    expect(norm?.description).toBe('a "b" (c); d\n');
+    expect(
+      Object.values(norm?.messageTypes ?? {})[0]?.fieldsSchema.properties.words,
+    ).toMatchObject({ description: "Say (please); then \\ ask." });
   },
 );
 

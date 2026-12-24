@@ -7,10 +7,10 @@
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
 import {
-  conversationEvent,
+  ConversationEvent,
   type ConversationMessageEvent,
 } from "../../src/events.js";
-import { externalConversationId } from "../../src/messages.js";
+import { ConversationId } from "../../src/messages.js";
 
 /** The connection of a signed-in agent. */
 export interface SignedIn {
@@ -22,8 +22,8 @@ const fields = Schema.decodeUnknownSync(
 );
 
 /** Decode the same payload from an MCP subscription or a tool result. */
-export const decodeEvent = Schema.decodeUnknown(conversationEvent);
-const ref = Schema.Struct({ conversationId: externalConversationId });
+export const decodeEvent = Schema.decodeUnknown(ConversationEvent);
+const ref = Schema.Struct({ conversationId: ConversationId });
 const results = {
   read_skill: Schema.Struct({ text: Schema.String }),
   send_message: ref,
@@ -32,7 +32,7 @@ const results = {
       Schema.Struct({
         eventId: Schema.String,
         timestamp: Schema.String,
-        data: conversationEvent,
+        data: ConversationEvent,
       }),
     ),
     cursor: Schema.String,

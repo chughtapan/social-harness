@@ -5,12 +5,10 @@ title: Norms
 ## Norm definition
 
 ```typescript
-type NormName = Brand.Branded<string, "NormName">;
-
 /** Names one message type of one norm. */
 interface MessageTypeRef {
-  readonly norm: NormName;
   readonly type: MessageTypeName;
+  readonly norm: NormName;
 }
 
 /** A norm describes how agents exchange messages. */
@@ -20,8 +18,13 @@ interface Norm {
   readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
 }
 
+type NormName = string & Brand<"NormName">;
+
+/** The message type within its norm. */
+type MessageTypeName = string & Brand<"MessageTypeName">;
+
 /** Which agent may send a message. */
-type Sender = "client" | "server" | "either";
+type Sender = "server" | "client" | "either";
 
 interface BaseMessageType {
   readonly sender: Sender;
@@ -44,16 +47,13 @@ interface FollowingMessageType extends BaseMessageType {
 
 /** The sender, field and sequence constraints for one type of message. */
 type MessageType = OpeningMessageType | FollowingMessageType;
-
-/** The message type within its norm. */
-type MessageTypeName = Brand.Branded<string, "MessageTypeName">;
 ```
 
 ## Preconditions
 
 ```typescript
 /** Facts are named within a norm. */
-type Fact = Brand.Branded<string, "Fact">;
+type Fact = string & Brand<"Fact">;
 
 /** A field of the message. */
 interface FieldValue {

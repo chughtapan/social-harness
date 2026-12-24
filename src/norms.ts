@@ -1,86 +1,39 @@
-/** @file Published norms, the facts held by an instance and the schemas for message fields. */
-import { Ajv } from "ajv";
-import { type Brand, Either, type JSONSchema, Predicate, Schema } from "effect";
+/** @file Published norms, the instances of a norm and the messages each instance allows. */
+import { Either, Schema } from "effect";
 import { type Message, senderRole } from "./messages.js";
 import {
-  compileDocuments,
+  compileDefinitions,
   type Context,
-  definitionOf,
   type Facts,
-  following,
-  FORMATS,
-  hasFormat,
-  judgedFields,
+  fieldErrors,
   type MessageType,
-  type MessageTypeName,
-  messageTypeName,
+  MessageTypeName,
   nextFacts,
-  opening,
+  type Norm,
+  NormName,
   unmet,
-} from "./norms/compiler.js";
+} from "./norms/index.js";
 
-const validator = new Ajv({
-  allErrors: true,
-  ownProperties: true,
-  addUsedSchema: false,
-});
-for (const format of FORMATS) {
-  validator.addFormat(format, (text: string) => hasFormat(text, format));
-}
+/** A server compiles its norm documents once, at startup. */
+export {
+  compileDefinitions,
+  type Norm,
+  type Norms,
+  type TextRule,
+} from "./norms/index.js";
 
-const fieldsSchema = Schema.declare<JSONSchema.JsonSchema7Object>(
-  (input): input is JSONSchema.JsonSchema7Object => {
-    if (!Predicate.isRecord(input) || input.type !== "object") {
-      return false;
-    }
-    return (
-      Predicate.isRecord(input.properties) &&
-      Array.isArray(input.required) &&
-      input.$async === undefined
-    );
-  },
-);
-
-const normName = Schema.NonEmptyString.pipe(Schema.brand("NormName"));
-/** Decode the message type in monitoring settings and events. */
+/** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
-export const messageTypeRef = Schema.Struct({
-  norm: normName,
-  type: messageTypeName,
+export const MessageTypeRef = Schema.Struct({
+  norm: NormName,
+  type: MessageTypeName,
 });
-/** @category Norm definition */
-type NormName = Brand.Branded<string, "NormName">;
-
 /**
  * Names one message type of one norm.
  *
  * @category Norm definition
  */
-export interface MessageTypeRef {
-  readonly norm: NormName;
-  readonly type: MessageTypeName;
-}
-
-const messageType: Schema.Schema<MessageType> = Schema.Union(
-  Schema.Struct({ ...opening, fieldsSchema }),
-  Schema.Struct({ ...following, fieldsSchema }),
-);
-const norm = Schema.Struct({
-  name: normName,
-  description: Schema.String,
-  messageTypes: Schema.Record({ key: messageTypeName, value: messageType }),
-});
-
-/**
- * A norm describes how agents exchange messages.
- *
- * @category Norm definition
- */
-export interface Norm {
-  readonly name: NormName;
-  readonly description: string;
-  readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
-}
+export type MessageTypeRef = typeof MessageTypeRef.Type;
 
 interface PublishedMessageType {
   readonly name: MessageTypeName;
@@ -130,8 +83,6 @@ interface TransitionRejectedResult {
 /** @category Instances */
 type TransitionResult = TransitionAcceptedResult | TransitionRejectedResult;
 
-const decode = Schema.decodeUnknownEither(norm, { onExcessProperty: "error" });
-
 /** The built-in text exchange used by the default PAP deployment. */
 export const messageNorm = Either.getOrThrow(
   compileDefinitions([
@@ -141,45 +92,6 @@ export const messageNorm = Either.getOrThrow(
   (effect (start-instance) (end-instance)))`,
   ]),
 );
-
-/** The server’s published norms and their content checks. */
-export type Norms = typeof messageNorm;
-
-/** Compile each published message type, its field schema and its text rules once. */
-export function compileDefinitions(documents: readonly string[]) {
-  return Either.gen(function* () {
-    const declarations = yield* compileDocuments(documents);
-    const rules = new Map<string, ReturnType<typeof judgedFields>>();
-    const published = yield* Either.all(
-      declarations.map((declaration) => {
-        for (const form of declaration.forms) {
-          const fields = judgedFields(declaration.name, form);
-          if (fields.length > 0) {
-            rules.set(`${declaration.name}.${form.name}`, fields);
-          }
-        }
-        return Either.map(
-          readDefinition(definitionOf(declaration)),
-          (norm) => ({
-            ...norm,
-            document: declaration.document,
-          }),
-        );
-      }),
-    );
-    return {
-      published,
-      hasTextRules: rules.size > 0,
-      rulesFor: ({ fields }: Message) => {
-        const key = `${String(fields.norm)}.${String(fields.type)}`;
-        return (
-          rules.get(key)?.filter(({ field }) => Object.hasOwn(fields, field)) ??
-          []
-        );
-      },
-    };
-  });
-}
 
 /**
  * Checks a message against an instance of its norm.
@@ -247,49 +159,16 @@ export function applyAllowed(
   );
 }
 
-/** Validate the published definition and compile the field schemas before accepting traffic. */
-function readDefinition(input: unknown): Either.Either<Norm, string> {
-  return Either.gen(function* () {
-    const result = yield* decode(input).pipe(
-      Either.mapLeft((error) => error.message),
-    );
-    const types: MessageType[] = Object.values(result.messageTypes);
-    for (const type of types) {
-      yield* Either.try({
-        try: () => validator.compile(type.fieldsSchema),
-        catch: (error) => String(error),
-      });
-    }
-    return result;
-  });
-}
-
 /** Only published message types can be used in a conversation. */
 function messageTypeOf(norm: Norm, name: unknown) {
   if (
-    !Schema.is(messageTypeName)(name) ||
+    !Schema.is(MessageTypeName)(name) ||
     !Object.hasOwn(norm.messageTypes, name)
   ) {
     return undefined;
   }
   const definition = norm.messageTypes[name];
   return definition && { name, definition };
-}
-
-/** The schema describes the content after the adapter supplies the norm and type. */
-function fieldErrors(
-  type: MessageType,
-  content: Readonly<Record<string, unknown>>,
-) {
-  const validate = validator.compile(type.fieldsSchema);
-  if (validate(content)) {
-    return [];
-  }
-  return (validate.errors ?? []).map((error) =>
-    error.keyword === "additionalProperties"
-      ? `Unexpected field ${error.instancePath}/${String(error.params.additionalProperty)}.`
-      : validator.errorsText([error], { dataVar: "fields" }),
-  );
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */

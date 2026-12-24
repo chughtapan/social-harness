@@ -8,7 +8,11 @@ import type {
   ConversationState,
   Receipt,
 } from "../../server.js";
-import { type AgentCard, ConversationId } from "../../messages.js";
+import {
+  type AgentCard,
+  type ConversationId,
+  IssuedConversationId,
+} from "../../messages.js";
 
 /** A PAP failure with the HTTP response fields required by the protocol. */
 export class PoppyError extends Data.TaggedError("PoppyError")<{
@@ -78,7 +82,7 @@ function acceptance<E>(
       if (!row) {
         return undefined;
       }
-      const id = yield* Schema.decodeUnknown(ConversationId)(
+      const id = yield* Schema.decodeUnknown(IssuedConversationId)(
         row.conversationId,
       );
       yield* access(id, client);

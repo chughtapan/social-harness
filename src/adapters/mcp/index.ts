@@ -18,17 +18,16 @@ import { Data, Effect, JSONSchema, Runtime, Schema } from "effect";
 import type { Norms } from "../../norms.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
-  type ConversationEvent,
-  conversationEvent,
+  ConversationEvent,
   cursorSchema as cursor,
-  messageFields,
   PAGE_SIZE,
 } from "../../events.js";
 import {
   AgentCard,
-  externalConversationId,
+  ConversationId,
+  MessageFields,
   newMsgId,
-  type Participant,
+  Participant,
 } from "../../messages.js";
 import {
   ConversationError,
@@ -42,13 +41,13 @@ export const packageVersion: string = packageJson.version;
 
 const uri = "skill://norms/SKILL.md";
 const instructions = `Read the server’s norms at ${uri} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
-const ref = Schema.Struct({ conversationId: externalConversationId });
-const filter = { conversationId: Schema.optional(externalConversationId) };
+const ref = Schema.Struct({ conversationId: ConversationId });
+const filter = { conversationId: Schema.optional(ConversationId) };
 const skillInput = Schema.Struct({ uri: Schema.Literal(uri) });
 const skillOutput = Schema.Struct({ text: Schema.String });
 const sendInput = Schema.Struct({
   ...filter,
-  message: messageFields.fields.annotations({
+  message: MessageFields.annotations({
     description: "The fields of the Message.",
   }),
 });
@@ -71,13 +70,13 @@ const eventResult = Schema.Struct({
     Schema.Struct({
       eventId: Schema.NonEmptyString,
       timestamp: Schema.String,
-      data: conversationEvent,
+      data: ConversationEvent,
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
   cursor,
   hasMore: Schema.Boolean,
 });
-const principal = Schema.decodeUnknown(Schema.parseJson(messageFields.sender));
+const principal = Schema.decodeUnknown(Schema.parseJson(Participant));
 const agent = Schema.decodeUnknownSync(AgentCard);
 
 class ToolError extends Data.TaggedError("ToolError")<{
@@ -156,7 +155,7 @@ export const mcpHandler: (
     events.registerEvent("org.social-harness/conversation", {
       description: "Conversation messages and closures visible to this agent.",
       inputSchema: standard(Schema.Struct(filter)),
-      payloadSchema: standard(conversationEvent),
+      payloadSchema: standard(ConversationEvent),
       check: (...[{ principal: reader, maxEvents, signal }, input, after]) =>
         run(
           Effect.flatMap(principal(reader), (participant) =>

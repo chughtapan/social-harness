@@ -1,9 +1,9 @@
 /** @file The features and signatures monitoring runs, and the settings that choose them. */
 
-import { type Brand, Duration, Record, Schema } from "effect";
+import { Duration, Record, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
-import { messageTypeRef, type MessageTypeRef } from "../norms.js";
+import { MessageTypeRef } from "../norms.js";
 
 /**
  * Features measure a Client Agent’s activity across conversations or for a single message type.
@@ -97,12 +97,12 @@ const signatureSetting = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("threshold"),
     feature: Schema.Literal("client-message-type-load"),
-    messageType: messageTypeRef,
+    messageType: MessageTypeRef,
     threshold: level,
   }),
 );
 
-const signatureName = Schema.NonEmptyTrimmedString.pipe(
+const SignatureName = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("SignatureName"),
 );
 
@@ -111,13 +111,13 @@ const signatureName = Schema.NonEmptyTrimmedString.pipe(
  *
  * @category Alert event
  */
-export type SignatureName = Brand.Branded<string, "SignatureName">;
+export type SignatureName = typeof SignatureName.Type;
 
 /** The `monitoring` settings: each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings file nests this schema.
 export const monitoringSetting = Schema.Struct({
   signatures: Schema.Record({
-    key: signatureName,
+    key: SignatureName,
     value: signatureSetting,
   }),
 });

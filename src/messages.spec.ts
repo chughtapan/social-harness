@@ -3,13 +3,15 @@
 import { effect as it } from "@effect/vitest";
 import { Effect, Encoding, FastCheck as fc, Schema } from "effect";
 import { expect, test } from "vitest";
-import { ConversationId, messageText } from "./messages.js";
+import { IssuedConversationId, messageText } from "./messages.js";
 
 test("accepts a conversation identifier exactly when it encodes 32 bytes", () => {
   fc.assert(
     fc.property(fc.uint8Array({ maxLength: 48 }), (bytes) => {
       expect(
-        Schema.is(ConversationId)(`cnv_${Encoding.encodeBase64Url(bytes)}`),
+        Schema.is(IssuedConversationId)(
+          `cnv_${Encoding.encodeBase64Url(bytes)}`,
+        ),
       ).toBe(bytes.length === 32);
     }),
   );

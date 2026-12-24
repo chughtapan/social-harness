@@ -1,32 +1,33 @@
 /** @file Authenticated participants and the messages they exchange. */
-import { type Brand, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
 
 /** The application the Client Agent uses. */
 export const ClientId = Schema.NonEmptyString.pipe(Schema.brand("ClientId"));
-/** Identifies a user of the application. */
-export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
-/** Distinguishes agents acting for the same user. */
-export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
-
 /**
  * The application the Client Agent uses.
  *
  * @category Agent identity
  */
-export type ClientId = Brand.Branded<string, "ClientId">;
+export type ClientId = typeof ClientId.Type;
+
+/** Identifies a user of the application. */
+export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
 /**
  * Identifies a user of the application.
  *
  * @category Agent identity
  */
-export type UserId = Brand.Branded<string, "UserId">;
+export type UserId = typeof UserId.Type;
+
+/** Distinguishes agents acting for the same user. */
+export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
 /**
  * Distinguishes agents acting for the same user.
  *
  * @category Agent identity
  */
-export type AgentId = Brand.Branded<string, "AgentId">;
+export type AgentId = typeof AgentId.Type;
 
 /** The verified identity of one Client Agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- This schema is shared by message and adapter boundaries.
@@ -35,79 +36,87 @@ export const AgentCard = Schema.Struct({
   userId: UserId,
   agentId: AgentId,
 });
-
 /**
  * The three IDs together identify one Client Agent.
  *
  * @category Agent identity
  */
-export interface AgentCard {
-  readonly clientId: ClientId;
-  readonly userId: UserId;
-  readonly agentId: AgentId;
-}
+export type AgentCard = typeof AgentCard.Type;
 
-/** An existing server can assign its own message identifiers. */
-export const externalMsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
-/** An existing server can assign its own conversation identifiers. */
-export const externalConversationId = Schema.NonEmptyString.pipe(
-  Schema.brand("ConversationId"),
-);
-
+/** Identifies a message on either server. */
+export const MsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
 /**
  * Identifies a message on either server.
  *
  * @category Messages
  */
-export type MsgId = Brand.Branded<string, "MsgId">;
+export type MsgId = typeof MsgId.Type;
 
-/**
- * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
- * is 43 characters. The last character encodes only four bits, which limits which
- * characters it can be.
- */
-export const ConversationId = externalConversationId.pipe(
-  Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
-  Schema.annotations({
-    identifier: "ConversationId",
-    description: "ConversationId: cnv_ then 43 base64url characters",
-  }),
+/** Identifies a conversation on either server. */
+export const ConversationId = Schema.NonEmptyString.pipe(
+  Schema.brand("ConversationId"),
 );
 /**
  * Identifies a conversation on either server.
  *
  * @category Conversation events
  */
-export type ConversationId = Brand.Branded<string, "ConversationId">;
+export type ConversationId = typeof ConversationId.Type;
 
+/**
+ * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
+ * is 43 characters. The last character encodes only four bits, which limits which
+ * characters it can be.
+ */
+export const IssuedConversationId = ConversationId.pipe(
+  Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
+  Schema.annotations({
+    identifier: "ConversationId",
+    description: "ConversationId: cnv_ then 43 base64url characters",
+  }),
+);
+
+/** Either agent in a conversation. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP decodes the caller of an event subscription.
+export const Participant = Schema.Union(AgentCard, Schema.Literal("server"));
 /**
  * Either agent in a conversation.
  *
  * @category Messages
  */
-export type Participant = AgentCard | "server";
+export type Participant = typeof Participant.Type;
 
 /** The sender role that a message type permits. */
 export function senderRole(sender: Participant) {
   return sender === "server" ? "server" : "client";
 }
 
+/** The fields of a message before a norm checks them. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The MCP and PAP adapters accept message fields.
+export const MessageFields = Schema.Record({
+  key: Schema.String,
+  value: Schema.Unknown,
+});
+
+/** A message from either participant. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Stored events and MCP results carry whole messages.
+export const Message = Schema.Struct({
+  id: MsgId,
+  /** Use "server" for messages sent by or on behalf of the Server Agent. */
+  sender: Participant,
+  /** The fields MUST conform to the message type's schema. */
+  fields: MessageFields,
+});
 /**
  * A message from either participant.
  *
  * @category Messages
  */
-export interface Message {
-  readonly id: MsgId;
-  /** Use "server" for messages sent by or on behalf of the Server Agent. */
-  readonly sender: Participant;
-  /** The fields MUST conform to the message type's schema. */
-  readonly fields: Readonly<Record<string, unknown>>;
-}
+export type Message = typeof Message.Type;
 
 /** Makes the id of a new conversation. */
 export const newConversationId = Effect.sync(() =>
-  Schema.decodeSync(ConversationId)(
+  Schema.decodeSync(IssuedConversationId)(
     `cnv_${randomBytes(32).toString("base64url")}`,
   ),
 );
@@ -131,5 +140,5 @@ export const messageText = wellFormedString.pipe(
 
 /** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() =>
-  externalMsgId.make(`msg_${randomBytes(32).toString("base64url")}`),
+  MsgId.make(`msg_${randomBytes(32).toString("base64url")}`),
 );

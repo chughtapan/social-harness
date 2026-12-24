@@ -1,26 +1,40 @@
 /** @file Parse norm declarations without evaluating them. */
 
-import { Either } from "effect";
+import { Either, Schema } from "effect";
+import {
+  type Field,
+  type Format,
+  formats,
+  objectSchema,
+  type Shape,
+} from "./fields.js";
 import {
   type Condition,
-  type Effect,
   type Fact,
   type FactContent,
   isFact,
   isSender,
   type ListValue,
+  type MessageType,
+  MessageTypeName,
+  Name,
+  NormName,
   type Value,
 } from "./message-type.js";
-import {
-  type Field,
-  type Form,
-  type Format,
-  FORMATS,
-  isName,
-  messageTypeName,
-  type Norm,
-  type Shape,
-} from "./norm.js";
+
+/** A norm as its document declares it. */
+export interface ParsedNorm {
+  readonly name: NormName;
+  readonly description: string;
+  readonly forms: readonly Form[];
+  readonly document: string;
+}
+
+/** One message declaration: the message type it defines, and its fields as declared. */
+export type Form = MessageType & {
+  readonly name: MessageTypeName;
+  readonly fields: readonly Field[];
+};
 
 /** A parse result: the value, or an error message. */
 type Read<A> = Either.Either<A, string>;
@@ -59,7 +73,7 @@ const bounds = {
 type TypeName = keyof typeof bounds;
 
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per form. */
-export function readNorm(document: string): Read<Norm> {
+export function readNorm(document: string): Read<ParsedNorm> {
   return Either.gen(function* () {
     const expressions = yield* readSExpressions(document);
     const [header, ...body] = yield* Either.all(
@@ -78,7 +92,7 @@ export function readNorm(document: string): Read<Norm> {
       return yield* Either.left("A norm has no child declarations.");
     }
     return {
-      name: header.name,
+      name: yield* readName(NormName, header),
       description: (yield* textAttribute(header, ":description")) ?? "",
       forms: yield* Either.all(body.map(readForm)),
       document,
@@ -97,26 +111,36 @@ function readForm(form: Declaration): Read<Form> {
     const children = yield* Either.all(form.children.map(readDeclaration));
     const ofKind = (wanted: string) =>
       children.filter(({ kind }) => kind === wanted);
-    const fields = ofKind("field");
-    const [precondition] = ofKind("precondition");
-    const [effect] = ofKind("effect");
-    const known = [precondition, effect].filter((child) => child !== undefined);
-    if (fields.length + known.length !== children.length) {
+    const [condition] = ofKind("precondition");
+    const [change] = ofKind("effect");
+    const single = [condition, change].filter((child) => child !== undefined);
+    const declarations = ofKind("field");
+    if (declarations.length + single.length !== children.length) {
       return yield* Either.left(
         "A message contains fields, at most one precondition and at most one effect.",
       );
     }
-    return {
-      name: messageTypeName.make(form.name),
+    const fields = yield* Either.all(
+      declarations.map((child) => readField(child)),
+    );
+    const common = {
+      name: yield* readName(MessageTypeName, form),
       sender,
-      fields: yield* Either.all(fields.map((child) => readField(child))),
-      maxPerInstance: yield* numberAttribute(form, ":max-per-instance"),
-      precondition:
-        precondition === undefined
-          ? undefined
-          : yield* readPrecondition(precondition),
-      effect: effect === undefined ? {} : yield* readEffect(effect),
+      fields,
+      fieldsSchema: objectSchema(fields),
     };
+    const maxPerInstance = yield* numberAttribute(form, ":max-per-instance");
+    const precondition = condition && (yield* readPrecondition(condition));
+    const effect = change && (yield* readEffect(change));
+    if (!effect?.startInstance) {
+      return { ...common, maxPerInstance, precondition, effect };
+    }
+    if (maxPerInstance !== undefined || precondition !== undefined) {
+      return yield* Either.left(
+        "A message that starts an instance has no limit or precondition.",
+      );
+    }
+    return { ...common, effect };
   });
 }
 
@@ -205,7 +229,9 @@ function readList(node: SExpression): Read<ListValue> {
 }
 
 /** Parses `(effect ...)`, whose items start or end the instance and set or clear facts. */
-function readEffect(form: Declaration): Read<Effect> {
+function readEffect(
+  form: Declaration,
+): Read<NonNullable<MessageType["effect"]>> {
   return Either.gen(function* () {
     yield* checkAttributes(form, []);
     const changes = yield* Either.all(form.children.map(readChange));
@@ -227,12 +253,25 @@ function readEffect(form: Declaration): Read<Effect> {
     const sets = changes.flatMap((change) =>
       change.kind === "set" ? [[change.fact, change.content] as const] : [],
     );
-    return {
-      ...(starts ? { startInstance: true } : {}),
-      ...(ends ? { endInstance: true } : {}),
-      ...(clears.length > 0 ? { clearFacts: clears } : {}),
-      ...(sets.length > 0 ? { setFacts: Object.fromEntries(sets) } : {}),
-    };
+    if (ends && facts.length > 0) {
+      return yield* Either.left(
+        "A message that ends an instance sets and clears no facts.",
+      );
+    }
+    if (starts && clears.length > 0) {
+      return yield* Either.left(
+        "A message that starts an instance clears no facts.",
+      );
+    }
+    if (ends) {
+      return starts
+        ? { startInstance: true, endInstance: true }
+        : { endInstance: true };
+    }
+    const setFacts = sets.length > 0 ? Object.fromEntries(sets) : undefined;
+    return starts
+      ? { startInstance: true, setFacts }
+      : { clearFacts: clears.length > 0 ? clears : undefined, setFacts };
   });
 }
 
@@ -293,11 +332,21 @@ function readValue(node: SExpression): Read<Value> {
     : Either.map(readFact(node), (fact) => ({ fact }));
 }
 
+/** The declaration's name, which must be a valid name. */
+function readName<A extends string>(
+  schema: Schema.Schema<A, string>,
+  { name }: Declaration,
+): Read<A> {
+  return Either.mapLeft(
+    Schema.decodeEither(schema)(name),
+    () =>
+      "Start each norm, message type, field and fact name with a lowercase letter. Use at most 64 lowercase letters, digits or hyphens.",
+  );
+}
+
 function readFact(node?: SExpression): Read<Fact> {
   const name = symbol(node);
-  return isFact(name) && isName(name)
-    ? Either.right(name)
-    : Either.left("Name a fact here.");
+  return isFact(name) ? Either.right(name) : Either.left("Name a fact here.");
 }
 
 /**
@@ -316,7 +365,7 @@ function readField(form: Declaration, nested = false): Read<Field> {
       );
     }
     return {
-      name: form.name,
+      name: yield* readName(Name, form),
       optional: yield* booleanAttribute(form, ":optional"),
       description: yield* textAttribute(form, ":description"),
       ...(yield* readShape(form, [":optional", ":description"])),
@@ -416,12 +465,17 @@ function readChildren(
 
 /** Reads `:format`, or undefined if the declaration has none. */
 function readFormat(form: Declaration): Read<Format | undefined> {
-  const format = FORMATS.find(
-    (known) => known === symbol(form.attributes.get(":format")),
-  );
-  return form.attributes.has(":format") && format === undefined
-    ? Either.left(":format takes date, time, date-time or duration.")
-    : Either.right(format);
+  const format = symbol(form.attributes.get(":format"));
+  if (!form.attributes.has(":format")) {
+    return Either.right(undefined);
+  }
+  return format !== undefined && isFormat(format)
+    ? Either.right(format)
+    : Either.left(":format takes date, time, date-time or duration.");
+}
+
+function isFormat(name: string): name is Format {
+  return Object.hasOwn(formats, name);
 }
 
 /** Parses a list into a declaration. The first item is the keyword. For `norm`, `message` and `field`, the second item is the name. */

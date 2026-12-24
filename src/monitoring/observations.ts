@@ -7,7 +7,7 @@ import {
   checkedMessages,
   type ConversationMessageEvent,
 } from "../events.js";
-import { messageTypeRef, type MessageTypeRef } from "../norms.js";
+import { MessageTypeRef } from "../norms.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -49,7 +49,7 @@ export type MonitoringObservation =
   | MonitoringAllowedObservation
   | MonitoringBlockedObservation;
 
-const decodeMessageType = Schema.decodeUnknown(messageTypeRef);
+const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 
 /** Build one observation for each checked message in the stream. */
 export function observations() {
