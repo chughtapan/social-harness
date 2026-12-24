@@ -8,8 +8,6 @@ read_when:
 
 Monitoring tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
 
-Monitoring reads [stored events](../reference/storage.md) asynchronously in append order with its own cursor.
-
 A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
 
 Monitoring turns each message the [firewall](./firewall.md) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
@@ -36,7 +34,7 @@ sequenceDiagram
 
 ## Observations
 
-An observation is a stored message event with:
+An observation is a [stored](../reference/storage.md) message event with:
 
 - `client`: The conversation’s Client Agent.
 - `result`: Whether the firewall allowed or blocked the message.
@@ -116,15 +114,6 @@ Social Harness does not yet define who investigates or how a block reaches the f
   }
 }
 ```
-
-## Monitoring in the firewall
-
-A [firewall rule](./firewall.md#enforcing-limits) MAY run monitoring on each message it checks. The rule receives only messages that every earlier rule allowed, and the message is not yet in the event store.
-
-| Monitoring runs | First message a later rule can block |
-| --- | --- |
-| Before the check returns | The message that crossed the threshold |
-| After the check returns | The next message |
 
 ## Related documents
 
