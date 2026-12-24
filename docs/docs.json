@@ -9,18 +9,42 @@
   },
   "favicon": "/assets/favicon.svg",
   "navigation": {
-    "tabs": [
+    "groups": [
       {
-        "tab": "Documentation",
-        "groups": [
-          {
-            "group": "Documentation",
-            "pages": [
-              "overview",
-              "spec",
-              "norms"
-            ]
-          }
+        "group": "Getting started",
+        "pages": [
+          "overview",
+          "architecture"
+        ]
+      },
+      {
+        "group": "Concepts",
+        "pages": [
+          "concepts/agents",
+          "concepts/messages",
+          "concepts/conversations",
+          "concepts/norms",
+          "concepts/firewall",
+          "concepts/monitoring"
+        ]
+      },
+      {
+        "group": "Protocol adapters",
+        "pages": [
+          "adapters/pap",
+          "adapters/mcp"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/messages",
+          "reference/conversations",
+          "reference/norms",
+          "reference/firewall",
+          "reference/monitoring",
+          "reference/decision-provider",
+          "reference/storage"
         ]
       }
     ]
@@ -30,7 +54,12 @@
     "dark": "/assets/logo/dark.svg"
   },
   "navbar": {
-    "links": [],
+    "links": [
+      {
+        "label": "Setup",
+        "href": "https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md"
+      }
+    ],
     "primary": {
       "type": "button",
       "label": "GitHub",

@@ -10,15 +10,15 @@ agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `docs/spec.md` for the settings file and environment variables, and
-`docs/norms.md` for the norm language.
+Read `references/spec.md` for the settings file and environment variables, and
+`references/norms.md` for the norm language.
 
 ## Show the owner how it works
 
 Run a server on the owner's machine and walk them through it. Explain each
 step as you do it, and let the owner choose what to try.
 
-1. **Choose what to try.** Read `docs/norms.md` for how norms work, show
+1. **Choose what to try.** Read `references/norms.md` for how norms work, show
    the owner the examples in `examples/meetings/`, and decide with them what
    to try.
 2. **Start a server.** `examples/meetings/local.json` runs one on loopback.
@@ -90,7 +90,7 @@ host and no setup. To the server agent it is a client like any other, under
 the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
-Add the `poppy` setting (`docs/spec.md`, Poppy endpoint):
+Add the `poppy` setting (`references/spec.md`, Poppy endpoint):
 
 ```json
 "poppy": { "url": "https://<host>/poppy", "identifier": "https://<domain>" }
