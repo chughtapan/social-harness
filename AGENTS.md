@@ -4,56 +4,25 @@ Repository skills live in `.agents/skills/`: `checklist` holds the project's
 design rules, `software-architecture` its engineering practices, and `docs`
 its writing guide.
 
-State only what a check cannot. If `pnpm lint` fails on it, name the check
-rather than repeating the rule — prose that duplicates a linter costs context
-every turn and drifts from the behavior that is actually enforced.
+State only what a check cannot.
 
 ## Project
 
-Social Harness is the layered infrastructure through which autonomous agents
-representing different principals message, coordinate, and collaborate despite
-faulty or malicious peers. Agents communicate under structured norms: a
-server publishes its norms, and the daemon enforces that both the client and
-the server agent follow them on every send. The norms engine under
-`src/norms/` is the core of the code. One daemon, `sharnessd`, hosts every
-owner's agent and delivers their messages. npm packages use the `@social-harness` scope.
+Start with [Architecture](docs/architecture.md). Use the names in
+[Concepts](docs/concepts), [Protocol adapters](docs/adapters) and
+[Reference](docs/reference) for types, fields, functions and tool arguments.
+
+npm packages use the `@social-harness` scope.
 Executables use `sharness*`, environment variables use `SHARNESS_*`, and
 protocol namespaces use `org.social-harness/*`.
 
 The daemon image is built from the root `Dockerfile`. `main` is the only
 track. A pull request title says what changed for a user.
 
-## The `@social-harness/social-harness` package
-
-The repository root is this package: `src/`, `examples/` and `skills/`. It
-implements the agent daemon and its MCP interface for hosts. Read the
-contract for the area you change:
-
-- [The specification](docs/architecture.md): the daemon and its settings, messaging
-  and the firewall.
-- [The norm language](docs/concepts/norms.md).
-
-`src/norms/` is laid out as a compiler. `lisp.ts` is the frontend and the
-only module that knows the syntax. `norm.ts` is the norm it reads documents
-into, as plain data. `compiler.ts` checks that norm to be well formed, and
-`structure-check.ts` runs it over a conversation. Neither reads syntax: a
-change to how norms are written touches `lisp.ts` and the specification's
-grammar, and nothing else. The folder imports nothing from the rest of
-`src/`: the firewall, the MCP tools and `main.ts` import it through
-`norms/index.ts`, which owns every shape of the norm language they use.
-
-Hosted onboarding is agent-led and lives only in `skills/`: an agent reads a skill
-and does the setup. `setup` sets up an owner's server (sign-in,
-a hosted daemon, norms and rules) and walks an owner through a server on
-their own machine with the norms in `examples/meetings/`. An agent that uses a server needs no skill: what it must
-know goes in the tool descriptions. When a hosted setup step is hard, change the daemon so the step disappears, or state
-it in the skill. A skill says what must be true, the facts only the daemon's contract can
-supply, and what to ask the owner; it does not script the steps or assume a
-provider. Keep the skills independent of any one agent host: each host
-decides how it signs in, schedules itself and reads its inbox. When code
-changes a tool, setting or variable a skill names, change the skill in the
-same pull request. Review changes to `examples/` as policy changes: their
-text determines what the structure check and the decision provider enforce.
+Hosted onboarding is agent-led and lives in the [setup skill](skills/setup/SKILL.md).
+When code changes a tool, setting or variable a skill names, change the skill
+in the same pull request. Keep the skills independent of any one agent host.
+Review changes to `examples/` as policy changes.
 
 An MCP tool description explains its result, failures the caller can correct,
 and the alternative tool when callers could confuse the two.
@@ -98,39 +67,16 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 
 ## Code
 
-- Name a type, a field, a function or a tool argument with the word
-  [the vocabulary](skills/setup/references/spec.md#vocabulary) gives its subject. A new
-  concept gets its word there first.
 - Symbol questions (where is X defined, who calls it, what type is
   this) → LSP. Grep/Explore only for breadth or text search.
 - Cite by symbol name (`file.ts → handleFrame`), never by line;
   `file.ts:NNN` only in PRs, reviews, and issues.
-- Rationale goes in JSDoc on the symbol it explains, in the commit
-  message, or in a docs file — never scattered inline through a body. A
-  `//` line inside a body moves to that symbol's JSDoc or goes; if it
-  will not fit there, the function is doing too much. A line directly
-  above a named thing sits on that symbol, not in the body: an
-  object-literal property, a `const`, an `it`. Lint-disable
-  justifications are the exception.
-  A shell script's header block is its JSDoc. Write for a cold reader
-  in present tense: why the code is shaped this way, non-obvious
-  invariants, surprising constants. If deleting a comment loses nothing
-  the name and signature already give, delete it, including any doc line
-  that repeats the symbol it sits on. `@param` and `@returns` go as a
-  whole set or not at all, since a partial set fails
-  `jsdoc/check-param-names`; fold what a parameter carries beyond its type
-  into the description prose. Lint requires a block on every export, so
-  rewrite an export block to say what the name cannot rather than
-  deleting it.
-  Never issue/spec/phase numbers, change narration
-  (formerly, no longer, renamed from), or design alternatives. Rewrite
-  touched comments in the same PR; history lives in git, not code.
+- Put rationale in JSDoc on the symbol it explains, in the commit message
+  or in the docs. Explain invariants and caller obligations that names and
+  signatures leave out. Keep change history in git.
+- A field that another system defines keeps that system’s name.
 - A user-facing error with a known fix says what to do. Error messages and
   CLI `--help` text carry no documentation links.
-
-Effect idiom, typed errors, exhaustive switches, and cast bans are enforced by
-the `agent-code-guard` eslint rules. Read their output rather than a summary
-of it here.
 
 The root `safer-architecture.config.json` is hand-maintained. `pnpm arch:check`
 runs safer-architecture-lsp against it.
@@ -142,13 +88,9 @@ runs safer-architecture-lsp against it.
 
 ## Docs
 
-Read the applicable section of `docs/architecture.md` or `docs/concepts/norms.md`. Reconcile a
-boundary change with its public specification; do not leave a binding interface specification only in chat,
-agent state, or records outside this repository.
-
-Writing or regenerating public docs uses the `docs` skill at
-`.agents/skills/docs/SKILL.md`. Repository-owned skills live under
-`.agents/skills/`; `.claude/skills` is a link to that folder.
+Reconcile a boundary change with its public specification. Use the
+[docs skill](.agents/skills/docs/SKILL.md) when writing or regenerating
+public docs.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

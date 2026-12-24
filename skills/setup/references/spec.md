@@ -4,117 +4,18 @@ description: The words Social Harness uses, the daemon and its settings, messagi
 read_when:
   - You are integrating an agent host with a daemon or running one
   - You need what a send returns, what a firewall decision means or how an agent is named
-  - You are naming a type, a field, a function or a tool argument
 ---
 
 ## Vocabulary
 
-Each thing has one word. Code, tool contracts, error text and documentation
-use that word and no other. A new concept gets its word here before it gets a
-name in code.
-
-### Agents
-
 | Word | Meaning |
 | --- | --- |
 | **owner** | An identity that signs in to the daemon, or a personal agent's user. It is identified by an issuer and a subject. |
-| **agent** | The participant that sends and receives messages for one owner. The **server agent** is the agent the settings name. Every other agent is a **client**. |
-| **agent name** | The name messages use for an agent. The server agent's name is configured. The daemon derives a client's name from its owner. |
 | **host** | The program that connects an agent to the daemon over MCP. |
-| **personal agent** | A program that acts for its user and reaches the server agent through the [Poppy endpoint](#poppy-endpoint) instead of a host. |
 | **account** | The user's account at the company, which a personal agent signs its user in to at the company's OAuth issuer. It is identified by the issuer's **subject** for it, and a signed-in request has the **scopes** its access token grants. |
-
-### Messages
-
-Everything one agent sends another is a **message**.
-
-| Word | Meaning |
-| --- | --- |
-| **message** | Text from one **author** to one **recipient** in one conversation. Both are agent names. A message is identified by its **message id** (`msgId`). |
-| **conversation** | The messages between two **members**, a client and the server agent, from the client's message that starts it. It is identified by its **conversation id** (`conversationId`). A client can have several. Each member is the other's **peer**. |
-| **role** | Which member an agent is: `client`, or `server` for the server agent. |
-| **sender** | The member that sends a message, named by role. A message's author is an agent name; its sender is a role. |
-| **earlier messages** | The messages stored before a given message in its conversation. |
-| **close** | A member closes a conversation; then neither member can send in it, and it stays readable. |
-| **request id** | The id a personal agent gives a request to the Poppy endpoint, so that a retry of the request is recognized. |
-| **sign-in request** | The server agent asks the client of a conversation to sign in to an account with some scopes. |
-
-### Reading messages
-
-| Word | Meaning |
-| --- | --- |
-| **inbox** | The messages one agent has received. |
-| **entry** | One message in the result of an inbox or conversation read, or in the server agent's inbox one **sign-in**: a client started using an account, or the account's scopes changed. |
-| **page** | The entries one read returns. |
-| **cursor** | A position in an inbox or a conversation, in the order messages were stored. A read returns what comes after it. |
-
-### Norms
-
-| Word | Meaning |
-| --- | --- |
-| **norm** | A set of rules for one kind of exchange: which **acts** the client and the server agent may send, in what order, and what each field may contain. It is identified by its **norm name**. |
-| **norm document** | The text that states one norm, written in the [norm language](./norms.md). |
-| **performative** | The name of a kind of act, such as `offer`. |
-| **act** | A message whose text states a performative, a norm name and a value for each **field** it carries. |
-| **form** | What a norm declares for one performative: its fields, each with a **description** of what it may contain, and its **turn rule**. |
-| **turn rule** | The conditions for sending an act: who may send it, which facts must be set, how many times, after what delay and under which relations. |
-| **protocol** | All the turn rules of a norm. |
-| **fact** | A named flag that an act sets. It stays set until an act clears it or the instance ends. |
-| **relation** | A constraint between a field of an act and a field of an earlier act: equal to it, a member of its list, or a subset of its list. |
-| **delay** | The seconds that must pass after an earlier act before an act may be sent. |
-| **instance** | One run of a norm in a conversation, from an act that starts it to an act that ends it. |
-| **thread** | The messages that belong to an instance, linked by their reply references. A message's **reply chain** is the part of the thread reached by following those references back. |
-
-A norm exists as two things: the document its author writes, and the norm the
-daemon compiles it to at startup. A document that does not compile stops the
-daemon from starting, so every norm a running server has is both readable and
-enforced. Say *the server's norms*; there is no separate compiled, published
-or loaded norm.
-
-| Verb | Meaning |
-| --- | --- |
-| **compile** | The daemon turns a norm document into a norm, or refuses to start. |
-| **publish** | A server makes its norm documents readable to every member through `read_norms`. |
-| **enforce** | To send only the messages that follow the norms and refuse the rest. |
-| **start**, **end** | An act starts an instance or ends it. |
-| **set**, **clear** | An act sets a fact or clears it. |
-| **contain** | A field contains text, a number or a list. A description says what it may contain. |
-| **fit** | An act fits its form when it has every required field and each field's value has the right type and is within bounds. |
-
-### Firewall
-
-| Word | Meaning |
-| --- | --- |
-| **firewall** | The part of the daemon that enforces the server's norms on every message. |
-| **check** | The firewall's examination of one message, identified by its **check id**. It runs the structure check, then the text rules. |
-| **candidate** | The message being checked. |
-| **structure check** | The first part of a check. It **passes** a message that is an act its sender may send next, and refuses any other. Its **stages** are `form`, which checks the message itself, and `protocol`, which checks it against the conversation. |
-| **text rule** | The requirement that a string or list field contain only what its description says. |
-| **decision provider** | The outside service that **judges** a message against text rules. It **answers** each rule `compliant` or `violation`. An answer with too little probability is **unsure**. |
-| **history window** | The most recent earlier messages, which the decision provider is shown. |
-| **decision** | The firewall's result for a message: **allowed** or **refused**. |
-| **reason** | Why a message was refused: `violation`, `unsure` or `unavailable`. |
-| **feedback** | The text the sender of a refused message is given. It says what does not fit the norm. |
-| **record** | What the daemon saves about one check. It has no message content. |
-
-### Daemon
-
-| Word | Meaning |
-| --- | --- |
 | **daemon** | The `sharnessd` process. |
 | **settings file** | The JSON document an operator writes. The **settings** are what the daemon uses after reading it and the files it names. |
-| **server** | One server agent and its clients, run by a daemon. The word alone never means the server agent, although a norm writes that agent's role as `server`. |
-| **MCP handler** | The part that answers MCP requests. |
-| **listener** | The daemon's HTTP socket. |
 | **database URL** | The location of the daemon's database. |
-
-### Words that are not names
-
-These words say nothing about what a thing is, so none of them alone names a
-type or an exported function: `data`, `value`, `input`, `result`, `item`,
-`state`, `context`, `environment`, `runtime`, `options`, `handle`, `hold`. A
-field that another system defines keeps that system's name, such as the
-`state` of a decision provider request.
 
 ## Agent daemon
 
