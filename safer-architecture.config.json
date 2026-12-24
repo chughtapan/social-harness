@@ -88,6 +88,16 @@
       "reason": "The norm language, self-contained: its Lisp frontend, the norm it reads documents into, and the structure check that runs a norm"
     },
     {
+      "name": "monitoring",
+      "roots": [
+        "src/monitoring"
+      ],
+      "entrypoints": [
+        "src/monitoring/index.ts"
+      ],
+      "reason": "The features and signatures that raise alerts from the messages the firewall checked"
+    },
+    {
       "name": "poppy",
       "roots": [
         "src/poppy"

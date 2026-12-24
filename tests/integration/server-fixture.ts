@@ -296,7 +296,9 @@ const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
   );
 
 /** Starts the PAP integration against an empty database on its own loopback port. */
-export const papServer = Effect.fn("papServer")(function* () {
+export const papServer = Effect.fn("papServer")(function* (
+  settings: object = {},
+) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem.makeTempDirectoryScoped();
   const file = join(directory, "settings.json");
@@ -308,6 +310,7 @@ export const papServer = Effect.fn("papServer")(function* () {
     port,
     host: LOOPBACK_HOST,
     adapters: { pap: {} },
+    ...settings,
   });
   const running = yield* managedProcess(...SERVER_COMMAND, {
     SHARNESS_CONFIG_FILE: file,
@@ -315,7 +318,7 @@ export const papServer = Effect.fn("papServer")(function* () {
     SHARNESS_API_KEY: apiKey,
   });
   yield* awaitListening(running, endpoint);
-  return { endpoint, apiKey };
+  return { endpoint, apiKey, sql: database.sql };
 });
 
 /**

@@ -49,7 +49,7 @@ export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
 export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
 
 /** The verified identity of one Client Agent. */
-interface AgentCard {
+export interface AgentCard {
   readonly clientId: typeof ClientId.Type;
   readonly userId: typeof UserId.Type;
   readonly agentId: typeof AgentId.Type;
