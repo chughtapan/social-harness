@@ -2,9 +2,11 @@
 
 import { type Brand, type JSONSchema, Predicate, Schema } from "effect";
 
+const fact = Schema.typeSchema(
+  Schema.NonEmptyString.pipe(Schema.brand("Fact")),
+);
 /** Facts are named within a norm. */
-export const factName = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
-const fact = Schema.typeSchema(factName);
+export const isFact = Schema.is(fact);
 /**
  * Facts are named within a norm.
  *
@@ -153,7 +155,11 @@ const condition: Schema.Schema<Condition> = Schema.Union(
   Schema.Struct({ not: Schema.suspend(() => condition) }),
 );
 
-const sender = Schema.Literal("client", "server", "either");
+const sender: Schema.Schema<Sender> = Schema.Literal(
+  "client",
+  "server",
+  "either",
+);
 /**
  * Which agent may send a message.
  *

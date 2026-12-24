@@ -6,7 +6,7 @@ import {
   type Effect,
   type Fact,
   type FactContent,
-  factName,
+  isFact,
   isSender,
   type ListValue,
   type Value,
@@ -294,8 +294,8 @@ function readValue(node: SExpression): Read<Value> {
 
 function readFact(node?: SExpression): Read<Fact> {
   const name = symbol(node);
-  return name !== undefined && isName(name)
-    ? Either.right(factName.make(name))
+  return isFact(name) && isName(name)
+    ? Either.right(name)
     : Either.left("Name a fact here.");
 }
 

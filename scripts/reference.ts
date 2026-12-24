@@ -6,7 +6,7 @@
  */
 import { Order } from "effect";
 import assert from "node:assert/strict";
-import { globSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
 /** Each page's sections, in order. */
@@ -23,16 +23,12 @@ const pages = {
 function main() {
   const isCheck = process.argv.includes("--check");
   const sections = readSections();
-  const stale: string[] = [];
+  const stale = new Map<string, string>();
   for (const [title, names] of Object.entries(pages)) {
     const path = `docs/reference/${title.toLowerCase().replaceAll(" ", "-")}.md`;
     const text = pageOf(title, names, sections);
-    if (readFileSync(path, "utf8") === text) {
-      continue;
-    }
-    stale.push(path);
-    if (!isCheck) {
-      writeFileSync(path, text);
+    if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
+      stale.set(path, text);
     }
   }
   const shown = new Set(Object.values(pages).flat());
@@ -42,9 +38,12 @@ function main() {
     "No page shows these categories.",
   );
   assert(
-    !isCheck || stale.length === 0,
-    `Run pnpm docs:reference to update ${stale.join(", ")}.`,
+    !isCheck || stale.size === 0,
+    `Run pnpm docs:reference to update ${[...stale.keys()].join(", ")}.`,
   );
+  for (const [path, text] of stale) {
+    writeFileSync(path, text);
+  }
 }
 
 function pageOf(
@@ -76,8 +75,10 @@ function readSections() {
         .find(({ tagName }) => tagName.text === "category");
       if (tag !== undefined) {
         const name = ts.getTextOfJSDocComment(tag.comment)?.trim() ?? "";
-        const shown = `${commentOf(node, source)}${declarationOf(node, source)}`;
-        sections.set(name, [...(sections.get(name) ?? []), shown]);
+        const shown = `${commentOf(node)}${declarationOf(node, source)}`;
+        const section = sections.get(name) ?? [];
+        section.push(shown);
+        sections.set(name, section);
       }
     }
   }
@@ -85,15 +86,9 @@ function readSections() {
 }
 
 /** The declaration's comment without its `@category` tag, or nothing if the tag is all it holds. */
-function commentOf(node: ts.Statement, source: ts.SourceFile) {
-  const lines = (
-    ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc)?.getText(source) ?? ""
-  )
-    .replace(/^\/\*\*|\*\/$/gu, "")
-    .split("\n")
-    .map((line) => line.replace(/^\s*\* ?/u, "").trim())
-    .filter((line) => !line.startsWith("@category"))
-    .join("\n")
+function commentOf(node: ts.Statement) {
+  const doc = ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
+  const lines = (ts.getTextOfJSDocComment(doc?.comment) ?? "")
     .trim()
     .split("\n");
   if (lines.length > 1) {
@@ -108,12 +103,9 @@ function declarationOf(node: ts.Statement, source: ts.SourceFile) {
   if (!ts.isFunctionDeclaration(node)) {
     return node.getText(source).replace(/^export /u, "");
   }
-  assert(
-    node.body && node.type,
-    "A documented function states what it returns.",
-  );
+  assert(node.type, "A documented function states what it returns.");
   const signature = source.text.slice(node.getStart(source), node.type.end);
-  return `${signature.replace(/^(?:export )?/u, "declare ")};`;
+  return `declare ${signature.replace(/^export /u, "")};`;
 }
 
 main();

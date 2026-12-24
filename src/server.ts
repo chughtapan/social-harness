@@ -8,6 +8,7 @@ import {
   Effect,
   Option,
   type ParseResult,
+  Struct,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
@@ -98,6 +99,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
   readonly type: "unknown_conversation" | "closed";
 }> {}
 
+const stateFields = Struct.pick("client", "closed", "awaitingReply");
 const noReceipt: Receipt = () => Effect.succeed([]);
 const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
@@ -276,64 +278,61 @@ export const openConversations = Effect.fn("openConversations")(function* (
     close: conversationCloser(store, load),
     readEvents: eventReader(store),
     latest: Effect.map(store.latest, String),
-    state: load,
+    state: (id) => Effect.map(load(id), stateFields),
   } satisfies Conversations;
 });
 
 /** Exclude conversations requiring credentials this adapter does not accept. */
-export function eventReader(store: Store, excludeWith?: string) {
-  const readEvents: Conversations["readEvents"] = Effect.fn("readEvents")(
-    function* (
-      reader: Participant,
-      { conversationId, cursor = "0" }: ReadEventsParams = {},
-      limit: number = PAGE_SIZE,
+export function eventReader(
+  store: Store,
+  excludeWith?: string,
+): Conversations["readEvents"] {
+  return Effect.fn("readEvents")(function* (
+    reader: Participant,
+    { conversationId, cursor = "0" }: ReadEventsParams = {},
+    limit: number = PAGE_SIZE,
+  ) {
+    const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
+    const through = yield* store.latest;
+    if (cursor === String(through)) {
+      return { entries, cursor, hasMore: false };
+    }
+    if (
+      conversationId !== undefined &&
+      reader !== "server" &&
+      !isDeepStrictEqual(reader, yield* store.owner(conversationId))
     ) {
-      const entries: Array<ConversationEvent & { readonly cursor: string }> =
-        [];
-      const through = yield* store.latest;
-      if (cursor === String(through)) {
-        return { entries, cursor, hasMore: false };
-      }
-      if (
-        conversationId !== undefined &&
-        reader !== "server" &&
-        !isDeepStrictEqual(reader, yield* store.owner(conversationId))
-      ) {
-        return { entries, cursor, hasMore: false };
-      }
-      const client =
-        reader === "server" || conversationId !== undefined
-          ? undefined
-          : reader;
-      const visible = visibleTo(reader);
-      let after = cursor;
-      // A client may resume between its blocked submission and the feedback.
-      for (;;) {
-        const page = yield* store.scan(
-          { conversationId, cursor: after },
-          {
-            through,
-            client,
-            includeCursor: after === cursor,
-            excludeWith: reader === "server" ? undefined : excludeWith,
-            limit: Math.min(PAGE_SIZE, limit * 2 + 2),
-          },
-        );
-        for (const row of page.entries) {
-          const events = yield* visible(row.event, row.cursor);
-          entries.push(...events.filter((event) => event.cursor !== cursor));
-          if (entries.length > limit) {
-            return fullPage(entries, limit, cursor);
-          }
+      return { entries, cursor, hasMore: false };
+    }
+    const client =
+      reader === "server" || conversationId !== undefined ? undefined : reader;
+    const visible = visibleTo(reader);
+    let after = cursor;
+    // A client may resume between its blocked submission and the feedback.
+    for (;;) {
+      const page = yield* store.scan(
+        { conversationId, cursor: after },
+        {
+          through,
+          client,
+          includeCursor: after === cursor,
+          excludeWith: reader === "server" ? undefined : excludeWith,
+          limit: Math.min(PAGE_SIZE, limit * 2 + 2),
+        },
+      );
+      for (const row of page.entries) {
+        const events = yield* visible(row.event, row.cursor);
+        entries.push(...events.filter((event) => event.cursor !== cursor));
+        if (entries.length > limit) {
+          return fullPage(entries, limit, cursor);
         }
-        if (!page.hasMore) {
-          return { entries, cursor: String(through), hasMore: false };
-        }
-        after = page.cursor;
       }
-    },
-  );
-  return readEvents;
+      if (!page.hasMore) {
+        return { entries, cursor: String(through), hasMore: false };
+      }
+      after = page.cursor;
+    }
+  });
 }
 
 /** Include the receipt under the same lock as the messages it authorizes. */

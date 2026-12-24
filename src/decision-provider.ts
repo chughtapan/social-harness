@@ -134,10 +134,7 @@ export interface DecisionProvider {
 
 /** Batches independent questions about the same state into one request. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
-  function answer<Q extends Record<string, ChoiceQuestion>>(input: {
-    state: Record<string, FieldValue>;
-    questions: Q;
-  }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError> {
+  const answer: DecisionProvider["answer"] = (input) => {
     const noAnswer = new DecisionProviderError({ transient: false });
     const questions = Records.map(
       input.questions,
@@ -180,7 +177,7 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
           : Effect.fail(noAnswer);
       }),
     );
-  }
+  };
   return { answer };
 }
 

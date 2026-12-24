@@ -61,7 +61,7 @@ export interface MessageTypeRef {
   readonly type: MessageTypeName;
 }
 
-const messageType = Schema.Union(
+const messageType: Schema.Schema<MessageType> = Schema.Union(
   Schema.Struct({ ...opening, fieldsSchema }),
   Schema.Struct({ ...following, fieldsSchema }),
 );
