@@ -22,7 +22,7 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 | --- | --- |
 | `sender` | Which agent may send the message: `client`, `server` or `either`. |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
-| `maxPerInstance` | How many messages of this type an instance MAY accept. |
+| `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
 | [`precondition`](#preconditions) | Condition that MUST already hold in the instance. |
 | `effect` | Whether the message starts or ends an instance of the norm (`startInstance`, `endInstance`), and the facts it removes or establishes (`clearFacts`, `setFacts`). |
 
@@ -39,30 +39,11 @@ A message with `startInstance` set to `true` requires a new instance. Otherwise,
 | Ends an instance | Omitted | `true` | `maxPerInstance`, `precondition` |
 | Completes the exchange in one message | `true` | `true` | None |
 
-Each message type MUST NOT include anything other than what is shown for its `startInstance` and `endInstance` combination.
+Each message type MUST omit any of these fields not shown for its `startInstance` and `endInstance` combination.
 
 A message MAY set a fact to `true`, to one of its fields, or to its `sender` or `recipient`. Setting a fact again MUST replace its value. A message MUST NOT set and clear the same fact.
 
-## Preconditions
-
-| Condition | Holds when |
-| --- | --- |
-| `fact` | The fact is set. |
-| `and`, `or`, `not` | All, at least one, or none of the conditions hold. |
-| `equals` | The two values are the same JSON value. |
-| `member` | The first value is an item of the second. |
-| `subset` | Every item of the first value is an item of the second. |
-| `elapsed` | The fact is set, and was last set at least as many seconds ago as its value. |
-
-A condition MAY compare a `field` of the message, the value of a `fact`, and the message’s `sender` or `recipient`. A comparison with a fact that is not set MUST NOT hold.
-
 ```json
-"precondition": {
-  "and": [
-    { "equals": [{ "fact": "turn" }, { "participant": "sender" }] },
-    { "subset": [{ "field": "slots" }, { "fact": "offered" }] }
-  ]
-},
 "effect": {
   "clearFacts": ["requested"],
   "setFacts": {
@@ -70,6 +51,29 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
     "offered": { "field": "slots" },
     "turn": { "participant": "recipient" }
   }
+}
+```
+
+## Preconditions
+
+A condition MAY compare a `field` of the message, the value of a `fact`, and the message’s `sender` or `recipient`. A comparison with a fact that is not set MUST NOT hold.
+
+| Condition | Holds when |
+| --- | --- |
+| `fact` | The fact is set. |
+| `and`, `or` | All, or at least one, of the conditions hold. |
+| `not` | The condition does not hold. |
+| `equals` | The two values are the same JSON value. |
+| `member` | The first value is an item of the second. |
+| `subset` | Every item of the first value is an item of the second. |
+| `elapsed` | The fact’s value is a number of seconds, and at least that long has passed since it was set. |
+
+```json
+"precondition": {
+  "and": [
+    { "equals": [{ "fact": "turn" }, { "participant": "sender" }] },
+    { "subset": [{ "field": "slots" }, { "fact": "offered" }] }
+  ]
 }
 ```
 
@@ -107,7 +111,7 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
 
 The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks a slot. Either agent may decline while the booking is active.
 
-In this Lisp shorthand, `message` declares a message type and `:sender` names its sender. Each message requires exactly the content fields shown. `?slot` is the message’s `slot` field, and `offered` is a fact.
+In this Lisp shorthand, `message` declares a message type and `:sender` names its sender. Each message requires exactly the content fields shown. `?slot` is the message’s `slot` field, `?sender` and `?recipient` are its two agents, and `offered` is a fact.
 
 A fact set without a value is `true`. For a `list` field, `:format` applies to each item in the array.
 
@@ -144,8 +148,6 @@ A fact set without a value is `true`. For a `list` field, `:format` applies to e
   (effect
     (end-instance)))
 ```
-
-The `offered` fact holds the slots the Server Agent offered. The norm permits only one of those slots for `slot`.
 
 ## Field constraints
 

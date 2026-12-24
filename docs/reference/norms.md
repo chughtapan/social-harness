@@ -58,7 +58,7 @@ interface SubsetCondition {
   subset: readonly [FieldValue | FactValue, FieldValue | FactValue];
 }
 
-/** Holds when the fact was last set at least as many seconds ago as its value. */
+/** Holds when the number of seconds the fact holds has passed since it was set. */
 interface ElapsedCondition {
   elapsed: FactValue;
 }
@@ -148,10 +148,10 @@ interface NewInstance {
 interface ActiveInstance {
   state: "active";
   norm: Norm;
-  facts: Record<Fact, FactState>;
+  facts: ReadonlyMap<Fact, FactState>;
 
   /** How many messages of each type the instance has accepted. */
-  messageCounts: Record<MessageTypeName, number>;
+  messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
 interface EndedInstance {
