@@ -7,10 +7,14 @@
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
-import type { AgentCard, MsgId } from "../messages.js";
-import type { messageTypeRef } from "../norms.js";
+import type { MsgId } from "../messages.js";
 import { observations } from "./observations.js";
-import { type monitoringSetting, observer } from "./signatures.js";
+import {
+  type MonitoringFinding,
+  type monitoringSetting,
+  observer,
+  type SignatureName,
+} from "./signatures.js";
 
 /** The `monitoring` setting. */
 export { monitoringSetting } from "./signatures.js";
@@ -23,17 +27,12 @@ const PAUSE = "1 second";
  *
  * @category Monitoring
  */
-interface MonitoringEvent extends BaseEvent {
+interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
   /** The signature that raised the alert. */
-  readonly signature: string;
+  readonly signature: SignatureName;
   /** The message at which it raised the alert. */
   readonly msgId: MsgId;
-  /** The Client Agent the alert names. */
-  readonly client: AgentCard;
-  /** The message type the alert names, if one. */
-  readonly messageType?: typeof messageTypeRef.Type;
-  readonly reason: string;
 }
 
 /** Tries again until the database answers, and logs each failure. */

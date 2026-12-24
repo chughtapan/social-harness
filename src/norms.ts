@@ -38,12 +38,15 @@ const fields = Schema.declare<JSONSchema.JsonSchema7Object>(
 );
 
 const normName = Schema.NonEmptyString.pipe(Schema.brand("NormName"));
-/** Names one message type of one norm. */
+/** Decode the message type in monitoring settings and events. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
 export const messageTypeRef = Schema.Struct({
   norm: normName,
   type: messageTypeName,
 });
+/** Names one message type of one norm. */
+export type MessageTypeRef = typeof messageTypeRef.Type;
+
 type Fact = typeof fact.Type;
 const facts = Schema.Array(fact);
 const yes = Schema.Literal(true);

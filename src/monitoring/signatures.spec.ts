@@ -1,6 +1,6 @@
 /** @file What the signatures find over days. */
 
-import { Duration, FastCheck as fc, Schema } from "effect";
+import { Duration, FastCheck as fc, flow, Schema } from "effect";
 import { expect, it } from "vitest";
 import {
   AgentId,
@@ -10,9 +10,10 @@ import {
   UserId,
 } from "../messages.js";
 import { messageTypeRef } from "../norms.js";
-import { observer } from "./signatures.js";
+import { monitoringSetting, observer } from "./signatures.js";
 
 const messageType = Schema.decodeSync(messageTypeRef);
+const configuredObserver = flow(Schema.decodeSync(monitoringSetting), observer);
 const request = messageType({ norm: "booking", type: "request" });
 
 const client = {
@@ -39,7 +40,7 @@ const allowed = (day: number, type = request) => ({
 
 /** Observes with a threshold of 2 on the client's `request` messages in the `booking` norm. */
 const requestObserver = () =>
-  observer({
+  configuredObserver({
     signatures: {
       "client-requests": {
         type: "threshold",
@@ -52,7 +53,7 @@ const requestObserver = () =>
 
 /** The days on which a threshold of 2 raises an alert, for a client that starts a conversation on each of `days`. */
 function alertDays(days: readonly number[]) {
-  const observe = observer({
+  const observe = configuredObserver({
     signatures: {
       "busy-client": {
         type: "threshold",
