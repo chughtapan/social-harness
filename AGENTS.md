@@ -99,7 +99,7 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 ## Code
 
 - Name a type, a field, a function or a tool argument with the word
-  [the vocabulary](docs/spec.md#vocabulary) gives its subject. A new
+  [the vocabulary](skills/setup-server/references/spec.md#vocabulary) gives its subject. A new
   concept gets its word there first.
 - Symbol questions (where is X defined, who calls it, what type is
   this) → LSP. Grep/Explore only for breadth or text search.
