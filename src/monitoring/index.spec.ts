@@ -5,12 +5,12 @@ import { Effect, Schedule } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { openEvents } from "../database.js";
+import { PAGE_SIZE } from "../events.js";
 import {
   AgentId,
   ClientId,
   externalConversationId,
   externalMsgId,
-  PAGE_SIZE,
   UserId,
 } from "../messages.js";
 import { openConversations } from "../server.js";

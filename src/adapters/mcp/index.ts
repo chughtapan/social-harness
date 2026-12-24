@@ -14,13 +14,13 @@ import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
 import { Effect, JSONSchema, Runtime, Schema } from "effect";
 import packageJson from "../../../package.json" with { type: "json" };
+import { PAGE_SIZE } from "../../events.js";
 import { checkRecordSchema } from "../../firewall.js";
 import {
   AgentName,
   clientName,
   ConversationId,
   MsgId,
-  PAGE_SIZE,
   TextMessage,
   wellFormedString,
 } from "../../messages.js";
