@@ -84,37 +84,6 @@ For example, a signature named `client-requests` raises an alert about one Clien
 }
 ```
 
-### After an alert
-
-Each alert is investigated. The investigation has one of three outcomes.
-
-| Outcome | Effect |
-| --- | --- |
-| Benign | Nothing changes. |
-| Temporary block | The firewall temporarily blocks the client, message type or combination named in the alert. |
-| Escalation | A human operator investigates. |
-
-Social Harness does not yet define who investigates or how a block reaches the firewall.
-
-## Settings
-
-```json
-{
-  "host": "0.0.0.0",
-  "port": 4319,
-  "adapters": { "pap": {} },
-  "monitoring": {
-    "signatures": {
-      "busy-client": {
-        "type": "threshold",
-        "feature": "client-conversation-load",
-        "threshold": 20
-      }
-    }
-  }
-}
-```
-
 ## Related documents
 
 - [Alert event](../reference/monitoring.md)
