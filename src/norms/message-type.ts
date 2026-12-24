@@ -22,11 +22,11 @@ interface ParticipantValue {
   readonly participant: "sender" | "recipient";
 }
 
-/** What a condition compares. */
-export type Value<F = string> = FieldValue | FactValue<F> | ParticipantValue;
-
 /** A value that can be a list. */
 export type ListValue<F = string> = FieldValue | FactValue<F>;
+
+/** What a condition compares. */
+export type Value<F = string> = ListValue<F> | ParticipantValue;
 
 /** Holds when both values are the same. */
 interface EqualsCondition<F> {
@@ -83,8 +83,8 @@ const factValue = Schema.Struct({ fact });
 const participantValue = Schema.Struct({
   participant: Schema.Literal("sender", "recipient"),
 });
-const value = Schema.Union(fieldValue, factValue, participantValue);
 const listValue = Schema.Union(fieldValue, factValue);
+const value = Schema.Union(listValue, participantValue);
 const condition: Schema.Schema<Condition<Fact>, Condition> = Schema.Union(
   factValue,
   Schema.Struct({ equals: Schema.Tuple(value, value) }),
@@ -107,10 +107,11 @@ export const isMessageLimit = Schema.is(limit);
 
 const yes = Schema.Literal(true);
 const absent = Schema.optional(Schema.Never);
+const factContent = Schema.Union(yes, fieldValue, participantValue);
 const setFacts = Schema.optional(
   Schema.Record({
     key: fact,
-    value: Schema.Union(yes, fieldValue, participantValue),
+    value: factContent,
   }),
 );
 const standalone = Schema.Struct({
@@ -163,7 +164,7 @@ export interface Effect {
 }
 
 /** What a fact is set to. A flag is set to true. */
-export type FactContent = true | FieldValue | ParticipantValue;
+export type FactContent = typeof factContent.Encoded;
 
 /** A fact that is set. */
 interface FactState {
@@ -254,19 +255,19 @@ function evaluate(
   required: Condition,
   check: (leaf: Test) => boolean | undefined,
 ): boolean | undefined {
-  if ("and" in required) {
-    const results = required.and.map((part) => evaluate(part, check));
-    if (results.includes(false)) {
-      return false;
+  if ("and" in required || "or" in required) {
+    const all = "and" in required;
+    const parts = all ? required.and : required.or;
+    let result: boolean | undefined = all;
+    for (const part of parts) {
+      const value = evaluate(part, check);
+      if (value === undefined) {
+        result = undefined;
+      } else if (value !== all) {
+        return value;
+      }
     }
-    return results.includes(undefined) ? undefined : true;
-  }
-  if ("or" in required) {
-    const results = required.or.map((part) => evaluate(part, check));
-    if (results.includes(true)) {
-      return true;
-    }
-    return results.includes(undefined) ? undefined : false;
+    return result;
   }
   if ("not" in required) {
     const result = evaluate(required.not, check);

@@ -105,7 +105,7 @@ function brokenRule(norm: Norm): Option.Option<string> {
   const facts = new Map(contents);
   return Option.orElse(
     firstBroken([
-      [![norm.name, ...names, ...facts.keys()].every(isName), NAME_RULE],
+      [![norm.name, ...names].every(isName), NAME_RULE],
       [new Set(names).size !== names.length, "Declare each message type once."],
       [
         !norm.forms.some((form) => form.effect.startInstance),
