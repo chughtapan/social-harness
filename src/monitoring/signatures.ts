@@ -12,6 +12,8 @@ import type { MonitoringObservation } from "./observations.js";
 interface MonitoringValue {
   /** The Client Agent the value is about. */
   readonly client: AgentCard;
+  /** The value just before this observation, after older entries expired. */
+  readonly previous: number;
   readonly value: number;
 }
 
@@ -121,12 +123,13 @@ function clientConversationLoad(): MonitoringFeature {
         return [];
       }
       const key = clientKey(client);
-      const recent = [
-        ...(starts.get(key) ?? []).filter((at) => timestamp - at < WINDOW),
-        timestamp,
-      ];
+      const recent = (starts.get(key) ?? []).filter(
+        (at) => timestamp - at < WINDOW,
+      );
+      const previous = recent.length;
+      recent.push(timestamp);
       starts.set(key, recent);
-      return [{ client, value: recent.length }];
+      return [{ client, previous, value: recent.length }];
     },
   };
 }
@@ -139,20 +142,13 @@ function threshold(
   feature: MonitoringFeature,
   threshold: number,
 ): MonitoringSignature {
-  const reached = new Set<string>();
   return {
     features: [feature],
     evaluate: (values) =>
-      (values.get(feature) ?? []).flatMap(({ client, value }) => {
-        const key = clientKey(client);
-        if (value < threshold) {
-          reached.delete(key);
+      (values.get(feature) ?? []).flatMap(({ client, previous, value }) => {
+        if (previous >= threshold || value < threshold) {
           return [];
         }
-        if (reached.has(key)) {
-          return [];
-        }
-        reached.add(key);
         return [
           { client, reason: `${value} reached the threshold of ${threshold}.` },
         ];
