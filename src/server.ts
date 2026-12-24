@@ -77,6 +77,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 const noReceipt: Receipt = () => Effect.succeed([]);
+const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
 const emptyConversation: Conversation = {
   awaitingReply: false,
@@ -147,11 +148,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
                 },
                 sent.timestamp,
               )
-              .pipe(
-                Effect.catchAll(() =>
-                  Effect.succeed({ type: "unavailable" } as const),
-                ),
-              );
+              .pipe(Effect.catchAll(unavailable));
       if (result.type === "unavailable") {
         return result;
       }
@@ -177,9 +174,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
           times: 1,
           while: (error) => error._tag === "ConversationChanged",
         }),
-        Effect.catchTag("ConversationChanged", () =>
-          Effect.succeed({ type: "unavailable" } as const),
-        ),
+        Effect.catchTag("ConversationChanged", unavailable),
       );
       return withConversationLock(locks, id, attempt);
     },
