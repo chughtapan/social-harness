@@ -25,12 +25,12 @@ import {
   conversationClosed,
   PapError,
   papRequests,
+  sessionVerifier,
   unknownConversation,
 } from "./requests.js";
-import { PapId, sessionVerifier } from "./session.js";
 
 const postBody = Schema.Struct({
-  id: PapId,
+  id: Schema.String.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
   message: Schema.optional(
     Schema.Struct({
       author: Schema.Struct({ type: Schema.String }),
@@ -55,8 +55,7 @@ type Route =
 
 /**
  * The `poppy` setting: the public `url` under which the endpoint is served,
- * the company's `identifier`, and `allowLoopbackAgents`, which lets personal
- * agents on this machine be verified, for tests and local runs.
+ * the company's `identifier`, and `allowLoopbackAgents` for local HTTPS agents.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const clientAgentEndpointsSetting = Schema.Struct({
@@ -74,17 +73,14 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     store,
     norms,
     url,
-    identifier,
-    allowLoopbackAgents,
-  }: {
+    ...session
+  }: typeof clientAgentEndpointsSetting.Type & {
     readonly conversations: Conversations;
     readonly store: Store;
     readonly norms: Norms;
-    readonly url: URL;
-    readonly identifier: string;
-    readonly allowLoopbackAgents: boolean;
+    readonly ca?: string;
   }) {
-    const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
+    const verify = sessionVerifier(session);
     const run = Runtime.runPromise(yield* Effect.runtime());
     const prefix = url.pathname.replace(/\/$/u, "");
     const base = `${prefix}/conversations`;
@@ -124,16 +120,6 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
         return yield* post(route, addressed.pathname, body, query);
       }).pipe(
         Effect.catchTags({
-          SessionRefused: ({ description }) =>
-            Effect.succeed(
-              errorResponse(
-                new PapError({
-                  status: 400,
-                  code: "invalid_session",
-                  description,
-                }),
-              ),
-            ),
           PapError: (error) => Effect.succeed(errorResponse(error)),
           ConversationError: ({ type }) =>
             Effect.succeed(

@@ -4,8 +4,13 @@
  * delegations it signs. A test can sign them wrongly to see them refused.
  */
 
-import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
-import { NodeHttpServer } from "@effect/platform-node";
+import {
+  Command,
+  FileSystem,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "@effect/platform";
+import { NodeContext, NodeHttpServer } from "@effect/platform-node";
 import { Effect } from "effect";
 import {
   calculateJwkThumbprint,
@@ -17,7 +22,8 @@ import {
 } from "jose";
 import { createHash, randomBytes } from "node:crypto";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- NodeHttpServer owns the agent listener's lifetime.
-import { createServer } from "node:http";
+import { createServer } from "node:https";
+import { join } from "node:path";
 
 /** What a test changes about one Session JWT and its delegation. Each field replaces what the agent would sign. */
 export interface Signing {
@@ -97,27 +103,60 @@ const sessionJwt = Effect.fn("sessionJwt")(function* (
   );
 }, Effect.orDie);
 
-/**
- * A personal agent whose metadata and key set are on a free port of
- * `127.0.0.1`, so its `client_id` is an HTTP loopback URL. Every other URL
- * of its origin serves the same metadata.
- *
- * `request` builds a request to `url` as the agent sends it, with a fresh
- * Session JWT for `userId` and the company `audience`, and `Poppy-Version`
- * 1.0, changed by `signing`.
- */
+/** A throwaway certificate for the agent's HTTPS metadata and key set. */
+const certificate = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const directory = yield* fs.makeTempDirectoryScoped();
+  const key = join(directory, "key.pem");
+  const file = join(directory, "cert.pem");
+  const result = yield* Command.exitCode(
+    Command.make(
+      "openssl",
+      "req",
+      "-x509",
+      "-newkey",
+      "ec",
+      "-pkeyopt",
+      "ec_paramgen_curve:P-256",
+      "-nodes",
+      "-days",
+      "1",
+      "-subj",
+      "/CN=agent.test",
+      "-addext",
+      "subjectAltName=DNS:agent.test",
+      "-keyout",
+      key,
+      "-out",
+      file,
+    ),
+  );
+  if (result !== 0) {
+    return yield* Effect.dieMessage(
+      "Could not create the test agent's TLS certificate.",
+    );
+  }
+  return {
+    file,
+    key: yield* fs.readFileString(key),
+    cert: yield* fs.readFileString(file),
+  };
+}).pipe(Effect.provide(NodeContext.layer));
+
+/** A personal agent that serves its metadata and signs each request for the given audience. */
 export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
   readonly audience: string;
 }) {
   const signingKey = yield* namedKey();
-  const server = yield* NodeHttpServer.make(createServer, {
+  const { key, cert, file } = yield* certificate;
+  const server = yield* NodeHttpServer.make(() => createServer({ key, cert }), {
     host: "127.0.0.1",
     port: 0,
   });
   if (server.address._tag !== "TcpAddress") {
     return yield* Effect.dieMessage("Expected agent TCP listener");
   }
-  const origin = `http://127.0.0.1:${server.address.port}`;
+  const origin = `https://agent.test:${server.address.port}`;
   const clientId = `${origin}/agent.json`;
   yield* server.serve(
     Effect.gen(function* () {
@@ -179,5 +218,5 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
       });
     });
 
-  return { origin, request };
+  return { origin, request, cert, file };
 });
