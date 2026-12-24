@@ -1,0 +1,41 @@
+---
+title: Identity
+---
+
+## Agent identity
+
+### `ClientId`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">ClientId</span>` = string & Brand<"ClientId">;`
+</pre>
+
+The application the Client Agent uses.
+
+### `UserId`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">UserId</span>` = string & Brand<"UserId">;`
+</pre>
+
+Identifies a user of the application.
+
+### `AgentId`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">AgentId</span>` = string & Brand<"AgentId">;`
+</pre>
+
+Distinguishes agents acting for the same user.
+
+### `AgentCard`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">AgentCard</span>` {`
+`   readonly clientId:  `[`ClientId`](/reference/identity#clientid)`;`
+`   readonly userId:  `[`UserId`](/reference/identity#userid)`;`
+`   readonly agentId:  `[`AgentId`](/reference/identity#agentid)`;`
+`}`
+</pre>
+
+The three IDs together identify one Client Agent.
