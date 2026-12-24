@@ -523,11 +523,14 @@ it("answers a message posted with wait with the server agent's reply in the same
         { body: { id: "question", message: text("When are you open?") } },
       ),
     );
-    yield* callTool(alice, "read_events", {
+    const { events } = yield* callTool(alice, "read_events", {
       conversationId,
       cursor,
       wait: 25,
     });
+    if (events.length === 0) {
+      return yield* Effect.fail("Timed out waiting for the question.");
+    }
     yield* send(alice, {
       conversationId,
       message: say("From nine"),
