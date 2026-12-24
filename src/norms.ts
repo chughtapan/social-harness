@@ -1,13 +1,14 @@
 /** @file Published norms, the facts held by an instance and the schemas for message fields. */
 import { Ajv } from "ajv";
 import { Either, type JSONSchema, Order, Predicate, Schema } from "effect";
-import type { Message } from "./messages.js";
+import { type Message, senderRole } from "./messages.js";
 import {
   compileDocuments,
   definitionOf,
   FORMATS,
   hasFormat,
   isSatisfied,
+  judgedFields,
 } from "./norms/hosted.js";
 
 /** The hosted endpoints consume the compiler and the Lisp wire format. */
@@ -136,37 +137,46 @@ const decode = Schema.decodeUnknownEither(norm, { onExcessProperty: "error" });
 
 /** The built-in text exchange used by the default PAP deployment. */
 export const messageNorm = Either.getOrThrow(
-  readDefinition({
-    name: "message",
-    description: "Either agent can send a text message.",
-    messageTypes: {
-      say: {
-        senders: ["client", "server"],
-        starts: true,
-        ends: true,
-        fields: {
-          type: "object",
-          properties: { text: { type: "string", minLength: 1 } },
-          required: ["text"],
-          additionalProperties: false,
-        },
-      },
-    },
-  }),
+  compileDefinitions([
+    `(norm message :description "Either agent can send a text message.")
+(message say :by (client server) :starts true :ends true
+  (field text :type string :min-length 1))`,
+  ]),
 );
 
-/** Compile each published message type and its field schema once. */
+/** Compile each published message type, its field schema and its text rules once. */
 export function compileDefinitions(documents: readonly string[]) {
   return Either.gen(function* () {
     const declarations = yield* compileDocuments(documents);
-    return yield* Either.all(
-      declarations.map((declaration) =>
-        Either.map(readDefinition(definitionOf(declaration)), (norm) => ({
-          ...norm,
-          document: declaration.document,
-        })),
-      ),
+    const rules = new Map<string, ReturnType<typeof judgedFields>>();
+    const published = yield* Either.all(
+      declarations.map((declaration) => {
+        for (const form of declaration.forms) {
+          const fields = judgedFields(declaration.name, form);
+          if (fields.length > 0) {
+            rules.set(`${declaration.name}.${form.performative}`, fields);
+          }
+        }
+        return Either.map(
+          readDefinition(definitionOf(declaration)),
+          (norm) => ({
+            ...norm,
+            document: declaration.document,
+          }),
+        );
+      }),
     );
+    return {
+      published,
+      hasTextRules: rules.size > 0,
+      rulesFor: ({ fields }: Message) => {
+        const key = `${String(fields.norm)}.${String(fields.type)}`;
+        return (
+          rules.get(key)?.filter(({ field }) => Object.hasOwn(fields, field)) ??
+          []
+        );
+      },
+    };
   });
 }
 
@@ -193,7 +203,7 @@ export function transition(
   if (feedback.length > 0) {
     return { type: "rejected", feedback };
   }
-  const sender = message.sender === "server" ? "server" : "client";
+  const sender = senderRole(message.sender);
   const { senders } = definition;
   if (!("recipientOf" in senders) && !senders.includes(sender)) {
     return reject(`The ${sender} may not send this message type.`);

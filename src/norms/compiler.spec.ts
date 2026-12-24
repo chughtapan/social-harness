@@ -75,7 +75,9 @@ it("compiles every shipped norm document to the norm its file is named for", () 
     for (const file of files) {
       const document = yield* fs.readFileString(join(shipped, file));
       expect(compileDefinitions([document])).toMatchObject(
-        Either.right([{ name: file.replace(/\.lisp$/u, ""), document }]),
+        Either.right({
+          published: [{ name: file.replace(/\.lisp$/u, ""), document }],
+        }),
       );
     }
   }).pipe(Effect.provide(NodeContext.layer)));

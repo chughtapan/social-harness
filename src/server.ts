@@ -113,11 +113,11 @@ export type Conversations = Effect.Effect.Success<
 /** The shared conversation operations used by both adapters. */
 export const openConversations = Effect.fn("openConversations")(function* (
   store: Store,
-  published: readonly Norm[] = [messageNorm],
+  published?: readonly Norm[],
   rules: readonly FirewallRule[] = [],
 ) {
   const norms = new Map<string, Norm>(
-    published.map((norm) => [norm.name, norm]),
+    (published ?? messageNorm.published).map((norm) => [norm.name, norm]),
   );
   const policy = firewall(rules);
   const cache = yield* Cache.make<ConversationId, Conversation>({

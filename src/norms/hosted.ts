@@ -9,7 +9,7 @@ import { type Finding, type Sent, structureCheck } from "./structure-check.js";
 /** Checked norm declarations. */
 export { compileDocuments, definitionOf } from "./compiler.js";
 /** Formats and relation operators used by both syntax and schema validation. */
-export { FORMATS, hasFormat, isSatisfied } from "./norm.js";
+export { FORMATS, hasFormat, isSatisfied, judgedFields } from "./norm.js";
 
 /** Instructions for writing an act, addressed to an agent. */
 export { ACT_SYNTAX } from "./lisp.js";
@@ -118,7 +118,7 @@ export function compileNorms(
       })),
       structureCheck: structureCheck(norms, readAct),
       hasTextRules: norms.some((norm) =>
-        norm.forms.some((form) => judgedFields(form).length > 0),
+        norm.forms.some((form) => judgedFields(norm.name, form).length > 0),
       ),
     })),
   );
