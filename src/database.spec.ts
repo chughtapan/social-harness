@@ -4,7 +4,8 @@ import { Deferred, Effect, FastCheck as fc, Fiber } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
 import { type EventStore, openEvents } from "./database.js";
-import { externalConversationId, PAGE_SIZE } from "./messages.js";
+import { PAGE_SIZE } from "./events.js";
+import { externalConversationId } from "./messages.js";
 
 const one = externalConversationId.make("one");
 const two = externalConversationId.make("two");

@@ -31,19 +31,21 @@ import {
   messagesIn,
 } from "./database/events.js";
 import {
+  type BaseEvent,
+  type Page,
+  PAGE_SIZE,
+  type ReadEventsParams,
+} from "./events.js";
+import {
   type CheckedMessage,
   type CheckRecord,
   checkRecordSchema,
 } from "./firewall.js";
 import {
   AgentName,
-  type BaseEvent,
   ConversationId,
   externalConversationId,
   MsgId,
-  type Page,
-  PAGE_SIZE,
-  type ReadEventsParams,
   type TextMessage,
 } from "./messages.js";
 

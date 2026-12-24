@@ -1,100 +1,50 @@
-/** @file What monitoring observes: each stored message joined with its firewall result. */
+/** @file Monitoring observes each submission together with its firewall result. */
 
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
+import type { AgentCard, ConversationId } from "../messages.js";
 import {
-  type AgentCard,
-  AgentId,
   type BaseEvent,
-  ClientId,
-  type ConversationId,
-  externalMsgId,
-  type Message,
-  UserId,
-} from "../messages.js";
+  checkedMessages,
+  type ConversationMessageEvent,
+  type FirewallEvent,
+} from "../events.js";
 
 /**
- * A stored message with its firewall result. `timestamp` is when it was
- * stored, in Unix milliseconds.
+ * A stored message with its firewall result.
  *
  * @category Monitoring
  */
-export interface MonitoringObservation {
-  readonly conversationId: ConversationId;
-  readonly timestamp: number;
-  readonly message: Message;
+export interface MonitoringObservation extends ConversationMessageEvent {
   /** The conversation's Client Agent, which sent its first message. */
   readonly client: AgentCard;
-  readonly result: "allowed" | "blocked";
+  readonly result: FirewallEvent["type"];
   /** Whether this is the conversation's first message. */
   readonly startsConversation: boolean;
 }
 
-const result = Schema.Literal("allowed", "blocked");
-
-const isObserved = Schema.is(Schema.Union(Schema.Literal("message"), result));
-
-const decode = Schema.decodeUnknown(
-  Schema.Union(
-    Schema.Struct({
-      type: Schema.Literal("message"),
-      message: Schema.Struct({
-        id: externalMsgId,
-        sender: Schema.Union(
-          Schema.Literal("server"),
-          Schema.Struct({
-            clientId: ClientId,
-            userId: UserId,
-            agentId: AgentId,
-          }),
-        ),
-        fields: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-      }),
-    }),
-    Schema.Struct({ type: result, msgId: externalMsgId }),
-  ),
-);
-
-/**
- * Builds observations. The function it returns takes each stored event in
- * append order and returns an observation when the event is the firewall
- * result of a message.
- */
+/** Build one observation for each checked message in the stream. */
 export function observations() {
   const clients = new Map<ConversationId, AgentCard>();
-  // Each conversation records the check before its next message.
-  const pending = new Map<
-    ConversationId,
-    Pick<MonitoringObservation, "timestamp" | "message">
-  >();
+  const next = checkedMessages();
   return Effect.fnUntraced(function* (
     stored: BaseEvent,
   ): Effect.fn.Return<MonitoringObservation | undefined> {
-    if (!isObserved(stored.type)) {
+    const pair = yield* next(stored);
+    if (!pair) {
       return undefined;
     }
-    const { conversationId, timestamp } = stored;
-    const event = yield* decode(stored).pipe(Effect.orDie);
-    if (event.type === "message") {
-      pending.set(conversationId, { message: event.message, timestamp });
-      return undefined;
-    }
-    const sent = pending.get(conversationId);
-    if (sent === undefined || sent.message.id !== event.msgId) {
-      return undefined;
-    }
-    pending.delete(conversationId);
-    const known = clients.get(conversationId);
+    const { sent, check } = pair;
+    const known = clients.get(sent.conversationId);
     const client = known ?? sent.message.sender;
     if (client === "server") {
       return undefined;
     }
-    clients.set(conversationId, client);
+    clients.set(sent.conversationId, client);
     return {
       ...sent,
-      conversationId,
       client,
       startsConversation: known === undefined,
-      result: event.type,
+      result: check.type,
     };
   });
 }

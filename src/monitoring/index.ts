@@ -6,7 +6,8 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
-import type { AgentCard, BaseEvent, MsgId } from "../messages.js";
+import type { BaseEvent } from "../events.js";
+import type { AgentCard, MsgId } from "../messages.js";
 import { observations } from "./observations.js";
 import { type monitoringSetting, observer } from "./signatures.js";
 
