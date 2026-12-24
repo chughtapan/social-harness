@@ -17,12 +17,13 @@ import { compileDefinitions } from "../../norms.js";
 /** Two small norms, so the skill has more than one document. */
 const documents = [
   `(norm exchange :description "Open and close.")
-(message open :by client :starts true :sets opened)
-(message close :by server :when opened :ends true)
+(message open :sender client (effect (start-instance) (set opened)))
+(message close :sender server (precondition opened) (effect (end-instance)))
 `,
   `(norm ask :description "Ask once.")
-(message question :by client :starts true :ends true
-  (field words :type string :max-length 80))
+(message question :sender client
+  (field words :type string :max-length 80)
+  (effect (start-instance) (end-instance)))
 `,
 ];
 

@@ -353,7 +353,7 @@ agent learns of the account from a sign-in entry in its inbox, which wakes a
 
 With norms, a personal agent sends each act in `data`, as an object with its
 `performative`, its `norm` and its `fields`, and no `text`. The act is sent
-as the text the [norm language](./norms.md#acts) writes, and every stored act
+as the text the [norm language](./norms.md) writes, and every stored act
 is shown to the personal agent as such an object. Without norms, a message is
 `text`, with no `data`. A message the endpoint cannot send as either gets
 `invalid_request`, which says what to send.

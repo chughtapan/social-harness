@@ -1,41 +1,12 @@
 /** @file Parsed norm declarations and constraints shared by the compiler and the norm service. */
 
-import { Predicate, Schema } from "effect";
+import { Schema } from "effect";
+import type { Condition, Effect, Sender } from "./message-type.js";
 
-/** Facts are named within a norm. */
-export const fact = Schema.NonEmptyString.pipe(Schema.brand("Fact"));
 /** The message type within its norm. */
 export const messageTypeName = Schema.NonEmptyString.pipe(
   Schema.brand("MessageTypeName"),
 );
-/** A starting message names at least one sender role. */
-export const roles = Schema.NonEmptyArray(Schema.Literal("client", "server"));
-const senders = Schema.Union(roles, Schema.Struct({ recipientOf: fact }));
-const delay = Schema.Struct({ fact, secondsField: Schema.NonEmptyString });
-const limit = Schema.Int.pipe(Schema.positive());
-const operator = Schema.Literal("equals", "member", "subset");
-const relation = Schema.Struct({
-  field: Schema.NonEmptyString,
-  operator,
-  source: Schema.Union(
-    Schema.Struct({ type: messageTypeName, field: Schema.NonEmptyString }),
-    Schema.Struct({ fact, field: Schema.NonEmptyString }),
-  ),
-});
-
-/** Check the operator before comparing the two field types. */
-export const isOperator = Schema.is(operator);
-/** A message limit counts permitted sends within one instance. */
-export const isMessageLimit = Schema.is(limit);
-
-/** Only follow-ups may depend on earlier messages. */
-export const followUpConstraints = {
-  senders,
-  max: Schema.optional(limit),
-  after: Schema.optional(delay),
-  relations: Schema.optional(Schema.Array(relation)),
-};
-
 /** A norm and the document it was compiled from. */
 export interface Norm {
   readonly name: string;
@@ -47,20 +18,12 @@ export interface Norm {
 /** One message declaration before the compiler converts its fields to JSON Schema. */
 export interface Form {
   readonly name: string;
-  readonly senders: Senders;
+  readonly sender: Sender;
   readonly fields: readonly Field[];
-  readonly starts: boolean;
-  readonly ends: boolean;
-  readonly when: readonly string[];
-  readonly clears: readonly string[];
-  readonly sets: readonly string[];
-  readonly max?: number;
-  readonly after?: Delay;
-  readonly relations: readonly Relation[];
+  readonly maxPerInstance?: number;
+  readonly precondition?: Condition;
+  readonly effect: Effect;
 }
-
-/** A list of roles or the recipient of the message that set a fact. */
-export type Senders = typeof senders.Encoded;
 
 /**
  * One field of a form or of a record. A message must include it unless it is
@@ -111,20 +74,6 @@ export type Shape =
 export const FORMATS = ["date", "time", "date-time", "duration"] as const;
 /** One of {@link FORMATS}. */
 export type Format = (typeof FORMATS)[number];
-
-/**
- * A required wait before a message. The earlier message that set `fact` carries a
- * number of seconds in its field `secondsField`. The new message may be sent
- * only once that many seconds have passed since the earlier message.
- */
-export type Delay = typeof delay.Encoded;
-
-/**
- * A constraint between a field of this message and a field of an earlier message.
- * `field` must equal the source field (`equals`), be one of its items
- * (`member`), or have only items found in it (`subset`).
- */
-export type Relation = typeof relation.Encoded;
 
 /**
  * Whether `text` is a valid name for a norm, message type, field or fact: a
@@ -186,28 +135,6 @@ export function hasFormat(text: string, format: Format): boolean {
   }
 }
 
-/** Whether `actual` satisfies the operator against `expected`: equal to it, one of its items, or a subset of its items. */
-export function isSatisfied(
-  operator: Relation["operator"],
-  actual: unknown,
-  expected: unknown,
-) {
-  const among = (item: unknown) =>
-    Array.isArray(expected) && expected.some((other) => isEqual(item, other));
-  switch (operator) {
-    case "equals":
-      return isEqual(actual, expected);
-    case "member":
-      return among(actual);
-    case "subset":
-      return Array.isArray(actual) && actual.every(among);
-    default: {
-      const exhaustive: never = operator;
-      return exhaustive;
-    }
-  }
-}
-
 /** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */
 function isDuration(text: string): boolean {
   const [days = "", time, ...more] = text.slice(1).split("T");
@@ -225,31 +152,4 @@ function isDuration(text: string): boolean {
 function isCalendarDate(date: string): boolean {
   const day = new Date(`${date}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(date);
-}
-
-/** Whether two values are the same: lists in the same order, and records with the same fields in any order. */
-function isEqual(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return (
-      left.length === right.length &&
-      left.every((item, index) => {
-        const other: unknown = right[index];
-        return other !== undefined && isEqual(item, other);
-      })
-    );
-  }
-  if (!Predicate.isRecord(left) || !Predicate.isRecord(right)) {
-    return left === right;
-  }
-  const names = Object.keys(left);
-  return (
-    names.length === Object.keys(right).length &&
-    names.every((name) => {
-      const mine = left[name];
-      const theirs = Object.hasOwn(right, name) ? right[name] : undefined;
-      return (
-        mine !== undefined && theirs !== undefined && isEqual(mine, theirs)
-      );
-    })
-  );
 }

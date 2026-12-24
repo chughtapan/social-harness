@@ -125,7 +125,7 @@ it(
       yield* fs.makeDirectory(join(sharnessd.directory, "norms"));
       yield* fs.writeFileString(
         join(sharnessd.directory, "norms", "exchange.lisp"),
-        "(norm exchange)\n(message open :by client :starts true :ends true)\n",
+        "(norm exchange)\n(message open :sender client (effect (start-instance) (end-instance)))\n",
       );
       const url = `http://${sharnessd.host}/poppy`;
       yield* sharnessd.configure({

@@ -1,17 +1,20 @@
 /** @file Parse norm declarations without evaluating them. */
 
-import { Either, Schema } from "effect";
+import { Either } from "effect";
 import {
-  type Delay,
+  type Condition,
+  type Effect,
+  type FactContent,
+  isSender,
+  type Value,
+} from "./message-type.js";
+import {
   type Field,
   type Form,
   type Format,
   FORMATS,
-  isOperator,
+  isName,
   type Norm,
-  type Relation,
-  roles,
-  type Senders,
   type Shape,
 } from "./norm.js";
 
@@ -25,7 +28,7 @@ type SExpression =
   | { readonly kind: "list"; readonly values: readonly SExpression[] };
 
 /**
- * One declaration of a document, such as `(message offer :by server ...)`: its
+ * One declaration of a document, such as `(message offer :sender server ...)`: its
  * keyword, its name, its `:attribute value` pairs and its remaining items.
  */
 interface Declaration {
@@ -81,74 +84,201 @@ export function readNorm(document: string): Read<Norm> {
   });
 }
 
-/** Parses a `message` declaration into a form. Its attributes give the turn rule, and its child lists give the fields and relations. */
+/** Parses a `message` declaration into a form: its sender and limit, its fields, and at most one precondition and one effect. */
 function readForm(form: Declaration): Read<Form> {
   return Either.gen(function* () {
-    const starts = yield* booleanAttribute(form, ":starts");
-    const ends = yield* booleanAttribute(form, ":ends");
-    yield* checkAttributes(form, [
-      ":by",
-      ":starts",
-      ":ends",
-      ...(starts ? [] : [":when", ":after", ":max"]),
-      ...(ends ? [] : [":sets"]),
-      ...(starts || ends ? [] : [":clears"]),
-    ]);
+    yield* checkAttributes(form, [":sender", ":max-per-instance"]);
+    const sender = symbol(form.attributes.get(":sender"));
+    if (!isSender(sender)) {
+      return yield* Either.left(":sender takes client, server or either.");
+    }
     const children = yield* Either.all(form.children.map(readDeclaration));
-    if (children.some(({ kind }) => kind !== "field" && kind !== "relation")) {
+    const ofKind = (wanted: string) =>
+      children.filter(({ kind }) => kind === wanted);
+    const fields = ofKind("field");
+    const [precondition, ...otherPreconditions] = ofKind("precondition");
+    const [effect, ...otherEffects] = ofKind("effect");
+    const known = [precondition, effect].filter((child) => child !== undefined);
+    if (
+      otherPreconditions.length + otherEffects.length > 0 ||
+      fields.length + known.length !== children.length
+    ) {
       return yield* Either.left(
-        "A message declaration contains fields and relations.",
+        "A message contains fields, at most one precondition and at most one effect.",
       );
     }
     return {
       name: form.name ?? "",
-      senders: yield* readSenders(form),
-      fields: yield* Either.all(
-        children
-          .filter(({ kind }) => kind === "field")
-          .map((child) => readField(child)),
-      ),
-      starts,
-      ends,
-      when: yield* names(form.attributes.get(":when")),
-      clears: yield* names(form.attributes.get(":clears")),
-      sets: yield* names(form.attributes.get(":sets")),
-      max: yield* numberAttribute(form, ":max"),
-      after: yield* readDelay(form),
-      relations: yield* Either.all(
-        children.filter(({ kind }) => kind === "relation").map(readRelation),
-      ),
+      sender,
+      fields: yield* Either.all(fields.map((child) => readField(child))),
+      maxPerInstance: yield* numberAttribute(form, ":max-per-instance"),
+      precondition:
+        precondition === undefined
+          ? undefined
+          : yield* readPrecondition(precondition),
+      effect: effect === undefined ? {} : yield* readEffect(effect),
     };
   });
 }
 
-/** Parses `:by`, which says who may send the message: `client`, `server`, both, or `(recipient (fact name))`. */
-function readSenders(form: Declaration): Read<Senders> {
-  const node = form.attributes.get(":by");
-  if (node?.kind === "list" && symbol(node.values[0]) === "recipient") {
-    const fact = node.values.length === 2 ? factOf(node.values[1]) : undefined;
-    return fact === undefined
-      ? Either.left("A recipient sender selector is (recipient (fact name)).")
-      : Either.right({ recipientOf: fact });
+/** Parses `(precondition condition)`. */
+function readPrecondition(form: Declaration): Read<Condition> {
+  const [required, ...rest] = form.children;
+  return required === undefined || rest.length > 0 || form.attributes.size > 0
+    ? Either.left("A precondition contains one condition.")
+    : readCondition(required);
+}
+
+/** Parses a condition: a fact’s name, or an operator applied to conditions or values. */
+function readCondition(node: SExpression): Read<Condition> {
+  if (node.kind !== "list") {
+    return Either.map(readFact(node), (fact) => ({ fact }));
   }
-  return Either.filterOrLeft(
-    names(node),
-    Schema.is(roles),
-    () => "Use :by client, :by server or :by (client server).",
+  const [head, ...operands] = node.values;
+  const operator = symbol(head);
+  switch (operator) {
+    case undefined:
+      return Either.left("A condition starts with an operator.");
+    case "and":
+    case "or":
+      return operands.length === 0
+        ? Either.left(`${operator} takes at least one condition.`)
+        : Either.map(Either.all(operands.map(readCondition)), (conditions) =>
+            operator === "and" ? { and: conditions } : { or: conditions },
+          );
+    case "not":
+      return Either.flatMap(only(operator, operands), (operand) =>
+        Either.map(readCondition(operand), (not) => ({ not })),
+      );
+    case "elapsed":
+      return Either.flatMap(only(operator, operands), (operand) =>
+        Either.map(readFact(operand), (fact) => ({ elapsed: { fact } })),
+      );
+    case "equals":
+      return Either.map(readPair(operator, operands), (equals) => ({ equals }));
+    case "member":
+      return Either.map(readPair(operator, operands), (member) => ({ member }));
+    case "subset":
+      return Either.map(readPair(operator, operands), (subset) => ({ subset }));
+    default:
+      return Either.left(
+        "A condition is a fact or one of and, or, not, equals, member, subset and elapsed.",
+      );
+  }
+}
+
+function only(
+  operator: string,
+  [operand, ...rest]: readonly SExpression[],
+): Read<SExpression> {
+  return operand === undefined || rest.length > 0
+    ? Either.left(`${operator} takes one operand.`)
+    : Either.right(operand);
+}
+
+function readPair(
+  operator: string,
+  [left, right, ...rest]: readonly SExpression[],
+): Read<readonly [Value, Value]> {
+  return left === undefined || right === undefined || rest.length > 0
+    ? Either.left(`${operator} compares two values.`)
+    : Either.all([readValue(left), readValue(right)]);
+}
+
+/** Parses `(effect ...)`, whose items start or end the instance and set or clear facts. */
+function readEffect(form: Declaration): Read<Effect> {
+  return Either.gen(function* () {
+    yield* checkAttributes(form, []);
+    const changes = yield* Either.all(form.children.map(readChange));
+    const facts = changes.flatMap(({ fact }) => fact ?? []);
+    const flags = changes.length - facts.length;
+    const starts = changes.some(({ kind }) => kind === "start-instance");
+    const ends = changes.some(({ kind }) => kind === "end-instance");
+    if (
+      new Set(facts).size !== facts.length ||
+      flags !== Number(starts) + Number(ends)
+    ) {
+      return yield* Either.left(
+        "An effect changes each fact once, and starts or ends the instance once.",
+      );
+    }
+    const clears = changes.flatMap((change) =>
+      change.kind === "clear" ? [change.fact] : [],
+    );
+    const sets = changes.flatMap((change) =>
+      change.kind === "set" ? [[change.fact, change.content] as const] : [],
+    );
+    return {
+      ...(starts ? { startInstance: true } : {}),
+      ...(ends ? { endInstance: true } : {}),
+      ...(clears.length > 0 ? { clearFacts: clears } : {}),
+      ...(sets.length > 0 ? { setFacts: Object.fromEntries(sets) } : {}),
+    };
+  });
+}
+
+/** One item of an effect. */
+type Change =
+  | { readonly kind: "start-instance" | "end-instance"; readonly fact?: never }
+  | { readonly kind: "clear"; readonly fact: string }
+  | {
+      readonly kind: "set";
+      readonly fact: string;
+      readonly content: FactContent;
+    };
+
+/** Parses `(start-instance)`, `(end-instance)`, `(clear fact)`, `(set fact)` or `(set fact ?value)`. */
+function readChange(node: SExpression): Read<Change> {
+  const [head, name, content, ...rest] =
+    node.kind === "list" ? node.values : [];
+  const kind = symbol(head);
+  if ((kind === "start-instance" || kind === "end-instance") && !name) {
+    return Either.right({ kind });
+  }
+  if (kind === "clear" && !content) {
+    return Either.map(readFact(name), (fact) => ({ kind, fact }));
+  }
+  if (kind === "set" && rest.length === 0) {
+    return Either.gen(function* () {
+      const fact = yield* readFact(name);
+      return {
+        kind,
+        fact,
+        content: content ? yield* readContent(content) : true,
+      };
+    });
+  }
+  return Either.left(
+    "An effect contains (start-instance), (end-instance), (clear fact), (set fact) and (set fact ?value).",
   );
 }
 
-/** Parses a delay, written `:after (fact field)`: the fact to wait on, then the field of the message that set it which holds the number of seconds. */
-function readDelay(form: Declaration): Read<Delay | undefined> {
-  const after = form.attributes.get(":after");
-  if (after === undefined) {
-    return Either.right(undefined);
+function readContent(node: SExpression): Read<FactContent> {
+  return Either.flatMap(readValue(node), (content) =>
+    "fact" in content
+      ? Either.left("Set a fact to a field, ?sender or ?recipient.")
+      : Either.right(content),
+  );
+}
+
+/** Parses a value: `?sender` and `?recipient` are the message’s agents, any other `?name` is a field, and a bare name is a fact. */
+function readValue(node: SExpression): Read<Value> {
+  const name = symbol(node);
+  if (name === "?sender" || name === "?recipient") {
+    return Either.right({
+      participant: name === "?sender" ? "sender" : "recipient",
+    });
   }
-  const [fact, secondsField, ...more] =
-    after.kind === "list" ? after.values.map((item) => symbol(item)) : [];
-  return fact === undefined || secondsField === undefined || more.length > 0
-    ? Either.left(":after takes a fact and a field of seconds: (fact field).")
-    : Either.right({ fact, secondsField });
+  return name?.startsWith("?")
+    ? Either.right({ field: name.slice(1) })
+    : Either.map(readFact(node), (fact) => ({ fact }));
+}
+
+function readFact(node?: SExpression): Read<string> {
+  const name = symbol(node);
+  return name !== undefined && isName(name)
+    ? Either.right(name)
+    : Either.left("Name a fact here.");
 }
 
 /**
@@ -275,60 +405,7 @@ function readFormat(form: Declaration): Read<Format | undefined> {
     : Either.right(format);
 }
 
-/** Parses a relation, written `(relation operator field (previous type field))`. */
-function readRelation(form: Declaration): Read<Relation> {
-  return Either.gen(function* () {
-    yield* checkAttributes(form, []);
-    const operator = form.name;
-    const [field, source, ...rest] = form.children;
-    if (!isOperator(operator)) {
-      return yield* Either.left(
-        "A relation's operator is equals, member or subset.",
-      );
-    }
-    if (field?.kind !== "symbol" || source === undefined || rest.length !== 0) {
-      return yield* Either.left(
-        "A relation names its operator, its field and one value source.",
-      );
-    }
-    return {
-      operator,
-      field: field.value,
-      source: yield* readSource(source),
-    };
-  });
-}
-
-/** Read `(previous type field)` or `(previous (fact name) field)`. */
-function readSource(node: SExpression): Read<Relation["source"]> {
-  const [head, earlier, field, ...rest] =
-    node.kind === "list" ? node.values : [];
-  const named = symbol(field);
-  if (symbol(head) !== "previous" || named === undefined || rest.length !== 0) {
-    return Either.left(
-      "A value source is (previous message-type field) or (previous (fact name) field).",
-    );
-  }
-  const fact = factOf(earlier);
-  if (fact !== undefined) {
-    return Either.right({ fact, field: named });
-  }
-  const type = symbol(earlier);
-  return type === undefined
-    ? Either.left("Name a message type or (fact name).")
-    : Either.right({ type, field: named });
-}
-
-/** Returns the name in `(fact name)`, or undefined if the node is not that. */
-function factOf(node?: SExpression): string | undefined {
-  return node?.kind === "list" &&
-    node.values.length === 2 &&
-    symbol(node.values[0]) === "fact"
-    ? symbol(node.values[1])
-    : undefined;
-}
-
-/** Parses a list into a declaration. The first item is the keyword. For `norm`, `message`, `field` and `relation`, the second item is the name. */
+/** Parses a list into a declaration. The first item is the keyword. For `norm`, `message` and `field`, the second item is the name. */
 function readDeclaration(node: SExpression): Read<Declaration> {
   if (node.kind !== "list") {
     return Either.left("Expected a parenthesized declaration.");
@@ -337,7 +414,7 @@ function readDeclaration(node: SExpression): Read<Declaration> {
   if (head?.kind !== "symbol") {
     return Either.left("A declaration starts with a symbol.");
   }
-  const named = ["norm", "message", "field", "relation"].includes(head.value);
+  const named = ["norm", "message", "field"].includes(head.value);
   const first = tail[0];
   if (named && (first?.kind !== "symbol" || first.value.startsWith(":"))) {
     return Either.left("The declaration needs a name.");
@@ -391,18 +468,6 @@ function checkAttributes(
   return unknown === undefined
     ? Either.void
     : Either.left(`Unknown attribute ${unknown}.`);
-}
-
-/** Reads an attribute's value as a list of names. The value is one symbol or a list of symbols. A missing attribute gives an empty list. */
-function names(node?: SExpression): Read<readonly string[]> {
-  if (node === undefined) {
-    return Either.right([]);
-  }
-  const items = node.kind === "list" ? node.values : [node];
-  const named = items.flatMap((item) => symbol(item) ?? []);
-  return named.length === items.length
-    ? Either.right(named)
-    : Either.left("Expected a name or a list of names.");
 }
 
 /** Reads a `true` or `false` attribute. A missing attribute is false. */

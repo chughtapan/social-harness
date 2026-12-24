@@ -111,7 +111,7 @@ export const contentRules = Effect.fn("contentRules")(function* (
         instance: {
           norm: instance.norm.name,
           description: instance.norm.description,
-          facts: instance.state === "active" ? instance.facts : [],
+          facts: instance.state === "active" ? [...instance.facts.keys()] : [],
         },
       },
       provider,
