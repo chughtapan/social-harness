@@ -54,6 +54,8 @@ function makeStrictRules() {
     ],
     "sonarjs/max-lines-per-function": "off",
     "max-statements": "off",
+    "max-params": ["error", 6],
+    "@typescript-eslint/no-use-before-define": "off",
     complexity: ["error", { max: 16 }],
     "sonarjs/cyclomatic-complexity": "off",
     "sonarjs/cognitive-complexity": ["error", 20],
