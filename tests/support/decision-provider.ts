@@ -2,13 +2,13 @@
 
 import { Schema } from "effect";
 import type {
-  DecisionProvider,
+  DecisionClient,
   DecisionRequest,
   DecisionResponse,
 } from "../../src/decision-provider.js";
 
 /** How a test's provider answers. The test's firewall gives it its limits. */
-export type Answering = Pick<DecisionProvider, "answer">;
+export type Answering = Pick<DecisionClient, "answer">;
 
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];

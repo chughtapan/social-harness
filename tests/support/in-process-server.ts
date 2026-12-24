@@ -11,6 +11,7 @@ import {
 import { Effect } from "effect";
 import type { Norms } from "../../src/norms/index.js";
 import type { Answering } from "./decision-provider.js";
+import { makeDecisionProvider } from "../../src/decision-provider.js";
 import { type Firewall, makeFirewall } from "../../src/firewall.js";
 import { mcpHandler } from "../../src/mcp.js";
 import { AgentName } from "../../src/messages.js";
@@ -49,12 +50,14 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     options.firewall ??
       makeFirewall({
         norms: options.norms,
-        provider: options.provider && {
-          ...options.provider,
-          minimumProbability: 0.8,
-          timeoutMilliseconds: 5_000,
-          maximumConcurrentChecks: 4,
-        },
+        minimumProbability: 0.8,
+        maximumConcurrentChecks: 4,
+        provider:
+          options.provider &&
+          makeDecisionProvider({
+            ...options.provider,
+            timeoutMilliseconds: 5_000,
+          }),
         historyLimit: options.historyLimit,
       }),
   ).pipe(Effect.orDie);
