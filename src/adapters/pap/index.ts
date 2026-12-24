@@ -86,7 +86,13 @@ const RESPONSE_STATUS = {
 };
 const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
-const ACTIONS = new Map<string, "messages" | "close" | "handoff" | "events">([
+type Action = "messages" | "close" | "handoff" | "events";
+type Route = { readonly url: URL } & (
+  | { readonly action: "start"; readonly id: undefined }
+  | { readonly action: Action; readonly id: ConversationId }
+);
+
+const ACTIONS = new Map<string, Action>([
   ["POST messages", "messages"],
   ["POST close", "close"],
   ["POST handoff", "handoff"],
@@ -159,6 +165,22 @@ export function serverEndpoint(
   return app;
 }
 
+/** Unknown and foreign conversations have the same response. */
+const owned = Effect.fn("papOwner")(function* (
+  conversations: Conversations,
+  client: AgentCard,
+  id: string,
+) {
+  if (!Schema.is(IssuedConversationId)(id)) {
+    return yield* unknownConversation();
+  }
+  const state: ConversationState = yield* conversations.state(id);
+  if (!isDeepStrictEqual(client, state.client)) {
+    return yield* unknownConversation();
+  }
+  return { id, closed: state.closed };
+});
+
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* ({
@@ -201,7 +223,14 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
         });
       }
       const client = yield* verify(request, target);
-      return yield* exchange(client, request, route);
+      const verified =
+        route.action === "start"
+          ? route
+          : {
+              ...route,
+              id: (yield* owned(conversations, client, route.id)).id,
+            };
+      return yield* exchange(client, request, verified);
     });
     const endpoint: ClientAgentEndpoints = {
       paths: [base, ...skill.paths],
@@ -313,25 +342,10 @@ function routeOf(method: string, url: URL, base: string) {
   if (!url.pathname.startsWith(`${base}/`)) {
     return undefined;
   }
-  const [id, ...parts] = url.pathname.slice(base.length + 1).split("/");
+  const [id = "", ...parts] = url.pathname.slice(base.length + 1).split("/");
   const action = ACTIONS.get(`${method} ${parts.join("/")}`);
   return action ? { action, id, url } : undefined;
 }
-
-const owned = Effect.fn("papOwner")(function* (
-  conversations: Conversations,
-  client: AgentCard,
-  id: string,
-) {
-  if (!Schema.is(IssuedConversationId)(id)) {
-    return yield* unknownConversation();
-  }
-  const state: ConversationState = yield* conversations.state(id);
-  if (!isDeepStrictEqual(client, state.client)) {
-    return yield* unknownConversation();
-  }
-  return { id, closed: state.closed };
-});
 
 const query = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
   const cursor = searchParams.get("cursor") ?? "0";
@@ -352,15 +366,11 @@ function conversationHandler(conversations: Conversations, store: Store) {
   return Effect.fn("papConversation")(function* (
     client: AgentCard,
     request: Request,
-    route: NonNullable<ReturnType<typeof routeOf>>,
+    route: Route,
   ) {
-    const { cursor, wait } = yield* query(route.url.searchParams);
-    const reading = route.action === "events";
-    const id =
-      route.id === undefined
-        ? undefined
-        : (yield* owned(conversations, client, route.id)).id;
-    if ((reading || wait) && cursor !== "0") {
+    const { id, action, url } = route;
+    const { cursor, wait } = yield* query(url.searchParams);
+    if ((action === "events" || wait) && cursor !== "0") {
       if (!id) {
         return yield* invalidCursor();
       }
@@ -374,11 +384,14 @@ function conversationHandler(conversations: Conversations, store: Store) {
         return yield* invalidCursor();
       }
     }
-    const read = Effect.fnUntraced(function* (conversationId: ConversationId) {
+    const read = Effect.fnUntraced(function* (
+      conversationId: ConversationId,
+      seconds?: number,
+    ) {
       const page = yield* waitForEvents(conversations, client, {
         conversationId,
         cursor,
-        wait: reading ? wait : 0,
+        wait: seconds ?? 0,
       });
       const state = yield* conversations.state(conversationId);
       return {
@@ -391,10 +404,10 @@ function conversationHandler(conversations: Conversations, store: Store) {
         has_more: page.hasMore,
       } satisfies ConversationEventPage;
     });
-    if (reading && id) {
-      return Response.json(yield* read(id));
+    if (action === "events") {
+      return Response.json(yield* read(id, wait));
     }
-    const conversationId = yield* post(client, request, route, id);
+    const conversationId = yield* post(client, request, route);
     const status = id ? 202 : 201;
     if (!wait) {
       return Response.json({ conversation_id: conversationId }, { status });
@@ -428,8 +441,7 @@ function postHandler(conversations: Conversations, store: Store) {
   return Effect.fn("postPapRequest")(function* (
     client: AgentCard,
     request: Request,
-    { action, url }: NonNullable<ReturnType<typeof routeOf>>,
-    id?: ConversationId,
+    { action, url, id }: Route,
   ) {
     const body = yield* Effect.tryPromise({
       try: () => request.text(),
@@ -459,11 +471,10 @@ function postHandler(conversations: Conversations, store: Store) {
       if (!row) {
         return undefined;
       }
-      const { id: original } = yield* owned(
-        conversations,
-        client,
-        row.conversationId,
-      );
+      const original =
+        id === row.conversationId
+          ? id
+          : (yield* owned(conversations, client, row.conversationId)).id;
       const previous = yield* Schema.decodeUnknown(storedReceipt)(row.payload);
       if (previous.digest !== digest) {
         return yield* new PapError({
@@ -488,11 +499,11 @@ function postHandler(conversations: Conversations, store: Store) {
       },
     ];
     const perform = Effect.gen(function* () {
-      if (id && action === "close") {
+      if (action === "close") {
         yield* conversations.close(id, client, receipt);
         return id;
       }
-      if (id && action === "handoff") {
+      if (action === "handoff") {
         return yield* record(id, receipt);
       }
       const fields = input.message && fieldsOf(input.message);
@@ -511,7 +522,7 @@ function postHandler(conversations: Conversations, store: Store) {
       }
       return result.conversationId;
     });
-    // If a concurrent retry committed first, return its receipt.
+    // A concurrent retry can win the unique key. Return its receipt instead.
     return yield* perform.pipe(
       Effect.catchAll((error) =>
         Effect.flatMap(replay, (original) =>
@@ -520,10 +531,6 @@ function postHandler(conversations: Conversations, store: Store) {
       ),
     );
   });
-}
-
-function hash(value: string) {
-  return createHash("sha256").update(value).digest("base64url");
 }
 
 function wireEvent(
@@ -606,7 +613,7 @@ function skillEndpoints(norms: Norms, root: string) {
   const tasks = `${root}/tasks`;
   const skills = `${root}/skills`;
   const url = `${skills}/${name}/SKILL.md`;
-  const digest = `sha256:${createHash("sha256").update(text).digest("hex")}`;
+  const digest = `sha256:${hash(text, "hex")}`;
   const index = {
     $schema: SKILL_INDEX_SCHEMA,
     skills: [{ name, description, type: "skill-md", url, digest }],
@@ -626,4 +633,8 @@ function skillEndpoints(norms: Norms, root: string) {
       });
     },
   };
+}
+
+function hash(value: string, encoding: "base64url" | "hex" = "base64url") {
+  return createHash("sha256").update(value).digest(encoding);
 }
