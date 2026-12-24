@@ -106,11 +106,11 @@ export function sessionVerifier({
 export const unknownConversation = () =>
   new PapError({ status: 404, code: "conversation_not_found" });
 
-/** Only reads and repeated closes are allowed after closure. */
+/** The conversation is closed. */
 export const conversationClosed = () =>
   new PapError({ status: 409, code: "conversation_closed" });
 
-const request = Schema.Struct({ digest: Schema.String });
+const storedReceipt = Schema.Struct({ digest: Schema.String });
 
 /** Limit a caller to its own conversations and replay accepted requests by ID. */
 export function papRequests(conversations: Conversations, store: Store) {
@@ -172,7 +172,7 @@ function onceFor<E>(
         row.conversationId,
       );
       yield* access(id, client);
-      const earlier = yield* Schema.decodeUnknown(request)(row.payload);
+      const earlier = yield* Schema.decodeUnknown(storedReceipt)(row.payload);
       if (earlier.digest !== digest) {
         return yield* new PapError({
           status: 409,

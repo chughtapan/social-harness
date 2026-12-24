@@ -322,7 +322,7 @@ function cursorValidator(conversations: Conversations, client: AgentCard) {
     conversationId: ConversationId,
     cursor: string,
   ) {
-    if (!cursor || cursor === "0") {
+    if (cursor === "0") {
       return;
     }
     const before = String(BigInt(cursor) - 1n);

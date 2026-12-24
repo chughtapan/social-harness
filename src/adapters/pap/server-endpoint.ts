@@ -7,8 +7,21 @@ import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Conversations } from "../../conversations.js";
-import { ConversationId, MsgId } from "../../messages.js";
-import { agentCard, agentClaims, content, fieldsOf } from "./message.js";
+import {
+  type AgentCard,
+  AgentId,
+  ClientId,
+  ConversationId,
+  MsgId,
+  UserId,
+} from "../../messages.js";
+import { content, fieldsOf } from "./message.js";
+
+const agentClaims = {
+  iss: ClientId,
+  sub: UserId,
+  agent_id: AgentId,
+} as const;
 
 const submission = Schema.Struct({
   conversationId: ConversationId,
@@ -86,4 +99,9 @@ export function serverEndpoint(
       ),
   );
   return app;
+}
+
+/** The Client Agent’s identity from its verified Session: `iss` is its Client ID, `sub` its User ID and `agent_id` its Agent ID. */
+function agentCard(claims: Schema.Struct.Type<typeof agentClaims>): AgentCard {
+  return { clientId: claims.iss, userId: claims.sub, agentId: claims.agent_id };
 }

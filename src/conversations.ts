@@ -203,7 +203,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       return store.withConversationLock(id, Effect.flatMap(deciding, save));
     }
     // A rule can take seconds, so the check runs before the database lock.
-    // If another server changed the conversation in the meantime, check once
+    // If the conversation changed in the meantime, check once
     // more, and after a second change ask the sender to retry.
     const attempt = Effect.gen(function* () {
       const outcome = yield* deciding;

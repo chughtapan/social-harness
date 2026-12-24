@@ -1,28 +1,6 @@
-/** @file The Client Agent and content of a PAP message, as either PAP deployment reads them. */
+/** @file The content of a PAP message, as either PAP deployment reads it. */
 import { Schema } from "effect";
-import {
-  type AgentCard,
-  AgentId,
-  ClientId,
-  type Message,
-  MessageFields,
-  messageText,
-  UserId,
-} from "../../messages.js";
-
-/** The same verified claims identify the sender in either PAP deployment. */
-export const agentClaims = {
-  iss: ClientId,
-  sub: UserId,
-  agent_id: AgentId,
-} as const;
-
-/** The Client Agent’s identity from its verified Session: `iss` is its Client ID, `sub` its User ID and `agent_id` its Agent ID. */
-export function agentCard(
-  claims: Schema.Struct.Type<typeof agentClaims>,
-): AgentCard {
-  return { clientId: claims.iss, userId: claims.sub, agentId: claims.agent_id };
-}
+import { type Message, MessageFields, messageText } from "../../messages.js";
 
 /** A PAP message contains text or structured data. */
 export const content = {

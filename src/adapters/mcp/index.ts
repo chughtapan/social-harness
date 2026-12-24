@@ -50,7 +50,7 @@ const sendInput = Schema.Struct({
     description: "The fields of the Message.",
   }),
 });
-const read = Schema.Struct({
+const readInput = Schema.Struct({
   ...filter,
   cursor: Schema.optional(cursor).annotations({
     description: "Omitting the cursor starts at the beginning.",
@@ -75,8 +75,8 @@ const eventResult = Schema.Struct({
   cursor,
   hasMore: Schema.Boolean,
 });
-const principal = Schema.decodeUnknown(Schema.parseJson(Participant));
-const agent = Schema.decodeUnknownSync(AgentCard);
+const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
+const decodeAgent = Schema.decodeUnknownSync(AgentCard);
 
 class ToolError extends Data.TaggedError("ToolError")<{
   readonly reason: string;
@@ -94,7 +94,7 @@ interface Registration {
 const occurrences = Effect.fn("readMcpEvents")(function* (
   conversations: Conversations,
   reader: Participant,
-  params: typeof read.Type,
+  params: typeof readInput.Type,
   maxEvents?: number,
 ) {
   const page = yield* conversations.readEvents(
@@ -136,7 +136,7 @@ export const mcpHandler: (
       auth?.extra?.issuer === serverAgent.issuer &&
       auth.extra.subject === serverAgent.subject
         ? "server"
-        : agent({
+        : decodeAgent({
             clientId: auth?.clientId,
             userId: auth?.extra?.subject,
             agentId: auth?.extra?.agentId,
@@ -158,7 +158,7 @@ export const mcpHandler: (
       payloadSchema: standard(ConversationEvent),
       check: (...[{ principal: reader, maxEvents, signal }, input, after]) =>
         run(
-          Effect.flatMap(principal(reader), (participant) =>
+          Effect.flatMap(decodePrincipal(reader), (participant) =>
             after === null
               ? start
               : occurrences(
@@ -233,7 +233,7 @@ function registerTools(at: Registration, reader: Participant, text: string) {
     "read_events",
     {
       description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
-      input: read,
+      input: readInput,
       output: eventResult,
       readOnly: true,
     },
