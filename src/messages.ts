@@ -97,11 +97,14 @@ export const ConversationId = externalConversationId.pipe(
  */
 export type ConversationId = typeof ConversationId.Type;
 
+/** Either agent in a conversation. */
+type Participant = AgentCard | "server";
+
 /** A message from either participant. */
 export interface Message {
   readonly id: MsgId;
   /** Use "server" for messages sent by or on behalf of the Server Agent. */
-  readonly sender: AgentCard | "server";
+  readonly sender: Participant;
   /** The fields MUST conform to the message type's schema. */
   readonly fields: Readonly<Record<string, unknown>>;
 }
@@ -172,7 +175,8 @@ export const TextMessage = Object.assign(messageSchema, {
 export interface BaseEvent {
   readonly type: string;
   readonly conversationId: ConversationId;
-  readonly timestamp: number; // Unix milliseconds when the event occurred
+  /** Unix milliseconds when the event occurred. */
+  readonly timestamp: number;
 }
 
 /** The largest number of entries in a page. */
@@ -181,6 +185,14 @@ export const PAGE_SIZE = 50;
 /** The cursor resumes after the last entry, including at the end of the stream. */
 export interface Page<T> {
   entries: readonly T[];
+  /** Pass to the next read to continue after these entries. */
   cursor: string;
   hasMore: boolean;
+}
+
+/** The conversation and position to read from. */
+export interface ReadEventsParams {
+  readonly conversationId?: ConversationId;
+  /** Omit to start at the beginning. */
+  readonly cursor?: string;
 }

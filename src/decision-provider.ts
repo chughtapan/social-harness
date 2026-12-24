@@ -15,6 +15,38 @@ import {
   Stream,
 } from "effect";
 
+interface BooleanQuestion {
+  readonly type: "boolean";
+  readonly instructions: string;
+}
+
+interface ChoiceQuestion<Key extends string = string> {
+  readonly type: "choice";
+  readonly instructions: string;
+
+  /** Maps each option’s key to its text. */
+  readonly options: Record<Key, string>;
+}
+
+type Question = BooleanQuestion | ChoiceQuestion;
+
+interface BooleanAnswer {
+  /** Probability of yes, from 0 to 1. */
+  readonly probability: number;
+}
+
+interface ChoiceAnswer<Key extends string = string> {
+  /** The key of the chosen option. */
+  readonly value: Key;
+
+  /** Maps each option’s key to its probability. */
+  readonly probabilities: Record<Key, number>;
+}
+
+/** The kind of answer a question gets. */
+type Answer<Q extends Question> =
+  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : BooleanAnswer;
+
 /** A provider assesses JSON data supplied by its caller. */
 export type FieldValue =
   | string
@@ -24,9 +56,7 @@ export type FieldValue =
   | { readonly [name: string]: FieldValue };
 
 /** Ask for the probability of a yes answer. */
-export function boolean(input: {
-  instructions: string;
-}): typeof input & { type: "boolean" } {
+export function boolean(input: { instructions: string }): BooleanQuestion {
   return { ...input, type: "boolean" };
 }
 
@@ -34,15 +64,9 @@ export function boolean(input: {
 export function choice<Key extends string>(input: {
   instructions: string;
   options: Record<Key, string>;
-}): typeof input & { type: "choice" } {
+}): ChoiceQuestion<Key> {
   return { ...input, type: "choice" };
 }
-
-type Question = ReturnType<typeof boolean | typeof choice>;
-
-type Answer<Q extends Question> = Q extends { type: "choice"; options: infer O }
-  ? { value: keyof O; probabilities: Record<keyof O, number> }
-  : { probability: number };
 
 /** Jev receives JSON state and one set of criteria per question. */
 export interface DecisionRequest {
@@ -96,6 +120,7 @@ export interface DecisionClient {
 
 /** Batches independent questions about the same state into one request. */
 export function makeDecisionProvider(client: DecisionClient) {
+  /** Returns each question’s answer under the question’s name. */
   function answer<Q extends Record<string, Question>>(input: {
     state: Record<string, FieldValue>;
     questions: Q;
