@@ -35,7 +35,10 @@ interface MonitoringValue {
  * @category Monitoring
  */
 interface MonitoringFeature {
-  /** Adds an observation. Returns the values it changed. */
+  /**
+   * Adds an observation. Returns the values it changed. Monitoring MUST pass
+   * each observation once, in append order, to each feature a signature reads.
+   */
   readonly observe: (
     observation: MonitoringObservation,
   ) => readonly MonitoringValue[];
@@ -59,7 +62,13 @@ interface MonitoringFinding extends MonitoringKey {
 interface MonitoringSignature {
   /** The features it reads. */
   readonly features: readonly MonitoringFeature[];
-  /** Returns a finding for each alert it raises, given what each of its features returned for one observation. */
+  /**
+   * Returns a finding for each alert it raises, given what each of its features
+   * returned for one observation. After the features observe an observation,
+   * monitoring MUST evaluate each signature once, with the observation’s
+   * timestamp and the values that signature’s features returned for the
+   * observation.
+   */
   readonly evaluate: (
     values: ReadonlyMap<MonitoringFeature, readonly MonitoringValue[]>,
     timestamp: number,

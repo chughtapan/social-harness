@@ -19,14 +19,19 @@ export { monitoringSetting } from "./signatures.js";
 const PAUSE = "1 second";
 
 /**
- * An alert in the event store. `signature` names the signature that raised it
- * and `msgId` the message at which it did.
+ * An alert in the event store.
+ *
+ * @category Monitoring
  */
 interface MonitoringEvent extends BaseEvent {
   readonly type: "alert";
+  /** The signature that raised the alert. */
   readonly signature: string;
+  /** The message at which it raised the alert. */
   readonly msgId: MsgId;
+  /** The Client Agent the alert names. */
   readonly client: AgentCard;
+  /** The message type the alert names, if one. */
   readonly messageType?: typeof messageTypeRef.Type;
   readonly reason: string;
 }
