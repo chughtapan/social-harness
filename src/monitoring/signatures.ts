@@ -57,7 +57,10 @@ const signatureSetting = Schema.Union(
   }),
   Schema.Struct({
     type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-message-type-load"),
+    feature: Schema.Literal(
+      "client-message-type-load",
+      "client-unfinished-instances",
+    ),
     messageType: MessageTypeRef,
     threshold: level,
   }),

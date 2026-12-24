@@ -102,6 +102,6 @@ carries to a signature:
 | Property | Requirement |
 | --- | --- |
 | `type` | Required. `threshold`. |
-| `feature` | Required. `client-conversation-load` counts the conversations each Client Agent started in the last 7 days. `client-message-type-load` counts the allowed messages of one type in each Client Agent's conversations in the last 7 days, whichever side sent them. |
-| `messageType` | The `norm` and `type` to count. Required with `client-message-type-load`. |
+| `feature` | Required. `client-conversation-load` counts the conversations each Client Agent started in the last 7 days. `client-message-type-load` counts the allowed messages of one type in each Client Agent's conversations in the last 7 days, whichever side sent them. `client-unfinished-instances` counts the instances in each Client Agent's conversations that a message of one type started in the last 7 days and no message has ended. |
+| `messageType` | The `norm` and `type` to count. Required with `client-message-type-load` and `client-unfinished-instances`. |
 | `threshold` | Required. A whole number of one or more. The signature raises an alert when the count reaches it, and again only after the count has been below it. |

@@ -111,6 +111,8 @@ Whether this is the conversation's first message.
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAllowedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
 `  readonly result: "allowed";`
 `   readonly  `[`messageTypes`](#monitoringallowedobservation-messagetypes)`: readonly `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
+`   readonly  `[`startsInstance`](#monitoringallowedobservation-startsinstance)`: boolean;`
+`   readonly  `[`endsInstance`](#monitoringallowedobservation-endsinstance)`: boolean;`
 `}`
 </pre>
 
@@ -121,6 +123,22 @@ A stored message the firewall allowed.
 `messageTypes`
 
 The message type the sender named, alone in the list.
+
+</div>
+
+<div className="reference-member" id="monitoringallowedobservation-startsinstance">
+
+`startsInstance`
+
+Whether the message started an instance of its norm.
+
+</div>
+
+<div className="reference-member" id="monitoringallowedobservation-endsinstance">
+
+`endsInstance`
+
+Whether the message ended an instance of its norm.
 
 </div>
 

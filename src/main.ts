@@ -356,6 +356,7 @@ const serve = Effect.gen(function* () {
           store,
           yield* store.historyReader.pipe(unopened),
           settings.monitoring,
+          norms.published,
         );
   if ("adapters" in settings) {
     const key = yield* required(

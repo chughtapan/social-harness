@@ -1,5 +1,5 @@
 (norm server-offers
-  :description "The client asks the server for a meeting about a topic. The server proposes candidate times; before confirmation the server may replace an offer and the client may revise which offered times are suitable. The client returns every offered option it can attend, or rejects all options. The server confirms one currently accepted time. Either may cancel the negotiation or confirmed agreement; rescheduling starts a new request after cancellation.")
+  :description "The client asks the server for a meeting about a topic. The server proposes candidate times; before confirmation the server may replace an offer and the client may revise which offered times are suitable. The client returns every offered option it can attend, or rejects all options. The server confirms one currently accepted time. Either may cancel the negotiation without giving a reason. To cancel a confirmed meeting, use the cancel-meeting norm. To move one, use the reschedule-meeting norm.")
 
 (message request
   :sender client
@@ -36,9 +36,7 @@
   (field slot :type string :format date-time)
   (precondition (member ?slot accepted))
   (effect
-    (clear negotiating)
-    (clear offered)
-    (clear accepted)))
+    (end-instance)))
 
 (message cancel
   :sender either
