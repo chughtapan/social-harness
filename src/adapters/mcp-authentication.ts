@@ -10,7 +10,7 @@ import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { Clock, Config, Effect, Redacted, Schema } from "effect";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const localAuthentication = Schema.Struct({
+const localSetting = Schema.Struct({
   mode: Schema.Literal("local"),
   tokenEnvBySubject: Schema.Record({
     key: Schema.NonEmptyString,
@@ -21,7 +21,7 @@ const localAuthentication = Schema.Struct({
 /** Selects the verifier for MCP requests. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds the authentication grammar in its settings.
 export const authenticationSetting = Schema.Union(
-  localAuthentication,
+  localSetting,
   Schema.Struct({
     issuer: Schema.NonEmptyString,
     resource: Schema.URL,
@@ -31,10 +31,10 @@ export const authenticationSetting = Schema.Union(
 
 const localTokenLifetimeSeconds = 3600;
 /** Loads the credentials once, binding them to this listener and a single expiry. */
-const localVerifier = Effect.fn("localVerifier")(function* (
+const localAuthentication = Effect.fn("localAuthentication")(function* (
   host: string,
   port: number,
-  tokenEnvBySubject: typeof localAuthentication.Type.tokenEnvBySubject,
+  tokenEnvBySubject: typeof localSetting.Type.tokenEnvBySubject,
   serverSubject: string,
 ) {
   if (host !== "127.0.0.1" && host !== "::1") {
@@ -165,7 +165,7 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   serverSubject: string,
 ) {
   return "mode" in authentication
-    ? yield* localVerifier(
+    ? yield* localAuthentication(
         host,
         port,
         authentication.tokenEnvBySubject,
