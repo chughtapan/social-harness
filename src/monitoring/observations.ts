@@ -1,26 +1,51 @@
 /** @file Monitoring observes each submission together with its firewall result. */
 
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
   checkedMessages,
   type ConversationMessageEvent,
-  type FirewallEvent,
 } from "../events.js";
+import { messageTypeRef } from "../norms.js";
+
+/** A submitted message of a conversation with a Client Agent. */
+interface ObservedMessage extends ConversationMessageEvent {
+  /** The conversation's Client Agent, which sent its first message. */
+  readonly client: AgentCard;
+  /** Whether this is the conversation's first message. */
+  readonly startsConversation: boolean;
+}
+
+/**
+ * A stored message the firewall allowed.
+ *
+ * @category Monitoring
+ */
+interface MonitoringAllowedObservation extends ObservedMessage {
+  readonly result: "allowed";
+  readonly messageTypes: ReadonlyArray<typeof messageTypeRef.Type>;
+}
+
+/**
+ * A stored message the firewall blocked.
+ *
+ * @category Monitoring
+ */
+interface MonitoringBlockedObservation extends ObservedMessage {
+  readonly result: "blocked";
+}
 
 /**
  * A stored message with its firewall result.
  *
  * @category Monitoring
  */
-export interface MonitoringObservation extends ConversationMessageEvent {
-  /** The conversation's Client Agent, which sent its first message. */
-  readonly client: AgentCard;
-  readonly result: FirewallEvent["type"];
-  /** Whether this is the conversation's first message. */
-  readonly startsConversation: boolean;
-}
+export type MonitoringObservation =
+  | MonitoringAllowedObservation
+  | MonitoringBlockedObservation;
+
+const decodeMessageType = Schema.decodeUnknown(messageTypeRef);
 
 /** Build one observation for each checked message in the stream. */
 export function observations() {
@@ -40,11 +65,17 @@ export function observations() {
       return undefined;
     }
     clients.set(sent.conversationId, client);
-    return {
+    const observed = {
       ...sent,
       client,
       startsConversation: known === undefined,
-      result: check.type,
     };
+    if (check.type === "blocked") {
+      return { ...observed, result: check.type };
+    }
+    const messageType = yield* decodeMessageType(sent.message.fields).pipe(
+      Effect.orDie,
+    );
+    return { ...observed, result: check.type, messageTypes: [messageType] };
   });
 }
