@@ -39,9 +39,7 @@ interface ConversationStateEvent {
 }
 
 /** A message in a conversation or its closure. */
-type ConversationEvent =
-  | ConversationMessageEvent
-  | ConversationStateEvent;
+type ConversationEvent = ConversationMessageEvent | ConversationStateEvent;
 
 /** Identifies a conversation on either server. */
 type ConversationId = string & Brand<"ConversationId">;

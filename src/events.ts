@@ -86,9 +86,7 @@ export const ConversationEvent = Schema.Union(
  *
  * @category Conversation events
  */
-export type ConversationEvent =
-  | ConversationMessageEvent
-  | ConversationStateEvent;
+export type ConversationEvent = typeof ConversationEvent.Type;
 
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -122,8 +120,12 @@ const decode = Schema.decodeUnknown(
   ),
 );
 
+const isState = Schema.is(ConversationStateEvent);
+
 /** A closure ends the conversation for both participants. */
-export const isClosure = Schema.is(ConversationStateEvent);
+export function isClosure(event: BaseEvent): event is ConversationStateEvent {
+  return event.type === "state" && isState(event);
+}
 
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {

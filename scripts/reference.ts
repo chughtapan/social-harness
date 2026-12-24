@@ -98,14 +98,16 @@ function readSections() {
 
 /** The name of each type that a schema declares, by the text TypeScript prints for the type. */
 function schemaNames(nodes: readonly ts.Statement[], checker: ts.TypeChecker) {
-  return new Map(
-    nodes
-      .filter(isSchemaType)
-      .map((node) => [
-        printed(checker.getTypeAtLocation(node), checker),
-        node.name.text,
-      ]),
-  );
+  return nodes
+    .filter(isSchemaType)
+    .map(
+      (node) =>
+        [
+          printed(checker.getTypeAtLocation(node), checker),
+          node.name.text,
+        ] as const,
+    )
+    .sort(([a], [b]) => b.length - a.length);
 }
 
 /** The declaration's comment without its `@category` tag, or nothing if the tag is all it holds. */
@@ -125,7 +127,7 @@ function commentOf(node: ts.Statement) {
 function declarationOf(
   node: ts.Statement,
   checker: ts.TypeChecker,
-  names: ReadonlyMap<string, string>,
+  names: ReturnType<typeof schemaNames>,
 ) {
   if (isSchemaType(node)) {
     return schemaType(node, checker, names);
@@ -144,18 +146,16 @@ function declarationOf(
 function schemaType(
   node: ts.TypeAliasDeclaration,
   checker: ts.TypeChecker,
-  names: ReadonlyMap<string, string>,
+  names: ReturnType<typeof schemaNames>,
 ) {
   const type = checker.getTypeAtLocation(node);
   const own = node.name.text;
+  const others = names.filter(([, name]) => name !== own);
   const named = (part: ts.Type) =>
-    [...names]
-      .filter(([, name]) => name !== own)
-      .sort(([a], [b]) => b.length - a.length)
-      .reduce(
-        (text, [expanded, name]) => text.replaceAll(expanded, name),
-        printed(part, checker),
-      );
+    others.reduce(
+      (text, [expanded, name]) => text.replaceAll(expanded, name),
+      printed(part, checker),
+    );
   if (type.isUnion() || type.isIntersection()) {
     return `type ${own} = ${named(type)};`;
   }

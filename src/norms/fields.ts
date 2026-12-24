@@ -46,6 +46,7 @@ export type Shape =
 
 const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
 const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)`;
+const datePattern = new RegExp(`^${DATE}$`, "u");
 const timePattern = new RegExp(`^${TIME}$`, "u");
 const dateTimePattern = new RegExp(`^${DATE}T${TIME}$`, "u");
 
@@ -109,12 +110,11 @@ function fieldSchema(shape: Shape): JSONSchema.JsonSchema7 {
 }
 
 function isDate(text: string): boolean {
+  if (!datePattern.test(text)) {
+    return false;
+  }
   const day = new Date(`${text}T00:00:00Z`);
-  return (
-    new RegExp(`^${DATE}$`, "u").test(text) &&
-    !Number.isNaN(day.getTime()) &&
-    day.toISOString().startsWith(text)
-  );
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
 }
 
 /** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */

@@ -24,7 +24,7 @@ type NormName = string & Brand<"NormName">;
 type MessageTypeName = string & Brand<"MessageTypeName">;
 
 /** Which agent may send a message. */
-type Sender = "client" | "server" | "either";
+type Sender = "server" | "client" | "either";
 
 interface BaseMessageType {
   readonly sender: Sender;

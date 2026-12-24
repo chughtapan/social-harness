@@ -13,6 +13,7 @@ import {
   type Fact,
   type FactContent,
   isFact,
+  isSender,
   type ListValue,
   type MessageType,
   MessageTypeName,
@@ -55,8 +56,6 @@ interface Declaration {
   readonly attributes: ReadonlyMap<string, SExpression>;
   readonly children: readonly SExpression[];
 }
-
-const SENDERS = ["client", "server", "either"] as const;
 
 /** Matches a symbol that is a number, using JSON's number syntax. */
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
@@ -105,10 +104,8 @@ export function readNorm(document: string): Read<ParsedNorm> {
 function readForm(form: Declaration): Read<Form> {
   return Either.gen(function* () {
     yield* checkAttributes(form, [":sender", ":max-per-instance"]);
-    const sender = SENDERS.find(
-      (known) => known === symbol(form.attributes.get(":sender")),
-    );
-    if (sender === undefined) {
+    const sender = symbol(form.attributes.get(":sender"));
+    if (!isSender(sender)) {
       return yield* Either.left(":sender takes client, server or either.");
     }
     const children = yield* Either.all(form.children.map(readDeclaration));
@@ -117,13 +114,14 @@ function readForm(form: Declaration): Read<Form> {
     const [condition] = ofKind("precondition");
     const [change] = ofKind("effect");
     const single = [condition, change].filter((child) => child !== undefined);
-    if (ofKind("field").length + single.length !== children.length) {
+    const declarations = ofKind("field");
+    if (declarations.length + single.length !== children.length) {
       return yield* Either.left(
         "A message contains fields, at most one precondition and at most one effect.",
       );
     }
     const fields = yield* Either.all(
-      ofKind("field").map((child) => readField(child)),
+      declarations.map((child) => readField(child)),
     );
     const common = {
       name: yield* readName(MessageTypeName, form),

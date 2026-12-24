@@ -165,12 +165,16 @@ interface NotCondition {
  */
 export type Condition = Test | AndCondition | OrCondition | NotCondition;
 
+const Sender = Schema.Literal("client", "server", "either");
+/** Recognize the sender of a message declaration. */
+export const isSender = Schema.is(Sender);
 /**
  * Which agent may send a message.
  *
  * @category Norm definition
  */
-type Sender = "client" | "server" | "either";
+type Sender = typeof Sender.Type;
+
 /**
  * The value of each fact to set. A flag is set to true.
  *
