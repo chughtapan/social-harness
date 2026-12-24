@@ -76,17 +76,17 @@ const decodePost = Schema.decodeUnknown(
     }),
   ),
 );
-const receiptSchema = Schema.Struct({ digest: Schema.String });
-const serverStatus = {
+const storedReceipt = Schema.Struct({ digest: Schema.String });
+const RESPONSE_STATUS = {
   allowed: 200,
   blocked: 200,
   unknown_conversation: 404,
   closed: 400,
   unavailable: 503,
 };
-const invalidSubmission = { status: 400, body: { type: "invalid_request" } };
-const responder = { handoff: "none", responder: "agent" } as const;
-const actions = new Map<string, "messages" | "close" | "handoff" | "events">([
+const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
+const RESPONDER = { handoff: "none", responder: "agent" } as const;
+const ACTIONS = new Map<string, "messages" | "close" | "handoff" | "events">([
   ["POST messages", "messages"],
   ["POST close", "close"],
   ["POST handoff", "handoff"],
@@ -101,30 +101,6 @@ class PapError extends Data.TaggedError("PapError")<{
   readonly retryAfter?: number;
   readonly cause?: unknown;
 }> {}
-
-const unknownConversation = () =>
-  new PapError({ status: 404, code: "conversation_not_found" });
-const closed = () => new PapError({ status: 409, code: "conversation_closed" });
-const invalidCursor = () =>
-  new PapError({ status: 400, code: "invalid_cursor" });
-const invalidRequest = (description: string) =>
-  new PapError({ status: 400, code: "invalid_request", description });
-const unavailable = () =>
-  new PapError({
-    status: 503,
-    code: "org.social-harness/unavailable",
-    retryAfter: 5,
-  });
-const refused = (cause: unknown) =>
-  new PapError({
-    status: 400,
-    code: "invalid_session",
-    cause,
-    description:
-      cause instanceof SessionError
-        ? cause.message
-        : "Include an agent_id in the Session JWT.",
-  });
 
 /** Public PAP endpoint and Session audience for direct connections. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
@@ -147,7 +123,7 @@ export function serverEndpoint(
     const input = Option.getOrUndefined(decodeSubmission(body));
     const fields = input && fieldsOf(input.message);
     if (!input || !fields) {
-      return invalidSubmission;
+      return INVALID_REQUEST;
     }
     const { conversationId, id, sender } = input;
     const result = yield* sendWithId(conversationId, {
@@ -155,7 +131,7 @@ export function serverEndpoint(
       sender,
       fields,
     }).pipe(Effect.orElseSucceed(() => ({ type: "unavailable" }) as const));
-    return { status: serverStatus[result.type], body: result };
+    return { status: RESPONSE_STATUS[result.type], body: result };
   });
   app.use((request, response, next) => {
     const actual = Buffer.from(request.headers.authorization ?? "");
@@ -338,7 +314,7 @@ function routeOf(method: string, url: URL, base: string) {
     return undefined;
   }
   const [id, ...parts] = url.pathname.slice(base.length + 1).split("/");
-  const action = actions.get(`${method} ${parts.join("/")}`);
+  const action = ACTIONS.get(`${method} ${parts.join("/")}`);
   return action ? { action, id, url } : undefined;
 }
 
@@ -407,7 +383,7 @@ function conversationHandler(conversations: Conversations, store: Store) {
       const state = yield* conversations.state(conversationId);
       return {
         conversation_id: conversationId,
-        ...responder,
+        ...RESPONDER,
         working: state.awaitingReply,
         closed: state.closed,
         events: page.entries.map(wireEvent),
@@ -488,7 +464,7 @@ function postHandler(conversations: Conversations, store: Store) {
         client,
         row.conversationId,
       );
-      const previous = yield* Schema.decodeUnknown(receiptSchema)(row.payload);
+      const previous = yield* Schema.decodeUnknown(storedReceipt)(row.payload);
       if (previous.digest !== digest) {
         return yield* new PapError({
           status: 409,
@@ -559,7 +535,7 @@ function wireEvent(
     type: event.type,
   };
   if (event.type === "state") {
-    return { ...common, ...responder, closed: true };
+    return { ...common, ...RESPONDER, closed: true };
   }
   const { id, sender, fields } = event.message;
   const say = fields.norm === "message" && fields.type === "say";
@@ -576,6 +552,42 @@ function wireEvent(
       ...payload,
     },
   };
+}
+
+function unknownConversation() {
+  return new PapError({ status: 404, code: "conversation_not_found" });
+}
+
+function closed() {
+  return new PapError({ status: 409, code: "conversation_closed" });
+}
+
+function invalidCursor() {
+  return new PapError({ status: 400, code: "invalid_cursor" });
+}
+
+function invalidRequest(description: string) {
+  return new PapError({ status: 400, code: "invalid_request", description });
+}
+
+function unavailable() {
+  return new PapError({
+    status: 503,
+    code: "org.social-harness/unavailable",
+    retryAfter: 5,
+  });
+}
+
+function refused(cause: unknown) {
+  return new PapError({
+    status: 400,
+    code: "invalid_session",
+    cause,
+    description:
+      cause instanceof SessionError
+        ? cause.message
+        : "Include an agent_id in the Session JWT.",
+  });
 }
 
 function errorResponse({ status, code, description, retryAfter }: PapError) {

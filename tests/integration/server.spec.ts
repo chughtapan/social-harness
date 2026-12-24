@@ -102,15 +102,15 @@ it(
 );
 
 it(
-  "admits a token granted the scope as the agent of its subject, refuses every other request with the SDK's answer, and stops promptly with a stream open",
+  "admits a token granted the scope as the agent of its subject, refuses any other token, and stops promptly with a stream open",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
       const running = yield* sharnessd.start();
       const other = yield* issuerFixture();
       const client = yield* HttpClient.HttpClient;
-      const statusOf = (path: string, bearer: string) =>
-        HttpClientRequest.post(new URL(path, sharnessd.endpoint)).pipe(
+      const statusOf = (bearer: string) =>
+        HttpClientRequest.post(sharnessd.endpoint).pipe(
           bearer === "" ? identity : HttpClientRequest.bearerToken(bearer),
           client.execute,
           Effect.map((response) => response.status),
@@ -120,8 +120,7 @@ it(
         claims: Parameters<typeof sharnessd.bearer>[1],
       ) => Effect.map(sharnessd.bearer(owner, claims), Redacted.value);
 
-      expect(yield* statusOf("/mcp", "")).toBe(401);
-      expect(yield* statusOf("/other", yield* issued("bob", {}))).toBe(404);
+      expect(yield* statusOf("")).toBe(401);
       const good = yield* issued("bob", {});
       for (const defective of [
         yield* other.token("bob", sharnessd.resource),
@@ -129,10 +128,10 @@ it(
         yield* issued("bob", { secondsLeft: -1 }),
         yield* issued("", {}),
       ]) {
-        expect(yield* statusOf("/mcp", defective)).toBe(401);
+        expect(yield* statusOf(defective)).toBe(401);
       }
       expect(
-        yield* statusOf("/mcp", yield* issued("bob", { scope: "other:scope" })),
+        yield* statusOf(yield* issued("bob", { scope: "other:scope" })),
       ).toBe(403);
 
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);

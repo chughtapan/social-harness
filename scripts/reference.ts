@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
 /** Each page's sections, in order. */
-const pages = {
+const PAGES = {
   Identity: ["Agent identity"],
   Messages: ["Messages"],
   Conversations: ["Conversation events", "Conversation operations"],
@@ -25,7 +25,7 @@ function main() {
   const isCheck = process.argv.includes("--check");
   const sections = readSections();
   const stale = new Map<string, string>();
-  for (const [title, names] of Object.entries(pages)) {
+  for (const [title, names] of Object.entries(PAGES)) {
     const path = `docs/reference/${slug(title)}.mdx`;
     const parts = names.map((name) => {
       const declarations = sections.get(name);
@@ -82,7 +82,7 @@ function readSections() {
   );
 
   const pageByCategory = new Map(
-    Object.entries(pages).flatMap(([title, categories]) =>
+    Object.entries(PAGES).flatMap(([title, categories]) =>
       categories.map((category) => [category, slug(title)] as const),
     ),
   );

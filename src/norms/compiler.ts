@@ -8,7 +8,7 @@
  * ends an instance.
  */
 
-import { Array, Either, Option, Record as Records } from "effect";
+import { Array as Arrays, Either, Option, Record as Records } from "effect";
 import type { Field, Shape } from "./fields.js";
 import { type MessageDeclaration, type ParsedNorm, readNorm } from "./lisp.js";
 import {
@@ -486,7 +486,7 @@ function firstError(
   requirements: readonly Requirement[],
 ): Option.Option<string> {
   return Option.map(
-    Array.findFirst(requirements, ([broken]) => broken),
+    Arrays.findFirst(requirements, ([broken]) => broken),
     ([, rule]) => rule,
   );
 }

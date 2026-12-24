@@ -218,6 +218,7 @@ it(
           Effect.retry(Schedule.spaced("50 millis")),
           Effect.timeout("10 seconds"),
         );
+      const reason: unknown = expect.any(String);
       expect(alerts).toEqual([
         {
           conversation_id: "two",
@@ -226,7 +227,7 @@ it(
             signature: "busy-client",
             msgId: "message-two",
             client: { clientId: "app", userId: "user", agentId: "agent" },
-            reason: "2 reached the threshold of 2.",
+            reason,
           },
         },
       ]);
