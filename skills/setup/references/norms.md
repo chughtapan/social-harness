@@ -148,9 +148,9 @@ might go as follows:
 
 | # | Sender | Message | Result |
 | --- | --- | --- | --- |
-| 1 | server | `request` with `topic` `"Thesis outline"` | Blocked: `request` is not the server's to send. |
-| 2 | client | `pick` with `slot` `"2026-11-24T14:00:00Z"` | Blocked: no instance is active. |
-| 3 | client | `request` with `topic` `"Thesis outline"` | Allowed. It starts an instance, and `requested` is set. |
+| 1 | client | `pick` with `slot` `"2026-11-24T14:00:00Z"` | Blocked: no instance is active. |
+| 2 | client | `request` with `topic` `"Thesis outline"` | Allowed. It starts an instance, and `requested` is set. |
+| 3 | server | `request` with `topic` `"Thesis outline"` | Blocked: `request` is not the server's to send. |
 | 4 | server | `offer` with `slots` `["2026-11-23T10:00:00Z", "2026-11-24T14:00:00Z"]` and `length` `"PT30M"` | Allowed. `offered` is set in place of `requested`. |
 | 5 | client | `pick` with `slot` `"2026-11-25T09:00:00Z"` | Blocked: the slot is not one of the offered slots. |
 | 6 | client | `pick` with `slot` `"2026-11-24T14:00:00Z"` | Allowed. It ends the instance. |
