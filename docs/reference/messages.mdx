@@ -2,44 +2,6 @@
 title: Messages
 ---
 
-## Agent identity
-
-### `ClientId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ClientId</span>` = string & Brand<"ClientId">;`
-</pre>
-
-The application the Client Agent uses.
-
-### `UserId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">UserId</span>` = string & Brand<"UserId">;`
-</pre>
-
-Identifies a user of the application.
-
-### `AgentId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">AgentId</span>` = string & Brand<"AgentId">;`
-</pre>
-
-Distinguishes agents acting for the same user.
-
-### `AgentCard`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">AgentCard</span>` {`
-`   readonly clientId:  `[`ClientId`](/reference/messages#clientid)`;`
-`   readonly userId:  `[`UserId`](/reference/messages#userid)`;`
-`   readonly agentId:  `[`AgentId`](/reference/messages#agentid)`;`
-`}`
-</pre>
-
-The three IDs together identify one Client Agent.
-
 ## Messages
 
 ### `MsgId`
@@ -54,7 +16,7 @@ ID of the request or reply, as the caller gives it.
 ### `Participant`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Participant</span>`  =  `[`AgentCard`](/reference/messages#agentcard)` | "server";`
+<span className="reference-keyword">type</span> <span className="reference-name">Participant</span>`  =  `[`AgentCard`](/reference/identity#agentcard)` | "server";`
 </pre>
 
 Either agent in a conversation.

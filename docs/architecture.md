@@ -32,7 +32,7 @@ flowchart LR
 
 ## Agent identity
 
-The **Client ID** identifies the client application. The **User ID** identifies the person the Client Agent represents. The Client Agent MUST provide an [**Agent ID**](./reference/messages.mdx#agentid) unique within that pair.
+The **Client ID** identifies the client application. The **User ID** identifies the person the Client Agent represents. The Client Agent MUST provide an [**Agent ID**](./reference/identity.mdx#agentid) unique within that pair.
 
 ## Messages
 

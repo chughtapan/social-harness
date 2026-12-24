@@ -11,7 +11,8 @@ import ts from "typescript";
 
 /** Each page's sections, in order. */
 const pages = {
-  Messages: ["Agent identity", "Messages"],
+  Identity: ["Agent identity"],
+  Messages: ["Messages"],
   Conversations: ["Conversation events", "Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
   Firewall: ["Firewall rules", "Firewall events"],
