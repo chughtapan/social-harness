@@ -30,5 +30,5 @@ flowchart LR
 ## Get started
 
 - [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
-- <a id="poppy-endpoint"></a>[PAP adapter](./pap.md)
+- [PAP adapter](./pap.md)
 - [MCP adapter](./mcp.md)
