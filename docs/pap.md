@@ -8,23 +8,23 @@ read_when:
 
 The Client Agent connects to the Server using the [Personal Agent Protocol (PAP)](https://personalagentprotocol.org/docs/1.0/spec) through Social Harness.
 
-The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **NOT RECOMMENDED**, **MAY**, and **OPTIONAL** in this document are to be interpreted as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals.
-
 ## Actors
 
-- **Client Agent**: The personal agent that acts for a User and connects to the Server.
-- **Server**: The PAP service that connects Client Agents to the Server Agent. An existing Server can retain its own PAP endpoints.
-- **PAP Adapter**: The Social Harness component that verifies PAP Sessions and translates messages. It can also serve PAP endpoints, depending on the integration.
+- **Client Agent** — The personal agent that acts for a User and connects to the Server.
+- **Server** — The PAP service that connects Client Agents to the Server Agent. An existing Server can retain its own PAP endpoints.
+- **PAP Adapter** — The Social Harness component that verifies PAP Sessions and translates messages. It can also serve PAP endpoints, depending on the integration.
 
-The PAP Adapter MUST verify each request’s **Session** and construct the `AgentCard` using `iss`, `sub` and `agent_id`. It MUST reject requests without `agent_id` and messages with `author.type` set to `human`.
+The PAP Adapter MUST verify each request’s **Session** and construct the [`AgentCard`](./conversations.md#agent-identity) using `iss`, `sub` and `agent_id`. It MUST reject requests without `agent_id` and messages with `author.type` set to `human`.
 
-## Norms and messages
+## Norm discovery
 
-The integration MUST make the `norms` skill discoverable through PAP. The component that serves the PAP tasks endpoint—either the PAP Adapter or an existing Server—MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
+The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
 
 The Client Agent SHOULD read the skill from its advertised URL before sending its first message.
 
-The PAP Adapter MUST reject messages unless they contain exactly one of the top-level fields `text` and `data`. The PAP Adapter MUST translate the message as shown below.
+## Messages
+
+The PAP Adapter MUST reject messages unless they contain exactly one of the top-level fields `text` and `data`. The PAP Adapter MUST use the following mapping.
 
 | PAP message | Social Harness message fields |
 | --- | --- |
@@ -34,6 +34,8 @@ The PAP Adapter MUST reject messages unless they contain exactly one of the top-
 ## `POST /pap/messages`
 
 The PAP Server sends Social Harness one client message or server reply. Social Harness returns the firewall decision.
+
+### Request
 
 ```text
 Authorization: Bearer <SHARNESS_API_KEY>
@@ -47,7 +49,9 @@ Content-Type: application/json
 | `sender` | For a client message, an object with `iss`, `sub` and `agent_id` from the verified Session. For a reply, the string `"server"`. |
 | `message` | The PAP message described above. |
 
-Both decisions return HTTP `200` with `conversationId` and `type` (`"allowed"` or `"blocked"`). A blocked response also includes `feedback`, an array of strings.
+### Response
+
+Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](./firewall.md#blocked-messages) also includes `feedback`, an array of strings.
 
 | HTTP status | Meaning |
 | --- | --- |
@@ -55,3 +59,14 @@ Both decisions return HTTP `200` with `conversationId` and `type` (`"allowed"` o
 | `401` | Missing or invalid API key. |
 | `404` | Unknown conversation for this sender. |
 | `503` | Social Harness could not complete the check. |
+
+## Terminology
+
+The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **NOT RECOMMENDED**, **MAY**, and **OPTIONAL** in this document are to be interpreted as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals.
+
+## Related documents
+
+- [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
+- [Messages and conversations](./conversations.md)
+- [Blocked messages](./firewall.md#blocked-messages)
+- [Norms](./norms.md)

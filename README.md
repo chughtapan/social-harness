@@ -15,12 +15,14 @@ and follow skills/setup/SKILL.md to install Social Harness for my PAP server.
 
 ## Documentation
 
-Start with the [specification](docs/spec.md) for the shared model and service contracts.
+Start with the [overview](docs/overview.md).
 
+- [Messages and conversations](docs/conversations.md)
+- [PAP adapter](docs/pap.md)
+- [MCP adapter](docs/mcp.md)
 - [Norms](docs/norms.md)
 - [Firewall](docs/firewall.md)
 - [Monitoring](docs/monitoring.md)
-- [PAP adapter](docs/pap.md)
-- [MCP adapter](docs/mcp.md)
+- [Decision provider](docs/decision-provider.md)
 
 [Apache-2.0](LICENSE).

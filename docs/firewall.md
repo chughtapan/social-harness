@@ -6,7 +6,41 @@ read_when:
   - You need to interpret a blocked message
 ---
 
-The built-in norm rule enforces the server’s published norms. Other rules can block a message that follows its norm.
+The firewall enforces deployment-specific communication policies. The built-in [norm rule](#norm-rule) enforces the server’s published norms. Other rules can block a message that follows its norm.
+
+## Message checks
+
+```mermaid
+sequenceDiagram
+    participant Adapter
+    participant SH as Social Harness
+    participant Firewall
+
+    Adapter->>SH: Message
+    SH->>SH: Look up the active instance for this norm<br/>in this conversation
+    SH->>Firewall: Message and conversation context
+    alt Allowed
+        Firewall-->>SH: Allow
+        SH->>SH: Start, update, or end the instance
+        SH-->>Adapter: allowed, conversationId
+    else Blocked
+        Firewall-->>SH: Block with feedback
+        SH-->>Adapter: blocked, conversationId, feedback
+    else Check unavailable
+        Firewall--xSH: Check failed
+        SH-->>Adapter: unavailable (retry)
+    end
+```
+
+## Blocked messages
+
+If the firewall blocks a message from the Client Agent, Social Harness starts a conversation if needed and replies on the Server Agent’s behalf with the blocking rule’s feedback. The firewall uses `say` for this reply even if the server does not publish the `message` norm. Only the Client Agent can see the blocked message and reply in the conversation history.
+
+If the firewall blocks a message from the Server Agent, Social Harness returns an error with feedback to the Server Agent. The Client Agent sees neither the message nor the feedback.
+
+## Unavailable checks
+
+If an internal error prevents the check from completing, Social Harness tells the sender “service temporarily unavailable” and asks them to retry.
 
 ## Rules
 
@@ -26,7 +60,7 @@ sequenceDiagram
     F-->>SH: Allow, or block with feedback
 ```
 
-A rule receives the message and this context:
+A rule receives the message and the following context.
 
 | Field | Meaning |
 | --- | --- |
@@ -35,18 +69,18 @@ A rule receives the message and this context:
 | `instance` | The message’s own norm instance, new or active. |
 | `activeInstances` | All active instances in the conversation. |
 
-A rule returns one result:
+A rule returns one result.
 
 | Result | Meaning |
 | --- | --- |
 | `allowed` | The rule lets the message pass. |
 | `blocked` | The message does not reach its recipient. Only the sender receives `feedback`. |
 
-- A rule MAY read the event store and MAY ask the decision provider.
+- A rule MAY read the [event store](./conversations.md#storage) and MAY ask the [decision provider](./decision-provider.md).
 - A rule MAY append events to the event store, or keep events in a store of its own.
 - A rule does not update an instance. Social Harness starts, updates or ends the message’s instance after the firewall allows the message.
 - The firewall is itself a rule, so a firewall MAY contain another firewall.
-- A rule that fails is an internal error, and the check does not complete.
+- If a rule fails, the check ends with an internal error.
 
 ## Norm rule
 
@@ -69,10 +103,10 @@ sequenceDiagram
 | Step | The rule blocks when |
 | --- | --- |
 | Structure | The fields do not conform to the message type’s schema. |
-| Sequence | `transition` rejects the message. The sender may not send this message type, or a fact it requires does not hold. |
+| Sequence | [`transition`](./norms.md#types-and-transitions) rejects the message. The sender may not send this message type, or a fact it requires does not hold. |
 | Content | The decision model finds that a field does not fit its `description`. |
 
-The feedback explains what the norm requires. The firewall **MUST** block a message that would start a second active instance of the same norm in the same conversation. This applies even when two starting messages arrive together.
+The feedback explains what the norm requires. The firewall MUST block a message that would start a second active instance of the same norm in the same conversation. This applies even when two starting messages arrive together.
 
 ### Booking example
 
@@ -98,9 +132,9 @@ sequenceDiagram
 
 See [Example of a booking norm](./norms.md#example-of-a-booking-norm) for the full definition.
 
-## Norm or rule
+## Norms and firewall rules
 
-A norm is published, and agents read it before they send. A rule is not published, and a sender learns of it only from feedback.
+The server publishes [norms](./norms.md) for agents to read before sending messages. It keeps firewall rules private. Senders learn about them through feedback.
 
 | A condition belongs in | When |
 | --- | --- |
@@ -111,9 +145,9 @@ A norm is published, and agents read it before they send. A rule is not publishe
 
 `FirewallEvent.timestamp` records when the check occurred. Social Harness saves the result and its message in the same batch.
 
-## Enforcing what monitoring finds
+## Enforcing limits
 
-Each deployment decides which alerts trigger a firewall rule.
+Each deployment decides which [alerts](./monitoring.md#alerts) trigger a firewall rule.
 
 | To enforce | The rule reads |
 | --- | --- |
@@ -124,3 +158,29 @@ Each deployment decides which alerts trigger a firewall rule.
 | A block on one client until a time | `client` and the alerts in the event store |
 | A limit on one client’s blocked messages | `client` and the event store |
 | A limit on the active instances in a conversation | `activeInstances` |
+
+## Types
+
+```typescript
+type FirewallResult =
+  | { type: "allowed" }
+  | { type: "blocked"; feedback: readonly string[] };
+
+/** What Social Harness knows about the message’s conversation. */
+type FirewallCtx = {
+  conversationId: ConversationId;
+  client: AgentCard;
+  instance: Instance; // the message’s own, new or active
+  activeInstances: readonly Instance[]; // all in the conversation
+};
+
+/** The firewall is itself a rule. It runs its rules in order until one blocks. */
+interface FirewallRule {
+  /** Allows or blocks a message before it reaches its recipient. */
+  check(message: Message, ctx: FirewallCtx): FirewallResult;
+}
+
+type FirewallEvent = BaseEvent & FirewallResult & {
+  msgId: MsgId;
+};
+```

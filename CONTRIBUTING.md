@@ -37,8 +37,7 @@ Branch from `main` and keep one coherent change in the pull request, including
 its tests and documentation. Follow the repository's
 [conventions](AGENTS.md).
 
-The [specification](docs/spec.md) and the [norm language](docs/norms.md)
-define the public contracts. Reconcile
+The [documentation](docs/overview.md) defines the public contracts. Reconcile
 an interface change with its specification before implementation.
 
 ## Before submitting a PR
@@ -88,7 +87,7 @@ for its daemon, and removes it afterward.
 Review a document's prose with the
 [writing guide](.agents/skills/docs/SKILL.md). `pnpm docs:dev` previews the
 Mintlify site locally. Run `pnpm docs:check` to validate the build and links.
-The Mintlify content directory is `docs`. Start with [the specification](docs/spec.md).
+The Mintlify content directory is `docs`. Start with [the overview](docs/overview.md).
 Installation instructions live in the [setup skill](skills/setup/SKILL.md).
 
 ## Open the pull request

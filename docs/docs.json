@@ -13,10 +13,8 @@
       {
         "group": "Social Harness",
         "pages": [
-          "spec",
-          "norms",
-          "firewall",
-          "monitoring"
+          "overview",
+          "conversations"
         ]
       },
       {
@@ -24,6 +22,15 @@
         "pages": [
           "pap",
           "mcp"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "norms",
+          "firewall",
+          "monitoring",
+          "decision-provider"
         ]
       }
     ]
@@ -55,8 +62,8 @@
   },
   "redirects": [
     {
-      "source": "/overview",
-      "destination": "/spec"
+      "source": "/spec",
+      "destination": "/overview"
     }
   ]
 }

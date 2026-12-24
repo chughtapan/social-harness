@@ -10,11 +10,15 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 ## Instructions for the host
 
-> Read the server’s norms at `skill://norms/SKILL.md` before sending your first message. If only tools are available, pass this URI to `read_skill`. Use `read_events` to receive messages and `send_message` with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.
+> Read the server’s norms at `skill://norms/SKILL.md` before sending your first message. If only tools are available, pass this URI to [`read_skill`](#read_skill). Use [`read_events`](#read_events) to receive messages and [`send_message`](#send_message) with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. [Close the conversation](#close_conversation) when finished.
 
 ## Shared types
 
-The tools use the [shared message and conversation types](./spec.md). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
+The tools use the [shared message and conversation types](./conversations.md). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
+
+```typescript
+type ConversationRef = { conversationId: ConversationId };
+```
 
 ## Tools
 
@@ -43,8 +47,6 @@ declare function send_message(input: {
 import type { Cursor } from "@modelcontextprotocol/server";
 import type { EventResult } from "@modelcontextprotocol/server/ext/events";
 
-type ConversationRef = { conversationId: ConversationId };
-
 /** Returns up to 50 events. Each event carries its payload in `data`. */
 declare function read_events(input: Partial<ConversationRef> & {
   /** Omitting the cursor starts at the beginning. */
@@ -62,3 +64,10 @@ Agents MAY also subscribe to events using MCP Events.
 ```typescript
 declare function close_conversation(input: ConversationRef): ConversationRef;
 ```
+
+## Related documents
+
+- [Setup](https://github.com/chughtapan/social-harness/blob/setup-social-harness/skills/setup/SKILL.md)
+- [Messages and conversations](./conversations.md)
+- [Blocked messages](./firewall.md#blocked-messages)
+- [Norms](./norms.md)

@@ -10,14 +10,24 @@ Monitoring tracks each agent’s workload and each user’s activity across conv
 
 ## Inputs
 
-Monitoring reads only the shared event store. About each message it reads:
+Monitoring reads only from the shared [event store](./conversations.md#storage). It reads events asynchronously in append order, using its own cursor.
+
+```mermaid
+sequenceDiagram
+    participant E as Event store
+    participant M as Monitoring
+
+    M->>E: Read events
+    E-->>M: Messages and firewall results
+    M->>E: Append alerts
+```
 
 | About each message | Source |
 | --- | --- |
 | When it was sent | The message event’s `timestamp` |
 | Its conversation | The event’s `conversationId` |
 | The conversation’s Client Agent | The sender of the conversation’s first message |
-| Whether it was allowed or blocked | The message’s `FirewallEvent` |
+| Whether it was allowed or blocked | The message’s [`FirewallEvent`](./firewall.md#types) |
 | Its norm and message type | The message’s `norm` and `type` fields |
 | Whether it starts or ends an instance | The message type’s definition |
 
@@ -25,7 +35,7 @@ Monitoring reads only the shared event store. About each message it reads:
 
 `MonitoringEvent.timestamp` records when the detector raised the alert. The alert identifies the message that triggered it and the detector’s finding.
 
-A **signature** is one feature, with the algorithm and threshold that test it. Monitoring raises an alert on the message that takes a signature to its threshold. The alert names the signature. It names the client, the message type, or both, when the signature counts one.
+A **signature** combines a feature with the algorithm and threshold that test it. Monitoring appends an alert when a signature reaches its threshold. The alert names the signature and any client or message type it counts.
 
 | A signature that counts | Names the client | Names the message type |
 | --- | --- | --- |
@@ -34,14 +44,14 @@ A **signature** is one feature, with the algorithm and threshold that test it. M
 | One message type across all clients | No | Yes |
 | Conversations across the server | No | No |
 
-## After an alert
+### After an alert
 
 Each alert is investigated. The investigation has one of three outcomes.
 
 | Outcome | Effect |
 | --- | --- |
 | Benign | Nothing changes. |
-| Temporary block | The firewall blocks what the alert names for a time: a client, a message type, or one client’s messages of one type. |
+| Temporary block | The firewall temporarily blocks the client, message type or combination named in the alert. |
 | Escalation | A human operator investigates. |
 
 Social Harness does not yet define who investigates or how a block reaches the firewall.
@@ -52,7 +62,7 @@ Each detector computes **features** from events. Its algorithm uses those featur
 
 - Features and thresholds are monitoring’s settings.
 - Algorithms that read the same features MAY run side by side. Their false alarms add.
-- Monitoring MAY ask the decision provider.
+- Monitoring MAY ask the [decision provider](./decision-provider.md).
 
 ### Features
 
@@ -67,20 +77,20 @@ The built-in features cover each client and the whole server, over short and lon
 | Per-message type load | Client | The past 7 days |
 | Reputation score | Client | The client’s whole history |
 
-The reputation score records how often a client abandons an instance: starts one and never ends it. A new client starts with a clean record, and completed instances earn no credit.
+The reputation score records how often a client starts an instance but never ends it. A new client starts with a clean record, and completed instances earn no credit.
 
-### Algorithm
+### Algorithms
 
-A calibration sets the thresholds from legitimate traces.
+Calibration sets thresholds using legitimate traces.
 
 - **Server-wide features.** The threshold follows the conversation load. It is the hourly count that legitimate traffic at that load reaches in one hour in a thousand.
-- **Client features.** The operator chooses the alert share: the fraction of legitimate clients it accepts seeing flagged over a month, 5% by default. Each threshold is the lowest value that keeps the flagged fraction within the alert share.
-- **Reputation.** A client with a clean record is tested against the base thresholds, and a client with a lower reputation more strictly.
-- **CUSUM.** A second algorithm tests the same server-wide features. It keeps a running sum that rises with each event and drains at twice the feature’s average rate, and alerts when the sum reaches a set depth.
+- **Client features.** The operator sets the alert share, the fraction of legitimate clients that may be flagged each month. The default is 5%. Each threshold is the lowest value that keeps the flagged fraction within the alert share.
+- **Reputation.** Monitoring applies the base thresholds to clients with a clean record and stricter thresholds to clients with a lower reputation.
+- **CUSUM.** This algorithm tests the same server-wide features. Its running sum rises with each event and falls at twice the feature’s average rate. It raises an alert when the sum reaches a set depth.
 
 ## Text-only messages
 
-When the server publishes only the `message` norm, every message is a `say`. Monitoring is given the application’s norms and infers each message’s types from its text.
+When the server publishes only the `message` norm, every message is a `say`. Monitoring uses the application’s norms to infer each message’s types from its text.
 
 ```mermaid
 sequenceDiagram
@@ -101,11 +111,26 @@ sequenceDiagram
 - An alert’s `messageType` is the inferred type.
 - The calibration MUST use the same decision provider model and minimum.
 
-## Running in the firewall
+## Monitoring in the firewall
 
-A firewall rule MAY run monitoring on each message it checks. The rule receives only messages that every earlier rule allowed, and the message is not yet in the event store.
+A [firewall rule](./firewall.md#enforcing-limits) MAY run monitoring on each message it checks. The rule receives only messages that every earlier rule allowed, and the message is not yet in the event store.
 
-| Monitoring runs | A later rule that blocks what the alert names first blocks |
+| Monitoring runs | First message a later rule can block |
 | --- | --- |
 | Before the check returns | The message that crossed the threshold |
 | After the check returns | The next message |
+
+## Alert event
+
+```typescript
+type SignatureName = Brand.Branded<string, "SignatureName">;
+
+type MonitoringEvent = BaseEvent & {
+  type: "alert";
+  signature: SignatureName; // the signature that reached its threshold
+  msgId: MsgId; // the message that crossed it
+  client?: AgentCard; // the client the signature counts, if one
+  messageType?: { norm: NormName; type: MessageTypeName }; // the message type it counts, if one
+  reason: string;
+};
+```

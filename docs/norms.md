@@ -6,6 +6,10 @@ read_when:
   - You need a complete booking example
 ---
 
+Social Harness publishes norms through the `norms` skill.
+
+An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
+
 ## Norm definition
 
 | Field | Meaning |
@@ -14,7 +18,7 @@ read_when:
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | Maps each message type’s name to its definition. |
 
-In `Message.fields`, `norm` MUST match the published norm’s `name` and `type` MUST match a key in `messageTypes`.
+In [`Message.fields`](./conversations.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match a key in `messageTypes`.
 
 ## Message types
 
@@ -50,7 +54,7 @@ A field’s `description` specifies what the field may contain.
 
 ## Instances and facts
 
-A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
+A conversation can have [at most one active instance](./firewall.md#norm-rule) of each norm. Different norms can be active at the same time.
 
 A message with `starts` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if `when` is empty.
 
@@ -70,6 +74,8 @@ Each message type MUST include exactly the fact lists shown for its `starts` and
 - At least one permitted sequence of messages starts and ends an instance.
 
 ## Built-in `message` norm
+
+The built-in `message` norm has one message type, `say`. Each `say` starts and ends an instance.
 
 ```json
 {
@@ -96,7 +102,7 @@ Each message type MUST include exactly the fact lists shown for its `starts` and
 
 The Client Agent requests a meeting, and the Server Agent offers one to three time slots and specifies the meeting’s duration. The Client Agent then picks a slot. Either agent may decline while the booking is active.
 
-### Norm definition
+### Booking definition
 
 In this Lisp shorthand, `message` declares a message type and `:by` lists its senders. Each message requires exactly the content fields shown. Omitted `:starts` and `:ends` default to `false`.
 
@@ -141,3 +147,55 @@ sequenceDiagram
 ```
 
 The `offered` fact records only that the Server Agent made an offer. The norm permits any valid `date-time` for `slot`, even a time outside that offer.
+
+## Types and transitions
+
+```typescript
+import type { JSONSchema } from "effect";
+
+type NormName = Brand.Branded<string, "NormName">;
+type MessageTypeName = Brand.Branded<string, "MessageTypeName">;
+type Fact = Brand.Branded<string, "Fact">;
+
+type Norm = {
+  name: NormName;
+  description: string;
+  messageTypes: Record<MessageTypeName, MessageType>;
+};
+
+type MessageType = {
+  senders: readonly ("client" | "server")[];
+  fields: JSONSchema.JsonSchema7Object;
+} & (
+  | { starts: true; ends: false; sets: readonly Fact[] }
+  | {
+      starts: false;
+      ends: false;
+      when: readonly Fact[];
+      clears: readonly Fact[];
+      sets: readonly Fact[];
+    }
+  | { starts: false; ends: true; when: readonly Fact[] }
+  | { starts: true; ends: true }
+);
+
+/** One execution of a norm. */
+type Instance = { norm: Norm } & (
+  | { state: "new" }
+  | { state: "active"; facts: readonly Fact[] }
+  | { state: "ended" }
+);
+
+/**
+ * Checks a message against an instance of its norm.
+ * A starting message requires a new instance.
+ * Acceptance returns the updated instance.
+ * Rejection returns feedback explaining what the norm requires.
+ */
+declare function transition(
+  instance: Instance,
+  message: Message,
+):
+  | { type: "accepted"; instance: Instance }
+  | { type: "rejected"; feedback: readonly string[] };
+```
