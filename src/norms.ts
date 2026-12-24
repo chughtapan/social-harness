@@ -82,6 +82,11 @@ export interface Norm {
   readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
 }
 
+interface PublishedMessageType {
+  readonly name: MessageTypeName;
+  readonly definition: MessageType;
+}
+
 /** @category Instances */
 interface NewInstance {
   readonly state: "new";
@@ -94,7 +99,7 @@ interface ActiveInstance {
   readonly norm: Norm;
   readonly facts: Facts;
   /** How many messages of each type the instance has accepted. */
-  readonly messageCounts: ReadonlyMap<string, number>;
+  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
 /** @category Instances */
@@ -194,15 +199,17 @@ export function transition(
   if (norm !== instance.norm.name) {
     return reject(`Use the ${instance.norm.name} norm.`);
   }
-  const definition = messageTypeOf(instance.norm, type);
-  if (definition === undefined) {
+  const published = messageTypeOf(instance.norm, type);
+  if (!published) {
     return reject(`Use a published message type for ${instance.norm.name}.`);
   }
+  const { definition } = published;
   const feedback = fieldErrors(definition, content);
   if (feedback.length > 0) {
     return { type: "rejected", feedback };
   }
-  const sender = senderRole(message.sender);
+  const context = contextOf(instance, message, timestamp);
+  const { sender } = context;
   if (definition.sender !== "either" && definition.sender !== sender) {
     return reject(`The ${sender} may not send this message type.`);
   }
@@ -213,13 +220,13 @@ export function transition(
   if (!starts && instance.state !== "active") {
     return reject(`Start a ${instance.norm.name} instance first.`);
   }
-  const problems = instanceErrors(instance, definition, message, timestamp);
+  const problems = instanceErrors(instance, published, context);
   if (problems.length > 0) {
     return { type: "rejected", feedback: problems };
   }
   return {
     type: "accepted",
-    instance: nextInstance(instance, definition, message, timestamp),
+    instance: nextInstance(instance, published, context),
   };
 }
 
@@ -229,10 +236,15 @@ export function applyAllowed(
   message: Message,
   timestamp: number,
 ): Instance {
-  const type = messageTypeOf(instance.norm, message.fields.type);
-  return type === undefined
-    ? instance
-    : nextInstance(instance, type, message, timestamp);
+  const published = messageTypeOf(instance.norm, message.fields.type);
+  if (!published) {
+    return instance;
+  }
+  return nextInstance(
+    instance,
+    published,
+    contextOf(instance, message, timestamp),
+  );
 }
 
 /** Validate the published definition and compile the field schemas before accepting traffic. */
@@ -254,10 +266,14 @@ function readDefinition(input: unknown): Either.Either<Norm, string> {
 
 /** Only published message types can be used in a conversation. */
 function messageTypeOf(norm: Norm, name: unknown) {
-  return Schema.is(messageTypeName)(name) &&
-    Object.hasOwn(norm.messageTypes, name)
-    ? norm.messageTypes[name]
-    : undefined;
+  if (
+    !Schema.is(messageTypeName)(name) ||
+    !Object.hasOwn(norm.messageTypes, name)
+  ) {
+    return undefined;
+  }
+  const definition = norm.messageTypes[name];
+  return definition && { name, definition };
 }
 
 /** The schema describes the content after the adapter supplies the norm and type. */
@@ -279,41 +295,37 @@ function fieldErrors(
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
   instance: Instance,
-  { maxPerInstance, precondition }: MessageType,
-  message: Message,
-  timestamp: number,
+  { name, definition }: PublishedMessageType,
+  context: Context,
 ): readonly string[] {
   if (instance.state !== "active") {
     return [];
   }
-  const count = instance.messageCounts.get(String(message.fields.type)) ?? 0;
+  const { maxPerInstance, precondition } = definition;
+  const count = instance.messageCounts.get(name) ?? 0;
   if (maxPerInstance !== undefined && count >= maxPerInstance) {
     return [
       `This instance allows at most ${maxPerInstance} messages of this type.`,
     ];
   }
-  return precondition === undefined
-    ? []
-    : unmet(precondition, contextOf(instance, message, timestamp));
+  return precondition === undefined ? [] : unmet(precondition, context);
 }
 
 function nextInstance(
   instance: Instance,
-  { effect }: MessageType,
-  message: Message,
-  timestamp: number,
+  { name, definition }: PublishedMessageType,
+  context: Context,
 ): ActiveInstance | EndedInstance {
   const { norm } = instance;
+  const { effect } = definition;
   if (effect?.endInstance) {
     return { norm, state: "ended" };
   }
-  const context = contextOf(instance, message, timestamp);
   const facts = nextFacts(context, effect);
   const messageCounts = new Map(
     instance.state === "active" ? instance.messageCounts : [],
   );
-  const type = String(message.fields.type);
-  messageCounts.set(type, (messageCounts.get(type) ?? 0) + 1);
+  messageCounts.set(name, (messageCounts.get(name) ?? 0) + 1);
   return { norm, state: "active", facts, messageCounts };
 }
 

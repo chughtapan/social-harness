@@ -7,11 +7,18 @@
  * form refers to exists, and every precondition can be evaluated.
  */
 
-import { Array, Either, type JSONSchema, Option } from "effect";
+import {
+  Array,
+  Either,
+  type JSONSchema,
+  Option,
+  Record as Records,
+} from "effect";
 import { readNorm } from "./lisp.js";
 import {
   canHold,
   type Context,
+  type Fact,
   type FactContent,
   type Facts,
   factsIn,
@@ -27,6 +34,7 @@ import {
   fieldOf,
   type Form,
   isName,
+  type MessageTypeName,
   type Norm,
   type Shape,
 } from "./norm.js";
@@ -109,7 +117,7 @@ export function compileNorm(document: string): Either.Either<Norm, string> {
 function brokenRule(norm: Norm): Option.Option<string> {
   const names = norm.forms.map((form) => form.name);
   const contents = norm.forms.flatMap((form) =>
-    Object.entries(form.effect.setFacts ?? {}).map(
+    Records.toEntries(form.effect.setFacts ?? {}).map(
       ([fact, content]) => [fact, contentType(form, content)] as const,
     ),
   );
@@ -155,7 +163,7 @@ function brokenRule(norm: Norm): Option.Option<string> {
  */
 function brokenFormRule(
   form: Form,
-  facts: ReadonlyMap<string, string | undefined>,
+  facts: ReadonlyMap<Fact, string | undefined>,
 ): Option.Option<string> {
   const fieldNames = form.fields.map((field) => field.name);
   const { maxPerInstance, precondition, effect } = form;
@@ -219,7 +227,7 @@ function brokenFormRule(
 function isWellTyped(
   test: Test,
   form: Form,
-  facts: ReadonlyMap<string, string | undefined>,
+  facts: ReadonlyMap<Fact, string | undefined>,
 ): boolean {
   const [left, right] = valuesIn(test).map((value) =>
     "fact" in value ? facts.get(value.fact) : contentType(form, value),
@@ -262,7 +270,7 @@ function isListType(type?: string): boolean {
 
 interface Path {
   readonly facts?: Facts;
-  readonly counts: ReadonlyMap<string, number>;
+  readonly counts: ReadonlyMap<MessageTypeName, number>;
 }
 
 /** Explore the reachable facts, remembering which limited messages are still available. */
@@ -312,7 +320,7 @@ function sequenceError(forms: readonly Form[]): Option.Option<string> {
   );
 }
 
-function markReachable(missing: Set<string>, facts: Facts) {
+function markReachable(missing: Set<Fact>, facts: Facts) {
   for (const name of facts.keys()) {
     missing.delete(name);
   }
@@ -355,7 +363,7 @@ function advance(
 /** A path that already reached the same facts using fewer messages can do everything this one can. */
 function isNewPath(
   visited: Map<string, Array<Path["counts"]>>,
-  relevant: readonly string[],
+  relevant: readonly Fact[],
   facts: Facts,
   counts: Path["counts"],
 ) {

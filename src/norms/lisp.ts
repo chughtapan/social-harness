@@ -17,6 +17,7 @@ import {
   type Format,
   FORMATS,
   isName,
+  messageTypeName,
   type Norm,
   type Shape,
 } from "./norm.js";
@@ -106,7 +107,7 @@ function readForm(form: Declaration): Read<Form> {
       );
     }
     return {
-      name: form.name,
+      name: messageTypeName.make(form.name),
       sender,
       fields: yield* Either.all(fields.map((child) => readField(child))),
       maxPerInstance: yield* numberAttribute(form, ":max-per-instance"),

@@ -24,7 +24,7 @@ export interface Norm {
 
 /** One message declaration before the compiler converts its fields to JSON Schema. */
 export interface Form {
-  readonly name: string;
+  readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fields: readonly Field[];
   readonly maxPerInstance?: number;

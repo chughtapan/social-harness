@@ -1,6 +1,12 @@
 /** @file What a message type requires and changes besides its fields, and whether a message meets its precondition. */
 
-import { type Brand, type JSONSchema, Predicate, Schema } from "effect";
+import {
+  type Brand,
+  type JSONSchema,
+  Predicate,
+  Record as Records,
+  Schema,
+} from "effect";
 
 const fact = Schema.typeSchema(
   Schema.NonEmptyString.pipe(Schema.brand("Fact")),
@@ -324,7 +330,7 @@ interface FactState {
  *
  * @category Instances
  */
-export type Facts = ReadonlyMap<string, FactState>;
+export type Facts = ReadonlyMap<Fact, FactState>;
 
 /** A message and the instance it is checked against. */
 export interface Context {
@@ -371,7 +377,7 @@ export function nextFacts(context: Context, effect?: Effect): Facts {
   for (const name of effect?.clearFacts ?? []) {
     facts.delete(name);
   }
-  for (const [name, source] of Object.entries(effect?.setFacts ?? {})) {
+  for (const [name, source] of Records.toEntries(effect?.setFacts ?? {})) {
     const value = source === true ? true : valueOf(source, context);
     facts.set(name, { value, timestamp: context.timestamp });
   }

@@ -174,7 +174,7 @@ interface ActiveInstance {
   readonly norm: Norm;
   readonly facts: Facts;
   /** How many messages of each type the instance has accepted. */
-  readonly messageCounts: ReadonlyMap<string, number>;
+  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
 interface EndedInstance {
@@ -219,5 +219,5 @@ interface FactState {
 }
 
 /** The facts of an instance that are set. */
-type Facts = ReadonlyMap<string, FactState>;
+type Facts = ReadonlyMap<Fact, FactState>;
 ```
