@@ -12,7 +12,9 @@ const CACHE_CONTROL = "max-age=300";
 /** Serve the tasks index and its skill from the public PAP endpoint. */
 export function normsSkill(norms: Norms, url: string) {
   const skill = skillText(norms);
-  const skillUrl = `${url}/skills/${SKILL_NAME}/SKILL.md`;
+  const tasksUrl = `${url}/tasks`;
+  const skillsUrl = `${url}/skills`;
+  const skillUrl = `${skillsUrl}/${SKILL_NAME}/SKILL.md`;
   const tasks = {
     skill_index: {
       $schema: SKILL_INDEX_SCHEMA,
@@ -28,8 +30,9 @@ export function normsSkill(norms: Norms, url: string) {
     },
   };
   return {
+    paths: [new URL(tasksUrl).pathname, new URL(skillsUrl).pathname],
     answer: (method: string, addressed: string): Response | undefined => {
-      if (method === "GET" && addressed === `${url}/tasks`) {
+      if (method === "GET" && addressed === tasksUrl) {
         return Response.json(tasks, {
           headers: { "cache-control": CACHE_CONTROL },
         });

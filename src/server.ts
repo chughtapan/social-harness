@@ -112,7 +112,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       conversationId: ConversationId,
       message: Message,
       canStart: boolean,
-      receipt: Receipt = noReceipt,
+      receipt: Receipt,
     ) {
       const state = yield* load(conversationId);
       const client = state.client ?? (canStart ? message.sender : undefined);
@@ -200,7 +200,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   return {
     send,
     submit: (id: ConversationId, message: Message) =>
-      accept(id, message, true).pipe(
+      accept(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
         ),

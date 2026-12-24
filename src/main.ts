@@ -391,7 +391,6 @@ const serve = Effect.gen(function* () {
           store,
           norms,
           ...settings.poppy,
-          allowLoopbackAgents: settings.poppy.allowLoopbackAgents ?? false,
         }).pipe(Effect.mapError(settingsError));
   const handler = yield* mcpHandler(
     poppy?.forHosts ?? server,

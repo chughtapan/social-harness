@@ -16,7 +16,7 @@ export interface Account {
   readonly scopes: readonly string[];
 }
 
-/** The `poppy.signIn` setting: the `scopes` the server agent can ask a personal agent's user to sign in with. */
+/** The scopes the PAP endpoint offers for account sign-in. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const signInSetting = Schema.Struct({
   scopes: Schema.NonEmptyArray(Schema.NonEmptyString),
