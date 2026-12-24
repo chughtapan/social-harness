@@ -21,7 +21,9 @@ import {
 import {
   DecisionProviderError,
   type DecisionRequest,
-  jevDecisionProvider,
+  type FieldValue,
+  jevClient,
+  makeDecisionProvider,
 } from "./decision-provider.js";
 import { type CheckedMessage, makeFirewall } from "./firewall.js";
 import { AgentName, Message, newConversationId } from "./messages.js";
@@ -46,7 +48,7 @@ const privacy: TextRule = {
 
 /** A structure check that passes every message with `textRules` to judge. */
 const passing =
-  (textRules: readonly TextRule[], instance?: unknown): StructureCheck =>
+  (textRules: readonly TextRule[], instance?: FieldValue): StructureCheck =>
   () => ({ kind: "passed", textRules, instance });
 
 /** A provider that answers as `answersTo` does and adds each request to `requests`. */
@@ -108,12 +110,12 @@ function firewallOf(setup: Setup = {}) {
     norms: {
       structureCheck: setup.structureCheck ?? passing(setup.rules ?? [privacy]),
     },
-    provider: {
+    minimumProbability: setup.minimumProbability ?? 0.5,
+    maximumConcurrentChecks: 4,
+    provider: makeDecisionProvider({
       ...(setup.provider ?? certain),
-      minimumProbability: setup.minimumProbability ?? 0.5,
       timeoutMilliseconds: setup.timeoutMilliseconds ?? 5_000,
-      maximumConcurrentChecks: 4,
-    },
+    }),
     historyLimit: setup.historyLimit,
   });
 }
@@ -510,11 +512,9 @@ function checkWithJev(respond: () => ReturnType<typeof globalThis.fetch>) {
   };
   return Effect.gen(function* () {
     const result = yield* check("client", {
-      provider: jevDecisionProvider(Redacted.make(secret), {
+      provider: jevClient(Redacted.make(secret), {
         model,
-        minimumProbability: 0.8,
         timeoutMilliseconds: 15_000,
-        maximumConcurrentChecks: 4,
       }),
     }).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
     return { result, requests };

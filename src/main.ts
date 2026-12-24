@@ -32,10 +32,7 @@ import {
 } from "effect";
 import { dirname, join, resolve } from "node:path";
 import { authenticate, authenticationSetting } from "./authentication.js";
-import {
-  decisionProviderSetting,
-  jevDecisionProvider,
-} from "./decision-provider.js";
+import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { makeFirewall } from "./firewall.js";
 import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
 import { AgentName } from "./messages.js";
@@ -64,6 +61,19 @@ const address = {
 const papSettings = Schema.Struct({
   ...address,
   adapters: Schema.Struct({ pap: Schema.Struct({}) }),
+});
+
+const decisionProviderSetting = Schema.Struct({
+  model: Schema.NonEmptyTrimmedString,
+  minimumProbability: Schema.optional(
+    Schema.Number.pipe(Schema.between(0.5, 1)),
+  ),
+  timeoutMilliseconds: Schema.optionalWith(Schema.Positive.pipe(Schema.int()), {
+    default: () => 15_000,
+  }),
+  maximumConcurrentChecks: Schema.optional(
+    Schema.Int.pipe(Schema.between(1, 32)),
+  ),
 });
 
 const settingsFile = Schema.Struct({
@@ -145,10 +155,10 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     );
   }
   const setting = file.decisionProvider;
-  const provider =
+  const client =
     setting === undefined
       ? undefined
-      : jevDecisionProvider(
+      : jevClient(
           yield* Config.redacted(
             Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
           ).pipe(
@@ -163,7 +173,9 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   return {
     ...Struct.omit(file, "normsDirectory", "decisionProvider"),
     norms,
-    provider,
+    provider: client && makeDecisionProvider(client),
+    minimumProbability: setting?.minimumProbability,
+    maximumConcurrentChecks: setting?.maximumConcurrentChecks,
   };
 });
 
@@ -364,6 +376,8 @@ const serve = Effect.gen(function* () {
     makeFirewall({
       norms,
       provider: settings.provider,
+      minimumProbability: settings.minimumProbability,
+      maximumConcurrentChecks: settings.maximumConcurrentChecks,
       historyLimit: settings.historyLimit,
     }),
   );

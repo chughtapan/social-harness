@@ -68,7 +68,7 @@ export type Finding =
   | {
       readonly kind: "passed";
       readonly textRules: readonly TextRule[];
-      readonly instance?: unknown;
+      readonly instance?: FieldValue;
     };
 
 /**
