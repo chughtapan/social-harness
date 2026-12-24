@@ -328,7 +328,11 @@ export interface EventStore {
 }
 
 const positionOf = Schema.decode(
-  Schema.BigInt.pipe(Schema.betweenBigInt(0n, 9_223_372_036_854_775_807n)),
+  Schema.String.pipe(
+    Schema.pattern(/^(?:0|[1-9]\d{0,18})$/u),
+    Schema.compose(Schema.BigInt),
+    Schema.betweenBigInt(0n, 9_223_372_036_854_775_807n),
+  ),
 );
 
 function eventOf({ event }: { event: BaseEvent }) {
@@ -356,14 +360,14 @@ export const openEvents = Effect.fn("openEvents")(function* (
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
   const scan = Effect.fnUntraced(function* (
     { conversationId, cursor }: ReadEventsParams,
-    filter: { through?: bigint; client?: AgentCard },
+    filter: { through?: bigint; client?: AgentCard; includeCursor?: boolean },
   ) {
     const after = yield* positionOf(cursor ?? "0");
     const rows = yield* db
       .select()
       .from(events)
       .where(
-        eventsAfter(after, {
+        eventsAfter(filter.includeCursor === true ? after - 1n : after, {
           conversationId,
           through: filter.through,
           client: JSON.stringify(filter.client),

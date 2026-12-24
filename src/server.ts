@@ -344,8 +344,13 @@ function eventReader(store: Store) {
   return Effect.fn("readEvents")(function* (
     reader: Participant,
     { conversationId, cursor = "0" }: ReadEventsParams = {},
+    limit: number = PAGE_SIZE,
   ) {
-    const entries: ConversationEvent[] = [];
+    const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
+    const through = yield* store.latest;
+    if (cursor === String(through)) {
+      return { entries, cursor, hasMore: false };
+    }
     if (
       conversationId !== undefined &&
       reader !== "server" &&
@@ -356,24 +361,19 @@ function eventReader(store: Store) {
     const client =
       reader === "server" || conversationId !== undefined ? undefined : reader;
     const visible = visibleTo(reader);
-    const through = yield* store.latest;
     let after = cursor;
+    // A client may resume between its blocked submission and the feedback.
     for (;;) {
       const page = yield* store.scan(
         { conversationId, cursor: after },
-        { through, client },
+        { through, client, includeCursor: after === cursor },
       );
       for (const row of page.entries) {
         const events = yield* visible(row.event, row.cursor);
-        if (events === undefined) {
-          continue;
+        entries.push(...events.filter((event) => event.cursor !== cursor));
+        if (entries.length > limit) {
+          return fullPage(entries, limit, cursor);
         }
-        // Resume before the submission if its reply would fall on another page.
-        if (entries.length + events.length > PAGE_SIZE) {
-          return { entries, cursor, hasMore: true };
-        }
-        entries.push(...events);
-        cursor = row.cursor;
       }
       if (!page.hasMore) {
         return { entries, cursor: String(through), hasMore: false };
@@ -381,6 +381,19 @@ function eventReader(store: Store) {
       after = page.cursor;
     }
   });
+}
+
+function fullPage<T extends { readonly cursor: string }>(
+  entries: readonly T[],
+  limit: number,
+  cursor: string,
+) {
+  const page = entries.slice(0, limit);
+  return {
+    entries: page,
+    cursor: page.at(-1)?.cursor ?? cursor,
+    hasMore: true,
+  };
 }
 
 /** A message the firewall refused. */
