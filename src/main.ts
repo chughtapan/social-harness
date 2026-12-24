@@ -36,6 +36,7 @@ import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { makeFirewall } from "./firewall.js";
 import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
 import { AgentName } from "./messages.js";
+import { monitoringSetting, openMonitoring } from "./monitoring/index.js";
 import { compileNorms } from "./norms/index.js";
 import {
   papIntegration,
@@ -61,6 +62,7 @@ const address = {
 const papSettings = Schema.Struct({
   ...address,
   adapters: Schema.Struct({ pap: Schema.Struct({}) }),
+  monitoring: Schema.optional(monitoringSetting),
 });
 
 const decisionProviderSetting = Schema.Struct({
@@ -350,18 +352,19 @@ const serve = Effect.gen(function* () {
         settingsError("Set SHARNESS_API_KEY for the PAP server"),
       ),
     );
-    const send = yield* openConversations(url).pipe(
-      Effect.mapError(() =>
-        settingsError(
-          "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
-        ),
-      ),
+    const unopened = Effect.mapError(() =>
+      settingsError("Could not open PostgreSQL. Check SHARNESS_DATABASE_URL."),
     );
+    const send = yield* openConversations(url).pipe(unopened);
+    const monitoring =
+      settings.monitoring === undefined
+        ? Effect.never
+        : yield* openMonitoring(url, settings.monitoring).pipe(unopened);
     yield* bind(papIntegration(send, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
     );
-    return yield* Effect.never;
+    return yield* monitoring;
   }
   const { serverAgent, norms } = settings;
   const authentication = yield* authenticate(

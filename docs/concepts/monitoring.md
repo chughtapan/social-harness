@@ -98,6 +98,25 @@ Each alert is investigated. The investigation has one of three outcomes.
 
 Social Harness does not yet define who investigates or how a block reaches the firewall.
 
+## Settings
+
+```json
+{
+  "host": "0.0.0.0",
+  "port": 4319,
+  "adapters": { "pap": {} },
+  "monitoring": {
+    "signatures": {
+      "busy-client": {
+        "type": "threshold",
+        "feature": "client-conversation-load",
+        "threshold": 20
+      }
+    }
+  }
+}
+```
+
 ## Monitoring in the firewall
 
 A [firewall rule](./firewall.md#enforcing-limits) MAY run monitoring on each message it checks. The rule receives only messages that every earlier rule allowed, and the message is not yet in the event store.
