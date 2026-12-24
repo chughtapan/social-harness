@@ -360,7 +360,7 @@ it.prop(
       const results = yield* Effect.forEach(
         agentIds,
         (agentId, index) =>
-          (index % 2 === 0 ? servers[0] : servers[1]).conversations.submit(
+          (index % 2 === 0 ? servers[0] : servers[1]).conversations.sendWithId(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
           ),

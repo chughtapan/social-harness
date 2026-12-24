@@ -334,7 +334,7 @@ export function canHold(required: Condition, context: Context): boolean {
   );
 }
 
-/** Apply the same fact changes during compilation, live checks and replay. */
+/** The facts after a message’s effect. The compiler’s search and the instance update both use it. */
 export function nextFacts(
   context: Context,
   effect: MessageType["effect"],

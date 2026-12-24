@@ -41,10 +41,10 @@ import {
   packageVersion,
 } from "./adapters/mcp/index.js";
 import {
-  type ConversationsEndpoint,
-  conversationsEndpoint,
-  conversationsEndpointSetting,
-  messagesEndpoint,
+  type ClientAgentEndpoints,
+  clientAgentEndpoints,
+  clientAgentEndpointsSetting,
+  serverEndpoint,
 } from "./adapters/pap/index.js";
 import { openConversations } from "./conversations.js";
 import { openEvents } from "./database.js";
@@ -82,19 +82,19 @@ const common = {
 };
 
 /** The settings that serve `POST /pap/messages` alone. */
-const papSettings = Schema.Struct({
+const papServerSettings = Schema.Struct({
   ...common,
   adapters: Schema.Struct({ pap: Schema.Struct({}) }),
 });
 
-/** The settings that serve MCP, and the PAP conversations endpoint if `poppy` is set. */
+/** The settings that serve MCP, and the PAP endpoints for Client Agents if `poppy` is set. */
 const mcpSettings = Schema.Struct({
   ...common,
   authentication: authenticationSetting,
   serverAgent: Schema.Struct({
     subject: Schema.NonEmptyString,
   }),
-  poppy: Schema.optional(conversationsEndpointSetting),
+  poppy: Schema.optional(clientAgentEndpointsSetting),
 });
 
 /** Reads and compiles the directory’s `.lisp` files in file name order. */
@@ -134,7 +134,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   const file = yield* filesystem.readFileString(settingsPath).pipe(
     Effect.flatMap(
       Schema.decodeUnknown(
-        Schema.parseJson(Schema.Union(papSettings, mcpSettings)),
+        Schema.parseJson(Schema.Union(papServerSettings, mcpSettings)),
         {
           onExcessProperty: "error",
         },
@@ -212,7 +212,7 @@ const listen = Effect.fn("listen")(function* (
   }: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
   handlers: {
     readonly mcp: McpHandler;
-    readonly poppy?: ConversationsEndpoint;
+    readonly poppy?: ClientAgentEndpoints;
   },
 ) {
   const app = createMcpExpressApp({
@@ -376,7 +376,7 @@ const serve = Effect.gen(function* () {
       ),
     );
     yield* bind(
-      messagesEndpoint(conversations.submit, key),
+      serverEndpoint(conversations.sendWithId, key),
       settings.host,
       settings.port,
     );
@@ -395,7 +395,7 @@ const serve = Effect.gen(function* () {
   const poppy =
     settings.poppy === undefined
       ? undefined
-      : yield* conversationsEndpoint({
+      : yield* clientAgentEndpoints({
           conversations,
           store,
           norms,

@@ -1,4 +1,8 @@
-/** @file Personal Agent Protocol 1.0 conversation requests and event responses. */
+/**
+ * @file The Personal Agent Protocol 1.0 endpoints that personal agents call
+ * directly. The `poppy` setting turns them on. A server that has its own PAP
+ * endpoints uses `server-endpoint.ts` instead.
+ */
 import { Effect, ParseResult, Runtime, Schema } from "effect";
 import type { Store } from "../../database.js";
 import type { Norms } from "../../norms.js";
@@ -54,7 +58,7 @@ type Route =
  * agents on this machine be verified, for tests and local runs.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
-export const conversationsEndpointSetting = Schema.Struct({
+export const clientAgentEndpointsSetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
   allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
@@ -63,7 +67,7 @@ export const conversationsEndpointSetting = Schema.Struct({
 });
 
 /** Serve the configured PAP paths with the same conversations as the MCP adapter. */
-export const conversationsEndpoint = Effect.fn("conversationsEndpoint")(
+export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* ({
     conversations,
     store,
@@ -145,7 +149,7 @@ export const conversationsEndpoint = Effect.fn("conversationsEndpoint")(
           ),
         ),
       );
-    const endpoint: ConversationsEndpoint = {
+    const endpoint: ClientAgentEndpoints = {
       paths: [base, ...skill.paths],
       fetch: (request) => run(answer(request), { signal: request.signal }),
     };
@@ -154,7 +158,7 @@ export const conversationsEndpoint = Effect.fn("conversationsEndpoint")(
 );
 
 /** The endpoint: the paths of its requests, each with the paths under it, and the fetch handler that answers them. */
-export interface ConversationsEndpoint {
+export interface ClientAgentEndpoints {
   readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
   readonly fetch: (request: Request) => Promise<Response>;

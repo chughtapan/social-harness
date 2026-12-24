@@ -1,4 +1,4 @@
-/** @file Conversation and firewall events in the shared append-only stream. */
+/** @file Conversation and firewall events in the shared append-only stream, and what each participant sees of them. */
 import { Effect, Schema } from "effect";
 import {
   ConversationId,
@@ -129,7 +129,7 @@ export function isClosure(event: BaseEvent): event is ConversationStateEvent {
 
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {
-  const next = checkedMessages();
+  const next = decisionPairer();
   return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
     if (isClosure(event)) {
       const { conversationId, timestamp } = event;
@@ -162,10 +162,12 @@ export function visibleTo(reader: Participant) {
 }
 
 /**
- * Each reader joins messages to their checks in append order. A page can end
- * between the two. A conversation's next message always follows the check.
+ * Returns a function that takes events in append order. Given a decision, it
+ * returns the decision with its message, and otherwise nothing. It remembers
+ * the message in between, because a page can end between the two. A
+ * conversation's next message always follows the decision.
  */
-export function checkedMessages() {
+export function decisionPairer() {
   const pending = new Map<
     ConversationId,
     { sent: ConversationMessageEvent; position: string }

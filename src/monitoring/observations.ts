@@ -4,8 +4,8 @@ import { Effect, Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
-  checkedMessages,
   type ConversationMessageEvent,
+  decisionPairer,
 } from "../events.js";
 import { MessageTypeRef } from "../norms.js";
 
@@ -28,6 +28,7 @@ interface ObservedMessage extends ConversationMessageEvent {
  */
 interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
+  /** The message type the sender named, alone in the list. */
   readonly messageTypes: readonly MessageTypeRef[];
 }
 
@@ -54,7 +55,7 @@ const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 /** Returns a function that takes the events in append order and builds one observation for each checked message. */
 export function observationBuilder() {
   const clients = new Map<ConversationId, AgentCard>();
-  const next = checkedMessages();
+  const next = decisionPairer();
   return Effect.fnUntraced(function* (
     stored: BaseEvent,
   ): Effect.fn.Return<MonitoringObservation | undefined> {

@@ -132,6 +132,7 @@ export function updateInstance(
 ): ActiveInstance | undefined {
   const { norm } = instance;
   const published = messageTypeOf(norm, message.fields.type);
+  // Only a stored message can name a type its norm no longer publishes.
   if (!published) {
     return instance.state === "active" ? instance : undefined;
   }

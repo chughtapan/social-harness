@@ -5,7 +5,7 @@
  */
 
 import { Effect, Schema } from "effect";
-import { conversationsEndpoint } from "../../src/adapters/pap/index.js";
+import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
 import { ConversationId } from "../../src/messages.js";
 import { inProcessServer } from "./in-process-server.js";
 import { poppyAgent, type Signing } from "./poppy-agent.js";
@@ -51,7 +51,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
-  const endpoint = yield* conversationsEndpoint({
+  const endpoint = yield* clientAgentEndpoints({
     conversations: opened.conversations,
     store: opened.store,
     norms: opened.norms,

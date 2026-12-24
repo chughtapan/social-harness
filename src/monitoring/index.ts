@@ -52,8 +52,8 @@ const retried = <A, E extends { readonly _tag: string }>(
 
 /**
  * Runs the signatures on every event in the store. `readHistory` reads only the
- * events stored before the service accepted traffic. They update features
- * without raising alerts.
+ * events stored before the service accepted traffic. They update features, and
+ * what the signatures find in them is dropped.
  */
 export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,

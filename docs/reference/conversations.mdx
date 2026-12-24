@@ -210,7 +210,7 @@ Reject an operation on an unavailable or closed conversation.
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`submit`](#conversations-submit)`: (`
+`   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
 `  ) => Effect.Effect<`
@@ -248,11 +248,13 @@ Returns only events visible to that reader.
 
 </div>
 
-<div className="reference-member" id="conversations-submit">
+<div className="reference-member" id="conversations-sendwithid">
 
-`submit`
+`sendWithId`
 
-An existing server supplies the conversation ID for every message.
+Sends a message for a server that supplies the conversation ID itself. The
+first message under an ID starts the conversation. An unknown or closed
+conversation is a result.
 
 </div>
 

@@ -7,7 +7,7 @@ import type { Participant } from "../messages.js";
 /**
  * Reads the events after the cursor. If the participant can see none yet,
  * waits up to `wait` seconds for the first. Each read continues from the last
- * one's cursor, so it never scans the same hidden events twice.
+ * one's cursor, so it does not start over at events hidden from the participant.
  */
 export const waitForEvents = Effect.fn("waitForEvents")(function* (
   conversations: Conversations,

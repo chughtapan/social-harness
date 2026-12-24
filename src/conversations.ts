@@ -14,9 +14,9 @@ import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
 import {
   type BaseEvent,
-  checkedMessages,
   type ConversationEvent,
   type ConversationMessageEvent,
+  decisionPairer,
   type FirewallEvent,
   isClosure,
   type Page,
@@ -140,8 +140,12 @@ export interface Conversations {
     reader: Participant,
     receipt?: Receipt,
   ) => Effect.Effect<void, OperationError>;
-  /** An existing server supplies the conversation ID for every message. */
-  readonly submit: (
+  /**
+   * Sends a message for a server that supplies the conversation ID itself. The
+   * first message under an ID starts the conversation. An unknown or closed
+   * conversation is a result.
+   */
+  readonly sendWithId: (
     id: ConversationId,
     message: Message,
   ) => Effect.Effect<
@@ -245,7 +249,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   });
   return {
     send,
-    submit: (id: ConversationId, message: Message) =>
+    sendWithId: (id: ConversationId, message: Message) =>
       checkAndStore(id, message, true, noReceipt).pipe(
         Effect.catchTag("ConversationError", ({ type }) =>
           Effect.succeed({ type }),
@@ -258,7 +262,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   } satisfies Conversations;
 });
 
-/** Has the firewall decide on a message, given its conversation as stored. Returns the result and the events that record it, or nothing if the check could not be completed. */
+/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it, or nothing if the check could not be completed. */
 function messageDecider(
   norms: ReadonlyMap<string, Norm>,
   serverFirewall: ReturnType<typeof firewall>,
@@ -281,7 +285,6 @@ function messageDecider(
     if (closed) {
       return yield* new ConversationError({ type: "closed" });
     }
-    // A message that names no published norm has no instance to check it against.
     const instance = instanceOf(norms, active, message);
     const sent: ConversationMessageEvent = {
       type: "message",
@@ -340,8 +343,9 @@ function eventReader(store: Store): Conversations["readEvents"] {
     const visible = visibleTo(reader);
     let after = cursor;
     // Each message takes two stored events. A client reads its blocked message
-    // from the first and the reply from the second, and a page can end between them. So the scan starts at the
-    // cursor's own event to pair the two again, and that event is not returned.
+    // from the first and the reply from the second, and a page can end between
+    // them. So the scan starts at the cursor's own event to pair the two again,
+    // and that event is not returned.
     for (;;) {
       const page = yield* store.scan(
         { conversationId, cursor: after },
@@ -422,7 +426,7 @@ function conversationReader(
     );
     const active = new Map(snapshot.active);
     let { cursor, client, closed, awaitingReply } = snapshot;
-    const next = checkedMessages();
+    const next = decisionPairer();
     let page;
     do {
       page = yield* store.read({ conversationId, cursor });

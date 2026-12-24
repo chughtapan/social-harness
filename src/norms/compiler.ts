@@ -144,8 +144,8 @@ function compileNorm(document: string): Either.Either<ParsedNorm, string> {
 /**
  * Returns the first rule the norm breaks, if any. The rules: each message
  * type is declared once, at least one starts an instance and one ends it,
- * every one is well formed, and all that set a fact give it
- * the same type of value.
+ * every one is well formed, and all that set a fact give it the same type of
+ * value.
  */
 function normError(norm: ParsedNorm): Option.Option<string> {
   const names = norm.messages.map((message) => message.name);
@@ -187,9 +187,9 @@ function normError(norm: ParsedNorm): Option.Option<string> {
  * Returns the first rule a message type breaks, if any. `facts` holds the
  * type of every fact that some message type in the norm sets.
  *
- * The main rules: field names are unique, and bounds are in order. The
- * limit is a positive integer. The precondition and effect name only facts in `facts` and required
- * fields, and each test compares values of suitable types.
+ * The main rules: field names are unique, bounds are in order, and the limit
+ * is a positive integer. The precondition and effect name only facts in
+ * `facts` and required fields, and each test compares values of suitable types.
  */
 function messageError(
   message: MessageDeclaration,
@@ -303,8 +303,9 @@ interface Path {
 /**
  * Searches the sequences of messages the norm permits. Fails unless one of
  * them starts and ends an instance, and every fact that a precondition reads
- * or an effect clears is set in some sequence. Field values and time are
- * unknown, so a test that needs them can go either way.
+ * or an effect clears is set in some sequence, which need not reach the
+ * message that names the fact. Field values and time are unknown, so a test
+ * that needs them can go either way.
  */
 function sequenceError(
   messages: readonly MessageDeclaration[],
@@ -317,7 +318,8 @@ function sequenceError(
       ...(effect?.clearFacts ?? []),
     ]),
   );
-  const relevant = [...unreached];
+  // The search removes facts from `unreached`, and tells paths apart by them all.
+  const namedFacts = [...unreached];
   const steps = messages.flatMap((message) => {
     const senders =
       message.sender === "either"
@@ -336,7 +338,7 @@ function sequenceError(
         complete = true;
       } else if (
         next &&
-        isNewPath(visited, relevant, next.facts, next.counts)
+        isNewPath(visited, namedFacts, next.facts, next.counts)
       ) {
         markReachable(unreached, next.facts);
         pending.push(next);
@@ -397,13 +399,13 @@ function advance(
 /** Whether no earlier path reached the same facts with as many or more messages left of each limited type. Such a path can do everything this one can. */
 function isNewPath(
   visited: Map<string, Array<Path["counts"]>>,
-  relevant: readonly Fact[],
+  namedFacts: readonly Fact[],
   facts: Facts,
   counts: Path["counts"],
 ) {
   // A fact that is not set differs from a set fact whose field value is unknown.
   const key = JSON.stringify(
-    relevant.map((name) => {
+    namedFacts.map((name) => {
       const fact = facts.get(name);
       return fact && [fact.value];
     }),

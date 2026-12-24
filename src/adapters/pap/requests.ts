@@ -44,6 +44,7 @@ export function papRequests(conversations: Conversations, store: Store) {
     }
     return state;
   });
+  /** Stores only the receipt, for a request that changes nothing in the conversation. */
   const record = Effect.fn("recordPapRequest")(
     function* (id: ConversationId, receipt: Receipt) {
       if ((yield* conversations.state(id)).closed) {

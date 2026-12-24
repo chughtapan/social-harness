@@ -29,8 +29,8 @@ const responseStatus = {
 };
 
 /** Builds the endpoint, which admits the server by its API key. */
-export function messagesEndpoint(
-  submit: Conversations["submit"],
+export function serverEndpoint(
+  sendWithId: Conversations["sendWithId"],
   apiKey: Redacted.Redacted,
 ) {
   const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
@@ -44,7 +44,7 @@ export function messagesEndpoint(
     if (fields === undefined) {
       return { status: 400, body: { type: "invalid_request" } };
     }
-    const result = yield* submit(conversationId, {
+    const result = yield* sendWithId(conversationId, {
       id,
       sender: author,
       fields,
