@@ -47,18 +47,19 @@ const retried = <A, E extends { readonly _tag: string }>(
   );
 
 /**
- * Replay committed events before accepting traffic, then monitor from that cursor.
- * Only new findings produce alerts, even if two messages have the same timestamp.
+ * Historical events update features without raising alerts. The bounded
+ * reader ends at the cursor captured before the service accepted traffic.
  */
-export const openMonitoring = Effect.fn("openMonitoring")(function* (
+export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
+  history: EventStore["read"],
   setting: typeof monitoringSetting.Type,
 ) {
   const observationOf = observations();
   const observe = observer(setting);
   const processPage = Effect.fnUntraced(function* (
     events: readonly BaseEvent[],
-    live: boolean,
+    replaying: boolean,
   ) {
     const alerts: MonitoringEvent[] = [];
     for (const event of events) {
@@ -67,7 +68,7 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
         continue;
       }
       const findings = observe(observation);
-      if (live && findings.length > 0) {
+      if (!replaying && findings.length > 0) {
         const timestamp = yield* Clock.currentTimeMillis;
         for (const finding of findings) {
           alerts.push({
@@ -83,27 +84,21 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
     return alerts;
   });
   let cursor: string | undefined;
+  let replaying = true;
   for (;;) {
-    const page = yield* store.read({ cursor });
-    yield* processPage(page.entries, false);
+    const page = yield* retried(
+      replaying ? history({ cursor }) : store.read({ cursor }),
+    );
+    const alerts = yield* processPage(page.entries, replaying);
+    if (alerts.length > 0) {
+      yield* store.append(alerts).pipe(retried);
+    }
     cursor = page.cursor;
     if (!page.hasMore) {
-      break;
+      if (!replaying) {
+        yield* Effect.sleep(PAUSE);
+      }
+      replaying = false;
     }
   }
-  return Effect.iterate(cursor, {
-    while: () => true,
-    body: (after) =>
-      Effect.gen(function* () {
-        const page = yield* store.read({ cursor: after }).pipe(retried);
-        const alerts = yield* processPage(page.entries, true);
-        if (alerts.length > 0) {
-          yield* store.append(alerts).pipe(retried);
-        }
-        if (!page.hasMore) {
-          yield* Effect.sleep(PAUSE);
-        }
-        return page.cursor;
-      }),
-  });
 });

@@ -15,7 +15,7 @@ import {
 } from "../messages.js";
 import { messageTypeRef } from "../norms.js";
 import { openConversations } from "../server.js";
-import { openMonitoring } from "./index.js";
+import { monitor } from "./index.js";
 
 const open = Effect.gen(function* () {
   const { sql, url } = yield* openTestDatabase();
@@ -102,15 +102,18 @@ const alertAbout = (userId: string, conversationId: string) => ({
   },
 });
 
-const monitor = (
+const startMonitoring = (
   { store }: Database,
-  settings: Parameters<typeof openMonitoring>[1] = setting,
-) => openMonitoring(store, settings).pipe(Effect.flatMap(Effect.forkScoped));
+  settings: Parameters<typeof monitor>[2] = setting,
+) =>
+  Effect.flatMap(store.history, (history) =>
+    Effect.forkScoped(monitor(store, history, settings)),
+  );
 
 it("alerts once for each client that reaches the threshold", () =>
   Effect.gen(function* () {
     const database = yield* open;
-    yield* monitor(database);
+    yield* startMonitoring(database);
     yield* start(database, "quiet", ["q1", "q2"]);
     yield* start(database, "busy", ["b1", "b2", "b3", "b4"]);
     yield* start(database, "other", ["o1", "o2", "o3"]);
@@ -127,7 +130,7 @@ it("counts stored conversations without alerting about them", () =>
     const past = Array.from(Array(PAGE_SIZE).keys(), (n) => `p${n}`);
     yield* start(database, "past", past);
     yield* start(database, "busy", ["b1", "b2"]);
-    yield* monitor(database);
+    yield* startMonitoring(database);
     yield* start(database, "past", ["later"]);
     yield* start(database, "busy", ["b3"]);
 
@@ -137,7 +140,7 @@ it("counts stored conversations without alerting about them", () =>
 it("counts conversations, blocked or not, and not messages", () =>
   Effect.gen(function* () {
     const database = yield* open;
-    yield* monitor(database);
+    yield* startMonitoring(database);
     const { send } = database;
     const busy = client("busy");
     const b1 = externalConversationId.make("b1");
@@ -161,7 +164,7 @@ it.prop(
   ([second, third, beforeSecond, beforeThird]) =>
     Effect.gen(function* () {
       const database = yield* open;
-      yield* monitor(database, messageLoad);
+      yield* startMonitoring(database, messageLoad);
       const busy = client("busy");
       const conversationId = externalConversationId.make("c");
       const from = { client: busy, server: "server" } as const;

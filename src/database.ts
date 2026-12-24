@@ -29,6 +29,7 @@ import {
   eventsAfter,
   sender as eventSender,
   messagesIn,
+  newest,
 } from "./database/events.js";
 import {
   type BaseEvent,
@@ -346,6 +347,29 @@ export const openEvents = Effect.fn("openEvents")(function* (
     )`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
+  const reader = (through?: bigint): EventStore["read"] =>
+    Effect.fnUntraced(function* ({
+      conversationId,
+      cursor,
+    }: ReadEventsParams = {}) {
+      const after = yield* positionOf(cursor ?? "0");
+      const rows = yield* db
+        .select()
+        .from(events)
+        .where(eventsAfter(after, { conversationId, through }))
+        .orderBy(events.position)
+        .limit(PAGE_SIZE + 1);
+      const page = rows.slice(0, PAGE_SIZE);
+      return {
+        entries: page.map(({ conversationId, timestamp, payload }) => ({
+          ...payload,
+          conversationId: externalConversationId.make(conversationId),
+          timestamp,
+        })),
+        cursor: String(page.at(-1)?.position ?? after),
+        hasMore: rows.length > PAGE_SIZE,
+      };
+    });
   const store: EventStore = {
     append(batch) {
       if (batch.length === 0) {
@@ -366,30 +390,17 @@ export const openEvents = Effect.fn("openEvents")(function* (
         )
         .pipe(Effect.asVoid);
     },
-    read({ conversationId, cursor } = {}) {
-      return Effect.gen(function* () {
-        const after = yield* positionOf(cursor ?? "0");
-        const rows = yield* db
-          .select()
-          .from(events)
-          .where(eventsAfter(after, conversationId))
-          .orderBy(events.position)
-          .limit(PAGE_SIZE + 1);
-        const page = rows.slice(0, PAGE_SIZE);
-        return {
-          entries: page.map(({ conversationId, timestamp, payload }) => ({
-            ...payload,
-            conversationId: externalConversationId.make(conversationId),
-            timestamp,
-          })),
-          cursor: String(page.at(-1)?.position ?? after),
-          hasMore: rows.length > PAGE_SIZE,
-        };
-      });
-    },
+    read: reader(),
   };
   return {
     ...store,
+    /** Capture the replay boundary without reading any event payloads. */
+    history: db
+      .select({ position: events.position })
+      .from(events)
+      .orderBy(newest)
+      .limit(1)
+      .pipe(Effect.map(([last]) => reader(last?.position ?? 0n))),
     owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })
