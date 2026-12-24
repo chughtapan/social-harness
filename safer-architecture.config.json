@@ -49,7 +49,8 @@
     {
       "name": "database",
       "roots": [
-        "src/database.ts"
+        "src/database.ts",
+        "src/database"
       ],
       "entrypoints": [
         "src/database.ts"
@@ -59,12 +60,10 @@
     {
       "name": "server",
       "roots": [
-        "src/server.ts",
-        "src/conversations"
+        "src/server.ts"
       ],
       "entrypoints": [
-        "src/server.ts",
-        "src/conversations/index.ts"
+        "src/server.ts"
       ],
       "reason": "What agents do: send messages, read their inbox and their conversation"
     },

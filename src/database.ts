@@ -10,6 +10,7 @@
  */
 
 import { Model, SqlClient, type SqlError, type Statement } from "@effect/sql";
+import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import {
   Context,
@@ -22,6 +23,11 @@ import {
   String as Text,
 } from "effect";
 import type { Role } from "./norms/index.js";
+import {
+  events,
+  sender as eventSender,
+  messagesIn,
+} from "./database/events.js";
 import {
   type CheckedMessage,
   type CheckRecord,
@@ -288,6 +294,50 @@ const STORE_LOCK = 1;
 function nextPlace(sql: SqlClient.SqlClient) {
   return sql.literal("nextval(pg_get_serial_sequence('messages', 'sequence'))");
 }
+
+/** Opens the event store for this deployment. */
+export const openEvents = Effect.fn("openEvents")(function* (
+  url: Redacted.Redacted,
+) {
+  const sql = Context.get(
+    yield* Layer.build(PgClient.layer({ url })),
+    SqlClient.SqlClient,
+  );
+  const db = yield* PgDrizzle.make().pipe(
+    Effect.provideService(SqlClient.SqlClient, sql),
+  );
+  yield* sql`CREATE TABLE IF NOT EXISTS events (
+      position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      conversation_id text NOT NULL,
+      occurred_at_ms bigint NOT NULL,
+      payload jsonb NOT NULL
+    )`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
+  return {
+    owner: (conversationId: string) =>
+      db
+        .select({ sender: eventSender })
+        .from(events)
+        .where(messagesIn(conversationId))
+        .orderBy(events.position)
+        .limit(1)
+        .pipe(Effect.map(([first]) => first?.sender)),
+    append: (batch: ReadonlyArray<typeof events.$inferInsert>) =>
+      db
+        .insert(events)
+        .values([...batch])
+        .pipe(Effect.asVoid),
+    /** Serialize the first sender lookup and append so two clients cannot claim one conversation. */
+    transaction: <A>(operation: Effect.Effect<A, SqlError.SqlError>) =>
+      sql.withTransaction(
+        Effect.zipRight(
+          sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
+          operation,
+        ),
+      ),
+  };
+});
 
 /**
  * Connects to the database at `url`, prepares the tables and returns the

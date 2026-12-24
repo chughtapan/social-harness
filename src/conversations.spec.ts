@@ -2,8 +2,8 @@
 import { scopedLive as it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
-import { openTestDatabase } from "../../tests/support/database.js";
-import { messageService, openEvents } from "./index.js";
+import { openTestDatabase } from "../tests/support/database.js";
+import { openConversations } from "./server.js";
 
 const client = { clientId: "client", userId: "user", agentId: "agent" };
 const fields = { norm: "message", type: "say", text: "When are you free?" };
@@ -11,14 +11,14 @@ const fields = { norm: "message", type: "say", text: "When are you free?" };
 it("keeps the sender and decision for both allowed and blocked messages after restart", () =>
   Effect.gen(function* () {
     const { sql, url } = yield* openTestDatabase();
-    const send = messageService(yield* openEvents(url));
+    const send = yield* openConversations(url);
     expect(yield* send("booking", { id: "1", sender: client, fields })).toEqual(
       {
         type: "allowed",
         conversationId: "booking",
       },
     );
-    const resume = messageService(yield* openEvents(url));
+    const resume = yield* openConversations(url);
     expect(
       yield* resume("booking", {
         id: "2",
@@ -52,7 +52,7 @@ it("keeps the sender and decision for both allowed and blocked messages after re
 it("only one agent can open a conversation, even on simultaneous submissions", () =>
   Effect.gen(function* () {
     const { url } = yield* openTestDatabase();
-    const send = messageService(yield* openEvents(url));
+    const send = yield* openConversations(url);
     expect(
       yield* send("booking", { id: "0", sender: "server", fields }),
     ).toEqual({ type: "unknown_conversation" });

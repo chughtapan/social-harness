@@ -32,7 +32,6 @@ import {
 } from "effect";
 import { dirname, join, resolve } from "node:path";
 import { authenticate, authenticationSetting } from "./authentication.js";
-import { messageService, openEvents } from "./conversations/index.js";
 import {
   decisionProviderSetting,
   jevDecisionProvider,
@@ -47,7 +46,7 @@ import {
   poppyEndpoint,
   poppySetting,
 } from "./poppy/index.js";
-import { openServer } from "./server.js";
+import { openConversations, openServer } from "./server.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -339,18 +338,14 @@ const serve = Effect.gen(function* () {
         settingsError("Set SHARNESS_API_KEY for the PAP server"),
       ),
     );
-    const store = yield* openEvents(url).pipe(
+    const send = yield* openConversations(url).pipe(
       Effect.mapError(() =>
         settingsError(
           "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
         ),
       ),
     );
-    yield* bind(
-      papIntegration(messageService(store), key),
-      settings.host,
-      settings.port,
-    );
+    yield* bind(papIntegration(send, key), settings.host, settings.port);
     yield* Console.log(
       `sharnessd listening on http://${settings.host}:${settings.port}/pap/messages (package ${packageVersion})`,
     );
