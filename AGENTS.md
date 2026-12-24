@@ -36,17 +36,7 @@ Effect and `@effect/*` are the runtime idiom. Tooling is TypeScript;
 directly. Write `.mjs` or `.js` only for a file a tool cannot load as
 TypeScript.
 
-Load the Google guide that matches the work: `google-swe-testing`,
-`google-documentation-guide`, `google-swe-change-management`,
-`google-swe-builds-dependencies-and-ci` for build, dependency, and CI policy,
-and `google-swe-engineering-standards` for the lint and architecture gates
-themselves. Repository law, Effect conventions, Nx, ESLint and oxfmt take
-precedence. Link to the guide rather than copying it into the repository, and
-keep tests and documentation in the change they explain.
-
-A change does not have to meet a style guide before it merges. Weekly
-routines bring merged code up to the style, readability and maintainability
-guides afterwards.
+Keep tests and documentation in the change they explain.
 
 State which checks and reviews actually ran.
 
