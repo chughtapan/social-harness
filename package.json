@@ -123,6 +123,7 @@
     "@effect/platform": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/sql": "catalog:",
+    "@effect/sql-drizzle": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
     "@modelcontextprotocol/express": "catalog:",
@@ -136,6 +137,7 @@
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@opentelemetry/sdk-trace-node": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "express": "catalog:",
     "jose": "catalog:"

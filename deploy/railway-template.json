@@ -1,0 +1,105 @@
+{
+  "services": {
+    "postgres": {
+      "name": "postgres",
+      "source": {
+        "image": "postgres:17-alpine"
+      },
+      "volumeMounts": {
+        "data": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      },
+      "variables": {
+        "POSTGRES_DB": {
+          "defaultValue": "harness"
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres"
+        },
+        "PGHOST": {
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}"
+        },
+        "PGPORT": {
+          "defaultValue": "5432"
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{PGHOST}}:${{PGPORT}}/${{POSTGRES_DB}}"
+        }
+      }
+    },
+    "sharnessd": {
+      "name": "sharnessd",
+      "source": {
+        "repo": "chughtapan/social-harness",
+        "branch": "setup-social-harness"
+      },
+      "build": {
+        "builder": "DOCKERFILE",
+        "dockerfilePath": "Dockerfile"
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>": {
+            "port": 4319
+          }
+        }
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "4319"
+        },
+        "SHARNESS_DATABASE_URL": {
+          "defaultValue": "${{postgres.DATABASE_URL}}"
+        },
+        "SHARNESS_API_KEY": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
+        }
+      }
+    },
+    "grafana": {
+      "name": "grafana",
+      "source": {
+        "repo": "chughtapan/social-harness",
+        "branch": "setup-social-harness"
+      },
+      "build": {
+        "builder": "DOCKERFILE",
+        "dockerfilePath": "deploy/grafana/Dockerfile"
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>": {
+            "port": 3000
+          }
+        }
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "3000"
+        },
+        "PGHOST": {
+          "defaultValue": "${{postgres.PGHOST}}"
+        },
+        "PGPORT": {
+          "defaultValue": "${{postgres.PGPORT}}"
+        },
+        "PGDATABASE": {
+          "defaultValue": "${{postgres.POSTGRES_DB}}"
+        },
+        "PGUSER": {
+          "defaultValue": "${{postgres.POSTGRES_USER}}"
+        },
+        "PGPASSWORD": {
+          "defaultValue": "${{postgres.POSTGRES_PASSWORD}}"
+        },
+        "GF_SECURITY_ADMIN_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\") }}"
+        }
+      }
+    }
+  }
+}

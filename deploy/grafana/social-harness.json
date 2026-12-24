@@ -1,0 +1,401 @@
+{
+  "uid": "social-harness",
+  "title": "Social Harness",
+  "schemaVersion": 41,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Active conversations",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT conversation_id) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Incoming messages",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Outgoing messages",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Monitoring alerts",
+      "type": "stat",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'alert'"
+        }
+      ],
+      "options": {
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Messages",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS \"Incoming\", count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS \"Outgoing\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('message') GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 88,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Incoming"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outgoing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Firewall decisions",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload->>'type' = 'allowed') AS \"Allowed\", count(*) FILTER (WHERE payload->>'type' = 'blocked') AS \"Blocked\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('allowed', 'blocked') GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 88,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Allowed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Blocked"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Latest monitoring alerts",
+      "type": "table",
+      "datasource": {
+        "uid": "harness",
+        "type": "grafana-postgresql-datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "harness",
+            "type": "grafana-postgresql-datasource"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(occurred_at_ms / 1000.0) AS \"Time\", payload->>'signature' AS \"Signature\", conversation_id AS \"Conversation\", payload->>'msgId' AS \"Message\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'alert' ORDER BY position DESC LIMIT 100"
+        }
+      ]
+    }
+  ]
+}

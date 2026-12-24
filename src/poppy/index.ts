@@ -10,3 +10,6 @@ export {
   poppyEndpoint,
   poppySetting,
 } from "./conversations.js";
+
+/** The integration for a server that already speaks PAP. */
+export { papIntegration } from "./integration.js";

@@ -59,10 +59,12 @@
     {
       "name": "server",
       "roots": [
-        "src/server.ts"
+        "src/server.ts",
+        "src/conversations"
       ],
       "entrypoints": [
-        "src/server.ts"
+        "src/server.ts",
+        "src/conversations/index.ts"
       ],
       "reason": "What agents do: send messages, read their inbox and their conversation"
     },

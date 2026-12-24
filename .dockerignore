@@ -3,3 +3,7 @@ node_modules
 dist
 **/dist
 .git
+.env
+.env.*
+spikes
+.nx

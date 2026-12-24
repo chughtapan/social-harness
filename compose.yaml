@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: harness
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "harness"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  sharnessd:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SHARNESS_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/harness
+      SHARNESS_API_KEY: ${SHARNESS_API_KEY:?Set SHARNESS_API_KEY in .env}
+    ports:
+      - "127.0.0.1:4319:4319"
+
+  grafana:
+    build:
+      context: .
+      dockerfile: deploy/grafana/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: harness
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  data:

@@ -9,6 +9,12 @@
     "tsBuildInfoFile": "./tsconfig.check.tsbuildinfo",
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    // @effect/sql-drizzle ships CommonJS declarations. Resolve its Drizzle
+    // imports to the same ESM types as the application under NodeNext.
+    "paths": {
+      "drizzle-orm": ["./node_modules/drizzle-orm/index.d.ts"],
+      "drizzle-orm/pg-proxy": ["./node_modules/drizzle-orm/pg-proxy/index.d.ts"]
+    },
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "lib": [
