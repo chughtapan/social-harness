@@ -97,13 +97,10 @@ function readForm(form: Declaration): Read<Form> {
     const ofKind = (wanted: string) =>
       children.filter(({ kind }) => kind === wanted);
     const fields = ofKind("field");
-    const [precondition, ...otherPreconditions] = ofKind("precondition");
-    const [effect, ...otherEffects] = ofKind("effect");
+    const [precondition] = ofKind("precondition");
+    const [effect] = ofKind("effect");
     const known = [precondition, effect].filter((child) => child !== undefined);
-    if (
-      otherPreconditions.length + otherEffects.length > 0 ||
-      fields.length + known.length !== children.length
-    ) {
+    if (fields.length + known.length !== children.length) {
       return yield* Either.left(
         "A message contains fields, at most one precondition and at most one effect.",
       );
@@ -124,10 +121,11 @@ function readForm(form: Declaration): Read<Form> {
 
 /** Parses `(precondition condition)`. */
 function readPrecondition(form: Declaration): Read<Condition> {
-  const [required, ...rest] = form.children;
-  return required === undefined || rest.length > 0 || form.attributes.size > 0
-    ? Either.left("A precondition contains one condition.")
-    : readCondition(required);
+  return Either.gen(function* () {
+    yield* checkAttributes(form, []);
+    const condition = yield* only("precondition", form.children);
+    return yield* readCondition(condition);
+  });
 }
 
 /** Parses a condition: a fact’s name, or an operator applied to conditions or values. */
