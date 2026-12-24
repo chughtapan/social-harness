@@ -1,4 +1,16 @@
-/** @file PAP request receipts share the conversation's append-only stream. */
+/** @file Verify PAP Sessions and replay accepted requests from the conversation's event stream. */
+import {
+  AgentIdentityClient,
+  SessionError,
+} from "@datalayer/personal-agent-protocol";
+import {
+  createResolvingFetch,
+  IdentityClientResolver,
+  MemoryReplayCache,
+  type ResolveClient,
+  type ResolvingFetchOptions,
+  verifySessionJwt,
+} from "@datalayer/personal-agent-protocol/server";
 import { Clock, Data, Effect, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -9,7 +21,7 @@ import type {
 } from "../../conversations.js";
 import type { Store } from "../../database.js";
 import {
-  type AgentCard,
+  AgentCard,
   type ConversationId,
   IssuedConversationId,
 } from "../../messages.js";
@@ -20,7 +32,75 @@ export class PapError extends Data.TaggedError("PapError")<{
   readonly code: string;
   readonly description?: string;
   readonly retryAfter?: number;
+  readonly cause?: unknown;
 }> {}
+
+const refused = (cause: unknown) =>
+  new PapError({
+    status: 400,
+    code: "invalid_session",
+    description:
+      cause instanceof SessionError
+        ? cause.message
+        : "Include an agent_id in the Session JWT.",
+    cause,
+  });
+
+/** Share the agent metadata and replay caches across requests to this endpoint. */
+export function sessionVerifier({
+  identifier,
+  allowLoopbackAgents,
+  ca,
+}: {
+  readonly identifier: string;
+  readonly allowLoopbackAgents: boolean;
+  readonly ca?: string;
+}) {
+  const publicAgents = agentKeys();
+  const localAgents = allowLoopbackAgents
+    ? agentKeys({
+        allowPrivateNetworks: true,
+        resolver: () => Promise.resolve(["127.0.0.1"]),
+        ...(ca === undefined ? {} : { ca }),
+      })
+    : undefined;
+  const resolve: ResolveClient = (clientId, kid) => {
+    const agents =
+      localAgents && new URL(clientId).hostname.endsWith(".test")
+        ? localAgents
+        : publicAgents;
+    return agents.resolve(clientId, kid === undefined ? {} : { kid });
+  };
+  const replayCache = new MemoryReplayCache();
+  return Effect.fn("verifySession")(function* (
+    request: Request,
+    addressed: URL,
+  ) {
+    const now = new Date(yield* Clock.currentTimeMillis);
+    const jwt = request.headers.get("poppy-session") ?? "";
+    const token = /^\S+ (\S+)$/u.exec(
+      request.headers.get("authorization") ?? "",
+    )?.[1];
+    const session = yield* Effect.tryPromise({
+      try: () =>
+        verifySessionJwt(jwt, {
+          issuer: identifier,
+          method: request.method,
+          url: addressed.href,
+          now,
+          resolve,
+          replayCache,
+          ...(token === undefined ? {} : { accessToken: token }),
+        }),
+      catch: refused,
+    });
+    return yield* Schema.decodeUnknown(AgentCard)({
+      clientId: session.clientId,
+      userId: session.sub,
+      agentId: session.agentId,
+    }).pipe(Effect.mapError(refused));
+  });
+}
 
 /** Unknown conversations and conversations owned by another agent look alike. */
 export const unknownConversation = () =>
@@ -55,6 +135,11 @@ export function papRequests(conversations: Conversations, store: Store) {
     (operation, id) => store.withConversationLock(id, operation),
   );
   return { access, record, once: onceFor(store, access) };
+}
+
+function agentKeys(options: ResolvingFetchOptions = {}) {
+  const fetch = createResolvingFetch(options);
+  return new IdentityClientResolver(new AgentIdentityClient({ fetch }));
 }
 
 /**
