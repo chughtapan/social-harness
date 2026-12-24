@@ -8,6 +8,7 @@ import {
   agent,
   callTool,
   messageFrom,
+  readEvents,
   readMessages,
   say,
   type SignedIn,
@@ -252,9 +253,9 @@ it.prop(
       const ids = conversations.map(({ id }) => id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const reader of ["server", ...clients] as const) {
-        const read = (params: object) =>
+        const read = (params: { conversationId?: string; cursor?: string }) =>
           Effect.map(
-            callTool(connections[0][reader], "read_events", params),
+            readEvents(connections[0][reader], params),
             ({ events }) => events,
           );
         const expected = shown
