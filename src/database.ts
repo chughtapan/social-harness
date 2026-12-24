@@ -18,6 +18,7 @@ import {
   Effect,
   Layer,
   Order,
+  type ParseResult,
   type Redacted,
   Schema,
   String as Text,
@@ -25,6 +26,7 @@ import {
 import type { Role } from "./norms/index.js";
 import {
   events,
+  eventsAfter,
   sender as eventSender,
   messagesIn,
 } from "./database/events.js";
@@ -35,8 +37,12 @@ import {
 } from "./firewall.js";
 import {
   AgentName,
+  type BaseEvent,
   ConversationId,
+  externalConversationId,
   MsgId,
+  type Page,
+  PAGE_SIZE,
   type TextMessage,
 } from "./messages.js";
 
@@ -300,6 +306,28 @@ function nextPlace(sql: SqlClient.SqlClient) {
   return sql.literal("nextval(pg_get_serial_sequence('messages', 'sequence'))");
 }
 
+/** A batch is the unit of persistence. The store accepts any event type. */
+export interface EventStore {
+  /**
+   * Saves the entire batch in order or saves none of it.
+   * Include each message and its completed check in the same batch.
+   */
+  append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
+
+  /** Returns events in append order. */
+  read(params?: {
+    conversationId?: ConversationId;
+    cursor?: string;
+  }): Effect.Effect<
+    Page<BaseEvent>,
+    SqlError.SqlError | ParseResult.ParseError
+  >;
+}
+
+const positionOf = Schema.decode(
+  Schema.BigInt.pipe(Schema.betweenBigInt(0n, 9_223_372_036_854_775_807n)),
+);
+
 /** Opens the event store for this deployment. */
 export const openEvents = Effect.fn("openEvents")(function* (
   url: Redacted.Redacted,
@@ -319,8 +347,51 @@ export const openEvents = Effect.fn("openEvents")(function* (
     )`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
+  const store: EventStore = {
+    append(batch) {
+      if (batch.length === 0) {
+        return Effect.void;
+      }
+      const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+        conversationId,
+        timestamp,
+        payload,
+      }));
+      // A cursor must never advance past a batch that has yet to commit.
+      return sql
+        .withTransaction(
+          Effect.zipRight(
+            sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
+            db.insert(events).values(rows),
+          ),
+        )
+        .pipe(Effect.asVoid);
+    },
+    read({ conversationId, cursor } = {}) {
+      return Effect.gen(function* () {
+        const after = yield* positionOf(cursor ?? "0");
+        const rows = yield* db
+          .select()
+          .from(events)
+          .where(eventsAfter(after, conversationId))
+          .orderBy(events.position)
+          .limit(PAGE_SIZE + 1);
+        const page = rows.slice(0, PAGE_SIZE);
+        return {
+          entries: page.map(({ conversationId, timestamp, payload }) => ({
+            ...payload,
+            conversationId: externalConversationId.make(conversationId),
+            timestamp,
+          })),
+          cursor: String(page.at(-1)?.position ?? after),
+          hasMore: rows.length > PAGE_SIZE,
+        };
+      });
+    },
+  };
   return {
-    owner: (conversationId: string) =>
+    ...store,
+    owner: (conversationId: ConversationId) =>
       db
         .select({ sender: eventSender })
         .from(events)
@@ -328,16 +399,14 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .orderBy(events.position)
         .limit(1)
         .pipe(Effect.map(([first]) => first?.sender)),
-    append: (batch: ReadonlyArray<typeof events.$inferInsert>) =>
-      db
-        .insert(events)
-        .values([...batch])
-        .pipe(Effect.asVoid),
-    /** Serialize the first sender lookup and append so two clients cannot claim one conversation. */
-    transaction: <A>(operation: Effect.Effect<A, SqlError.SqlError>) =>
+    /** Serialize checks for one conversation across concurrent connections. */
+    withConversation: <A, E>(
+      conversationId: ConversationId,
+      operation: Effect.Effect<A, E>,
+    ) =>
       sql.withTransaction(
         Effect.zipRight(
-          sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
+          sql`SELECT pg_advisory_xact_lock(0, hashtext(${conversationId}))`,
           operation,
         ),
       ),

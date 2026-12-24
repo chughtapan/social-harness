@@ -1,5 +1,5 @@
 /** @file The Drizzle mapping for the PostgreSQL event stream. */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 
 /** The payload contains the rest of each event, including its type. */
@@ -19,3 +19,12 @@ export const messagesIn = (conversationId: string) =>
     eq(events.conversationId, conversationId),
     sql`${events.payload} ->> 'type' = 'message'`,
   );
+
+/** Apply the cursor to the global list or to one conversation. */
+export function eventsAfter(position: bigint, conversationId?: string) {
+  const after = gt(events.position, position);
+  if (conversationId === undefined) {
+    return after;
+  }
+  return and(after, eq(events.conversationId, conversationId));
+}
