@@ -8,41 +8,83 @@ read_when:
 
 Monitoring tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
 
-## Inputs
+Monitoring reads [stored events](../reference/storage.md) asynchronously in append order with its own cursor.
 
-Monitoring reads only from the shared [event store](../reference/storage.md). It reads events asynchronously in append order, using its own cursor.
+A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
+
+Monitoring turns each message the [firewall](./firewall.md) checked into an **observation**. Features measure the observations, and signatures read those measurements to decide when to raise an alert. Each deployment decides which signatures monitoring runs, and gives each a name.
 
 ```mermaid
 sequenceDiagram
     participant E as Event store
     participant M as Monitoring
+    participant F as Feature
+    participant S as Signature
 
     M->>E: Read events
-    E-->>M: Messages and firewall results
-    M->>E: Append alerts
+    E-->>M: A message and its firewall result
+    loop Each feature
+        M->>F: Observation
+        F-->>M: Values
+    end
+    loop Each signature
+        M->>S: Timestamp and the values of its features
+        S-->>M: Findings
+    end
+    M->>E: Append an alert for each finding
 ```
 
-| About each message | Source |
-| --- | --- |
-| When it was sent | The message event’s `timestamp` |
-| Its conversation | The event’s `conversationId` |
-| The conversation’s Client Agent | The sender of the conversation’s first message |
-| Whether it was allowed or blocked | The message’s [`FirewallEvent`](../reference/firewall.md#types) |
-| Its norm and message type | The message’s `norm` and `type` fields |
-| Whether it starts or ends an instance | The message type’s definition |
+## Observations
+
+An observation is a stored message event with:
+
+- `client`: The conversation’s Client Agent.
+- `result`: Whether the firewall allowed or blocked the message.
+- `messageTypes`: The message types of an allowed message, each with its definition from the norm. A blocked message has none.
+
+Monitoring MUST build one observation for each [`FirewallEvent`](../reference/firewall.md#types), from that event and its message.
+
+By default, an allowed message has the one message type it specifies. A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.md). Monitoring MAY infer several message types or none.
+
+## Features
+
+A feature keeps a measurement up to date as monitoring passes it observations. For each observation, it returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
+
+Monitoring MUST pass each observation once, in append order, to each feature a signature reads.
+
+## Signatures
+
+A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
+
+After the features observe an observation, monitoring MUST evaluate each signature once, with the observation’s timestamp and the values that signature’s features returned for the observation.
 
 ## Alerts
 
-`MonitoringEvent.timestamp` records when the detector raised the alert. The alert identifies the message that triggered it and the detector’s finding.
+Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.md#alert-event) for each finding. The alert includes:
 
-A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one. The alert names the signature and any client or message type it counts.
+- `timestamp`: When monitoring appended the alert.
+- `conversationId` and `msgId`: The conversation and message of the observation.
+- `signature`: The name the deployment gave the signature.
+- `client`, `messageType` and `reason`: As the finding gives them.
 
-| A signature that counts | Names the client | Names the message type |
-| --- | --- | --- |
-| One client’s conversations | Yes | No |
-| One client’s messages of one type | Yes | Yes |
-| One message type across all clients | No | Yes |
-| Conversations across the server | No | No |
+For example, a signature named `client-requests` raises an alert about one Client Agent’s `request` messages in the `booking` norm:
+
+```json
+{
+  "type": "alert",
+  "timestamp": 1795528800000,
+  "conversationId": "conversation-42",
+  "msgId": "message-7",
+  "signature": "client-requests",
+  "client": {
+    "clientId": "client-1",
+    "userId": "user-1",
+    "agentId": "agent-1"
+  },
+  "messageType": { "norm": "booking", "type": "request" },
+  "reason": "The client sent more requests than the signature allows."
+}
+```
 
 ### After an alert
 
@@ -56,7 +98,7 @@ Each alert is investigated. The investigation has one of three outcomes.
 
 Social Harness does not yet define who investigates or how a block reaches the firewall.
 
-### Settings
+## Settings
 
 ```json
 {
@@ -74,61 +116,6 @@ Social Harness does not yet define who investigates or how a block reaches the f
   }
 }
 ```
-
-## Detection
-
-Each detector computes **features** from events. Its algorithm uses those features to decide when to raise an alert.
-
-- Features and thresholds are monitoring’s settings.
-- Algorithms that read the same features MAY run side by side. Their false alarms add.
-- Monitoring MAY ask the [decision provider](../reference/decision-provider.md).
-
-### Features
-
-The built-in features cover each client and the whole server, over short and long horizons.
-
-| Feature | Scope | Computed over |
-| --- | --- | --- |
-| Conversation load | Server-wide | A moving average over days |
-| Per-message type load | Server-wide | The past hour |
-| Clients per message type | Server-wide | The past hour |
-| Conversation load | Client | The past 7 days |
-| Per-message type load | Client | The past 7 days |
-| Reputation score | Client | The client’s whole history |
-
-The reputation score records how often a client starts an instance but never ends it. A new client starts with a clean record, and completed instances earn no credit.
-
-### Algorithms
-
-Calibration sets thresholds using legitimate traces.
-
-- **Server-wide features.** The threshold follows the conversation load. It is the hourly count that legitimate traffic at that load reaches in one hour in a thousand.
-- **Client features.** The operator sets the alert share, the fraction of legitimate clients that may be flagged each month. The default is 5%. Each threshold is the lowest value that keeps the flagged fraction within the alert share.
-- **Reputation.** Monitoring applies the base thresholds to clients with a clean record and stricter thresholds to clients with a lower reputation.
-- **CUSUM.** This algorithm tests the same server-wide features. Its running sum rises with each event and falls at twice the feature’s average rate. It raises an alert when the sum reaches a set depth.
-
-## Text-only messages
-
-When the server publishes only the `message` norm, every message is a `say`. Monitoring uses the application’s norms to infer each message’s types from its text.
-
-```mermaid
-sequenceDiagram
-    participant E as Event store
-    participant M as Monitoring
-    participant P as Decision provider
-
-    M->>E: Read events
-    E-->>M: say messages
-    M->>P: The norms, the conversation,<br/>and a question for each message type
-    P-->>M: A probability for each message type
-    M->>E: Append alerts
-```
-
-- Monitoring asks the decision provider one yes-or-no question for each message type the sender may send. The state holds the norms and the conversation up to that message.
-- The message has every type whose probability reaches a set minimum. It MAY have several types or none.
-- A client message with no type counts under one type of its own. A server message with no type is not counted.
-- An alert’s `messageType` is the inferred type.
-- The calibration MUST use the same decision provider model and minimum.
 
 ## Monitoring in the firewall
 
