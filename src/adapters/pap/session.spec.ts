@@ -14,7 +14,7 @@ import {
   poppyAgent,
   type Signing,
 } from "../../../tests/support/poppy-agent.js";
-import { sessionVerifier } from "./requests.js";
+import { sessionVerifier } from "./index.js";
 
 /** A request body that starts a conversation. */
 const opening = { id: "opening", message: text("Hello") };
