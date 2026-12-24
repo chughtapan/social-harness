@@ -9,22 +9,13 @@ import {
   hasFormat,
   isSatisfied,
   judgedFields,
-} from "./norms/hosted.js";
+} from "./norms/compiler.js";
 
-/** The hosted endpoints consume the compiler and the Lisp wire format. */
-export {
-  ACT_SYNTAX,
-  actObject,
-  compileNorms,
-  normDocument,
-  type Norms,
-  readAct,
-  type Role,
-  type TextRule,
-  writeAct,
-} from "./norms/hosted.js";
-
-const validator = new Ajv({ ownProperties: true, addUsedSchema: false });
+const validator = new Ajv({
+  allErrors: true,
+  ownProperties: true,
+  addUsedSchema: false,
+});
 for (const format of FORMATS) {
   validator.addFormat(format, (text: string) => hasFormat(text, format));
 }
@@ -140,9 +131,12 @@ export const messageNorm = Either.getOrThrow(
   compileDefinitions([
     `(norm message :description "Either agent can send a text message.")
 (message say :by (client server) :starts true :ends true
-  (field text :type string :min-length 1))`,
+  (field text :type string))`,
   ]),
 );
+
+/** The server’s published norms and their content checks. */
+export type Norms = typeof messageNorm;
 
 /** Compile each published message type, its field schema and its text rules once. */
 export function compileDefinitions(documents: readonly string[]) {
@@ -278,7 +272,9 @@ function fieldErrors(
     return [];
   }
   return (validate.errors ?? []).map((error) =>
-    validator.errorsText([error], { dataVar: "fields" }),
+    error.keyword === "additionalProperties"
+      ? `Unexpected field ${error.instancePath}/${String(error.params.additionalProperty)}.`
+      : validator.errorsText([error], { dataVar: "fields" }),
   );
 }
 

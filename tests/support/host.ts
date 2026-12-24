@@ -6,17 +6,14 @@
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
-import { checkRecordSchema } from "../../src/firewall.js";
 import {
-  AgentName,
-  ConversationId,
-  MsgId,
-  TextMessage,
-} from "../../src/messages.js";
+  conversationEvent,
+  type ConversationMessageEvent,
+} from "../../src/events.js";
+import { externalConversationId } from "../../src/messages.js";
 
-/** A signed-in owner: its agent's name and an MCP connection as it. */
+/** The connection of a signed-in agent. */
 export interface SignedIn {
-  readonly name: AgentName;
   readonly mcp: Client;
 }
 
@@ -24,48 +21,24 @@ const fields = Schema.decodeUnknownSync(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
 );
 
-/** An entry as a host reads it. */
-const entry = Schema.Struct({
-  message: TextMessage,
-});
-
-/** Reads an entry from what the inbox event delivers. */
-export const decodeEntry = Schema.decodeUnknown(entry);
-
-/** An account as the server agent's tools show it. */
-const account = Schema.Struct({
-  subject: Schema.String,
-  scopes: Schema.Array(Schema.String),
-});
-
-/** What tests read of the result of each tool they call. */
+/** Decode the same payload from an MCP subscription or a tool result. */
+export const decodeEvent = Schema.decodeUnknown(conversationEvent);
+const ref = Schema.Struct({ conversationId: externalConversationId });
 const results = {
-  status: Schema.Struct({ agentName: AgentName }),
-  send_message: Schema.Struct({ msgId: MsgId, conversationId: ConversationId }),
-  receive_messages: Schema.Struct({
-    entries: Schema.Array(entry),
-    nextCursor: Schema.String,
-  }),
-  list_conversations: Schema.Struct({
-    conversations: Schema.Array(
+  read_skill: Schema.Struct({ text: Schema.String }),
+  send_message: ref,
+  read_events: Schema.Struct({
+    events: Schema.Array(
       Schema.Struct({
-        conversationId: ConversationId,
-        client: AgentName,
-        account: Schema.optional(account),
+        eventId: Schema.String,
+        timestamp: Schema.String,
+        data: conversationEvent,
       }),
     ),
-    nextCursor: Schema.optional(Schema.String),
+    cursor: Schema.String,
+    hasMore: Schema.Boolean,
   }),
-  read_conversation: Schema.Struct({
-    entries: Schema.Array(entry),
-    nextCursor: Schema.optional(Schema.String),
-    account: Schema.optional(account),
-  }),
-  close_conversation: Schema.Struct({ conversationId: ConversationId }),
-  request_sign_in: Schema.Struct({ conversationId: ConversationId }),
-  read_firewall_decisions: Schema.Struct({
-    decisions: Schema.Array(checkRecordSchema),
-  }),
+  close_conversation: ref,
 };
 type ToolName = keyof typeof results;
 
@@ -108,18 +81,48 @@ export function callTool(
   );
 }
 
-/** Sends a message as `sender` in the conversation `conversationId` names. A client that names none starts a conversation. */
+/** Send the message fields through the same tool for both participants. */
 export const send = (
-  sender: Pick<SignedIn, "mcp">,
+  sender: SignedIn,
   input: {
     readonly conversationId?: string;
-    readonly text: string;
-    readonly replyToMsgId?: MsgId;
+    readonly message: Readonly<Record<string, unknown>>;
   },
 ) => callTool(sender, "send_message", input);
 
-/** The messages of the first page of the agent's inbox, from its first entry. */
-export const inboxOf = (agent: Pick<SignedIn, "mcp">) =>
-  Effect.map(callTool(agent, "receive_messages", { cursor: "0" }), (page) =>
-    page.entries.map(({ message }) => message),
+/** The fields of a built-in text message. */
+export const say = (text: string) => ({ norm: "message", type: "say", text });
+
+/** Read all remaining messages from a conversation or across conversations. */
+export const readMessages = Effect.fn("readMessages")(function* (
+  agent: SignedIn,
+  params: { conversationId?: string; cursor?: string } = {},
+) {
+  const entries: ConversationMessageEvent[] = [];
+  let { cursor } = params;
+  let page;
+  do {
+    page = yield* callTool(agent, "read_events", {
+      conversationId: params.conversationId,
+      cursor,
+    });
+    for (const { data } of page.events) {
+      if (data.type === "message") {
+        entries.push(data);
+      }
+    }
+    cursor = page.cursor;
+  } while (page.hasMore);
+  return { entries, cursor };
+});
+
+/** Messages in append order as received by the agent. */
+export const messagesOf = (
+  agent: SignedIn,
+  conversationId?: string,
+  cursor?: string,
+) =>
+  Effect.map(
+    readMessages(agent, { conversationId, cursor }),
+    ({ entries }) => entries,
   );

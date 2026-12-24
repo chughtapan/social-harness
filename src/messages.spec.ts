@@ -3,13 +3,7 @@
 import { effect as it } from "@effect/vitest";
 import { Effect, Encoding, FastCheck as fc, Schema } from "effect";
 import { expect, test } from "vitest";
-import {
-  AgentName,
-  ConversationId,
-  MsgId,
-  newConversationId,
-  TextMessage,
-} from "./messages.js";
+import { ConversationId, messageText, MsgId } from "./messages.js";
 
 test("accepts a message identifier exactly when it encodes 32 bytes", () => {
   fc.assert(
@@ -41,13 +35,9 @@ it.prop(
   ],
   ([text]) =>
     Effect.gen(function* () {
-      const created = yield* TextMessage.create({
-        conversationId: yield* newConversationId,
-        author: AgentName.make("bob"),
-        recipient: AgentName.make("alice"),
-        text,
-      }).pipe(Effect.either);
-
+      const created = yield* Schema.decode(messageText)(text).pipe(
+        Effect.either,
+      );
       expect(created._tag).toBe(
         text.length + 2 <= 32_768 && text !== "\ud800" && text !== "a\udc00"
           ? "Right"

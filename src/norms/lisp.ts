@@ -1,24 +1,12 @@
-/**
- * @file The Lisp syntax of the norm language. It parses a norm document into
- * a norm and a message's text into an act. Both are parenthesized data, and
- * nothing in them is evaluated.
- *
- * This file checks syntax only. The compiler checks that a norm is well
- * formed, and the structure check decides whether an act may be sent.
- */
+/** @file Parse norm declarations without evaluating them. */
 
 import { Either } from "effect";
-import { createHash } from "node:crypto";
 import {
-  type Act,
   type Delay,
   type Field,
-  type FieldValue,
   type Form,
   type Format,
   FORMATS,
-  isList,
-  isName,
   type Norm,
   type Relation,
   type Role,
@@ -49,13 +37,6 @@ interface Declaration {
 /** Matches a symbol that is a number, using JSON's number syntax. */
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
-/**
- * Instructions for writing an act, addressed to an agent. They are appended
- * to the description of the `read_norms` tool.
- */
-export const ACT_SYNTAX =
-  'A message is one act and nothing else: (<performative> :norm <norm> :<field> <value> ...). Quote text as a JSON string, write a number or true or false bare, write a list as values in parentheses such as ("first" "second"), write a record as (:<name> <value> ...), and send an act without fields as (<performative> :norm <norm>). The act that starts an instance omits replyToMsgId in send_message; every later act supplies the id of the message it answers.';
-
 /** The bound attributes each field type accepts. */
 const bounds = {
   string: [":min-length", ":max-length"],
@@ -72,7 +53,7 @@ type TypeName = keyof typeof bounds;
 export function readNorm(document: string): Read<Norm> {
   return Either.gen(function* () {
     const expressions = yield* Either.mapLeft(
-      readSExpressions(document, true),
+      readSExpressions(document),
       ({ detail, offset }) => `${detail} Offset ${offset}.`,
     );
     const [header, ...body] = yield* Either.all(
@@ -95,131 +76,7 @@ export function readNorm(document: string): Read<Norm> {
       description: (yield* textAttribute(header, ":description")) ?? "",
       forms: yield* Either.all(body.map(readForm)),
       document,
-      digest: createHash("sha256").update(document, "utf8").digest("hex"),
     };
-  });
-}
-
-/**
- * Parses a message's text as an act. The whole text must be one list: a
- * performative followed by `:field value` pairs. The `:norm` pair names the
- * act's norm.
- *
- * A value is text, a number, a boolean, a list of values or a record, as
- * `readValue` describes. Comments are not allowed in a message.
- */
-export function readAct(text: string): Read<Act> {
-  return readSExpressions(text, false).pipe(
-    Either.mapLeft(({ detail }) => detail),
-    Either.flatMap(([form, ...extra]) => {
-      if (form?.kind !== "list" || extra.length !== 0) {
-        return Either.left("The message is not exactly one parenthesized act.");
-      }
-      const [head, ...parameters] = form.values;
-      return head?.kind !== "symbol" ||
-        !isName(head.value) ||
-        parameters.length % 2 !== 0
-        ? Either.left(
-            "An act names a performative followed by :field value pairs.",
-          )
-        : readParameters(head.value, parameters);
-    }),
-  );
-}
-
-/**
- * Writes an act as the text `readAct` reads back as the same act: text
- * quoted, numbers and booleans bare, lists and records in parentheses. An
- * empty record would read back as an empty list, so an act has none.
- */
-export function writeAct({ performative, norm, fields }: Act): string {
-  return `(${[performative, ":norm", norm, ...writePairs(fields)].join(" ")})`;
-}
-
-/** Writes one value as `readValue` reads it. A number is written as JSON writes it, except negative zero, which JSON writes as `0`. */
-function writeValue(value: FieldValue): string {
-  if (typeof value === "boolean") {
-    return String(value);
-  }
-  if (Object.is(value, -0)) {
-    return "-0";
-  }
-  if (typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  return `(${(isList(value) ? value.map(writeValue) : writePairs(value)).join(" ")})`;
-}
-
-/** Writes each field as `:name value`. */
-function writePairs(fields: Readonly<Record<string, FieldValue>>) {
-  return Object.entries(fields).flatMap(([name, value]) => [
-    `:${name}`,
-    writeValue(value),
-  ]);
-}
-
-function readParameters(
-  performative: string,
-  parameters: readonly SExpression[],
-): Read<Act> {
-  return Either.gen(function* () {
-    const { norm, ...fields } = yield* readRecord(parameters);
-    if (typeof norm !== "string") {
-      return yield* Either.left(":norm must name the act's norm.");
-    }
-    return { performative, norm, fields };
-  });
-}
-
-/**
- * Reads a value. A quoted string is text. A bare symbol is a number if it
- * looks like one, a boolean if it is `true` or `false`, and text otherwise.
- * A list whose first item is a `:name` is a record, and any other list is a
- * list of values.
- */
-function readValue(node: SExpression): Read<FieldValue> {
-  if (node.kind === "string") {
-    return Either.right(node.value);
-  }
-  if (node.kind === "list") {
-    const first = symbol(node.values[0]);
-    return first?.startsWith(":") === true
-      ? readRecord(node.values)
-      : Either.all(node.values.map(readValue));
-  }
-  if (node.value === "true" || node.value === "false") {
-    return Either.right(node.value === "true");
-  }
-  if (!NUMBER.test(node.value)) {
-    return Either.right(node.value);
-  }
-  return Number.isFinite(Number(node.value))
-    ? Either.right(Number(node.value))
-    : Either.left("Numbers must be finite.");
-}
-
-/** Reads `:name value` pairs as a record. Each name may appear once. */
-function readRecord(
-  pairs: readonly SExpression[],
-): Read<Readonly<Record<string, FieldValue>>> {
-  return Either.gen(function* () {
-    const fields = new Map<string, FieldValue>();
-    for (let index = 0; index < pairs.length; index += 2) {
-      const key = symbol(pairs[index]);
-      const value = pairs[index + 1];
-      if (
-        key?.startsWith(":") !== true ||
-        !isName(key.slice(1)) ||
-        value === undefined ||
-        fields.has(key.slice(1))
-      ) {
-        return yield* Either.left(
-          "Parameters must have distinct :names and one value each.",
-        );
-      }
-      fields.set(key.slice(1), yield* readValue(value));
-    }
-    return Object.fromEntries(fields);
   });
 }
 
@@ -608,14 +465,10 @@ function symbol(node?: SExpression): string | undefined {
  * quoted with JSON escaping, and symbols, which are any other run of
  * characters.
  *
- * A `;` starts a comment that runs to the end of the line. Documents may
- * have comments. Messages may not, so that every token of a message is part
- * of its act. An error reports the offset of the bad token, or the end of
- * the text for an unclosed parenthesis.
+ * A `;` starts a comment that runs to the end of the line.
  */
 function readSExpressions(
   text: string,
-  comments: boolean,
 ): Either.Either<
   readonly SExpression[],
   { readonly offset: number; readonly detail: string }
@@ -630,7 +483,7 @@ function readSExpressions(
     const refusal =
       token === undefined
         ? "Expected a complete token."
-        : acceptToken(token, stack, comments);
+        : acceptToken(token, stack);
     if (refusal !== undefined) {
       return Either.left({ offset, detail: refusal });
     }
@@ -645,16 +498,10 @@ function readSExpressions(
 function acceptToken(
   token: string,
   stack: SExpression[][],
-  comments: boolean,
 ): string | undefined {
   const parent = stack.at(-1);
-  if (parent === undefined || /^\s/u.test(token)) {
+  if (parent === undefined || /^\s/u.test(token) || token.startsWith(";")) {
     return undefined;
-  }
-  if (token.startsWith(";")) {
-    return comments
-      ? undefined
-      : "A message cannot carry a comment outside its declared fields.";
   }
   if (token === "(") {
     const values: SExpression[] = [];

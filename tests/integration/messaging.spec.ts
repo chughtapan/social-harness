@@ -2,10 +2,10 @@
 
 import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
-import { callTool, send } from "../support/host.js";
+import { callTool, messagesOf, say, send } from "../support/host.js";
 import {
-  INBOX_EVENT,
-  inboxStream,
+  CONVERSATION_EVENT,
+  conversationStream,
   processTrace,
   received,
   SERVER_AGENT_OWNER,
@@ -34,72 +34,58 @@ it(
     Effect.gen(function* () {
       const { server, client } = yield* serverAndClient;
 
-      const opened = yield* send(client, { text: opening });
-      expect(yield* received(server, 1)).toEqual([
+      const { conversationId } = yield* send(client, { message: say(opening) });
+      const initial = yield* received(server, 1);
+      expect(initial).toMatchObject([
         {
-          msgId: opened.msgId,
-          author: client.name,
-          recipient: server.name,
-          conversationId: opened.conversationId,
-          text: opening,
-        },
-      ]);
-      const { conversationId } = opened;
-      const replied = yield* send(server, {
-        conversationId,
-        text: greeting,
-        replyToMsgId: opened.msgId,
-      });
-      expect(yield* received(client, 1)).toEqual([
-        {
-          msgId: replied.msgId,
-          replyToMsgId: opened.msgId,
-          author: server.name,
-          recipient: client.name,
           conversationId,
-          text: greeting,
+          message: {
+            sender: { clientId: "test-client", userId: "bob", agentId: "bob" },
+            fields: say(opening),
+          },
         },
       ]);
-
-      const serverHistory = yield* callTool(server, "read_conversation", {
-        conversationId,
-      });
-      expect(serverHistory.entries.map(({ message }) => message.msgId)).toEqual(
-        [opened.msgId, replied.msgId],
-      );
-      expect(
-        yield* callTool(client, "read_conversation", { conversationId }),
-      ).toEqual(serverHistory);
-      expect(yield* callTool(server, "list_conversations")).toEqual({
-        conversations: [{ conversationId, client: client.name }],
-      });
+      yield* send(server, { conversationId, message: say(greeting) });
+      const delivered = yield* received(client, 2);
+      expect(delivered).toMatchObject([
+        ...initial,
+        {
+          conversationId,
+          message: { sender: "server", fields: say(greeting) },
+        },
+      ]);
+      const history = yield* messagesOf(server, conversationId);
+      expect(history).toEqual(delivered);
+      expect(yield* messagesOf(client, conversationId)).toEqual(history);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
 );
 
 it(
-  "offers the inbox event by poll, push and webhook, and delivers a polling host the entries after its cursor",
+  "offers conversation events by poll, push and webhook, and delivers a polling host the entries after its cursor",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const client = yield* sharnessd.signInAs("bob");
-      const { conversationId } = yield* send(client, { text: opening });
+      const { conversationId } = yield* send(client, { message: say(opening) });
       const listed = yield* Effect.tryPromise(() => client.events.list());
       expect(listed.events).toMatchObject([
-        { name: INBOX_EVENT, delivery: ["poll", "push", "webhook"] },
+        { name: CONVERSATION_EVENT, delivery: ["poll", "push", "webhook"] },
       ]);
-      const first = yield* send(server, { conversationId, text: greeting });
-      const second = yield* send(server, { conversationId, text: reply });
-      const polled = yield* inboxStream(client, "0", "poll").pipe(
-        Stream.take(2),
-        Stream.runCollect,
-      );
-      expect([...polled].map((entry) => entry.message.msgId)).toEqual([
-        first.msgId,
-        second.msgId,
+      const before = yield* callTool(client, "read_events");
+      yield* send(server, { conversationId, message: say(greeting) });
+      yield* send(server, { conversationId, message: say(reply) });
+      const polled = yield* conversationStream(
+        client,
+        before.cursor,
+        "poll",
+      ).pipe(Stream.take(2), Stream.runCollect);
+      expect([...polled]).toMatchObject([
+        { message: { fields: say(greeting) } },
+        { message: { fields: say(reply) } },
       ]);
     }),
   ),
@@ -107,23 +93,24 @@ it(
 );
 
 it(
-  "holds a waiting receive_messages until an entry becomes readable after its cursor, and returns none when the wait ends",
+  "holds a waiting read_events until an entry becomes readable after its cursor, and returns none when the wait ends",
   processTrace(
     Effect.gen(function* () {
       const { server, client } = yield* serverAndClient;
       const receive = (cursor: string, wait: number) =>
-        callTool(client, "receive_messages", { cursor, wait });
-      const { conversationId } = yield* send(client, { text: opening });
-      const start = yield* callTool(client, "receive_messages");
-      const waiting = yield* Effect.fork(receive(start.nextCursor, 50));
-      const sent = yield* send(server, { conversationId, text: greeting });
+        callTool(client, "read_events", { cursor, wait });
+      const { conversationId } = yield* send(client, { message: say(opening) });
+      const start = yield* callTool(client, "read_events");
+      const waiting = yield* Effect.fork(receive(start.cursor, 50));
+      yield* send(server, { conversationId, message: say(greeting) });
       const woken = yield* Fiber.join(waiting);
-      expect(woken.entries.map((entry) => entry.message.msgId)).toEqual([
-        sent.msgId,
+      expect(woken.events).toMatchObject([
+        { data: { message: { sender: "server", fields: say(greeting) } } },
       ]);
-      expect(yield* receive(woken.nextCursor, 0.2)).toEqual({
-        entries: [],
-        nextCursor: woken.nextCursor,
+      expect(yield* receive(woken.cursor, 0.2)).toEqual({
+        events: [],
+        cursor: woken.cursor,
+        hasMore: false,
       });
     }),
   ),
@@ -139,31 +126,30 @@ it(
     Effect.gen(function* () {
       const { server, client } = yield* serverAndClient;
       const text = "a crossing message";
-      const { conversationId } = yield* send(client, { text: opening });
-      const toClient = send(server, { conversationId, text });
-      const toServer = send(client, { conversationId, text });
+      const { conversationId } = yield* send(client, { message: say(opening) });
+      const toClient = send(server, { conversationId, message: say(text) });
+      const toServer = send(client, { conversationId, message: say(text) });
       for (let round = 0; round < CROSSING_ROUNDS; round += 1) {
         yield* Effect.all([toClient, toServer, toClient, toServer], {
           concurrency: 4,
         });
       }
+      const count = 4 * CROSSING_ROUNDS + 1;
       for (const participant of [server, client]) {
-        const delivered = yield* received(participant, 2 * CROSSING_ROUNDS);
-        expect(new Set(delivered.map((message) => message.msgId)).size).toBe(
-          2 * CROSSING_ROUNDS,
+        const delivered = yield* received(participant, count);
+        expect(new Set(delivered.map(({ message }) => message.id)).size).toBe(
+          count,
         );
       }
-      const serverSaved = yield* callTool(server, "read_conversation", {
-        conversationId,
-      });
-      const clientSaved = yield* callTool(client, "read_conversation", {
-        conversationId,
-      });
-      const order = serverSaved.entries.map((entry) => entry.message.msgId);
-      expect(order).toHaveLength(4 * CROSSING_ROUNDS + 1);
-      expect(clientSaved.entries.map((entry) => entry.message.msgId)).toEqual(
-        order,
+      const order = (yield* messagesOf(server, conversationId)).map(
+        (event) => event.message.id,
       );
+      expect(order).toHaveLength(count);
+      expect(
+        (yield* messagesOf(client, conversationId)).map(
+          (event) => event.message.id,
+        ),
+      ).toEqual(order);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

@@ -13,3 +13,8 @@ export {
 
 /** The integration for a server that already speaks PAP. */
 export { papIntegration } from "./integration.js";
+
+/** Shared message delivery and norm discovery for MCP hosts. */
+export { readEvents } from "./message.js";
+/** Render one set of norm documents for PAP and MCP. */
+export { skillText } from "./tasks.js";

@@ -10,13 +10,12 @@
  * - `startupFailure()`: runs a process that must exit before it listens, and
  *   returns its exit code and output.
  * - `configure(changes)`: changes the settings the next start reads.
- * - `signInAs(owner)`: an MCP connection as the owner's agent, and the agent
- *   `status` reports for it. The owner `SERVER_AGENT_OWNER` is the server
+ * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
  *   agent's, and any other is a client's.
  *
  * A suite drives the signed-in agents as their hosts do, through the official
  * MCP client and the tool helpers of `tests/support/host.ts`. `received`
- * reads what the inbox event delivers to an agent. `processTrace` makes a
+ * reads what the conversation event delivers to an agent. `processTrace` makes a
  * trace a vitest test whose children stop with it.
  */
 
@@ -43,13 +42,13 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareTables } from "../../src/database.js";
+import { openEvents } from "../../src/database.js";
 import { openTestDatabase, restrictedLogin } from "../support/database.js";
-import { callTool, decodeEntry, type SignedIn } from "../support/host.js";
+import { decodeEvent, type SignedIn } from "../support/host.js";
 import { issuerFixture, requiredScope } from "../support/issuer.js";
 
-/** The name of the event whose occurrences are an agent's inbox entries. */
-export const INBOX_EVENT = "org.social-harness/inbox.pending";
+/** The event shared by both participants. */
+export const CONVERSATION_EVENT = "org.social-harness/conversation";
 
 /** A fixture failure, with the child's output when it has any. */
 export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
@@ -59,9 +58,6 @@ export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
 
 /** The owner whose token signs the server agent in, as the `serverAgent` setting names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
-
-/** The name of the server agent of a server whose settings name no other. */
-export const SERVER_AGENT_NAME = "server-agent";
 
 /** A child process and everything it has printed. */
 export interface RunningProcess {
@@ -267,7 +263,7 @@ const settingsDocument = (
     return configure;
   });
 
-/** Connects to the server at `endpoint` as the holder of `bearer` and reads its agent from `status`. */
+/** Connects to the server at `endpoint` as the holder of `bearer`. */
 const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
   Effect.gen(function* () {
     const events = new EventsClientExtension();
@@ -287,8 +283,7 @@ const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
       ),
       () => Effect.tryPromise(() => mcp.close()).pipe(Effect.ignore),
     );
-    const { agentName } = yield* callTool({ mcp }, "status");
-    const subscriber: Subscriber = { name: agentName, mcp, events };
+    const subscriber: Subscriber = { mcp, events };
     return subscriber;
   }).pipe(
     Effect.mapError(failed("could not sign in to the server")),
@@ -338,7 +333,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  yield* prepareTables(database.sql).pipe(
+  const store = yield* openEvents(database.url).pipe(
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
@@ -358,7 +353,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
       issuer: issuer.issuer,
       scope: requiredScope,
     },
-    serverAgent: { name: SERVER_AGENT_NAME, subject: SERVER_AGENT_OWNER },
+    serverAgent: { subject: SERVER_AGENT_OWNER },
   });
   const spawned = managedProcess(...SERVER_COMMAND, environment);
   const bearer = (
@@ -373,6 +368,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
       );
   return {
     directory,
+    store,
     endpoint,
     resource,
     host: `${LOOPBACK_HOST}:${port}`,
@@ -417,18 +413,15 @@ export function processTrace<E>(
   };
 }
 
-/**
- * The agent's inbox entries after `cursor`, as its subscription to the inbox
- * event delivers them in `delivery` mode, or in the mode the client prefers.
- */
-export function inboxStream(
+/** Subscribe after a cursor with the selected delivery method. */
+export function conversationStream(
   { events }: Pick<Subscriber, "events">,
   cursor: string,
   delivery?: "poll" | "push",
 ) {
   return Stream.unwrap(
     Effect.tryPromise(() =>
-      events.subscribe({ name: INBOX_EVENT, cursor, delivery }),
+      events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
     ).pipe(
       Effect.map((subscription) =>
         Stream.fromAsyncIterable(subscription, (cause) => cause),
@@ -436,14 +429,15 @@ export function inboxStream(
     ),
   ).pipe(
     Stream.orDie,
-    Stream.mapEffect((event) => decodeEntry(event.data).pipe(Effect.orDie)),
+    Stream.mapEffect((event) => decodeEvent(event.data).pipe(Effect.orDie)),
   );
 }
 
-/** The first `count` messages the inbox event delivers to the agent, from its first entry. */
+/** The first `count` messages visible to an agent. */
 export const received = (agent: Pick<Subscriber, "events">, count: number) =>
-  inboxStream(agent, "0").pipe(
+  conversationStream(agent, "0").pipe(
+    Stream.filter((event) => event.type === "message"),
     Stream.take(count),
     Stream.runCollect,
-    Effect.map((entries) => [...entries].map((entry) => entry.message)),
+    Effect.map((entries) => [...entries]),
   );

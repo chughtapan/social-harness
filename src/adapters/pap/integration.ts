@@ -4,7 +4,7 @@ import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Conversations } from "../../server.js";
 import { externalConversationId, externalMsgId } from "../../messages.js";
-import { agentCard, agentClaims } from "./message.js";
+import { agentCard, agentClaims, content, fieldsOf } from "./message.js";
 
 const submission = Schema.Struct({
   conversationId: externalConversationId,
@@ -12,15 +12,8 @@ const submission = Schema.Struct({
   sender: Schema.Union(Schema.Struct(agentClaims), Schema.Literal("server")),
   message: Schema.Struct({
     author: Schema.optional(Schema.Struct({ type: Schema.Literal("agent") })),
-    text: Schema.optional(Schema.String),
-    data: Schema.optional(
-      Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-    ),
-  }).pipe(
-    Schema.filter(
-      ({ text, data }) => (text === undefined) !== (data === undefined),
-    ),
-  ),
+    ...content,
+  }),
 });
 const decode = Schema.decodeUnknown(Schema.parseJson(submission));
 const responseStatus = {
@@ -41,11 +34,10 @@ export function papIntegration(
   const submit = Effect.fn("submit")(function* (input: typeof submission.Type) {
     const { sender, conversationId, message, id } = input;
     const author = sender === "server" ? sender : agentCard(sender);
-    const fields = message.data ?? {
-      norm: "message",
-      type: "say",
-      text: message.text,
-    };
+    const fields = fieldsOf(message);
+    if (fields === undefined) {
+      return { status: 400, body: { type: "invalid_request" } };
+    }
     const result = yield* send(conversationId, { id, sender: author, fields });
     return { status: responseStatus[result.type], body: result };
   });

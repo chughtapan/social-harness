@@ -1,14 +1,13 @@
 /** @file Conversation and firewall events in the shared append-only stream. */
 import { Effect, Schema } from "effect";
 import {
-  AgentId,
-  ClientId,
+  AgentCard,
   type ConversationId,
+  externalConversationId,
   externalMsgId,
   type Message,
   type MsgId,
   type Participant,
-  UserId,
 } from "./messages.js";
 
 /** Shared by every event in the append-only store. */
@@ -21,6 +20,15 @@ export interface BaseEvent {
 
 /** The largest number of entries in a page. */
 export const PAGE_SIZE = 50;
+
+const decimalPosition = /^(?:0|[1-9]\d{0,18})$/u;
+/** A canonical position in the append-only stream. */
+export const cursorSchema = Schema.String.pipe(
+  Schema.pattern(decimalPosition),
+  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
+    jsonSchema: { type: "string", pattern: decimalPosition.source },
+  }),
+);
 
 /** The cursor resumes after the last entry, including at the end of the stream. */
 export interface Page<T> {
@@ -67,23 +75,37 @@ interface FirewallBlockedEvent extends BaseEvent {
 /** The result of checking the message identified by `msgId`. */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
+/** Message and participant schemas used to decode stored events and adapter payloads. */
+export const messageFields = {
+  id: externalMsgId,
+  sender: Schema.Union(Schema.Literal("server"), AgentCard),
+  fields: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+} as const;
+
+const submission = {
+  type: Schema.Literal("message"),
+  message: Schema.Struct(messageFields),
+};
+
+const common = {
+  conversationId: externalConversationId,
+  timestamp: Schema.NonNegativeInt,
+};
+
+/** The schema of events visible to an agent. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
+export const conversationEvent = Schema.Union(
+  Schema.Struct({ ...common, ...submission }),
+  Schema.Struct({
+    ...common,
+    type: Schema.Literal("state"),
+    closed: Schema.Literal(true),
+  }),
+);
+
 const decode = Schema.decodeUnknown(
   Schema.Union(
-    Schema.Struct({
-      type: Schema.Literal("message"),
-      message: Schema.Struct({
-        id: externalMsgId,
-        sender: Schema.Union(
-          Schema.Literal("server"),
-          Schema.Struct({
-            clientId: ClientId,
-            userId: UserId,
-            agentId: AgentId,
-          }),
-        ),
-        fields: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-      }),
-    }),
+    Schema.Struct(submission),
     Schema.Struct({ type: Schema.Literal("allowed"), msgId: externalMsgId }),
     Schema.Struct({
       type: Schema.Literal("blocked"),

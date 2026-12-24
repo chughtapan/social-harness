@@ -1,7 +1,7 @@
 /**
  * @file What a personal agent observes of the Poppy endpoint: a conversation
  * it starts reaches the server agent as a client's, the server agent's
- * replies come back as events, acts travel as data under norms, and each
+ * replies come back as events, structured fields travel as data under norms, and each
  * request is done once, in the agent's own conversations only.
  */
 
@@ -20,25 +20,25 @@ import {
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 import { answersTo } from "../../../tests/support/decision-provider.js";
-import { callTool, inboxOf, send } from "../../../tests/support/host.js";
-import { inProcessPoppy } from "../../../tests/support/in-process-poppy.js";
+import {
+  callTool,
+  messagesOf,
+  say,
+  send,
+} from "../../../tests/support/host.js";
+import {
+  conversationIdOf,
+  inProcessPoppy,
+  text,
+} from "../../../tests/support/in-process-poppy.js";
 import { newConversationId } from "../../messages.js";
-import { compileNorms } from "../../norms.js";
+import { compileDefinitions } from "../../norms.js";
 
-/** A message an agent wrote in text. */
-const text = (words: string) => ({ author: { type: "agent" }, text: words });
-
-/** A message that carries an act in `data`. */
-const act = (performative: string, fields: object = {}) => ({
+/** A message that carries fields in `data`. */
+const structured = (type: string, fields: object = {}) => ({
   author: { type: "agent" },
-  data: { performative, norm: "hold-then-confirm", fields },
+  data: { type, norm: "hold-then-confirm", ...fields },
 });
-
-/** The conversation id of a response that started one. */
-const conversationIdOf = (body: unknown) =>
-  Schema.decodeUnknownSync(Schema.Struct({ conversation_id: Schema.String }))(
-    body,
-  ).conversation_id;
 
 /** The events of a read, as a test compares them. */
 const eventsOf = (body: unknown) =>
@@ -68,7 +68,7 @@ const holdThenConfirm = Effect.gen(function* () {
     ),
   );
   return {
-    norms: Either.getOrThrow(compileNorms([document])),
+    norms: Either.getOrThrow(compileDefinitions([document])),
     provider: { answer: (request) => Effect.succeed(answersTo(request)) },
   } satisfies Parameters<typeof inProcessPoppy>[0];
 }).pipe(Effect.provide(NodeFileSystem.layer));
@@ -81,8 +81,11 @@ it("delivers an agent's text to the server agent, the server agent's reply back 
     });
     expect(started.status).toBe(201);
     const conversationId = conversationIdOf(started.body);
-    const [opening] = yield* inboxOf(alice);
-    expect(opening).toMatchObject({ conversationId, text: "Hello" });
+    const [opening] = yield* messagesOf(alice);
+    expect(opening).toMatchObject({
+      conversationId,
+      message: { fields: say("Hello") },
+    });
 
     const first = yield* call("GET", `/conversations/${conversationId}/events`);
     expect(first.body).toMatchObject({
@@ -101,10 +104,9 @@ it("delivers an agent's text to the server agent, the server agent's reply back 
       text: "Hello",
     });
 
-    const reply = yield* send(alice, {
+    yield* send(alice, {
       conversationId,
-      text: "Hi",
-      replyToMsgId: opening?.msgId,
+      message: say("Hi"),
     });
     const next = yield* call(
       "GET",
@@ -113,7 +115,7 @@ it("delivers an agent's text to the server agent, the server agent's reply back 
     expect(next.body).toMatchObject({ working: false });
     expect(eventsOf(next.body).map((event) => event.message)).toEqual([
       {
-        id: reply.msgId,
+        id: (yield* messagesOf(alice, conversationId)).at(-1)?.message.id,
         role: "company",
         author: { type: "agent" },
         text: "Hi",
@@ -131,31 +133,31 @@ it("delivers an agent's text to the server agent, the server agent's reply back 
       status: 202,
       body: { conversation_id: conversationId },
     });
-    expect((yield* inboxOf(alice)).at(-1)).toMatchObject({
-      text: "Thanks",
-      replyToMsgId: reply.msgId,
+    expect((yield* messagesOf(alice)).at(-1)).toMatchObject({
+      message: { fields: say("Thanks") },
     });
   }));
 
-it("carries acts as data under norms: an agent's act reaches the server agent as an act's text, and the server agent's acts come back as data", () =>
+it("preserves structured message fields between PAP data and MCP tools in both directions", () =>
   Effect.gen(function* () {
     const { call, alice } = yield* inProcessPoppy(yield* holdThenConfirm);
     const started = yield* call("POST", "/conversations", {
       body: {
         id: "request",
-        message: act("request", { topic: "Thesis outline" }),
+        message: structured("request", { topic: "Thesis outline" }),
       },
     });
     const conversationId = conversationIdOf(started.body);
-    const [request] = yield* inboxOf(alice);
-    expect(request?.text).toBe(
-      '(request :norm hold-then-confirm :topic "Thesis outline")',
+    const [request] = yield* messagesOf(alice);
+    expect(request?.message.fields).toEqual(
+      structured("request", { topic: "Thesis outline" }).data,
     );
-
     yield* send(alice, {
       conversationId,
-      replyToMsgId: request?.msgId,
-      text: '(propose :norm hold-then-confirm :options ("2030-06-03T15:00:00Z" "2030-06-04T15:00:00Z") :length "PT30M")',
+      message: structured("propose", {
+        options: ["2030-06-03T15:00:00Z", "2030-06-04T15:00:00Z"],
+        length: "PT30M",
+      }).data,
     });
     const read = yield* call("GET", `/conversations/${conversationId}/events`);
     expect(
@@ -164,10 +166,10 @@ it("carries acts as data under norms: an agent's act reaches the server agent as
         event.message?.data,
       ]),
     ).toEqual([
-      ["user", act("request", { topic: "Thesis outline" }).data],
+      ["user", structured("request", { topic: "Thesis outline" }).data],
       [
         "company",
-        act("propose", {
+        structured("propose", {
           options: ["2030-06-03T15:00:00Z", "2030-06-04T15:00:00Z"],
           length: "PT30M",
         }).data,
@@ -180,7 +182,7 @@ it("carries acts as data under norms: an agent's act reaches the server agent as
       {
         body: {
           id: "accept",
-          message: act("accept-proposal", {
+          message: structured("accept-proposal", {
             available: ["2030-06-04T15:00:00Z"],
           }),
         },
@@ -189,14 +191,17 @@ it("carries acts as data under norms: an agent's act reaches the server agent as
     expect(accepted.status).toBe(202);
   }).pipe(Effect.provide(NodeFileSystem.layer)));
 
-it("refuses text under norms, data without norms and a message with nothing the endpoint reads, saying what to send", () =>
+it("rejects ambiguous, missing or non-agent PAP messages before sending them", () =>
   Effect.gen(function* () {
     const withNorms = yield* inProcessPoppy(yield* holdThenConfirm);
     const withoutNorms = yield* inProcessPoppy();
     for (const [poppy, message] of [
-      [withNorms, text("Can we meet?")],
-      [withNorms, { author: { type: "agent" }, data: { request: "meeting" } }],
-      [withoutNorms, act("request", { topic: "Thesis" })],
+      [withNorms, { ...text("Can we meet?"), data: { request: "meeting" } }],
+      [withNorms, { author: { type: "human" }, data: { request: "meeting" } }],
+      [
+        withoutNorms,
+        { ...structured("request", { topic: "Thesis" }), text: "Thesis" },
+      ],
       [
         withoutNorms,
         { author: { type: "agent" }, context: { locale: "en-US" } },
@@ -209,24 +214,32 @@ it("refuses text under norms, data without norms and a message with nothing the 
       expect(refused.body?.error).toBe("invalid_request");
       expect(refused.body?.error_description).toBeTypeOf("string");
     }
-    expect(yield* inboxOf(withNorms.alice)).toEqual([]);
+    expect(yield* messagesOf(withNorms.alice)).toEqual([]);
   }).pipe(Effect.provide(NodeFileSystem.layer)));
 
-it("refuses an act out of turn with the firewall's feedback, and an act its check could not judge with a time to try again", () =>
+it("answers a message out of turn with the firewall's feedback, and a message its check could not judge with a time to try again", () =>
   Effect.gen(function* () {
     const turns = yield* inProcessPoppy(yield* holdThenConfirm);
     const outOfTurn = yield* turns.call("POST", "/conversations", {
       body: {
         id: "agree",
-        message: act("confirm", { slot: "2030-06-04T15:00:00Z" }),
+        message: structured("confirm", { slot: "2030-06-04T15:00:00Z" }),
       },
     });
-    expect(outOfTurn.status).toBe(400);
-    expect(outOfTurn.body).toEqual({
-      error: "org.social-harness/refused",
-      error_description:
-        "Error: confirm is not valid for hold-then-confirm.\nThe norms and their acts are in the skill http://127.0.0.1/poppy/skills/norms/SKILL.md.",
-    });
+    expect(outOfTurn.status).toBe(201);
+    const read = yield* turns.call(
+      "GET",
+      `/conversations/${conversationIdOf(outOfTurn.body)}/events`,
+    );
+    const feedback = eventsOf(read.body).map((event) => event.message);
+    expect(feedback).toMatchObject([
+      {
+        role: "user",
+        data: structured("confirm", { slot: "2030-06-04T15:00:00Z" }).data,
+      },
+      { role: "company" },
+    ]);
+    expect(feedback[1]?.text).toBeTypeOf("string");
 
     const { norms } = yield* holdThenConfirm;
     const unjudged = yield* inProcessPoppy({
@@ -234,7 +247,10 @@ it("refuses an act out of turn with the firewall's feedback, and an act its chec
       provider: { answer: () => Effect.succeed({ answers: {} }) },
     });
     const unavailable = yield* unjudged.call("POST", "/conversations", {
-      body: { id: "request", message: act("request", { topic: "Thesis" }) },
+      body: {
+        id: "request",
+        message: structured("request", { topic: "Thesis" }),
+      },
     });
     expect(unavailable).toMatchObject({
       status: 503,
@@ -256,10 +272,9 @@ it("does each request once: a retry gets the first response and sends nothing mo
     expect(yield* call("POST", path, { body: again })).toEqual(
       yield* call("POST", path, { body: again }),
     );
-    expect((yield* inboxOf(alice)).map((message) => message.text)).toEqual([
-      "Hello",
-      "Again",
-    ]);
+    expect(
+      (yield* messagesOf(alice)).map(({ message }) => message.fields.text),
+    ).toEqual(["Hello", "Again"]);
     for (const [conflictPath, body] of [
       ["/conversations", { ...start, message: text("Goodbye") }],
       [path, start],
@@ -291,18 +306,18 @@ it("does every request once, whatever id and message the agent gives it", () =>
         }).pipe(Effect.runPromise),
     );
     yield* Effect.tryPromise(() => fc.assert(holds, { numRuns: 20 }));
-    expect(yield* inboxOf(alice)).toHaveLength(runs);
+    expect(yield* messagesOf(alice)).toHaveLength(runs);
   }));
 
 /** A question, then once more detail, each judged by the provider, then the server's answer. */
 const asking = Either.getOrThrow(
-  compileNorms([
+  compileDefinitions([
     `(norm ask)
-(act question :by client :starts true :sets asked
+(message question :by client :starts true :sets asked
   (field words :type string :description "A question."))
-(act detail :by client :when asked :clears asked :sets detailed
+(message detail :by client :when asked :clears asked :sets detailed
   (field words :type string :description "More about the question."))
-(act answer :by server :when detailed :ends true)
+(message answer :by server :when detailed :ends true)
 `,
   ]),
 );
@@ -332,9 +347,9 @@ it("answers a retry sent while the first request is still being checked with the
         yield* opened;
         return yield* Fiber.joinAll(calls);
       });
-    const said = (performative: string, words: string) => ({
+    const said = (type: string, words: string) => ({
       author: { type: "agent" },
-      data: { performative, norm: "ask", fields: { words } },
+      data: { type, norm: "ask", words },
     });
 
     const [first, retried] = yield* twice("/conversations", {
@@ -350,7 +365,7 @@ it("answers a retry sent while the first request is still being checked with the
     );
     expect(sent?.status).toBe(202);
     expect(resent).toEqual(sent);
-    expect(yield* inboxOf(alice)).toHaveLength(2);
+    expect(yield* messagesOf(alice)).toHaveLength(2);
   }));
 
 it("refuses a request whose read after it names a bad cursor before it does anything", () =>
@@ -371,7 +386,7 @@ it("refuses a request whose read after it names a bad cursor before it does anyt
         (yield* call("POST", path, { body: { id, message: text("Hi") } })).body,
       ).toEqual({ error: "invalid_cursor" });
     }
-    expect(yield* inboxOf(alice)).toHaveLength(1);
+    expect(yield* messagesOf(alice)).toHaveLength(1);
   }));
 
 it("answers conversation_not_found alike for another user's conversation, an unknown one and an id that names none", () =>
@@ -435,10 +450,10 @@ it("closes a conversation: its read ends with a state event, nothing more can be
       });
     }
     expect(
-      (yield* send(alice, { conversationId, text: "Late reply" }).pipe(
+      (yield* send(alice, { conversationId, message: say("Late reply") }).pipe(
         Effect.flip,
       )).reason,
-    ).toBe("conversation-closed");
+    ).toBe("closed");
   }));
 
 it("takes a handoff request and its cancel, which change neither the state nor the events", () =>
@@ -475,10 +490,10 @@ it("holds a read with wait until the server agent replies, and answers a message
       ),
     );
     yield* Effect.sleep("200 millis");
-    const reply = yield* send(alice, { conversationId, text: "Hi" });
+    yield* send(alice, { conversationId, message: say("Hi") });
     const woken = yield* Fiber.join(waiting);
     expect(eventsOf(woken.body).map((event) => event.message?.id)).toEqual([
-      reply.msgId,
+      (yield* messagesOf(alice, conversationId)).at(-1)?.message.id,
     ]);
     expect(woken.body).toMatchObject({ working: false });
   }));
@@ -490,11 +505,9 @@ it("answers a message posted with wait with the server agent's reply in the same
       body: { id: "opening", message: text("Hello") },
     });
     const conversationId = conversationIdOf(started.body);
-    const [opening] = yield* inboxOf(alice);
     yield* send(alice, {
       conversationId,
-      text: "Hi",
-      replyToMsgId: opening?.msgId,
+      message: say("Hi"),
     });
     const read = yield* call("GET", `/conversations/${conversationId}/events`);
     const cursor = String(read.body?.cursor);
@@ -506,17 +519,15 @@ it("answers a message posted with wait with the server agent's reply in the same
       ),
     );
     yield* Effect.sleep("200 millis");
-    const question = (yield* inboxOf(alice)).at(-1);
-    const answer = yield* send(alice, {
+    yield* send(alice, {
       conversationId,
-      text: "From nine",
-      replyToMsgId: question?.msgId,
+      message: say("From nine"),
     });
     const posted = yield* Fiber.join(posting);
     expect(posted.status).toBe(202);
     expect(eventsOf(posted.body).map((event) => event.message?.id)).toEqual([
       "question",
-      answer.msgId,
+      (yield* messagesOf(alice, conversationId)).at(-1)?.message.id,
     ]);
     expect(posted.body).toMatchObject({ working: false });
   }));
