@@ -18,12 +18,12 @@ export type BaseEvent = typeof BaseEvent.Type;
 /** The largest number of entries in a page. */
 export const PAGE_SIZE = 50;
 
-const decimalPosition = /^(?:0|[1-9]\d{0,18})$/u;
+const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
 /** A canonical position in the append-only stream. */
 export const cursorSchema = Schema.String.pipe(
-  Schema.pattern(decimalPosition),
+  Schema.pattern(DECIMAL_POSITION),
   Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
-    jsonSchema: { type: "string", pattern: decimalPosition.source },
+    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
   }),
 );
 

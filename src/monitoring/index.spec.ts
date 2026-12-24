@@ -23,6 +23,9 @@ const submission = fc.record({
   days: fc.constantFrom(0, 0, 0.5, 3, 7),
 });
 
+/** The documentation leaves the wording to the signature. */
+const reason: unknown = expect.any(String);
+
 /** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
 const reaches = (threshold: number, days: readonly number[]) =>
   days.filter((day) => day > (days.at(-1) ?? 0) - 7).length === threshold;
@@ -105,7 +108,7 @@ it.prop(
               msgId: message.id,
               signature,
               client,
-              reason: `${threshold} reached the threshold of ${threshold}.`,
+              reason,
             });
           }
         }

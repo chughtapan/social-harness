@@ -9,11 +9,11 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { Effect } from "effect";
+import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
-import { type FirewallRule, textRuleCheck } from "../../src/firewall.js";
 import { messageNorm, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
@@ -35,10 +35,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const database = options.database ?? (yield* openTestDatabase());
   const store = yield* openEvents(database.url);
   const norms = options.norms ?? messageNorm;
-  const checks = norms.hasTextRules
-    ? [yield* textRuleCheck(norms.textRulesFor, {})]
-    : [];
-  const rules = options.firewall ? [options.firewall] : checks;
+  const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* openConversations(store, norms.published, rules);
   const handler = yield* mcpHandler(
     conversations,

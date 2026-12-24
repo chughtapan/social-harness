@@ -35,17 +35,6 @@ export class PapError extends Data.TaggedError("PapError")<{
   readonly cause?: unknown;
 }> {}
 
-const refused = (cause: unknown) =>
-  new PapError({
-    status: 400,
-    code: "invalid_session",
-    description:
-      cause instanceof SessionError
-        ? cause.message
-        : "Include an agent_id in the Session JWT.",
-    cause,
-  });
-
 /** Share the agent metadata and replay caches across requests to this endpoint. */
 export function sessionVerifier({
   identifier,
@@ -103,12 +92,14 @@ export function sessionVerifier({
 }
 
 /** Unknown conversations and conversations owned by another agent look alike. */
-export const unknownConversation = () =>
-  new PapError({ status: 404, code: "conversation_not_found" });
+export function unknownConversation() {
+  return new PapError({ status: 404, code: "conversation_not_found" });
+}
 
 /** The conversation is closed. */
-export const conversationClosed = () =>
-  new PapError({ status: 409, code: "conversation_closed" });
+export function conversationClosed() {
+  return new PapError({ status: 409, code: "conversation_closed" });
+}
 
 const storedReceipt = Schema.Struct({ digest: Schema.String });
 
@@ -135,6 +126,18 @@ export function papRequests(conversations: Conversations, store: Store) {
     (operation, id) => store.withConversationLock(id, operation),
   );
   return { access, record, once: onceFor(store, access) };
+}
+
+function refused(cause: unknown) {
+  return new PapError({
+    status: 400,
+    code: "invalid_session",
+    description:
+      cause instanceof SessionError
+        ? cause.message
+        : "Include an agent_id in the Session JWT.",
+    cause,
+  });
 }
 
 function agentKeys(options: ResolvingFetchOptions = {}) {

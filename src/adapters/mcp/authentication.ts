@@ -29,7 +29,7 @@ export const authenticationSetting = Schema.Union(
   }),
 );
 
-const localTokenLifetimeSeconds = 3600;
+const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
   host: string,
@@ -53,7 +53,7 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   const issuer = "urn:social-harness:local";
   const expiresAt =
     Math.floor((yield* Clock.currentTimeMillis) / 1000) +
-    localTokenLifetimeSeconds;
+    LOCAL_TOKEN_LIFETIME_SECONDS;
   const subjects = new Map<string, string>();
   for (const [subject, variable] of Object.entries(tokenEnvBySubject)) {
     const secret = yield* Config.redacted(Config.nonEmptyString(variable)).pipe(
@@ -164,13 +164,12 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   port: number,
   serverSubject: string,
 ) {
-  if ("mode" in authentication) {
-    return yield* localAuthentication(
-      host,
-      port,
-      authentication.tokenEnvBySubject,
-      serverSubject,
-    );
-  }
-  return yield* oauthAuthentication(authentication);
+  return "mode" in authentication
+    ? yield* localAuthentication(
+        host,
+        port,
+        authentication.tokenEnvBySubject,
+        serverSubject,
+      )
+    : yield* oauthAuthentication(authentication);
 });

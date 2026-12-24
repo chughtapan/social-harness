@@ -33,13 +33,15 @@ const submission = Schema.Struct({
   }),
 });
 const decode = Schema.decodeUnknown(Schema.parseJson(submission));
-const responseStatus = {
+const RESPONSE_STATUS = {
   allowed: 200,
   blocked: 200,
   unknown_conversation: 404,
   closed: 400,
   unavailable: 503,
 };
+
+const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
 
 /** Builds the endpoint, which admits the server by its API key. */
 export function serverEndpoint(
@@ -55,14 +57,14 @@ export function serverEndpoint(
     const author = sender === "server" ? sender : agentCard(sender);
     const fields = fieldsOf(message);
     if (fields === undefined) {
-      return { status: 400, body: { type: "invalid_request" } };
+      return INVALID_REQUEST;
     }
     const result = yield* sendWithId(conversationId, {
       id,
       sender: author,
       fields,
     });
-    return { status: responseStatus[result.type], body: result };
+    return { status: RESPONSE_STATUS[result.type], body: result };
   });
   app.use((request, response, next) => {
     const actual = Buffer.from(request.headers.authorization ?? "");
@@ -82,11 +84,7 @@ export function serverEndpoint(
       Effect.runPromise(
         decode(request.body).pipe(
           Effect.matchEffect({
-            onFailure: () =>
-              Effect.succeed({
-                status: 400,
-                body: { type: "invalid_request" },
-              }),
+            onFailure: () => Effect.succeed(INVALID_REQUEST),
             onSuccess: answer,
           }),
           Effect.catchAll(() =>

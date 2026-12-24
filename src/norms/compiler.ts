@@ -8,7 +8,7 @@
  * ends an instance.
  */
 
-import { Array, Either, Option, Record as Records } from "effect";
+import { Either, Record as Records } from "effect";
 import type { Field, Shape } from "./fields.js";
 import { type MessageDeclaration, type ParsedNorm, readNorm } from "./lisp.js";
 import {
@@ -130,15 +130,10 @@ function textRulesOf(
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 function compileNorm(document: string): Either.Either<ParsedNorm, string> {
-  return Either.flatMap(readNorm(document), (norm) =>
-    Option.match(
-      Option.orElse(normError(norm), () => sequenceError(norm.messages)),
-      {
-        onNone: () => Either.right(norm),
-        onSome: (rule) => Either.left(rule),
-      },
-    ),
-  );
+  return Either.flatMap(readNorm(document), (norm) => {
+    const error = normError(norm) ?? sequenceError(norm.messages);
+    return error === undefined ? Either.right(norm) : Either.left(error);
+  });
 }
 
 /**
@@ -147,7 +142,7 @@ function compileNorm(document: string): Either.Either<ParsedNorm, string> {
  * every one is well formed, and all that set a fact give it the same type of
  * value.
  */
-function normError(norm: ParsedNorm): Option.Option<string> {
+function normError(norm: ParsedNorm): string | undefined {
   const names = norm.messages.map((message) => message.name);
   const contents = norm.messages.flatMap((message) =>
     Records.toEntries(message.effect?.setFacts ?? {}).map(
@@ -155,7 +150,7 @@ function normError(norm: ParsedNorm): Option.Option<string> {
     ),
   );
   const facts = new Map(contents);
-  return Option.orElse(
+  return (
     firstError([
       [new Set(names).size !== names.length, "Declare each message type once."],
       [
@@ -166,20 +161,16 @@ function normError(norm: ParsedNorm): Option.Option<string> {
         !norm.messages.some((message) => message.effect?.endInstance),
         "Declare at least one message with (end-instance).",
       ],
-    ]),
-    () =>
-      Option.orElse(
-        Option.firstSomeOf(
-          norm.messages.map((message) => messageError(message, facts)),
-        ),
-        () =>
-          firstError([
-            [
-              contents.some(([fact, type]) => facts.get(fact) !== type),
-              "Every message that sets a fact gives it the same type of value.",
-            ],
-          ]),
-      ),
+    ]) ??
+    norm.messages
+      .map((message) => messageError(message, facts))
+      .find((error) => error !== undefined) ??
+    firstError([
+      [
+        contents.some(([fact, type]) => facts.get(fact) !== type),
+        "Every message that sets a fact gives it the same type of value.",
+      ],
+    ])
   );
 }
 
@@ -194,7 +185,7 @@ function normError(norm: ParsedNorm): Option.Option<string> {
 function messageError(
   message: MessageDeclaration,
   facts: ReadonlyMap<Fact, string | undefined>,
-): Option.Option<string> {
+): string | undefined {
   const fieldNames = message.fields.map((field) => field.name);
   const { maxPerInstance, precondition, effect } = message;
   const { clearFacts = [], setFacts = {} } = effect ?? {};
@@ -308,7 +299,7 @@ interface Path {
  */
 function sequenceError(
   messages: readonly MessageDeclaration[],
-): Option.Option<string> {
+): string | undefined {
   const unreached = new Set(
     messages.flatMap(({ precondition, effect }) => [
       ...(precondition === undefined
@@ -343,16 +334,14 @@ function sequenceError(
         pending.push(next);
       }
       if (complete && unreached.size === 0) {
-        return Option.none();
+        return undefined;
       }
     }
     path = pending.pop();
   }
-  return Option.some(
-    unreached.size > 0
-      ? `No earlier message can set ${[...unreached].join(", ")}.`
-      : "A norm needs a sequence that starts and ends an instance.",
-  );
+  return unreached.size > 0
+    ? `No earlier message can set ${[...unreached].join(", ")}.`
+    : "A norm needs a sequence that starts and ends an instance.";
 }
 
 function markReachable(unreached: Set<Fact>, facts: Facts) {
@@ -481,11 +470,6 @@ function boundsOf(shape: Shape): {
 }
 
 /** Returns the text of the first rule in the list that is broken. */
-function firstError(
-  requirements: readonly Requirement[],
-): Option.Option<string> {
-  return Option.map(
-    Array.findFirst(requirements, ([broken]) => broken),
-    ([, rule]) => rule,
-  );
+function firstError(requirements: readonly Requirement[]): string | undefined {
+  return requirements.find(([broken]) => broken)?.[1];
 }

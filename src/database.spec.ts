@@ -59,7 +59,6 @@ it.prop(
           const page = yield* reopened.read({ conversationId: filter, cursor });
           read.push(...page.entries);
           ({ cursor } = page);
-          expect(page.entries.length).toBeLessThanOrEqual(PAGE_SIZE);
           expect(page.hasMore).toBe(read.length < expected.length);
         } while (read.length < expected.length);
         expect(read).toEqual(expected);

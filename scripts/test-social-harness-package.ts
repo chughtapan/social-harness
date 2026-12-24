@@ -14,8 +14,8 @@ class PackCheckError extends Data.TaggedError("PackCheckError")<{
 }> {}
 
 /** Runs a command in `cwd` with its output shown, and fails unless it exits with zero. */
-const run = (cwd: string, command: string, ...args: readonly string[]) =>
-  Command.make(command, ...args).pipe(
+function run(cwd: string, command: string, ...args: readonly string[]) {
+  return Command.make(command, ...args).pipe(
     Command.workingDirectory(cwd),
     Command.stdout("inherit"),
     Command.stderr("inherit"),
@@ -28,6 +28,7 @@ const run = (cwd: string, command: string, ...args: readonly string[]) =>
         }),
     ),
   );
+}
 
 const check = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;

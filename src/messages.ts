@@ -124,7 +124,7 @@ export const newConversationId = Effect.sync(() =>
 );
 
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
-const maximumTextBytes = 32_768;
+const MAXIMUM_TEXT_BYTES = 32_768;
 
 /** Text must fit its JSON representation before the adapter maps it to a message. */
 export const messageText = Schema.String.pipe(
@@ -133,7 +133,7 @@ export const messageText = Schema.String.pipe(
     identifier: "WellFormedUnicodeString",
   }),
   Schema.filter(
-    (text) => Buffer.byteLength(JSON.stringify(text)) <= maximumTextBytes,
+    (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
   ),
 );
 

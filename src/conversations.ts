@@ -93,9 +93,8 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 
 const stateFields = Struct.pick("client", "closed", "awaitingReply");
 const noReceipt: Receipt = () => [];
-const unavailable = () => Effect.succeed({ type: "unavailable" } as const);
 
-const emptyConversation: Conversation = {
+const EMPTY_CONVERSATION: Conversation = {
   awaitingReply: false,
   closed: false,
   active: new Map(),
@@ -170,7 +169,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
     capacity: 1000,
     timeToLive: Duration.infinity,
     // Unused: a load must not store an unknown conversation.
-    lookup: () => Effect.succeed(emptyConversation),
+    lookup: () => Effect.succeed(EMPTY_CONVERSATION),
   });
   const load = conversationReader(store, norms, cache);
   const decide = messageDecider(norms, firewall(rules), load);
@@ -252,6 +251,10 @@ export const openConversations = Effect.fn("openConversations")(function* (
     state: (id) => Effect.map(load(id), stateFields),
   } satisfies Conversations;
 });
+
+function unavailable() {
+  return Effect.succeed({ type: "unavailable" } as const);
+}
 
 /** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it, or nothing if the check could not be completed. */
 function messageDecider(
@@ -435,7 +438,7 @@ function conversationReader(
   ) {
     const snapshot = Option.getOrElse(
       yield* cache.getOption(conversationId),
-      () => emptyConversation,
+      () => EMPTY_CONVERSATION,
     );
     const active = new Map(snapshot.active);
     let { cursor, client, closed, awaitingReply } = snapshot;
