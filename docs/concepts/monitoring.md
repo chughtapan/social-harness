@@ -35,7 +35,7 @@ sequenceDiagram
 
 `MonitoringEvent.timestamp` records when the detector raised the alert. The alert identifies the message that triggered it and the detector’s finding.
 
-A **signature** combines a feature with the algorithm and threshold that test it. Monitoring appends an alert when a signature reaches its threshold. The alert names the signature and any client or message type it counts.
+A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one. The alert names the signature and any client or message type it counts.
 
 | A signature that counts | Names the client | Names the message type |
 | --- | --- | --- |
@@ -55,6 +55,25 @@ Each alert is investigated. The investigation has one of three outcomes.
 | Escalation | A human operator investigates. |
 
 Social Harness does not yet define who investigates or how a block reaches the firewall.
+
+### Settings
+
+```json
+{
+  "host": "0.0.0.0",
+  "port": 4319,
+  "adapters": { "pap": {} },
+  "monitoring": {
+    "signatures": {
+      "busy-client": {
+        "type": "threshold",
+        "feature": "client-conversation-load",
+        "threshold": 20
+      }
+    }
+  }
+}
+```
 
 ## Detection
 

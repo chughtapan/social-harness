@@ -6,7 +6,7 @@ import {
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { Effect, Schema } from "effect";
+import { Effect, Schedule, Schema } from "effect";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { callTool, send } from "../support/host.js";
@@ -287,6 +287,62 @@ it(
         status: 200,
         body: { conversationId: "c", type: "allowed" },
       });
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
+  "appends an alert when a signature in the settings finds a client",
+  processTrace(
+    Effect.gen(function* () {
+      const { endpoint, apiKey, sql } = yield* papServer({
+        monitoring: {
+          signatures: {
+            "busy-client": {
+              type: "threshold",
+              feature: "client-conversation-load",
+              threshold: 2,
+            },
+          },
+        },
+      });
+      for (const conversationId of ["one", "two"]) {
+        const sent = yield* fetched(
+          new Request(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              conversationId,
+              id: `message-${conversationId}`,
+              sender: { iss: "app", sub: "user", agent_id: "agent" },
+              message: { text: "Hi" },
+            }),
+          }),
+        );
+        expect(sent.body).toMatchObject({ type: "allowed" });
+      }
+      const alerts =
+        yield* sql`SELECT conversation_id, payload FROM events WHERE payload ->> 'type' = 'alert'`.pipe(
+          Effect.filterOrFail((rows) => rows.length > 0),
+          Effect.retry(Schedule.spaced("50 millis")),
+          Effect.timeout("10 seconds"),
+        );
+      expect(alerts).toEqual([
+        {
+          conversation_id: "two",
+          payload: {
+            type: "alert",
+            signature: "busy-client",
+            msgId: "message-two",
+            client: { clientId: "app", userId: "user", agentId: "agent" },
+            reason: "2 reached the threshold of 2.",
+          },
+        },
+      ]);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
