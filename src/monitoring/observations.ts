@@ -7,7 +7,7 @@ import {
   type ConversationMessageEvent,
   decisionPairer,
 } from "../events.js";
-import { MessageTypeRef } from "../norms.js";
+import { MessageTypeRef, type Norm } from "../norms.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -30,6 +30,10 @@ interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
   /** The message type the sender named, alone in the list. */
   readonly messageTypes: readonly MessageTypeRef[];
+  /** Whether the message started an instance of its norm. */
+  readonly startsInstance: boolean;
+  /** Whether the message ended an instance of its norm. */
+  readonly endsInstance: boolean;
 }
 
 /**
@@ -52,8 +56,15 @@ export type MonitoringObservation =
 
 const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 
-/** Returns a function that takes the events in append order and builds one observation for each checked message. */
-export function observationBuilder() {
+/**
+ * Returns a function that takes the events in append order and builds one
+ * observation for each checked message. The firewall allows a starting message
+ * only without an active instance and any other only with one, so the effect
+ * of an allowed message's type says what it did to its instance. A type its
+ * norm does not publish does nothing.
+ */
+export function observationBuilder(norms: readonly Norm[]) {
+  const published = new Map(norms.map((norm) => [norm.name, norm]));
   const clients = new Map<ConversationId, AgentCard>();
   const next = decisionPairer();
   return Effect.fnUntraced(function* (
@@ -81,6 +92,16 @@ export function observationBuilder() {
     const messageType = yield* decodeMessageType(sent.message.fields).pipe(
       Effect.orDie,
     );
-    return { ...observed, result: decision.type, messageTypes: [messageType] };
+    const types = published.get(messageType.norm)?.messageTypes ?? {};
+    const effect = Object.hasOwn(types, messageType.type)
+      ? types[messageType.type]?.effect
+      : undefined;
+    return {
+      ...observed,
+      result: decision.type,
+      messageTypes: [messageType],
+      startsInstance: effect?.startInstance === true,
+      endsInstance: effect?.endInstance === true,
+    };
   });
 }
