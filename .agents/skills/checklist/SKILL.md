@@ -7,9 +7,7 @@ description: The project checklist for Social Harness. Read it before you plan, 
 
 Every change in social-harness, deployment and evals meets these rules. A
 repository's `AGENTS.md` adds only what is specific to that repository; when
-the two disagree, stop and report the conflict. The project lead's reasons and
-words behind each rule are in docs-internal's
-[decisions audit](https://github.com/social-harness/docs-internal/blob/main/workflow/evidence/2026-10-26-owner-architecture-decisions.md).
+the two disagree, stop and report the conflict.
 
 **Terms.** Social Harness is a stack of layers, as the paper *Agentic
 Societies Need a Social Harness* describes them: identities (L1), reliable
@@ -191,7 +189,7 @@ directly; these items do not restate them.
 - [ ] Before the first public release, code PRs add no upgrade guides or
   migration steps to the public docs, and change a public sentence only when
   the code makes it false. Upgrade, migration and rollout notes go in
-  docs-internal or the PR body.
+  the PR body.
 
 ## Changing a design
 
