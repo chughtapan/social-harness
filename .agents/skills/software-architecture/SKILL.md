@@ -106,6 +106,7 @@ choice with new evidence and identify that evidence explicitly.
 For a boundary or layout change, show the resulting contracts, dependency
 direction, flow and affected file tree. Identify behavior a proposed change
 would lose and obtain agreement on changes outside the authorized scope.
+Fixing every instance of the defect being fixed is within scope.
 Follow the project's compatibility policy rather than assuming a reset or
 preserving an unused path by default.
 

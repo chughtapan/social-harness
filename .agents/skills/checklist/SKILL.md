@@ -161,8 +161,8 @@ directly; these items do not restate them.
   backward-compatibility code, and delete the old path when the new one lands.
 - [ ] Public end-to-end tests run on the CI provider's standard runners
   without secrets, on merges to main, on a schedule or by hand; private
-  end-to-end suites run by hand. No nightly suites and no runner fleets of our
-  own. Anything that accumulates has a retention policy.
+  end-to-end suites run by hand. No separate nightly suite and no runner
+  fleets of our own. Anything that accumulates has a retention policy.
 
 ## Tests and evaluations
 
@@ -180,7 +180,8 @@ directly; these items do not restate them.
   tests as the real thing.
 - [ ] Every build, type-check, lint and test run goes through the build
   system's targets (Nx), in your own commands and in the steps you hand to
-  another agent; a test set with no target gets one.
+  another agent; a test set with no target gets one. Documentation checks run
+  through the docs' own script.
 
 ## Docs and records
 
