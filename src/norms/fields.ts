@@ -3,7 +3,7 @@
 import type { JSONSchema } from "effect";
 
 /**
- * One field of a form or of a record. A message must include it unless it is
+ * One field of a message type or of a record. A message must include it unless it is
  * `optional`. `description` says what the field should contain, and the
  * decision provider judges the field's text against it.
  */

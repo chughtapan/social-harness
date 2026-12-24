@@ -55,7 +55,7 @@ Pass to the next read to continue after these entries.
 `}`
 </pre>
 
-A submission, including one the firewall blocked.
+A stored message, including one the firewall blocked.
 
 <div className="reference-member" id="conversationmessageevent-timestamp">
 
@@ -101,25 +101,6 @@ A message in a conversation or its closure.
 Identifies a conversation on either server.
 
 ## Conversation operations
-
-### `ReadEventsParams`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
-`}`
-</pre>
-
-The conversation and position to read from.
-
-<div className="reference-member" id="readeventsparams-cursor">
-
-`cursor`
-
-Omit to start at the beginning.
-
-</div>
 
 ### `Receipt`
 
@@ -280,5 +261,24 @@ An existing server supplies the conversation ID for every message.
 `latest`
 
 The cursor of the last event in the store.
+
+</div>
+
+### `ReadEventsParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
+`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
+`}`
+</pre>
+
+The conversation and position to read from.
+
+<div className="reference-member" id="readeventsparams-cursor">
+
+`cursor`
+
+Omit to start at the beginning.
 
 </div>

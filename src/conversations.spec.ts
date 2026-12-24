@@ -360,7 +360,7 @@ it.prop(
       const results = yield* Effect.forEach(
         agentIds,
         (agentId, index) =>
-          (index % 2 === 0 ? servers[0] : servers[1]).server.submit(
+          (index % 2 === 0 ? servers[0] : servers[1]).conversations.submit(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
           ),
@@ -379,8 +379,7 @@ it.prop(
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
-      const { server: conversations, store, signInAs } =
-        yield* inProcessServer();
+      const { conversations, store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>

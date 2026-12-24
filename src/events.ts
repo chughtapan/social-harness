@@ -61,7 +61,7 @@ const ConversationMessageEvent = Schema.Struct({
   message: Message,
 });
 /**
- * A submission, including one the firewall blocked.
+ * A stored message, including one the firewall blocked.
  *
  * @category Conversation events
  */
@@ -154,7 +154,10 @@ export function visibleTo(reader: Participant) {
     if (reader === "server" || sent.message.sender === "server") {
       return [];
     }
-    return [{ ...sent, cursor: pair.position }, feedbackFor(check, position)];
+    return [
+      { ...sent, cursor: pair.position },
+      replyWithFeedback(check, position),
+    ];
   });
 }
 
@@ -190,7 +193,8 @@ export function checkedMessages() {
   });
 }
 
-function feedbackFor(
+/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
+function replyWithFeedback(
   check: FirewallBlockedEvent,
   position: string,
 ): ConversationMessageEvent & { readonly cursor: string } {

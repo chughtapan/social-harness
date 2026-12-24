@@ -3,13 +3,14 @@
  * well formed.
  *
  * The well-formedness rules work on the parsed norm, not on its text. They
- * guarantee what the norm service relies on: every fact, field and message a
- * form refers to exists, and every precondition can be evaluated.
+ * guarantee that every fact and field a message type names exists, that every
+ * precondition can be evaluated, and that some sequence of messages starts and
+ * ends an instance.
  */
 
 import { Array, Either, Option, Record as Records } from "effect";
 import type { Field, Shape } from "./fields.js";
-import { type Form, type ParsedNorm, readNorm } from "./lisp.js";
+import { type MessageDeclaration, type ParsedNorm, readNorm } from "./lisp.js";
 import {
   canHold,
   type Context,
@@ -38,25 +39,25 @@ export interface Norm {
   readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
 }
 
-/** The server’s published norms and their content checks. */
+/** The server’s published norms and their text rules. */
 export interface Norms {
   readonly published: ReadonlyArray<Norm & { readonly document: string }>;
   readonly hasTextRules: boolean;
-  /** The content checks of a message’s fields, without the optional ones it omits. */
-  readonly rulesFor: (
+  /** The text rules of a message’s fields, without those of the optional fields it omits. */
+  readonly textRulesFor: (
     fields: Readonly<Record<string, unknown>>,
   ) => readonly TextRule[];
 }
 
-/** A check that the decision provider makes of one field. */
+/** What one field may contain, from its description. The decision provider judges it. */
 export interface TextRule {
   readonly field: string;
   readonly id: string;
   readonly text: string;
 }
 
-/** One rule applied to a norm: whether the norm breaks it, and the rule's text. The text never quotes the document. */
-type Applied = readonly [broken: boolean, rule: string];
+/** One rule a norm must follow: whether the norm breaks it, and the rule's text. The text never quotes the document. */
+type Requirement = readonly [broken: boolean, rule: string];
 
 /** A message carries its norm and type beside its fields, and `?sender` and `?recipient` name its agents. */
 const RESERVED = ["type", "sender", "recipient"];
@@ -78,13 +79,13 @@ export function compileDefinitions(
   );
 }
 
-/** Separates what each message type requires from the content checks of its fields. */
+/** Separates each message type from the text rules of its fields. */
 function publish(norms: readonly ParsedNorm[]): Norms {
   const rules = new Map<string, readonly TextRule[]>();
-  const published = norms.map(({ forms, ...norm }) => {
-    const messageTypes = forms.map(({ name, fields, ...definition }) => {
+  const published = norms.map(({ messages, ...norm }) => {
+    const messageTypes = messages.map(({ name, fields, ...definition }) => {
       const id = `${norm.name}.${name}`;
-      const judged = judgedFields(id, fields);
+      const judged = textRulesOf(id, fields);
       if (judged.length > 0) {
         rules.set(id, judged);
       }
@@ -95,7 +96,7 @@ function publish(norms: readonly ParsedNorm[]): Norms {
   return {
     published,
     hasTextRules: rules.size > 0,
-    rulesFor: (fields) => {
+    textRulesFor: (fields) => {
       const id = `${String(fields.norm)}.${String(fields.type)}`;
       return (rules.get(id) ?? []).filter(({ field }) =>
         Object.hasOwn(fields, field),
@@ -108,7 +109,7 @@ function publish(norms: readonly ParsedNorm[]): Norms {
 const JUDGED: readonly string[] = ["string", "list", "record"];
 
 /** The decision provider judges each described string, list or record of the message type. */
-function judgedFields(
+function textRulesOf(
   messageType: string,
   fields: readonly Field[],
 ): readonly TextRule[] {
@@ -131,7 +132,7 @@ function judgedFields(
 function compileNorm(document: string): Either.Either<ParsedNorm, string> {
   return Either.flatMap(readNorm(document), (norm) =>
     Option.match(
-      Option.orElse(brokenRule(norm), () => sequenceError(norm.forms)),
+      Option.orElse(normError(norm), () => sequenceError(norm.messages)),
       {
         onNone: () => Either.right(norm),
         onSome: (rule) => Either.left(rule),
@@ -142,37 +143,37 @@ function compileNorm(document: string): Either.Either<ParsedNorm, string> {
 
 /**
  * Returns the first rule the norm breaks, if any. The rules: each message
- * type has exactly one form, at least one form starts an instance and one
- * ends it, every form is well formed, and all forms that set a fact give it
+ * type is declared once, at least one starts an instance and one ends it,
+ * every one is well formed, and all that set a fact give it
  * the same type of value.
  */
-function brokenRule(norm: ParsedNorm): Option.Option<string> {
-  const names = norm.forms.map((form) => form.name);
-  const contents = norm.forms.flatMap((form) =>
-    Records.toEntries(form.effect?.setFacts ?? {}).map(
-      ([fact, content]) => [fact, contentType(form, content)] as const,
+function normError(norm: ParsedNorm): Option.Option<string> {
+  const names = norm.messages.map((message) => message.name);
+  const contents = norm.messages.flatMap((message) =>
+    Records.toEntries(message.effect?.setFacts ?? {}).map(
+      ([fact, content]) => [fact, contentType(message, content)] as const,
     ),
   );
   const facts = new Map(contents);
   return Option.orElse(
-    firstBroken([
+    firstError([
       [new Set(names).size !== names.length, "Declare each message type once."],
       [
-        !norm.forms.some((form) => form.effect?.startInstance),
+        !norm.messages.some((message) => message.effect?.startInstance),
         "Declare at least one message with (start-instance).",
       ],
       [
-        !norm.forms.some((form) => form.effect?.endInstance),
+        !norm.messages.some((message) => message.effect?.endInstance),
         "Declare at least one message with (end-instance).",
       ],
     ]),
     () =>
       Option.orElse(
         Option.firstSomeOf(
-          norm.forms.map((form) => brokenFormRule(form, facts)),
+          norm.messages.map((message) => messageError(message, facts)),
         ),
         () =>
-          firstBroken([
+          firstError([
             [
               contents.some(([fact, type]) => facts.get(fact) !== type),
               "Every message that sets a fact gives it the same type of value.",
@@ -183,36 +184,36 @@ function brokenRule(norm: ParsedNorm): Option.Option<string> {
 }
 
 /**
- * Returns the first rule a form breaks, if any. `facts` holds the type of
- * every fact that some form in the norm sets.
+ * Returns the first rule a message type breaks, if any. `facts` holds the
+ * type of every fact that some message type in the norm sets.
  *
  * The main rules: field names are unique, and bounds are in order. The
  * limit is a positive integer. The precondition and effect name only facts in `facts` and required
  * fields, and each test compares values of suitable types.
  */
-function brokenFormRule(
-  form: Form,
+function messageError(
+  message: MessageDeclaration,
   facts: ReadonlyMap<Fact, string | undefined>,
 ): Option.Option<string> {
-  const fieldNames = form.fields.map((field) => field.name);
-  const { maxPerInstance, precondition, effect } = form;
+  const fieldNames = message.fields.map((field) => field.name);
+  const { maxPerInstance, precondition, effect } = message;
   const { clearFacts = [], setFacts = {} } = effect ?? {};
   const tests = precondition === undefined ? [] : testsIn(precondition);
   const contents = Object.values(setFacts).filter(
     (content) => content !== true,
   );
   const values: readonly Value[] = [...tests.flatMap(valuesIn), ...contents];
-  return firstBroken([
+  return firstError([
     [
       fieldNames.some((name) => RESERVED.includes(name)),
       "A top-level field cannot be named type, sender or recipient.",
     ],
     [
       new Set(fieldNames).size !== fieldNames.length,
-      "Field names must be unique within a form.",
+      "Field names must be unique within a message.",
     ],
     [
-      !form.fields.every(isWellShaped),
+      !message.fields.every(isWellShaped),
       "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
     ],
     [
@@ -229,12 +230,12 @@ function brokenFormRule(
     [
       values.some(
         (value) =>
-          "field" in value && fieldOf(form, value.field)?.optional !== false,
+          "field" in value && fieldOf(message, value.field)?.optional !== false,
       ),
       "A precondition or effect names only required fields of its message.",
     ],
     [
-      !tests.every((test) => isWellTyped(test, form, facts)),
+      !tests.every((test) => isWellTyped(test, message, facts)),
       "equals compares two values of one type, member a value with a list of items of its type, subset two lists with items of one type, and elapsed takes a fact that holds a number.",
     ],
   ]);
@@ -243,11 +244,11 @@ function brokenFormRule(
 /** Whether a test’s values have the types its operator needs. */
 function isWellTyped(
   test: Test,
-  form: Form,
+  message: MessageDeclaration,
   facts: ReadonlyMap<Fact, string | undefined>,
 ): boolean {
   const [left, right] = valuesIn(test).map((value) =>
-    "fact" in value ? facts.get(value.fact) : contentType(form, value),
+    "fact" in value ? facts.get(value.fact) : contentType(message, value),
   );
   if ("fact" in test) {
     return true;
@@ -262,20 +263,23 @@ function isWellTyped(
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
-function contentType(form: Form, content: FactContent): string | undefined {
+function contentType(
+  message: MessageDeclaration,
+  content: FactContent,
+): string | undefined {
   if (content === true) {
     return "boolean";
   }
   if ("participant" in content) {
     return "string";
   }
-  const field = fieldOf(form, content.field);
+  const field = fieldOf(message, content.field);
   return field && typeName(field);
 }
 
-/** Finds a form's field by name, or returns undefined. */
-function fieldOf(form: Form, name: string) {
-  return form.fields.find((field) => field.name === name);
+/** Finds a message type's field by name, or returns undefined. */
+function fieldOf(message: MessageDeclaration, name: string) {
+  return message.fields.find((field) => field.name === name);
 }
 
 /** A shape’s type. A list’s type includes the type of its items, which are strings when it declares no item. */
@@ -290,28 +294,36 @@ function isListType(type?: string): boolean {
   return type?.startsWith("list of ") ?? false;
 }
 
+/** What a sequence of messages leads to: the facts that are set, none before it starts an instance, and how many messages of each limited type it used. */
 interface Path {
   readonly facts?: Facts;
   readonly counts: ReadonlyMap<MessageTypeName, number>;
 }
 
-/** Explore the reachable facts, remembering which limited messages are still available. */
-function sequenceError(forms: readonly Form[]): Option.Option<string> {
-  const missing = new Set(
-    forms.flatMap(({ precondition, effect }) => [
+/**
+ * Searches the sequences of messages the norm permits. Fails unless one of
+ * them starts and ends an instance, and every fact that a precondition reads
+ * or an effect clears is set in some sequence. Field values and time are
+ * unknown, so a test that needs them can go either way.
+ */
+function sequenceError(
+  messages: readonly MessageDeclaration[],
+): Option.Option<string> {
+  const unreached = new Set(
+    messages.flatMap(({ precondition, effect }) => [
       ...(precondition === undefined
         ? []
         : testsIn(precondition).flatMap(factsIn)),
       ...(effect?.clearFacts ?? []),
     ]),
   );
-  const relevant = [...missing];
-  const steps = forms.flatMap((form) => {
+  const relevant = [...unreached];
+  const steps = messages.flatMap((message) => {
     const senders =
-      form.sender === "either"
+      message.sender === "either"
         ? (["client", "server"] as const)
-        : [form.sender];
-    return senders.map((sender) => ({ ...form, sender }));
+        : [message.sender];
+    return senders.map((sender) => ({ ...message, sender }));
   });
   const pending: Path[] = [{ counts: new Map() }];
   const visited = new Map<string, Array<Path["counts"]>>();
@@ -326,31 +338,31 @@ function sequenceError(forms: readonly Form[]): Option.Option<string> {
         next &&
         isNewPath(visited, relevant, next.facts, next.counts)
       ) {
-        markReachable(missing, next.facts);
+        markReachable(unreached, next.facts);
         pending.push(next);
       }
-      if (complete && missing.size === 0) {
+      if (complete && unreached.size === 0) {
         return Option.none();
       }
     }
     path = pending.pop();
   }
   return Option.some(
-    missing.size > 0
-      ? `No earlier message can set ${[...missing].join(", ")}.`
+    unreached.size > 0
+      ? `No earlier message can set ${[...unreached].join(", ")}.`
       : "A norm needs a sequence that starts and ends an instance.",
   );
 }
 
-function markReachable(missing: Set<Fact>, facts: Facts) {
+function markReachable(unreached: Set<Fact>, facts: Facts) {
   for (const name of facts.keys()) {
-    missing.delete(name);
+    unreached.delete(name);
   }
 }
 
 function advance(
   { facts, counts }: Path,
-  step: Form & { sender: Context["sender"] },
+  step: MessageDeclaration & { sender: Context["sender"] },
 ) {
   const { name, sender, effect, precondition, maxPerInstance } = step;
   if ((effect?.startInstance === true) !== (facts === undefined)) {
@@ -382,14 +394,14 @@ function advance(
   };
 }
 
-/** A path that already reached the same facts using fewer messages can do everything this one can. */
+/** Whether no earlier path reached the same facts with as many or more messages left of each limited type. Such a path can do everything this one can. */
 function isNewPath(
   visited: Map<string, Array<Path["counts"]>>,
   relevant: readonly Fact[],
   facts: Facts,
   counts: Path["counts"],
 ) {
-  // A missing fact differs from a set fact whose field value is unknown.
+  // A fact that is not set differs from a set fact whose field value is unknown.
   const key = JSON.stringify(
     relevant.map((name) => {
       const fact = facts.get(name);
@@ -467,10 +479,12 @@ function boundsOf(shape: Shape): {
   }
 }
 
-/** Returns the text of the first broken rule in the list. */
-function firstBroken(applied: readonly Applied[]): Option.Option<string> {
+/** Returns the text of the first rule in the list that is broken. */
+function firstError(
+  requirements: readonly Requirement[],
+): Option.Option<string> {
   return Option.map(
-    Array.findFirst(applied, ([broken]) => broken),
+    Array.findFirst(requirements, ([broken]) => broken),
     ([, rule]) => rule,
   );
 }

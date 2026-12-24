@@ -128,7 +128,7 @@ export const monitoringSetting = Schema.Struct({
  * the observation once to each feature, then evaluates each signature on what
  * its features returned.
  */
-export function observer(setting: typeof monitoringSetting.Type) {
+export function signatureRunner(setting: typeof monitoringSetting.Type) {
   const signatures = signaturesOf(setting);
   const used = new Set([...signatures.values()].flatMap((s) => s.features));
   return (observation: MonitoringObservation) => {

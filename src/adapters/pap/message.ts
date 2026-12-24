@@ -1,7 +1,5 @@
-/** @file PAP message identity at either endpoint. */
-import { Effect, Schema } from "effect";
-import type { ReadEventsParams } from "../../events.js";
-import type { Conversations } from "../../server.js";
+/** @file The Client Agent and content of a PAP message, as either PAP deployment reads them. */
+import { Schema } from "effect";
 import {
   type AgentCard,
   AgentId,
@@ -9,7 +7,6 @@ import {
   type Message,
   MessageFields,
   messageText,
-  type Participant,
   UserId,
 } from "../../messages.js";
 
@@ -45,42 +42,3 @@ export function fieldsOf({
     ? { norm: "message", type: "say", text }
     : undefined;
 }
-
-/**
- * The PAP and MCP adapters use the same ordered, participant-visible stream.
- * Wait from the most recent cursor so a read never scans the same hidden events twice.
- */
-export const readEvents = Effect.fn("waitForEvents")(function* (
-  server: Conversations,
-  reader: Participant,
-  {
-    conversationId,
-    cursor,
-    wait,
-    limit,
-  }: ReadEventsParams & { readonly wait?: number; readonly limit?: number },
-) {
-  const read = (from?: string) =>
-    server.readEvents(reader, { conversationId, cursor: from }, limit);
-  const first = yield* read(cursor);
-  if (first.entries.length > 0 || !wait) {
-    return first;
-  }
-  let lastEmpty = first;
-  const poll = Effect.gen(function* () {
-    let page = first;
-    while (page.entries.length === 0) {
-      lastEmpty = page;
-      yield* Effect.sleep("250 millis");
-      page = yield* read(page.cursor);
-    }
-    return page;
-  });
-  return yield* poll.pipe(
-    Effect.timeoutTo({
-      duration: wait * 1000,
-      onTimeout: () => lastEmpty,
-      onSuccess: (page) => page,
-    }),
-  );
-});

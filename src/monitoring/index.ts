@@ -8,12 +8,12 @@ import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
-import { observations } from "./observations.js";
+import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
   type monitoringSetting,
-  observer,
   type SignatureName,
+  signatureRunner,
 } from "./signatures.js";
 
 /** The `monitoring` setting. */
@@ -51,16 +51,17 @@ const retried = <A, E extends { readonly _tag: string }>(
   );
 
 /**
- * Historical events update features without raising alerts. The bounded
- * reader ends at the cursor captured before the service accepted traffic.
+ * Runs the signatures on every event in the store. `readHistory` reads only the
+ * events stored before the service accepted traffic. They update features
+ * without raising alerts.
  */
 export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
-  history: EventStore["read"],
+  readHistory: EventStore["read"],
   setting: typeof monitoringSetting.Type,
 ) {
-  const observationOf = observations();
-  const observe = observer(setting);
+  const observationOf = observationBuilder();
+  const findingsAt = signatureRunner(setting);
   const processPage = Effect.fnUntraced(function* (
     events: readonly BaseEvent[],
     replaying: boolean,
@@ -71,7 +72,7 @@ export const monitor = Effect.fn("monitor")(function* (
       if (observation === undefined) {
         continue;
       }
-      const findings = observe(observation);
+      const findings = findingsAt(observation);
       if (!replaying && findings.length > 0) {
         const timestamp = yield* Clock.currentTimeMillis;
         for (const finding of findings) {
@@ -91,7 +92,7 @@ export const monitor = Effect.fn("monitor")(function* (
   let replaying = true;
   for (;;) {
     const page = yield* retried(
-      replaying ? history({ cursor }) : store.read({ cursor }),
+      replaying ? readHistory({ cursor }) : store.read({ cursor }),
     );
     const alerts = yield* processPage(page.entries, replaying);
     if (alerts.length > 0) {

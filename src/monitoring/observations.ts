@@ -1,4 +1,4 @@
-/** @file Monitoring observes each submission together with its firewall result. */
+/** @file Monitoring observes each message together with its firewall result. */
 
 import { Effect, Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
@@ -51,8 +51,8 @@ export type MonitoringObservation =
 
 const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
 
-/** Build one observation for each checked message in the stream. */
-export function observations() {
+/** Returns a function that takes the events in append order and builds one observation for each checked message. */
+export function observationBuilder() {
   const clients = new Map<ConversationId, AgentCard>();
   const next = checkedMessages();
   return Effect.fnUntraced(function* (

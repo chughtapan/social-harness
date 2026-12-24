@@ -1,6 +1,6 @@
-/** @file The norms skill and the PAP tasks response that advertises it. */
+/** @file The norms skill, which both adapters publish, and the PAP tasks response that advertises it. */
 import { createHash } from "node:crypto";
-import type { Norms } from "../../norms.js";
+import type { Norms } from "../norms.js";
 
 const SKILL_NAME = "norms";
 const SKILL_INDEX_SCHEMA =
@@ -50,7 +50,7 @@ export function normsSkill(norms: Norms, url: string) {
   };
 }
 
-/** Host one skill for both PAP and MCP. */
+/** The text of the skill: every published norm as its document declares it. */
 export function skillText(norms: Norms) {
   return [
     `---

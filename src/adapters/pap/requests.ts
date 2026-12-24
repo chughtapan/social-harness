@@ -2,12 +2,12 @@
 import { Clock, Data, Effect, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { Store } from "../../database.js";
 import type {
   Conversations,
   ConversationState,
   Receipt,
-} from "../../server.js";
+} from "../../conversations.js";
+import type { Store } from "../../database.js";
 import {
   type AgentCard,
   type ConversationId,
@@ -15,7 +15,7 @@ import {
 } from "../../messages.js";
 
 /** A PAP failure with the HTTP response fields required by the protocol. */
-export class PoppyError extends Data.TaggedError("PoppyError")<{
+export class PapError extends Data.TaggedError("PapError")<{
   readonly status: number;
   readonly code: string;
   readonly description?: string;
@@ -24,21 +24,21 @@ export class PoppyError extends Data.TaggedError("PoppyError")<{
 
 /** Unknown conversations and conversations owned by another agent look alike. */
 export const unknownConversation = () =>
-  new PoppyError({ status: 404, code: "conversation_not_found" });
+  new PapError({ status: 404, code: "conversation_not_found" });
 
 /** Only reads and repeated closes are allowed after closure. */
 export const conversationClosed = () =>
-  new PoppyError({ status: 409, code: "conversation_closed" });
+  new PapError({ status: 409, code: "conversation_closed" });
 
 const request = Schema.Struct({ digest: Schema.String });
 
 /** Limit a caller to its own conversations and replay accepted requests by ID. */
-export function papRequests(server: Conversations, store: Store) {
+export function papRequests(conversations: Conversations, store: Store) {
   const access = Effect.fn("papAccess")(function* (
     id: ConversationId,
     client: AgentCard,
   ) {
-    const state: ConversationState = yield* server.state(id);
+    const state: ConversationState = yield* conversations.state(id);
     if (!isDeepStrictEqual(client, state.client)) {
       return yield* unknownConversation();
     }
@@ -46,25 +46,25 @@ export function papRequests(server: Conversations, store: Store) {
   });
   const record = Effect.fn("recordPapRequest")(
     function* (id: ConversationId, receipt: Receipt) {
-      if ((yield* server.state(id)).closed) {
+      if ((yield* conversations.state(id)).closed) {
         return yield* conversationClosed();
       }
       yield* store.append(receipt(id));
     },
-    (operation, id) => store.withConversation(id, operation),
+    (operation, id) => store.withConversationLock(id, operation),
   );
-  return { access, record, accept: acceptance(store, access) };
+  return { access, record, once: onceFor(store, access) };
 }
 
 /**
- * Save each accepted request with its effects and resolve concurrent retries by their receipt.
+ * Perform each request once: save it with its effects, and resolve concurrent retries by their receipt.
  * An id used again with another path or body is a conflict.
  */
-function acceptance<E>(
+function onceFor<E>(
   store: Store,
   access: (id: ConversationId, client: AgentCard) => Effect.Effect<unknown, E>,
 ) {
-  return Effect.fn("acceptPapRequest")(function* <F>(
+  return Effect.fn("oncePerPapRequest")(function* <F>(
     client: AgentCard,
     {
       requestId,
@@ -88,7 +88,7 @@ function acceptance<E>(
       yield* access(id, client);
       const earlier = yield* Schema.decodeUnknown(request)(row.payload);
       if (earlier.digest !== digest) {
-        return yield* new PoppyError({
+        return yield* new PapError({
           status: 409,
           code: "request_id_conflict",
         });
@@ -109,7 +109,8 @@ function acceptance<E>(
         digest,
       },
     ];
-    // A simultaneous retry may have committed first while we were checking.
+    // If a simultaneous retry committed first, the store's unique index on
+    // `deduplicationKey` refuses this batch, and the caller gets that result.
     return yield* perform(receipt).pipe(
       Effect.catchAll((error) =>
         Effect.flatMap(replay, (original) =>

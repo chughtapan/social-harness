@@ -1,8 +1,12 @@
-/** @file A PAP server submits both directions after verifying the client's Session. */
+/**
+ * @file `POST /pap/messages`, for a server that already speaks PAP. The server
+ * verifies the client's Session and submits the messages of both agents. A
+ * request sent twice is checked and stored twice.
+ */
 import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
-import type { Conversations } from "../../server.js";
+import type { Conversations } from "../../conversations.js";
 import { ConversationId, MsgId } from "../../messages.js";
 import { agentCard, agentClaims, content, fieldsOf } from "./message.js";
 
@@ -24,21 +28,27 @@ const responseStatus = {
   unavailable: 503,
 };
 
-/** Builds the authenticated HTTP endpoint for an existing PAP server. */
-export function papIntegration(
-  send: Conversations["submit"],
+/** Builds the endpoint, which admits the server by its API key. */
+export function messagesEndpoint(
+  submit: Conversations["submit"],
   apiKey: Redacted.Redacted,
 ) {
   const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
   const app = express();
-  const submit = Effect.fn("submit")(function* (input: typeof submission.Type) {
+  const answer = Effect.fn("answerPapServer")(function* (
+    input: typeof submission.Type,
+  ) {
     const { sender, conversationId, message, id } = input;
     const author = sender === "server" ? sender : agentCard(sender);
     const fields = fieldsOf(message);
     if (fields === undefined) {
       return { status: 400, body: { type: "invalid_request" } };
     }
-    const result = yield* send(conversationId, { id, sender: author, fields });
+    const result = yield* submit(conversationId, {
+      id,
+      sender: author,
+      fields,
+    });
     return { status: responseStatus[result.type], body: result };
   });
   app.use((request, response, next) => {
@@ -64,7 +74,7 @@ export function papIntegration(
                 status: 400,
                 body: { type: "invalid_request" },
               }),
-            onSuccess: submit,
+            onSuccess: answer,
           }),
           Effect.catchAll(() =>
             Effect.succeed({ status: 503, body: { type: "unavailable" } }),

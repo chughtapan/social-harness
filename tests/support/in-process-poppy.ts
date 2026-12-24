@@ -1,11 +1,11 @@
 /**
- * @file The Poppy endpoint of a server in a test's own process, with the
+ * @file The PAP endpoint of a server in a test's own process, with the
  * server agent signed in over MCP and a personal agent that sends the
  * endpoint requests as Poppy defines them.
  */
 
 import { Effect, Schema } from "effect";
-import { poppyEndpoint } from "../../src/adapters/pap/index.js";
+import { conversationsEndpoint } from "../../src/adapters/pap/index.js";
 import { ConversationId } from "../../src/messages.js";
 import { inProcessServer } from "./in-process-server.js";
 import { poppyAgent, type Signing } from "./poppy-agent.js";
@@ -51,8 +51,8 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
-  const endpoint = yield* poppyEndpoint({
-    server: opened.server,
+  const endpoint = yield* conversationsEndpoint({
+    conversations: opened.conversations,
     store: opened.store,
     norms: opened.norms,
     url: new URL(POPPY_URL),

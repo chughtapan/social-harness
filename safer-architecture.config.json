@@ -64,14 +64,20 @@
       "reason": "Append and read events in a shared PostgreSQL table"
     },
     {
-      "name": "server",
+      "name": "conversations",
       "roots": [
-        "src/server.ts"
+        "src/conversations.ts"
       ],
       "entrypoints": [
-        "src/server.ts"
+        "src/conversations.ts"
       ],
       "reason": "Send messages, read events and close conversations"
+    },
+    {
+      "name": "adapters",
+      "roots": ["src/adapters/norms-skill.ts", "src/adapters/wait-for-events.ts"],
+      "entrypoints": ["src/adapters/norms-skill.ts", "src/adapters/wait-for-events.ts"],
+      "reason": "What both adapters use: the norms skill and waiting for events"
     },
     {
       "name": "mcp",

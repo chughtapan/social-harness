@@ -18,6 +18,11 @@ import { Data, Effect, JSONSchema, Runtime, Schema } from "effect";
 import type { Norms } from "../../norms.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
+  ConversationError,
+  type Conversations,
+  MAXIMUM_WAIT_SECONDS,
+} from "../../conversations.js";
+import {
   ConversationEvent,
   cursorSchema as cursor,
   PAGE_SIZE,
@@ -29,12 +34,8 @@ import {
   newMsgId,
   Participant,
 } from "../../messages.js";
-import {
-  ConversationError,
-  type Conversations,
-  MAXIMUM_WAIT_SECONDS,
-} from "../../server.js";
-import { readEvents, skillText } from "../pap/index.js";
+import { skillText } from "../norms-skill.js";
+import { waitForEvents } from "../wait-for-events.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -87,18 +88,18 @@ class ToolError extends Data.TaggedError("ToolError")<{
 
 interface Registration {
   readonly mcp: McpServer;
-  readonly server: Conversations;
+  readonly conversations: Conversations;
   readonly run: ReturnType<typeof Runtime.runPromise<never>>;
 }
 
 /** A subscription and a tool read return the same events and stable IDs. */
 const occurrences = Effect.fn("readMcpEvents")(function* (
-  server: Conversations,
+  conversations: Conversations,
   reader: Participant,
   params: typeof read.Type,
   maxEvents?: number,
 ) {
-  const page = yield* readEvents(server, reader, {
+  const page = yield* waitForEvents(conversations, reader, {
     ...params,
     limit: Math.min(maxEvents ?? PAGE_SIZE, PAGE_SIZE),
   });
@@ -118,11 +119,11 @@ const occurrences = Effect.fn("readMcpEvents")(function* (
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler: (
-  server: Conversations,
-  admits: { readonly issuer: string; readonly subject: string },
+  conversations: Conversations,
+  serverAgent: { readonly issuer: string; readonly subject: string },
   norms: Norms,
 ) => Effect.Effect<McpHandler, Error> = Effect.fn("mcpHandler")(
-  function* (server, admits, norms) {
+  function* (conversations, serverAgent, norms) {
     const run = Runtime.runPromise(yield* Effect.runtime());
     const text = skillText(norms);
     const skills = yield* Effect.tryPromise({
@@ -133,15 +134,15 @@ export const mcpHandler: (
       catch: () => new Error("Could not load the norms skill."),
     });
     const caller = (auth?: AuthInfo): Participant =>
-      auth?.extra?.issuer === admits.issuer &&
-      auth.extra.subject === admits.subject
+      auth?.extra?.issuer === serverAgent.issuer &&
+      auth.extra.subject === serverAgent.subject
         ? "server"
         : agent({
             clientId: auth?.clientId,
             userId: auth?.extra?.subject,
             agentId: auth?.extra?.agentId,
           });
-    const start = Effect.map(server.latest, (latest) => ({
+    const start = Effect.map(conversations.latest, (latest) => ({
       events: [],
       cursor: latest,
       hasMore: false,
@@ -162,7 +163,7 @@ export const mcpHandler: (
             after === null
               ? start
               : occurrences(
-                  server,
+                  conversations,
                   participant,
                   { ...input, cursor: after },
                   maxEvents,
@@ -177,7 +178,7 @@ export const mcpHandler: (
         { extensions: [events], instructions },
       );
       skills.attach(mcp);
-      registerTools({ mcp, server, run }, caller(authInfo), text);
+      registerTools({ mcp, conversations, run }, caller(authInfo), text);
       return mcp;
     });
   },
@@ -187,7 +188,7 @@ export const mcpHandler: (
 export type McpHandler = ReturnType<typeof createMcpHandler>;
 
 function registerTools(at: Registration, reader: Participant, text: string) {
-  const { server } = at;
+  const { conversations } = at;
   register(
     at,
     "read_skill",
@@ -210,13 +211,14 @@ function registerTools(at: Registration, reader: Participant, text: string) {
     },
     ({ conversationId, message }) =>
       Effect.gen(function* () {
-        const result = yield* server.send(
+        const result = yield* conversations.send(
           { id: yield* newMsgId, sender: reader, fields: message },
           conversationId,
         );
         if (result.type === "unavailable") {
           return yield* unavailable();
         }
+        // A Client Agent reads the feedback as a reply in the conversation.
         if (result.type === "blocked" && reader === "server") {
           return yield* new ToolError({
             reason: "blocked",
@@ -236,7 +238,7 @@ function registerTools(at: Registration, reader: Participant, text: string) {
       output: eventResult,
       readOnly: true,
     },
-    (input) => occurrences(server, reader, input),
+    (input) => occurrences(conversations, reader, input),
   );
   register(
     at,
@@ -246,7 +248,8 @@ function registerTools(at: Registration, reader: Participant, text: string) {
       input: ref,
       output: ref,
     },
-    (input) => Effect.as(server.close(input.conversationId, reader), input),
+    (input) =>
+      Effect.as(conversations.close(input.conversationId, reader), input),
   );
 }
 

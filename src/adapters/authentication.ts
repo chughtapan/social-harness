@@ -1,4 +1,4 @@
-/** @file HTTP authentication for owners identified by a local token or an OAuth issuer. */
+/** @file Authentication of MCP callers, by a local token or an OAuth issuer. */
 import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/client";
 import {
   type BearerAuthMiddlewareOptions,
@@ -18,7 +18,7 @@ const localAuthentication = Schema.Struct({
   }),
 });
 
-/** Selects the verifier for every request made to the daemon. */
+/** Selects the verifier for MCP requests. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds the authentication grammar in its settings.
 export const authenticationSetting = Schema.Union(
   localAuthentication,

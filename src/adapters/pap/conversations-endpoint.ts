@@ -2,6 +2,10 @@
 import { Effect, ParseResult, Runtime, Schema } from "effect";
 import type { Store } from "../../database.js";
 import type { Norms } from "../../norms.js";
+import {
+  type Conversations,
+  MAXIMUM_WAIT_SECONDS,
+} from "../../conversations.js";
 import { type ConversationEvent, cursorSchema } from "../../events.js";
 import {
   type AgentCard,
@@ -9,19 +13,19 @@ import {
   IssuedConversationId,
   MsgId,
 } from "../../messages.js";
-import { type Conversations, MAXIMUM_WAIT_SECONDS } from "../../server.js";
-import { content, fieldsOf, readEvents } from "./message.js";
+import { normsSkill } from "../norms-skill.js";
+import { waitForEvents } from "../wait-for-events.js";
+import { content, fieldsOf } from "./message.js";
 import {
   conversationClosed,
+  PapError,
   papRequests,
-  PoppyError,
   unknownConversation,
 } from "./requests.js";
-import { PoppyId, sessionVerifier } from "./session.js";
-import { normsSkill } from "./tasks.js";
+import { PapId, sessionVerifier } from "./session.js";
 
 const postBody = Schema.Struct({
-  id: PoppyId,
+  id: PapId,
   message: Schema.optional(
     Schema.Struct({
       author: Schema.Struct({ type: Schema.String }),
@@ -50,7 +54,7 @@ type Route =
  * agents on this machine be verified, for tests and local runs.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
-export const poppySetting = Schema.Struct({
+export const conversationsEndpointSetting = Schema.Struct({
   url: Schema.URL,
   identifier: Schema.NonEmptyString,
   allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
@@ -59,97 +63,98 @@ export const poppySetting = Schema.Struct({
 });
 
 /** Serve the configured PAP paths with the same conversations as the MCP adapter. */
-export const poppyEndpoint = Effect.fn("poppyEndpoint")(function* ({
-  server,
-  store,
-  norms,
-  url,
-  identifier,
-  allowLoopbackAgents,
-}: {
-  readonly server: Conversations;
-  readonly store: Store;
-  readonly norms: Norms;
-  readonly url: URL;
-  readonly identifier: string;
-  readonly allowLoopbackAgents: boolean;
-}) {
-  const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
-  const run = Runtime.runPromise(yield* Effect.runtime());
-  const prefix = url.pathname.replace(/\/$/u, "");
-  const base = `${prefix}/conversations`;
-  const skill = normsSkill(norms, `${url.origin}${prefix}`);
-  const requests = papRequests(server, store);
-  const answer = (request: Request) =>
-    Effect.gen(function* () {
-      const { pathname, searchParams } = new URL(request.url);
-      const addressed = new URL(pathname, url.origin);
-      const published = skill.answer(request.method, addressed.href);
-      if (published !== undefined) {
-        return published;
-      }
-      const route = routeOf(request.method, addressed.pathname, base);
-      if (route === undefined) {
-        return new Response(null, { status: 404 });
-      }
-      if (!/^1\.\d+$/u.test(request.headers.get("poppy-version") ?? "")) {
-        return yield* new PoppyError({
-          status: 400,
-          code: "version_unsupported",
+export const conversationsEndpoint = Effect.fn("conversationsEndpoint")(
+  function* ({
+    conversations,
+    store,
+    norms,
+    url,
+    identifier,
+    allowLoopbackAgents,
+  }: {
+    readonly conversations: Conversations;
+    readonly store: Store;
+    readonly norms: Norms;
+    readonly url: URL;
+    readonly identifier: string;
+    readonly allowLoopbackAgents: boolean;
+  }) {
+    const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
+    const run = Runtime.runPromise(yield* Effect.runtime());
+    const prefix = url.pathname.replace(/\/$/u, "");
+    const base = `${prefix}/conversations`;
+    const skill = normsSkill(norms, `${url.origin}${prefix}`);
+    const requests = papRequests(conversations, store);
+    const answer = (request: Request) =>
+      Effect.gen(function* () {
+        const { pathname, searchParams } = new URL(request.url);
+        const addressed = new URL(pathname, url.origin);
+        const published = skill.answer(request.method, addressed.href);
+        if (published !== undefined) {
+          return published;
+        }
+        const route = routeOf(request.method, addressed.pathname, base);
+        if (route === undefined) {
+          return new Response(null, { status: 404 });
+        }
+        if (!/^1\.\d+$/u.test(request.headers.get("poppy-version") ?? "")) {
+          return yield* new PapError({
+            status: 400,
+            code: "version_unsupported",
+          });
+        }
+        const client = yield* verify(request, addressed);
+        const { read, post } = requestHandlers(conversations, requests, client);
+        const query = yield* queryOf(searchParams);
+        if (route.kind === "events") {
+          return json(
+            200,
+            yield* read(yield* conversationIdOf(route.conversationId), query),
+          );
+        }
+        const body = yield* Effect.tryPromise({
+          try: () => request.text(),
+          catch: () => invalidRequest("The body could not be read."),
         });
-      }
-      const client = yield* verify(request, addressed);
-      const conversations = conversationsOf(server, requests, client);
-      const query = yield* queryOf(searchParams);
-      if (route.kind === "events") {
-        return json(
-          200,
-          yield* conversations.read(
-            yield* conversationIdOf(route.conversationId),
-            query,
-          ),
-        );
-      }
-      const body = yield* Effect.tryPromise({
-        try: () => request.text(),
-        catch: () => invalidRequest("The body could not be read."),
-      });
-      return yield* conversations.post(route, addressed.pathname, body, query);
-    }).pipe(
-      Effect.catchTags({
-        SessionRefused: ({ description }) =>
-          Effect.succeed(
-            errorResponse(
-              new PoppyError({
-                status: 400,
-                code: "invalid_session",
-                description,
-              }),
+        return yield* post(route, addressed.pathname, body, query);
+      }).pipe(
+        Effect.catchTags({
+          SessionRefused: ({ description }) =>
+            Effect.succeed(
+              errorResponse(
+                new PapError({
+                  status: 400,
+                  code: "invalid_session",
+                  description,
+                }),
+              ),
             ),
-          ),
-        PoppyError: (error) => Effect.succeed(errorResponse(error)),
-        ConversationError: ({ type }) =>
-          Effect.succeed(
-            errorResponse(
-              type === "closed" ? conversationClosed() : unknownConversation(),
+          PapError: (error) => Effect.succeed(errorResponse(error)),
+          ConversationError: ({ type }) =>
+            Effect.succeed(
+              errorResponse(
+                type === "closed"
+                  ? conversationClosed()
+                  : unknownConversation(),
+              ),
             ),
+        }),
+        Effect.catchAllCause((cause) =>
+          Effect.logError("A PAP request ended unexpectedly", cause).pipe(
+            Effect.as(new Response(null, { status: 500 })),
           ),
-      }),
-      Effect.catchAllCause((cause) =>
-        Effect.logError("A PAP request ended unexpectedly", cause).pipe(
-          Effect.as(new Response(null, { status: 500 })),
         ),
-      ),
-    );
-  const endpoint: PoppyEndpoint = {
-    paths: [base, ...skill.paths],
-    fetch: (request) => run(answer(request), { signal: request.signal }),
-  };
-  return endpoint;
-});
+      );
+    const endpoint: ConversationsEndpoint = {
+      paths: [base, ...skill.paths],
+      fetch: (request) => run(answer(request), { signal: request.signal }),
+    };
+    return endpoint;
+  },
+);
 
 /** The endpoint: the paths of its requests, each with the paths under it, and the fetch handler that answers them. */
-export interface PoppyEndpoint {
+export interface ConversationsEndpoint {
   readonly paths: readonly string[];
   // eslint-disable-next-line agent-code-guard/promise-type -- The HTTP adapter takes a fetch handler, which answers with a promise.
   readonly fetch: (request: Request) => Promise<Response>;
@@ -205,20 +210,20 @@ function queryOf(parameters: URLSearchParams) {
   });
 }
 
-function conversationsOf(
-  server: Conversations,
+function requestHandlers(
+  conversations: Conversations,
   requests: Requests,
   client: AgentCard,
 ) {
   const access = (id: ConversationId) => requests.access(id, client);
-  const validateCursor = cursorValidator(server, client);
+  const validateCursor = cursorValidator(conversations, client);
   const read = Effect.fn("readPapEvents")(function* (
     id: ConversationId,
     query: Query,
   ) {
     yield* access(id);
     yield* validateCursor(id, query.cursor ?? "0");
-    const page = yield* readEvents(server, client, {
+    const page = yield* waitForEvents(conversations, client, {
       conversationId: id,
       ...query,
     });
@@ -260,13 +265,13 @@ function conversationsOf(
     } else if (query.wait && query.cursor && query.cursor !== "0") {
       return yield* invalidCursor();
     }
-    const conversationId = yield* requests.accept(
+    const conversationId = yield* requests.once(
       client,
       { requestId: input.id, path, body },
       (receipt) =>
         Effect.gen(function* () {
           if (id && route.kind === "close") {
-            yield* server.close(id, client, receipt);
+            yield* conversations.close(id, client, receipt);
             return id;
           }
           if (id && (route.kind === "handoff" || route.kind === "cancel")) {
@@ -279,13 +284,13 @@ function conversationsOf(
               "Send an agent message with exactly one of text and data.",
             );
           }
-          const result = yield* server.send(
+          const result = yield* conversations.send(
             { sender: client, id: MsgId.make(input.id), fields },
             id,
             receipt,
           );
           if (result.type === "unavailable") {
-            return yield* new PoppyError({
+            return yield* new PapError({
               status: 503,
               code: "org.social-harness/unavailable",
               retryAfter: 5,
@@ -302,7 +307,7 @@ function conversationsOf(
     if (!first.working || first.has_more) {
       return json(status, first);
     }
-    yield* readEvents(server, client, {
+    yield* waitForEvents(conversations, client, {
       conversationId,
       cursor: first.cursor,
       wait: query.wait,
@@ -312,7 +317,7 @@ function conversationsOf(
   return { read, post };
 }
 
-function cursorValidator(server: Conversations, client: AgentCard) {
+function cursorValidator(conversations: Conversations, client: AgentCard) {
   return Effect.fn("validateCursor")(function* (
     conversationId: ConversationId,
     cursor: string,
@@ -321,7 +326,7 @@ function cursorValidator(server: Conversations, client: AgentCard) {
       return;
     }
     const before = String(BigInt(cursor) - 1n);
-    const page = yield* server.readEvents(
+    const page = yield* conversations.readEvents(
       client,
       { conversationId, cursor: before },
       1,
@@ -361,7 +366,7 @@ function wireEvent(event: ConversationEvent & { readonly cursor: string }) {
 }
 
 function invalidCursor() {
-  return new PoppyError({ status: 400, code: "invalid_cursor" });
+  return new PapError({ status: 400, code: "invalid_cursor" });
 }
 
 /** The conversation an id in a path names. An id that is not a conversation id names none. */
@@ -388,15 +393,15 @@ function problems(error: ParseResult.ParseError) {
 }
 
 function invalidRequest(description: string) {
-  return new PoppyError({ status: 400, code: "invalid_request", description });
+  return new PapError({ status: 400, code: "invalid_request", description });
 }
 
 function json(status: number, body: object) {
   return Response.json(body, { status });
 }
 
-/** The response for a Poppy error, with `Retry-After` when it has a wait. */
-function errorResponse({ status, code, description, retryAfter }: PoppyError) {
+/** The response for a PAP error, with `Retry-After` when it has a wait. */
+function errorResponse({ status, code, description, retryAfter }: PapError) {
   return Response.json(
     {
       error: code,
