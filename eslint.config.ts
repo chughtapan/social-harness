@@ -117,7 +117,11 @@ function makeStrictRules() {
     "sonarjs/in-operator-type-error": "off",
     "sonarjs/argument-type": "off",
     // `sharnessd` takes `--help` or nothing, which needs no argument parser.
-    "agent-code-guard/prefer-effect-platform": ["error", { disable: ["argv"] }],
+    // Drizzle queries run through `@effect/sql-drizzle`.
+    "agent-code-guard/prefer-effect-platform": [
+      "error",
+      { disable: ["argv", "sql"] },
+    ],
   };
 }
 

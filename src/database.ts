@@ -3,6 +3,17 @@ import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import {
+  and,
+  desc,
+  eq,
+  sql as expression,
+  gt,
+  gte,
+  inArray,
+  lte,
+} from "drizzle-orm";
+import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import {
   Context,
   Data,
   Effect,
@@ -12,15 +23,6 @@ import {
   Schema,
 } from "effect";
 import {
-  conversationAfter,
-  events,
-  eventsAfter,
-  sender as eventSender,
-  eventWithKey,
-  messagesOf,
-  newest,
-} from "./database/table.js";
-import {
   type BaseEvent,
   cursorSchema,
   type Page,
@@ -28,6 +30,15 @@ import {
   type ReadEventsParams,
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
+
+/** The payload contains the rest of each event, including its type. */
+const events = pgTable("events", {
+  position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
+  conversationId: text("conversation_id").notNull(),
+  timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
+  payload: jsonb().$type<{ readonly type: string }>().notNull(),
+});
+const eventType = expression`${events.payload} ->> 'type'`;
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -90,7 +101,74 @@ export const openEvents = Effect.fn("openEvents")(function* (
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
     yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
   }
-  const scan = Effect.fnUntraced(function* (
+  const scan = scanner(db);
+  const reader =
+    (through?: bigint): EventStore["read"] =>
+    (params = {}) =>
+      Effect.map(scan(params, { through }), (page) => ({
+        ...page,
+        entries: page.entries.map(eventOf),
+      }));
+  const latest = db
+    .select({ position: events.position })
+    .from(events)
+    .orderBy(desc(events.position))
+    .limit(1)
+    .pipe(Effect.map(([last]) => last?.position ?? 0n));
+  return {
+    append: appender(sql, db),
+    read: reader(),
+    scan,
+    latest,
+    lookup: (key: string) =>
+      db
+        .select()
+        .from(events)
+        .where(expression`${events.payload} ->> 'deduplicationKey' = ${key}`)
+        .limit(1)
+        .pipe(Effect.map(([row]) => row)),
+    /** Gives a `read` that ends at what is now the last event, however many follow. */
+    historyReader: Effect.map(latest, reader),
+    owner: (conversationId: ConversationId) =>
+      db
+        .select({
+          sender: expression<unknown>`${events.payload} -> 'message' -> 'sender'`,
+        })
+        .from(events)
+        .where(
+          and(
+            eq(events.conversationId, conversationId),
+            eq(eventType, "message"),
+          ),
+        )
+        .orderBy(events.position)
+        .limit(1)
+        .pipe(Effect.map(([first]) => first?.sender)),
+    /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
+    withConversationLock: transactionFor(sql),
+    /** Fails if the conversation has a message or its closure after the cursor. */
+    unchangedSince: changeCheck(db),
+  };
+});
+
+/** Reads a page of events with their cursors. */
+function scanner(db: Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>) {
+  // The first message identifies the client even if the firewall blocked it, and can precede the cursor.
+  const opening = alias(events, "opening");
+  const owner = db
+    .select({
+      sender: expression`${opening.payload} -> 'message' -> 'sender'`,
+    })
+    .from(opening)
+    .where(
+      and(
+        eq(opening.conversationId, events.conversationId),
+        expression`${opening.payload} ->> 'type' = 'message'`,
+      ),
+    )
+    .orderBy(opening.position)
+    .limit(1);
+  return Effect.fnUntraced(function* (
     { conversationId, cursor }: ReadEventsParams,
     filter: {
       through?: bigint;
@@ -105,11 +183,18 @@ export const openEvents = Effect.fn("openEvents")(function* (
       .select()
       .from(events)
       .where(
-        eventsAfter(filter.includeCursor === true ? after - 1n : after, {
-          conversationId,
-          through: filter.through,
-          client: JSON.stringify(filter.client),
-        }),
+        and(
+          (filter.includeCursor === true ? gte : gt)(events.position, after),
+          filter.through === undefined
+            ? undefined
+            : lte(events.position, filter.through),
+          conversationId === undefined
+            ? undefined
+            : eq(events.conversationId, conversationId),
+          filter.client === undefined
+            ? undefined
+            : expression`(${owner}) = ${JSON.stringify(filter.client)}::jsonb`,
+        ),
       )
       .orderBy(events.position)
       .limit(limit + 1);
@@ -129,47 +214,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
       hasMore: rows.length > limit,
     };
   });
-  const reader =
-    (through?: bigint): EventStore["read"] =>
-    (params = {}) =>
-      Effect.map(scan(params, { through }), (page) => ({
-        ...page,
-        entries: page.entries.map(eventOf),
-      }));
-  const latest = db
-    .select({ position: events.position })
-    .from(events)
-    .orderBy(newest)
-    .limit(1)
-    .pipe(Effect.map(([last]) => last?.position ?? 0n));
-  return {
-    append: appender(sql, db),
-    read: reader(),
-    scan,
-    latest,
-    lookup: (key: string) =>
-      db
-        .select()
-        .from(events)
-        .where(eventWithKey(key))
-        .limit(1)
-        .pipe(Effect.map(([row]) => row)),
-    /** Gives a `read` that ends at what is now the last event, however many follow. */
-    historyReader: Effect.map(latest, reader),
-    owner: (conversationId: ConversationId) =>
-      db
-        .select({ sender: eventSender })
-        .from(events)
-        .where(messagesOf(conversationId))
-        .orderBy(events.position)
-        .limit(1)
-        .pipe(Effect.map(([first]) => first?.sender)),
-    /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
-    withConversationLock: transactionFor(sql),
-    /** Fails if the conversation has a message or its closure after the cursor. */
-    unchangedSince: changeCheck(db),
-  };
-});
+}
 
 const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
   "ConversationChanged",
@@ -192,7 +237,13 @@ function changeCheck(
     db
       .select({ position: events.position })
       .from(events)
-      .where(conversationAfter(id, cursor))
+      .where(
+        and(
+          eq(events.conversationId, id),
+          gt(events.position, BigInt(cursor)),
+          inArray(eventType, ["message", "state"]),
+        ),
+      )
       .limit(1)
       .pipe(
         Effect.flatMap((changes) =>
