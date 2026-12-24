@@ -36,4 +36,4 @@ declare function answer<Q extends Record<string, Question>>(input: {
 ## Related documents
 
 - [Firewall](../concepts/firewall.md#norm-rule)
-- [Monitoring](../concepts/monitoring.md#text-only-messages)
+- [Monitoring](../concepts/monitoring.md#observations)
