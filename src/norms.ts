@@ -70,7 +70,7 @@ const norm = Schema.Struct({
 });
 
 /** A norm describes how agents exchange messages. */
-type Norm = typeof norm.Type;
+export type Norm = typeof norm.Type;
 /** The sender, field and sequence constraints for one type of message. */
 type MessageType = typeof messageType.Type;
 
@@ -91,7 +91,7 @@ interface EndedInstance {
 }
 
 /** One execution of a norm. */
-type Instance = NewInstance | ActiveInstance | EndedInstance;
+export type Instance = NewInstance | ActiveInstance | EndedInstance;
 
 interface TransitionAcceptedResult {
   readonly type: "accepted";
@@ -155,6 +155,12 @@ export function transition(
     definition,
     message.sender === "server" ? "server" : "client",
   );
+}
+
+/** Restore only the facts from an allowed message, without rechecking its content. */
+export function applyAllowed(instance: Instance, message: Message): Instance {
+  const type = messageTypeOf(instance.norm, message.fields.type);
+  return type === undefined ? instance : nextInstance(instance, type);
 }
 
 /** Validate the published definition and compile the field schemas before accepting traffic. */
@@ -260,10 +266,19 @@ function advance(
       return reject(`This message requires ${missing.join(", ")}.`);
     }
   }
-  const next: Instance = type.ends
-    ? { norm, state: "ended" }
-    : { norm, state: "active", facts: nextFacts(current, type) };
-  return { type: "accepted", instance: next } as const;
+  return { type: "accepted", instance: nextInstance(instance, type) } as const;
+}
+
+function nextInstance(
+  instance: Instance,
+  type: MessageType,
+): ActiveInstance | EndedInstance {
+  const { norm } = instance;
+  if (type.ends) {
+    return { norm, state: "ended" };
+  }
+  const before = instance.state === "active" ? instance.facts : [];
+  return { norm, state: "active", facts: nextFacts(before, type) };
 }
 
 function reject(reason: string): TransitionRejectedResult {

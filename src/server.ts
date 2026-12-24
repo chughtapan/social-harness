@@ -5,9 +5,17 @@
  * its conversation id identifies it.
  */
 
-import { Clock, Duration, Effect, PubSub, Queue, type Redacted } from "effect";
+import {
+  Cache,
+  Clock,
+  Data,
+  Duration,
+  Effect,
+  PubSub,
+  Queue,
+  type Redacted,
+} from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { Role } from "./norms.js";
 import {
   type Account,
   openDatabase,
@@ -16,15 +24,18 @@ import {
   type StoredMessage,
 } from "./database.js";
 import {
+  checkedMessages,
   type ConversationEvent,
   type ConversationMessageEvent,
   type FirewallEvent,
+  isClosure,
   PAGE_SIZE,
   type ReadEventsParams,
   visibleTo,
 } from "./events.js";
-import { checkMessageNorm, type Firewall } from "./firewall.js";
+import { firewall, type Firewall, type FirewallRule } from "./firewall.js";
 import {
+  type AgentCard,
   type AgentName,
   type ConversationId,
   type Message,
@@ -33,6 +44,13 @@ import {
   type Participant,
   TextMessage,
 } from "./messages.js";
+import {
+  applyAllowed,
+  type Instance,
+  messageNorm,
+  type Norm,
+  type Role,
+} from "./norms.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -54,41 +72,225 @@ export interface Failure {
   readonly scopes?: readonly string[];
 }
 
-/** Opens the server for conversations whose IDs come from the calling service. */
-export function openConversations(
-  store: Effect.Effect.Success<ReturnType<typeof openEvents>>,
+interface SendAllowedResult {
+  readonly type: "allowed";
+  readonly conversationId: ConversationId;
+}
+
+interface SendBlockedResult {
+  readonly type: "blocked";
+  readonly conversationId: ConversationId;
+  readonly feedback: readonly string[];
+}
+
+interface SendUnavailableResult {
+  readonly type: "unavailable";
+}
+
+type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
+
+interface Conversation {
+  readonly client?: AgentCard;
+  readonly closed: boolean;
+  readonly active: ReadonlyMap<string, Instance>;
+  readonly cursor?: string;
+}
+
+class ConversationError extends Data.TaggedError("ConversationError")<{
+  readonly type: "unknown_conversation" | "closed";
+}> {}
+
+type Store = Effect.Effect.Success<ReturnType<typeof openEvents>>;
+
+/** The shared conversation operations used by both adapters. */
+export const openConversations = Effect.fn("openConversations")(function* (
+  store: Store,
+  published: readonly Norm[] = [messageNorm],
+  rules: readonly FirewallRule[] = [],
 ) {
-  const submit = Effect.fn("submit")(
-    function* (conversationId: ConversationId, message: Message) {
-      const { sender, id } = message;
-      const owner = yield* store.owner(conversationId);
+  const norms = new Map<string, Norm>(
+    published.map((norm) => [norm.name, norm]),
+  );
+  const policy = firewall(rules);
+  const cache = yield* Cache.make<ConversationId, Conversation>({
+    capacity: 1000,
+    timeToLive: Duration.infinity,
+    lookup: () => Effect.succeed({ closed: false, active: new Map() }),
+  });
+  const load = conversationReader(store, norms, cache);
+  const accept = Effect.fn("accept")(
+    function* (
+      conversationId: ConversationId,
+      message: Message,
+      canStart: boolean,
+    ) {
+      const state = yield* load(conversationId);
+      const client = state.client ?? (canStart ? message.sender : undefined);
       if (
-        owner === undefined
-          ? sender === "server"
-          : sender !== "server" && !isDeepStrictEqual(sender, owner)
+        !client ||
+        client === "server" ||
+        !participant(message.sender, client)
       ) {
-        return { type: "unknown_conversation" } as const;
+        return yield* new ConversationError({ type: "unknown_conversation" });
       }
-      const result = checkMessageNorm(message);
-      const timestamp = yield* Clock.currentTimeMillis;
+      if (state.closed) {
+        return yield* new ConversationError({ type: "closed" });
+      }
+      const instance = instanceOf(norms, state.active, message);
       const sent: ConversationMessageEvent = {
         type: "message",
         conversationId,
-        timestamp,
+        timestamp: yield* Clock.currentTimeMillis,
         message,
       };
+      const result =
+        instance === undefined
+          ? ({ type: "blocked", feedback: ["Use a published norm."] } as const)
+          : yield* policy
+              .check(message, {
+                conversationId,
+                client,
+                instance,
+                activeInstances: [...state.active.values()],
+              })
+              .pipe(
+                Effect.catchAll(() =>
+                  Effect.succeed({ type: "unavailable" } as const),
+                ),
+              );
+      if (result.type === "unavailable") {
+        return result;
+      }
       const decision: FirewallEvent = {
         ...result,
         conversationId,
-        timestamp,
-        msgId: id,
+        timestamp: yield* Clock.currentTimeMillis,
+        msgId: message.id,
       };
       yield* store.append([sent, decision]);
-      return { ...result, conversationId };
+      return { ...result, conversationId } satisfies SendResult;
     },
     (operation, conversationId) =>
       store.withConversation(conversationId, operation),
   );
+  /**
+   * A Client Agent omits `conversationId` to start a conversation.
+   * A blocked opening message still returns the conversation ID.
+   * If the check is unavailable, the sender can retry.
+   */
+  const send = Effect.fn("send")(function* (
+    message: Message,
+    conversationId?: ConversationId,
+  ) {
+    return yield* accept(
+      conversationId ?? (yield* newConversationId),
+      message,
+      conversationId === undefined,
+    );
+  });
+  // An existing PAP server assigns its own conversation IDs.
+  const submit = (id: ConversationId, message: Message) =>
+    accept(id, message, true).pipe(
+      Effect.catchTag("ConversationError", ({ type }) =>
+        Effect.succeed({ type }),
+      ),
+    );
+  const close = Effect.fn("close")(
+    function* (conversationId: ConversationId, reader: Participant) {
+      const { client, closed } = yield* load(conversationId);
+      if (!client || !participant(reader, client)) {
+        return yield* new ConversationError({ type: "unknown_conversation" });
+      }
+      if (!closed) {
+        const event: ConversationEvent = {
+          type: "state",
+          closed: true,
+          conversationId,
+          timestamp: yield* Clock.currentTimeMillis,
+        };
+        yield* store.append([event]);
+      }
+    },
+    (operation, conversationId) =>
+      store.withConversation(conversationId, operation),
+  );
+  return { send, submit, close, readEvents: eventReader(store) };
+});
+
+function participant(reader: Participant, client: AgentCard) {
+  return reader === "server" || isDeepStrictEqual(client, reader);
+}
+
+/** Only committed events enter the cache. Each write already holds the conversation lock. */
+function conversationReader(
+  store: Store,
+  norms: ReadonlyMap<string, Norm>,
+  cache: Cache.Cache<ConversationId, Conversation>,
+) {
+  return Effect.fn("loadConversation")(function* (
+    conversationId: ConversationId,
+  ) {
+    const snapshot = yield* cache.get(conversationId);
+    const active = new Map(snapshot.active);
+    let { cursor, client, closed } = snapshot;
+    const next = checkedMessages();
+    for (;;) {
+      const page = yield* store.read({ conversationId, cursor });
+      for (const event of page.entries) {
+        if (isClosure(event)) {
+          closed = true;
+          active.clear();
+        }
+        const pair = yield* next(event);
+        if (!pair) {
+          continue;
+        }
+        const { message } = pair.sent;
+        if (message.sender !== "server") {
+          client ??= message.sender;
+        }
+        if (pair.check.type === "allowed") {
+          restoreInstance(norms, active, message);
+        }
+      }
+      cursor = page.cursor;
+      if (!page.hasMore) {
+        const state = { cursor, client, closed, active };
+        yield* cache.set(conversationId, state);
+        return state;
+      }
+    }
+  });
+}
+
+function restoreInstance(
+  norms: ReadonlyMap<string, Norm>,
+  active: Map<string, Instance>,
+  message: Message,
+) {
+  const instance = instanceOf(norms, active, message);
+  if (instance === undefined) {
+    return;
+  }
+  const next = applyAllowed(instance, message);
+  if (next.state === "active") {
+    active.set(next.norm.name, next);
+  } else {
+    active.delete(next.norm.name);
+  }
+}
+
+function instanceOf(
+  norms: ReadonlyMap<string, Norm>,
+  active: Conversation["active"],
+  { fields }: Message,
+): Instance | undefined {
+  const norm =
+    typeof fields.norm === "string" ? norms.get(fields.norm) : undefined;
+  return norm && (active.get(norm.name) ?? { state: "new", norm });
+}
+
+function eventReader(store: Store) {
   /**
    * The adapter supplies the reader’s verified identity.
    * Returns only events visible to that reader.
@@ -133,7 +335,7 @@ export function openConversations(
       after = page.cursor;
     }
   });
-  return { submit, readEvents };
+  return readEvents;
 }
 
 /** A message the firewall refused. */

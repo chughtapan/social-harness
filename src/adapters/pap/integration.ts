@@ -61,10 +61,16 @@ export function papIntegration(
       text: message.text,
     };
     const result = yield* send(conversationId, { id, sender: author, fields });
-    return {
-      status: result.type === "unknown_conversation" ? 404 : 200,
-      body: result,
-    };
+    switch (result.type) {
+      case "unknown_conversation":
+        return { status: 404, body: result };
+      case "closed":
+        return { status: 400, body: result };
+      case "unavailable":
+        return { status: 503, body: result };
+      default:
+        return { status: 200, body: result };
+    }
   });
   app.use((request, response, next) => {
     const actual = Buffer.from(request.headers.authorization ?? "");
