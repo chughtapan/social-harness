@@ -428,13 +428,12 @@ function conversationHandler(conversations: Conversations, store: Store) {
     if (!first.working || first.has_more) {
       return Response.json(first, { status });
     }
-    const next = yield* waitForEvents(conversations, client, {
+    yield* waitForEvents(conversations, client, {
       conversationId,
       cursor: first.cursor,
       wait,
     });
-    const page = next.entries.length ? yield* read(conversationId) : first;
-    return Response.json(page, { status });
+    return Response.json(yield* read(conversationId), { status });
   });
 }
 
