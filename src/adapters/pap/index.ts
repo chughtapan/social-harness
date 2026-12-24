@@ -41,7 +41,6 @@ import type { Norms } from "../../norms.js";
 import {
   type ConversationError,
   type Conversations,
-  type ConversationState,
   MAXIMUM_WAIT_SECONDS,
   type Receipt,
 } from "../../conversations.js";
@@ -403,7 +402,7 @@ const ownedConversation = Effect.fn("papOwner")(function* (
   if (!isIssuedConversationId(id)) {
     return yield* unknownConversation();
   }
-  const state: ConversationState = yield* conversations.state(id);
+  const state = yield* conversations.state(id);
   if (!isDeepStrictEqual(client, state.client)) {
     return yield* unknownConversation();
   }

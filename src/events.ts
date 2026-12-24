@@ -177,7 +177,10 @@ interface PendingMessage {
  */
 export function decisionPairer() {
   const pending = new Map<ConversationId, PendingMessage>();
-  return Effect.fnUntraced(function* (stored: BaseEvent, position?: string) {
+  return Effect.fnUntraced(function* (
+    stored: BaseEvent,
+    position: string = "",
+  ) {
     if (
       stored.type !== "message" &&
       stored.type !== "allowed" &&
@@ -188,7 +191,7 @@ export function decisionPairer() {
     const event = yield* Effect.orDie(decodeMessageOrDecision(stored));
     const { conversationId } = event;
     if (event.type === "message") {
-      pending.set(conversationId, { sent: event, position: position ?? "" });
+      pending.set(conversationId, { sent: event, position });
       return undefined;
     }
     const pendingMessage = pending.get(conversationId);

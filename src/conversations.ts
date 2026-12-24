@@ -78,7 +78,7 @@ interface SendUnavailableResult {
 type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 /** @category Conversation operations */
-export interface ConversationState {
+interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
   /** Whether the last allowed message is the Client Agent’s. */
