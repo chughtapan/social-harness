@@ -5,8 +5,9 @@ import type { Norms } from "../../norms.js";
 import { type ConversationEvent, cursorSchema } from "../../events.js";
 import {
   type AgentCard,
-  ConversationId,
-  externalMsgId,
+  type ConversationId,
+  IssuedConversationId,
+  MsgId,
 } from "../../messages.js";
 import { type Conversations, MAXIMUM_WAIT_SECONDS } from "../../server.js";
 import { content, fieldsOf, readEvents } from "./message.js";
@@ -279,7 +280,7 @@ function conversationsOf(
             );
           }
           const result = yield* server.send(
-            { sender: client, id: externalMsgId.make(input.id), fields },
+            { sender: client, id: MsgId.make(input.id), fields },
             id,
             receipt,
           );
@@ -365,7 +366,7 @@ function invalidCursor() {
 
 /** The conversation an id in a path names. An id that is not a conversation id names none. */
 function conversationIdOf(conversationId: string) {
-  return Schema.decodeUnknown(ConversationId)(conversationId).pipe(
+  return Schema.decodeUnknown(IssuedConversationId)(conversationId).pipe(
     Effect.catchTag("ParseError", () => Effect.fail(unknownConversation())),
   );
 }

@@ -1,26 +1,24 @@
 /** @file Conversation and firewall events in the shared append-only stream. */
 import { Effect, Schema } from "effect";
 import {
-  AgentCard,
-  type ConversationId,
-  externalConversationId,
-  externalMsgId,
-  type Message,
-  type MsgId,
+  ConversationId,
+  Message,
+  MsgId,
   type Participant,
 } from "./messages.js";
 
+const BaseEvent = Schema.Struct({
+  type: Schema.String,
+  conversationId: ConversationId,
+  /** Unix milliseconds when the event occurred. */
+  timestamp: Schema.NonNegativeInt,
+});
 /**
  * Shared by every event in the append-only store.
  *
  * @category Conversation events
  */
-export interface BaseEvent {
-  readonly type: string;
-  readonly conversationId: ConversationId;
-  /** Unix milliseconds when the event occurred. */
-  readonly timestamp: number;
-}
+export type BaseEvent = typeof BaseEvent.Type;
 
 /** The largest number of entries in a page. */
 export const PAGE_SIZE = 50;
@@ -57,22 +55,32 @@ export interface ReadEventsParams {
   readonly cursor?: string;
 }
 
+const ConversationMessageEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("message"),
+  message: Message,
+});
 /**
  * A submission, including one the firewall blocked.
  *
  * @category Conversation events
  */
-export interface ConversationMessageEvent extends BaseEvent {
-  readonly type: "message";
-  readonly message: Message;
-}
+export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
 
+const ConversationStateEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("state"),
+  closed: Schema.Literal(true),
+});
 /** @category Conversation events */
-interface ConversationStateEvent extends BaseEvent {
-  readonly type: "state";
-  readonly closed: true;
-}
+type ConversationStateEvent = typeof ConversationStateEvent.Type;
 
+/** The schema of events visible to an agent. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
+export const ConversationEvent = Schema.Union(
+  ConversationMessageEvent,
+  ConversationStateEvent,
+);
 /**
  * A message in a conversation or its closure.
  *
@@ -82,18 +90,22 @@ export type ConversationEvent =
   | ConversationMessageEvent
   | ConversationStateEvent;
 
+const FirewallAllowedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("allowed"),
+  msgId: MsgId,
+});
 /** @category Firewall events */
-interface FirewallAllowedEvent extends BaseEvent {
-  readonly type: "allowed";
-  readonly msgId: MsgId;
-}
+type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
 
+const FirewallBlockedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("blocked"),
+  msgId: MsgId,
+  feedback: Schema.Array(Schema.String),
+});
 /** @category Firewall events */
-interface FirewallBlockedEvent extends BaseEvent {
-  readonly type: "blocked";
-  readonly msgId: MsgId;
-  readonly feedback: readonly string[];
-}
+type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
 
 /**
  * The result of checking the message identified by `msgId`.
@@ -102,50 +114,16 @@ interface FirewallBlockedEvent extends BaseEvent {
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-/** Message and participant schemas used to decode stored events and adapter payloads. */
-export const messageFields = {
-  id: externalMsgId,
-  sender: Schema.Union(Schema.Literal("server"), AgentCard),
-  fields: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-} as const;
-
-const submission = {
-  type: Schema.Literal("message"),
-  message: Schema.Struct(messageFields),
-};
-
-const common = {
-  conversationId: externalConversationId,
-  timestamp: Schema.NonNegativeInt,
-};
-
-/** The schema of events visible to an agent. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
-export const conversationEvent = Schema.Union(
-  Schema.Struct({ ...common, ...submission }),
-  Schema.Struct({
-    ...common,
-    type: Schema.Literal("state"),
-    closed: Schema.Literal(true),
-  }),
-);
-
 const decode = Schema.decodeUnknown(
   Schema.Union(
-    Schema.Struct(submission),
-    Schema.Struct({ type: Schema.Literal("allowed"), msgId: externalMsgId }),
-    Schema.Struct({
-      type: Schema.Literal("blocked"),
-      msgId: externalMsgId,
-      feedback: Schema.Array(Schema.String),
-    }),
+    ConversationMessageEvent,
+    FirewallAllowedEvent,
+    FirewallBlockedEvent,
   ),
 );
 
 /** A closure ends the conversation for both participants. */
-export function isClosure(event: BaseEvent): event is ConversationStateEvent {
-  return event.type === "state" && "closed" in event && event.closed === true;
-}
+export const isClosure = Schema.is(ConversationStateEvent);
 
 /** Project completed checks and closures for a participant in these conversations. */
 export function visibleTo(reader: Participant) {
@@ -195,25 +173,18 @@ export function checkedMessages() {
     ) {
       return undefined;
     }
-    const payload = yield* decode(stored).pipe(Effect.orDie);
-    const { conversationId, timestamp } = stored;
-    if (payload.type === "message") {
-      pending.set(conversationId, {
-        sent: { ...payload, conversationId, timestamp },
-        position: position ?? "",
-      });
+    const event = yield* decode(stored).pipe(Effect.orDie);
+    const { conversationId } = event;
+    if (event.type === "message") {
+      pending.set(conversationId, { sent: event, position: position ?? "" });
       return undefined;
     }
     const submission = pending.get(conversationId);
-    if (
-      submission === undefined ||
-      submission.sent.message.id !== payload.msgId
-    ) {
+    if (submission?.sent.message.id !== event.msgId) {
       return undefined;
     }
     pending.delete(conversationId);
-    const check: FirewallEvent = { ...payload, conversationId, timestamp };
-    return { ...submission, check };
+    return { ...submission, check: event };
   });
 }
 
@@ -227,7 +198,7 @@ function feedbackFor(
     conversationId: check.conversationId,
     timestamp: check.timestamp,
     message: {
-      id: externalMsgId.make(`feedback_${position}`),
+      id: MsgId.make(`feedback_${position}`),
       sender: "server",
       fields: {
         norm: "message",

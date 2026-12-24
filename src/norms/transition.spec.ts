@@ -5,8 +5,8 @@ import { say } from "../../tests/support/host.js";
 import {
   AgentId,
   ClientId,
-  externalMsgId,
   type Message,
+  MsgId,
   type Participant,
   UserId,
 } from "../messages.js";
@@ -36,7 +36,7 @@ function normFrom(document: string) {
 }
 
 function message(sender: Participant, fields: Message["fields"]): Message {
-  return { sender, fields, id: externalMsgId.make("candidate") };
+  return { sender, fields, id: MsgId.make("candidate") };
 }
 
 function sequence({ initial }: ReturnType<typeof normFrom>) {
@@ -190,7 +190,7 @@ it("passes a message with one text rule for each described string or list field 
   });
 
   expect(transition(described.initial, ask, 0).type).toBe("accepted");
-  expect(described.rulesFor(ask)).toMatchObject([
+  expect(described.rulesFor(ask.fields)).toMatchObject([
     {
       id: "described.ask.topic",
       text: "topic must contain only what its description says: The subject.",

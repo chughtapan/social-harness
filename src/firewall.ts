@@ -12,9 +12,12 @@ import {
   type Message,
   senderRole,
 } from "./messages.js";
-import { type Instance, type Norms, transition } from "./norms.js";
-
-type TextRule = ReturnType<Norms["rulesFor"]>[number];
+import {
+  type Instance,
+  type Norms,
+  type TextRule,
+  transition,
+} from "./norms.js";
 
 interface CheckSettings {
   readonly provider?: DecisionProvider;
@@ -110,7 +113,7 @@ export const contentRules = Effect.fn("contentRules")(function* (
     message: Message,
     { instance }: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-    const rules = rulesFor(message);
+    const rules = rulesFor(message.fields);
     if (rules.length === 0) {
       return { type: "allowed" };
     }

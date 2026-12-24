@@ -3,12 +3,12 @@ import { Effect, Redacted, Schema } from "effect";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Conversations } from "../../server.js";
-import { externalConversationId, externalMsgId } from "../../messages.js";
+import { ConversationId, MsgId } from "../../messages.js";
 import { agentCard, agentClaims, content, fieldsOf } from "./message.js";
 
 const submission = Schema.Struct({
-  conversationId: externalConversationId,
-  id: externalMsgId,
+  conversationId: ConversationId,
+  id: MsgId,
   sender: Schema.Union(Schema.Struct(agentClaims), Schema.Literal("server")),
   message: Schema.Struct({
     author: Schema.optional(Schema.Struct({ type: Schema.Literal("agent") })),

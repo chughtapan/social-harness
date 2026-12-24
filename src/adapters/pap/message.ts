@@ -1,12 +1,13 @@
 /** @file PAP message identity at either endpoint. */
 import { Effect, Schema } from "effect";
+import type { ReadEventsParams } from "../../events.js";
 import type { Conversations } from "../../server.js";
-import { messageFields, type ReadEventsParams } from "../../events.js";
 import {
   type AgentCard,
   AgentId,
   ClientId,
   type Message,
+  MessageFields,
   messageText,
   type Participant,
   UserId,
@@ -29,7 +30,7 @@ export function agentCard(
 /** A PAP message contains text or structured data. */
 export const content = {
   text: Schema.optional(messageText),
-  data: Schema.optional(messageFields.fields),
+  data: Schema.optional(MessageFields),
 } as const;
 
 /** Map PAP text to the built-in norm and pass structured fields through. */

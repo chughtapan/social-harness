@@ -9,8 +9,8 @@ import { PAGE_SIZE } from "../events.js";
 import {
   AgentId,
   ClientId,
-  externalConversationId,
-  externalMsgId,
+  ConversationId,
+  MsgId,
   UserId,
 } from "../messages.js";
 import { messageNorm } from "../norms.js";
@@ -47,7 +47,7 @@ const client = (userId: string) => ({
 });
 
 const say = (sender: ReturnType<typeof client> | "server", id: string) => ({
-  id: externalMsgId.make(id),
+  id: MsgId.make(id),
   sender,
   fields: { norm: "message", type: "say", text: "Hello" },
 });
@@ -60,7 +60,7 @@ const start = Effect.fnUntraced(function* (
 ) {
   yield* Effect.forEach(
     ids,
-    (id) => send(externalConversationId.make(id), say(client(userId), id)),
+    (id) => send(ConversationId.make(id), say(client(userId), id)),
     {
       concurrency: 1,
       discard: true,
@@ -145,9 +145,9 @@ it("counts conversations, blocked or not, and not messages", () =>
     yield* startMonitoring(database);
     const { send } = database;
     const busy = client("busy");
-    const b1 = externalConversationId.make("b1");
-    const b2 = externalConversationId.make("b2");
-    const b3 = externalConversationId.make("b3");
+    const b1 = ConversationId.make("b1");
+    const b2 = ConversationId.make("b2");
+    const b3 = ConversationId.make("b3");
     yield* send(b1, say(busy, "b1"));
     yield* send(b1, say("server", "reply"));
     yield* send(b1, say(busy, "second"));
@@ -168,7 +168,7 @@ it.prop(
       const database = yield* open;
       yield* startMonitoring(database, messageLoad);
       const busy = client("busy");
-      const conversationId = externalConversationId.make("c");
+      const conversationId = ConversationId.make("c");
       const from = { client: busy, server: "server" } as const;
       const blocked = (count: number, name: string) =>
         Array.from(Array(count).keys(), (n) => ({

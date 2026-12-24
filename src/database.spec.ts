@@ -5,10 +5,10 @@ import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
 import { type EventStore, openEvents } from "./database.js";
 import { PAGE_SIZE } from "./events.js";
-import { externalConversationId } from "./messages.js";
+import { ConversationId } from "./messages.js";
 
-const one = externalConversationId.make("one");
-const two = externalConversationId.make("two");
+const one = ConversationId.make("one");
+const two = ConversationId.make("two");
 
 it("preserves new event types in append order across conversations and restarts", () =>
   Effect.gen(function* () {

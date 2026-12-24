@@ -1,24 +1,46 @@
-/** @file What a message type requires and changes besides its fields, and whether a message meets its precondition. */
+/** @file What a message type requires and changes, and whether a message meets its field constraints and precondition. */
 
-import {
-  type Brand,
-  type JSONSchema,
-  Predicate,
-  Record as Records,
-  Schema,
-} from "effect";
+import { Ajv } from "ajv";
+import { type JSONSchema, Predicate, Record as Records, Schema } from "effect";
+import { formats } from "./fields.js";
 
-const fact = Schema.typeSchema(
-  Schema.NonEmptyString.pipe(Schema.brand("Fact")),
+const validator = new Ajv({
+  allErrors: true,
+  ownProperties: true,
+  addUsedSchema: false,
+});
+for (const [name, isWritten] of Records.toEntries(formats)) {
+  validator.addFormat(name, isWritten);
+}
+
+/** A lowercase letter followed by at most 63 lowercase letters, digits or hyphens. */
+export const Name = Schema.String.pipe(
+  Schema.pattern(/^[a-z][a-z0-9-]{0,63}$/u),
 );
-/** Facts are named within a norm. */
-export const isFact = Schema.is(fact);
+
+/** Identifies a norm. */
+export const NormName = Name.pipe(Schema.brand("NormName"));
+/** @category Norm definition */
+export type NormName = typeof NormName.Type;
+
+/** The message type within its norm. */
+export const MessageTypeName = Name.pipe(Schema.brand("MessageTypeName"));
+/**
+ * The message type within its norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeName = typeof MessageTypeName.Type;
+
+const Fact = Name.pipe(Schema.brand("Fact"));
+/** Whether text is a valid name for a fact. */
+export const isFact = Schema.is(Fact);
 /**
  * Facts are named within a norm.
  *
  * @category Preconditions
  */
-export type Fact = Brand.Branded<string, "Fact">;
+export type Fact = typeof Fact.Type;
 
 /**
  * A field of the message.
@@ -143,87 +165,12 @@ interface NotCondition {
  */
 export type Condition = Test | AndCondition | OrCondition | NotCondition;
 
-const fieldValue = Schema.Struct({ field: Schema.NonEmptyString });
-const factValue = Schema.Struct({ fact });
-const participantValue = Schema.Struct({
-  participant: Schema.Literal("sender", "recipient"),
-});
-const listValue = Schema.Union(fieldValue, factValue);
-const value = Schema.Union(listValue, participantValue);
-const condition: Schema.Schema<Condition> = Schema.Union(
-  factValue,
-  Schema.Struct({ equals: Schema.Tuple(value, value) }),
-  Schema.Struct({ member: Schema.Tuple(value, listValue) }),
-  Schema.Struct({ subset: Schema.Tuple(listValue, listValue) }),
-  Schema.Struct({ elapsed: factValue }),
-  Schema.Struct({ and: Schema.Array(Schema.suspend(() => condition)) }),
-  Schema.Struct({ or: Schema.Array(Schema.suspend(() => condition)) }),
-  Schema.Struct({ not: Schema.suspend(() => condition) }),
-);
-
-const sender: Schema.Schema<Sender> = Schema.Literal(
-  "client",
-  "server",
-  "either",
-);
 /**
  * Which agent may send a message.
  *
  * @category Norm definition
  */
-export type Sender = "client" | "server" | "either";
-/** Whether a name says who may send a message. */
-export const isSender = Schema.is(sender);
-const limit = Schema.Int.pipe(Schema.positive());
-/** A message limit counts the messages of one type that an instance accepts. */
-export const isMessageLimit = Schema.is(limit);
-
-const yes = Schema.Literal(true);
-const absent = Schema.optional(Schema.Never);
-const factContent = Schema.Union(yes, fieldValue, participantValue);
-const setFacts = Schema.optional(
-  Schema.Record({ key: fact, value: factContent }),
-);
-const standalone = Schema.Struct({
-  startInstance: yes,
-  endInstance: yes,
-  clearFacts: absent,
-  setFacts: absent,
-});
-const starting = Schema.Struct({
-  startInstance: yes,
-  endInstance: absent,
-  clearFacts: absent,
-  setFacts,
-});
-const continuing = Schema.Struct({
-  startInstance: absent,
-  endInstance: absent,
-  clearFacts: Schema.optional(Schema.Array(fact)),
-  setFacts,
-});
-const ending = Schema.Struct({
-  startInstance: absent,
-  endInstance: yes,
-  clearFacts: absent,
-  setFacts: absent,
-});
-
-/** The parts of a message type that needs no active instance. */
-export const opening = {
-  sender,
-  maxPerInstance: absent,
-  precondition: absent,
-  effect: Schema.Union(standalone, starting),
-};
-/** The parts of a message type that needs an active instance. */
-export const following = {
-  sender,
-  maxPerInstance: Schema.optional(limit),
-  precondition: Schema.optional(condition),
-  effect: Schema.optional(Schema.Union(ending, continuing)),
-};
-
+type Sender = "client" | "server" | "either";
 /**
  * The value of each fact to set. A flag is set to true.
  *
@@ -298,14 +245,6 @@ interface FollowingMessageType extends BaseMessageType {
  */
 export type MessageType = OpeningMessageType | FollowingMessageType;
 
-/** What a message changes in its instance, before the norm service checks which changes it combines. */
-export interface Effect {
-  readonly startInstance?: true;
-  readonly endInstance?: true;
-  readonly clearFacts?: readonly Fact[];
-  readonly setFacts?: SetFacts;
-}
-
 /**
  * What a fact is set to. A flag is set to true.
  *
@@ -340,6 +279,22 @@ export interface Context {
   readonly timestamp: number;
 }
 
+/** What is wrong with the fields of a message besides its norm and type, in words. */
+export function fieldErrors(
+  { fieldsSchema }: MessageType,
+  content: Readonly<Record<string, unknown>>,
+): readonly string[] {
+  const validate = validator.compile(fieldsSchema);
+  if (validate(content)) {
+    return [];
+  }
+  return (validate.errors ?? []).map((error) =>
+    error.keyword === "additionalProperties"
+      ? `Unexpected field ${error.instancePath}/${String(error.params.additionalProperty)}.`
+      : validator.errorsText([error], { dataVar: "fields" }),
+  );
+}
+
 /** Each requirement of a condition that the message does not meet, in words. */
 export function unmet(required: Condition, context: Context) {
   const parts = "and" in required ? required.and : [required];
@@ -372,7 +327,10 @@ export function canHold(required: Condition, context: Context): boolean {
 }
 
 /** Apply the same fact changes during compilation, live checks and replay. */
-export function nextFacts(context: Context, effect?: Effect): Facts {
+export function nextFacts(
+  context: Context,
+  effect: MessageType["effect"],
+): Facts {
   const facts = new Map(context.facts);
   for (const name of effect?.clearFacts ?? []) {
     facts.delete(name);

@@ -6,7 +6,7 @@
  */
 import { Order } from "effect";
 import assert from "node:assert/strict";
-import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
 /** Each page's sections, in order. */
@@ -61,28 +61,51 @@ function pageOf(
 
 /** The tagged declarations of each category, in file and source order. */
 function readSections() {
-  const sections = new Map<string, string[]>();
-  for (const path of globSync("src/**/*.ts").sort(Order.string)) {
-    const source = ts.createSourceFile(
-      path,
-      readFileSync(path, "utf8"),
-      ts.ScriptTarget.ESNext,
-      true,
-    );
-    for (const node of source.statements) {
+  const project = ts.getParsedCommandLineOfConfigFile(
+    "tsconfig.json",
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: ({ messageText }) =>
+        assert.fail(ts.flattenDiagnosticMessageText(messageText, "\n")),
+    },
+  );
+  assert(project);
+  const { fileNames, options } = project;
+  const program = ts.createProgram(fileNames, options);
+  const checker = program.getTypeChecker();
+  const tagged = fileNames.toSorted(Order.string).flatMap((path) =>
+    (program.getSourceFile(path)?.statements ?? []).flatMap((node) => {
       const tag = ts
         .getJSDocTags(node)
         .find(({ tagName }) => tagName.text === "category");
-      if (tag !== undefined) {
-        const name = ts.getTextOfJSDocComment(tag.comment)?.trim() ?? "";
-        const shown = `${commentOf(node)}${declarationOf(node, source)}`;
-        const section = sections.get(name) ?? [];
-        section.push(shown);
-        sections.set(name, section);
-      }
-    }
+      return tag === undefined
+        ? []
+        : [{ node, name: ts.getTextOfJSDocComment(tag.comment)?.trim() ?? "" }];
+    }),
+  );
+  const names = schemaNames(
+    tagged.map(({ node }) => node),
+    checker,
+  );
+  const sections = new Map<string, string[]>();
+  for (const { node, name } of tagged) {
+    const shown = `${commentOf(node)}${declarationOf(node, checker, names)}`;
+    sections.set(name, [...(sections.get(name) ?? []), shown]);
   }
   return sections;
+}
+
+/** The name of each type that a schema declares, by the text TypeScript prints for the type. */
+function schemaNames(nodes: readonly ts.Statement[], checker: ts.TypeChecker) {
+  return new Map(
+    nodes
+      .filter(isSchemaType)
+      .map((node) => [
+        printed(checker.getTypeAtLocation(node), checker),
+        node.name.text,
+      ]),
+  );
 }
 
 /** The declaration's comment without its `@category` tag, or nothing if the tag is all it holds. */
@@ -98,14 +121,73 @@ function commentOf(node: ts.Statement) {
   return lines[0] === "" ? "" : `/** ${lines[0]} */\n`;
 }
 
-/** The declaration as written, and only the signature of a function. */
-function declarationOf(node: ts.Statement, source: ts.SourceFile) {
+/** The declaration as written, except for the type of a schema and the body of a function. */
+function declarationOf(
+  node: ts.Statement,
+  checker: ts.TypeChecker,
+  names: ReadonlyMap<string, string>,
+) {
+  if (isSchemaType(node)) {
+    return schemaType(node, checker, names);
+  }
   if (!ts.isFunctionDeclaration(node)) {
-    return node.getText(source).replace(/^export /u, "");
+    return node.getText().replace(/^export /u, "");
   }
   assert(node.type, "A documented function states what it returns.");
-  const signature = source.text.slice(node.getStart(source), node.type.end);
+  const signature = node
+    .getSourceFile()
+    .text.slice(node.getStart(), node.type.end);
   return `declare ${signature.replace(/^export /u, "")};`;
+}
+
+/** The type a schema declares, written with the names of the other types that schemas declare. */
+function schemaType(
+  node: ts.TypeAliasDeclaration,
+  checker: ts.TypeChecker,
+  names: ReadonlyMap<string, string>,
+) {
+  const type = checker.getTypeAtLocation(node);
+  const own = node.name.text;
+  const named = (part: ts.Type) =>
+    [...names]
+      .filter(([, name]) => name !== own)
+      .sort(([a], [b]) => b.length - a.length)
+      .reduce(
+        (text, [expanded, name]) => text.replaceAll(expanded, name),
+        printed(part, checker),
+      );
+  if (type.isUnion() || type.isIntersection()) {
+    return `type ${own} = ${named(type)};`;
+  }
+  const members = checker.getPropertiesOfType(type).flatMap((member) => {
+    const comment = ts.displayPartsToString(
+      member.getDocumentationComment(checker),
+    );
+    return [
+      ...(comment === "" ? [] : [`  /** ${comment} */`]),
+      `  readonly ${member.name}: ${named(checker.getTypeOfSymbol(member))};`,
+    ];
+  });
+  return [`interface ${own} {`, ...members, "}"].join("\n");
+}
+
+/** Whether the declaration is the type of a schema, as in `type Message = typeof Message.Type`. */
+function isSchemaType(node: ts.Statement): node is ts.TypeAliasDeclaration {
+  return (
+    ts.isTypeAliasDeclaration(node) &&
+    ts.isTypeQueryNode(node.type) &&
+    node.type.exprName.getText().endsWith(".Type")
+  );
+}
+
+function printed(type: ts.Type, checker: ts.TypeChecker) {
+  return checker
+    .typeToString(
+      type,
+      undefined,
+      ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
+    )
+    .replaceAll('import("effect/Brand").', "");
 }
 
 main();

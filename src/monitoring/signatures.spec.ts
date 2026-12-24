@@ -5,14 +5,14 @@ import { expect, it } from "vitest";
 import {
   AgentId,
   ClientId,
-  externalConversationId,
-  externalMsgId,
+  ConversationId,
+  MsgId,
   UserId,
 } from "../messages.js";
-import { messageTypeRef } from "../norms.js";
+import { MessageTypeRef } from "../norms.js";
 import { monitoringSetting, observer } from "./signatures.js";
 
-const messageType = Schema.decodeSync(messageTypeRef);
+const messageType = Schema.decodeSync(MessageTypeRef);
 const configuredObserver = flow(Schema.decodeSync(monitoringSetting), observer);
 const request = messageType({ norm: "booking", type: "request" });
 
@@ -25,10 +25,10 @@ const client = {
 /** An allowed message of `client` that starts a conversation on `day`. */
 const allowed = (day: number, type = request) => ({
   type: "message" as const,
-  conversationId: externalConversationId.make(String(day)),
+  conversationId: ConversationId.make(String(day)),
   timestamp: Duration.toMillis(Duration.days(day)),
   message: {
-    id: externalMsgId.make(String(day)),
+    id: MsgId.make(String(day)),
     sender: client,
     fields: {},
   },
