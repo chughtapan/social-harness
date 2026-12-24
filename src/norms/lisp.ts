@@ -24,7 +24,7 @@ type SExpression =
   | { readonly kind: "list"; readonly values: readonly SExpression[] };
 
 /**
- * One declaration of a document, such as `(act offer :by server ...)`: its
+ * One declaration of a document, such as `(message offer :by server ...)`: its
  * keyword, its name, its `:attribute value` pairs and its remaining items.
  */
 interface Declaration {
@@ -49,7 +49,7 @@ const bounds = {
 
 type TypeName = keyof typeof bounds;
 
-/** Parses a norm document: one `norm` declaration followed by one `act` declaration per form. */
+/** Parses a norm document: one `norm` declaration followed by one `message` declaration per form. */
 export function readNorm(document: string): Read<Norm> {
   return Either.gen(function* () {
     const expressions = yield* Either.mapLeft(
@@ -61,7 +61,7 @@ export function readNorm(document: string): Read<Norm> {
     );
     if (
       header?.kind !== "norm" ||
-      body.some(({ kind }) => kind !== "message" && kind !== "act")
+      body.some(({ kind }) => kind !== "message")
     ) {
       return yield* Either.left(
         "A document starts with one norm declaration followed by message declarations.",
@@ -80,7 +80,7 @@ export function readNorm(document: string): Read<Norm> {
   });
 }
 
-/** Parses an `act` declaration into a form. Its attributes give the turn rule, and its child lists give the fields and relations. */
+/** Parses a `message` declaration into a form. Its attributes give the turn rule, and its child lists give the fields and relations. */
 function readForm(form: Declaration): Read<Form> {
   return Either.gen(function* () {
     yield* checkAttributes(form, [
@@ -96,12 +96,12 @@ function readForm(form: Declaration): Read<Form> {
     const children = yield* Either.all(form.children.map(readDeclaration));
     if (children.some(({ kind }) => kind !== "field" && kind !== "relation")) {
       return yield* Either.left(
-        "An act declaration contains fields and relations.",
+        "A message declaration contains fields and relations.",
       );
     }
     return {
-      performative: form.name ?? "",
-      by: yield* readSenders(form),
+      name: form.name ?? "",
+      senders: yield* readSenders(form),
       fields: yield* Either.all(
         children
           .filter(({ kind }) => kind === "field")
@@ -113,7 +113,7 @@ function readForm(form: Declaration): Read<Form> {
       clears: yield* names(form.attributes.get(":clears")),
       sets: yield* names(form.attributes.get(":sets")),
       max: yield* numberAttribute(form, ":max"),
-      delay: yield* readDelay(form),
+      after: yield* readDelay(form),
       relations: yield* Either.all(
         children.filter(({ kind }) => kind === "relation").map(readRelation),
       ),
@@ -121,26 +121,26 @@ function readForm(form: Declaration): Read<Form> {
   });
 }
 
-/** Parses `:by`, which says who may send the act: `client`, `server`, both, or `(recipient (fact name))`. */
+/** Parses `:by`, which says who may send the message: `client`, `server`, both, or `(recipient (fact name))`. */
 function readSenders(form: Declaration): Read<Senders> {
   const node = form.attributes.get(":by");
   if (node?.kind === "list" && symbol(node.values[0]) === "recipient") {
     const fact = node.values.length === 2 ? factOf(node.values[1]) : undefined;
     return fact === undefined
       ? Either.left("A recipient sender selector is (recipient (fact name)).")
-      : Either.right({ kind: "recipient", fact });
+      : Either.right({ recipientOf: fact });
   }
   return Either.flatMap(names(node), (senders) => {
     const roles = senders.flatMap((sender): Role[] =>
       sender === "client" || sender === "server" ? [sender] : [],
     );
     return roles.length === 0 || roles.length !== senders.length
-      ? Either.left("An act's :by names client, server or both.")
-      : Either.right({ kind: "roles", roles });
+      ? Either.left("Use :by client, :by server or :by (client server).")
+      : Either.right(roles);
   });
 }
 
-/** Parses a delay, written `:after (fact field)`: the fact to wait on, then the field of the act that set it which holds the number of seconds. */
+/** Parses a delay, written `:after (fact field)`: the fact to wait on, then the field of the message that set it which holds the number of seconds. */
 function readDelay(form: Declaration): Read<Delay | undefined> {
   const after = form.attributes.get(":after");
   if (after === undefined) {
@@ -161,9 +161,7 @@ function readDelay(form: Declaration): Read<Delay | undefined> {
 function readField(form: Declaration, nested = false): Read<Field> {
   return Either.gen(function* () {
     if (form.name === undefined || form.name === "norm") {
-      return yield* Either.left(
-        "A field needs a name, and none is named norm: an act names its norm with :norm.",
-      );
+      return yield* Either.left("Give the field a name other than 'norm'.");
     }
     if (nested && form.attributes.has(":description")) {
       return yield* Either.left(
@@ -279,7 +277,7 @@ function readFormat(form: Declaration): Read<Format | undefined> {
     : Either.right(format);
 }
 
-/** Parses a relation, written `(relation operator field (previous act field))`. */
+/** Parses a relation, written `(relation operator field (previous type field))`. */
 function readRelation(form: Declaration): Read<Relation> {
   return Either.gen(function* () {
     yield* checkAttributes(form, []);
@@ -307,24 +305,24 @@ function readRelation(form: Declaration): Read<Relation> {
   });
 }
 
-/** Parses a relation's source, written `(previous act field)`. The act is a performative or `(fact name)`. */
+/** Read `(previous type field)` or `(previous (fact name) field)`. */
 function readSource(node: SExpression): Read<Relation["source"]> {
-  const [head, act, field, ...rest] = node.kind === "list" ? node.values : [];
+  const [head, earlier, field, ...rest] =
+    node.kind === "list" ? node.values : [];
   const named = symbol(field);
   if (symbol(head) !== "previous" || named === undefined || rest.length !== 0) {
-    return Either.left("A value source is (previous act field).");
+    return Either.left(
+      "A value source is (previous message-type field) or (previous (fact name) field).",
+    );
   }
-  const fact = factOf(act);
-  const performative = symbol(act);
+  const fact = factOf(earlier);
   if (fact !== undefined) {
-    return Either.right({ act: { kind: "fact", fact }, field: named });
+    return Either.right({ fact, field: named });
   }
-  return performative === undefined
-    ? Either.left("An act reference names one act or (fact name).")
-    : Either.right({
-        act: { kind: "performative", performative },
-        field: named,
-      });
+  const type = symbol(earlier);
+  return type === undefined
+    ? Either.left("Name a message type or (fact name).")
+    : Either.right({ type, field: named });
 }
 
 /** Returns the name in `(fact name)`, or undefined if the node is not that. */
@@ -336,7 +334,7 @@ function factOf(node?: SExpression): string | undefined {
     : undefined;
 }
 
-/** Parses a list into a declaration. The first item is the keyword. For `norm`, `act`, `field` and `relation`, the second item is the name. */
+/** Parses a list into a declaration. The first item is the keyword. For `norm`, `message`, `field` and `relation`, the second item is the name. */
 function readDeclaration(node: SExpression): Read<Declaration> {
   if (node.kind !== "list") {
     return Either.left("Expected a parenthesized declaration.");
@@ -345,9 +343,7 @@ function readDeclaration(node: SExpression): Read<Declaration> {
   if (head?.kind !== "symbol") {
     return Either.left("A declaration starts with a symbol.");
   }
-  const named = ["norm", "message", "act", "field", "relation"].includes(
-    head.value,
-  );
+  const named = ["norm", "message", "field", "relation"].includes(head.value);
   const first = tail[0];
   if (named && (first?.kind !== "symbol" || first.value.startsWith(":"))) {
     return Either.left("The declaration needs a name.");

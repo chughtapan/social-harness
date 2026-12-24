@@ -27,7 +27,7 @@ const fieldTypes = {
   list: ":type list :max-items 2",
 } as const;
 
-/** The fields of an act's form: distinct names, each with a type and whether it is optional. */
+/** The fields of a message's form: distinct names, each with a type and whether it is optional. */
 const fields = fc.uniqueArray(
   fc.record({
     name: fc
@@ -56,10 +56,10 @@ function document(declared: Fields, extra: Splices = {}) {
   );
   return [
     `(norm sample${extra.norm ?? ""})`,
-    `(act open :by client :starts true :sets begun${extra.open ?? ""}`,
+    `(message open :by client :starts true :sets begun${extra.open ?? ""}`,
     ...lines,
     ")",
-    `(act close :by (client server) :when begun :ends true${extra.close ?? ""})`,
+    `(message close :by (client server) :when begun :ends true${extra.close ?? ""})`,
   ].join("\n");
 }
 
@@ -87,7 +87,7 @@ vitestIt(
       fc.property(fields, (declared) => {
         const text = document(declared);
         const norm = Either.getOrThrow(compileNorm(text));
-        const open = norm.forms.find((form) => form.performative === "open");
+        const open = norm.forms.find((form) => form.name === "open");
         expect(norm.document).toBe(text);
         expect(
           open?.fields.map(({ name, type, optional }) => ({
@@ -165,7 +165,7 @@ vitestIt.each([
   (...[, declared, expected]) => {
     expect(
       refused(
-        `(norm sample)\n(act open :by client :starts true :ends true (field topic ${declared}))`,
+        `(norm sample)\n(message open :by client :starts true :ends true (field topic ${declared}))`,
       ),
     ).toBe(expected);
   },
@@ -176,7 +176,7 @@ vitestIt.each([
   ["a fact it clears", ":ends true)", ":ends true :clears absent)"],
   ["a fact it waits on", ":ends true)", ":ends true :after (absent wait))"],
   [
-    "an act a relation reads",
+    "a message a relation reads",
     ":ends true)",
     ":ends true (field copy :type string) (relation equals copy (previous absent copy)))",
   ],
@@ -186,7 +186,7 @@ vitestIt.each([
     ":ends true (relation equals absent (previous open absent)))",
   ],
   [
-    "a field of the act a relation reads",
+    "a field of the message a relation reads",
     ":ends true)",
     ":ends true (field copy :type string) (relation equals copy (previous open absent)))",
   ],
@@ -214,22 +214,22 @@ vitestIt.each(["member", "subset"])(
 
 /** A norm whose `poll` waits a delay after `hold` and repeats its topic. */
 const waiting = `(norm waiting)
-(act hold :by client :starts true :sets held
+(message hold :by client :starts true :sets held
   (field wait :type integer :minimum 0)
   (field topic :type string))
-(act poll :by client :when held :after (held wait) :ends true
+(message poll :by client :when held :after (held wait) :ends true
   (field copy :type string)
   (relation equals copy (previous hold topic)))
 `;
 
 vitestIt.each([
   [
-    "a delay after a fact its act does not wait on",
+    "a delay after a fact its message does not wait on",
     ":when held :after (held wait)",
     ":after (held wait)",
   ],
   [
-    "a relation that reads an optional field of an earlier act",
+    "a relation that reads an optional field of an earlier message",
     "(field topic :type string)",
     "(field topic :type string :optional true)",
   ],
@@ -250,7 +250,7 @@ vitestIt(
         [
           "; a comment before the header",
           '(norm quoted :description "a \\"b\\" (c); d\\n")',
-          "(act ask :by client :starts true :ends true ; a trailing comment",
+          "(message ask :by client :starts true :ends true ; a trailing comment",
           '  (field words :type string :description "Say (please); then \\\\ ask."))',
         ].join("\n"),
       ),
@@ -263,10 +263,10 @@ vitestIt(
   },
 );
 
-/** A document of the norm `name`, whose one act opens and ends an instance. */
+/** A document of the norm `name`, whose one message opens and ends an instance. */
 const documentOf = (name: string) =>
   `(norm ${name})
-(act ask :by client :starts true :ends true)
+(message ask :by client :starts true :ends true)
 `;
 
 vitestIt(
