@@ -15,11 +15,11 @@ import {
   type Field,
   type FieldValue,
   type Form,
-  type Format,
+  hasFormat,
   isList,
+  isSatisfied,
   judgedFields,
   type Norm,
-  type Relation,
   type Role,
   type Shape,
 } from "./norm.js";
@@ -484,55 +484,6 @@ function satisfiesRelations(
   });
 }
 
-/** Whether `actual` satisfies the operator against `expected`: equal to it, one of its items, or a subset of its items. */
-function isSatisfied(
-  operator: Relation["operator"],
-  actual: FieldValue,
-  expected: FieldValue,
-) {
-  const among = (item: FieldValue) =>
-    isList(expected) && expected.some((other) => isEqual(item, other));
-  switch (operator) {
-    case "equals":
-      return isEqual(actual, expected);
-    case "member":
-      return among(actual);
-    case "subset":
-      return isList(actual) && actual.every(among);
-    default: {
-      const exhaustive: never = operator;
-      return exhaustive;
-    }
-  }
-}
-
-/** Whether two values are the same: lists in the same order, and records with the same fields in any order. */
-function isEqual(left: FieldValue, right: FieldValue): boolean {
-  if (isList(left) && isList(right)) {
-    return (
-      left.length === right.length &&
-      left.every((item, index) => {
-        const other = right[index];
-        return other !== undefined && isEqual(item, other);
-      })
-    );
-  }
-  if (!isRecord(left) || !isRecord(right)) {
-    return left === right;
-  }
-  const names = Object.keys(left);
-  return (
-    names.length === Object.keys(right).length &&
-    names.every((name) => {
-      const mine = left[name];
-      const theirs = Object.hasOwn(right, name) ? right[name] : undefined;
-      return (
-        mine !== undefined && theirs !== undefined && isEqual(mine, theirs)
-      );
-    })
-  );
-}
-
 /** Finds the earlier act a relation refers to: the act that set a fact, or the latest act with a performative. Returns undefined if it is not in the reply chain. */
 function earlierAct(
   instance: Instance,
@@ -669,51 +620,6 @@ function acceptsRecord(fields: readonly Field[], value: FieldValue): boolean {
       return entry === undefined ? field.optional : accepts(field, entry);
     })
   );
-}
-
-const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
-const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)`;
-/**
- * Whether `text` is written in `format`. A date must also be a real calendar
- * date, so `2026-02-30` is not one. Letters are upper case.
- */
-function hasFormat(text: string, format: Format): boolean {
-  switch (format) {
-    case "date":
-      return new RegExp(`^${DATE}$`, "u").test(text) && isCalendarDate(text);
-    case "time":
-      return new RegExp(`^${TIME}$`, "u").test(text);
-    case "date-time":
-      return (
-        new RegExp(`^${DATE}T${TIME}$`, "u").test(text) &&
-        isCalendarDate(text.slice(0, 10))
-      );
-    case "duration":
-      return isDuration(text);
-    default: {
-      const exhaustive: never = format;
-      return exhaustive;
-    }
-  }
-}
-
-/** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */
-function isDuration(text: string): boolean {
-  const [days = "", time, ...more] = text.slice(1).split("T");
-  if (!text.startsWith("P") || more.length > 0 || time === "") {
-    return false;
-  }
-  return (
-    days + (time ?? "") !== "" &&
-    /^(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u.test(days) &&
-    /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u.test(time ?? "")
-  );
-}
-
-/** Whether a `YYYY-MM-DD` text names a day that exists. */
-function isCalendarDate(date: string): boolean {
-  const day = new Date(`${date}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(date);
 }
 
 /** Whether `value` is within the inclusive bounds. A missing bound is not checked. */

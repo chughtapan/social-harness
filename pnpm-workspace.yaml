@@ -33,7 +33,6 @@ catalog:
   "@types/node": ^25.5.0
   "@typescript/native": npm:typescript@7.0.2
   ajv: 8.18.0
-  ajv-formats: 3.0.1
   drizzle-orm: 0.45.4
   effect: ^3.22.0
   eslint: ^9

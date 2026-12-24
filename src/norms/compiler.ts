@@ -7,7 +7,7 @@
  * form refers to exists, and every turn rule can be evaluated.
  */
 
-import { Array, Either, Option } from "effect";
+import { Array, Either, type JSONSchema, Option } from "effect";
 import { readNorm } from "./lisp.js";
 import {
   type Delay,
@@ -26,6 +26,31 @@ type Applied = readonly [broken: boolean, rule: string];
 
 const NAME_RULE =
   "A norm, an act, a field and a fact each have a lowercase name: a letter, then letters, digits or hyphens, 64 characters at most.";
+
+/** Parse all documents before publishing any of their norms. */
+export function compileDocuments(documents: readonly string[]) {
+  return Either.all(documents.map(compileNorm)).pipe(
+    Either.filterOrLeft(
+      (norms) => norms.length > 0,
+      () => "there is no norm document",
+    ),
+    Either.filterOrLeft(
+      (norms) => new Set(norms.map((norm) => norm.name)).size === norms.length,
+      () => "two documents name the same norm",
+    ),
+  );
+}
+
+/** Translate the Lisp shorthand to the same definition that the norm service validates. */
+export function definitionOf({ name, description, forms }: Norm) {
+  return {
+    name,
+    description,
+    messageTypes: Object.fromEntries(
+      forms.map((form) => [form.performative, definitionOfMessage(form)]),
+    ),
+  };
+}
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 export function compileNorm(document: string): Either.Either<Norm, string> {
@@ -84,6 +109,10 @@ function brokenFormRule(
   return Option.orElse(
     firstBroken([
       [!fieldNames.every(isName), NAME_RULE],
+      [
+        fieldNames.includes("type"),
+        "A top-level field cannot use the message selector type.",
+      ],
       [
         new Set(fieldNames).size !== fieldNames.length,
         "Field names must be unique within a form.",
@@ -281,4 +310,73 @@ function firstBroken(applied: readonly Applied[]): Option.Option<string> {
     Array.findFirst(applied, ([broken]) => broken),
     ([, rule]) => rule,
   );
+}
+
+function definitionOfMessage(form: Form) {
+  const { by, starts, ends, when, clears, sets, max, delay, relations } = form;
+  const senders = by.kind === "roles" ? by.roles : { recipientOf: by.fact };
+  const base = { senders, fields: objectSchema(form.fields), starts, ends };
+  if (starts) {
+    return ends ? base : { ...base, sets };
+  }
+  return {
+    ...base,
+    when,
+    ...(ends ? {} : { clears, sets }),
+    max,
+    after: delay,
+    relations: relations.map(relationOf),
+  };
+}
+
+function fieldSchema(shape: Shape): JSONSchema.JsonSchema7 {
+  if (shape.type === "record") {
+    return objectSchema(shape.fields);
+  }
+  if (shape.type === "list") {
+    const { item, format, minItems, maxItems } = shape;
+    return {
+      type: "array",
+      items:
+        item === undefined
+          ? { type: "string", minLength: 1, format }
+          : fieldSchema(item),
+      minItems,
+      maxItems,
+    };
+  }
+  if (shape.type === "string" || shape.type === "boolean") {
+    return shape;
+  }
+  return shape.type === "integer"
+    ? { ...shape, type: "integer" }
+    : { ...shape, type: "number" };
+}
+
+function objectSchema(fields: readonly Field[]): JSONSchema.JsonSchema7Object {
+  const required: string[] = [];
+  const properties = fields.map(({ name, description, optional, ...shape }) => {
+    if (!optional) {
+      required.push(name);
+    }
+    return [name, { ...fieldSchema(shape), description }] as const;
+  });
+  return {
+    type: "object",
+    properties: Object.fromEntries(properties),
+    required,
+    additionalProperties: false,
+  };
+}
+
+function relationOf({ field, operator, source }: Relation) {
+  const previous = source.act;
+  return {
+    field,
+    operator,
+    source:
+      previous.kind === "fact"
+        ? { fact: previous.fact, field: source.field }
+        : { type: previous.performative, field: source.field },
+  };
 }
