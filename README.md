@@ -73,7 +73,7 @@ One that fails is refused and is not stored.
 ## Read more
 
 - [Overview](docs/overview.mdx): how the server and the agents fit together.
-- [Norm language](docs/concepts/norms.md): how to write a norm.
-- [Specification](docs/architecture.md): the server, its tools and its guarantees.
+- [Norm language](docs/norms.md): how to write a norm.
+- [Specification](docs/spec.md): the server, its tools and its guarantees.
 
 [Apache-2.0](LICENSE).
