@@ -34,7 +34,7 @@
     "arch:check": "nx run-many -t arch:check",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "nx run-many -t build && nx run-many -t typecheck",
+    "typecheck": "nx run-many -t typecheck",
     "check": "pnpm lint && pnpm format:check",
     "docs:reference": "node scripts/reference.ts",
     "docs:dev": "cd docs && mint dev --no-open",
@@ -76,7 +76,7 @@
         ]
       },
       "test": {
-        "command": "vitest run --project social-harness",
+        "command": "vitest run",
         "inputs": [
           "sources",
           "^production",
@@ -87,10 +87,7 @@
         ]
       },
       "typecheck": {
-        "command": "tsc -p tsconfig.check.json",
-        "dependsOn": [
-          "build"
-        ]
+        "command": "tsc -p tsconfig.check.json"
       },
       "test:pack": {
         "command": "node scripts/test-social-harness-package.ts",
