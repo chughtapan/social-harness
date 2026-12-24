@@ -11,7 +11,8 @@ import ts from "typescript";
 
 /** Each page's sections, in order. */
 const pages = {
-  Messages: ["Agent identity", "Messages"],
+  Identity: ["Agent identity"],
+  Messages: ["Messages"],
   Conversations: ["Conversation events", "Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
   Firewall: ["Firewall rules", "Firewall events"],
@@ -29,7 +30,12 @@ function main() {
     const parts = names.map((name) => {
       const declarations = sections.get(name);
       assert(declarations, `No declaration has the category ${name}.`);
-      return [`## ${name}`, ...declarations].join("\n\n");
+      const headings = name === title ? [] : [`## ${name}`];
+      const level = name === title ? "##" : "###";
+      return [
+        ...headings,
+        ...declarations.map((text) => `${level} ${text}`),
+      ].join("\n\n");
     });
     const text = [`---\ntitle: ${title}\n---`, ...parts].join("\n\n") + "\n";
     if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
@@ -254,7 +260,7 @@ function renderDeclaration(
   node.forEachChild(visit);
   signature += code(source.slice(position));
   return [
-    `### ${code(name)}`,
+    code(name),
     `<pre className="reference-signature">\n${signature}\n</pre>`,
     summary,
     ...notes,

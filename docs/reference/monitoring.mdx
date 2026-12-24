@@ -36,7 +36,7 @@ The message at which it raised the alert.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>` {`
-`   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/messages#agentcard)`;`
+`   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `   readonly  `[`reason`](#monitoringfinding-reason)`: string;`
 `}`
@@ -82,7 +82,7 @@ The name a deployment assigns to a signature.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
-`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/messages#agentcard)`;`
+`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
 `}`
 </pre>
@@ -150,7 +150,7 @@ A stored message with its firewall result.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/messages#agentcard)`;`
+`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
