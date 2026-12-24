@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it as vitestIt } from "vitest";
+import { compileDefinitions } from "../norms.js";
 import { compileNorm } from "./compiler.js";
 import { compileNorms } from "./hosted.js";
 
@@ -33,7 +34,7 @@ const fields = fc.uniqueArray(
   fc.record({
     name: fc
       .stringMatching(/^[a-z][a-z0-9-]{0,7}$/u)
-      .filter((name) => name !== "norm"),
+      .filter((name) => name !== "norm" && name !== "type"),
     type: fc.constantFrom<keyof typeof fieldTypes>("string", "integer", "list"),
     optional: fc.boolean(),
   }),
@@ -73,8 +74,8 @@ it("compiles every shipped norm document to the norm its file is named for", () 
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const document = yield* fs.readFileString(join(shipped, file));
-      expect(compileNorm(document)).toMatchObject(
-        Either.right({ name: file.replace(/\.lisp$/u, ""), document }),
+      expect(compileDefinitions([document])).toMatchObject(
+        Either.right([{ name: file.replace(/\.lisp$/u, ""), document }]),
       );
     }
   }).pipe(Effect.provide(NodeContext.layer)));

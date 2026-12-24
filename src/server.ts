@@ -261,7 +261,7 @@ function conversationReader(
           client ??= message.sender;
         }
         if (pair.check.type === "allowed") {
-          restoreInstance(norms, active, message);
+          restoreInstance(norms, active, message, pair.check.timestamp);
         }
       }
       cursor = page.cursor;
@@ -280,12 +280,13 @@ function restoreInstance(
   norms: ReadonlyMap<string, Norm>,
   active: Map<string, Instance>,
   message: Message,
+  timestamp: number,
 ) {
   const instance = instanceOf(norms, active, message);
   if (instance === undefined) {
     return;
   }
-  const next = applyAllowed(instance, message);
+  const next = applyAllowed(instance, message, timestamp);
   if (next.state === "active") {
     active.set(next.norm.name, next);
   } else {

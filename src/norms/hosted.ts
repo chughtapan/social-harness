@@ -1,10 +1,15 @@
 /** @file The Lisp documents and exchanges consumed by the hosted endpoints. */
 
 import { Either, Schema } from "effect";
-import { compileNorm } from "./compiler.js";
+import { compileDocuments } from "./compiler.js";
 import { readAct } from "./lisp.js";
 import { type FieldValue, isName, judgedFields } from "./norm.js";
 import { type Finding, type Sent, structureCheck } from "./structure-check.js";
+
+/** Checked norm declarations. */
+export { compileDocuments, definitionOf } from "./compiler.js";
+/** Formats and relation operators used by both syntax and schema validation. */
+export { FORMATS, hasFormat, isSatisfied } from "./norm.js";
 
 /** Instructions for writing an act, addressed to an agent. */
 export { ACT_SYNTAX } from "./lisp.js";
@@ -104,15 +109,7 @@ export interface Norms {
 export function compileNorms(
   documents: readonly string[],
 ): Either.Either<Norms, string> {
-  return Either.all(documents.map(compileNorm)).pipe(
-    Either.filterOrLeft(
-      (norms) => norms.length > 0,
-      () => "there is no norm document",
-    ),
-    Either.filterOrLeft(
-      (norms) => new Set(norms.map((norm) => norm.name)).size === norms.length,
-      () => "two documents name the same norm",
-    ),
+  return compileDocuments(documents).pipe(
     Either.map((norms) => ({
       documents: norms.map((norm) => ({
         name: norm.name,

@@ -272,7 +272,11 @@ export function firewall(rules: readonly FirewallRule[]): FirewallRule {
     message: Message,
     ctx: FirewallCtx,
   ) {
-    const result = transition(ctx.instance, message);
+    const result = transition(
+      ctx.instance,
+      message,
+      yield* Clock.currentTimeMillis,
+    );
     if (result.type === "rejected") {
       return { type: "blocked", feedback: result.feedback } as const;
     }

@@ -1,8 +1,14 @@
 /** @file Published norms, the facts held by an instance and the schemas for message fields. */
 import { Ajv } from "ajv";
-import formats, { type FormatsPlugin } from "ajv-formats";
 import { Either, type JSONSchema, Order, Predicate, Schema } from "effect";
 import type { Message } from "./messages.js";
+import {
+  compileDocuments,
+  definitionOf,
+  FORMATS,
+  hasFormat,
+  isSatisfied,
+} from "./norms/hosted.js";
 
 /** The hosted endpoints consume the compiler and the Lisp wire format. */
 export {
@@ -17,7 +23,10 @@ export {
   writeAct,
 } from "./norms/hosted.js";
 
-const validator = makeValidator(formats);
+const validator = new Ajv({ ownProperties: true, addUsedSchema: false });
+for (const format of FORMATS) {
+  validator.addFormat(format, (text: string) => hasFormat(text, format));
+}
 
 const fields = Schema.declare<JSONSchema.JsonSchema7Object>(
   (input): input is JSONSchema.JsonSchema7Object => {
@@ -44,24 +53,33 @@ export const messageTypeRef = Schema.Struct({
   norm: normName,
   type: messageTypeName,
 });
-const common = {
-  senders: Schema.NonEmptyArray(Schema.Literal("client", "server")),
-  fields,
-};
+const roles = Schema.NonEmptyArray(Schema.Literal("client", "server"));
+const delay = Schema.Struct({ fact, secondsField: Schema.NonEmptyString });
+const relation = Schema.Struct({
+  field: Schema.NonEmptyString,
+  operator: Schema.Literal("equals", "member", "subset"),
+  source: Schema.Union(
+    Schema.Struct({ type: messageTypeName, field: Schema.NonEmptyString }),
+    Schema.Struct({ fact, field: Schema.NonEmptyString }),
+  ),
+});
 const yes = Schema.Literal(true);
 const no = Schema.Literal(false);
+const initial = { fields, starts: yes, senders: roles };
+const followUp = {
+  fields,
+  starts: no,
+  senders: Schema.Union(roles, Schema.Struct({ recipientOf: fact })),
+  when: facts,
+  max: Schema.optional(Schema.Int.pipe(Schema.positive())),
+  after: Schema.optional(delay),
+  relations: Schema.optional(Schema.Array(relation)),
+};
 const messageType = Schema.Union(
-  Schema.Struct({ ...common, starts: yes, ends: no, sets: facts }),
-  Schema.Struct({
-    ...common,
-    starts: no,
-    ends: no,
-    when: facts,
-    clears: facts,
-    sets: facts,
-  }),
-  Schema.Struct({ ...common, starts: no, ends: yes, when: facts }),
-  Schema.Struct({ ...common, starts: yes, ends: yes }),
+  Schema.Struct({ ...initial, ends: no, sets: facts }),
+  Schema.Struct({ ...followUp, ends: no, clears: facts, sets: facts }),
+  Schema.Struct({ ...followUp, ends: yes }),
+  Schema.Struct({ ...initial, ends: yes }),
 );
 const norm = Schema.Struct({
   name: normName,
@@ -79,10 +97,19 @@ interface NewInstance {
   readonly norm: Norm;
 }
 
+interface PreviousMessage {
+  readonly fromServer: boolean;
+  readonly fields: Message["fields"];
+  readonly timestamp: number;
+  readonly count: number;
+}
+
 interface ActiveInstance {
   readonly state: "active";
   readonly norm: Norm;
   readonly facts: typeof facts.Type;
+  readonly setters: ReadonlyMap<typeof fact.Type, PreviousMessage>;
+  readonly latest: ReadonlyMap<string, PreviousMessage>;
 }
 
 interface EndedInstance {
@@ -128,6 +155,21 @@ export const messageNorm = Either.getOrThrow(
   }),
 );
 
+/** Compile each published message type and its field schema once. */
+export function compileDefinitions(documents: readonly string[]) {
+  return Either.gen(function* () {
+    const declarations = yield* compileDocuments(documents);
+    return yield* Either.all(
+      declarations.map((declaration) =>
+        Either.map(readDefinition(definitionOf(declaration)), (norm) => ({
+          ...norm,
+          document: declaration.document,
+        })),
+      ),
+    );
+  });
+}
+
 /**
  * Checks a message against an instance of its norm.
  * A starting message requires a new instance.
@@ -137,6 +179,7 @@ export const messageNorm = Either.getOrThrow(
 export function transition(
   instance: Instance,
   message: Message,
+  timestamp: number,
 ): TransitionResult {
   const { norm, type, ...content } = message.fields;
   if (norm !== instance.norm.name) {
@@ -150,17 +193,40 @@ export function transition(
   if (feedback.length > 0) {
     return { type: "rejected", feedback };
   }
-  return advance(
-    instance,
-    definition,
-    message.sender === "server" ? "server" : "client",
-  );
+  const sender = message.sender === "server" ? "server" : "client";
+  const { senders } = definition;
+  if (!("recipientOf" in senders) && !senders.includes(sender)) {
+    return reject(`The ${sender} may not send this message type.`);
+  }
+  if (definition.starts) {
+    if (instance.state !== "new") {
+      return reject(`A new ${instance.norm.name} instance is required.`);
+    }
+  } else {
+    if (instance.state !== "active") {
+      return reject(`Start a ${instance.norm.name} instance first.`);
+    }
+    const problem = followUpError(instance, definition, message, timestamp);
+    if (problem !== undefined) {
+      return reject(problem);
+    }
+  }
+  return {
+    type: "accepted",
+    instance: nextInstance(instance, definition, message, timestamp),
+  };
 }
 
-/** Restore only the facts from an allowed message, without rechecking its content. */
-export function applyAllowed(instance: Instance, message: Message): Instance {
+/** Restore an allowed message without repeating the firewall check. */
+export function applyAllowed(
+  instance: Instance,
+  message: Message,
+  timestamp: number,
+): Instance {
   const type = messageTypeOf(instance.norm, message.fields.type);
-  return type === undefined ? instance : nextInstance(instance, type);
+  return type === undefined
+    ? instance
+    : nextInstance(instance, type, message, timestamp);
 }
 
 /** Validate the published definition and compile the field schemas before accepting traffic. */
@@ -176,7 +242,7 @@ function readDefinition(input: unknown): Either.Either<Norm, string> {
         catch: (error) => String(error),
       });
     }
-    const problem = sequenceError(result, types);
+    const problem = sequenceError(types);
     if (problem !== undefined) {
       return yield* Either.left(problem);
     }
@@ -206,8 +272,8 @@ function fieldErrors(
   );
 }
 
-/** Reuse the runtime transitions to find a complete exchange and the facts it can establish. */
-function sequenceError(norm: Norm, types: readonly MessageType[]) {
+/** Check which facts are reachable from a starting message. */
+function sequenceError(types: readonly MessageType[]) {
   const missing = new Set(
     types.flatMap((type) => {
       if (type.starts) {
@@ -216,21 +282,26 @@ function sequenceError(norm: Norm, types: readonly MessageType[]) {
       return type.ends ? type.when : [...type.when, ...type.clears];
     }),
   );
-  // A set of facts has the same possible moves however the instance reached it.
-  const states = new Map<string, Instance>([["new", { state: "new", norm }]]);
+  const states = new Map<
+    string,
+    ReadonlyMap<typeof fact.Type, boolean> | undefined
+  >([["new", undefined]]);
   let complete = false;
   for (const current of states.values()) {
     for (const type of types) {
-      const next = advance(current, type, type.senders[0]);
-      if (next.type === "rejected") {
+      const enabled = type.starts
+        ? current === undefined
+        : current !== undefined && type.when.every((name) => current.has(name));
+      if (!enabled) {
         continue;
       }
-      if (next.instance.state === "ended") {
+      if (type.ends) {
         complete = true;
       } else {
-        const active = [...next.instance.facts].sort(Order.string);
-        active.forEach((value) => missing.delete(value));
-        states.set(JSON.stringify(active), next.instance);
+        const active = nextFacts(type, true, current);
+        const names = [...active.keys()].sort(Order.string);
+        names.forEach((value) => missing.delete(value));
+        states.set(JSON.stringify(names), active);
       }
       if (complete && missing.size === 0) {
         return undefined;
@@ -243,43 +314,106 @@ function sequenceError(norm: Norm, types: readonly MessageType[]) {
   return "A norm needs a sequence that starts and ends an instance.";
 }
 
-/** Check the sender and facts before computing the next instance. */
-function advance(
-  instance: Instance,
-  type: MessageType,
-  sender: "client" | "server",
+function followUpError(
+  instance: ActiveInstance,
+  type: Extract<MessageType, { starts: false }>,
+  message: Message,
+  timestamp: number,
 ) {
-  if (!type.senders.includes(sender)) {
-    return reject(`The ${sender} may not send this message type.`);
+  const missing = type.when.filter((value) => !instance.setters.has(value));
+  if (missing.length > 0) {
+    return `This message requires ${missing.join(", ")}.`;
   }
-  const { norm } = instance;
-  if (type.starts && instance.state !== "new") {
-    return reject(`A new ${norm.name} instance is required.`);
-  }
-  if (!type.starts) {
-    if (instance.state !== "active") {
-      return reject(`Start a ${norm.name} instance first.`);
-    }
-    const missing = type.when.filter(
-      (value) => !instance.facts.includes(value),
-    );
-    if (missing.length > 0) {
-      return reject(`This message requires ${missing.join(", ")}.`);
+  if ("recipientOf" in type.senders) {
+    const setter = instance.setters.get(type.senders.recipientOf);
+    if (!setter || setter.fromServer === (message.sender === "server")) {
+      return `Only the recipient of the message that set ${type.senders.recipientOf} may reply.`;
     }
   }
-  return { type: "accepted", instance: nextInstance(instance, type) } as const;
+  if (type.max !== undefined) {
+    const previous = instance.latest.get(String(message.fields.type));
+    if (previous !== undefined && previous.count >= type.max) {
+      return `This instance allows at most ${type.max} messages of this type.`;
+    }
+  }
+  if (
+    type.after !== undefined &&
+    pendingDelay(instance, type.after, timestamp)
+  ) {
+    return `Wait the number of seconds in ${type.after.secondsField} before sending this message.`;
+  }
+  const failed = type.relations?.find(
+    (rule) => !matches(instance, message, rule),
+  );
+  if (failed) {
+    return `The field ${failed.field} must satisfy ${failed.operator} against ${failed.source.field}.`;
+  }
+  return undefined;
 }
 
 function nextInstance(
   instance: Instance,
   type: MessageType,
+  message: Message,
+  timestamp: number,
 ): ActiveInstance | EndedInstance {
   const { norm } = instance;
   if (type.ends) {
     return { norm, state: "ended" };
   }
-  const before = instance.state === "active" ? instance.facts : [];
-  return { norm, state: "active", facts: nextFacts(before, type) };
+  const previous = instance.state === "active" ? instance : undefined;
+  const latest = new Map(previous?.latest);
+  const key = String(message.fields.type);
+  const record = {
+    fromServer: message.sender === "server",
+    fields: message.fields,
+    timestamp,
+    count: (latest.get(key)?.count ?? 0) + 1,
+  };
+  latest.set(key, record);
+  const setters = nextFacts(type, record, previous?.setters);
+  return {
+    norm,
+    state: "active",
+    get facts() {
+      return [...setters.keys()];
+    },
+    latest,
+    setters,
+  };
+}
+
+/** A relation compares one field with the message that set a fact or the latest of a type. */
+function matches(
+  instance: ActiveInstance,
+  message: Message,
+  { field, operator, source }: typeof relation.Type,
+) {
+  const earlier =
+    "fact" in source
+      ? instance.setters.get(source.fact)
+      : instance.latest.get(source.type);
+  const expected = earlier?.fields[source.field];
+  const actual = message.fields[field];
+  return (
+    actual !== undefined &&
+    expected !== undefined &&
+    isSatisfied(operator, actual, expected)
+  );
+}
+
+function pendingDelay(
+  instance: ActiveInstance,
+  after: typeof delay.Type,
+  now: number,
+) {
+  const setter = instance.setters.get(after.fact);
+  const seconds = setter?.fields[after.secondsField];
+  return (
+    !setter ||
+    typeof seconds !== "number" ||
+    now < setter.timestamp + seconds * 1000
+  );
 }
 
 function reject(reason: string): TransitionRejectedResult {
@@ -287,28 +421,19 @@ function reject(reason: string): TransitionRejectedResult {
 }
 
 /** Clears precede sets. A fact that is already set is still a single fact. */
-function nextFacts(
-  before: typeof facts.Type,
-  message: Extract<MessageType, { ends: false }>,
+function nextFacts<A>(
+  type: Extract<MessageType, { ends: false }>,
+  value: A,
+  before?: ReadonlyMap<typeof fact.Type, A>,
 ) {
-  if (message.starts) {
-    return [...new Set(message.sets)];
+  const current = new Map(before);
+  if (!type.starts) {
+    for (const name of type.clears) {
+      current.delete(name);
+    }
   }
-  return [
-    ...new Set([
-      ...before.filter((value) => !message.clears.includes(value)),
-      ...message.sets,
-    ]),
-  ];
-}
-
-/** Ajv-formats publishes a CommonJS function with a default export. */
-function makeValidator(plugin: FormatsPlugin | { default: FormatsPlugin }) {
-  const install = typeof plugin === "function" ? plugin : plugin.default;
-  return install(new Ajv({ ownProperties: true, addUsedSchema: false }), [
-    "date",
-    "time",
-    "date-time",
-    "duration",
-  ]);
+  for (const name of type.sets) {
+    current.set(name, value);
+  }
+  return current;
 }

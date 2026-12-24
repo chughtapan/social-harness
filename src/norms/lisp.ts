@@ -78,9 +78,12 @@ export function readNorm(document: string): Read<Norm> {
     const [header, ...body] = yield* Either.all(
       expressions.map(readDeclaration),
     );
-    if (header?.kind !== "norm" || body.some(({ kind }) => kind !== "act")) {
+    if (
+      header?.kind !== "norm" ||
+      body.some(({ kind }) => kind !== "message" && kind !== "act")
+    ) {
       return yield* Either.left(
-        "A document starts with one norm declaration followed by act declarations.",
+        "A document starts with one norm declaration followed by message declarations.",
       );
     }
     yield* checkAttributes(header, [":description"]);
@@ -485,7 +488,9 @@ function readDeclaration(node: SExpression): Read<Declaration> {
   if (head?.kind !== "symbol") {
     return Either.left("A declaration starts with a symbol.");
   }
-  const named = ["norm", "act", "field", "relation"].includes(head.value);
+  const named = ["norm", "message", "act", "field", "relation"].includes(
+    head.value,
+  );
   const first = tail[0];
   if (named && (first?.kind !== "symbol" || first.value.startsWith(":"))) {
     return Either.left("The declaration needs a name.");
