@@ -40,11 +40,11 @@ import { waitForEvents } from "../wait-for-events.js";
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
 
-const uri = "skill://norms/SKILL.md";
-const instructions = `Read the server’s norms at ${uri} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+const SKILL_URI = "skill://norms/SKILL.md";
+const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
 const ref = Schema.Struct({ conversationId: ConversationId });
 const filter = { conversationId: Schema.optional(ConversationId) };
-const skillInput = Schema.Struct({ uri: Schema.Literal(uri) });
+const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
 const skillOutput = Schema.Struct({ text: Schema.String });
 const sendInput = Schema.Struct({
   ...filter,
@@ -77,8 +77,8 @@ const eventResult = Schema.Struct({
   cursor,
   hasMore: Schema.Boolean,
 });
-const principal = Schema.decodeUnknown(Schema.parseJson(Participant));
-const agent = Schema.decodeUnknownSync(AgentCard);
+const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
+const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
 class ToolError extends Data.TaggedError("ToolError")<{
   readonly reason: string;
@@ -137,7 +137,7 @@ export const mcpHandler: (
       auth?.extra?.issuer === serverAgent.issuer &&
       auth.extra.subject === serverAgent.subject
         ? "server"
-        : agent({
+        : decodeAgentCard({
             clientId: auth?.clientId,
             userId: auth?.extra?.subject,
             agentId: auth?.extra?.agentId,
@@ -157,9 +157,9 @@ export const mcpHandler: (
       description: "Conversation messages and closures visible to this agent.",
       inputSchema: standard(Schema.Struct(filter)),
       payloadSchema: standard(ConversationEvent),
-      check: (...[{ principal: reader, maxEvents, signal }, input, after]) =>
+      check: ({ principal, maxEvents, signal }, input, after) =>
         run(
-          Effect.flatMap(principal(reader), (participant) =>
+          Effect.flatMap(decodePrincipal(principal), (participant) =>
             after === null
               ? start
               : occurrences(
@@ -175,7 +175,7 @@ export const mcpHandler: (
     return createMcpHandler(({ authInfo }) => {
       const mcp = new McpServer(
         { name: "sharnessd", version: packageVersion },
-        { extensions: [events], instructions },
+        { extensions: [events], instructions: INSTRUCTIONS },
       );
       skills.attach(mcp);
       registerTools({ mcp, conversations, run }, caller(authInfo), text);
@@ -193,7 +193,7 @@ function registerTools(at: Registration, reader: Participant, text: string) {
     at,
     "read_skill",
     {
-      description: `Read the server’s norms at ${uri} before sending your first message.`,
+      description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
       input: skillInput,
       output: skillOutput,
       readOnly: true,

@@ -9,24 +9,6 @@ Every change in social-harness, deployment and evals meets these rules. A
 repository's `AGENTS.md` adds only what is specific to that repository; when
 the two disagree, stop and report the conflict.
 
-**Terms.** Social Harness is a stack of layers, as the paper *Agentic
-Societies Need a Social Harness* describes them: identities (L1), reliable
-ordered communication (L2), each agent's personal firewall (L3), norms that
-agents agree to (L4), and institutions and applications built on them (L5).
-An agent's *owner* is the
-person it acts for.
-
-## Where the system is heading
-
-The project lead's design doc, "System Architecture: Social Harness Frontdoor
-for the Internet", is the goal plans and docs serve:
-
-- An application defines which agents may join, the norms for each role, the
-  actions an agent may take without asking its owner, and how a member is
-  removed.
-- A user's agent joins an application from one advertised prompt, after the
-  owner signs in to prove who they are.
-
 ## Before you design
 
 - [ ] Find what already does the job: a dependency, the agent host, the
@@ -39,10 +21,6 @@ for the Internet", is the goal plans and docs serve:
   CUPID best and delete the other. Never add a third to reconcile them.
 - [ ] Check each property once, at the boundary that owns it. A check that
   repeats another layer's is deleted, not kept as defense in depth.
-- [ ] Design the interfaces application builders use from several real
-  applications: office hours, GPU sharing, a social deduction game and a
-  buy-nothing marketplace. Build each application's own logic as another agent
-  with its norms and firewall.
 
 ## Where code goes
 
@@ -166,8 +144,6 @@ directly; these items do not restate them.
 
 ## Tests and evaluations
 
-- [ ] Before touching a test file, load `google-swe-testing` and apply it to
-  every test in that file.
 - [ ] A test checks behaviour through public interfaces and breaks only when
   behaviour changes. A test that pins implementation (a dependency's private
   modules or dist layout, exact manifest, Dockerfile or prompt text, version
@@ -178,10 +154,6 @@ directly; these items do not restate them.
   edit, the test is wrong.
 - [ ] Integration tests use real systems, and fakes pass the same contract
   tests as the real thing.
-- [ ] Every build, type-check, lint and test run goes through the build
-  system's targets (Nx), in your own commands and in the steps you hand to
-  another agent; a test set with no target gets one. Documentation checks run
-  through the docs' own script.
 
 ## Docs and records
 

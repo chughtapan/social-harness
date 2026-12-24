@@ -117,6 +117,7 @@
     }
   },
   "dependencies": {
+    "@datalayer/personal-agent-protocol": "catalog:",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform": "catalog:",
     "@effect/platform-node": "catalog:",

@@ -9,6 +9,9 @@ catalogs:
     '@chughtapan/safer-architecture-lsp':
       specifier: 0.3.2
       version: 0.3.2
+    '@datalayer/personal-agent-protocol':
+      specifier: 1.0.4
+      version: 1.0.4
     '@effect/language-service':
       specifier: ^0.87.1
       version: 0.87.1
@@ -133,6 +136,9 @@ importers:
 
   .:
     dependencies:
+      '@datalayer/personal-agent-protocol':
+        specifier: 'catalog:'
+        version: 1.0.4(@types/react@19.2.14)(immer@9.0.21)(react-dom@19.2.6(react@19.2.3))(react@19.2.3)(zod@3.24.0)
       '@effect/opentelemetry':
         specifier: 'catalog:'
         version: 0.64.0(@effect/platform@0.97.1(effect@3.22.1))(@opentelemetry/api@1.9.1)(@opentelemetry/resources@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.223.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-node@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-web@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/semantic-conventions@1.41.1)(effect@3.22.1)
@@ -310,6 +316,22 @@ packages:
     resolution: {integrity: sha512-hyWVEo/DKYcY5MObojRisYwLPqeqeux9OPeH+2lzj6sOxeLvLgMreXIOhgN8LWiT2DIOgTGr3vG0+rDlOzNjWg==}
     engines: {node: '>=20.19.0'}
     hasBin: true
+
+  '@datalayer/personal-agent-protocol@1.0.4':
+    resolution: {integrity: sha512-0SzcnIXobWr1c51oPnfRB/K5NjUKCTPJ1h3wnUUt55SnuM19BeJpi1W7yT9b8KW1pMHNtUGczSETIQ/3vUANXg==}
+
+  '@datalayer/reactor@1.5.11':
+    resolution: {integrity: sha512-w8MO+ejq6G5uMYS4Gfj+1f/kjizBGYtksnuxQnkGhVV8pM8kD2NLMREwsZat1bOzZAjLpgrez0E23aj/V1EPdA==}
+    peerDependencies:
+      '@module-federation/runtime': '>=0.8'
+      react: '>=18'
+      react-dom: '>=18'
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@module-federation/runtime':
+        optional: true
+      zod:
+        optional: true
 
   '@effect/cluster@0.60.0':
     resolution: {integrity: sha512-O98Qx8jzEBhizhV/nOiqkZx+b0kx0AB1FBX+AKJ8wR8XO5Le44jqFzBwhwcoOVRhKVr2wzp3OE+IthipCVh4Mg==}
@@ -2291,6 +2313,9 @@ packages:
   '@szmarczak/http-timer@5.0.1':
     resolution: {integrity: sha512-+PmQX0PiAYPMeVYe237LJAYvOMYW1j2rH5YROyS3b4CTVJum34HfRvKvAzozHAQG0TnHNdUfY9nCeUyRAs//cw==}
     engines: {node: '>=14.16'}
+
+  '@toon-format/toon@1.4.0':
+    resolution: {integrity: sha512-bjdhhIPjnX2oVk+pKy/nD3bwuESDLX/5fwW0TxwpV7Q4PVNkiRSv1S0sPeuy9TI4PfAlulow1HShdmMTnYvoLg==}
 
   '@tootallnate/quickjs-emscripten@0.23.0':
     resolution: {integrity: sha512-C5Mc6rdnsaJDjO3UpGW/CQTHtCKaYlScZTly4JIu97Jxo/odCiH0ITnDXSJPTOrEKk/ycSZ0AOgTmkDtkOsvIA==}
@@ -4549,6 +4574,9 @@ packages:
   jose@6.2.5:
     resolution: {integrity: sha512-2E5L2yRp03FnwreJLJX8/r7mHiZICCf8kG7fAsTWkSQTDAcc46NIZoQLKy+EJ8sPoJlxyS4OQR5H70LjIZZlIQ==}
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -6698,6 +6726,11 @@ packages:
     peerDependencies:
       zod: ^3.20.0
 
+  zod-to-json-schema@3.25.2:
+    resolution: {integrity: sha512-O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA==}
+    peerDependencies:
+      zod: ^4.6.6
+
   zod@3.24.0:
     resolution: {integrity: sha512-Hz+wiY8yD0VLA2k/+nsg2Abez674dDGTai33SwNvMPuf9uIrBC9eFgIMQxBBbHFxVXi8W+5nX9DcAh9YNSQm/w==}
 
@@ -6706,6 +6739,24 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
+  zustand@5.1.1:
+    resolution: {integrity: sha512-gFaQOZA92bF7cdh3zdiL66Xu3tXPqiSTzCmQBUYqGwwOaEUX+khKyJfY4mSauIOuZ2fJ7f02roWTGBFwa5a0cg==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      immer: '>=9.0.6'
+      react: '>=18.0.0'
+      use-sync-external-store: '>=1.2.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      immer:
+        optional: true
+      react:
+        optional: true
+      use-sync-external-store:
+        optional: true
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -6769,6 +6820,34 @@ snapshots:
       effect: 3.22.1
       typescript: '@typescript/typescript6@6.0.2'
       vscode-languageserver: 9.0.1
+
+  '@datalayer/personal-agent-protocol@1.0.4(@types/react@19.2.14)(immer@9.0.21)(react-dom@19.2.6(react@19.2.3))(react@19.2.3)(zod@3.24.0)':
+    dependencies:
+      '@datalayer/reactor': 1.5.11(@types/react@19.2.14)(immer@9.0.21)(react-dom@19.2.6(react@19.2.3))(react@19.2.3)(zod@3.24.0)
+      jose: 6.3.1
+      yaml: 2.9.1
+    transitivePeerDependencies:
+      - '@module-federation/runtime'
+      - '@types/react'
+      - immer
+      - react
+      - react-dom
+      - use-sync-external-store
+      - zod
+
+  '@datalayer/reactor@1.5.11(@types/react@19.2.14)(immer@9.0.21)(react-dom@19.2.6(react@19.2.3))(react@19.2.3)(zod@3.24.0)':
+    dependencies:
+      '@toon-format/toon': 1.4.0
+      react: 19.2.3
+      react-dom: 19.2.6(react@19.2.3)
+      zod-to-json-schema: 3.25.2(zod@3.24.0)
+      zustand: 5.1.1(@types/react@19.2.14)(immer@9.0.21)(react@19.2.3)
+    optionalDependencies:
+      zod: 3.24.0
+    transitivePeerDependencies:
+      - '@types/react'
+      - immer
+      - use-sync-external-store
 
   '@effect/cluster@0.60.0(@effect/platform@0.97.1(effect@3.22.1))(@effect/rpc@0.76.0(@effect/platform@0.97.1(effect@3.22.1))(effect@3.22.1))(@effect/sql@0.52.0(@effect/experimental@0.61.0(@effect/platform@0.97.1(effect@3.22.1))(effect@3.22.1))(@effect/platform@0.97.1(effect@3.22.1))(effect@3.22.1))(@effect/workflow@0.19.0(@effect/experimental@0.61.0(@effect/platform@0.97.1(effect@3.22.1))(effect@3.22.1))(@effect/platform@0.97.1(effect@3.22.1))(@effect/rpc@0.76.0(@effect/platform@0.97.1(effect@3.22.1))(effect@3.22.1))(effect@3.22.1))(effect@3.22.1)':
     dependencies:
@@ -8729,6 +8808,8 @@ snapshots:
   '@szmarczak/http-timer@5.0.1':
     dependencies:
       defer-to-connect: 2.0.1
+
+  '@toon-format/toon@1.4.0': {}
 
   '@tootallnate/quickjs-emscripten@0.23.0': {}
 
@@ -11160,6 +11241,8 @@ snapshots:
   jiti@2.7.0: {}
 
   jose@6.2.5: {}
+
+  jose@6.3.1: {}
 
   js-tokens@4.0.0: {}
 
@@ -14247,10 +14330,20 @@ snapshots:
     dependencies:
       zod: 3.24.0
 
+  zod-to-json-schema@3.25.2(zod@3.24.0):
+    dependencies:
+      zod: 3.24.0
+
   zod@3.24.0: {}
 
   zod@3.25.76: {}
 
   zod@4.6.7: {}
+
+  zustand@5.1.1(@types/react@19.2.14)(immer@9.0.21)(react@19.2.3):
+    optionalDependencies:
+      '@types/react': 19.2.14
+      immer: 9.0.21
+      react: 19.2.3
 
   zwitch@2.0.4: {}

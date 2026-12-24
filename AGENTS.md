@@ -6,18 +6,18 @@ skill or upstream guide already states. Own as little here as possible:
 - A rule a tool can enforce becomes a lint, type or architecture check, and
   its sentence is deleted.
 - A rule for one kind of work lives in the skill for that work.
-- A rule that is not specific to Social Harness belongs upstream: in the
-  Google guides, safer-by-default, safer-architecture-lsp, Nx or the agent
-  host. Propose it there and link to it; never copy upstream text into this
-  repository. The same holds for code: when a dependency, check or guide
-  falls short, fix it upstream instead of patching or wrapping it here.
+- A rule that is not specific to Social Harness belongs upstream: in
+  safer-by-default, safer-architecture-lsp, Nx or the agent host. Propose it
+  there and link to it; never copy upstream text into this repository. The
+  same holds for code: when a dependency, check or guide falls short, fix it
+  upstream instead of patching or wrapping it here.
 
 ## Skills
 
 Load the skill for the work before starting it. Repository skills live in
-`.agents/skills/`; the rest ship with a dependency or the agent host. When a named
-skill or the language server is not installed, say so and continue with the
-repository's own rules.
+`.agents/skills/`; the rest ship with a dependency or the agent host. When a
+named skill or the language server is not installed, say so and continue with
+the repository's own rules.
 
 | Work | Skill |
 | --- | --- |
@@ -25,19 +25,9 @@ repository's own rules.
 | Boundaries, APIs, data ownership, code organization | `software-architecture`, linked from `@chughtapan/safer-architecture-lsp` |
 | Public docs and diagrams | `docs` |
 | Hosted onboarding | [`skills/setup`](skills/setup/SKILL.md) |
-| Review a change | the host's `code-review` skill and the Google code-review author or reviewer guide |
+| Review a change | the host's `code-review` skill |
 | Simplify or clean up a change | the host's `simplify` skill |
-| `.ts`, JavaScript a tool requires, `.sh` | `google-typescript-style`, `google-javascript-style`, `google-shell-style` |
-| Tests | `google-swe-testing` |
-| Commits and pull requests | `google-swe-change-management` |
-| Builds, dependencies, CI | `google-swe-builds-dependencies-and-ci` |
-| The lint and architecture gates themselves | `google-swe-engineering-standards` |
 | Nx workspace, tasks and generators | `nx-workspace`, `nx-generate` |
-
-New code meets its guide in the commit that introduces it; existing code is
-brought along by the change that touches it. Where they disagree, the
-repository skills, Effect conventions and the configured tools (Nx, ESLint,
-oxfmt) take precedence over an upstream guide.
 
 ## Project
 
@@ -54,6 +44,8 @@ changing the docs.
 - `main` is the only track. [CONTRIBUTING.md](CONTRIBUTING.md) has setup, the
   checks to run, the pull request steps and the one source for each
   dependency version.
+- Run build, test, lint and typecheck through `pnpm nx` or the package
+  scripts that wrap it.
 - Effect and `@effect/*` are the runtime idiom. Tooling is TypeScript; write
   `.mjs` or `.js` only for a file a tool cannot load as TypeScript.
 - The skills in `skills/` ship to users. When code changes a tool, setting or

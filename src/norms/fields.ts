@@ -46,9 +46,9 @@ export type Shape =
 
 const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
 const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)`;
-const datePattern = new RegExp(`^${DATE}$`, "u");
-const timePattern = new RegExp(`^${TIME}$`, "u");
-const dateTimePattern = new RegExp(`^${DATE}T${TIME}$`, "u");
+const DATE_PATTERN = new RegExp(`^${DATE}$`, "u");
+const TIME_PATTERN = new RegExp(`^${TIME}$`, "u");
+const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
 
 /**
  * Whether text is written in each format a string field can require, as JSON
@@ -58,9 +58,9 @@ const dateTimePattern = new RegExp(`^${DATE}T${TIME}$`, "u");
  */
 export const formats = {
   date: isDate,
-  time: (text: string) => timePattern.test(text),
+  time: (text: string) => TIME_PATTERN.test(text),
   "date-time": (text: string) =>
-    dateTimePattern.test(text) && isDate(text.slice(0, 10)),
+    DATE_TIME_PATTERN.test(text) && isDate(text.slice(0, 10)),
   duration: isDuration,
 };
 /** One of {@link formats}. */
@@ -110,7 +110,7 @@ function fieldSchema(shape: Shape): JSONSchema.JsonSchema7 {
 }
 
 function isDate(text: string): boolean {
-  if (!datePattern.test(text)) {
+  if (!DATE_PATTERN.test(text)) {
     return false;
   }
   const day = new Date(`${text}T00:00:00Z`);

@@ -3,6 +3,7 @@
  * directly. The `poppy` setting turns them on. A server that has its own PAP
  * endpoints uses `server-endpoint.ts` instead.
  */
+import { normalizedHtu } from "@datalayer/personal-agent-protocol";
 import { Effect, ParseResult, Runtime, Schema } from "effect";
 import { createHash } from "node:crypto";
 import type { Store } from "../../database.js";
@@ -25,12 +26,12 @@ import {
   conversationClosed,
   PapError,
   papRequests,
+  sessionVerifier,
   unknownConversation,
 } from "./requests.js";
-import { PapId, sessionVerifier } from "./session.js";
 
 const postBody = Schema.Struct({
-  id: PapId,
+  id: Schema.String.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
   message: Schema.optional(
     Schema.Struct({
       author: Schema.Struct({ type: Schema.String }),
@@ -55,8 +56,7 @@ type Route =
 
 /**
  * The `poppy` setting: the public `url` under which the endpoint is served,
- * the company's `identifier`, and `allowLoopbackAgents`, which lets personal
- * agents on this machine be verified, for tests and local runs.
+ * the company's `identifier`, and `allowLoopbackAgents` for local HTTPS agents.
  */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const clientAgentEndpointsSetting = Schema.Struct({
@@ -74,21 +74,22 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     store,
     norms,
     url,
-    identifier,
-    allowLoopbackAgents,
-  }: {
+    ...session
+  }: typeof clientAgentEndpointsSetting.Type & {
     readonly conversations: Conversations;
     readonly store: Store;
     readonly norms: Norms;
-    readonly url: URL;
-    readonly identifier: string;
-    readonly allowLoopbackAgents: boolean;
+    readonly ca?: string;
   }) {
-    const verify = yield* sessionVerifier({ identifier, allowLoopbackAgents });
+    const publicUrl = yield* Effect.try({
+      try: () => normalizedHtu(url.href),
+      catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
+    });
+    const verify = sessionVerifier(session);
     const run = Runtime.runPromise(yield* Effect.runtime());
-    const prefix = url.pathname.replace(/\/$/u, "");
-    const base = `${prefix}/conversations`;
-    const skill = skillEndpoints(norms, `${url.origin}${prefix}`);
+    const root = publicUrl.replace(/\/$/u, "");
+    const base = new URL(`${root}/conversations`).pathname;
+    const skill = skillEndpoints(norms, root);
     const requests = papRequests(conversations, store);
     const answer = (request: Request) =>
       Effect.gen(function* () {
@@ -124,16 +125,6 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
         return yield* post(route, addressed.pathname, body, query);
       }).pipe(
         Effect.catchTags({
-          SessionRefused: ({ description }) =>
-            Effect.succeed(
-              errorResponse(
-                new PapError({
-                  status: 400,
-                  code: "invalid_session",
-                  description,
-                }),
-              ),
-            ),
           PapError: (error) => Effect.succeed(errorResponse(error)),
           ConversationError: ({ type }) =>
             Effect.succeed(
@@ -328,7 +319,7 @@ function cursorValidator(conversations: Conversations, client: AgentCard) {
     conversationId: ConversationId,
     cursor: string,
   ) {
-    if (!cursor || cursor === "0") {
+    if (cursor === "0") {
       return;
     }
     const before = String(BigInt(cursor) - 1n);
@@ -354,7 +345,7 @@ function wireEvent(event: ConversationEvent & { readonly cursor: string }) {
   }
   const { id, sender, fields } = event.message;
   const isText = fields.norm === "message" && fields.type === "say";
-  const content =
+  const body =
     isText &&
     typeof fields.text === "string" &&
     Object.keys(fields).length === 3
@@ -366,7 +357,7 @@ function wireEvent(event: ConversationEvent & { readonly cursor: string }) {
       id,
       role: sender === "server" ? "company" : "user",
       author: { type: "agent" },
-      ...content,
+      ...body,
     },
   };
 }
