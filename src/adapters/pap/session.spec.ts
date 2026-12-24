@@ -11,8 +11,11 @@ import {
   COMPANY,
   inProcessPoppy,
   POPPY_URL,
-} from "../../tests/support/in-process-poppy.js";
-import { poppyAgent, type Signing } from "../../tests/support/poppy-agent.js";
+} from "../../../tests/support/in-process-poppy.js";
+import {
+  poppyAgent,
+  type Signing,
+} from "../../../tests/support/poppy-agent.js";
 import { sessionVerifier } from "./session.js";
 
 /** A request body that starts a conversation with one text message. */

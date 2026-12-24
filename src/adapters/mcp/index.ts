@@ -13,8 +13,8 @@ import {
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
 import { Effect, JSONSchema, Runtime, Schema } from "effect";
-import packageJson from "../package.json" with { type: "json" };
-import { checkRecordSchema } from "./firewall.js";
+import packageJson from "../../../package.json" with { type: "json" };
+import { checkRecordSchema } from "../../firewall.js";
 import {
   AgentName,
   clientName,
@@ -23,9 +23,13 @@ import {
   PAGE_SIZE,
   TextMessage,
   wellFormedString,
-} from "./messages.js";
-import { ACT_SYNTAX, normDocument, type Norms } from "./norms.js";
-import { type Failure, MAXIMUM_WAIT_SECONDS, type Server } from "./server.js";
+} from "../../messages.js";
+import { ACT_SYNTAX, normDocument, type Norms } from "../../norms.js";
+import {
+  type Failure,
+  MAXIMUM_WAIT_SECONDS,
+  type Server,
+} from "../../server.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;

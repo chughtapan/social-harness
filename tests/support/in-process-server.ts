@@ -11,9 +11,9 @@ import {
 import { Effect } from "effect";
 import type { Norms } from "../../src/norms.js";
 import type { Answering } from "./decision-provider.js";
+import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { makeDecisionProvider } from "../../src/decision-provider.js";
 import { type Firewall, makeFirewall } from "../../src/firewall.js";
-import { mcpHandler } from "../../src/mcp.js";
 import { AgentName } from "../../src/messages.js";
 import { openServer } from "../../src/server.js";
 import { openTestDatabase } from "./database.js";

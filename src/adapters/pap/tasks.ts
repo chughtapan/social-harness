@@ -5,7 +5,7 @@
  */
 
 import { createHash } from "node:crypto";
-import type { Norms } from "../norms.js";
+import type { Norms } from "../../norms.js";
 
 /** The skill's name, which is also the folder of its URL, as Agent Skills requires. */
 const SKILL_NAME = "norms";

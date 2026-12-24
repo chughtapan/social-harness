@@ -19,11 +19,11 @@ import {
 } from "effect";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
-import { answersTo } from "../../tests/support/decision-provider.js";
-import { callTool, inboxOf, send } from "../../tests/support/host.js";
-import { inProcessPoppy } from "../../tests/support/in-process-poppy.js";
-import { newConversationId } from "../messages.js";
-import { compileNorms } from "../norms.js";
+import { answersTo } from "../../../tests/support/decision-provider.js";
+import { callTool, inboxOf, send } from "../../../tests/support/host.js";
+import { inProcessPoppy } from "../../../tests/support/in-process-poppy.js";
+import { newConversationId } from "../../messages.js";
+import { compileNorms } from "../../norms.js";
 
 /** A message an agent wrote in text. */
 const text = (words: string) => ({ author: { type: "agent" }, text: words });
@@ -62,7 +62,7 @@ const holdThenConfirm = Effect.gen(function* () {
   const document = yield* filesystem.readFileString(
     fileURLToPath(
       new URL(
-        "../../examples/meetings/hold-then-confirm.lisp",
+        "../../../examples/meetings/hold-then-confirm.lisp",
         import.meta.url,
       ),
     ),
