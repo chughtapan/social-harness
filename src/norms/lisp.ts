@@ -240,25 +240,22 @@ function readEffect(
   return Either.gen(function* () {
     yield* checkAttributes(declaration, []);
     const changes = yield* Either.all(declaration.children.map(readChange));
-    const facts = changes.flatMap(({ fact }) => fact ?? []);
-    const flags = changes.length - facts.length;
-    const starts = changes.some(({ kind }) => kind === "start-instance");
-    const ends = changes.some(({ kind }) => kind === "end-instance");
-    if (
-      new Set(facts).size !== facts.length ||
-      flags !== Number(starts) + Number(ends)
-    ) {
+    // Parentheses keep an item without a fact apart from a fact of that name.
+    const changed = changes.map(({ fact, kind }) => fact ?? `(${kind})`);
+    if (new Set(changed).size !== changed.length) {
       return yield* Either.left(
         "An effect changes each fact once, and starts or ends the instance once.",
       );
     }
-    const clears = changes.flatMap((change) =>
-      change.kind === "clear" ? [change.fact] : [],
-    );
-    const sets = changes.flatMap((change) =>
-      change.kind === "set" ? [[change.fact, change.content] as const] : [],
-    );
-    if (ends && facts.length > 0) {
+    const starts = changes.some(({ kind }) => kind === "start-instance");
+    const ends = changes.some(({ kind }) => kind === "end-instance");
+    const clears = changes
+      .filter((change) => change.kind === "clear")
+      .map(({ fact }) => fact);
+    const sets = changes
+      .filter((change) => change.kind === "set")
+      .map(({ fact, content }) => [fact, content] as const);
+    if (ends && clears.length + sets.length > 0) {
       return yield* Either.left(
         "A message that ends an instance sets and clears no facts.",
       );
@@ -496,17 +493,13 @@ function readDeclaration(node: SExpression): Read<Declaration> {
     return Either.left("A declaration starts with a symbol.");
   }
   const named = ["norm", "message", "field"].includes(head.value);
-  const first = tail[0];
-  if (named && (first?.kind !== "symbol" || first.value.startsWith(":"))) {
+  const name = named ? symbol(tail[0]) : "";
+  if (name === undefined || name.startsWith(":")) {
     return Either.left("The declaration needs a name.");
   }
   return Either.map(
     declarationItems(named ? tail.slice(1) : tail),
-    (items): Declaration => ({
-      kind: head.value,
-      name: named && first?.kind === "symbol" ? first.value : "",
-      ...items,
-    }),
+    (items): Declaration => ({ kind: head.value, name, ...items }),
   );
 }
 
