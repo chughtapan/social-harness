@@ -15,7 +15,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, messageNorm } from "./norms/index.js";
+import { compileNorms, messageNorms } from "./norms/index.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -24,7 +24,7 @@ const twoNorms = ["left", "right"].map(
 );
 const norms = Either.getOrThrow(
   compileNorms([
-    ...messageNorm.published.map(({ document }) => document),
+    ...messageNorms.published.map(({ document }) => document),
     ...twoNorms,
   ]),
 );
@@ -380,12 +380,27 @@ it.prop(
   { fastCheck: { numRuns: 15 } },
 );
 
+it("reports the cursor of the last event in the store", () =>
+  Effect.gen(function* () {
+    const { conversations, store } = yield* inProcessServer();
+    const conversationId = ConversationId.make("latest");
+    const message = messageFrom(agent("one"), say("hello"), "hello");
+    yield* conversations.sendWithId(conversationId, message);
+    const first = yield* store.read();
+    expect(yield* conversations.latest).toBe(first.cursor);
+
+    yield* conversations.close(conversationId, message.sender, undefined);
+    const last = yield* store.read();
+    expect(last.cursor).not.toBe(first.cursor);
+    expect(yield* conversations.latest).toBe(last.cursor);
+  }));
+
 it.prop(
   "returns up to fifty events a page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
-      const { conversations, store, signInAs } = yield* inProcessServer();
+      const { store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>
@@ -409,7 +424,6 @@ it.prop(
         ...(count % 50 > 0 || count === 0 ? [count % 50] : []),
       ]);
       expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
-      expect(yield* conversations.latest).toBe(page.cursor);
     }),
   { fastCheck: { numRuns: 8 } },
 );

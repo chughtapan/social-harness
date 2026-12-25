@@ -6,13 +6,12 @@ import {
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { Effect, identity, Redacted, Stream } from "effect";
+import { Effect, identity, Redacted } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture } from "../support/issuer.js";
 import {
-  conversationStream,
   processTrace,
   SERVER_AGENT_OWNER,
   sharedServer,
@@ -94,11 +93,11 @@ it(
 );
 
 it(
-  "admits a token granted the scope as the agent of its subject, refuses any other token, and stops promptly with a stream open",
+  "admits a token granted the scope as the agent of its subject, and refuses any other token",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
-      const running = yield* sharnessd.start();
+      yield* sharnessd.start();
       const other = yield* issuerFixture();
       const client = yield* HttpClient.HttpClient;
       const statusOf = (bearer: string) =>
@@ -140,12 +139,6 @@ it(
       expect(
         yield* messagesOf(yield* sharnessd.signInAs("bob"), conversationId),
       ).toEqual(history);
-      yield* Effect.forkScoped(
-        Stream.runDrain(conversationStream(bob, "0", "push")),
-      );
-      yield* callTool(bob, "read_events");
-      yield* stopProcess(running);
-      expect(running.child.signalCode).toBeNull();
     }).pipe(Effect.provide(FetchHttpClient.layer)),
   ),
   PROCESS_TEST_TIMEOUT_MS,

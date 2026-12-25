@@ -84,8 +84,8 @@ const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send
   (field text :type string)
   (effect (start-instance) (end-instance)))`;
 
-/** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
-export const messageNorm = Either.getOrThrow(
+/** The norms of a server that has only the built-in `message` norm, which it publishes when its settings name no `normsDirectory`. */
+export const messageNorms = Either.getOrThrow(
   compileNorms([MESSAGE_NORM_DOCUMENT]),
 );
 

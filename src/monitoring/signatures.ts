@@ -105,19 +105,7 @@ interface SignatureFinding extends MonitoringFinding {
  * its features returned.
  */
 export function signatureRunner(setting: MonitoringSetting) {
-  const signatures = signaturesOf(setting);
-  const usedFeatures = new Set<MonitoringFeature>();
-  for (const signature of signatures.values()) {
-    for (const feature of signature.features) {
-      usedFeatures.add(feature);
-    }
-  }
-  return (observation: MonitoringObservation) =>
-    findingsAt(signatures, usedFeatures, observation);
-}
-
-/** Builds the signatures of the settings. Signatures that name the same feature share it. */
-function signaturesOf(setting: MonitoringSetting) {
+  // Signatures that name the same feature share it.
   const builtFeatures = new Map<FeatureName, MonitoringFeature>();
   const signatures = new Map<SignatureName, MonitoringSignature>();
   for (const [name, signature] of Records.toEntries(setting.signatures)) {
@@ -126,7 +114,9 @@ function signaturesOf(setting: MonitoringSetting) {
     builtFeatures.set(featureName, feature);
     signatures.set(name, thresholdSignature(feature, signature));
   }
-  return signatures;
+  const usedFeatures = new Set(builtFeatures.values());
+  return (observation: MonitoringObservation) =>
+    findingsAt(signatures, usedFeatures, observation);
 }
 
 function findingsAt(

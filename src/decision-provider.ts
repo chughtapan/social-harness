@@ -136,7 +136,7 @@ interface JevSetting {
 }
 
 /**
- * Makes the Jev provider from the settings. The API key is sent as a bearer
+ * Makes the Jev client from the settings. The API key is sent as a bearer
  * token.
  *
  * Redirects are refused so the key is never sent to another host, and no

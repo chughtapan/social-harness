@@ -708,7 +708,7 @@ function readSExpressions(text: string): Parsed<readonly SExpression[]> {
   return Either.right(roots);
 }
 
-/** Adds one token to the innermost open list, skipping whitespace and allowed comments. Returns an error message if the token is not acceptable. */
+/** Adds one token to the innermost open list, skipping whitespace and comments. Returns an error message if the token is not acceptable. */
 function acceptToken(
   token: string,
   stack: SExpression[][],

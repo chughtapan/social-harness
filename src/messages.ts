@@ -88,7 +88,7 @@ export const Participant = Schema.Union(AgentCard, Schema.Literal("server"));
  */
 export type Participant = typeof Participant.Type;
 
-/** The sender role that a message type permits. */
+/** The role of a message’s sender. */
 export function senderRole(sender: Participant) {
   return sender === "server" ? "server" : "client";
 }
