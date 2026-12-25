@@ -11,6 +11,7 @@ import {
   checkNorm,
   compileNorms,
   type Instance,
+  parseMessage,
   updateInstance,
 } from "./index.js";
 
@@ -29,15 +30,15 @@ function conversation(document: string) {
   if (norm === undefined) {
     return expect.unreachable("A compiled document has a norm");
   }
-  const unstarted: Instance = { state: "new", norm };
-  let instance: Instance = unstarted;
+  let instance: Instance | undefined;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const message = { sender, fields: { ...fields, norm: norm.name, type } };
+    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
+    const message = Either.getOrUndefined(parseMessage([norm], sent));
     const timestamp = seconds * 1000;
-    if (checkNorm(instance, message, timestamp).length > 0) {
+    if (!message || checkNorm(message, timestamp, instance).length > 0) {
       return false;
     }
-    instance = updateInstance(instance, message, timestamp) ?? unstarted;
+    instance = updateInstance(message, timestamp, instance);
     return true;
   };
 }
