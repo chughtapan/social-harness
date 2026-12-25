@@ -86,13 +86,13 @@ host and no setup. To the server agent it is a client like any other, under
 the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
-Add `poppy` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/references/settings.md`, PAP endpoint):
+Add `pap-direct` to `SHARNESS_ADAPTERS` and set its variables
+(`skills/setup/references/settings.md`, PAP endpoints):
 
 ```text
-SHARNESS_ADAPTERS=mcp,poppy
-SHARNESS_POPPY_URL=https://<host>/poppy
-SHARNESS_POPPY_IDENTIFIER=https://<domain>
+SHARNESS_ADAPTERS=mcp,pap-direct
+SHARNESS_PAP_DIRECT_URL=https://<host>/poppy
+SHARNESS_PAP_DIRECT_IDENTIFIER=https://<domain>
 ```
 
 The URL is where the endpoint is served. The identifier is the company's OAuth

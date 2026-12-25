@@ -18,12 +18,13 @@ variable:
   and each adapter reads its own variables.
 - `mcp` serves [MCP](../../../docs/adapters/mcp.md):
   [`McpVariables`](../../../docs/reference/settings.mdx#mcpvariables).
-- `poppy` serves Client Agents over the Personal Agent Protocol:
-  [`PoppyVariables`](../../../docs/reference/settings.mdx#poppyvariables).
 - `pap` serves
   [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
-  [`PapServerVariables`](../../../docs/reference/settings.mdx#papservervariables).
+  [`PapVariables`](../../../docs/reference/settings.mdx#papvariables).
+- `pap-direct` serves the PAP endpoints to Client Agents itself, and needs
+  `mcp`:
+  [`PapDirectVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
 - [`DecisionProviderVariables`](../../../docs/reference/settings.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 
@@ -61,9 +62,9 @@ For a local experiment, set
 The endpoint is HTTP on the configured port at `/mcp`. Restart with fresh
 values to rotate the tokens.
 
-## PAP endpoint
+## PAP endpoints
 
-The `poppy` adapter serves Client Agents over the
+The `pap-direct` adapter serves Client Agents over the
 [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec),
 while the Server Agent uses MCP.
 

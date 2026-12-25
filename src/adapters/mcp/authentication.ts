@@ -86,7 +86,7 @@ type AuthenticationSetting = Config.Config.Success<
   typeof authenticationSetting
 >;
 
-/** The Server Agent's subject and how MCP callers prove who they are. */
+/** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
 export const mcpSetting = Config.zipWith(
   serverAgentEnvironment,
   authenticationSetting,
@@ -95,9 +95,6 @@ export const mcpSetting = Config.zipWith(
     authentication,
   }),
 );
-
-/** What the `mcp` adapter read from the environment. */
-export type McpSetting = Config.Config.Success<typeof mcpSetting>;
 
 const LOCAL_ISSUER = "urn:social-harness:local";
 const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;

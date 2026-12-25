@@ -11,7 +11,7 @@ title: Settings
 `   readonly  `[`SHARNESS_HOST`](#servervariables-sharness_host)`: string;`
 `   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
 `   readonly  `[`SHARNESS_DATABASE_URL`](#servervariables-sharness_database_url)`: Redacted<string>;`
-`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "poppy" | "pap")[];`
+`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-direct")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
 `}`
 </pre>
@@ -46,8 +46,8 @@ A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
 
 `SHARNESS_ADAPTERS`
 
-The adapters to serve, separated by commas: `mcp`, `poppy` and `pap`.
-Each reads its own variables.
+The adapters to serve, separated by commas: `mcp`, `pap` and
+`pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
 
 </div>
 
@@ -142,57 +142,57 @@ The scope an access token must carry.
 
 ## PAP variables
 
-### `PoppyVariables`
+### `PapDirectVariables`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">PoppyVariables</span>` {`
-`   readonly  `[`SHARNESS_POPPY_URL`](#poppyvariables-sharness_poppy_url)`: URL;`
-`   readonly  `[`SHARNESS_POPPY_IDENTIFIER`](#poppyvariables-sharness_poppy_identifier)`: string;`
-`   readonly  `[`SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS`](#poppyvariables-sharness_poppy_allow_loopback_agents)`: boolean;`
+<span className="reference-keyword">interface</span> <span className="reference-name">PapDirectVariables</span>` {`
+`   readonly  `[`SHARNESS_PAP_DIRECT_URL`](#papdirectvariables-sharness_pap_direct_url)`: URL;`
+`   readonly  `[`SHARNESS_PAP_DIRECT_IDENTIFIER`](#papdirectvariables-sharness_pap_direct_identifier)`: string;`
+`   readonly  `[`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`](#papdirectvariables-sharness_pap_direct_allow_loopback_agents)`: boolean;`
 `}`
 </pre>
 
-What the `poppy` adapter reads. It serves Client Agents over the Personal
-Agent Protocol.
+What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+Agents itself, while the Server Agent uses MCP.
 
-<div className="reference-member" id="poppyvariables-sharness_poppy_url">
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_url">
 
-`SHARNESS_POPPY_URL`
+`SHARNESS_PAP_DIRECT_URL`
 
-The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`.
+The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`.
 
 </div>
 
-<div className="reference-member" id="poppyvariables-sharness_poppy_identifier">
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_identifier">
 
-`SHARNESS_POPPY_IDENTIFIER`
+`SHARNESS_PAP_DIRECT_IDENTIFIER`
 
 The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain.
 
 </div>
 
-<div className="reference-member" id="poppyvariables-sharness_poppy_allow_loopback_agents">
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_allow_loopback_agents">
 
-`SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS`
+`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`
 
 Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS.
 
 </div>
 
-### `PapServerVariables`
+### `PapVariables`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">PapServerVariables</span>` {`
-`   readonly  `[`SHARNESS_API_KEY`](#papservervariables-sharness_api_key)`: Redacted<string>;`
+<span className="reference-keyword">interface</span> <span className="reference-name">PapVariables</span>` {`
+`   readonly  `[`SHARNESS_PAP_API_KEY`](#papvariables-sharness_pap_api_key)`: Redacted<string>;`
 `}`
 </pre>
 
 What the `pap` adapter reads. It serves `POST /pap/messages` to an
 existing PAP server.
 
-<div className="reference-member" id="papservervariables-sharness_api_key">
+<div className="reference-member" id="papvariables-sharness_pap_api_key">
 
-`SHARNESS_API_KEY`
+`SHARNESS_PAP_API_KEY`
 
 The key the PAP server presents as a bearer token.
 

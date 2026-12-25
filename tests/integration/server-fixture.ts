@@ -295,7 +295,7 @@ export const papServer = Effect.fn("papServer")(function* (
     SHARNESS_ADAPTERS: "pap",
     SHARNESS_DIRECTORY: directory,
     SHARNESS_DATABASE_URL: Redacted.value(database.url),
-    SHARNESS_API_KEY: apiKey,
+    SHARNESS_PAP_API_KEY: apiKey,
   });
   yield* awaitListening(running, endpoint);
   return { endpoint, apiKey, sql: database.sql };

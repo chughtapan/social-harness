@@ -13,13 +13,22 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, Effect, Layer, Option } from "effect";
+import {
+  Config,
+  type ConfigError,
+  Console,
+  Effect,
+  Layer,
+  Option,
+  Predicate,
+} from "effect";
 import express, { type Express } from "express";
 import { mcpApp, packageVersion } from "./adapters/mcp/index.js";
 import {
   clientAgentEndpoints,
   mountClientAgentEndpoints,
   mountServerEndpoint,
+  papDirectSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, openConversations } from "./conversations.js";
 import { openEvents, type Store } from "./database.js";
@@ -27,6 +36,7 @@ import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor } from "./monitoring/index.js";
 import {
+  environmentError,
   Settings,
   type SettingsError,
   settingsError,
@@ -39,9 +49,9 @@ const HELP_MESSAGE = [
   "",
   "SHARNESS_HOST, SHARNESS_PORT: address and port to listen on",
   "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
-  "SHARNESS_ADAPTERS: mcp, poppy and pap, separated by commas",
+  "SHARNESS_ADAPTERS: mcp, pap and pap-direct, separated by commas",
   "SHARNESS_DIRECTORY: directory of norms and signatures",
-  "SHARNESS_MCP_*, SHARNESS_POPPY_*, SHARNESS_API_KEY: what each adapter reads",
+  "SHARNESS_MCP_*, SHARNESS_PAP_*, SHARNESS_PAP_DIRECT_*: what each adapter reads",
   "SHARNESS_DECISION_PROVIDER_*: the provider that judges described fields",
   "Standard OTEL_* variables configure telemetry.",
 ].join("\n");
@@ -153,7 +163,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
   conversations: Conversations,
 ) {
   const { host, port, adapters, revision = "unknown" } = yield* Settings;
-  const path = adapters.mcp === undefined ? "/pap/messages" : "/mcp";
+  const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   const app = yield* adaptersApp(conversations);
   yield* bind(app, host, port);
   yield* Console.log(
@@ -162,28 +172,52 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 });
 
 /**
- * The application that serves each adapter in the settings: MCP at `/mcp`,
- * the PAP endpoints for Client Agents at the paths of their public URL, and
- * `POST /pap/messages` for a PAP server. With MCP, a request's host must be
- * the MCP resource's or the PAP endpoints'.
+ * The application that serves each adapter in `SHARNESS_ADAPTERS`. Each
+ * adapter reads its own variables. `POST /pap/messages` is answered before
+ * MCP's checks of the request's host and body.
  */
 const adaptersApp = Effect.fnUntraced(function* (conversations: Conversations) {
-  const { host, port, norms, adapters } = yield* Settings;
-  const { mcp, poppy, pap } = adapters;
-  const poppyHosts = poppy === undefined ? [] : [poppy.url.hostname];
-  const app =
-    mcp === undefined
-      ? express()
-      : yield* mcpApp({ host, port, norms, ...mcp }, conversations, poppyHosts);
-  if (pap !== undefined) {
-    yield* mountServerEndpoint(app, conversations, pap.apiKey);
+  const { adapters } = yield* Settings;
+  const app = express();
+  if (adapters.includes("pap")) {
+    yield* mountServerEndpoint(app, conversations);
   }
-  if (poppy !== undefined) {
-    const options = { conversations, norms, ...poppy };
-    mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
+  if (adapters.includes("mcp")) {
+    app.use(yield* mcpAdapter(conversations));
+    return app;
+  }
+  if (adapters.includes("pap-direct")) {
+    return yield* Effect.fail(
+      "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
+    );
   }
   return app;
-}, Effect.mapError(settingsError));
+}, Effect.mapError(startupError));
+
+/**
+ * The application that serves MCP. With `pap-direct` it also serves the PAP
+ * endpoints for Client Agents: the requests at their paths, which their own
+ * public host may address.
+ */
+const mcpAdapter = Effect.fnUntraced(function* (conversations: Conversations) {
+  const { host, port, norms, adapters } = yield* Settings;
+  const settings = { host, port, norms };
+  if (!adapters.includes("pap-direct")) {
+    return yield* mcpApp(settings, conversations, []);
+  }
+  const direct = yield* papDirectSetting;
+  const app = yield* mcpApp(settings, conversations, [direct.url.hostname]);
+  const options = { conversations, norms, ...direct };
+  mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
+  return app;
+});
+
+/** What an adapter could not start with: a problem it describes, or variables that are missing or invalid. */
+function startupError(error: string | ConfigError.ConfigError) {
+  return Predicate.isString(error)
+    ? settingsError(error)
+    : environmentError(error);
+}
 
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,

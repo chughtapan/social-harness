@@ -17,8 +17,6 @@ import {
   Schema,
 } from "effect";
 import { basename, join, resolve } from "node:path";
-import { mcpSetting } from "./adapters/mcp/authentication.js";
-import { papServerSetting, poppySetting } from "./adapters/pap/index.js";
 import { signatureSettings } from "./monitoring/index.js";
 import { compileNorms, messageNorms } from "./norms/index.js";
 
@@ -35,11 +33,11 @@ const serverEnvironment = Config.all({
   /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
   /**
-   * The adapters to serve, separated by commas: `mcp`, `poppy` and `pap`.
-   * Each reads its own variables.
+   * The adapters to serve, separated by commas: `mcp`, `pap` and
+   * `pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
    */
   SHARNESS_ADAPTERS: Config.array(
-    Config.literal("mcp", "poppy", "pap")(),
+    Config.literal("mcp", "pap", "pap-direct")(),
     "SHARNESS_ADAPTERS",
   ),
   /**
@@ -126,17 +124,11 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
   }
-  const listed = server.SHARNESS_ADAPTERS;
-  const adapters = {
-    mcp: listed.includes("mcp") ? yield* read(mcpSetting) : undefined,
-    poppy: listed.includes("poppy") ? yield* read(poppySetting) : undefined,
-    pap: listed.includes("pap") ? yield* read(papServerSetting) : undefined,
-  };
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
     databaseUrl: server.SHARNESS_DATABASE_URL,
-    adapters,
+    adapters: server.SHARNESS_ADAPTERS,
     decisionProvider,
     ...directory,
   };
@@ -150,6 +142,11 @@ export class Settings extends Context.Tag("Settings")<
 
 /** Reads the settings. Fails with a `SettingsError` if any is missing or invalid. */
 export const settingsLayer = Layer.effect(Settings, loadSettings());
+
+/** A startup failure that says which variables to set or correct. */
+export function environmentError(error: ConfigError.ConfigError) {
+  return settingsError(problemsIn(error).join(" "));
+}
 
 /** The decision provider's settings, if its model is set. */
 const readDecisionProvider = Effect.fnUntraced(function* () {
@@ -175,9 +172,7 @@ const readDecisionProvider = Effect.fnUntraced(function* () {
 
 /** Reads the variables, and fails with the ones that are missing or invalid. */
 function read<A>(variables: Config.Config<A>) {
-  return Effect.mapError(variables, (error) =>
-    settingsError(problemsIn(error).join(" ")),
-  );
+  return Effect.mapError(variables, environmentError);
 }
 
 /** What to fix in the environment, one sentence for each variable. */

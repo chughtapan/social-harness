@@ -7,7 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Schedule, Schema } from "effect";
 import { expect, it } from "vitest";
-import { say, send } from "../support/host.js";
+import { messagesOf, say, send } from "../support/host.js";
 import {
   COMPANY,
   conversationIdOf,
@@ -66,10 +66,10 @@ it(
       const local = `http://${sharnessd.host}/poppy`;
       const url = `https://${sharnessd.host}/poppy`;
       sharnessd.configure({
-        SHARNESS_ADAPTERS: "mcp,poppy",
-        SHARNESS_POPPY_URL: url,
-        SHARNESS_POPPY_IDENTIFIER: COMPANY,
-        SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS: "true",
+        SHARNESS_ADAPTERS: "mcp,pap-direct",
+        SHARNESS_PAP_DIRECT_URL: url,
+        SHARNESS_PAP_DIRECT_IDENTIFIER: COMPANY,
+        SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: "true",
       });
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
@@ -123,6 +123,40 @@ it(
       });
       const skill = yield* Effect.provide(readSkill, FetchHttpClient.layer);
       expect(skill).toContain("(norm message");
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
+  "serves MCP and a PAP server from one daemon, which share its conversations",
+  processTrace(
+    Effect.gen(function* () {
+      const sharnessd = yield* sharedServer();
+      sharnessd.configure({
+        SHARNESS_ADAPTERS: "mcp,pap",
+        SHARNESS_PAP_API_KEY: "shared-daemon-key",
+      });
+      yield* sharnessd.start();
+      const endpoint = new URL("/pap/messages", sharnessd.endpoint);
+      const input = {
+        conversationId: "shared",
+        id: "first",
+        sender: { iss: "app", sub: "user", agent_id: "one" },
+        message: { text: "Hi" },
+      };
+      expect((yield* submitTo(endpoint, "wrong", input)).status).toBe(401);
+      expect(yield* submitTo(endpoint, "shared-daemon-key", "{")).toMatchObject(
+        { status: 400, body: { type: "invalid_request" } },
+      );
+      expect(
+        yield* submitTo(endpoint, "shared-daemon-key", input),
+      ).toMatchObject({
+        status: 200,
+        body: { conversationId: "shared", type: "allowed" },
+      });
+      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
+      expect(yield* messagesOf(server, "shared")).toHaveLength(1);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

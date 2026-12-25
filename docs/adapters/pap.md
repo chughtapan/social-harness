@@ -38,7 +38,7 @@ The PAP Server sends Social Harness one client message or server reply. Social H
 ### Request
 
 ```text
-Authorization: Bearer <SHARNESS_API_KEY>
+Authorization: Bearer <SHARNESS_PAP_API_KEY>
 Content-Type: application/json
 ```
 

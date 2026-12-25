@@ -149,38 +149,42 @@ class PapError extends Data.TaggedError("PapError")<{
   readonly cause?: unknown;
 }> {}
 
-const poppyEnvironment = Config.all({
-  /** The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`. */
-  SHARNESS_POPPY_URL: Config.url("SHARNESS_POPPY_URL"),
+const papDirectEnvironment = Config.all({
+  /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
+  SHARNESS_PAP_DIRECT_URL: Config.url("SHARNESS_PAP_DIRECT_URL"),
   /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
-  SHARNESS_POPPY_IDENTIFIER: Config.nonEmptyString("SHARNESS_POPPY_IDENTIFIER"),
+  SHARNESS_PAP_DIRECT_IDENTIFIER: Config.nonEmptyString(
+    "SHARNESS_PAP_DIRECT_IDENTIFIER",
+  ),
   /** Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. */
-  SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS: Config.boolean(
-    "SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS",
+  SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: Config.boolean(
+    "SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS",
   ).pipe(Config.withDefault(false)),
 });
 
 /**
- * What the `poppy` adapter reads. It serves Client Agents over the Personal
- * Agent Protocol.
+ * What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+ * Agents itself, while the Server Agent uses MCP.
  *
  * @category PAP variables
  */
-type PoppyVariables = Config.Config.Success<typeof poppyEnvironment>;
+type PapDirectVariables = Config.Config.Success<typeof papDirectEnvironment>;
 
-/** What the `poppy` adapter read from the environment. */
-export const poppySetting = Config.map(
-  poppyEnvironment,
-  (poppy: PoppyVariables) => ({
-    url: poppy.SHARNESS_POPPY_URL,
-    identifier: poppy.SHARNESS_POPPY_IDENTIFIER,
-    allowLoopbackAgents: poppy.SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS,
+/** What the `pap-direct` adapter reads from the environment. */
+export const papDirectSetting = Config.map(
+  papDirectEnvironment,
+  (direct: PapDirectVariables) => ({
+    url: direct.SHARNESS_PAP_DIRECT_URL,
+    identifier: direct.SHARNESS_PAP_DIRECT_IDENTIFIER,
+    allowLoopbackAgents: direct.SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS,
   }),
 );
 
-const papServerEnvironment = Config.all({
+const papEnvironment = Config.all({
   /** The key the PAP server presents as a bearer token. */
-  SHARNESS_API_KEY: Config.redacted(Config.nonEmptyString("SHARNESS_API_KEY")),
+  SHARNESS_PAP_API_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
+  ),
 });
 
 /**
@@ -189,15 +193,9 @@ const papServerEnvironment = Config.all({
  *
  * @category PAP variables
  */
-type PapServerVariables = Config.Config.Success<typeof papServerEnvironment>;
+type PapVariables = Config.Config.Success<typeof papEnvironment>;
 
-/** What the `pap` adapter read from the environment. */
-export const papServerSetting = Config.map(
-  papServerEnvironment,
-  (pap: PapServerVariables) => ({ apiKey: pap.SHARNESS_API_KEY }),
-);
-
-type EndpointsSetting = Config.Config.Success<typeof poppySetting>;
+type EndpointsSetting = Config.Config.Success<typeof papDirectSetting>;
 
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
 interface EndpointsOptions extends EndpointsSetting {
@@ -276,8 +274,9 @@ export function mountClientAgentEndpoints(
 export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
   app: Express,
   { send }: Conversations,
-  apiKey: Redacted.Redacted,
 ) {
+  const pap: PapVariables = yield* papEnvironment;
+  const apiKey = pap.SHARNESS_PAP_API_KEY;
   const runtime = yield* Effect.runtime();
   const run = Runtime.runPromise(runtime);
   app.post(
@@ -295,7 +294,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () =>
-        "Set SHARNESS_POPPY_URL to the public HTTPS URL of the PAP endpoint.",
+        "Set SHARNESS_PAP_DIRECT_URL to the public HTTPS URL of the PAP endpoints.",
     });
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);

@@ -36,7 +36,7 @@ import {
   Participant,
 } from "../../messages.js";
 import { type Norms, normsSkill } from "../../norms/index.js";
-import { mcpAuthentication, type McpSetting } from "./authentication.js";
+import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -167,8 +167,8 @@ export const mcpHandler: (
 /** The handler that answers MCP requests. */
 type McpHandler = ReturnType<typeof createMcpHandler>;
 
-/** What serving MCP takes from the settings. */
-interface McpAppSettings extends McpSetting {
+/** What serving MCP takes from the server's settings. */
+interface McpAppSettings {
   readonly host: string;
   readonly port: number;
   readonly norms: Norms;
@@ -180,10 +180,11 @@ interface McpAppSettings extends McpSetting {
  * public hosts whose requests the application answers.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, authentication, serverSubject: subject, norms }: McpAppSettings,
+  { host, port, norms }: McpAppSettings,
   conversations: Conversations,
   otherHosts: readonly string[],
 ) {
+  const { authentication, serverSubject: subject } = yield* mcpSetting;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
   const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
