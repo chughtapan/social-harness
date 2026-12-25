@@ -58,7 +58,7 @@ export interface DecisionProvider {
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
 }
 
-/** Batches independent questions about the same state into one request. */
+/** Batches independent questions about the same state into one request. Sends the request up to twice more after a transient failure. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
     answer: ({ state, questions }) => answerQuestions(client, state, questions),

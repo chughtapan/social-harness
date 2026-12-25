@@ -63,7 +63,7 @@ import {
   newConversationId,
   UserId,
 } from "../../messages.js";
-import { isSay, type Norms, normsSkill, say } from "../../norms/index.js";
+import { isSay, type NormsSkill, say } from "../../norms/index.js";
 
 const papDirectEnvironment = Config.all({
   /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
@@ -208,7 +208,7 @@ interface ClientAgentEndpoints {
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
-    const { conversations, norms, url, identifier } = options;
+    const { conversations, skill, url, identifier } = options;
     const sql = yield* SqlClient.SqlClient;
     yield* Effect.mapError(
       createMissingRequestTable(sql),
@@ -226,7 +226,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const run = Runtime.runPromise(runtime);
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
-    const publishedSkill = publishSkill(norms, rootUrl);
+    const publishedSkill = publishSkill(skill, rootUrl);
     const context: EndpointContext = {
       conversations,
       sql,
@@ -322,7 +322,7 @@ type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
 interface EndpointsOptions extends EndpointsSetting {
   readonly conversations: Conversations;
-  readonly norms: Norms;
+  readonly skill: NormsSkill;
   readonly ca?: string;
 }
 
@@ -764,8 +764,10 @@ function fieldsOf({ text, data }: MessageContent) {
 }
 
 /** Advertise the same norms skill as MCP. */
-function publishSkill(norms: Norms, rootUrl: string): PublishedSkill {
-  const { name, description, text } = normsSkill(norms);
+function publishSkill(
+  { name, description, text }: NormsSkill,
+  rootUrl: string,
+): PublishedSkill {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
   const skillUrl = `${skillsUrl}/${name}/SKILL.md`;

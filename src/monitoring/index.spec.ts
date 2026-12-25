@@ -23,9 +23,9 @@ import {
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
 import {
+  type CompiledNorm,
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
-  type Norms,
 } from "../norms/index.js";
 import {
   signatureSettings,
@@ -82,7 +82,7 @@ const alertsAfter = Effect.fn(function* (
   batches: ReadonlyArray<ReturnType<typeof checked>>,
   settings: {
     signatures: unknown;
-    norms: Norms["published"];
+    norms: readonly CompiledNorm[];
     typeInference?: TypeInferenceSettings;
   },
   written: number,
@@ -124,7 +124,7 @@ const expectAlerts = Effect.fn(function* ({
   batches: ReadonlyArray<ReturnType<typeof checked>>;
   stored: number;
   signatures: unknown;
-  norms: Norms["published"];
+  norms: readonly CompiledNorm[];
   alerts: readonly object[];
 }) {
   const { sql, store } = yield* openStore();
@@ -221,9 +221,7 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-const plainText = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-).published;
+const plainText = Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
 
 const booking = Either.getOrThrow(
   compileNorms([
@@ -232,7 +230,7 @@ const booking = Either.getOrThrow(
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`,
   ]),
-).published;
+);
 
 it.prop(
   "appends one alert each time the instances a client's requests started in 7 days, and nothing has ended, reach a signature's threshold",
