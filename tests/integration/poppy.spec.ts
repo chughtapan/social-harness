@@ -17,6 +17,7 @@ import {
 import { poppyAgent } from "../support/poppy-agent.js";
 import {
   papServer,
+  PROCESS_TEST_TIMEOUT_MS,
   processTrace,
   received,
   SERVER_AGENT_OWNER,
@@ -24,7 +25,6 @@ import {
 } from "./server-fixture.js";
 
 /** Each trace starts one server. */
-const PROCESS_TEST_TIMEOUT_MS = 120_000;
 
 /** Sends a request as a personal agent built it over HTTP, and reads the status and JSON body of the response. */
 const fetched = (request: Request) =>

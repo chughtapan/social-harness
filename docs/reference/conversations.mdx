@@ -201,6 +201,24 @@ Whether the last allowed message is the Client Agent’s.
 Reject an operation on an unknown or closed conversation, or one whose
 check could not be completed. The sender can retry an unavailable check.
 
+### `ReadParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ReadParams</span>`  extends  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` {`
+`   readonly  `[`wait`](#readparams-wait)`?: number;`
+`}`
+</pre>
+
+What a participant reads, and how long the read may wait.
+
+<div className="reference-member" id="readparams-wait">
+
+`wait`
+
+The seconds to wait for a first visible event. Omit to return at once.
+
+</div>
+
 ### `Conversations`
 
 <pre className="reference-signature">
@@ -212,7 +230,7 @@ check could not be completed. The sender can retry an unavailable check.
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
+`     params?:  `[`ReadParams`](/reference/conversations#readparams)`,`
 `    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`

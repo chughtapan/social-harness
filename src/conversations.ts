@@ -118,6 +118,16 @@ const EMPTY_CONVERSATION: Conversation = {
 };
 
 /**
+ * What a participant reads, and how long the read may wait.
+ *
+ * @category Conversation operations
+ */
+export interface ReadParams extends ReadEventsParams {
+  /** The seconds to wait for a first visible event. Omit to return at once. */
+  readonly wait?: number;
+}
+
+/**
  * The shared conversation operations used by both adapters.
  *
  * @category Conversation operations
@@ -139,7 +149,7 @@ export interface Conversations {
    */
   readonly readEvents: (
     reader: Participant,
-    params?: ReadEventsParams & { readonly wait?: number },
+    params?: ReadParams,
     limit?: number,
   ) => Effect.Effect<
     Page<WithCursor<ConversationEvent>>,
@@ -353,11 +363,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 const waitForEvents = Effect.fn("waitForEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
-  {
-    conversationId,
-    cursor,
-    wait,
-  }: ReadEventsParams & { readonly wait?: number } = {},
+  { conversationId, cursor, wait }: ReadParams = {},
   limit: number = PAGE_SIZE,
 ) {
   const readAfter = (position?: string) =>

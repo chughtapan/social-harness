@@ -81,17 +81,15 @@ const SignatureName = Schema.NonEmptyTrimmedString.pipe(
  */
 export type SignatureName = typeof SignatureName.Type;
 
-/** The `monitoring` settings: each signature under the name its alerts carry. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings file nests this schema.
-export const monitoringSetting = Schema.Struct({
-  signatures: Schema.Record({
-    key: SignatureName,
-    value: signatureSetting,
-  }),
+/** Each signature under the name its alerts carry. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
+export const signatureSettings = Schema.Record({
+  key: SignatureName,
+  value: signatureSetting,
 });
 
-/** The decoded `monitoring` settings. */
-export type MonitoringSetting = typeof monitoringSetting.Type;
+/** The decoded signatures of a deployment. */
+export type SignatureSettings = typeof signatureSettings.Type;
 
 /** A finding with the name of the signature that made it. */
 interface SignatureFinding extends MonitoringFinding {
@@ -104,11 +102,11 @@ interface SignatureFinding extends MonitoringFinding {
  * the observation once to each feature, then evaluates each signature on what
  * its features returned.
  */
-export function signatureRunner(setting: MonitoringSetting) {
+export function signatureRunner(settings: SignatureSettings) {
   // Signatures that name the same feature share it.
   const builtFeatures = new Map<FeatureName, MonitoringFeature>();
   const signatures = new Map<SignatureName, MonitoringSignature>();
-  for (const [name, signature] of Records.toEntries(setting.signatures)) {
+  for (const [name, signature] of Records.toEntries(settings)) {
     const featureName = signature.feature;
     const feature = builtFeatures.get(featureName) ?? features[featureName]();
     builtFeatures.set(featureName, feature);

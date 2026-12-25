@@ -12,6 +12,7 @@ import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
+  PROCESS_TEST_TIMEOUT_MS,
   processTrace,
   SERVER_AGENT_OWNER,
   sharedServer,
@@ -19,7 +20,6 @@ import {
 } from "./server-fixture.js";
 
 /** Each trace starts one server, and some of them start it more than once. */
-const PROCESS_TEST_TIMEOUT_MS = 180_000;
 
 /** A norm document with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)

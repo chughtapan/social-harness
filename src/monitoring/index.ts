@@ -12,13 +12,13 @@ import type { Norm } from "../norms/index.js";
 import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
-  type MonitoringSetting,
   type SignatureName,
   signatureRunner,
+  type SignatureSettings,
 } from "./signatures.js";
 
-/** The `monitoring` setting. */
-export { monitoringSetting } from "./signatures.js";
+/** The schema of a deployment's signatures. */
+export { signatureSettings } from "./signatures.js";
 
 /** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
@@ -50,12 +50,12 @@ interface MonitorContext {
 export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
   readHistory: EventStore["read"],
-  setting: MonitoringSetting,
+  signatures: SignatureSettings,
   norms: readonly Norm[],
 ) {
   const context: MonitorContext = {
     observationOf: observationBuilder(norms),
-    findingsAt: signatureRunner(setting),
+    findingsAt: signatureRunner(signatures),
   };
   let cursor: string | undefined;
   let replaying = true;

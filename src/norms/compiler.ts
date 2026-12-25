@@ -10,7 +10,12 @@
 
 import { Either, Record as Records } from "effect";
 import type { Field, Shape } from "./fields.js";
-import { type MessageDeclaration, type ParsedNorm, readNorm } from "./lisp.js";
+import {
+  hasDuplicates,
+  type MessageDeclaration,
+  type ParsedNorm,
+  readNorm,
+} from "./lisp.js";
 import {
   canHold,
   type Context,
@@ -201,7 +206,7 @@ function messageError(
   message: MessageDeclaration,
   factTypes: FactTypes,
 ): string | undefined {
-  const { fields, maxPerInstance, precondition, effect } = message;
+  const { fields, maxPerInstance, effect } = message;
   const fieldNames = fields.map((field) => field.name);
   if (fieldNames.some((name) => RESERVED.includes(name))) {
     return "A top-level field cannot be named type, sender or recipient.";
@@ -218,7 +223,7 @@ function messageError(
     return "Use only facts that a message sets.";
   }
 
-  const tests = precondition === undefined ? [] : testsIn(precondition);
+  const tests = preconditionTests(message);
   const contents = Object.values(effect?.setFacts ?? {});
   const setValues = contents.filter((content) => content !== true);
   const values: readonly Value[] = [...tests.flatMap(valuesIn), ...setValues];
@@ -357,14 +362,14 @@ function sequenceError(
 }
 
 /** The facts that an earlier message must set: those the precondition reads and the effect clears. */
-function factsNeeded({
-  precondition,
-  effect,
-}: MessageDeclaration): readonly Fact[] {
-  const tests = precondition === undefined ? [] : testsIn(precondition);
-  const factsRead = tests.flatMap(factsIn);
-  const factsCleared = effect?.clearFacts ?? [];
+function factsNeeded(message: MessageDeclaration): readonly Fact[] {
+  const factsRead = preconditionTests(message).flatMap(factsIn);
+  const factsCleared = message.effect?.clearFacts ?? [];
   return [...factsRead, ...factsCleared];
+}
+
+function preconditionTests({ precondition }: MessageDeclaration) {
+  return precondition === undefined ? [] : testsIn(precondition);
 }
 
 function stepsOf(message: MessageDeclaration): readonly Step[] {
@@ -455,9 +460,4 @@ function usesNoMore(left: MessageCounts, right: MessageCounts): boolean {
 
 function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
-}
-
-function hasDuplicates(names: readonly string[]): boolean {
-  const distinctNames = new Set(names);
-  return distinctNames.size !== names.length;
 }

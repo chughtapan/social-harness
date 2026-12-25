@@ -17,7 +17,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import { authenticationSetting } from "./adapters/mcp/authentication.js";
 import { clientAgentEndpointsSetting } from "./adapters/pap/index.js";
-import { monitoringSetting } from "./monitoring/index.js";
+import { signatureSettings } from "./monitoring/index.js";
 import { compileNorms, messageNorms } from "./norms/index.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
@@ -112,7 +112,7 @@ const decodeSettings = Schema.decodeUnknown(
 );
 
 const parseJson = Schema.decodeUnknown(Schema.parseJson());
-const decodeSignatures = Schema.decodeUnknown(monitoringSetting);
+const decodeSignatures = Schema.decodeUnknown(signatureSettings);
 
 /**
  * Reads the settings file `SHARNESS_CONFIG_FILE` names, the credentials it
@@ -195,7 +195,7 @@ function invalidSettingsFile() {
 interface DirectoryContents {
   readonly norms: typeof messageNorms;
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
-  readonly signatures?: typeof monitoringSetting.Type;
+  readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
   readonly revision?: string;
 }
@@ -248,9 +248,7 @@ const readSignatures = Effect.fnUntraced(function* (directory: string) {
   for (const [name, text] of documents) {
     signatures.set(name, yield* parseJson(text));
   }
-  return yield* decodeSignatures({
-    signatures: Object.fromEntries(signatures),
-  });
+  return yield* decodeSignatures(Object.fromEntries(signatures));
 });
 
 /**

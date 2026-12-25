@@ -60,6 +60,9 @@ class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
   readonly cause?: unknown;
 }> {}
 
+/** The longest a test that runs server processes may take. */
+export const PROCESS_TEST_TIMEOUT_MS = 180_000;
+
 /** The owner whose token signs the server agent in, as the `serverAgent` setting names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
 
