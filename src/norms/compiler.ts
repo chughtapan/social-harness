@@ -52,7 +52,7 @@ export interface Norms {
 export interface Norm {
   readonly name: NormName;
   readonly description: string;
-  readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
+  readonly messageTypes: readonly MessageType[];
 }
 
 /** Compiles the documents of one server, and fails with the reason if any is not well formed. */
@@ -76,12 +76,12 @@ export function compileNorms(
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
   let hasTextRules = false;
   const published = norms.map(({ messages, ...norm }) => {
-    const messageTypes: Record<MessageTypeName, MessageType> = {};
+    const messageTypes: MessageType[] = [];
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `fields` is left out of the published message type.
-    for (const { name, fields, ...messageType } of messages) {
-      const textRules = textRulesOf(`${norm.name}.${name}`, messageType);
+    for (const { fields, ...messageType } of messages) {
+      const textRules = textRulesOf(norm.name, messageType);
       hasTextRules ||= textRules.length > 0;
-      messageTypes[name] = messageType;
+      messageTypes.push(messageType);
     }
     return { ...norm, messageTypes };
   });

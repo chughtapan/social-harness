@@ -44,11 +44,10 @@ export interface TextRule {
 /**
  * One text rule for each top-level string, list or record field of the
  * message type that has a description. Numbers and booleans are not judged.
- * `id` names the message type, as `norm.type`, and starts each rule's id.
  */
 export function textRulesOf(
-  id: string,
-  { fieldsSchema }: MessageType,
+  norm: NormName,
+  { name, fieldsSchema }: MessageType,
 ): readonly TextRule[] {
   const rules: TextRule[] = [];
   for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
@@ -60,7 +59,7 @@ export function textRulesOf(
     const subject = type === "array" ? `each item of ${field}` : field;
     rules.push({
       field,
-      id: `${id}.${field}`,
+      id: `${norm}.${name}.${field}`,
       text: `${subject} must contain only what its description says: ${description}`,
     });
   }
@@ -323,6 +322,8 @@ interface FollowingMessageType extends BaseMessageType {
 
 /** @category Norm definition */
 interface BaseMessageType {
+  /** Identifies the message type within its norm. */
+  readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
 }

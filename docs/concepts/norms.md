@@ -12,14 +12,15 @@ read_when:
 | --- | --- |
 | `name` | Identifies the norm. The name MUST be unique among the server’s published norms. |
 | `description` | Describes the exchange and when agents use it. |
-| `messageTypes` | Maps each message type’s name to its definition. |
+| `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match a key in `messageTypes`.
+In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match the `name` of one of its `messageTypes`.
 
 ## Message types
 
 | Field | Meaning |
 | --- | --- |
+| `name` | Identifies the message type. The name MUST be unique within the norm. |
 | `sender` | Which agent may send the message: `client`, `server` or `either`. |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
 | `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
@@ -90,8 +91,9 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
 {
   "name": "message",
   "description": "Either agent can send a text message.",
-  "messageTypes": {
-    "say": {
+  "messageTypes": [
+    {
+      "name": "say",
       "sender": "either",
       "effect": { "startInstance": true, "endInstance": true },
       "fieldsSchema": {
@@ -103,7 +105,7 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
         "additionalProperties": false
       }
     }
-  }
+  ]
 }
 ```
 
