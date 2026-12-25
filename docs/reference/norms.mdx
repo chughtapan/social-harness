@@ -351,21 +351,6 @@ How many messages of each type the instance has accepted.
 
 </div>
 
-### `checkNorm`
-
-<pre className="reference-signature">
-<span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
-`   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
-`  timestamp: number,`
-`   instance?:  `[`Instance`](/reference/norms#instance)`,`
-`): readonly string[];`
-</pre>
-
-Checks a message against the active instance of its norm, if there is one.
-The timestamp is when the message is checked, in Unix milliseconds.
-A starting message requires that there is none.
-Returns feedback explaining what the norm requires, or nothing if it permits the message.
-
 ### `updateInstance`
 
 <pre className="reference-signature">

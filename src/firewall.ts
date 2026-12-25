@@ -12,14 +12,19 @@ import {
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { checkNorm, type Instance, type ParsedMessage } from "./norms/index.js";
+import {
+  fieldErrors,
+  type Instance,
+  type ParsedMessage,
+  sequenceErrors,
+} from "./norms/index.js";
 
 /** The JSON Schema types of the fields the decision provider checks. */
 const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
 
 /** What a sender reads when a message has described fields and the server has no decision provider. */
 const NO_DECISION_PROVIDER =
-  "This server cannot judge the described fields of this message, because it has no decision provider.";
+  "This server cannot check the described fields of this message, because it has no decision provider.";
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
 const TEXT_QUESTION_EDITION = "firewall-text-v12";
@@ -63,7 +68,7 @@ export function firewall(rules: readonly FirewallRule[]) {
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
     const { instance, message } = context;
-    const feedback = checkNorm(message, sent.timestamp, instance);
+    const feedback = checkMessage(message, sent.timestamp, instance);
     if (feedback.length > 0) {
       return { type: "blocked", feedback };
     }
@@ -131,6 +136,26 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       checkTextRules(context, sent, firewallContext),
   } satisfies FirewallRule;
 });
+
+/**
+ * Checks a message against its norm and the active instance of that norm, if
+ * there is one. The timestamp is when the message is checked, in Unix
+ * milliseconds. Returns feedback explaining what the norm requires, or
+ * nothing if it permits the message.
+ */
+function checkMessage(
+  { header, content }: ParsedMessage,
+  timestamp: number,
+  instance?: Instance,
+): readonly string[] {
+  const { norm, messageType, sender } = header;
+  const feedback = fieldErrors(messageType.fieldsSchema, content);
+  if (feedback.length > 0) {
+    return feedback;
+  }
+  const context = { sender, content, timestamp, instance };
+  return sequenceErrors(norm.name, messageType, context);
+}
 
 interface CheckSettings {
   readonly provider?: DecisionProvider;

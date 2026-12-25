@@ -2,7 +2,7 @@
  * @file Published norms, the instances of a norm and the messages each
  * instance allows.
  */
-// safer-arch-ignore no-inventory-barrel: The definition, the compiler, the instance check and the built-in norm each have users in other folders.
+// safer-arch-ignore no-inventory-barrel: Exports only the names other folders use; each sibling file has its own job.
 
 /** The built-in `message` norm and its `say`. */
 export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
@@ -18,11 +18,14 @@ export {
 /** What a norm document compiles into. */
 export { MessageTypeRef, type Norm } from "./norm.js";
 
+/** What is wrong with the fields of a message. */
+export { fieldErrors } from "./fields.js";
+
 /** A message against the active instance of its norm. */
 export {
-  checkNorm,
   type Instance,
   type ParsedMessage,
   parseMessage,
+  sequenceErrors,
   updateInstance,
 } from "./instance.js";

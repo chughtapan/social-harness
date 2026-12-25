@@ -14,7 +14,6 @@ import type {
   Test,
   Value,
 } from "./norm.js";
-import { fieldErrors } from "./fields.js";
 
 /**
  * A message’s norm, message type and sender.
@@ -75,28 +74,6 @@ export interface Instance {
   readonly facts: Facts;
   /** How many messages of each type the instance has accepted. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
-}
-
-/**
- * Checks a message against the active instance of its norm, if there is one.
- * The timestamp is when the message is checked, in Unix milliseconds.
- * A starting message requires that there is none.
- * Returns feedback explaining what the norm requires, or nothing if it permits the message.
- *
- * @category Instances
- */
-export function checkNorm(
-  message: ParsedMessage,
-  timestamp: number,
-  instance?: Instance,
-): readonly string[] {
-  const { norm, messageType } = message.header;
-  const feedback = fieldErrors(messageType.fieldsSchema, message.content);
-  if (feedback.length > 0) {
-    return feedback;
-  }
-  const context = contextOf(message, timestamp, instance);
-  return sequenceErrors(norm.name, messageType, context);
 }
 
 /**
