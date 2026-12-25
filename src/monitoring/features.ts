@@ -1,6 +1,6 @@
 /** @file The features a signature can read. Each measures the conversations of a Client Agent. */
 
-import { Duration } from "effect";
+import { Duration, Order } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
@@ -167,7 +167,7 @@ function addTime(
   times.push(timestamp);
   // Concurrent conversations can commit out of timestamp order.
   if (last !== undefined && timestamp < last) {
-    times.sort((a, b) => a - b);
+    times.sort(Order.number);
   }
   return { subject, previous, value: times.length };
 }

@@ -139,19 +139,22 @@ Some adapters record a receipt in the same transaction as the accepted operation
 `}`
 </pre>
 
-### `SendUnavailableResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendUnavailableResult</span>` {`
-`  readonly type: "unavailable";`
-`}`
-</pre>
-
 ### `SendResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`  |  `[`SendUnavailableResult`](/reference/conversations#sendunavailableresult)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
 </pre>
+
+### `StoredReceipt`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoredReceipt</span>` {`
+`  readonly conversationId: string;`
+`  readonly payload: unknown;`
+`}`
+</pre>
+
+A receipt as stored, with the conversation it was recorded on.
 
 ### `ConversationState`
 
@@ -183,11 +186,12 @@ Whether the last allowed message is the Client Agent’s.
 
 <pre className="reference-signature">
 <span className="reference-keyword">class</span> <span className="reference-name">ConversationError</span>` extends Data.TaggedError("ConversationError")<{`
-`  readonly type: "unknown_conversation" | "closed";`
+`  readonly type: "unknown_conversation" | "closed" | "unavailable";`
 `}> {}`
 </pre>
 
-Reject an operation on an unavailable or closed conversation.
+Reject an operation on an unknown or closed conversation, or one whose
+check could not be completed. The sender can retry an unavailable check.
 
 ### `Conversations`
 
@@ -214,10 +218,14 @@ Reject an operation on an unavailable or closed conversation.
 `   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
-`  ) => Effect.Effect<`
-`    `[`SendResult`](/reference/conversations#sendresult)`  | { readonly type:  `[`ConversationError`](/reference/conversations#conversationerror)`["type"] },`
-`    SqlError.SqlError | ParseResult.ParseError`
-`  >;`
+`  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
+`   readonly  `[`record`](#conversations-record)`: (`
+`     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
+`     receipt:  `[`Receipt`](/reference/conversations#receipt)`,`
+`   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
+`   readonly  `[`findReceipt`](#conversations-findreceipt)`: (`
+`    deduplicationKey: string,`
+`  ) => Effect.Effect<`[`StoredReceipt`](/reference/conversations#storedreceipt)` | undefined, SqlError.SqlError>;`
 `   readonly  `[`latest`](#conversations-latest)`: Effect.Effect<string, SqlError.SqlError>;`
 `  readonly state: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
@@ -236,7 +244,6 @@ The shared conversation operations used by both adapters.
 
 A Client Agent omits `conversationId` to start a conversation.
 A blocked opening message still returns the conversation ID.
-If the check is unavailable, the sender can retry.
 
 </div>
 
@@ -255,8 +262,23 @@ waits up to `wait` seconds for the first.
 `sendWithId`
 
 Sends a message for a server that supplies the conversation ID itself. The
-first message under an ID starts the conversation. An unknown or closed
-conversation is a result.
+first message under an ID starts the conversation.
+
+</div>
+
+<div className="reference-member" id="conversations-record">
+
+`record`
+
+Records a receipt on an open conversation, with no other event.
+
+</div>
+
+<div className="reference-member" id="conversations-findreceipt">
+
+`findReceipt`
+
+The receipt stored under a deduplication key, if there is one.
 
 </div>
 

@@ -360,11 +360,16 @@ it.prop(
       const { servers } = yield* deployment(checked ? rule : undefined);
       const results = yield* Effect.forEach(
         agentIds,
-        (agentId, index) =>
-          (index % 2 === 0 ? servers[0] : servers[1]).conversations.sendWithId(
+        (agentId, index) => {
+          const server = index % 2 === 0 ? servers[0] : servers[1];
+          const sending = server.conversations.sendWithId(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
-          ),
+          );
+          return Effect.catchTag(sending, "ConversationError", ({ type }) =>
+            Effect.succeed({ type }),
+          );
+        },
         { concurrency: 6 },
       );
       expect(results.filter(({ type }) => type === "allowed")).toHaveLength(1);

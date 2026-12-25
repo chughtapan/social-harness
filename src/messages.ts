@@ -117,10 +117,14 @@ export const Message = Schema.Struct({
 export type Message = typeof Message.Type;
 
 /** Makes the id of a new conversation. */
-export const newConversationId = Effect.sync(() => {
-  const randomPart = randomBytes(32).toString("base64url");
-  return Schema.decodeSync(IssuedConversationId)(`cnv_${randomPart}`);
-});
+export const newConversationId = Effect.sync(() =>
+  Schema.decodeSync(IssuedConversationId)(`cnv_${randomPart()}`),
+);
+
+/** The random part of an issued id: 32 bytes, as the id patterns require. */
+function randomPart(): string {
+  return randomBytes(32).toString("base64url");
+}
 
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const MAXIMUM_TEXT_BYTES = 32_768;
@@ -140,7 +144,4 @@ export const messageText = wellFormedString.pipe(
 );
 
 /** Allocate a message ID when the sender’s protocol supplies none. */
-export const newMsgId = Effect.sync(() => {
-  const randomPart = randomBytes(32).toString("base64url");
-  return MsgId.make(`msg_${randomPart}`);
-});
+export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));

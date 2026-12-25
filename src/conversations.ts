@@ -8,6 +8,7 @@ import {
   Effect,
   Option,
   type ParseResult,
+  RcMap,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
@@ -71,12 +72,17 @@ interface SendBlockedResult {
 }
 
 /** @category Conversation operations */
-interface SendUnavailableResult {
-  readonly type: "unavailable";
-}
+type SendResult = SendAllowedResult | SendBlockedResult;
 
-/** @category Conversation operations */
-type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
+/**
+ * A receipt as stored, with the conversation it was recorded on.
+ *
+ * @category Conversation operations
+ */
+interface StoredReceipt {
+  readonly conversationId: string;
+  readonly payload: unknown;
+}
 
 /** @category Conversation operations */
 interface ConversationState {
@@ -93,12 +99,13 @@ interface Conversation extends ConversationState {
 }
 
 /**
- * Reject an operation on an unavailable or closed conversation.
+ * Reject an operation on an unknown or closed conversation, or one whose
+ * check could not be completed. The sender can retry an unavailable check.
  *
  * @category Conversation operations
  */
 export class ConversationError extends Data.TaggedError("ConversationError")<{
-  readonly type: "unknown_conversation" | "closed";
+  readonly type: "unknown_conversation" | "closed" | "unavailable";
 }> {}
 
 const noReceipt: Receipt = () => [];
@@ -118,7 +125,6 @@ export interface Conversations {
   /**
    * A Client Agent omits `conversationId` to start a conversation.
    * A blocked opening message still returns the conversation ID.
-   * If the check is unavailable, the sender can retry.
    */
   readonly send: (
     message: Message,
@@ -145,16 +151,21 @@ export interface Conversations {
   ) => Effect.Effect<void, OperationError>;
   /**
    * Sends a message for a server that supplies the conversation ID itself. The
-   * first message under an ID starts the conversation. An unknown or closed
-   * conversation is a result.
+   * first message under an ID starts the conversation.
    */
   readonly sendWithId: (
     id: ConversationId,
     message: Message,
-  ) => Effect.Effect<
-    SendResult | { readonly type: ConversationError["type"] },
-    SqlError.SqlError | ParseResult.ParseError
-  >;
+  ) => Effect.Effect<SendResult, OperationError>;
+  /** Records a receipt on an open conversation, with no other event. */
+  readonly record: (
+    conversationId: ConversationId,
+    receipt: Receipt,
+  ) => Effect.Effect<void, OperationError>;
+  /** The receipt stored under a deduplication key, if there is one. */
+  readonly findReceipt: (
+    deduplicationKey: string,
+  ) => Effect.Effect<StoredReceipt | undefined, SqlError.SqlError>;
   /** The cursor of the last event in the store. */
   readonly latest: Effect.Effect<string, SqlError.SqlError>;
   readonly state: (
@@ -169,13 +180,15 @@ export interface Conversations {
 interface ConversationsContext {
   readonly store: Store;
   readonly norms: ReadonlyMap<string, Norm>;
-  readonly rules: readonly FirewallRule[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
   /** The locks of this server's sends in progress. */
-  readonly locks: Map<ConversationId, ConversationLock>;
+  readonly locks: ConversationLocks;
 }
+
+/** One lock for each conversation, kept only while a send holds it or waits for it. */
+type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
 /**
  * A completed check: the conversation's cursor when it was checked, the
@@ -199,18 +212,24 @@ export const openConversations = Effect.fn("openConversations")(function* (
     // Unused: a load must not store an unknown conversation.
     lookup: () => Effect.succeed(EMPTY_CONVERSATION),
   });
+  const locks: ConversationLocks = yield* RcMap.make({
+    lookup: () => Effect.makeSemaphore(1),
+  });
   const context: ConversationsContext = {
     store,
     norms: new Map(published.map((norm) => [norm.name, norm])),
-    rules,
     serverFirewall: firewall(rules),
     cache,
-    locks: new Map(),
+    locks,
   };
   return {
     send: (message, conversationId, receipt) =>
       send(context, message, conversationId, receipt),
-    sendWithId: (id, message) => sendWithId(context, id, message),
+    sendWithId: (id, message) =>
+      checkAndStore(context, id, message, true, noReceipt),
+    record: (conversationId, receipt) =>
+      recordReceipt(context, conversationId, receipt),
+    findReceipt: store.lookup,
     close: (conversationId, participant, receipt) =>
       closeConversation(context, conversationId, participant, receipt),
     readEvents: (reader, params, limit) =>
@@ -230,17 +249,6 @@ const send = Effect.fn("send")(function* (
   const id = canStart ? yield* newConversationId : conversationId;
   return yield* checkAndStore(context, id, message, canStart, receipt);
 });
-
-function sendWithId(
-  context: ConversationsContext,
-  id: ConversationId,
-  message: Message,
-) {
-  const sending = checkAndStore(context, id, message, true, noReceipt);
-  return Effect.catchTag(sending, "ConversationError", ({ type }) =>
-    Effect.succeed({ type }),
-  );
-}
 
 function conversationState(context: ConversationsContext, id: ConversationId) {
   return Effect.gen(function* () {
@@ -262,29 +270,18 @@ function checkAndStore(
   canStart: boolean,
   receipt: Receipt,
 ) {
-  const { store, rules, locks } = context;
+  const { store, locks } = context;
   const deciding = decideMessage(context, id, message, canStart);
-
-  // Checking the norm alone is fast, so it happens under the database lock.
-  if (rules.length === 0) {
-    const decideAndSave = Effect.gen(function* () {
-      const decision = yield* deciding;
-      return yield* saveDecision(store, id, receipt, decision);
-    });
-    return store.withConversationLock(id, decideAndSave);
-  }
 
   // A rule can take seconds, so the check runs before the database lock.
   // If another server changed the conversation in the meantime, check once
   // more, and after a second change ask the sender to retry.
   const decideThenSave = Effect.gen(function* () {
     const decision = yield* deciding;
-    if (decision === undefined) {
-      return yield* unavailable();
-    }
     const saveIfUnchanged = Effect.gen(function* () {
       yield* store.unchangedSince(id, decision.cursor);
-      return yield* saveDecision(store, id, receipt, decision);
+      yield* store.append([...decision.events, ...receipt(id)]);
+      return { ...decision.result, conversationId: id };
     });
     return yield* store.withConversationLock(id, saveIfUnchanged);
   });
@@ -298,34 +295,17 @@ function checkAndStore(
   return inTurn(locks, id, attempt);
 }
 
-/** Stores the message with its result. With no decision, nothing is stored. */
-function saveDecision(
-  store: Store,
-  id: ConversationId,
-  receipt: Receipt,
-  decision?: Decision,
-): Effect.Effect<SendResult, SqlError.SqlError> {
-  return Effect.gen(function* () {
-    if (decision === undefined) {
-      return yield* unavailable();
-    }
-    const events = [...decision.events, ...receipt(id)];
-    yield* store.append(events);
-    return { ...decision.result, conversationId: id };
-  });
-}
-
 function unavailable() {
-  return Effect.succeed({ type: "unavailable" } as const);
+  return new ConversationError({ type: "unavailable" });
 }
 
-/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it, or nothing if the check could not be completed. */
+/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
   canStart: boolean,
-): Effect.fn.Return<Decision | undefined, OperationError> {
+): Effect.fn.Return<Decision, OperationError> {
   const conversation = yield* loadConversation(context, conversationId);
   const starter = canStart ? message.sender : undefined;
   const client = conversation.client ?? starter;
@@ -349,7 +329,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     message,
   };
 
-  let result: FirewallResult | SendUnavailableResult;
+  let result: FirewallResult;
   if (instance === undefined) {
     result = { type: "blocked", feedback: ["Use a published norm."] };
   } else {
@@ -359,10 +339,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
       activeInstances: [...conversation.active.values()],
     };
     const checking = context.serverFirewall.check(sent, firewallContext);
-    result = yield* Effect.catchAll(checking, unavailable);
-  }
-  if (result.type === "unavailable") {
-    return undefined;
+    result = yield* Effect.mapError(checking, unavailable);
   }
 
   const decidedAt = yield* Clock.currentTimeMillis;
@@ -403,7 +380,7 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
       page = yield* readAfter(page.cursor);
     }
   });
-  yield* Effect.timeoutOption(pollUntilEvents, wait * 1000);
+  yield* Effect.timeoutOption(pollUntilEvents, Duration.seconds(wait));
   return page;
 });
 
@@ -480,6 +457,21 @@ const closeConversation = Effect.fn("close")(function* (
     yield* context.store.append([...events, ...receipt(conversationId)]);
   });
   yield* context.store.withConversationLock(conversationId, closing);
+});
+
+const recordReceipt = Effect.fn("record")(function* (
+  context: ConversationsContext,
+  conversationId: ConversationId,
+  receipt: Receipt,
+) {
+  const recording = Effect.gen(function* () {
+    const conversation = yield* loadConversation(context, conversationId);
+    if (conversation.closed) {
+      return yield* new ConversationError({ type: "closed" });
+    }
+    yield* context.store.append(receipt(conversationId));
+  });
+  yield* context.store.withConversationLock(conversationId, recording);
 });
 
 function isParticipant(participant: Participant, client: AgentCard) {
@@ -577,40 +569,18 @@ function fullPage<T extends { readonly cursor: string }>(
   return { entries: page, cursor: lastCursor, hasMore: true };
 }
 
-/** A conversation's lock, and how many sends hold it or wait for it. */
-interface ConversationLock {
-  readonly semaphore: Effect.Semaphore;
-  readonly users: number;
-}
-
 /**
  * Runs this server's sends to one conversation one at a time. A lock is in `locks` only
  * while a send holds it or waits for it, so the map stays as small as the
  * sends in progress, whatever ids callers name.
  */
 function inTurn<A, E, R>(
-  locks: Map<ConversationId, ConversationLock>,
+  locks: ConversationLocks,
   conversationId: ConversationId,
   send: Effect.Effect<A, E, R>,
 ) {
-  const enter = Effect.sync(() => {
-    const lock = locks.get(conversationId) ?? {
-      semaphore: Effect.unsafeMakeSemaphore(1),
-      users: 0,
-    };
-    locks.set(conversationId, { ...lock, users: lock.users + 1 });
-    return lock.semaphore;
-  });
-  const leave = Effect.sync(() => {
-    const lock = locks.get(conversationId);
-    if (lock !== undefined && lock.users > 1) {
-      locks.set(conversationId, { ...lock, users: lock.users - 1 });
-    } else {
-      locks.delete(conversationId);
-    }
-  });
   const sendInTurn = Effect.gen(function* () {
-    const semaphore = yield* Effect.acquireRelease(enter, () => leave);
+    const semaphore = yield* RcMap.get(locks, conversationId);
     return yield* semaphore.withPermits(1)(send);
   });
   return Effect.scoped(sendInTurn);

@@ -182,7 +182,7 @@ export function normsSkill(norms: Norms) {
 }
 
 /** Only published message types can be used in a conversation. */
-function messageTypeOf(
+export function messageTypeOf(
   norm: Norm,
   name: unknown,
 ): PublishedMessageType | undefined {
