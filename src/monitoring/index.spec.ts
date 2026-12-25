@@ -540,9 +540,13 @@ it.prop(
 /** What one client has done with the instances it started. */
 interface Standing {
   score: number;
-  readonly days: number[];
+  /** The minutes at which it sent its requests. */
+  readonly requests: number[];
   /** The last allowed message of each open instance, by conversation. */
-  readonly open: Map<string, { readonly day: number; readonly held: boolean }>;
+  readonly open: Map<
+    string,
+    { readonly minute: number; readonly held: boolean }
+  >;
   readonly newlyReached: ReturnType<typeof movingThreshold>;
 }
 
@@ -551,14 +555,14 @@ function updateScore(
   standing: Standing,
   message: {
     readonly id: string;
-    readonly day: number;
+    readonly minute: number;
     readonly type: "request" | "hold" | "confirm";
     readonly usualAbandonment: number;
   },
 ) {
-  const { id, day, type, usualAbandonment } = message;
+  const { id, minute, type, usualAbandonment } = message;
   for (const [other, last] of standing.open) {
-    const isLate = (day - last.day) * 24 * 60 > 30;
+    const isLate = minute - last.minute > 30;
     if (last.held && (type === "request" || isLate)) {
       standing.open.delete(other);
       const abandoned = Math.log(0.8 / usualAbandonment);
@@ -571,7 +575,7 @@ function updateScore(
     standing.score = Math.max(0, standing.score + ended);
   }
   if (type === "request" || (type === "hold" && standing.open.has(id))) {
-    standing.open.set(id, { day, held: type === "hold" });
+    standing.open.set(id, { minute, held: type === "hold" });
   }
 }
 
@@ -612,7 +616,7 @@ it.prop(
           agentId,
           {
             score: 0,
-            days: [],
+            requests: [],
             open: new Map(),
             newlyReached: movingThreshold(levels),
           },
@@ -621,9 +625,9 @@ it.prop(
       const requested: string[] = [];
       const alerts: object[] = [];
       const batches = [];
-      let day = 0;
+      let minute = 0;
       for (const [index, each] of steps.entries()) {
-        day += each.minutes / (24 * 60);
+        minute += each.minutes;
         const client = agent(each.client);
         const answered = requested
           .filter((id) => id.startsWith(each.client))
@@ -640,21 +644,21 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checkedEvents(id, day, message, allowed));
+        batches.push(checkedEvents(id, minute / (24 * 60), message, allowed));
         const standing = standings.get(each.client);
         if (standing === undefined || !allowed) {
           continue;
         }
 
-        updateScore(standing, { id, day, type, usualAbandonment });
+        updateScore(standing, { id, minute, type, usualAbandonment });
         if (!starts) {
           continue;
         }
-        const today = day;
+        const now = minute;
         const count = () =>
-          standing.days.filter((other) => other > today - 7).length;
+          standing.requests.filter((other) => other > now - 7 * 24 * 60).length;
         const before = count();
-        standing.days.push(day);
+        standing.requests.push(minute);
         const isNew = standing.newlyReached(standing.score, before, count());
         if (isNew && index >= stored) {
           alerts.push({

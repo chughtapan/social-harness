@@ -159,7 +159,7 @@ export function checkedEvents(
   allowed = true,
 ) {
   const conversationId = ConversationId.make(id);
-  const timestamp = Duration.toMillis(Duration.days(day));
+  const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
   return [
     { type: "message", conversationId, timestamp, message },
     {
