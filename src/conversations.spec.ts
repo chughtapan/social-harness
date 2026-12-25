@@ -380,6 +380,53 @@ it.prop(
   { fastCheck: { numRuns: 15 } },
 );
 
+it("records receipts only on open conversations", () =>
+  Effect.gen(function* () {
+    const { conversations } = yield* inProcessServer();
+    const conversationId = ConversationId.make("receipt");
+    const receipt = (deduplicationKey: string) => (id: ConversationId) => [
+      {
+        type: "pap.request",
+        conversationId: id,
+        timestamp: 0,
+        deduplicationKey,
+        digest: "digest",
+      },
+    ];
+
+    const before = yield* conversations.latest;
+    const unknown = yield* Effect.either(
+      conversations.record(conversationId, receipt("unknown")),
+    );
+    expect(unknown).toMatchObject({
+      _tag: "Left",
+      left: { _tag: "ConversationError", type: "unknown_conversation" },
+    });
+    expect(yield* conversations.latest).toBe(before);
+    expect(yield* conversations.findReceipt("unknown")).toBeUndefined();
+
+    yield* conversations.sendWithId(
+      conversationId,
+      messageFrom(agent("one"), say("hello"), "opening"),
+    );
+    yield* conversations.record(conversationId, receipt("open"));
+    expect(yield* conversations.findReceipt("open")).toMatchObject({
+      conversationId,
+      payload: { deduplicationKey: "open" },
+    });
+
+    yield* conversations.close(conversationId, "server");
+    const closed = yield* Effect.either(
+      conversations.record(conversationId, receipt("closed")),
+    );
+    expect(closed).toMatchObject({
+      _tag: "Left",
+      left: { _tag: "ConversationError", type: "closed" },
+    });
+    expect(yield* conversations.findReceipt("closed")).toBeUndefined();
+  }),
+);
+
 it.prop(
   "returns up to fifty events a page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],

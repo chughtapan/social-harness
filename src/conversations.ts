@@ -464,6 +464,9 @@ const recordReceipt = Effect.fn("record")(function* (
 ) {
   const recording = Effect.gen(function* () {
     const conversation = yield* loadConversation(context, conversationId);
+    if (conversation.client === undefined) {
+      return yield* new ConversationError({ type: "unknown_conversation" });
+    }
     if (conversation.closed) {
       return yield* new ConversationError({ type: "closed" });
     }
