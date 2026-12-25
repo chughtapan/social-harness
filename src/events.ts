@@ -88,6 +88,13 @@ export const ConversationEvent = Schema.Union(
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
+/**
+ * A conversation event with its position in the stream.
+ *
+ * @category Conversation events
+ */
+export type PositionedEvent = ConversationEvent & { readonly cursor: string };
+
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("allowed"),
@@ -129,7 +136,7 @@ export function visibleTo(
   reader: Participant,
   event: BaseEvent,
   position: string,
-): ReadonlyArray<ConversationEvent & { readonly cursor: string }> {
+): readonly PositionedEvent[] {
   if (isClosure(event)) {
     const { conversationId, timestamp } = event;
     const closure = {

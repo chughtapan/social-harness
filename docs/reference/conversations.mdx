@@ -92,6 +92,14 @@ Unix milliseconds when the event occurred.
 
 A message in a conversation or its closure.
 
+### `PositionedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">PositionedEvent</span>`  =  `[`ConversationEvent`](/reference/conversations#conversationevent)` & { readonly cursor: string };`
+</pre>
+
+A conversation event with its position in the stream.
+
 ### `ConversationId`
 
 <pre className="reference-signature">
@@ -120,30 +128,13 @@ Some adapters record a receipt in the same transaction as the accepted operation
 `  | ParseResult.ParseError;`
 </pre>
 
-### `SendAllowedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
-`  readonly type: "allowed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`}`
-</pre>
-
-### `SendBlockedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
-
 ### `SendResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`FirewallResult`](/reference/firewall#firewallresult)`  & { readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)` };`
 </pre>
+
+The firewall's result for a message, with its conversation.
 
 ### `StoredReceipt`
 
@@ -207,7 +198,7 @@ check could not be completed. The sender can retry an unavailable check.
 `     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
 `    limit?: number,`
 `  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`ConversationEvent`](/reference/conversations#conversationevent)` & { readonly cursor: string }>,`
+`    `[`Page`](/reference/conversations#page)`<`[`PositionedEvent`](/reference/conversations#positionedevent)`>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `  readonly close: (`

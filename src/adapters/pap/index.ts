@@ -42,7 +42,7 @@ import {
   MAXIMUM_WAIT_SECONDS,
   type Receipt,
 } from "../../conversations.js";
-import { type ConversationEvent, cursorSchema } from "../../events.js";
+import { cursorSchema, type PositionedEvent } from "../../events.js";
 import {
   AgentCard,
   AgentId,
@@ -199,20 +199,21 @@ export interface ClientAgentEndpoints {
 }
 
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */
-export function serverEndpoint(
+export const serverEndpoint = Effect.fn("serverEndpoint")(function* (
   sendWithId: Conversations["sendWithId"],
   apiKey: Redacted.Redacted,
 ) {
+  const runtime = yield* Effect.runtime();
+  const run = Runtime.runPromise(runtime);
   const app = express();
   app.use(requireApiKey(apiKey));
   app.post(
     "/pap/messages",
     express.text({ type: "application/json" }),
-    (request, response) =>
-      Effect.runPromise(respondToServer(sendWithId, request, response)),
+    (request, response) => run(respondToServer(sendWithId, request, response)),
   );
   return app;
-}
+});
 
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
@@ -515,9 +516,7 @@ const readEventPage = Effect.fnUntraced(function* (
   } satisfies ConversationEventPage;
 });
 
-function wireEvent(
-  event: ConversationEvent & { readonly cursor: string },
-): PapEvent {
+function wireEvent(event: PositionedEvent): PapEvent {
   const common = {
     id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),

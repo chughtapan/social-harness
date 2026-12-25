@@ -21,6 +21,7 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
+  type PositionedEvent,
   type ReadEventsParams,
   visibleTo,
 } from "./events.js";
@@ -58,21 +59,12 @@ type OperationError =
   | SqlError.SqlError
   | ParseResult.ParseError;
 
-/** @category Conversation operations */
-interface SendAllowedResult {
-  readonly type: "allowed";
-  readonly conversationId: ConversationId;
-}
-
-/** @category Conversation operations */
-interface SendBlockedResult {
-  readonly type: "blocked";
-  readonly conversationId: ConversationId;
-  readonly feedback: readonly string[];
-}
-
-/** @category Conversation operations */
-type SendResult = SendAllowedResult | SendBlockedResult;
+/**
+ * The firewall's result for a message, with its conversation.
+ *
+ * @category Conversation operations
+ */
+type SendResult = FirewallResult & { readonly conversationId: ConversationId };
 
 /**
  * A receipt as stored, with the conversation it was recorded on.
@@ -141,7 +133,7 @@ export interface Conversations {
     params?: ReadEventsParams & { readonly wait?: number },
     limit?: number,
   ) => Effect.Effect<
-    Page<ConversationEvent & { readonly cursor: string }>,
+    Page<PositionedEvent>,
     SqlError.SqlError | ParseResult.ParseError
   >;
   readonly close: (
@@ -382,7 +374,7 @@ const readEvents = Effect.fn("readEvents")(function* (
   { conversationId, cursor = "0" }: ReadEventsParams,
   limit: number,
 ) {
-  const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
+  const entries: PositionedEvent[] = [];
   const nothingNew = { entries, cursor, hasMore: false };
 
   const { store } = context;
@@ -459,6 +451,9 @@ const recordReceipt = Effect.fn("record")(function* (
 ) {
   const recording = Effect.gen(function* () {
     const conversation = yield* loadConversation(context, conversationId);
+    if (conversation.client === undefined) {
+      return yield* new ConversationError({ type: "unknown_conversation" });
+    }
     if (conversation.closed) {
       return yield* new ConversationError({ type: "closed" });
     }

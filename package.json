@@ -87,7 +87,7 @@
         ]
       },
       "typecheck": {
-        "command": "tsc -p tsconfig.check.json"
+        "command": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.check.json"
       },
       "test:pack": {
         "command": "node scripts/test-social-harness-package.ts",

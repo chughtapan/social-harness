@@ -408,7 +408,7 @@ const servePapServer = Effect.fnUntraced(function* (
     Config.redacted(Config.nonEmptyString("SHARNESS_API_KEY")),
     "Set SHARNESS_API_KEY for the PAP server",
   );
-  const app = serverEndpoint(conversations.sendWithId, key);
+  const app = yield* serverEndpoint(conversations.sendWithId, key);
   yield* bind(app, host, port);
   yield* Console.log(
     `sharnessd listening on http://${host}:${port}/pap/messages (package ${packageVersion})`,
