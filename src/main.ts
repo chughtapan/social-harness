@@ -63,10 +63,6 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-function settingsError(message: string) {
-  return new SettingsError({ message });
-}
-
 /** Fails with `message`, which says what to set, if the value is missing or invalid. */
 const required = <A>(value: Config.Config<A>, message: string) =>
   Effect.mapError(value, () => settingsError(message));
@@ -169,9 +165,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
 });
 
 function invalidSettingsFile() {
-  return new SettingsError({
-    message: "The server settings file is unreadable or invalid",
-  });
+  return settingsError("The server settings file is unreadable or invalid");
 }
 
 /** Reads and compiles the directory’s `.lisp` files in file name order. */
@@ -198,9 +192,7 @@ const readNormDocuments = Effect.fnUntraced(function* (directory: string) {
 });
 
 function invalidNormsDirectory(reason: string) {
-  return new SettingsError({
-    message: `The norms directory is invalid: ${reason}`,
-  });
+  return settingsError(`The norms directory is invalid: ${reason}`);
 }
 
 type ExpressApp = ReturnType<typeof createMcpExpressApp>;
@@ -395,9 +387,13 @@ const serve = Effect.gen(function* () {
 );
 
 function databaseUnavailable() {
-  return new SettingsError({
-    message: "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
-  });
+  return settingsError(
+    "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
+  );
+}
+
+function settingsError(message: string) {
+  return new SettingsError({ message });
 }
 
 /**
