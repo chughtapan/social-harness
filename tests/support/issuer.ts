@@ -1,8 +1,4 @@
-/**
- * @file An OAuth issuer on this machine, whose tokens sign a test's owners in to a server.
- *
- * Start at {@link issuerFixture}.
- */
+/** @file An OAuth issuer on this machine, whose tokens sign a test's owners in to a server. */
 
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";

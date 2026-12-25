@@ -1,4 +1,4 @@
-/** @file MCP tools, skill discovery and event subscriptions for either participant. Start at {@link mcpApp}. */
+/** @file MCP tools, skill discovery and event subscriptions for either participant. */
 import {
   createMcpExpressApp,
   requireBearerAuth,

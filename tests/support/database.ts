@@ -1,8 +1,4 @@
-/**
- * @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names.
- *
- * Start at {@link openTestDatabase}.
- */
+/** @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names. */
 
 import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";

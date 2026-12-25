@@ -2,8 +2,6 @@
  * @file The server in a test's own process: `conversations.ts` opened on a test
  * database with the server agent's real firewall. A test signs agents in and
  * calls their tools as a host does, through the MCP SDK's handler.
- *
- * Start at {@link inProcessServer}.
  */
 
 import {

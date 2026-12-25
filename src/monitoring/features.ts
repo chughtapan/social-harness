@@ -1,4 +1,4 @@
-/** @file The features a signature can read. Start at {@link features}. */
+/** @file The features a signature can read. */
 
 import { Duration, Order } from "effect";
 import type { AgentCard } from "../messages.js";
