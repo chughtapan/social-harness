@@ -281,7 +281,7 @@ function unavailable() {
   return new ConversationError({ type: "unavailable" });
 }
 
-/** Decides whether a message is allowed, given its conversation as stored. Blocks a message that names no published norm or message type without asking the firewall, which checks only parsed messages. Returns the result and the two events that record it. */
+/** Decides whether a message is allowed, given its conversation as stored. A message that does not parse is blocked without asking the firewall. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -512,7 +512,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   return conversation;
 });
 
-/** Updates the norm instance of an allowed message. Skips a stored message whose norm or message type is no longer published. */
+/** Updates the norm instance of an allowed message. Skips a message that no longer parses. */
 function applyMessage(
   norms: readonly Norm[],
   active: Map<string, Instance>,

@@ -72,7 +72,7 @@ export function compileNorms(
   });
 }
 
-/** Builds the published norms. A published message type omits its name, which is its key, and its declared field list, which only the compiler reads. */
+/** Builds the published norms from the compiled documents. */
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
   let hasTextRules = false;
   const published = norms.map(({ messages, ...norm }) => {

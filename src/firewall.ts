@@ -84,7 +84,7 @@ export function firewall(rules: readonly FirewallRule[]) {
  */
 interface FirewallCtx {
   readonly client: AgentCard;
-  /** The message being checked, with its norm, message type and sending side. */
+  /** The message being checked. */
   readonly message: ParsedMessage;
   /** The message’s own norm instance, new or active. */
   readonly instance: Instance;

@@ -83,35 +83,32 @@ interface ActiveInstance {
 }
 
 /**
- * What a message says about itself: its norm, its message type and which
- * side sent it.
+ * A message’s norm, message type and sender.
  *
  * @category Instances
  */
 export interface MessageHeader {
   readonly norm: Norm;
-  /** The name of the message type, which is its key in the norm’s `messageTypes`. */
+  /** The message type’s name. */
   readonly type: MessageTypeName;
   readonly messageType: MessageType;
   readonly sender: "client" | "server";
 }
 
 /**
- * A message whose norm and message type are published. Its content is not
- * yet checked against the message type.
+ * A message’s header and content.
  *
  * @category Instances
  */
 export interface ParsedMessage {
   readonly header: MessageHeader;
-  /** The message’s fields other than `norm` and `type`. The message type’s `fieldsSchema` defines them. */
+  /** The message’s fields other than `norm` and `type`. */
   readonly content: Readonly<Record<string, unknown>>;
 }
 
 /**
- * Finds the norm and message type that a message names. Returns feedback for
- * the sender if no published norm or message type has those names. Does not
- * check the content, which `checkNorm` does.
+ * Parses a message. Fails with feedback if its norm or message type is not
+ * published.
  *
  * @category Instances
  */
@@ -137,8 +134,8 @@ export function parseMessage(
 }
 
 /**
- * The parts of a message that `parseMessage` reads. A `sender` of "server" is the
- * Server Agent, and any other sender is a client.
+ * A message’s sender and fields. A `sender` of "server" is the Server Agent,
+ * and any other is a client.
  *
  * @category Instances
  */
