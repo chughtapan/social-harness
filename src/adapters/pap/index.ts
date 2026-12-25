@@ -41,7 +41,6 @@ import express, {
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
-  type ConversationError,
   type Conversations,
   MAXIMUM_WAIT_SECONDS,
   type Receipt,
@@ -175,17 +174,10 @@ interface EndpointsOptions extends EndpointsSetting {
   readonly ca?: string;
 }
 
-/** Whose Sessions to accept, and which agents may serve their metadata from this machine. */
-interface SessionOptions {
-  readonly identifier: string;
-  readonly allowLoopbackAgents: boolean;
-  readonly ca?: string;
-}
-
 /** What requests to one PAP endpoint share. */
 interface EndpointContext {
   readonly conversations: Conversations;
-  readonly verifyClient: ReturnType<typeof sessionVerifier>;
+  readonly session: SessionContext;
   readonly publishedSkill: PublishedSkill;
   /** The origin that clients address, whatever host the request reached. */
   readonly publicOrigin: string;
@@ -270,7 +262,7 @@ export const serverEndpoint = Effect.fn("serverEndpoint")(function* (
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
-    const { conversations, norms, url } = options;
+    const { conversations, norms, url, identifier } = options;
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
@@ -280,9 +272,14 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
     const publishedSkill = publishSkill(norms, rootUrl);
+    const session: SessionContext = {
+      identifier,
+      resolveClient: clientResolver(options),
+      replayCache: new MemoryReplayCache(),
+    };
     const context: EndpointContext = {
       conversations,
-      verifyClient: sessionVerifier(options),
+      session,
       publishedSkill,
       publicOrigin: url.origin,
       conversationsPath,
@@ -297,17 +294,6 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     return endpoints;
   },
 );
-
-/** Share the agent metadata and replay caches across requests to this endpoint. */
-function sessionVerifier(options: SessionOptions) {
-  const context: SessionContext = {
-    identifier: options.identifier,
-    resolveClient: clientResolver(options),
-    replayCache: new MemoryReplayCache(),
-  };
-  return (request: Request, addressed: string) =>
-    verifySession(context, request, addressed);
-}
 
 function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
   const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
@@ -361,8 +347,8 @@ function respondToClient(context: EndpointContext, request: Request) {
     Effect.catchTags({
       PapError: (error) => Effect.succeed(errorResponse(error)),
       SqlError: databaseErrorResponse,
-      ConversationError: (error) =>
-        Effect.succeed(conversationErrorResponse(error)),
+      ConversationError: ({ type }) =>
+        Effect.succeed(errorResponse(CONVERSATION_ERRORS[type]())),
     }),
     Effect.catchAllCause(unexpectedErrorResponse),
   );
@@ -381,10 +367,6 @@ const CONVERSATION_ERRORS = {
   unavailable,
 };
 
-function conversationErrorResponse({ type }: ConversationError) {
-  return errorResponse(CONVERSATION_ERRORS[type]());
-}
-
 const unexpectedErrorResponse = Effect.fnUntraced(function* (
   cause: Cause.Cause<unknown>,
 ) {
@@ -396,7 +378,7 @@ const answerClient = Effect.fn("papRequest")(function* (
   context: EndpointContext,
   request: Request,
 ) {
-  const { conversations, verifyClient, publishedSkill } = context;
+  const { conversations, session, publishedSkill } = context;
   const requestUrl = new URL(request.url);
   const publicTarget = context.publicOrigin + requestUrl.pathname;
   const skillResponse = answerSkillRequest(
@@ -417,7 +399,7 @@ const answerClient = Effect.fn("papRequest")(function* (
     return yield* new PapError({ status: 400, code: "version_unsupported" });
   }
 
-  const client = yield* verifyClient(request, publicTarget);
+  const client = yield* verifySession(session, request, publicTarget);
   if (route.action === "start") {
     return yield* answerConversationRequest(context, client, request, route);
   }
@@ -713,7 +695,7 @@ const performPost = Effect.fnUntraced(function* (
 function clientResolver({
   allowLoopbackAgents,
   ca,
-}: SessionOptions): ResolveClient {
+}: Pick<EndpointsOptions, "allowLoopbackAgents" | "ca">): ResolveClient {
   const publicAgents = agentKeys();
   const localAgents = allowLoopbackAgents ? loopbackAgentKeys(ca) : undefined;
   return (clientId, kid) => {

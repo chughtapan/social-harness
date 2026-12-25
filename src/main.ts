@@ -14,7 +14,7 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, type Context, Effect, Layer, Option } from "effect";
+import { Config, Console, Effect, Layer, Option } from "effect";
 import { mcpApp, packageVersion } from "./adapters/mcp/index.js";
 import {
   clientAgentEndpoints,
@@ -146,29 +146,14 @@ const prepareMonitoring = Effect.fnUntraced(function* (store: Store) {
   return monitor(store, readHistory, signatures, norms.published);
 });
 
-/** The settings of a daemon that serves MCP. */
-type McpSettings = Exclude<
-  Context.Tag.Service<Settings>,
-  { readonly adapters: unknown }
->;
-
-/**
- * Listens on the settings' host and port. Serves `POST /pap/messages` alone
- * if the settings have `adapters`, and MCP otherwise.
- */
+/** Listens on the settings' host and port, and logs where. */
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   conversations: Conversations,
 ) {
   const settings = yield* Settings;
   const { host, port, revision = "unknown" } = settings;
-  let path = "/mcp";
-  let app;
-  if ("adapters" in settings) {
-    path = "/pap/messages";
-    app = yield* serverEndpoint(conversations, settings.apiKey);
-  } else {
-    app = yield* mcpAdapters(settings, conversations);
-  }
+  const path = "adapters" in settings ? "/pap/messages" : "/mcp";
+  const app = yield* adaptersApp(conversations);
   yield* bind(app, host, port);
   yield* Console.log(
     `sharnessd listening on http://${host}:${port}${path} (package ${packageVersion}, directory revision ${revision})`,
@@ -176,21 +161,23 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 });
 
 /**
- * The application that serves MCP, and the PAP endpoints for Client Agents
- * if `poppy` is set: the requests at their paths, which their own public host
- * may address.
+ * The application that serves `POST /pap/messages` alone if the settings
+ * have `adapters`, and MCP otherwise. With MCP it also serves the PAP
+ * endpoints for Client Agents if `poppy` is set: the requests at their paths,
+ * which their own public host may address.
  */
-const mcpAdapters = Effect.fnUntraced(function* (
-  settings: McpSettings,
-  conversations: Conversations,
-) {
-  const { poppy, norms } = settings;
-  const otherHosts = poppy === undefined ? [] : [poppy.url.hostname];
-  const app = yield* mcpApp(settings, conversations, norms, otherHosts);
-  if (poppy !== undefined) {
-    const options = { conversations, norms, ...poppy };
-    mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
+const adaptersApp = Effect.fnUntraced(function* (conversations: Conversations) {
+  const settings = yield* Settings;
+  if ("adapters" in settings) {
+    return yield* serverEndpoint(conversations, settings.apiKey);
   }
+  const { poppy, norms } = settings;
+  if (poppy === undefined) {
+    return yield* mcpApp(settings, conversations, []);
+  }
+  const app = yield* mcpApp(settings, conversations, [poppy.url.hostname]);
+  const options = { conversations, norms, ...poppy };
+  mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
   return app;
 }, Effect.mapError(settingsError));
 

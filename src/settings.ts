@@ -213,16 +213,18 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
+  const norms = yield* Effect.mapError(
+    readNorms(join(directory, "norms")),
+    invalidDirectory("norms"),
+  );
+  const signatures = yield* Effect.mapError(
+    readSignatures(join(directory, "signatures")),
+    invalidDirectory("signatures"),
+  );
   const contents: DirectoryContents = {
-    norms: yield* Effect.mapError(
-      readNorms(join(directory, "norms")),
-      invalidDirectory("norms"),
-    ),
-    signatures: yield* Effect.mapError(
-      readSignatures(join(directory, "signatures")),
-      invalidDirectory("signatures"),
-    ),
-    ...(revision === "" ? {} : { revision }),
+    norms,
+    signatures,
+    revision: revision === "" ? undefined : revision,
   };
   return contents;
 });

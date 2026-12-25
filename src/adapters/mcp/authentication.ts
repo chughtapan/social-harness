@@ -76,11 +76,10 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   serverSubject: string,
 ) {
   if ("mode" in authentication) {
-    const { tokenEnvBySubject } = authentication;
     return yield* localAuthentication(
+      authentication,
       host,
       port,
-      tokenEnvBySubject,
       serverSubject,
     );
   }
@@ -89,9 +88,9 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
+  { tokenEnvBySubject }: LocalSetting,
   host: string,
   port: number,
-  tokenEnvBySubject: LocalSetting["tokenEnvBySubject"],
   serverSubject: string,
 ) {
   if (host !== "127.0.0.1" && host !== "::1") {

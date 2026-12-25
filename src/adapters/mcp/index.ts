@@ -176,6 +176,7 @@ interface McpAppSettings {
   readonly port: number;
   readonly authentication: AuthenticationSetting;
   readonly serverAgent: { readonly subject: string };
+  readonly norms: Norms;
 }
 
 /**
@@ -184,9 +185,8 @@ interface McpAppSettings {
  * public hosts whose requests the application answers.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, authentication, serverAgent }: McpAppSettings,
+  { host, port, authentication, serverAgent, norms }: McpAppSettings,
   conversations: Conversations,
-  norms: Norms,
   otherHosts: readonly string[],
 ) {
   const { subject } = serverAgent;
