@@ -2,6 +2,7 @@
 
 import { scopedLive as it } from "@effect/vitest";
 import {
+  Duration,
   Effect,
   Either,
   FastCheck as fc,
@@ -15,17 +16,13 @@ import {
   openTestDatabase,
   type TestDatabase,
 } from "../../tests/support/database.js";
-import {
-  agent,
-  checkedEvents,
-  messageFrom,
-  say,
-} from "../../tests/support/host.js";
+import { agent, messageFrom, say } from "../../tests/support/host.js";
 import { openEvents, type Store } from "../database.js";
 import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
+import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, messageNorms, type Norms } from "../norms/index.js";
 import {
   openMonitoring,
@@ -47,10 +44,26 @@ const submission = fc.record({
   days: fc.constantFrom(0, 0, 1 / 64, 0.5, 3, 7),
 });
 
+/** One submitted message and the firewall's result, as the store holds them. */
+function checked(id: string, day: number, message: Message, allowed = true) {
+  const conversationId = ConversationId.make(id);
+  const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
+  return [
+    { type: "message", conversationId, timestamp, message },
+    {
+      type: allowed ? "allowed" : "blocked",
+      conversationId,
+      timestamp,
+      msgId: message.id,
+      ...(allowed ? {} : { feedback: [] }),
+    },
+  ];
+}
+
 /** Opens monitoring, stores the batches and runs it. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: TestDatabase["sql"]; store: Store },
-  batches: ReadonlyArray<ReturnType<typeof checkedEvents>>,
+  batches: ReadonlyArray<ReturnType<typeof checked>>,
   settings: {
     signatures: unknown;
     norms: Norms["published"];
@@ -98,7 +111,7 @@ const expectAlerts = Effect.fn(function* ({
   norms,
   alerts,
 }: {
-  batches: ReadonlyArray<ReturnType<typeof checkedEvents>>;
+  batches: ReadonlyArray<ReturnType<typeof checked>>;
   stored: number;
   signatures: unknown;
   norms: Norms["published"];
@@ -215,7 +228,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checkedEvents(id, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         const before = valuesAt(counted, each.client, day, windows);
         const isRequest = each.allowed && each.fields === request;
         counted.push({
@@ -311,7 +324,7 @@ it.prop(
           request,
           `message-${index}`,
         );
-        batches.push(checkedEvents(id, day, message));
+        batches.push(checked(id, day, message));
         const before = valuesAt(counted, each.client, day)[value];
         counted.push({
           agentId: each.client,
@@ -409,7 +422,7 @@ it.prop(
         day += days;
         const id = `${client}-${index}`;
         const message = messageFrom(agent(client), request, `message-${index}`);
-        batches.push(checkedEvents(id, day, message, allowed));
+        batches.push(checked(id, day, message, allowed));
         const load = usualRise(starts, day * 24);
         starts.push([day * 24, 1]);
         if (!allowed) {
@@ -499,7 +512,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checkedEvents(id, day, message));
+        batches.push(checked(id, day, message));
         if (type === "hold") {
           continue;
         }
@@ -644,7 +657,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checkedEvents(id, minute / (24 * 60), message, allowed));
+        batches.push(checked(id, minute / (24 * 60), message, allowed));
         const standing = standings.get(each.client);
         if (standing === undefined || !allowed) {
           continue;
@@ -836,7 +849,7 @@ it.prop(
         ),
         requests,
       };
-      const batches: Array<ReturnType<typeof checkedEvents>> = [];
+      const batches: Array<ReturnType<typeof checked>> = [];
       const expected: Array<{
         asked: Transcript[];
         /** How many events hold the inferred types. */
@@ -862,7 +875,7 @@ it.prop(
           fields,
           `message-${earlier.length % 2}`,
         );
-        batches.push(checkedEvents(id, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         if (!each.allowed) {
           expected.push({ asked: [], inferred: 0, alerts: [] });
           continue;
@@ -956,7 +969,7 @@ it("counts a say once in each of two servers that share the database", () =>
     const text = JSON.stringify({ request: 1, confirm: 0, fails: false });
     for (const id of ["first", "second"]) {
       const message = messageFrom(agent("one"), say(text), id);
-      yield* store.append(checkedEvents(id, 0, message));
+      yield* store.append(checked(id, 0, message));
     }
 
     yield* Effect.forkScoped(Effect.all(servers, { concurrency: 2 }));
@@ -1000,7 +1013,7 @@ it("stores an alert before it asks about the next message", () =>
       },
     };
     const batches = ["answered", "unanswered"].map((text) =>
-      checkedEvents(text, 0, messageFrom(agent("one"), say(text), text)),
+      checked(text, 0, messageFrom(agent("one"), say(text), text)),
     );
     const typeInference = { provider };
     const appended = yield* alertsAfter(
