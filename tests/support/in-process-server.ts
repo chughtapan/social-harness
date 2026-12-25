@@ -9,13 +9,17 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect } from "effect";
+import { Effect, Either } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { createConversations } from "../../src/conversations.js";
 import { createEventStore } from "../../src/database.js";
-import { messageNorms, type Norms } from "../../src/norms/index.js";
+import {
+  compileNorms,
+  MESSAGE_NORM_DOCUMENT,
+  type Norms,
+} from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -38,7 +42,8 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
-  const norms = options.norms ?? messageNorms;
+  const norms =
+    options.norms ?? Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* createConversations(
     store,

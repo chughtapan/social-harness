@@ -42,7 +42,7 @@ the daemon to apply a change to a variable or the directory.
 
 | Entry | Contents |
 | --- | --- |
-| `norms/` | The [norm documents](./norms.md#publishing-norms). Without it, the server has the [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm). |
+| `norms/` | The [norm documents](./norms.md#publishing-norms). |
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
