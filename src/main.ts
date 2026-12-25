@@ -39,25 +39,18 @@ import {
 /** Runs the command line, and prints an expected startup failure as one line. */
 function main() {
   const args = process.argv.slice(2);
-  const command = runCommand(args).pipe(
-    Effect.catchTag("SettingsError", ({ message }) =>
-      exitUnsuccessfully(message),
-    ),
-  );
-  NodeRuntime.runMain(command);
-}
-
-/** Runs what the command line asks for. */
-function runCommand(
-  args: readonly string[],
-): Effect.Effect<void, SettingsError> {
-  if (args.length === 1 && args[0] === "--help") {
-    return Console.log(HELP_MESSAGE);
-  }
   if (args.length === 0) {
-    return serve();
+    const serving = serve().pipe(
+      Effect.catchTag("SettingsError", ({ message }) =>
+        exitUnsuccessfully(message),
+      ),
+    );
+    NodeRuntime.runMain(serving);
+  } else if (args.length === 1 && args[0] === "--help") {
+    NodeRuntime.runMain(Console.log(HELP_MESSAGE));
+  } else {
+    NodeRuntime.runMain(exitUnsuccessfully(HELP_MESSAGE));
   }
-  return exitUnsuccessfully(HELP_MESSAGE);
 }
 
 /** The usage text, which lists the environment variables the server reads. */
