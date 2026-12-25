@@ -6,8 +6,8 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
-import type { BaseEvent, WithCursor } from "../events.js";
-import type { AgentCard, MsgId } from "../messages.js";
+import type { BaseEvent, Stored, WithCursor } from "../events.js";
+import type { MsgId } from "../messages.js";
 import type { Norm } from "../norms/index.js";
 import { observationBuilder } from "./observations.js";
 import {
@@ -77,11 +77,11 @@ function retried<A, E extends { readonly _tag: string }>(
 /** Updates the features with each event, and returns the alerts to store. The events of the history raise none. */
 function processPage(
   { observationOf, findingsAt }: MonitorContext,
-  events: ReadonlyArray<WithCursor<BaseEvent>>,
+  events: ReadonlyArray<WithCursor<Stored<BaseEvent>>>,
   historyEnd: string,
 ) {
   return Effect.gen(function* () {
-    const alerts: MonitoringEvent[] = [];
+    const alerts: Array<Stored<MonitoringEvent>> = [];
     for (const event of events) {
       const observation = observationOf(event);
       if (observation === undefined) {
@@ -120,8 +120,6 @@ function isHistory({ cursor }: WithCursor<BaseEvent>, historyEnd: string) {
  */
 interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
-  /** The Client Agent of the conversation the alert was raised in. */
-  readonly client: AgentCard;
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
   /** The message at which it raised the alert. */

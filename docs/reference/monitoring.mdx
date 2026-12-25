@@ -9,21 +9,12 @@ title: Monitoring
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringEvent</span>`  extends  `[`BaseEvent`](/reference/conversations#baseevent)`, `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` {`
 `  readonly type: "alert";`
-`   readonly  `[`client`](#monitoringevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`signature`](#monitoringevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
 `   readonly  `[`msgId`](#monitoringevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
 `}`
 </pre>
 
 An alert in the event store.
-
-<div className="reference-member" id="monitoringevent-client">
-
-`client`
-
-The Client Agent of the conversation the alert was raised in.
-
-</div>
 
 <div className="reference-member" id="monitoringevent-signature">
 
@@ -148,11 +139,20 @@ A stored message the firewall blocked.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
+`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
 `}`
 </pre>
 
 A submitted message of a conversation with a Client Agent.
+
+<div className="reference-member" id="observedmessage-client">
+
+`client`
+
+The conversation's Client Agent, which sent its first message.
+
+</div>
 
 <div className="reference-member" id="observedmessage-startsconversation">
 

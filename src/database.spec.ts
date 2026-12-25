@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
 import { agent } from "../tests/support/host.js";
 import { createEventStore } from "./database.js";
-import { type BaseEvent, PAGE_SIZE } from "./events.js";
+import { type BaseEvent, PAGE_SIZE, type Stored } from "./events.js";
 import { ConversationId } from "./messages.js";
 
 const conversationId = fc
@@ -39,7 +39,7 @@ it.prop(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const store = yield* open;
-      const saved: BaseEvent[] = [];
+      const saved: Array<Stored<BaseEvent>> = [];
       for (const { events, fails } of appended) {
         const unstorable = { ...last, timestamp: 1e30 };
         const result = yield* Effect.exit(
@@ -59,7 +59,7 @@ it.prop(
         [undefined, saved],
         [id, saved.filter((each) => each.conversationId === id)],
       ] as const) {
-        const read: BaseEvent[] = [];
+        const read: Array<Stored<BaseEvent>> = [];
         let cursor: string | undefined;
         do {
           const page = yield* reopened.readPage({
@@ -93,7 +93,9 @@ it.prop(
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* store.readPage();
-        let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
+        let entries: Array<Stored<BaseEvent>> = page.entries.map(
+          Struct.omit("cursor"),
+        );
         while (entries.length < total) {
           page = yield* store.readPage({ after: page.cursor });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];

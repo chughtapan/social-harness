@@ -20,6 +20,7 @@ import {
   cursorSchema,
   type Page,
   PAGE_SIZE,
+  type Stored,
   type WithCursor,
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
@@ -47,7 +48,7 @@ export interface EventStore {
    * Pass a message and its completed check together.
    */
   readonly append: (
-    events: readonly BaseEvent[],
+    events: ReadonlyArray<Stored<BaseEvent>>,
   ) => Effect.Effect<void, SqlError.SqlError>;
 
   /**
@@ -57,7 +58,7 @@ export interface EventStore {
   readonly readPage: (
     params?: StoreReadEventsParams,
   ) => Effect.Effect<
-    Page<WithCursor<BaseEvent>>,
+    Page<WithCursor<Stored<BaseEvent>>>,
     SqlError.SqlError | ParseResult.ParseError
   >;
 
@@ -117,7 +118,7 @@ function createMissingTable(sql: SqlClient.SqlClient) {
 function appendBatch(
   sql: SqlClient.SqlClient,
   db: Database,
-  batch: readonly BaseEvent[],
+  batch: ReadonlyArray<Stored<BaseEvent>>,
 ) {
   return Effect.gen(function* () {
     if (batch.length === 0) {

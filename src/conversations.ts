@@ -27,6 +27,7 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
+  type Stored,
   visibleTo,
   type WithCursor,
 } from "./events.js";
@@ -255,7 +256,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   }
 
   const sentAt = yield* Clock.currentTimeMillis;
-  const sent: ConversationMessageEvent = {
+  const sent: Stored<ConversationMessageEvent> = {
     type: "message",
     conversationId,
     client,
@@ -278,7 +279,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   });
 
   const decidedAt = yield* Clock.currentTimeMillis;
-  const firewallEvent: FirewallEvent = {
+  const firewallEvent: Stored<FirewallEvent> = {
     ...result,
     conversationId,
     client,
@@ -291,7 +292,10 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 /** A completed check: the result, and the two events that record the message and the result. */
 interface Decision {
   readonly result: FirewallResult;
-  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
+  readonly events: readonly [
+    Stored<ConversationMessageEvent>,
+    Stored<FirewallEvent>,
+  ];
 }
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
@@ -377,7 +381,7 @@ const closeConversation = Effect.fn("close")(function* (
       return;
     }
     const closedAt = yield* Clock.currentTimeMillis;
-    const closure: ConversationEvent = {
+    const closure: Stored<ConversationEvent> = {
       type: "state",
       closed: true,
       conversationId,

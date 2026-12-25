@@ -1,11 +1,12 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
 import { Schema } from "effect";
-import type { ConversationId } from "../messages.js";
+import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
   checkedMessage,
   type ConversationMessageEvent,
+  type Stored,
 } from "../events.js";
 import { MessageTypeRef, type Norm } from "../norms/index.js";
 
@@ -32,7 +33,7 @@ export function observationBuilder(norms: readonly Norm[]) {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
     observed: new Set(),
   };
-  return (stored: BaseEvent) => observationOf(context, stored);
+  return (stored: Stored<BaseEvent>) => observationOf(context, stored);
 }
 
 /** What `observationBuilder` keeps between events. */
@@ -45,7 +46,7 @@ interface ObservationContext {
 
 function observationOf(
   { norms, observed: conversations }: ObservationContext,
-  stored: BaseEvent,
+  stored: Stored<BaseEvent>,
 ): MonitoringObservation | undefined {
   const checked = checkedMessage(stored);
   if (!checked) {
@@ -106,6 +107,8 @@ interface MonitoringBlockedObservation extends ObservedMessage {
  * @category Observations
  */
 interface ObservedMessage extends ConversationMessageEvent {
+  /** The conversation's Client Agent, which sent its first message. */
+  readonly client: AgentCard;
   /** Whether this is the conversation's first message. */
   readonly startsConversation: boolean;
 }
