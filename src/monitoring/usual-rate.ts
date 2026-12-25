@@ -2,10 +2,10 @@
 
 import { Duration } from "effect";
 
-/** A running sum that has seen no rise by `startedAt`. */
-export function newRunningSum(startedAt: number = 0): RunningSum {
+/** A running sum that has seen no rise. */
+export function newRunningSum(): RunningSum {
   const rises: UsualRate = { average: 0, recent: [0, 0, 0] };
-  return { sum: 0, drainedTo: startedAt, rises };
+  return { sum: 0, drainedTo: 0, rises };
 }
 
 /** A sum that rises with a count and drains at a multiple of its usual rate. */
@@ -54,7 +54,7 @@ function endHour(rate: UsualRate) {
 }
 
 /** One hour, in milliseconds. */
-export const HOUR = Duration.toMillis("1 hour");
+const HOUR = Duration.toMillis("1 hour");
 
 /** How much weight an hour keeps in the average an hour later. It halves in a day. */
 const HOURLY_DECAY = 2 ** (-1 / 24);

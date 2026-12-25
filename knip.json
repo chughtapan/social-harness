@@ -2,13 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["skills/calibration/calibrate.js"],
       "project": [
         "src/**/*.ts",
         "tests/support/**/*.ts",
         "*.ts",
-        "scripts/**/*.ts",
-        "skills/**/*.js"
+        "scripts/**/*.ts"
       ]
     }
   }

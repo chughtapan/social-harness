@@ -78,9 +78,7 @@ limit.
 
 Each `.json` file directly inside `signatures/` is one signature. Its file
 name without `.json` is the name each
-[alert](../../../docs/concepts/monitoring.md#alerts) carries. The
-[calibration skill](../../calibration/SKILL.md) computes signatures from a
-server's own conversations.
+[alert](../../../docs/concepts/monitoring.md#alerts) carries:
 
 | Property | Requirement |
 | --- | --- |

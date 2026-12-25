@@ -121,7 +121,11 @@ interface DirectoryContents {
   readonly revision?: string;
 }
 
-/** Reads the norms, the signatures in `signatures` and the revision in `REVISION`. */
+/**
+ * Reads the norms in `norms` and `inferred-norms`, the signatures in
+ * `signatures` and the revision in `REVISION`. Without `norms` the server has
+ * the built-in `message` norm.
+ */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
   const reading = filesystem.readFileString(join(directory, "REVISION"));
@@ -131,23 +135,6 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const norms = yield* readDirectoryNorms(directory);
-  const signatures = yield* Effect.mapError(
-    readSignatures(join(directory, "signatures")),
-    invalidDirectory("signatures"),
-  );
-  const contents: DirectoryContents = {
-    ...norms,
-    signatures,
-    revision: revision === "" ? undefined : revision,
-  };
-  return contents;
-});
-
-/** Reads `norms` and `inferred-norms`. Without `norms` the server has the built-in `message` norm. */
-export const readDirectoryNorms = Effect.fnUntraced(function* (
-  directory: string,
-) {
   const norms = yield* Effect.mapError(
     readNorms(join(directory, "norms")),
     invalidDirectory("norms"),
@@ -156,7 +143,17 @@ export const readDirectoryNorms = Effect.fnUntraced(function* (
     readNorms(join(directory, "inferred-norms")),
     invalidDirectory("inferred-norms"),
   );
-  return { norms: norms ?? messageNorms, inferredNorms };
+  const signatures = yield* Effect.mapError(
+    readSignatures(join(directory, "signatures")),
+    invalidDirectory("signatures"),
+  );
+  const contents: DirectoryContents = {
+    norms: norms ?? messageNorms,
+    inferredNorms,
+    signatures,
+    revision: revision === "" ? undefined : revision,
+  };
+  return contents;
 });
 
 /** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */

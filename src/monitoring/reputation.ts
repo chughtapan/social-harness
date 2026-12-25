@@ -134,4 +134,4 @@ const SILENCE = Duration.toMillis("30 minutes");
 /** The share of instances an abuser is assumed to abandon. */
 export const ABUSER_ABANDONMENT = 0.8;
 /** The score at which the walk is 99% sure of an abuser, at a 5% chance of a false one. It rises no further. */
-export const HIGHEST_SCORE = Math.log(0.99 / 0.05);
+const HIGHEST_SCORE = Math.log(0.99 / 0.05);
