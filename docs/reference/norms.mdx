@@ -4,17 +4,19 @@ title: Norms
 
 ## Norm definition
 
-### `Norm`
+### `NormName`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Norm</span>` {`
-`   readonly name:  `[`NormName`](/reference/norms#normname)`;`
-`  readonly description: string;`
-`   readonly messageTypes: readonly  `[`MessageType`](/reference/norms#messagetype)`[];`
-`}`
+<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
 </pre>
 
-A norm describes how agents exchange messages.
+### `MessageTypeName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
+</pre>
+
+The message type within its norm.
 
 ### `MessageTypeRef`
 
@@ -35,67 +37,54 @@ Names one message type of one norm.
 
 Which agent may send a message.
 
-### `NormName`
+### `Norm`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
+<span className="reference-keyword">interface</span> <span className="reference-name">Norm</span>` {`
+`   readonly name:  `[`NormName`](/reference/norms#normname)`;`
+`  readonly description: string;`
+`   readonly messageTypes: readonly  `[`MessageType`](/reference/norms#messagetype)`[];`
+`}`
 </pre>
 
-### `MessageTypeName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
-</pre>
-
-The message type within its norm.
+A norm describes how agents exchange messages.
 
 ### `MessageType`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MessageType</span>`  =  `[`OpeningMessageType`](/reference/norms#openingmessagetype)`  |  `[`FollowingMessageType`](/reference/norms#followingmessagetype)`;`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageType</span>` {`
+`   readonly  `[`name`](#messagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
+`   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
+`  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
+`   readonly  `[`maxPerInstance`](#messagetype-maxperinstance)`?: number;`
+`   readonly  `[`precondition`](#messagetype-precondition)`?: `[`Condition`](/reference/norms#condition)`;`
+`   readonly effect?:  `[`Effect`](/reference/norms#effect)`;`
+`}`
 </pre>
 
 The sender, field and sequence constraints for one type of message.
 
-### `OpeningMessageType`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">OpeningMessageType</span>`  extends  `[`BaseMessageType`](/reference/norms#basemessagetype)` {`
-`  readonly maxPerInstance?: never;`
-`  readonly precondition?: never;`
-`   readonly effect:  `[`StartingEffect`](/reference/norms#startingeffect)`  |  `[`StandaloneEffect`](/reference/norms#standaloneeffect)`;`
-`}`
-</pre>
-
-A message type that needs no active instance.
-
-### `FollowingMessageType`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FollowingMessageType</span>`  extends  `[`BaseMessageType`](/reference/norms#basemessagetype)` {`
-`  readonly maxPerInstance?: number;`
-`   readonly precondition?:  `[`Condition`](/reference/norms#condition)`;`
-`   readonly effect?:  `[`ContinuingEffect`](/reference/norms#continuingeffect)`  |  `[`EndingEffect`](/reference/norms#endingeffect)`;`
-`}`
-</pre>
-
-A message type that needs an active instance.
-
-### `BaseMessageType`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">BaseMessageType</span>` {`
-`   readonly  `[`name`](#basemessagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
-`   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
-`  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
-`}`
-</pre>
-
-<div className="reference-member" id="basemessagetype-name">
+<div className="reference-member" id="messagetype-name">
 
 `name`
 
 Identifies the message type within its norm.
+
+</div>
+
+<div className="reference-member" id="messagetype-maxperinstance">
+
+`maxPerInstance`
+
+How many messages of this type an instance accepts. A message type that starts an instance has no limit.
+
+</div>
+
+<div className="reference-member" id="messagetype-precondition">
+
+`precondition`
+
+What must hold in the instance for a message of this type to be allowed. A message type that starts an instance has no precondition.
 
 </div>
 
@@ -248,49 +237,35 @@ The agent that sends or receives the message, as "client" or "server".
 
 ## Effects
 
-### `StartingEffect`
+### `Effect`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StartingEffect</span>` {`
-`  readonly startInstance: true;`
-`  readonly endInstance?: never;`
-`  readonly clearFacts?: never;`
-`   readonly setFacts?:  `[`SetFacts`](/reference/norms#setfacts)`;`
-`}`
-</pre>
-
-### `StandaloneEffect`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StandaloneEffect</span>` {`
-`  readonly startInstance: true;`
-`  readonly endInstance: true;`
-`  readonly clearFacts?: never;`
-`  readonly setFacts?: never;`
-`}`
-</pre>
-
-### `ContinuingEffect`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ContinuingEffect</span>` {`
-`  readonly startInstance?: never;`
-`  readonly endInstance?: never;`
+<span className="reference-keyword">interface</span> <span className="reference-name">Effect</span>` {`
+`   readonly  `[`startInstance`](#effect-startinstance)`?: true;`
+`   readonly  `[`endInstance`](#effect-endinstance)`?: true;`
 `   readonly clearFacts?: readonly  `[`Fact`](/reference/norms#fact)`[];`
 `   readonly setFacts?:  `[`SetFacts`](/reference/norms#setfacts)`;`
 `}`
 </pre>
 
-### `EndingEffect`
+What an allowed message changes. A message type whose effect starts an
+instance needs no active instance. Every other message type needs one.
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">EndingEffect</span>` {`
-`  readonly startInstance?: never;`
-`  readonly endInstance: true;`
-`  readonly clearFacts?: never;`
-`  readonly setFacts?: never;`
-`}`
-</pre>
+<div className="reference-member" id="effect-startinstance">
+
+`startInstance`
+
+Starts an instance. Such a message clears no facts.
+
+</div>
+
+<div className="reference-member" id="effect-endinstance">
+
+`endInstance`
+
+Ends the instance. Such a message sets and clears no facts. With `startInstance`, the one message starts and ends an instance.
+
+</div>
 
 ### `SetFacts`
 
@@ -309,26 +284,6 @@ The value of each fact to set. A flag is set to true.
 What a fact is set to. A flag is set to true.
 
 ## Instances
-
-### `Instance`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Instance</span>` {`
-`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
-`   readonly facts:  `[`Facts`](/reference/norms#facts)`;`
-`   readonly  `[`messageCounts`](#instance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
-`}`
-</pre>
-
-One execution of a norm that has started and not ended.
-
-<div className="reference-member" id="instance-messagecounts">
-
-`messageCounts`
-
-How many messages of each type the instance has accepted.
-
-</div>
 
 ### `MessageHeader`
 
@@ -376,20 +331,25 @@ The message’s fields other than `norm` and `type`.
 Parses a message. Fails with feedback if its norm or message type is not
 published.
 
-### `checkNorm`
+### `Instance`
 
 <pre className="reference-signature">
-<span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
-`   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
-`  timestamp: number,`
-`   instance?:  `[`Instance`](/reference/norms#instance)`,`
-`): readonly string[];`
+<span className="reference-keyword">interface</span> <span className="reference-name">Instance</span>` {`
+`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
+`   readonly facts:  `[`Facts`](/reference/norms#facts)`;`
+`   readonly  `[`messageCounts`](#instance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
+`}`
 </pre>
 
-Checks a message against the active instance of its norm, if there is one.
-The timestamp is when the message is checked, in Unix milliseconds.
-A starting message requires that there is none.
-Returns feedback explaining what the norm requires, or nothing if it permits the message.
+One execution of a norm that has started and not ended.
+
+<div className="reference-member" id="instance-messagecounts">
+
+`messageCounts`
+
+How many messages of each type the instance has accepted.
+
+</div>
 
 ### `updateInstance`
 
