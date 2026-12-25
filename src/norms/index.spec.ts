@@ -11,6 +11,7 @@ import {
   checkNorm,
   compileNorms,
   type Instance,
+  typed,
   updateInstance,
 } from "./index.js";
 
@@ -32,9 +33,10 @@ function conversation(document: string) {
   const unstarted: Instance = { state: "new", norm };
   let instance: Instance = unstarted;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const message = { sender, fields: { ...fields, norm: norm.name, type } };
+    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
+    const message = Either.getOrUndefined(typed([norm], sent));
     const timestamp = seconds * 1000;
-    if (checkNorm(instance, message, timestamp).length > 0) {
+    if (!message || checkNorm(instance, message, timestamp).length > 0) {
       return false;
     }
     instance = updateInstance(instance, message, timestamp) ?? unstarted;

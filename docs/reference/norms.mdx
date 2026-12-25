@@ -63,10 +63,28 @@ A message type that needs an active instance.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">BaseMessageType</span>` {`
+`   readonly  `[`norm`](#basemessagetype-norm)`: `[`NormName`](/reference/norms#normname)`;`
+`   readonly  `[`name`](#basemessagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
 `   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
 `  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
 `}`
 </pre>
+
+<div className="reference-member" id="basemessagetype-norm">
+
+`norm`
+
+The norm that declares the message type.
+
+</div>
+
+<div className="reference-member" id="basemessagetype-name">
+
+`name`
+
+The message type within its norm.
+
+</div>
 
 ### `Sender`
 
@@ -339,17 +357,73 @@ How many messages of each type the instance has accepted.
 
 </div>
 
+### `TypedMessage`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">TypedMessage</span>`<M> {`
+`   readonly  `[`message`](#typedmessage-message)`: M;`
+`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
+`   readonly messageType:  `[`MessageType`](/reference/norms#messagetype)`;`
+`   readonly  `[`content`](#typedmessage-content)`: Readonly<Record<string, unknown>>;`
+`  readonly senderRole: "client" | "server";`
+`}`
+</pre>
+
+A message with everything read from it, once: what the checks, the
+instance update and monitoring need, so that none of them reads the
+message’s fields or sender for itself.
+
+<div className="reference-member" id="typedmessage-message">
+
+`message`
+
+The message as sent, which is what is stored and delivered.
+
+</div>
+
+<div className="reference-member" id="typedmessage-content">
+
+`content`
+
+The fields the message type defines: all but `norm` and `type`.
+
+</div>
+
+### `typed`
+
+<pre className="reference-signature">
+<span className="reference-keyword">declare function</span> <span className="reference-name">typed</span>`<M extends `[`Sent`](/reference/norms#sent)`>(`
+`   norms: readonly  `[`Norm`](/reference/norms#norm)`[],`
+`  message: M,`
+`): Either.Either<`[`TypedMessage`](/reference/norms#typedmessage)`<M>, string>;`
+</pre>
+
+Reads a message once. Fails with the feedback for a norm or message type
+that is not published. Does not check the fields against the message type.
+
+### `Sent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Sent</span>` {`
+`  readonly sender: unknown;`
+`  readonly fields: Readonly<Record<string, unknown>>;`
+`}`
+</pre>
+
+What `typed` reads of a message. The Server Agent sends as "server", and
+any other sender is a client.
+
 ### `checkNorm`
 
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`  message: Pick<Context, "sender" | "fields">,`
+`   message:  `[`TypedMessage`](/reference/norms#typedmessage)`<unknown>,`
 `  timestamp: number,`
 `): readonly string[];`
 </pre>
 
-Checks a message against the instance of the norm it names.
+Checks a message against the instance of its norm.
 The timestamp is when the message is checked, in Unix milliseconds.
 A starting message requires a new instance.
 Returns feedback explaining what the norm requires, or nothing if it permits the message.
@@ -359,7 +433,7 @@ Returns feedback explaining what the norm requires, or nothing if it permits the
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`  message: Pick<Context, "sender" | "fields">,`
+`   message:  `[`TypedMessage`](/reference/norms#typedmessage)`<unknown>,`
 `  timestamp: number,`
 `): `[`ActiveInstance`](/reference/norms#activeinstance)` | undefined;`
 </pre>

@@ -30,12 +30,21 @@ Allows or blocks a message before it reaches its recipient.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
 `   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly  `[`message`](#firewallctx-message)`: `[`TypedMessage`](/reference/norms#typedmessage)`<`[`Message`](/reference/messages#message)`>;`
 `   readonly  `[`instance`](#firewallctx-instance)`: `[`Instance`](/reference/norms#instance)`;`
 `   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
 `}`
 </pre>
 
 What Social Harness knows about the message’s conversation.
+
+<div className="reference-member" id="firewallctx-message">
+
+`message`
+
+The message with its norm, message type and sender’s role.
+
+</div>
 
 <div className="reference-member" id="firewallctx-instance">
 

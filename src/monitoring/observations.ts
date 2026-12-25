@@ -7,7 +7,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
+import { MessageTypeRef, type Norm } from "../norms/index.js";
 
 /**
  * A stored message with its firewall result.
@@ -67,8 +67,7 @@ function observationOf(
 
   const messageType = decodeMessageType(message.fields);
   const norm = norms.get(messageType.norm);
-  const effect =
-    norm && messageTypeOf(norm, messageType.type)?.definition.effect;
+  const effect = norm?.messageTypes[messageType.type]?.effect;
   return {
     ...observed,
     result: checked.type,

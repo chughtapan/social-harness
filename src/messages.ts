@@ -89,11 +89,6 @@ export const Message = Schema.Struct({
  */
 export type Message = typeof Message.Type;
 
-/** The role of a message’s sender. */
-export function senderRole(sender: Participant) {
-  return sender === "server" ? "server" : "client";
-}
-
 /** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));
 

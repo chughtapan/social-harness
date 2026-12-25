@@ -6,17 +6,18 @@
  */
 import { Effect, Predicate } from "effect";
 import type { ConversationMessageEvent } from "./events.js";
+import type { AgentCard, Message } from "./messages.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { type AgentCard, type Message, senderRole } from "./messages.js";
 import {
   checkNorm,
   type Instance,
-  type Norms,
   type TextRule,
+  textRulesFor,
+  type TypedMessage,
 } from "./norms/index.js";
 
 /**
@@ -38,12 +39,8 @@ export function firewall(rules: readonly FirewallRule[]) {
     sent: ConversationMessageEvent,
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
-    const { sender, fields } = sent.message;
-    const feedback = checkNorm(
-      context.instance,
-      { sender: senderRole(sender), fields },
-      sent.timestamp,
-    );
+    const { instance, message } = context;
+    const feedback = checkNorm(instance, message, sent.timestamp);
     if (feedback.length > 0) {
       return { type: "blocked", feedback };
     }
@@ -65,6 +62,8 @@ export function firewall(rules: readonly FirewallRule[]) {
  */
 interface FirewallCtx {
   readonly client: AgentCard;
+  /** The message with its norm, message type and sender’s role. */
+  readonly message: TypedMessage<Message>;
   /** The message’s own norm instance, new or active. */
   readonly instance: Instance;
   /** All active instances in the conversation. */
@@ -91,7 +90,6 @@ interface FirewallBlockedResult {
 
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  textRulesFor: Norms["textRulesFor"],
   settings: CheckSettings,
 ) {
   const {
@@ -101,13 +99,12 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   } = settings;
   const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const context: TextRuleContext = {
-    textRulesFor,
     provider,
     minimumProbability,
     permits,
   };
   return {
-    check: ({ message }: ConversationMessageEvent, { instance }: FirewallCtx) =>
+    check: (...[, { message, instance }]: Parameters<FirewallRule["check"]>) =>
       checkTextRules(context, message, instance),
   } satisfies FirewallRule;
 });
@@ -120,7 +117,6 @@ interface CheckSettings {
 
 /** What the text rule checks of one server share. */
 interface TextRuleContext {
-  readonly textRulesFor: Norms["textRulesFor"];
   readonly provider: DecisionProvider;
   readonly minimumProbability: number;
   /** One permit for each check that may run at once. */
@@ -129,13 +125,14 @@ interface TextRuleContext {
 
 const checkTextRules = Effect.fn("checkTextRules")(function* (
   context: TextRuleContext,
-  { fields, sender }: Message,
+  message: TypedMessage<Message>,
   instance: Instance,
 ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-  const rules = context.textRulesFor(fields);
+  const rules = textRulesFor(message);
   if (rules.length === 0) {
     return { type: "allowed" };
   }
+  const { fields } = message.message;
   if (!isJsonValue(fields)) {
     return yield* new DecisionProviderError({ transient: false });
   }
@@ -143,7 +140,7 @@ const checkTextRules = Effect.fn("checkTextRules")(function* (
   const { name, description } = instance.norm;
   const facts = instance.state === "active" ? [...instance.facts.keys()] : [];
   const state = {
-    sender: senderRole(sender),
+    sender: message.senderRole,
     candidate: fields,
     instance: { norm: name, description, facts },
   };

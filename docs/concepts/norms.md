@@ -20,6 +20,8 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the publis
 
 | Field | Meaning |
 | --- | --- |
+| `norm` | The `name` of the norm that defines the message type. |
+| `name` | Identifies the message type within its norm. It MUST match the message type’s key in `messageTypes`. |
 | `sender` | Which agent may send the message: `client`, `server` or `either`. |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
 | `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
@@ -92,6 +94,8 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
   "description": "Either agent can send a text message.",
   "messageTypes": {
     "say": {
+      "norm": "message",
+      "name": "say",
       "sender": "either",
       "effect": { "startInstance": true, "endInstance": true },
       "fieldsSchema": {

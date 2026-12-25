@@ -31,6 +31,42 @@ for (const [name, isWritten] of Records.toEntries(formats)) {
   validator.addFormat(name, isWritten);
 }
 
+/** What one field may contain, from its description. The decision provider judges it. */
+export interface TextRule {
+  readonly field: string;
+  readonly id: string;
+  readonly text: string;
+}
+
+/**
+ * The text rules of a message type: one for each top-level string, list or
+ * record field that has a description. Numbers and booleans are not judged.
+ */
+export function textRulesOf({
+  norm,
+  name,
+  fieldsSchema,
+}: MessageType): readonly TextRule[] {
+  const rules: TextRule[] = [];
+  for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
+    const type = "type" in schema ? schema.type : undefined;
+    const { description } = schema;
+    if (description === undefined || !JUDGED.includes(String(type))) {
+      continue;
+    }
+    const subject = type === "array" ? `each item of ${field}` : field;
+    rules.push({
+      field,
+      id: `${norm}.${name}.${field}`,
+      text: `${subject} must contain only what its description says: ${description}`,
+    });
+  }
+  return rules;
+}
+
+/** The JSON Schema types of the fields whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "array", "object"];
+
 /** A message and the instance it is checked against. */
 export interface Context {
   readonly sender: "client" | "server";
@@ -287,6 +323,10 @@ interface FollowingMessageType extends BaseMessageType {
 
 /** @category Norm definition */
 interface BaseMessageType {
+  /** The norm that declares the message type. */
+  readonly norm: NormName;
+  /** The message type within its norm. */
+  readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
 }

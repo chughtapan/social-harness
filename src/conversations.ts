@@ -6,12 +6,19 @@ import {
   Data,
   Duration,
   Effect,
+  Either,
   Option,
   type ParseResult,
   RcMap,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
+import type {
+  AgentCard,
+  ConversationId,
+  Message,
+  Participant,
+} from "./messages.js";
 import {
   type BaseEvent,
   checkedMessage,
@@ -31,13 +38,12 @@ import {
   type FirewallRule,
 } from "./firewall.js";
 import {
-  type AgentCard,
-  type ConversationId,
-  type Message,
-  type Participant,
-  senderRole,
-} from "./messages.js";
-import { type Instance, type Norm, updateInstance } from "./norms/index.js";
+  type Instance,
+  type Norm,
+  typed,
+  type TypedMessage,
+  updateInstance,
+} from "./norms/index.js";
 
 /**
  * The shared conversation operations used by both adapters.
@@ -108,7 +114,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   });
   const context: ConversationsContext = {
     store,
-    norms: new Map(published.map((norm) => [norm.name, norm])),
+    norms: published,
     serverFirewall: firewall(rules),
     cache,
     locks,
@@ -205,7 +211,7 @@ interface ConversationState {
 /** What one server's conversation operations share. */
 interface ConversationsContext {
   readonly store: Store;
-  readonly norms: ReadonlyMap<string, Norm>;
+  readonly norms: readonly Norm[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
@@ -267,11 +273,15 @@ function send(
   return Effect.scoped(sendInTurn);
 }
 
+function blocked(feedback: string): FirewallResult {
+  return { type: "blocked", feedback: [feedback] };
+}
+
 function unavailable() {
   return new ConversationError({ type: "unavailable" });
 }
 
-/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it. */
+/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm or message type is blocked here, because the firewall checks a typed message against an instance. Returns the result and the events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -287,7 +297,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     return yield* new ConversationError({ type: "closed" });
   }
 
-  const instance = instanceOf(context.norms, conversation.active, message);
   const sentAt = yield* Clock.currentTimeMillis;
   const sent: ConversationMessageEvent = {
     type: "message",
@@ -296,18 +305,19 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     message,
   };
 
-  let result: FirewallResult;
-  if (instance === undefined) {
-    result = { type: "blocked", feedback: ["Use a published norm."] };
-  } else {
-    const firewallContext = {
-      client,
-      instance,
-      activeInstances: [...conversation.active.values()],
-    };
-    const checking = context.serverFirewall.check(sent, firewallContext);
-    result = yield* Effect.mapError(checking, unavailable);
-  }
+  const result = yield* Either.match(typed(context.norms, message), {
+    onLeft: (feedback) => Effect.succeed(blocked(feedback)),
+    onRight: (typedMessage) => {
+      const firewallContext = {
+        client,
+        message: typedMessage,
+        instance: instanceOf(conversation.active, typedMessage),
+        activeInstances: [...conversation.active.values()],
+      };
+      const checking = context.serverFirewall.check(sent, firewallContext);
+      return Effect.mapError(checking, unavailable);
+    },
+  });
 
   const decidedAt = yield* Clock.currentTimeMillis;
   const firewallEvent: FirewallEvent = {
@@ -502,19 +512,19 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   return conversation;
 });
 
+/** Applies an allowed message to its norm instance. A stored message whose norm or message type is no longer published changes nothing. */
 function applyMessage(
-  norms: ReadonlyMap<string, Norm>,
+  norms: readonly Norm[],
   active: Map<string, Instance>,
   message: Message,
   timestamp: number,
 ) {
-  const instance = instanceOf(norms, active, message);
-  if (instance === undefined) {
+  const typedMessage = Either.getOrUndefined(typed(norms, message));
+  if (typedMessage === undefined) {
     return;
   }
-  const sender = senderRole(message.sender);
-  const { fields } = message;
-  const updated = updateInstance(instance, { sender, fields }, timestamp);
+  const instance = instanceOf(active, typedMessage);
+  const updated = updateInstance(instance, typedMessage, timestamp);
   if (updated === undefined) {
     active.delete(instance.norm.name);
   } else {
@@ -522,18 +532,10 @@ function applyMessage(
   }
 }
 
-/** The message's own norm instance, active or new, if it names a published norm. */
+/** The message's own norm instance, active or new. */
 function instanceOf(
-  norms: ReadonlyMap<string, Norm>,
   active: Conversation["active"],
-  { fields }: Message,
-): Instance | undefined {
-  if (typeof fields.norm !== "string") {
-    return undefined;
-  }
-  const norm = norms.get(fields.norm);
-  if (norm === undefined) {
-    return undefined;
-  }
+  { norm }: TypedMessage<Message>,
+): Instance {
   return active.get(norm.name) ?? { state: "new", norm };
 }
