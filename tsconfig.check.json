@@ -15,7 +15,6 @@
       "drizzle-orm": ["./node_modules/drizzle-orm/index.d.ts"],
       "drizzle-orm/pg-proxy": ["./node_modules/drizzle-orm/pg-proxy/index.d.ts"]
     },
-    "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "lib": [
       "ES2024"

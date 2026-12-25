@@ -10,7 +10,7 @@ import { Effect, identity, Redacted } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
-import { issuerFixture } from "../support/issuer.js";
+import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
   processTrace,
   SERVER_AGENT_OWNER,
@@ -101,10 +101,8 @@ it(
           client.execute,
           Effect.map((response) => response.status),
         );
-      const issued = (
-        owner: string,
-        claims: Parameters<typeof sharnessd.bearer>[1],
-      ) => Effect.map(sharnessd.bearer(owner, claims), Redacted.value);
+      const issued = (owner: string, claims: TokenClaims) =>
+        Effect.map(sharnessd.bearer(owner, claims), Redacted.value);
 
       expect(yield* statusOf("")).toBe(401);
       const good = yield* issued("bob", {});

@@ -45,7 +45,11 @@ import { fileURLToPath } from "node:url";
 import { openEvents } from "../../src/database.js";
 import { openTestDatabase, restrictedLogin } from "../support/database.js";
 import { decodeEvent, type SignedIn } from "../support/host.js";
-import { issuerFixture, requiredScope } from "../support/issuer.js";
+import {
+  issuerFixture,
+  requiredScope,
+  type TokenClaims,
+} from "../support/issuer.js";
 
 /** The event shared by both participants. */
 const CONVERSATION_EVENT = "org.social-harness/conversation";
@@ -364,10 +368,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     serverAgent: { subject: SERVER_AGENT_OWNER },
   });
   const spawned = managedProcess(...SERVER_COMMAND, environment);
-  const bearer = (
-    owner: string,
-    claims: Parameters<typeof issuer.token>[2] = {},
-  ) =>
+  const bearer = (owner: string, claims: TokenClaims = {}) =>
     issuer
       .token(owner, resource, claims)
       .pipe(

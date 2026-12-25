@@ -115,7 +115,7 @@ export const send = (
 export const say = (text: string) => ({ norm: "message", type: "say", text });
 
 /** Where a read starts: one conversation or all, after a cursor or from the start. */
-interface ReadParams {
+export interface ReadParams {
   readonly conversationId?: string;
   readonly cursor?: string;
 }
@@ -123,7 +123,7 @@ interface ReadParams {
 /** Follow the cursor through all remaining pages, including closures. */
 export const readEvents = Effect.fn("readEvents")(function* (
   agent: SignedIn,
-  params: ReadParams = {},
+  params: ReadParams,
 ) {
   let page = yield* callTool(agent, "read_events", params);
   const events = [...page.events];
@@ -140,7 +140,7 @@ export const readEvents = Effect.fn("readEvents")(function* (
 /** Read all remaining messages from a conversation or across conversations. */
 export const readMessages = Effect.fn("readMessages")(function* (
   agent: SignedIn,
-  params: ReadParams = {},
+  params: ReadParams,
 ) {
   const { events, cursor } = yield* readEvents(agent, params);
   const entries = events

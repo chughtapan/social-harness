@@ -13,7 +13,7 @@ import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
 import { openEvents } from "../database.js";
-import { ConversationId } from "../messages.js";
+import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
 import { monitor, monitoringSetting } from "./index.js";
 
@@ -32,12 +32,7 @@ const submission = fc.record({
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(
-  id: string,
-  day: number,
-  message: ReturnType<typeof messageFrom>,
-  allowed = true,
-) {
+function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
   const timestamp = Duration.toMillis(Duration.days(day));
   return [

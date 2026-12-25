@@ -131,8 +131,6 @@
       "reason": "Norm definitions and transitions are independent of the protocol adapters"
     }
   ],
-  "publicTypePackages": [],
-  "allowedTestPublicSubpaths": [],
   "maxFolderChildren": 12,
   "maxPublicExports": 25,
   "disabledRules": [
