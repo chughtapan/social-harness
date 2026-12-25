@@ -8,6 +8,7 @@ import {
   Effect,
   Option,
   type ParseResult,
+  RcMap,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
@@ -182,10 +183,13 @@ interface ConversationsContext {
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
   /** The locks of this server's sends in progress. */
-  readonly locks: Map<ConversationId, ConversationLock>;
+  readonly locks: ConversationLocks;
 }
 
 type ServerFirewall = ReturnType<typeof firewall>;
+
+/** One lock for each conversation, kept only while a send holds it or waits for it. */
+type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
 /**
  * A completed check: the conversation's cursor when it was checked, the
@@ -209,13 +213,16 @@ export const openConversations = Effect.fn("openConversations")(function* (
     // Unused: a load must not store an unknown conversation.
     lookup: () => Effect.succeed(EMPTY_CONVERSATION),
   });
+  const locks: ConversationLocks = yield* RcMap.make({
+    lookup: () => Effect.makeSemaphore(1),
+  });
   const context: ConversationsContext = {
     store,
     norms: new Map(published.map((norm) => [norm.name, norm])),
     rules,
     serverFirewall: firewall(rules),
     cache,
-    locks: new Map(),
+    locks,
   };
   return {
     send: (message, conversationId, receipt) =>
@@ -566,40 +573,18 @@ function fullPage<T extends { readonly cursor: string }>(
   return { entries: page, cursor: lastCursor, hasMore: true };
 }
 
-/** A conversation's lock, and how many sends hold it or wait for it. */
-interface ConversationLock {
-  readonly semaphore: Effect.Semaphore;
-  readonly users: number;
-}
-
 /**
  * Runs this server's sends to one conversation one at a time. A lock is in `locks` only
  * while a send holds it or waits for it, so the map stays as small as the
  * sends in progress, whatever ids callers name.
  */
 function inTurn<A, E, R>(
-  locks: Map<ConversationId, ConversationLock>,
+  locks: ConversationLocks,
   conversationId: ConversationId,
   send: Effect.Effect<A, E, R>,
 ) {
-  const enter = Effect.sync(() => {
-    const lock = locks.get(conversationId) ?? {
-      semaphore: Effect.unsafeMakeSemaphore(1),
-      users: 0,
-    };
-    locks.set(conversationId, { ...lock, users: lock.users + 1 });
-    return lock.semaphore;
-  });
-  const leave = Effect.sync(() => {
-    const lock = locks.get(conversationId);
-    if (lock !== undefined && lock.users > 1) {
-      locks.set(conversationId, { ...lock, users: lock.users - 1 });
-    } else {
-      locks.delete(conversationId);
-    }
-  });
   const sendInTurn = Effect.gen(function* () {
-    const semaphore = yield* Effect.acquireRelease(enter, () => leave);
+    const semaphore = yield* RcMap.get(locks, conversationId);
     return yield* semaphore.withPermits(1)(send);
   });
   return Effect.scoped(sendInTurn);

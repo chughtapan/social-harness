@@ -29,15 +29,11 @@ it("verifies each owner for one hour from startup", () =>
       const original = Date.now();
       const now = vi.spyOn(Date, "now").mockReturnValue(original);
       const { bearerAuth: options } = yield* load();
-      const verify = (header: string) =>
+      const verify = (header?: string) =>
         Effect.tryPromise(() => verifyBearerToken(header, options));
       expect((yield* verify("Bearer first")).extra?.subject).toBe("server");
       expect((yield* verify("Bearer second")).extra?.subject).toBe("client");
-      expect(
-        yield* Effect.isFailure(
-          Effect.tryPromise(() => verifyBearerToken(undefined, options)),
-        ),
-      ).toBe(true);
+      expect(yield* Effect.isFailure(verify())).toBe(true);
       expect(yield* Effect.isFailure(verify("Bearer unknown"))).toBe(true);
       now.mockReturnValue(original + 3_601_000);
       expect(yield* Effect.isFailure(verify("Bearer first"))).toBe(true);

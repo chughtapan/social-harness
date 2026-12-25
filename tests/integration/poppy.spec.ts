@@ -12,6 +12,7 @@ import {
   COMPANY,
   conversationIdOf,
   JsonBody,
+  text,
 } from "../support/in-process-poppy.js";
 import { poppyAgent } from "../support/poppy-agent.js";
 import {
@@ -67,7 +68,7 @@ it(
 
       const started = yield* call("POST", "/conversations", {
         id: "opening",
-        message: { author: { type: "agent" }, text: "Hello" },
+        message: text("Hello"),
       });
       expect(started.status).toBe(201);
       const conversationId = conversationIdOf(started.body);
