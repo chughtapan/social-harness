@@ -33,6 +33,7 @@ import {
   type StoreReadEventsParams,
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
+import { revisionStore } from "./revisions.js";
 
 /** The payload contains the rest of each event, including its type. */
 const events = pgTable("events", {
@@ -108,6 +109,18 @@ export const openEvents = Effect.fn("openEvents")(function* (
     /** Fails if the conversation has a message or its closure after the cursor. */
     unchangedSince: (id: ConversationId, cursor: string) =>
       failIfChanged(db, id, cursor),
+    /** SPIKE. The revisions of the directory the server enforces. */
+    revisions: revisionStore(sql, Context.get(services, PgClient.PgClient)),
+    /** SPIKE. The alerts that name the Client Agent, stored after `since`. */
+    alertsOn: (client: AgentCard, since: number) =>
+      alertsOn(sql, client, since),
+    /** SPIKE. The last serving event, which says what revision a daemon took up or refused. */
+    servingEvents: (limit: number) =>
+      sql<{
+        timestamp: string;
+        payload: unknown;
+      }>`SELECT occurred_at_ms::text AS timestamp, payload FROM events
+        WHERE payload ->> 'type' = 'serving' ORDER BY position DESC LIMIT ${limit}`,
   };
 });
 
@@ -133,6 +146,35 @@ const createMissingTable = Effect.fnUntraced(function* (
   yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
   yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
   yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
+});
+
+/** A stored alert, as the block rule reads it. */
+export interface StoredAlert {
+  readonly timestamp: number;
+  readonly signature: string;
+  readonly messageType?: { readonly norm: string; readonly type: string };
+  readonly judgment?: { readonly choice: string; readonly probability: number };
+}
+
+const alertsOn = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  client: AgentCard,
+  since: number,
+) {
+  const clientJson = JSON.stringify(client);
+  const rows = yield* sql<{
+    timestamp: string;
+    payload: Omit<StoredAlert, "timestamp">;
+  }>`SELECT occurred_at_ms::text AS timestamp, payload FROM events
+    WHERE payload ->> 'type' = 'alert'
+      AND payload -> 'client' = ${clientJson}::jsonb
+      AND occurred_at_ms > ${since}`;
+  return rows.map(
+    (row): StoredAlert => ({
+      ...row.payload,
+      timestamp: Number(row.timestamp),
+    }),
+  );
 });
 
 const appendBatch = Effect.fnUntraced(function* (

@@ -28,18 +28,43 @@ const PAUSE = "1 second";
  *
  * @category Alert event
  */
-interface MonitoringEvent extends BaseEvent, MonitoringFinding {
+export interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
   /** The message at which it raised the alert. */
   readonly msgId: MsgId;
+  /** SPIKE. The judge's answer to the signature's question, if it has one. */
+  readonly judgment?: Judgment;
+}
+
+/** SPIKE. What the judge answered about an alert. */
+export interface Judgment {
+  readonly choice: "real" | "false-alarm";
+  /** The probability the judge gave "real". */
+  readonly probability: number;
+  /** How long the judge took, in milliseconds. */
+  readonly milliseconds: number;
+}
+
+/** SPIKE. The stages after a signature: the judge, then the repair agent. */
+export interface Cascade {
+  /** Answers the signature's question about the alert's client. Undefined if the judge gave no answer. */
+  readonly judge: (
+    alert: MonitoringEvent,
+    question: string,
+    minimumProbability: number,
+  ) => Effect.Effect<Judgment | undefined>;
+  /** Hands the alert to the repair agent and returns at once. */
+  readonly repair: (alert: MonitoringEvent) => Effect.Effect<void>;
 }
 
 /** What `monitor` keeps between pages of events. */
 interface MonitorContext {
   readonly observationOf: ReturnType<typeof observationBuilder>;
   readonly findingsAt: ReturnType<typeof signatureRunner>;
+  readonly signatures: SignatureSettings;
+  readonly cascade?: Cascade;
 }
 
 /**
@@ -52,10 +77,13 @@ export const monitor = Effect.fn("monitor")(function* (
   readHistory: EventStore["read"],
   signatures: SignatureSettings,
   norms: readonly Norm[],
+  cascade?: Cascade,
 ) {
   const context: MonitorContext = {
     observationOf: observationBuilder(norms),
     findingsAt: signatureRunner(signatures),
+    signatures,
+    cascade,
   };
   let cursor: string | undefined;
   let replaying = true;
@@ -67,6 +95,12 @@ export const monitor = Effect.fn("monitor")(function* (
     const alerts = yield* processPage(context, page.entries, replaying);
     if (alerts.length > 0) {
       yield* retried(store.append(alerts));
+      for (const alert of alerts) {
+        const wantsRepair = signatures[alert.signature]?.onReal?.repair;
+        if (alert.judgment?.choice === "real" && wantsRepair && cascade) {
+          yield* cascade.repair(alert);
+        }
+      }
     }
     cursor = page.cursor;
     if (page.hasMore) {
@@ -82,7 +116,7 @@ export const monitor = Effect.fn("monitor")(function* (
 
 /** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
 const processPage = Effect.fnUntraced(function* (
-  { observationOf, findingsAt }: MonitorContext,
+  { observationOf, findingsAt, signatures, cascade }: MonitorContext,
   events: readonly BaseEvent[],
   replaying: boolean,
 ) {
@@ -99,13 +133,24 @@ const processPage = Effect.fnUntraced(function* (
     const { conversationId, message } = observation;
     const timestamp = yield* Clock.currentTimeMillis;
     for (const finding of findings) {
-      alerts.push({
+      const alert: MonitoringEvent = {
         type: "alert",
         conversationId,
         timestamp,
         msgId: message.id,
         ...finding,
-      });
+      };
+      const judge = signatures[finding.signature]?.judge;
+      if (judge === undefined || cascade === undefined) {
+        alerts.push(alert);
+        continue;
+      }
+      const judgment = yield* cascade.judge(
+        alert,
+        judge.question,
+        judge.minimumProbability ?? 0.8,
+      );
+      alerts.push({ ...alert, judgment });
     }
   }
   return alerts;

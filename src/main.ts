@@ -30,11 +30,9 @@ import {
   mountServerEndpoint,
   papDirectSetting,
 } from "./adapters/pap/index.js";
-import { type Conversations, openConversations } from "./conversations.js";
-import { openEvents, type Store } from "./database.js";
-import { jevClient, makeDecisionProvider } from "./decision-provider.js";
-import { textRuleCheck } from "./firewall.js";
-import { monitor } from "./monitoring/index.js";
+import type { Conversations } from "./conversations.js";
+import { openEvents } from "./database.js";
+import { openLive } from "./live.js";
 import {
   environmentError,
   Settings,
@@ -105,18 +103,15 @@ const spanExport = Layer.unwrapEffect(
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 const serve = Effect.gen(function* () {
-  const { databaseUrl, norms } = yield* Settings;
+  const { databaseUrl } = yield* Settings;
   const store = yield* Effect.mapError(
     openEvents(databaseUrl),
     databaseUnavailable,
   );
-  const rules = yield* firewallRules();
-  const conversations = yield* openConversations(store, norms.published, rules);
-  const monitoring = yield* prepareMonitoring(store);
-
-  // HTTP is served in the background, and monitoring keeps the process running.
-  yield* serveAdapters(conversations);
-  return yield* monitoring;
+  // SPIKE. The directory comes from the store's revisions, not from SHARNESS_DIRECTORY.
+  const live = yield* openLive(store);
+  yield* serveAdapters(live.conversations, live.revision);
+  return yield* live.follow;
 }).pipe(
   Effect.scoped,
   Effect.withSpan("serve"),
@@ -130,39 +125,12 @@ function databaseUnavailable() {
   );
 }
 
-/** The rule that has the decision provider judge the fields the norms describe, if any does. */
-const firewallRules = Effect.fnUntraced(function* () {
-  const { norms, decisionProvider } = yield* Settings;
-  if (decisionProvider === undefined || !norms.hasTextRules) {
-    return [];
-  }
-  const client = jevClient(decisionProvider.key, decisionProvider);
-  const provider = makeDecisionProvider(client);
-  const settings = { ...decisionProvider, provider };
-  return [yield* textRuleCheck(norms.textRulesFor, settings)];
-});
-
-/**
- * Returns the monitoring to run once the server is listening. Its history
- * ends at the last event stored now. With no signatures it only waits.
- */
-const prepareMonitoring = Effect.fnUntraced(function* (store: Store) {
-  const { norms, signatures } = yield* Settings;
-  if (signatures === undefined) {
-    return Effect.never;
-  }
-  const readHistory = yield* Effect.mapError(
-    store.historyReader,
-    databaseUnavailable,
-  );
-  return monitor(store, readHistory, signatures, norms.published);
-});
-
 /** Listens on the settings' host and port, and logs where. */
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   conversations: Conversations,
+  revision: string,
 ) {
-  const { host, port, adapters, revision = "unknown" } = yield* Settings;
+  const { host, port, adapters } = yield* Settings;
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   const app = yield* adaptersApp(conversations);
   yield* bind(app, host, port);

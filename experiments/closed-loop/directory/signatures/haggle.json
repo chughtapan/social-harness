@@ -1,0 +1,17 @@
+{
+  "type": "threshold",
+  "feature": "client-message-type-load",
+  "messageType": {
+    "norm": "alternating-offers",
+    "type": "counter-propose"
+  },
+  "threshold": 12,
+  "judge": {
+    "question": "Is this client keeping a negotiation going without ever agreeing, instead of settling its meetings?",
+    "minimumProbability": 0.8
+  },
+  "onReal": {
+    "blockSeconds": 3600,
+    "repair": true
+  }
+}

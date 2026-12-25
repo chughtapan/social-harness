@@ -50,12 +50,37 @@ interface MonitoringSignature {
 
 const level = Schema.Int.pipe(Schema.positive());
 
+/** SPIKE. What follows a signature's alert: a judge's question, and what a "real" answer triggers. */
+const cascade = {
+  /** The question the decision provider answers about the client's history. Without it the signature only alerts. */
+  judge: Schema.optional(
+    Schema.Struct({
+      question: Schema.NonEmptyTrimmedString,
+      /** The least probability of "real" that counts as real. */
+      minimumProbability: Schema.optional(
+        Schema.Number.pipe(Schema.between(0, 1)),
+      ),
+    }),
+  ),
+  onReal: Schema.optional(
+    Schema.Struct({
+      /** How many seconds the firewall blocks what the alert names. */
+      blockSeconds: Schema.optional(
+        Schema.Int.pipe(Schema.between(1, 31_536_000)),
+      ),
+      /** Whether the repair agent is asked for a change to the directory. */
+      repair: Schema.optional(Schema.Boolean),
+    }),
+  ),
+};
+
 /** One signature in the settings. Each feature has a member, because each takes its own properties. */
 const signatureSetting = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("threshold"),
     feature: Schema.Literal("client-conversation-load"),
     threshold: level,
+    ...cascade,
   }),
   Schema.Struct({
     type: Schema.Literal("threshold"),
@@ -65,6 +90,7 @@ const signatureSetting = Schema.Union(
     ),
     messageType: MessageTypeRef,
     threshold: level,
+    ...cascade,
   }),
 );
 

@@ -15,6 +15,7 @@ import { type AgentCard, type Message, senderRole } from "./messages.js";
 import {
   checkNorm,
   type Instance,
+  type MessageTypeRef,
   type Norms,
   type TextRule,
 } from "./norms/index.js";
@@ -94,6 +95,64 @@ export function firewall(rules: readonly FirewallRule[]) {
   });
   return { check } satisfies FirewallRule;
 }
+
+/** SPIKE. A block on one Client Agent's messages. */
+export interface ClientBlock {
+  /** The one message type it covers. Without one it covers every message. */
+  readonly messageType?: MessageTypeRef;
+  /** Unix milliseconds when it ends. */
+  readonly until: number;
+}
+
+/** Gives the blocks in force on a Client Agent at a time, in Unix milliseconds. */
+type ClientBlocks = (
+  client: AgentCard,
+  at: number,
+) => Effect.Effect<readonly ClientBlock[], unknown>;
+
+/**
+ * SPIKE. The firewall rule that blocks a Client Agent's message while a block
+ * on the client covers it. The Server Agent's messages pass.
+ */
+export function clientBlockCheck(blocksOn: ClientBlocks) {
+  return {
+    check: (sent: ConversationMessageEvent, { client }: FirewallCtx) =>
+      checkClientBlocks(blocksOn, sent, client),
+  } satisfies FirewallRule;
+}
+
+const checkClientBlocks = Effect.fn("checkClientBlocks")(function* (
+  blocksOn: ClientBlocks,
+  { message, timestamp }: ConversationMessageEvent,
+  client: AgentCard,
+): Effect.fn.Return<FirewallResult, unknown> {
+  if (message.sender === "server") {
+    return { type: "allowed" };
+  }
+  const blocks = yield* blocksOn(client, timestamp);
+  const { norm, type } = message.fields;
+  // The covering block that ends last is the one the sender has to wait for.
+  let last: ClientBlock | undefined;
+  for (const block of blocks) {
+    const { messageType, until } = block;
+    const covers =
+      messageType === undefined ||
+      (messageType.norm === norm && messageType.type === type);
+    if (covers && (last === undefined || until > last.until)) {
+      last = block;
+    }
+  }
+  if (last === undefined) {
+    return { type: "allowed" };
+  }
+  const blocked =
+    last.messageType === undefined
+      ? "no message"
+      : `no ${last.messageType.type} message of the ${last.messageType.norm} norm`;
+  const until = new Date(last.until).toISOString();
+  const feedback = `The server accepts ${blocked} from you until ${until}. Send this one again after that.`;
+  return { type: "blocked", feedback: [feedback] };
+});
 
 /** General instructions for the provider, sent in every request's state. Each question tells the provider to apply them first. */
 const PROVIDER_INSTRUCTIONS =
