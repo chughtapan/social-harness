@@ -32,13 +32,7 @@ import {
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { startMonitoring } from "./monitoring/index.js";
-import {
-  Settings,
-  type SettingsError,
-  settingsError,
-  settingsLayer,
-  startupError,
-} from "./settings.js";
+import { Settings, settingsLayer, startupError } from "./settings.js";
 
 /** The usage text, which says where the settings are described. */
 const HELP_MESSAGE = [
@@ -95,7 +89,7 @@ const database = Layer.unwrapEffect(
 ).pipe(Layer.mapError(databaseUnavailable));
 
 function databaseUnavailable() {
-  return settingsError(
+  return startupError(
     "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
   );
 }
@@ -144,7 +138,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
   const { host, port, adapters, revision = "unknown" } = yield* Settings;
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   const app = yield* adaptersApp(conversations);
-  yield* bind(app, host, port);
+  yield* Effect.mapError(bind(app, host, port), startupError);
   yield* Console.log(
     `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
   );
@@ -192,13 +186,13 @@ const bind = Effect.fn("bind")(function* (
   host: string,
   port: number,
 ) {
-  yield* Effect.async<undefined, SettingsError>((resume) => {
+  yield* Effect.async<undefined, string>((resume) => {
     app.listen(port, host, (error) => {
       if (error === undefined) {
         resume(Effect.succeed(undefined));
         return;
       }
-      const failure = settingsError(
+      const failure = Effect.fail(
         `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set SHARNESS_PORT to another port.`,
       );
       resume(failure);
