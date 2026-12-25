@@ -10,15 +10,15 @@ A **feature** is a count computed from the events. It never falls. A **signature
 
 ## Features
 
-Each feature is counted separately for each Client Agent.
+Each feature is counted for each Client Agent and for the whole server.
 
 | Feature | What it counts |
 | --- | --- |
-| Started conversations | The conversations the Client Agent started. |
-| Allowed messages | The allowed messages of one type in its conversations, whichever side sent them. |
-| Started instances | The instances of one norm that started in its conversations. |
-| Ended instances | The instances of one norm that ended in its conversations. |
-| Abandoned instances | The instances the Client Agent abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
+| Started conversations | The conversations that Client Agents started. |
+| Allowed messages | The allowed messages of one type, whichever side sent them. |
+| Started instances | The instances of one norm that started. |
+| Ended instances | The instances of one norm that ended. |
+| Abandoned instances | The instances that Client Agents abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
 | Completed instances | The instances that ended before the Client Agent abandoned them. |
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.

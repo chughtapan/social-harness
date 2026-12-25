@@ -170,9 +170,10 @@ Whether this is the conversation's first message.
 <span className="reference-keyword">type</span> <span className="reference-name">MonitoringFeature</span>`  = (observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`) => number;`
 </pre>
 
-A count for each Client Agent, which never falls. Given an observation, it
-returns how much the observation raises the count of its Client Agent. It
-MUST be given each observation once, in append order.
+A count that never falls, for each Client Agent and for the whole server.
+Given an observation, it returns how much the observation raises the count
+of its Client Agent and of the server. It MUST be given each observation
+once, in append order.
 
 ### `MonitoringSignature`
 

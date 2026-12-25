@@ -116,9 +116,6 @@ const alertsAfter = Effect.fn(function* (
   return events.filter(({ type }) => type === "alert");
 }, Effect.scoped);
 
-/** The documentation leaves the wording to the signature. */
-const reason: unknown = expect.any(String);
-
 /** Stores the first batches, starts monitoring, stores the rest, and expects exactly these alerts. */
 const expectAlerts = Effect.fn(function* ({
   batches,
@@ -147,10 +144,6 @@ const expectAlerts = Effect.fn(function* ({
   const expected = alerts.map((alert) => ({ type: "alert", reason, ...alert }));
   expect(appended).toEqual(expected);
 });
-
-/** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
-const reaches = (threshold: number, days: readonly number[]) =>
-  days.filter((day) => day > (days.at(-1) ?? 0) - 7).length === threshold;
 
 /** What the signatures count of one submission. */
 interface Counted {
@@ -707,6 +700,12 @@ function signaturesReached(
     reached.push("client-unfinished");
   }
   return reached;
+}
+
+/** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
+function reaches(threshold: number, days: readonly number[]) {
+  const last = days.at(-1) ?? 0;
+  return days.filter((day) => day > last - 7).length === threshold;
 }
 
 it.prop(

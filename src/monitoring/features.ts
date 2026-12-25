@@ -9,9 +9,10 @@ import { instanceKey, type MonitoringObservation } from "./observations.js";
 const SILENCE = Duration.toMillis("30 minutes");
 
 /**
- * A count for each Client Agent, which never falls. Given an observation, it
- * returns how much the observation raises the count of its Client Agent. It
- * MUST be given each observation once, in append order.
+ * A count that never falls, for each Client Agent and for the whole server.
+ * Given an observation, it returns how much the observation raises the count
+ * of its Client Agent and of the server. It MUST be given each observation
+ * once, in append order.
  *
  * @category Features and signatures
  */
