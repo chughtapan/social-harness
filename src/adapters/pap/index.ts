@@ -42,7 +42,11 @@ import {
   MAXIMUM_WAIT_SECONDS,
   type Receipt,
 } from "../../conversations.js";
-import { cursorSchema, type PositionedEvent } from "../../events.js";
+import {
+  type ConversationEvent,
+  cursorSchema,
+  type WithCursor,
+} from "../../events.js";
 import {
   AgentCard,
   AgentId,
@@ -516,7 +520,7 @@ const readEventPage = Effect.fnUntraced(function* (
   } satisfies ConversationEventPage;
 });
 
-function wireEvent(event: PositionedEvent): PapEvent {
+function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
   const common = {
     id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),

@@ -21,9 +21,9 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
-  type PositionedEvent,
   type ReadEventsParams,
   visibleTo,
+  type WithCursor,
 } from "./events.js";
 import {
   firewall,
@@ -133,7 +133,7 @@ export interface Conversations {
     params?: ReadEventsParams & { readonly wait?: number },
     limit?: number,
   ) => Effect.Effect<
-    Page<PositionedEvent>,
+    Page<WithCursor<ConversationEvent>>,
     SqlError.SqlError | ParseResult.ParseError
   >;
   readonly close: (
@@ -374,7 +374,7 @@ const readEvents = Effect.fn("readEvents")(function* (
   { conversationId, cursor = "0" }: ReadEventsParams,
   limit: number,
 ) {
-  const entries: PositionedEvent[] = [];
+  const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
 
   const { store } = context;
@@ -547,7 +547,7 @@ function instanceOf(
   return active.get(norm.name) ?? { state: "new", norm };
 }
 
-function fullPage<T extends { readonly cursor: string }>(
+function fullPage<T extends WithCursor<object>>(
   entries: readonly T[],
   limit: number,
   cursor: string,

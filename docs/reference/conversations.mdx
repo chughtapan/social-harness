@@ -92,13 +92,13 @@ Unix milliseconds when the event occurred.
 
 A message in a conversation or its closure.
 
-### `PositionedEvent`
+### `WithCursor`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">PositionedEvent</span>`  =  `[`ConversationEvent`](/reference/conversations#conversationevent)` & { readonly cursor: string };`
+<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: string };`
 </pre>
 
-A conversation event with its position in the stream.
+An event with the cursor that resumes after it.
 
 ### `ConversationId`
 
@@ -198,7 +198,7 @@ check could not be completed. The sender can retry an unavailable check.
 `     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
 `    limit?: number,`
 `  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`PositionedEvent`](/reference/conversations#positionedevent)`>,`
+`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `  readonly close: (`

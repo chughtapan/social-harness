@@ -89,11 +89,11 @@ export const ConversationEvent = Schema.Union(
 export type ConversationEvent = typeof ConversationEvent.Type;
 
 /**
- * A conversation event with its position in the stream.
+ * An event with the cursor that resumes after it.
  *
  * @category Conversation events
  */
-export type PositionedEvent = ConversationEvent & { readonly cursor: string };
+export type WithCursor<T> = T & { readonly cursor: string };
 
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -136,7 +136,7 @@ export function visibleTo(
   reader: Participant,
   event: BaseEvent,
   position: string,
-): readonly PositionedEvent[] {
+): ReadonlyArray<WithCursor<ConversationEvent>> {
   if (isClosure(event)) {
     const { conversationId, timestamp } = event;
     const closure = {
@@ -185,7 +185,7 @@ export function isClosure(event: BaseEvent): event is ConversationStateEvent {
 function replyWithFeedback(
   decision: FirewallBlockedEvent,
   position: string,
-): ConversationMessageEvent & { readonly cursor: string } {
+): WithCursor<ConversationMessageEvent> {
   const text = decision.feedback.join("\n");
   return {
     cursor: position,
