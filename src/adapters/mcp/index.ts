@@ -40,13 +40,11 @@ import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
 /**
  * The application that serves MCP at `/mcp` behind the configured verifier,
- * and publishes issuer metadata when available. `otherHosts` are the other
- * public hosts whose requests the application answers.
+ * and publishes issuer metadata when available.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
   { host, port, norms }: McpAppSettings,
   conversations: Conversations,
-  otherHosts: readonly string[],
 ) {
   const { authentication, serverSubject: subject } = yield* mcpSetting;
   const { issuer, resource, bearerAuth, metadataRouter } =
@@ -55,7 +53,7 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
 
   const app = createMcpExpressApp({
     host,
-    allowedHosts: [resource.hostname, ...otherHosts],
+    allowedHosts: [resource.hostname],
     allowedOrigins: [resource.hostname],
   });
   if (metadataRouter !== undefined) {

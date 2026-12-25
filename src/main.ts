@@ -151,43 +151,38 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 
 /**
  * The application that serves each adapter in `SHARNESS_ADAPTERS`. Each
- * adapter reads its own variables. `POST /pap/messages` is answered before
- * MCP's checks of the request's host and body.
+ * adapter reads its own variables. The PAP routes are answered before MCP's
+ * checks of the request's host and body.
  */
 const adaptersApp = Effect.fnUntraced(function* (conversations: Conversations) {
-  const { adapters } = yield* Settings;
+  const { host, port, norms, adapters } = yield* Settings;
   const app = express();
   if (adapters.includes("pap")) {
     yield* mountServerEndpoint(app, conversations);
   }
-  if (adapters.includes("mcp")) {
-    app.use(yield* mcpAdapter(conversations));
-    return app;
-  }
   if (adapters.includes("pap-direct")) {
-    return yield* Effect.fail(
-      "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
-    );
+    yield* mountDirectEndpoints(app, conversations);
+  }
+  if (adapters.includes("mcp")) {
+    app.use(yield* mcpApp({ host, port, norms }, conversations));
   }
   return app;
 }, Effect.mapError(startupError));
 
-/**
- * The application that serves MCP. With `pap-direct` it also serves the PAP
- * endpoints for Client Agents: the requests at their paths, which their own
- * public host may address.
- */
-const mcpAdapter = Effect.fnUntraced(function* (conversations: Conversations) {
-  const { host, port, norms, adapters } = yield* Settings;
-  const settings = { host, port, norms };
-  if (!adapters.includes("pap-direct")) {
-    return yield* mcpApp(settings, conversations, []);
+/** Serves the PAP endpoints for the Client Agents of an MCP Server Agent. */
+const mountDirectEndpoints = Effect.fnUntraced(function* (
+  app: Express,
+  conversations: Conversations,
+) {
+  const { norms, adapters } = yield* Settings;
+  if (!adapters.includes("mcp")) {
+    return yield* Effect.fail(
+      "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
+    );
   }
   const direct = yield* papDirectSetting;
-  const app = yield* mcpApp(settings, conversations, [direct.url.hostname]);
   const options = { conversations, norms, ...direct };
   mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
-  return app;
 });
 
 const bind = Effect.fn("bind")(function* (
