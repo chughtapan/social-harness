@@ -45,6 +45,18 @@ const disableCommentRules = {
   },
 };
 
+/** A spec asserts the literal reasons, codes and names that are the contract under test. */
+const specAssertionRules = {
+  files: ["**/*.spec.ts"],
+  rules: {
+    "agent-code-guard/no-hardcoded-assertion-literals": "off",
+    // SonarJS does not count `it.prop`. Vitest fails a file without tests.
+    "sonarjs/no-empty-test-file": "off",
+    // `describe`, `it` and a property's callback already nest three deep.
+    "max-nested-callbacks": ["error", 5],
+  },
+};
+
 function makeStrictRules() {
   return {
     ...guard.configs.strict.rules,
@@ -136,18 +148,6 @@ function presetEntryOptions(rule: string): readonly unknown[] {
   const entry = guard.configs.strict.rules[rule];
   return Array.isArray(entry) ? entry.slice(1) : [];
 }
-
-/** A spec asserts the literal reasons, codes and names that are the contract under test. */
-const specAssertionRules = {
-  files: ["**/*.spec.ts"],
-  rules: {
-    "agent-code-guard/no-hardcoded-assertion-literals": "off",
-    // SonarJS does not count `it.prop`. Vitest fails a file without tests.
-    "sonarjs/no-empty-test-file": "off",
-    // `describe`, `it` and a property's callback already nest three deep.
-    "max-nested-callbacks": ["error", 5],
-  },
-};
 
 export default [
   globalIgnores,

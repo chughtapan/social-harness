@@ -7,6 +7,8 @@ import { mcpAuthentication } from "./authentication.js";
 
 afterEach(() => vi.restoreAllMocks());
 
+const token = fc.stringMatching(/^[A-Za-z0-9._~-]{1,20}$/u);
+
 /** Starts local authentication with the token of each of its two subjects. */
 const start = (
   [server, client]: readonly [string, string],
@@ -22,8 +24,6 @@ const start = (
     4319,
     serverSubject,
   );
-
-const token = fc.stringMatching(/^[A-Za-z0-9._~-]{1,20}$/u);
 
 it.prop(
   "accepts each subject's token as that subject until one hour after startup, and no other token",

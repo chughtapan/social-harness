@@ -47,6 +47,14 @@ const submission = fc.record({
   days: fc.constantFrom(0, 0, 1 / 64, 0.5, 3, 7),
 });
 
+/** The system's clock with every sleep cut to a few milliseconds, so that monitoring does not wait between reads. */
+const quickClock = Object.assign(Clock.make(), {
+  sleep: () => Clock.make().sleep(Duration.millis(5)),
+});
+
+/** The documentation leaves the wording to the signature. */
+const reason: unknown = expect.any(String);
+
 /** One submitted message and the firewall's result, as the store holds them. */
 function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
@@ -69,11 +77,6 @@ const openStore = Effect.fn(function* () {
     Effect.provideService(SqlClient.SqlClient, sql),
   );
   return { sql, store };
-});
-
-/** The system's clock with every sleep cut to a few milliseconds, so that monitoring does not wait between reads. */
-const quickClock = Object.assign(Clock.make(), {
-  sleep: () => Clock.make().sleep(Duration.millis(5)),
 });
 
 /** Starts monitoring and stores the batches. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */

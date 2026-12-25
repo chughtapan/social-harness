@@ -21,6 +21,45 @@ for (const [name, isWritten] of Records.toEntries(formats)) {
   validator.addFormat(name, isWritten);
 }
 
+const Sender = Schema.Literal("client", "server", "either");
+/** Recognize the sender of a message declaration. */
+export const isSender = Schema.is(Sender);
+/**
+ * Which agent may send a message.
+ *
+ * @category Norm definition
+ */
+type Sender = typeof Sender.Type;
+
+/** A lowercase letter followed by at most 63 lowercase letters, digits or hyphens. */
+export const Name = Schema.String.pipe(
+  Schema.pattern(/^[a-z][a-z0-9-]{0,63}$/u),
+);
+
+/** Identifies a norm. */
+export const NormName = Name.pipe(Schema.brand("NormName"));
+/** @category Norm definition */
+export type NormName = typeof NormName.Type;
+
+/** The message type within its norm. */
+export const MessageTypeName = Name.pipe(Schema.brand("MessageTypeName"));
+/**
+ * The message type within its norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeName = typeof MessageTypeName.Type;
+
+const Fact = Name.pipe(Schema.brand("Fact"));
+/** Whether text is a valid name for a fact. */
+export const isFact = Schema.is(Fact);
+/**
+ * Facts are named within a norm.
+ *
+ * @category Preconditions
+ */
+export type Fact = typeof Fact.Type;
+
 /** What is wrong with the fields of a message besides its norm and type, in words. */
 export function fieldErrors(
   { fieldsSchema }: MessageType,
@@ -328,16 +367,6 @@ interface BaseMessageType {
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
 }
 
-const Sender = Schema.Literal("client", "server", "either");
-/** Recognize the sender of a message declaration. */
-export const isSender = Schema.is(Sender);
-/**
- * Which agent may send a message.
- *
- * @category Norm definition
- */
-type Sender = typeof Sender.Type;
-
 /** @category Effects */
 interface StartingEffect {
   readonly startInstance: true;
@@ -525,32 +554,3 @@ interface FactState {
   /** Unix milliseconds when the fact was last set. */
   readonly timestamp: number;
 }
-
-/** A lowercase letter followed by at most 63 lowercase letters, digits or hyphens. */
-export const Name = Schema.String.pipe(
-  Schema.pattern(/^[a-z][a-z0-9-]{0,63}$/u),
-);
-
-/** Identifies a norm. */
-export const NormName = Name.pipe(Schema.brand("NormName"));
-/** @category Norm definition */
-export type NormName = typeof NormName.Type;
-
-/** The message type within its norm. */
-export const MessageTypeName = Name.pipe(Schema.brand("MessageTypeName"));
-/**
- * The message type within its norm.
- *
- * @category Norm definition
- */
-export type MessageTypeName = typeof MessageTypeName.Type;
-
-const Fact = Name.pipe(Schema.brand("Fact"));
-/** Whether text is a valid name for a fact. */
-export const isFact = Schema.is(Fact);
-/**
- * Facts are named within a norm.
- *
- * @category Preconditions
- */
-export type Fact = typeof Fact.Type;
