@@ -1,5 +1,6 @@
 /** @file What docs/concepts/monitoring.md says of signatures and alerts, over an event store. */
 
+import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import {
   Duration,
@@ -12,8 +13,8 @@ import {
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import { openEvents } from "../database.js";
-import { ConversationId, type Message } from "../messages.js";
+import { createEventStore } from "../database.js";
+import { type AgentCard, ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
 import { monitor, signatureSettings } from "./index.js";
 
@@ -32,14 +33,21 @@ const submission = fc.record({
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(id: string, day: number, message: Message, allowed = true) {
+function checked(
+  id: string,
+  client: AgentCard,
+  day: number,
+  message: Message,
+  allowed = true,
+) {
   const conversationId = ConversationId.make(id);
   const timestamp = Duration.toMillis(Duration.days(day));
   return [
-    { type: "message", conversationId, timestamp, message },
+    { type: "message", conversationId, client, timestamp, message },
     {
       type: allowed ? "allowed" : "blocked",
       conversationId,
+      client,
       timestamp,
       msgId: message.id,
       ...(allowed ? {} : { feedback: [] }),
@@ -61,20 +69,22 @@ const expectAlerts = Effect.fn(function* ({
   norms: readonly Norm[];
   alerts: readonly object[];
 }) {
-  const { sql, url } = yield* openTestDatabase();
-  const store = yield* openEvents(url);
+  const { sql } = yield* openTestDatabase();
+  const store = yield* createEventStore().pipe(
+    Effect.provideService(SqlClient.SqlClient, sql),
+  );
   const settings = Schema.decodeUnknownSync(signatureSettings)(signatures);
   yield* Effect.forEach(batches.slice(0, stored), store.append, {
     concurrency: 1,
   });
   yield* Effect.forkScoped(
-    monitor(store, yield* store.historyReader, settings, norms),
+    monitor(store, yield* store.lastCursor, settings, norms),
   );
   yield* Effect.forEach(batches.slice(stored), store.append, {
     concurrency: 1,
   });
   const appended = sql<{ alert: object }>`
-    SELECT payload || jsonb_build_object('conversationId', conversation_id) AS alert
+    SELECT payload || jsonb_build_object('conversationId', conversation_id, 'client', client) AS alert
     FROM events WHERE payload ->> 'type' = 'alert' ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
@@ -135,7 +145,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checked(id, day, message, each.allowed));
+        batches.push(checked(id, client, day, message, each.allowed));
         const counted = [
           [starts, "client-conversations", conversations, {}],
           [
@@ -209,7 +219,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, day, message));
+        batches.push(checked(id, client, day, message));
         if (type === "confirm") {
           active.delete(id);
         }

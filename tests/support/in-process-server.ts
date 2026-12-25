@@ -4,6 +4,7 @@
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
+import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -12,10 +13,10 @@ import { Effect } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { openConversations } from "../../src/conversations.js";
-import { openEvents } from "../../src/database.js";
+import { createConversations } from "../../src/conversations.js";
+import { createEventStore } from "../../src/database.js";
 import { messageNorms, type Norms } from "../../src/norms/index.js";
-import { openTestDatabase, type TestDatabase } from "./database.js";
+import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -27,19 +28,23 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 export interface InProcessServerOptions {
   readonly norms?: Norms;
   readonly firewall?: FirewallRule;
-  /** The database of another server, to serve the same conversations. */
-  readonly database?: TestDatabase;
 }
 
 /** A server's conversations and event store on a test database, and a sign-in for its agents. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
-  const database = options.database ?? (yield* openTestDatabase());
-  const store = yield* openEvents(database.url);
+  const database = yield* openTestDatabase();
+  const store = yield* createEventStore().pipe(
+    Effect.provideService(SqlClient.SqlClient, database.sql),
+  );
   const norms = options.norms ?? messageNorms;
   const rules = options.firewall ? [options.firewall] : [];
-  const conversations = yield* openConversations(store, norms.published, rules);
+  const conversations = yield* createConversations(
+    store,
+    norms.published,
+    rules,
+  );
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },

@@ -1,7 +1,7 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
 import { Schema } from "effect";
-import type { AgentCard, ConversationId } from "../messages.js";
+import type { ConversationId } from "../messages.js";
 import {
   type BaseEvent,
   checkedMessage,
@@ -30,7 +30,7 @@ export type MonitoringObservation =
 export function observationBuilder(norms: readonly Norm[]) {
   const context: ObservationContext = {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
-    clients: new Map(),
+    observed: new Set(),
   };
   return (stored: BaseEvent) => observationOf(context, stored);
 }
@@ -39,12 +39,12 @@ export function observationBuilder(norms: readonly Norm[]) {
 interface ObservationContext {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
-  /** The Client Agent of each conversation observed so far. */
-  readonly clients: Map<ConversationId, AgentCard>;
+  /** The conversations observed so far. */
+  readonly observed: Set<ConversationId>;
 }
 
 function observationOf(
-  { norms, clients }: ObservationContext,
+  { norms, observed: conversations }: ObservationContext,
   stored: BaseEvent,
 ): MonitoringObservation | undefined {
   const checked = checkedMessage(stored);
@@ -54,15 +54,9 @@ function observationOf(
   const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
-  const knownClient = clients.get(conversationId);
-  const client = knownClient ?? message.sender;
-  if (client === "server") {
-    return undefined;
-  }
-  clients.set(conversationId, client);
-
-  const startsConversation = knownClient === undefined;
-  const observed: ObservedMessage = { ...sent, client, startsConversation };
+  const startsConversation = !conversations.has(conversationId);
+  conversations.add(conversationId);
+  const observed: ObservedMessage = { ...sent, startsConversation };
   if (checked.type === "blocked") {
     return { ...observed, result: checked.type };
   }
@@ -112,8 +106,6 @@ interface MonitoringBlockedObservation extends ObservedMessage {
  * @category Observations
  */
 interface ObservedMessage extends ConversationMessageEvent {
-  /** The conversation's Client Agent, which sent its first message. */
-  readonly client: AgentCard;
   /** Whether this is the conversation's first message. */
   readonly startsConversation: boolean;
 }
