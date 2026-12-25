@@ -1,17 +1,20 @@
 /** @file Computes signature thresholds from the visits of legitimate clients. */
 
-import { HOUR, subjectText } from "../../dist/monitoring/features.js";
+import { Array as Arr } from "effect";
+import { subjectText } from "../../dist/monitoring/features.js";
+import { instanceText } from "../../dist/monitoring/observations.js";
 import { HIGHEST_SCORE } from "../../dist/monitoring/reputation.js";
 import {
   addRise,
   drain,
+  HOUR,
   newRunningSum,
 } from "../../dist/monitoring/usual-rate.js";
 
 const DAY = 24 * HOUR;
 /** A client's messages further apart than this belong to different visits. */
 const VISIT_GAP = HOUR / 2;
-/** The window of the client features, and the start of a new server. */
+/** How long a server counts as new. */
 const WEEK = 7 * DAY;
 
 const SIMULATED_CLIENTS = 1_000_000;
@@ -52,7 +55,8 @@ export function visitsOf(observations) {
     if (observation.result === "blocked") {
       continue;
     }
-    for (const messageType of observation.messageTypes) {
+    const { messageType } = observation;
+    if (messageType !== undefined) {
       visit.messages.push({
         type: JSON.stringify([messageType.norm, messageType.type]),
         offset: timestamp - visit.startedAt,
@@ -71,21 +75,16 @@ export function visitsOf(observations) {
 export function abandonmentOf(observations) {
   const last = new Map();
   for (const observation of observations) {
-    if (observation.result === "blocked") {
+    const { conversationId, message, messageType } = observation;
+    const { startsInstance, endsInstance } = observation;
+    if (messageType === undefined || (startsInstance && endsInstance)) {
       continue;
     }
-    const { conversationId, message, startsInstance, endsInstance } =
-      observation;
-    if (startsInstance && endsInstance) {
-      continue;
-    }
-    for (const { norm } of observation.messageTypes) {
-      const instance = JSON.stringify([conversationId, norm]);
-      const isOpen = (last.get(instance) ?? "ended") !== "ended";
-      if (startsInstance || isOpen) {
-        const sender = message.sender === "server" ? "server" : "client";
-        last.set(instance, endsInstance ? "ended" : sender);
-      }
+    const instance = instanceText(conversationId, messageType.norm);
+    const isOpen = (last.get(instance) ?? "ended") !== "ended";
+    if (startsInstance || isOpen) {
+      const sender = message.sender === "server" ? "server" : "client";
+      last.set(instance, endsInstance ? "ended" : sender);
     }
   }
   const states = [...last.values()];
@@ -102,10 +101,14 @@ export function abandonmentOf(observations) {
  */
 export function clientSignatures(
   visits,
-  { alertShare, returnVisits, usualAbandonment, random },
+  { alertShare, returnVisits, windowHours, usualAbandonment, random },
 ) {
   const types = typesOf(visits);
-  const peaks = clientPeaks(visits, returnVisits, random);
+  const peaks = clientPeaks(visits, {
+    returnVisits,
+    window: windowHours * HOUR,
+    random,
+  });
   const thresholdFor = (reached, share) =>
     usualAbandonment === undefined
       ? lowestWithin(reached, share)
@@ -119,6 +122,7 @@ export function clientSignatures(
     "client-conversations": {
       type: "threshold",
       feature: "client-conversation-load",
+      windowHours,
       threshold: thresholdFor(peaks.get("conversations"), alertShare),
     },
   };
@@ -127,6 +131,7 @@ export function clientSignatures(
       type: "threshold",
       feature: "client-message-type-load",
       messageType: messageTypeOf(type),
+      windowHours,
       threshold: thresholdFor(peaks.get(type), alertShare / types.length),
     };
   }
@@ -143,7 +148,7 @@ export function clientSignatures(
  */
 export function serverSignatures(
   visits,
-  { load, weeklyAlarms, isSettled, random },
+  { load, weeklyAlarms, windowHours, isSettled, random },
 ) {
   const fromServer = visits.flatMap(({ messages }) =>
     messages.filter((each) => !each.fromClient).map((each) => each.type),
@@ -158,21 +163,36 @@ export function serverSignatures(
   const kindDailyAlarms = weeklyAlarms / 7 / 4;
 
   const signatures = {};
-  for (const [feature, label, intervalsOf] of [
-    ["message-type-load", "messages", messageIntervals],
-    ["message-type-clients", "clients", clientIntervals],
+  const window = windowHours * HOUR;
+  const visitsPerWindow = windowHours / conversationsPerVisit;
+  for (const { feature, label, intervalsOf, countOf } of [
+    {
+      feature: "message-type-load",
+      label: "messages",
+      intervalsOf: messageIntervals,
+      countOf: (own) => own.length,
+    },
+    {
+      feature: "message-type-clients",
+      label: "clients",
+      intervalsOf: clientIntervals,
+      countOf: (own) => Math.min(own.length, 1),
+    },
   ]) {
-    const tails = types.map((type) =>
-      tailTable(visits, type, feature, conversationsPerVisit),
+    const tails = types.map((type) => {
+      const shares = countShares(visits, type, countOf);
+      return tailTable(shares, visitsPerWindow, load);
+    });
+    const streams = types.map((type) =>
+      streamOf(practice, type, (offsets) => intervalsOf(offsets, window)),
     );
-    const streams = types.map((type) => streamOf(practice, type, intervalsOf));
     const tail = largestTail(streams, tails, loadSteps, kindDailyAlarms);
     const sums = runningSumThresholds(streams, kindDailyAlarms, isSettled);
     const typeAlarms = (kindDailyAlarms * PRACTICE_DAYS) / types.length;
     for (const [index, type] of types.entries()) {
       const messageType = messageTypeOf(type);
       const isRare = ({ at, count }) => {
-        const reached = tails[index](newServerSteps[Math.floor(at / HOUR)]);
+        const reached = tails[index][newServerSteps[Math.floor(at / HOUR)]];
         return (reached[count] ?? 0) <= tail;
       };
       const base = isSettled
@@ -182,15 +202,17 @@ export function serverSignatures(
         type: "threshold",
         feature,
         messageType,
+        windowHours,
         threshold: {
           feature: "conversation-load",
-          levels: loadLevels(tails[index], tail, base, load),
+          levels: loadLevels(tails[index], tail, base),
         },
       };
       signatures[`server-${label}-sum-${nameOf(type)}`] = {
         type: "cusum",
         feature,
         messageType,
+        windowHours,
         ...sums[index],
       };
     }
@@ -217,9 +239,9 @@ function nameOf(type) {
 /**
  * Simulates clients who each make one visit and a Poisson number more, and
  * returns, for `conversations` and each type, the share of clients whose
- * highest 7-day count reaches each number.
+ * highest count in a window reaches each number.
  */
-function clientPeaks(visits, returnVisits, random) {
+function clientPeaks(visits, { returnVisits, window, random }) {
   /** For each visit, its number of conversations and of messages of each type. */
   const visitCounts = visits.map(({ conversations, messages }) => {
     const counts = new Map([["conversations", conversations]]);
@@ -241,7 +263,7 @@ function clientPeaks(visits, returnVisits, random) {
     for (const { at } of made) {
       const inWindow = new Map();
       for (const visit of made) {
-        if (visit.at > at || at - visit.at >= WEEK) {
+        if (visit.at > at || at - visit.at >= window) {
           continue;
         }
         for (const [counted, count] of visit.counts) {
@@ -265,13 +287,8 @@ function clientPeaks(visits, returnVisits, random) {
 
 /** The share of clients at or above each count, from a histogram of the counts above 0. */
 function shareReaching(histogram) {
-  const reached = [];
-  let clients = 0;
-  for (let count = histogram.length; count >= 1; count -= 1) {
-    clients += histogram[count] ?? 0;
-    reached[count] = clients / SIMULATED_CLIENTS;
-  }
-  return reached;
+  const clients = Arr.scanRight(histogram, 0, (sum, count = 0) => sum + count);
+  return clients.map((each) => each / SIMULATED_CLIENTS);
 }
 
 function lowestWithin(reached, share) {
@@ -344,19 +361,19 @@ function lastStep(expectedLoad) {
 }
 
 /** When each message of the type counts, as its start and end. */
-function messageIntervals(offsets) {
-  return offsets.map((offset) => [offset, offset + HOUR]);
+function messageIntervals(offsets, window) {
+  return offsets.map((offset) => [offset, offset + window]);
 }
 
 /** When the visit's client counts, as starts and ends. */
-function clientIntervals(offsets) {
+function clientIntervals(offsets, window) {
   const intervals = [];
   for (const offset of offsets) {
     const current = intervals.at(-1);
     if (current !== undefined && offset < current[1]) {
-      current[1] = offset + HOUR;
+      current[1] = offset + window;
     } else {
-      intervals.push([offset, offset + HOUR]);
+      intervals.push([offset, offset + window]);
     }
   }
   return intervals;
@@ -385,30 +402,29 @@ function streamOf(practice, type, intervalsOf) {
   };
 }
 
-/**
- * Returns the function that gives, for each step of the load, the
- * probabilities that an hour's count reaches 0, 1, 2 and so on. Visits arrive
- * at random and each adds its own count: a compound Poisson distribution,
- * computed with Panjer's recursion.
- */
-function tailTable(visits, type, feature, conversationsPerVisit) {
+/** The share of visits with each count of messages of the type. */
+function countShares(visits, type, countOf) {
   const shares = [];
   for (const { messages } of visits) {
-    const own = messages.filter((each) => each.type === type).length;
-    const count = feature === "message-type-clients" ? Math.min(own, 1) : own;
+    const count = countOf(messages.filter((each) => each.type === type));
     shares[count] = (shares[count] ?? 0) + 1 / visits.length;
   }
-  const tables = new Map();
-  return (step) => {
-    const known = tables.get(step);
-    if (known !== undefined) {
-      return known;
-    }
-    const rate = (LOWEST_LOAD * LOAD_STEP ** step) / conversationsPerVisit;
-    const reached = shareReachingCounts(rate, shares);
-    tables.set(step, reached);
-    return reached;
-  };
+  return shares;
+}
+
+/**
+ * For each step of the load, the probabilities that the count in a window
+ * reaches 0, 1, 2 and so on. Visits arrive at random and each adds its own
+ * count: a compound Poisson distribution, computed with Panjer's recursion.
+ * `visitsPerWindow` is the number of visits at a load of one.
+ */
+function tailTable(shares, visitsPerWindow, load) {
+  return Arr.makeBy(lastStep(load) + 1, (step) =>
+    shareReachingCounts(
+      LOWEST_LOAD * LOAD_STEP ** step * visitsPerWindow,
+      shares,
+    ),
+  );
 }
 
 /**
@@ -433,13 +449,8 @@ function shareReachingCounts(rate, shares) {
     }
     weights.push(weight < 1e-300 && total > mean ? 0 : weight);
   }
-  const reached = [];
-  let sum = 0;
-  for (let count = weights.length - 1; count >= 0; count -= 1) {
-    sum += weights[count];
-    reached[count] = sum;
-  }
-  return reached.map((each) => each / sum);
+  const reached = Arr.scanRight(weights, 0, (sum, weight) => sum + weight);
+  return reached.map((each) => each / reached[0]);
 }
 
 /** The largest probability at which alerts on counts that rare stay within the daily alarms. */
@@ -448,7 +459,7 @@ function largestTail(streams, tails, loadSteps, dailyAlarms) {
   for (const [index, stream] of streams.entries()) {
     for (const { at, count } of runningSums(stream, 0, PRACTICE_DAYS * DAY)) {
       const hour = Math.floor(at / HOUR);
-      const reached = tails[index](loadSteps[hour]);
+      const reached = tails[index][loadSteps[hour]];
       rarest[hour] = Math.min(rarest[hour], reached[count] ?? 0);
     }
   }
@@ -459,13 +470,10 @@ function largestTail(streams, tails, loadSteps, dailyAlarms) {
 }
 
 /** The load's thresholds at this probability, one entry for each load at which the threshold changes. */
-function loadLevels(tailsAt, tail, base, expectedLoad) {
+function loadLevels(tails, tail, base) {
   const levels = [];
-  for (let step = 0; step <= lastStep(expectedLoad); step += 1) {
-    const reached = tailsAt(step);
-    const rareEnough = reached.findIndex((each) => each <= tail);
-    const exact = rareEnough === -1 ? reached.length : rareEnough;
-    const threshold = Math.max(base, exact);
+  for (const [step, reached] of tails.entries()) {
+    const threshold = Math.max(base, lowestWithin(reached, tail));
     if (threshold !== levels.at(-1)?.threshold) {
       const from = step === 0 ? 0 : LOWEST_LOAD * LOAD_STEP ** (step - 1);
       levels.push({ from, threshold });
@@ -486,14 +494,13 @@ function runningSumThresholds(streams, dailyAlarms, isSettled) {
     const thresholds = settled.map((peaks) =>
       Math.max(2, lowestExceededBy(peaks.values(), rate * days)),
     );
-    const alarmHours = new Set();
-    for (const [index, peaks] of settled.entries()) {
-      for (const [hour, peak] of peaks) {
-        if (peak >= thresholds[index]) {
-          alarmHours.add(hour);
-        }
-      }
-    }
+    const alarmHours = new Set(
+      settled.flatMap((peaks, index) =>
+        [...peaks.keys()].filter(
+          (hour) => peaks.get(hour) >= thresholds[index],
+        ),
+      ),
+    );
     if (alarmHours.size <= dailyAlarms * days) {
       return streams.map((stream, index) => {
         const threshold = thresholds[index];

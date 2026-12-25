@@ -232,6 +232,7 @@ it(
         "busy-client": {
           type: "threshold",
           feature: "client-conversation-load",
+          windowHours: 1,
           threshold: 2,
         },
       });

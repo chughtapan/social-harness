@@ -1,8 +1,9 @@
 /** @file Client reputation, the Threshold Random Walk of port-scan detection over the instances a client abandons. */
 
 import { Duration } from "effect";
-import type { MonitoringObservation } from "./observations.js";
-import { type MonitoringFeature, subjectText } from "./features.js";
+import type { AgentCard } from "../messages.js";
+import { counter, type MonitoringValue, subjectText } from "./features.js";
+import { instanceText, type MonitoringObservation } from "./observations.js";
 
 /** How long a client can leave the server's last message of an instance unanswered. */
 const SILENCE = Duration.toMillis("30 minutes");
@@ -17,91 +18,120 @@ interface LastMessage {
   readonly fromServer: boolean;
 }
 
-interface ClientRecord {
-  score: number;
-  /** By the text of the instance's conversation and norm. */
-  readonly openInstances: Map<string, LastMessage>;
+/** A client's instances that are neither ended nor abandoned, by their text. */
+type OpenInstances = Map<string, LastMessage>;
+
+/** The scores of clients, by the client's text. */
+type Scores = Map<string, number>;
+
+/**
+ * The instances each client abandoned. A client abandons an instance when the
+ * server sent the instance's last message and the client then stays silent for
+ * 30 minutes or starts another conversation.
+ */
+export function abandonedInstances() {
+  const outcomesOf = outcomeTracker();
+  return counter((observation) => {
+    const { abandoned } = outcomesOf(observation);
+    return { subject: { client: observation.client }, by: abandoned };
+  });
 }
 
-/** How far one instance moves the score. */
-interface ScoreSteps {
-  readonly abandoned: number;
-  readonly completed: number;
+/**
+ * The instances of each client that ended before the client abandoned them. A
+ * message that both starts and ends its instance does not count.
+ */
+export function completedInstances() {
+  const outcomesOf = outcomeTracker();
+  return counter((observation) => {
+    const { completed } = outcomesOf(observation);
+    return { subject: { client: observation.client }, by: completed };
+  });
 }
 
 /**
  * Each client's score over its whole history: 0 for a clean record, higher
- * with each instance it abandons and lower with each that ends. A client
- * abandons an instance when the server sent the instance's last message and
- * the client then stays silent for 30 minutes or starts another conversation.
- * A message that both starts and ends its instance does not count.
+ * with each instance it abandons and lower with each it completes.
  *
  * `usualAbandonment` is the share of instances legitimate clients abandon.
  */
-export function clientReputation(usualAbandonment: number): MonitoringFeature {
-  const steps: ScoreSteps = {
-    abandoned: Math.log(ABUSER_ABANDONMENT / usualAbandonment),
-    completed: Math.log((1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment)),
-  };
-  const records = new Map<string, ClientRecord>();
+export function clientReputation(usualAbandonment: number) {
+  const abandonedStep = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
+  const completedStep = Math.log(
+    (1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment),
+  );
+  const scores: Scores = new Map();
   return {
-    observe: (observation) => {
-      const subject = { client: observation.client };
-      const text = subjectText(subject);
-      const record = records.get(text) ?? {
-        score: 0,
-        openInstances: new Map(),
-      };
-      records.set(text, record);
-      const previous = record.score;
-      abandonInstances(record, steps, observation);
-      updateInstances(record, steps, observation);
-      return [{ subject, previous, value: record.score }];
+    scoreOf: (client: AgentCard) => scores.get(subjectText({ client })) ?? 0,
+    update: (
+      abandoned: readonly MonitoringValue[] = [],
+      completed: readonly MonitoringValue[] = [],
+    ) => {
+      moveScores(scores, abandoned, abandonedStep);
+      moveScores(scores, completed, completedStep);
     },
   };
 }
 
-/** Counts the open instances that this message shows the client has abandoned. */
-function abandonInstances(
-  record: ClientRecord,
-  steps: ScoreSteps,
-  { startsConversation, timestamp }: MonitoringObservation,
+/** Moves the score of each value's client by the step, once for each rise of one. */
+function moveScores(
+  scores: Scores,
+  values: readonly MonitoringValue[],
+  step: number,
 ) {
-  for (const [instanceText, last] of record.openInstances) {
-    const isSilent = timestamp - last.timestamp > SILENCE;
-    if (last.fromServer && (isSilent || startsConversation)) {
-      record.openInstances.delete(instanceText);
-      record.score = Math.min(HIGHEST_SCORE, record.score + steps.abandoned);
-    }
+  for (const { subject, previous, value } of values) {
+    const text = subjectText({ client: subject.client });
+    const moved = (scores.get(text) ?? 0) + step * (value - previous);
+    scores.set(text, Math.min(HIGHEST_SCORE, Math.max(0, moved)));
   }
 }
 
-/** Starts, continues or ends the instances of an allowed message. */
-function updateInstances(
-  record: ClientRecord,
-  steps: ScoreSteps,
+/** Counts the instances each observation shows are abandoned or completed. */
+function outcomeTracker() {
+  const instancesByClient = new Map<string, OpenInstances>();
+  return (observation: MonitoringObservation) => {
+    const text = subjectText({ client: observation.client });
+    const open = instancesByClient.get(text) ?? new Map<string, LastMessage>();
+    instancesByClient.set(text, open);
+    const abandoned = abandonInstances(open, observation);
+    const completed = updateInstance(open, observation) ? 1 : 0;
+    return { abandoned, completed };
+  };
+}
+
+/** Removes the instances that this message shows the client has abandoned, and counts them. */
+function abandonInstances(
+  open: OpenInstances,
+  { startsConversation, timestamp }: MonitoringObservation,
+) {
+  let abandoned = 0;
+  for (const [text, last] of open) {
+    const isSilent = timestamp - last.timestamp > SILENCE;
+    if (last.fromServer && (isSilent || startsConversation)) {
+      open.delete(text);
+      abandoned += 1;
+    }
+  }
+  return abandoned;
+}
+
+/** Starts, continues or ends the instance of an allowed message. Returns whether it completed one. */
+function updateInstance(
+  open: OpenInstances,
   observation: MonitoringObservation,
 ) {
-  if (observation.result === "blocked") {
-    return;
+  if (observation.result === "blocked" || !observation.messageType) {
+    return false;
   }
-  const { startsInstance, endsInstance, timestamp, message } = observation;
-  if (startsInstance && endsInstance) {
-    return;
+  const { conversationId, messageType, message, timestamp } = observation;
+  const { startsInstance, endsInstance } = observation;
+  const text = instanceText(conversationId, messageType.norm);
+  if (endsInstance) {
+    return open.delete(text);
   }
-  const { openInstances } = record;
-  const fromServer = message.sender === "server";
-  for (const { norm } of observation.messageTypes) {
-    const instanceText = JSON.stringify([observation.conversationId, norm]);
-    // An abandoned instance stays abandoned when its messages resume.
-    if (!startsInstance && !openInstances.has(instanceText)) {
-      continue;
-    }
-    if (endsInstance) {
-      openInstances.delete(instanceText);
-      record.score = Math.max(0, record.score + steps.completed);
-      continue;
-    }
-    openInstances.set(instanceText, { timestamp, fromServer });
+  // An abandoned instance stays abandoned when its messages resume.
+  if (startsInstance || open.has(text)) {
+    open.set(text, { timestamp, fromServer: message.sender === "server" });
   }
+  return false;
 }

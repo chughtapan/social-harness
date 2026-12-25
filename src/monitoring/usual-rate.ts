@@ -1,6 +1,9 @@
-/** @file The usual rate of an event, and the conversation load and running sum that follow it. */
+/** @file The usual rate at which a count rises, and the running sum that drains at a multiple of it. */
 
-import { HOUR, type MonitoringFeature } from "./features.js";
+import { Duration } from "effect";
+
+/** One hour, in milliseconds. */
+export const HOUR = Duration.toMillis("1 hour");
 
 /** How much weight an hour keeps in the average an hour later. It halves in a day. */
 const HOURLY_DECAY = 2 ** (-1 / 24);
@@ -15,31 +18,13 @@ interface UsualRate {
   recent: [number, number, number];
 }
 
-/** A sum that rises with a feature's value and drains at a multiple of its usual rate. */
+/** A sum that rises with a count and drains at a multiple of its usual rate. */
 interface RunningSum {
   sum: number;
   /** The time up to which the sum has drained. */
   drainedTo: number;
   /** The usual rise in an hour, as of the hour of `drainedTo`. */
   readonly rises: UsualRate;
-}
-
-/**
- * The usual number of conversations clients start in an hour across the
- * server, whether or not the firewall allowed their first messages.
- */
-export function conversationLoad(): MonitoringFeature {
-  const running = newRunningSum();
-  return {
-    observe: ({ startsConversation, timestamp }) => {
-      const previous = running.rises.average;
-      drain(running, timestamp);
-      if (startsConversation) {
-        addRise(running, 1);
-      }
-      return [{ subject: {}, previous, value: running.rises.average }];
-    },
-  };
 }
 
 /** A running sum that has seen no rise by `startedAt`. */

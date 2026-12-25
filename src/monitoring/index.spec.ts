@@ -100,6 +100,9 @@ const alertsAfter = Effect.fn(function* (
   return events.filter(({ type }) => type === "alert");
 }, Effect.scoped);
 
+/** The documentation leaves the wording to the signature. */
+const reason: unknown = expect.any(String);
+
 /** Stores the first batches, starts monitoring, stores the rest, and expects exactly these alerts. */
 const expectAlerts = Effect.fn(function* ({
   batches,
@@ -126,11 +129,9 @@ const expectAlerts = Effect.fn(function* ({
     alerts.length,
     () => true,
   );
-  expect(appended).toEqual(alerts);
+  const expected = alerts.map((alert) => ({ type: "alert", reason, ...alert }));
+  expect(appended).toEqual(expected);
 });
-
-/** The documentation leaves the wording to the signature. */
-const reason: unknown = expect.any(String);
 
 /** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
 const reaches = (threshold: number, days: readonly number[]) =>
@@ -144,54 +145,68 @@ interface Counted {
   readonly requests: boolean;
 }
 
-/** The value each signature reads at `day`, for this client or the whole server. */
-function valuesAt(counted: readonly Counted[], agentId: string, day: number) {
+/** The value each signature reads at `day`, for this client or the whole server, over windows in days. */
+function valuesAt(
+  counted: readonly Counted[],
+  agentId: string,
+  day: number,
+  windows = { client: 7, server: 1 / 24 },
+) {
   const own = counted.filter(
-    (each) => each.agentId === agentId && each.day > day - 7,
+    (each) => each.agentId === agentId && each.day > day - windows.client,
   );
-  const lastHour = counted.filter(
-    (each) => each.requests && each.day > day - 1 / 24,
+  const recent = counted.filter(
+    (each) => each.requests && each.day > day - windows.server,
   );
   return {
     "client-conversations": own.filter((each) => each.starts).length,
     "client-requests": own.filter((each) => each.requests).length,
-    requests: lastHour.length,
-    "requesting-clients": new Set(lastHour.map((each) => each.agentId)).size,
+    requests: recent.length,
+    "requesting-clients": new Set(recent.map((each) => each.agentId)).size,
   };
 }
 
 it.prop(
-  "appends one alert each time a client's conversations or messages of a type in 7 days, or a type's messages or clients in an hour, reach a signature's threshold, and none for what was stored before it started",
+  "appends one alert each time a client's conversations or messages of a type, or a type's messages or clients, reach a signature's threshold in its window, and none for what was stored before it started",
   [
     fc.array(submission, { minLength: 10, maxLength: 60 }),
     fc.integer({ min: 0, max: 10 }),
     fc.integer({ min: 1, max: 4 }),
     fc.integer({ min: 1, max: 4 }),
     fc.integer({ min: 1, max: 2 }),
+    /** In days. */
+    fc.record({
+      client: fc.constantFrom(1, 7),
+      server: fc.constantFrom(1 / 24, 1),
+    }),
   ],
-  ([submissions, stored, conversations, requests, clients]) =>
+  ([submissions, stored, conversations, requests, clients, windows]) =>
     Effect.gen(function* () {
       const signatures = {
         "client-conversations": {
           type: "threshold",
           feature: "client-conversation-load",
+          windowHours: windows.client * 24,
           threshold: conversations,
         },
         "client-requests": {
           type: "threshold",
           feature: "client-message-type-load",
+          windowHours: windows.client * 24,
           messageType: request,
           threshold: requests,
         },
         requests: {
           type: "threshold",
           feature: "message-type-load",
+          windowHours: windows.server * 24,
           messageType: request,
           threshold: requests,
         },
         "requesting-clients": {
           type: "threshold",
           feature: "message-type-clients",
+          windowHours: windows.server * 24,
           messageType: request,
           threshold: clients,
         },
@@ -214,7 +229,7 @@ it.prop(
           `message-${index}`,
         );
         batches.push(checked(id, day, message, each.allowed));
-        const before = valuesAt(counted, each.client, day);
+        const before = valuesAt(counted, each.client, day, windows);
         const isRequest = each.allowed && each.fields === request;
         counted.push({
           agentId: each.client,
@@ -222,7 +237,7 @@ it.prop(
           starts,
           requests: isRequest,
         });
-        const after = valuesAt(counted, each.client, day);
+        const after = valuesAt(counted, each.client, day, windows);
         const thresholds = [
           ["client-conversations", conversations, { client }],
           ["client-requests", requests, { client, messageType: request }],
@@ -235,11 +250,9 @@ it.prop(
           if (index >= stored && reached) {
             alerts.push({
               ...about,
-              type: "alert",
               conversationId: id,
               msgId: message.id,
               signature,
-              reason,
             });
           }
         }
@@ -250,8 +263,8 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-/** The hour at which the count rose, and by how much. */
-type Rise = readonly [hour: number, rise: number];
+/** When a count rose, and by how much. */
+type Rise = readonly [time: number, rise: number];
 
 /** What the running sum loses between two times in hours, at twice the usual rate of each hour. */
 function drained(rises: readonly Rise[], from: number, to: number) {
@@ -326,12 +339,10 @@ it.prop(
         const isReached = sum >= threshold && after >= baseThreshold;
         if (index >= stored && isReached && !wasReached) {
           alerts.push({
-            type: "alert",
             conversationId: id,
             msgId: message.id,
             signature: "surge",
             messageType: request,
-            reason,
           });
         }
       }
@@ -340,6 +351,7 @@ it.prop(
           type: "cusum",
           feature,
           messageType: request,
+          windowHours: 1,
           threshold,
           baseThreshold,
         },
@@ -421,12 +433,10 @@ it.prop(
         const after = valuesAt(counted, client, day)[value];
         if (newlyReached(load, before, after) && index >= stored) {
           alerts.push({
-            type: "alert",
             conversationId: id,
             msgId: message.id,
             signature: "busy",
             messageType: request,
-            reason,
           });
         }
       }
@@ -435,6 +445,7 @@ it.prop(
           type: "threshold",
           feature,
           messageType: request,
+          windowHours: 1,
           threshold: { feature: "conversation-load", levels },
         },
       };
@@ -442,6 +453,21 @@ it.prop(
     }),
   { fastCheck: { numRuns: 12 } },
 );
+
+/** Follows the instances that started in 7 days less those that ended. Returns whether they newly reach the threshold. */
+function startedLessEnded(threshold: number) {
+  const changes: Rise[] = [];
+  const newlyReached = movingThreshold([
+    { threshold },
+    { from: Infinity, threshold },
+  ]);
+  return (day: number, by: number) => {
+    const inWindow = changes.filter(([other]) => other > day - 7);
+    const before = Num.sumAll(inWindow.map(([, each]) => each));
+    changes.push([day, by]);
+    return newlyReached(0, before, before + by);
+  };
+}
 
 const booking = Either.getOrThrow(
   compileNorms([
@@ -453,7 +479,7 @@ const booking = Either.getOrThrow(
 ).published;
 
 it.prop(
-  "appends one alert each time the instances a client's requests started in 7 days, and nothing has ended, reach a signature's threshold",
+  "appends one alert each time the instances that started in a client's conversations in 7 days, less those that ended, reach a signature's threshold",
   [
     fc.array(
       fc.record({
@@ -469,8 +495,10 @@ it.prop(
   ],
   ([steps, threshold]) =>
     Effect.gen(function* () {
-      /** The day each active instance started, by conversation. */
-      const active = new Map<string, number>();
+      const active = new Set<string>();
+      const balances = new Map(
+        agentIds.map((agentId) => [agentId, startedLessEnded(threshold)]),
+      );
       const alerts: object[] = [];
       const batches = [];
       let day = 0;
@@ -485,35 +513,29 @@ it.prop(
           `message-${index}`,
         );
         batches.push(checked(id, day, message));
-        if (type === "confirm") {
-          active.delete(id);
-        }
-        if (type !== "request") {
+        if (type === "hold") {
           continue;
         }
-        active.set(id, day);
-        const today = day;
-        const unfinished = [...active].filter(
-          ([other, started]) =>
-            other.startsWith(each.client) && started > today - 7,
-        );
-        if (unfinished.length === threshold) {
+        const starts = type === "request";
+        if (starts) {
+          active.add(id);
+        } else {
+          active.delete(id);
+        }
+        if (balances.get(each.client)?.(day, starts ? 1 : -1) === true) {
           alerts.push({
-            type: "alert",
             conversationId: id,
             msgId: message.id,
             signature: "client-unfinished",
             client,
-            messageType: request,
-            reason,
           });
         }
       }
       const signatures = {
         "client-unfinished": {
-          type: "threshold",
-          feature: "client-unfinished-instances",
-          messageType: request,
+          type: "unfinished-instances",
+          norm: "booking",
+          windowHours: 7 * 24,
           threshold,
         },
       };
@@ -649,13 +671,11 @@ it.prop(
         const isNew = standing.newlyReached(standing.score, before, count());
         if (isNew && index >= stored) {
           alerts.push({
-            type: "alert",
             conversationId: id,
             msgId: message.id,
             signature: "client-requests",
             client,
             messageType: request,
-            reason,
           });
         }
       }
@@ -664,6 +684,7 @@ it.prop(
           type: "threshold",
           feature: "client-message-type-load",
           messageType: request,
+          windowHours: 7 * 24,
           threshold: { feature: "client-reputation", usualAbandonment, levels },
         },
       };
@@ -740,14 +761,16 @@ function sayWith(content: typeof TextContent.Type) {
 /** What the messages so far count for each client. */
 interface ClientCounts {
   readonly requestDays: Map<string, readonly number[]>;
-  /** The day each active instance started, by conversation. */
-  readonly active: Map<string, number>;
-  readonly thresholds: Readonly<Record<"requests" | "unfinished", number>>;
+  /** The conversations with an active instance. */
+  readonly active: Set<string>;
+  readonly balances: ReadonlyMap<string, ReturnType<typeof startedLessEnded>>;
+  /** The threshold of the requests. */
+  readonly requests: number;
 }
 
 /** Counts a message under the types its content says, and names the signatures it brings to their thresholds. */
 function signaturesReached(
-  { requestDays, active, thresholds }: ClientCounts,
+  { requestDays, active, balances, requests }: ClientCounts,
   {
     id,
     agentId,
@@ -762,32 +785,24 @@ function signaturesReached(
     day: number;
   },
 ): readonly string[] {
-  if (sender === "server") {
-    if (content.confirm >= 0.8) {
-      active.delete(id);
-    }
-    return [];
-  }
-  if (content.request < 0.8) {
-    return [];
-  }
+  const isRequest = sender === "client" && content.request >= 0.8;
+  const isConfirm = sender === "server" && content.confirm >= 0.8;
   const reached: string[] = [];
-  const days = [...(requestDays.get(agentId) ?? []), day];
-  requestDays.set(agentId, days);
-  if (reaches(thresholds.requests, days)) {
-    reached.push("client-requests");
+  if (isRequest) {
+    const days = [...(requestDays.get(agentId) ?? []), day];
+    requestDays.set(agentId, days);
+    if (reaches(requests, days)) {
+      reached.push("client-requests");
+    }
   }
-  if (active.has(id)) {
-    return reached;
+  const starts = isRequest && !active.has(id);
+  const ends = isConfirm && active.delete(id);
+  if (starts) {
+    active.add(id);
   }
-  active.set(id, day);
-  const own = [...active].filter(([other]) => other.startsWith(agentId));
-  if (
-    reaches(
-      thresholds.unfinished,
-      own.map(([, started]) => started),
-    )
-  ) {
+  const isReached =
+    (starts || ends) && balances.get(agentId)?.(day, starts ? 1 : -1);
+  if (isReached === true) {
     reached.push("client-unfinished");
   }
   return reached;
@@ -823,8 +838,11 @@ it.prop(
       const transcripts = new Map<string, Transcript>();
       const counts: ClientCounts = {
         requestDays: new Map(),
-        active: new Map(),
-        thresholds: { requests, unfinished },
+        active: new Set(),
+        balances: new Map(
+          agentIds.map((agentId) => [agentId, startedLessEnded(unfinished)]),
+        ),
+        requests,
       };
       const batches: Array<ReturnType<typeof checked>> = [];
       const expected: Array<{
@@ -875,7 +893,7 @@ it.prop(
           msgId: message.id,
           signature,
           client,
-          messageType: request,
+          ...(signature === "client-requests" ? { messageType: request } : {}),
           reason,
         }));
         const asked = asks ? [transcript] : [];
@@ -883,18 +901,20 @@ it.prop(
         expected.push({ asked, inferred, alerts });
       }
 
-      const signature = { type: "threshold", messageType: request };
       const { asked, provider } = textReader();
       const settings = {
         signatures: {
           "client-requests": {
-            ...signature,
+            type: "threshold",
             feature: "client-message-type-load",
+            messageType: request,
+            windowHours: 7 * 24,
             threshold: requests,
           },
           "client-unfinished": {
-            ...signature,
-            feature: "client-unfinished-instances",
+            type: "unfinished-instances",
+            norm: "booking",
+            windowHours: 7 * 24,
             threshold: unfinished,
           },
         },
@@ -934,6 +954,7 @@ it("counts a say once in each of two servers that share the database", () =>
         type: "threshold",
         feature: "client-message-type-load",
         messageType: request,
+        windowHours: 1,
         threshold: 2,
       },
     });
@@ -982,6 +1003,7 @@ it("stores an alert before it asks about the next message", () =>
         type: "threshold",
         feature: "client-message-type-load",
         messageType: request,
+        windowHours: 1,
         threshold: 1,
       },
     };

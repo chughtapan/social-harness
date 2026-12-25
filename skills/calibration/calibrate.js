@@ -6,10 +6,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { openEvents } from "../../dist/database.js";
-import { checkedMessage } from "../../dist/events.js";
-import { observationBuilder } from "../../dist/monitoring/observations.js";
+import { observationReader } from "../../dist/monitoring/observations.js";
 import { ABUSER_ABANDONMENT } from "../../dist/monitoring/reputation.js";
-import { inferredTypesOf } from "../../dist/monitoring/type-inference.js";
 import { messageNorms } from "../../dist/norms/index.js";
 import { readNorms } from "../../dist/settings.js";
 import {
@@ -21,6 +19,7 @@ import {
 
 const usage = `Usage: node calibrate.js --load <conversations an hour> --output <new directory>
   [--alert-share 0.05] [--return-visits 2] [--weekly-false-alarms 1]
+  [--client-window-hours 168] [--server-window-hours 1]
   [--reputation] [--settled]
 
 Reads the database at SHARNESS_DATABASE_URL and the norms in SHARNESS_DIRECTORY.`;
@@ -32,6 +31,8 @@ const { values } = parseArgs({
     "alert-share": { type: "string", default: "0.05" },
     "return-visits": { type: "string", default: "2" },
     "weekly-false-alarms": { type: "string", default: "1" },
+    "client-window-hours": { type: "string", default: "168" },
+    "server-window-hours": { type: "string", default: "1" },
     reputation: { type: "boolean", default: false },
     settled: { type: "boolean", default: false },
   },
@@ -42,6 +43,8 @@ const load = Number(values.load);
 const alertShare = Number(values["alert-share"]);
 const returnVisits = Number(values["return-visits"]);
 const weeklyAlarms = Number(values["weekly-false-alarms"]);
+const clientWindow = Number(values["client-window-hours"]);
+const serverWindow = Number(values["server-window-hours"]);
 const isValid =
   values.output !== undefined &&
   databaseUrl !== undefined &&
@@ -49,7 +52,9 @@ const isValid =
   alertShare > 0 &&
   alertShare < 1 &&
   returnVisits >= 0 &&
-  weeklyAlarms > 0;
+  weeklyAlarms > 0 &&
+  clientWindow > 0 &&
+  serverWindow > 0;
 if (!isValid) {
   fail(usage);
 }
@@ -79,12 +84,14 @@ const signatures = {
   ...clientSignatures(visits, {
     alertShare,
     returnVisits,
+    windowHours: clientWindow,
     usualAbandonment: values.reputation ? abandonment : undefined,
     random,
   }),
   ...serverSignatures(visits, {
     load,
     weeklyAlarms,
+    windowHours: serverWindow,
     isSettled: values.settled,
     random,
   }),
@@ -110,22 +117,16 @@ function storedObservations() {
   return Effect.gen(function* () {
     const store = yield* openEvents(Redacted.make(databaseUrl));
     const read = yield* store.historyReader;
-    const observationsOf = observationBuilder(
-      norms.published,
-      inferredNorms?.published,
-    );
+    const observationsOf = observationReader(store, {
+      norms: norms.published,
+      typeInference: inferredNorms && { norms: inferredNorms.published },
+    });
     const found = [];
     let cursor;
     for (;;) {
       const page = yield* read({ cursor });
       for (const event of page.entries) {
-        const checked = checkedMessage(event);
-        if (checked === undefined) {
-          continue;
-        }
-        const inferredTypes =
-          inferredNorms && (yield* inferredTypesOf(store, checked));
-        found.push(...observationsOf(checked, inferredTypes));
+        found.push(...(yield* observationsOf(event, false)));
       }
       if (!page.hasMore) {
         return found;

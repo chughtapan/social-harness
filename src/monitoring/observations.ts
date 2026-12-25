@@ -34,8 +34,8 @@ interface ObservedMessage extends ConversationMessageEvent {
  */
 interface MonitoringAllowedObservation extends ObservedMessage {
   readonly result: "allowed";
-  /** The message type the sender named, alone in the list. */
-  readonly messageTypes: readonly MessageTypeRef[];
+  /** The message type the sender named, or one that monitoring inferred. */
+  readonly messageType?: MessageTypeRef;
   /** Whether the message started an instance of its norm. */
   readonly startsInstance: boolean;
   /** Whether the message ended an instance of its norm. */
@@ -76,16 +76,22 @@ interface ObservationContext {
   readonly inferredNorms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
+  /** The active instances, by their text. */
+  readonly activeInstances: Set<string>;
 }
 
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
+/** A string that is the same for two messages of one instance, and for each instance that follows it in the conversation. */
+export function instanceText(conversationId: ConversationId, norm: string) {
+  return JSON.stringify([conversationId, norm]);
+}
+
 /**
  * Returns a function that takes the stored events in append order and gives the
- * observations of each. The firewall allows a starting message only without an
- * active instance and any other only with one, so the effect of an allowed
- * message's type says what it did to its instance. A type its norm does not
- * publish does nothing. Each inferred type is one more observation. Only with
+ * observations of each. A message starts an instance only when its conversation
+ * has no active one of the norm, and ends only an active one. A type its norm
+ * does not publish does neither. Each inferred type is one more observation. Only with
  * `infers` does the function infer the types of a `say` that has none stored.
  */
 export function observationReader(
@@ -96,6 +102,7 @@ export function observationReader(
     norms: normsByName(norms),
     inferredNorms: normsByName(typeInference?.norms ?? []),
     clients: new Map(),
+    activeInstances: new Set(),
   };
   return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
     const checked = checkedMessage(event);
@@ -114,10 +121,11 @@ function normsByName(norms: readonly Norm[]): ReadonlyMap<string, Norm> {
 }
 
 function observationsOf(
-  { norms, inferredNorms, clients }: ObservationContext,
+  context: ObservationContext,
   checked: CheckedMessage,
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
+  const { norms, inferredNorms, clients } = context;
   const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
@@ -137,28 +145,37 @@ function observationsOf(
   const allowed = { ...observed, result: checked.type };
   if (inferredTypes === undefined) {
     const messageType = decodeMessageType(message.fields);
-    return [{ ...allowed, ...typeWithEffect(norms, messageType) }];
+    const instance = updateInstance(context, norms, sent, messageType);
+    return [{ ...allowed, messageType, ...instance }];
   }
-  const noEffect = { startsInstance: false, endsInstance: false };
-  const untyped = { ...allowed, messageTypes: [], ...noEffect };
+  const untyped = { ...allowed, startsInstance: false, endsInstance: false };
   const typed = inferredTypes.map((messageType) => ({
     ...allowed,
     startsConversation: false,
-    ...typeWithEffect(inferredNorms, messageType),
+    messageType,
+    ...updateInstance(context, inferredNorms, sent, messageType),
   }));
   return [untyped, ...typed];
 }
 
-function typeWithEffect(
+/** Starts or ends the instance of a message with this type. Returns which it did. */
+function updateInstance(
+  { activeInstances }: ObservationContext,
   norms: ReadonlyMap<string, Norm>,
-  messageType: MessageTypeRef,
+  { conversationId }: ConversationMessageEvent,
+  { norm: name, type }: MessageTypeRef,
 ) {
-  const norm = norms.get(messageType.norm);
-  const effect =
-    norm && messageTypeOf(norm, messageType.type)?.definition.effect;
-  return {
-    messageTypes: [messageType],
-    startsInstance: effect?.startInstance === true,
-    endsInstance: effect?.endInstance === true,
-  };
+  const norm = norms.get(name);
+  const effect = norm && messageTypeOf(norm, type)?.definition.effect;
+  const text = instanceText(conversationId, name);
+  const isActive = activeInstances.has(text);
+  const startsInstance = effect?.startInstance === true && !isActive;
+  const endsInstance =
+    effect?.endInstance === true && (isActive || startsInstance);
+  if (endsInstance) {
+    activeInstances.delete(text);
+  } else if (startsInstance) {
+    activeInstances.add(text);
+  }
+  return { startsInstance, endsInstance };
 }
