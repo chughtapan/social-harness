@@ -154,8 +154,7 @@ function compileNorm(document: string): Either.Either<ParsedNorm, string> {
  * every one is well formed, and all that set a fact give it the same type of
  * value. The text of a rule never quotes the document.
  */
-function normError(norm: ParsedNorm): string | undefined {
-  const { messages } = norm;
+function normError({ messages }: ParsedNorm): string | undefined {
   const names = messages.map((message) => message.name);
   if (hasDuplicates(names)) {
     return "Declare each message type once.";

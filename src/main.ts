@@ -59,10 +59,6 @@ class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-/** Fails with `message`, which says what to set, if the value is missing or invalid. */
-const required = <A>(value: Config.Config<A>, message: string) =>
-  Effect.mapError(value, () => settingsError(message));
-
 const decisionProviderSetting = Schema.Struct({
   model: Schema.NonEmptyTrimmedString,
   minimumProbability: Schema.optional(
@@ -373,6 +369,11 @@ function databaseUnavailable() {
   return settingsError(
     "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
   );
+}
+
+/** Fails with `message`, which says what to set, if the value is missing or invalid. */
+function required<A>(value: Config.Config<A>, message: string) {
+  return Effect.mapError(value, () => settingsError(message));
 }
 
 function settingsError(message: string) {

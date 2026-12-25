@@ -275,16 +275,14 @@ function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
   };
 }
 
-function respondToServer(
+const respondToServer = Effect.fnUntraced(function* (
   sendWithId: Conversations["sendWithId"],
   request: ExpressRequest,
   response: ExpressResponse,
 ) {
-  return Effect.gen(function* () {
-    const answer = yield* answerPapServer(sendWithId, request.body);
-    response.status(answer.status).json(answer.body);
-  });
-}
+  const answer = yield* answerPapServer(sendWithId, request.body);
+  response.status(answer.status).json(answer.body);
+});
 
 const answerPapServer = Effect.fn("answerPapServer")(function* (
   sendWithId: Conversations["sendWithId"],

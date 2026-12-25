@@ -1,7 +1,7 @@
 /** @file What docs/architecture.md says of conversations, observed through the agents' MCP connections. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Either, FastCheck as fc } from "effect";
+import { Effect, Either, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "./firewall.js";
 import {
@@ -10,6 +10,7 @@ import {
   messageFrom,
   readEvents,
   readMessages,
+  type ReadParams,
   say,
   type SignedIn,
 } from "../tests/support/host.js";
@@ -77,13 +78,7 @@ const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
 /** Every agent signed in to each server of a deployment. */
 const signInAll = Effect.fnUntraced(function* ([one, two]: Deployment) {
   const signIn = (server: typeof one) =>
-    Effect.all({
-      server: server.signInAs(agents.server),
-      first: server.signInAs(agents.first),
-      otherAgent: server.signInAs(agents.otherAgent),
-      otherUser: server.signInAs(agents.otherUser),
-      otherApp: server.signInAs(agents.otherApp),
-    });
+    Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
   return [yield* signIn(one), yield* signIn(two)] as const;
 });
 
@@ -257,7 +252,7 @@ it.prop(
       const ids = conversations.map(({ id }) => id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const reader of ["server", ...clients] as const) {
-        const read = (params: { conversationId?: string; cursor?: string }) =>
+        const read = (params: ReadParams) =>
           Effect.map(
             readEvents(connections[0][reader], params),
             ({ events }) => events,

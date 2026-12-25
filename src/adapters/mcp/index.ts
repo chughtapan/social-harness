@@ -191,16 +191,13 @@ function conversationEvents(
     inputSchema: standardSchema(Schema.Struct(conversationFilter)),
     payloadSchema: standardSchema(ConversationEvent),
     check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
-      const checking = Effect.gen(function* () {
-        const subscriber = yield* decodePrincipal(principal);
-        return yield* checkSubscription(
-          conversations,
-          subscriber,
-          cursor,
-          maxEvents ?? PAGE_SIZE,
-          conversationId,
-        );
-      });
+      const checking = checkSubscription(
+        conversations,
+        principal,
+        cursor,
+        maxEvents ?? PAGE_SIZE,
+        conversationId,
+      );
       return run(checking, { signal });
     },
   });
@@ -223,11 +220,12 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
 /** A subscription without a cursor starts after the last event in the store. */
 const checkSubscription = Effect.fnUntraced(function* (
   conversations: Conversations,
-  subscriber: Participant,
+  principal: string | null,
   cursor: string | null,
   maxEvents: number,
   conversationId?: ConversationId,
 ) {
+  const subscriber = yield* decodePrincipal(principal);
   if (cursor === null) {
     const latest = yield* conversations.latest;
     return { events: [], cursor: latest, hasMore: false };
@@ -249,8 +247,7 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
 ) {
   const limit = Math.min(maxEvents, PAGE_SIZE);
   const page = yield* conversations.readEvents(reader, input, limit);
-  const events = page.entries.map((entry) => {
-    const { cursor: eventId, ...data } = entry;
+  const events = page.entries.map(({ cursor: eventId, ...data }) => {
     const timestamp = new Date(data.timestamp).toISOString();
     return { eventId, timestamp, data };
   });
@@ -284,9 +281,8 @@ function registerTools(context: ToolContext) {
 const sendMessage = Effect.fnUntraced(function* (
   conversations: Conversations,
   sender: Participant,
-  input: SendInput,
+  { conversationId, message: fields }: SendInput,
 ) {
-  const { conversationId, message: fields } = input;
   const id = yield* newMsgId;
   const message = { id, sender, fields };
   const result = yield* conversations.send(message, conversationId);
@@ -326,10 +322,9 @@ function registerTool<A, I, B extends object, J extends object, E>(
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
 function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
-  const succeeding = Effect.gen(function* () {
-    const structuredContent = yield* execution;
-    return { structuredContent };
-  });
+  const succeeding = Effect.map(execution, (structuredContent) => ({
+    structuredContent,
+  }));
   return succeeding.pipe(
     Effect.catchAll((error) => Effect.succeed(failedResult(error))),
     Effect.catchAllDefect(defectResult),

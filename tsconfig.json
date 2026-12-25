@@ -43,6 +43,5 @@
   "exclude": [
     "src/**/*.spec.ts",
     "dist"
-  ],
-  "references": []
+  ]
 }
