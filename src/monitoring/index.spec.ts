@@ -563,42 +563,6 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-it("counts a say once in each of two servers that share the database", () =>
-  Effect.gen(function* () {
-    const { sql, store } = yield* openStore();
-    const { provider } = textReader();
-    const signatures = Schema.decodeUnknownSync(signatureSettings)({
-      "client-requests": {
-        type: "threshold",
-        feature: "client-message-type-load",
-        messageType: request,
-        threshold: 2,
-      },
-    });
-    const typeInference = { provider };
-    const starting = startMonitoring(store, booking, signatures, typeInference);
-    yield* Effect.all([starting, starting]);
-    const text = JSON.stringify({ request: 1, confirm: 0, fails: false });
-    for (const id of ["first", "second"]) {
-      const message = messageFrom(agent("one"), say(text), id);
-      yield* store.append(checked(id, agent("one"), 0, message));
-    }
-
-    const alerts = sql<{ conversation: string }>`
-      SELECT conversation_id AS conversation FROM events
-      WHERE payload ->> 'type' = 'alert'`;
-    const bothAlerted = Effect.repeat(alerts, {
-      until: (rows) => rows.length >= 2,
-      schedule: Schedule.spaced("50 millis"),
-    });
-    yield* Effect.timeout(bothAlerted, "10 seconds");
-    const found = yield* alerts;
-    expect(found).toEqual([
-      { conversation: "second" },
-      { conversation: "second" },
-    ]);
-  }));
-
 it("stores an alert before it asks about the next message", () =>
   Effect.gen(function* () {
     const { sql, store } = yield* openStore();

@@ -22,6 +22,7 @@ import {
 import {
   createSignatureRunner,
   type MonitoringFinding,
+  type SignatureFinding,
   type SignatureName,
   type SignatureSettings,
 } from "./signatures.js";
@@ -97,7 +98,7 @@ function retried<A, E extends { readonly _tag: string }>(
 /** The alerts for what the signatures found at an observation. */
 function alertsFrom(
   { conversationId, client, message }: MonitoringObservation,
-  findings: ReturnType<ReturnType<typeof createSignatureRunner>>,
+  findings: readonly SignatureFinding[],
   timestamp: number,
 ) {
   return findings.map(

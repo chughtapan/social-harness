@@ -1,6 +1,6 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
-import { Effect, Either, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { EventStore } from "../database.js";
 import type { ConversationId } from "../messages.js";
 import {
@@ -8,7 +8,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { MessageTypeRef, type Norms, parseMessage } from "../norms/index.js";
+import { MessageTypeRef, type Norms } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -28,9 +28,7 @@ export type MonitoringObservation =
 
 /**
  * Returns a function that takes the stored events in append order and gives the
- * observations of each. A message starts an instance only when its conversation
- * has no active one of the norm, and ends only an active one. A type its norm
- * does not publish does neither. With `typeInference`, a `say` has its inferred
+ * observations of each. With `typeInference`, a `say` has its inferred
  * types in place of the one it names, and each is one more observation. Only
  * with `infers` does the function infer the types of a `say` that has none
  * stored.
@@ -45,7 +43,8 @@ export function createObservationReader(
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
-  const inference = typeInference && { ...typeInference, norms };
+  const typedNorms = norms.filter(({ name }) => name !== "message");
+  const inference = typeInference && { ...typeInference, norms: typedNorms };
   const state: ObservationState = {
     norms,
     conversations: new Set(),
@@ -90,7 +89,7 @@ function observationsFrom(
   const allowed = { ...observed, result: checked.type };
   if (inferredTypes === undefined) {
     const messageType = decodeMessageType(message.fields);
-    const instance = updateInstance(state, sent, messageType);
+    const instance = applyEffect(state, conversationId, messageType);
     return [{ ...allowed, messageTypes: [messageType], ...instance }];
   }
   const noInstance = { startsInstance: false, endsInstance: false };
@@ -99,25 +98,25 @@ function observationsFrom(
     ...allowed,
     startsConversation: false,
     messageTypes: [messageType],
-    ...updateInstance(state, sent, messageType),
+    ...applyEffect(state, conversationId, messageType),
   }));
   return [untyped, ...typed];
 }
 
-/** Starts or ends the instance of a message with this type. Returns which it did. */
-function updateInstance(
+/** Applies the effect of a message of this type, if its norm permits it in the conversation. Returns which it did. */
+function applyEffect(
   { norms, activeInstances }: ObservationState,
-  { conversationId, message }: ConversationMessageEvent,
-  messageType: MessageTypeRef,
+  conversationId: ConversationId,
+  { norm, type }: MessageTypeRef,
 ) {
-  const { sender } = message;
-  const parsed = parseMessage(norms, { sender, fields: messageType });
-  const effect = Either.getOrUndefined(parsed)?.header.messageType.effect;
-  const key = JSON.stringify([conversationId, messageType.norm]);
-  const isActive = activeInstances.has(key);
-  const startsInstance = effect?.startInstance === true && !isActive;
-  const endsInstance =
-    effect?.endInstance === true && (isActive || startsInstance);
+  const published = norms.find(({ name }) => name === norm);
+  const named = published?.messageTypes.find(({ name }) => name === type);
+  const effect = named?.effect;
+  const key = JSON.stringify([conversationId, norm]);
+  const starts = effect?.startInstance === true;
+  const isPermitted = starts !== activeInstances.has(key);
+  const startsInstance = isPermitted && starts;
+  const endsInstance = isPermitted && effect?.endInstance === true;
   if (endsInstance) {
     activeInstances.delete(key);
   } else if (startsInstance) {

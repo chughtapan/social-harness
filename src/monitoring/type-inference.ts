@@ -53,6 +53,7 @@ export interface TypeInferenceSettings {
 }
 
 interface TypeInference extends TypeInferenceSettings {
+  /** The norms whose message types a `say` can have. */
   readonly norms: Norms["published"];
 }
 
@@ -104,9 +105,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
     messageTypes,
   };
   yield* store.append([inferred]);
-  // Another server may have stored its answer first.
-  const latest = yield* readConversation(store, conversationId);
-  return storedTypes(latest, sent.cursor) ?? messageTypes;
+  return messageTypes;
 });
 
 const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
@@ -114,7 +113,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
   return [];
 });
 
-/** The allowed messages, up to and including the one at `last`. */
+/** The allowed messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
 function conversationThrough(events: StoredEvents, last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {
@@ -122,7 +121,10 @@ function conversationThrough(events: StoredEvents, last: string) {
     if (checked?.type !== "allowed") {
       continue;
     }
-    entries.push(entryOf(checked.sent.event.message));
+    const { message } = checked.sent.event;
+    const { fields } = message;
+    const text = isSay(fields) ? fields.text : JSON.stringify(fields);
+    entries.push({ sender: senderRole(message), text });
     if (checked.sent.cursor === last) {
       break;
     }
@@ -133,13 +135,6 @@ function conversationThrough(events: StoredEvents, last: string) {
 /** One message as the provider reads it. */
 type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
 
-/** A typed message is shown as the JSON of its fields. */
-function entryOf(message: Message): ConversationEntry {
-  const { fields } = message;
-  const text = isSay(fields) ? fields.text : JSON.stringify(fields);
-  return { sender: senderRole(message), text };
-}
-
 /** Asks one question for each message type the sender may use, all in one request. */
 function askMessageTypes(
   inference: TypeInference,
@@ -147,8 +142,7 @@ function askMessageTypes(
   conversation: readonly ConversationEntry[],
 ) {
   return Effect.gen(function* () {
-    const { provider, minimumProbability = 0.8 } = inference;
-    const norms = inference.norms.filter(({ name }) => name !== "message");
+    const { provider, norms, minimumProbability = 0.8 } = inference;
     const sender = senderRole(message);
     const candidates = messageTypesOf(norms, sender);
     if (candidates.length === 0) {

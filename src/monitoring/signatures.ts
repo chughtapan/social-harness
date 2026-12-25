@@ -184,6 +184,6 @@ function findingsAt(
 }
 
 /** A finding with the name of the signature that made it. */
-interface SignatureFinding extends MonitoringFinding {
+export interface SignatureFinding extends MonitoringFinding {
   readonly signature: SignatureName;
 }

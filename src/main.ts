@@ -123,8 +123,9 @@ function monitorEvents(store: EventStore) {
     if (signatures === undefined) {
       return Effect.never;
     }
-    const provider = yield* decisionProvider();
-    const typeInference = inferMessageTypes ? provider : undefined;
+    const typeInference = inferMessageTypes
+      ? yield* decisionProvider()
+      : undefined;
     const monitoring = yield* Effect.mapError(
       startMonitoring(store, norms.published, signatures, typeInference),
       databaseUnavailable,
