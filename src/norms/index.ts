@@ -52,9 +52,9 @@ interface ActiveInstance {
 }
 
 /**
- * A message with everything read from it, once: what the checks, the
- * instance update and monitoring need, so that none of them reads the
- * message’s fields or sender for itself.
+ * A message with its norm, its message type and its sender’s role.
+ * `typed` makes it. Later code uses these values and does not read them
+ * from the message again.
  *
  * @category Instances
  */
