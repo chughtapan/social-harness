@@ -131,23 +131,6 @@ function makeStrictRules() {
   };
 }
 
-/** Steps that run one after another are `yield*` statements in a generator. */
-const sequencingRules = {
-  files: ["**/*.ts"],
-  rules: {
-    "no-restricted-syntax": [
-      "error",
-      ...presetEntryOptions("no-restricted-syntax"),
-      {
-        selector:
-          "CallExpression[callee.object.name='Effect'][callee.property.name=/^(flatMap|andThen|zipRight|zipLeft|tap|as)$/]",
-        message:
-          "Write sequential steps as `yield*` statements in `Effect.gen` or `Effect.fn`, one per line.",
-      },
-    ],
-  },
-};
-
 /**
  * The options a strict preset rule entry carries after its severity, so a
  * workspace override can extend the preset instead of replacing it.
@@ -193,6 +176,5 @@ export default [
     },
   },
   configModuleRules,
-  sequencingRules,
   specAssertionRules,
 ];
