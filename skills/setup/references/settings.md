@@ -19,85 +19,71 @@ decisions as written, so protect it as you would the messages themselves.
 The standard `OTEL_*` variables configure tracing.
 
 The daemon refuses to start when the settings file is missing or invalid,
-when the norms do not compile or need a decision provider that is not
-configured, when a configured OAuth issuer or the database cannot be reached,
-or when the port is in use.
+when the norms or signatures are invalid or the norms need a decision provider
+that is not configured, when a configured OAuth issuer or the database cannot
+be reached, or when the port is in use.
 
 ## Settings file
 
 The settings file is a JSON document. Unknown properties are refused. Restart
-the daemon to apply a change to it, the norm documents or a key.
+the daemon to apply a change to it, the directory or a key. The
+[settings reference](../../../docs/reference/settings.mdx) lists its
+properties:
 
-| Property | Requirement |
+- [`ServerSettings`](../../../docs/reference/settings.mdx#serversettings),
+  which every settings file has.
+- [`PapServerSettings`](../../../docs/reference/settings.mdx#papserversettings),
+  for a daemon that serves
+  [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
+  existing PAP server.
+- [`McpSettings`](../../../docs/reference/settings.mdx#mcpsettings), for a
+  daemon that serves [MCP](../../../docs/adapters/mcp.md) instead.
+
+## Directory
+
+`directory` names the directory that holds what the server enforces:
+
+| Entry | Contents |
 | --- | --- |
-| `port` | Required. An integer from 1 to 65535. |
-| `host` | Required. The address to listen on. |
-| `normsDirectory` | Optional. The [norms directory](./norms.md#publishing-norms), relative to the settings file. Without it, the server has the [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm). |
-| `decisionProvider` | Optional. The [decision provider](#decision-provider). Required when a norm gives a string, list or record field a description. |
-| `monitoring` | Optional. The [signatures](#monitoring) monitoring runs. |
+| `norms/` | The [norm documents](./norms.md#publishing-norms). Without it, the server has the [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm). |
+| `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
+| `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
-A daemon for an existing PAP server also takes `"adapters": { "pap": {} }`,
-and serves [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages).
-A daemon that serves [MCP](../../../docs/adapters/mcp.md) takes these instead:
-
-| Property | Requirement |
-| --- | --- |
-| `authentication` | Required. See [MCP authentication](#mcp-authentication). |
-| `serverAgent.subject` | Required. The `subject` of the Server Agent's access token. Every other subject is a Client Agent's user. |
-| `poppy` | Optional. The [PAP endpoint](#pap-endpoint). |
+The daemon prints the revision when it starts listening. Without `REVISION`
+it logs a warning and starts with the revision unknown.
 
 ## MCP authentication
 
-Hosted servers use OAuth. The settings take these properties:
+Hosted servers use OAuth: an
+[`OAuthSetting`](../../../docs/reference/settings.mdx#oauthsetting). Its Host
+header must name the resource's hostname, and so must its Origin header if it
+sends one. A token is checked on every request, so a host must renew an
+expiring token before its next request.
 
-| Property | Meaning |
-| --- | --- |
-| `resource` | The URL of the daemon's `/mcp` endpoint. |
-| `issuer` | The OAuth issuer's URL. |
-| `scope` | The scope an access token must carry. |
-
-A request must present an access token the issuer signed with RS256 for the
-resource, with the claims `sub`, `client_id` and `agent_id`. Its Host header
-must name the resource's hostname, and so must its Origin header if it sends
-one. A token is checked on every request, so a host must renew an expiring
-token before its next request.
-
-For a local experiment, select `"mode": "local"` and supply
-`tokenEnvBySubject`, an object mapping each subject to the name of an
-environment variable holding its bearer token. Include the Server Agent's
-subject. Each token must be nonempty and distinct. Local mode accepts the
-literal loopback addresses `127.0.0.1` and `::1`. The endpoint is HTTP on the
-configured port at `/mcp`. The tokens expire one hour after startup. Restart
-with fresh values to rotate them.
+For a local experiment, use a
+[`LocalSetting`](../../../docs/reference/settings.mdx#localsetting). The
+endpoint is HTTP on the configured port at `/mcp`. Restart with fresh values
+to rotate the tokens.
 
 ## PAP endpoint
 
 `poppy` serves Client Agents over the
 [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec),
-while the Server Agent uses MCP.
-
-| Property | Requirement |
-| --- | --- |
-| `url` | Required. The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`. |
-| `identifier` | Required. The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
-| `allowLoopbackAgents` | Optional, default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. |
+while the Server Agent uses MCP. It is an
+[`EndpointsSetting`](../../../docs/reference/settings.mdx#endpointssetting).
 
 ## Decision provider
 
-| Property | Requirement |
-| --- | --- |
-| `model` | Required. The model to use at Jev, the one provider supported. |
-| `minimumProbability` | From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. |
-| `timeoutMilliseconds` | Default 15000. The time all of one check's requests may take together. |
-| `maximumConcurrentChecks` | From 1 to 32, default 4. How many checks may ask the provider at once. |
-
+`decisionProvider` is a
+[`DecisionProviderSetting`](../../../docs/reference/settings.mdx#decisionprovidersetting).
 A check retries twice after a failure that may be temporary, such as a rate
 limit.
 
 ## Monitoring
 
-`signatures` maps the name each [alert](../../../docs/concepts/monitoring.md#alerts)
-carries to a signature:
+Each `.json` file directly inside `signatures/` is one signature. Its file
+name without `.json` is the name each
+[alert](../../../docs/concepts/monitoring.md#alerts) carries:
 
 | Property | Requirement |
 | --- | --- |

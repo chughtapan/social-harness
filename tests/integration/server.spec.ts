@@ -29,7 +29,7 @@ const describedNorm = `(norm ping)
 `;
 
 it(
-  "refuses each settings file it cannot serve and an occupied port, saying which, and starts with a decision provider and norms named relative to the settings file",
+  "refuses each settings file and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory named relative to the settings file, whose revision it reports",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -42,8 +42,10 @@ it(
         });
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
-      yield* write("broken/ping.lisp", "(norm ping :unheard x)");
-      yield* write("empty/notes.json", "not a norm document");
+      yield* write("nested/REVISION", "r1\n");
+      yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
+      yield* write("empty/norms/notes.json", "not a norm document");
+      yield* write("unsigned/signatures/busy-client.json", "{}");
       const refusals: ReadonlyArray<
         readonly [Readonly<Record<string, unknown>>, string]
       > = [
@@ -51,9 +53,10 @@ it(
         [{ port: 0.5 }, "settings file"],
         [{ unknownSetting: 1 }, "settings file"],
         [{ decisionProvider: {} }, "settings file"],
-        [{ normsDirectory: "nested/norms" }, "norms describe"],
-        [{ normsDirectory: "broken" }, "norms directory"],
-        [{ normsDirectory: "empty" }, "no norm document"],
+        [{ directory: "nested" }, "norms describe"],
+        [{ directory: "broken" }, "norms directory"],
+        [{ directory: "empty" }, "no norm document"],
+        [{ directory: "unsigned" }, "signatures directory"],
       ];
       const settingsFile = join(sharnessd.directory, "settings.json");
       const settings = yield* fs.readFileString(settingsFile);
@@ -70,9 +73,10 @@ it(
       yield* fs.writeFileString(settingsFile, settings);
       yield* sharnessd.configure({
         decisionProvider: { model: "configured-model" },
-        normsDirectory: "nested/norms",
+        directory: "nested",
       });
-      yield* sharnessd.start();
+      const running = yield* sharnessd.start();
+      expect(running.logs()).toContain("directory revision r1");
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const shown = yield* callTool(server, "read_skill", {
         uri: "skill://norms/SKILL.md",

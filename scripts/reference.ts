@@ -19,6 +19,12 @@ const PAGES = {
   Monitoring: ["Alert event", "Observations", "Features and signatures"],
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],
+  Settings: [
+    "Settings file",
+    "MCP authentication setting",
+    "PAP endpoint setting",
+    "Decision provider setting",
+  ],
 };
 
 /** A declaration in `src/` that carries a `@category` tag. */

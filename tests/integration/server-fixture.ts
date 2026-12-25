@@ -299,9 +299,12 @@ const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
     Effect.withSpan("signIn"),
   );
 
-/** Starts the PAP integration against an empty database on its own loopback port. */
+/**
+ * Starts the PAP integration against an empty database on its own loopback
+ * port, with each of `signatures` in its directory under its name.
+ */
 export const papServer = Effect.fn("papServer")(function* (
-  settings: object = {},
+  signatures: Readonly<Record<string, object>> = {},
 ) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem.makeTempDirectoryScoped();
@@ -314,8 +317,13 @@ export const papServer = Effect.fn("papServer")(function* (
     port,
     host: LOOPBACK_HOST,
     adapters: { pap: {} },
-    ...settings,
+    directory: ".",
   });
+  yield* filesystem.makeDirectory(join(directory, "signatures"));
+  for (const [name, signature] of Object.entries(signatures)) {
+    const path = join(directory, "signatures", `${name}.json`);
+    yield* filesystem.writeFileString(path, JSON.stringify(signature));
+  }
   const running = yield* managedProcess(...SERVER_COMMAND, {
     SHARNESS_CONFIG_FILE: file,
     SHARNESS_DATABASE_URL: Redacted.value(database.url),

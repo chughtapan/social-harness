@@ -189,18 +189,14 @@ it(
 );
 
 it(
-  "appends an alert when a signature in the settings finds a client",
+  "appends an alert when a signature in the directory finds a client",
   processTrace(
     Effect.gen(function* () {
       const { endpoint, apiKey, sql } = yield* papServer({
-        monitoring: {
-          signatures: {
-            "busy-client": {
-              type: "threshold",
-              feature: "client-conversation-load",
-              threshold: 2,
-            },
-          },
+        "busy-client": {
+          type: "threshold",
+          feature: "client-conversation-load",
+          threshold: 2,
         },
       });
       for (const conversationId of ["one", "two"]) {

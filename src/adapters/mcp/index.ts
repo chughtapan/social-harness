@@ -1,5 +1,10 @@
 /** @file MCP tools, skill discovery and event subscriptions for either participant. */
 import {
+  createMcpExpressApp,
+  requireBearerAuth,
+} from "@modelcontextprotocol/express";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import {
   type AuthInfo,
   createMcpHandler,
   McpServer,
@@ -30,6 +35,10 @@ import {
   Participant,
 } from "../../messages.js";
 import { type Norms, normsSkill } from "../../norms/index.js";
+import {
+  type AuthenticationSetting,
+  mcpAuthentication,
+} from "./authentication.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -159,7 +168,47 @@ export const mcpHandler: (
 );
 
 /** The handler that answers MCP requests. */
-export type McpHandler = ReturnType<typeof createMcpHandler>;
+type McpHandler = ReturnType<typeof createMcpHandler>;
+
+/** What serving MCP takes from the settings. */
+interface McpAppSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly authentication: AuthenticationSetting;
+  readonly serverAgent: { readonly subject: string };
+}
+
+/**
+ * The application that serves MCP at `/mcp` behind the configured verifier,
+ * and publishes issuer metadata when available. `otherHosts` are the other
+ * public hosts whose requests the application answers.
+ */
+export const mcpApp = Effect.fn("mcpApp")(function* (
+  { host, port, authentication, serverAgent }: McpAppSettings,
+  conversations: Conversations,
+  norms: Norms,
+  otherHosts: readonly string[],
+) {
+  const { subject } = serverAgent;
+  const { issuer, resource, bearerAuth, metadataRouter } =
+    yield* mcpAuthentication(authentication, host, port, subject);
+  const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
+
+  const app = createMcpExpressApp({
+    host,
+    allowedHosts: [resource.hostname, ...otherHosts],
+    allowedOrigins: [resource.hostname],
+  });
+  if (metadataRouter !== undefined) {
+    app.use(metadataRouter);
+  }
+  const authenticate = requireBearerAuth(bearerAuth);
+  const answer = toNodeHandler(handler);
+  app.all("/mcp", authenticate, (request, response) =>
+    answer(request, response, request.body),
+  );
+  return app;
+});
 
 function loadSkillCatalog(skillText: string) {
   return Effect.tryPromise({

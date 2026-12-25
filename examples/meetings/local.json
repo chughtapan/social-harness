@@ -9,6 +9,6 @@
     }
   },
   "serverAgent": { "subject": "server" },
-  "normsDirectory": ".",
+  "directory": ".",
   "decisionProvider": { "model": "jev-latest" }
 }

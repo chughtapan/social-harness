@@ -1,0 +1,254 @@
+---
+title: Settings
+---
+
+## Settings file
+
+### `ServerSettings`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ServerSettings</span>` {`
+`   readonly  `[`port`](#serversettings-port)`: number;`
+`   readonly  `[`host`](#serversettings-host)`: string;`
+`   readonly  `[`directory`](#serversettings-directory)`?: string | undefined;`
+`   readonly  `[`decisionProvider`](#serversettings-decisionprovider)`?: `[`DecisionProviderSetting`](/reference/settings#decisionprovidersetting)` | undefined;`
+`}`
+</pre>
+
+What every settings file has.
+
+<div className="reference-member" id="serversettings-port">
+
+`port`
+
+An integer from 1 to 65535.
+
+</div>
+
+<div className="reference-member" id="serversettings-host">
+
+`host`
+
+The address to listen on.
+
+</div>
+
+<div className="reference-member" id="serversettings-directory">
+
+`directory`
+
+The directory of norms and signatures, relative to the settings file.
+Without it, the server has the built-in `message` norm and no signatures.
+
+</div>
+
+<div className="reference-member" id="serversettings-decisionprovider">
+
+`decisionProvider`
+
+Required when a norm gives a string, list or record field a description.
+
+</div>
+
+### `PapServerSettings`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">PapServerSettings</span>` {`
+`   readonly  `[`adapters`](#papserversettings-adapters)`: { readonly pap: {}; };`
+`}`
+</pre>
+
+What the settings file of a daemon for an existing PAP server adds. The
+daemon serves `POST /pap/messages` alone, to the holder of the environment
+variable `SHARNESS_API_KEY`.
+
+<div className="reference-member" id="papserversettings-adapters">
+
+`adapters`
+
+`{ "pap": {} }`.
+
+</div>
+
+### `McpSettings`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">McpSettings</span>` {`
+`   readonly  `[`authentication`](#mcpsettings-authentication)`: LocalSetting | OAuthSetting;`
+`   readonly  `[`serverAgent`](#mcpsettings-serveragent)`: { readonly subject: string; };`
+`   readonly  `[`poppy`](#mcpsettings-poppy)`?: EndpointsSetting | undefined;`
+`}`
+</pre>
+
+What the settings file of a daemon that serves MCP adds.
+
+<div className="reference-member" id="mcpsettings-authentication">
+
+`authentication`
+
+Who may call MCP: the holders of local tokens, or of an OAuth issuer's access tokens.
+
+</div>
+
+<div className="reference-member" id="mcpsettings-serveragent">
+
+`serverAgent`
+
+`subject` is the subject of the Server Agent's access token. Every other subject is a Client Agent's user.
+
+</div>
+
+<div className="reference-member" id="mcpsettings-poppy">
+
+`poppy`
+
+Serves Client Agents over the Personal Agent Protocol, while the Server Agent uses MCP.
+
+</div>
+
+## MCP authentication setting
+
+### `LocalSetting`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">LocalSetting</span>` {`
+`  readonly mode: "local";`
+`   readonly  `[`tokenEnvBySubject`](#localsetting-tokenenvbysubject)`: { readonly [x: string]: string; };`
+`}`
+</pre>
+
+Tokens from environment variables, for a local experiment. The host is
+`127.0.0.1` or `::1`, and the tokens expire one hour after startup.
+
+<div className="reference-member" id="localsetting-tokenenvbysubject">
+
+`tokenEnvBySubject`
+
+Maps each subject to the name of the environment variable that holds its
+bearer token. It includes the Server Agent's subject. Each token is
+nonempty and distinct.
+
+</div>
+
+### `OAuthSetting`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">OAuthSetting</span>` {`
+`   readonly  `[`issuer`](#oauthsetting-issuer)`: string;`
+`   readonly  `[`resource`](#oauthsetting-resource)`: URL;`
+`   readonly  `[`scope`](#oauthsetting-scope)`: string;`
+`}`
+</pre>
+
+Access tokens the issuer signed with RS256 for the resource, with the
+claims `sub`, `client_id` and `agent_id`.
+
+<div className="reference-member" id="oauthsetting-issuer">
+
+`issuer`
+
+The OAuth issuer's URL.
+
+</div>
+
+<div className="reference-member" id="oauthsetting-resource">
+
+`resource`
+
+The URL of the daemon's `/mcp` endpoint.
+
+</div>
+
+<div className="reference-member" id="oauthsetting-scope">
+
+`scope`
+
+The scope an access token must carry.
+
+</div>
+
+## PAP endpoint setting
+
+### `EndpointsSetting`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">EndpointsSetting</span>` {`
+`   readonly  `[`url`](#endpointssetting-url)`: URL;`
+`   readonly  `[`identifier`](#endpointssetting-identifier)`: string;`
+`   readonly  `[`allowLoopbackAgents`](#endpointssetting-allowloopbackagents)`: boolean;`
+`}`
+</pre>
+
+The `poppy` setting.
+
+<div className="reference-member" id="endpointssetting-url">
+
+`url`
+
+The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`.
+
+</div>
+
+<div className="reference-member" id="endpointssetting-identifier">
+
+`identifier`
+
+The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain.
+
+</div>
+
+<div className="reference-member" id="endpointssetting-allowloopbackagents">
+
+`allowLoopbackAgents`
+
+Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS.
+
+</div>
+
+## Decision provider setting
+
+### `DecisionProviderSetting`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">DecisionProviderSetting</span>` {`
+`   readonly  `[`model`](#decisionprovidersetting-model)`: string;`
+`   readonly  `[`minimumProbability`](#decisionprovidersetting-minimumprobability)`?: number | undefined;`
+`   readonly  `[`timeoutMilliseconds`](#decisionprovidersetting-timeoutmilliseconds)`?: number | undefined;`
+`   readonly  `[`maximumConcurrentChecks`](#decisionprovidersetting-maximumconcurrentchecks)`?: number | undefined;`
+`}`
+</pre>
+
+The provider that judges the fields a norm describes. Its API key is the
+environment variable `SHARNESS_DECISION_PROVIDER_KEY`.
+
+<div className="reference-member" id="decisionprovidersetting-model">
+
+`model`
+
+The model to use at Jev, the one provider supported.
+
+</div>
+
+<div className="reference-member" id="decisionprovidersetting-minimumprobability">
+
+`minimumProbability`
+
+From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it.
+
+</div>
+
+<div className="reference-member" id="decisionprovidersetting-timeoutmilliseconds">
+
+`timeoutMilliseconds`
+
+Default 15000. The time all of one check's requests may take together.
+
+</div>
+
+<div className="reference-member" id="decisionprovidersetting-maximumconcurrentchecks">
+
+`maximumConcurrentChecks`
+
+From 1 to 32, default 4. How many checks may ask the provider at once.
+
+</div>

@@ -19,17 +19,21 @@ import {
   type ResolvingFetchOptions,
   verifySessionJwt,
 } from "@datalayer/personal-agent-protocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 import {
   type Cause,
   Clock,
   Data,
   Effect,
   Option,
+  Predicate,
   Redacted,
   Runtime,
   Schema,
 } from "effect";
 import express, {
+  type ErrorRequestHandler,
+  type Express,
   type Request as ExpressRequest,
   type Response as ExpressResponse,
   type RequestHandler,
@@ -147,13 +151,21 @@ class PapError extends Data.TaggedError("PapError")<{
 /** Public PAP endpoint and Session audience for direct connections. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds this grammar in its settings.
 export const clientAgentEndpointsSetting = Schema.Struct({
+  /** The public HTTPS URL the endpoint is served under. Conversations are at `{url}/conversations`. */
   url: Schema.URL,
+  /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
   identifier: Schema.NonEmptyString,
+  /** Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. */
   allowLoopbackAgents: Schema.optionalWith(Schema.Boolean, {
     default: () => false,
   }),
 });
 
+/**
+ * The `poppy` setting.
+ *
+ * @category PAP endpoint setting
+ */
 type EndpointsSetting = typeof clientAgentEndpointsSetting.Type;
 
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
@@ -200,6 +212,42 @@ interface PublishedSkill {
 export interface ClientAgentEndpoints {
   readonly paths: readonly string[];
   readonly fetch: (request: Request) => ReturnType<typeof fetch>;
+}
+
+/**
+ * Serves the endpoints at their paths on the daemon's listener. A request
+ * under them whose body the JSON parser refused gets PAP's `invalid_request`,
+ * instead of the framework's HTML page.
+ */
+export function mountClientAgentEndpoints(
+  app: Express,
+  { paths, fetch }: ClientAgentEndpoints,
+) {
+  const answer = toNodeHandler({ fetch });
+  for (const path of paths) {
+    app.all(`${path}{/*rest}`, (request, response) =>
+      answer(request, response, request.body),
+    );
+  }
+  app.use(unreadableBody(paths));
+}
+
+/** Express takes a handler of four parameters for an error handler. */
+function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
+  return (error: unknown, request, response, next) => {
+    const isUnderPath = paths.some((path) => request.path.startsWith(path));
+    const isParseFailure =
+      Predicate.hasProperty(error, "type") &&
+      error.type === "entity.parse.failed";
+    if (!isUnderPath || !isParseFailure) {
+      next(error);
+      return;
+    }
+    response.status(400).json({
+      error: "invalid_request",
+      error_description: "The body is not JSON.",
+    });
+  };
 }
 
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */

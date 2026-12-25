@@ -12,26 +12,48 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 const localSetting = Schema.Struct({
   mode: Schema.Literal("local"),
+  /**
+   * Maps each subject to the name of the environment variable that holds its
+   * bearer token. It includes the Server Agent's subject. Each token is
+   * nonempty and distinct.
+   */
   tokenEnvBySubject: Schema.Record({
     key: Schema.NonEmptyString,
     value: Schema.NonEmptyString,
   }),
 });
 
+const oauthSetting = Schema.Struct({
+  /** The OAuth issuer's URL. */
+  issuer: Schema.NonEmptyString,
+  /** The URL of the daemon's `/mcp` endpoint. */
+  resource: Schema.URL,
+  /** The scope an access token must carry. */
+  scope: Schema.NonEmptyString,
+});
+
 /** Selects the verifier for MCP requests. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds the authentication grammar in its settings.
-export const authenticationSetting = Schema.Union(
-  localSetting,
-  Schema.Struct({
-    issuer: Schema.NonEmptyString,
-    resource: Schema.URL,
-    scope: Schema.NonEmptyString,
-  }),
-);
+export const authenticationSetting = Schema.Union(localSetting, oauthSetting);
 
+/**
+ * Tokens from environment variables, for a local experiment. The host is
+ * `127.0.0.1` or `::1`, and the tokens expire one hour after startup.
+ *
+ * @category MCP authentication setting
+ */
 type LocalSetting = typeof localSetting.Type;
-type AuthenticationSetting = typeof authenticationSetting.Type;
-type OAuthSetting = Exclude<AuthenticationSetting, LocalSetting>;
+
+/**
+ * Access tokens the issuer signed with RS256 for the resource, with the
+ * claims `sub`, `client_id` and `agent_id`.
+ *
+ * @category MCP authentication setting
+ */
+type OAuthSetting = typeof oauthSetting.Type;
+
+/** How MCP callers prove who they are. */
+export type AuthenticationSetting = typeof authenticationSetting.Type;
 
 const LOCAL_ISSUER = "urn:social-harness:local";
 const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
