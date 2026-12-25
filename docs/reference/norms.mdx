@@ -63,28 +63,10 @@ A message type that needs an active instance.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">BaseMessageType</span>` {`
-`   readonly  `[`norm`](#basemessagetype-norm)`: `[`NormName`](/reference/norms#normname)`;`
-`   readonly  `[`name`](#basemessagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
 `   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
 `  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
 `}`
 </pre>
-
-<div className="reference-member" id="basemessagetype-norm">
-
-`norm`
-
-The name of the norm that defines the message type.
-
-</div>
-
-<div className="reference-member" id="basemessagetype-name">
-
-`name`
-
-Identifies the message type within its norm.
-
-</div>
 
 ### `Sender`
 
@@ -362,6 +344,7 @@ How many messages of each type the instance has accepted.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MessageHeader</span>` {`
 `   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
+`   readonly  `[`type`](#messageheader-type)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
 `   readonly messageType:  `[`MessageType`](/reference/norms#messagetype)`;`
 `  readonly sender: "client" | "server";`
 `}`
@@ -369,6 +352,14 @@ How many messages of each type the instance has accepted.
 
 What a message says about itself: its norm, its message type and which
 side sent it.
+
+<div className="reference-member" id="messageheader-type">
+
+`type`
+
+The name of the message type, which is its key in the norm’s `messageTypes`.
+
+</div>
 
 ### `ParsedMessage`
 

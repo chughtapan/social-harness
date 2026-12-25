@@ -90,6 +90,8 @@ interface ActiveInstance {
  */
 export interface MessageHeader {
   readonly norm: Norm;
+  /** The name of the message type, which is its key in the norm’s `messageTypes`. */
+  readonly type: MessageTypeName;
   readonly messageType: MessageType;
   readonly sender: "client" | "server";
 }
@@ -130,7 +132,8 @@ export function parseMessage(
     return Either.left(`Use a published message type for ${norm.name}.`);
   }
   const sender = message.sender === "server" ? "server" : "client";
-  return Either.right({ header: { norm, messageType, sender }, content });
+  const header: MessageHeader = { norm, type, messageType, sender };
+  return Either.right({ header, content });
 }
 
 /**
@@ -177,7 +180,7 @@ export function checkNorm(
     return [`Start a ${instance.norm.name} instance first.`];
   }
   const context = contextOf(instance, message, timestamp);
-  return instanceErrors(instance, messageType, context);
+  return instanceErrors(instance, message.header, context);
 }
 
 /**
@@ -193,7 +196,8 @@ export function updateInstance(
   timestamp: number,
 ): ActiveInstance | undefined {
   const { norm } = instance;
-  const { name, effect } = message.header.messageType;
+  const { type, messageType } = message.header;
+  const { effect } = messageType;
   if (effect?.endInstance) {
     return undefined;
   }
@@ -203,14 +207,15 @@ export function updateInstance(
   const earlierCounts =
     instance.state === "active" ? instance.messageCounts : [];
   const messageCounts = new Map(earlierCounts);
-  const earlierCount = messageCounts.get(name) ?? 0;
-  messageCounts.set(name, earlierCount + 1);
+  const earlierCount = messageCounts.get(type) ?? 0;
+  messageCounts.set(type, earlierCount + 1);
   return { norm, state: "active", facts, messageCounts };
 }
 
 /** The text rules of the fields the message includes. */
 export function textRulesFor({ header, content }: ParsedMessage) {
-  const typeRules = textRulesOf(header.messageType);
+  const { norm, type, messageType } = header;
+  const typeRules = textRulesOf(`${norm.name}.${type}`, messageType);
   return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
 }
 
@@ -237,13 +242,14 @@ function contextOf(
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
   instance: Instance,
-  { name, maxPerInstance, precondition }: MessageType,
+  { type, messageType }: MessageHeader,
   context: Context,
 ): readonly string[] {
   if (instance.state !== "active") {
     return [];
   }
-  const count = instance.messageCounts.get(name) ?? 0;
+  const { maxPerInstance, precondition } = messageType;
+  const count = instance.messageCounts.get(type) ?? 0;
   if (maxPerInstance !== undefined && count >= maxPerInstance) {
     return [
       `This instance allows at most ${maxPerInstance} messages of this type.`,

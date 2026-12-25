@@ -72,20 +72,19 @@ export function compileNorms(
   });
 }
 
-/** Builds the published norms. A published message type omits its declared field list, which only the compiler reads. */
+/** Builds the published norms. A published message type omits its name, which is its key, and its declared field list, which only the compiler reads. */
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
+  let hasTextRules = false;
   const published = norms.map(({ messages, ...norm }) => {
     const messageTypes: Record<MessageTypeName, MessageType> = {};
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `fields` is left out of the published message type.
-    for (const { fields, ...messageType } of messages) {
-      messageTypes[messageType.name] = messageType;
+    for (const { name, fields, ...messageType } of messages) {
+      const textRules = textRulesOf(`${norm.name}.${name}`, messageType);
+      hasTextRules ||= textRules.length > 0;
+      messageTypes[name] = messageType;
     }
     return { ...norm, messageTypes };
   });
-  const allTypes = published.flatMap((norm) =>
-    Object.values(norm.messageTypes),
-  );
-  const hasTextRules = allTypes.some((type) => textRulesOf(type).length > 0);
   return { published, hasTextRules };
 }
 

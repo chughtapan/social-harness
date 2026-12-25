@@ -56,6 +56,7 @@ export interface ParsedNorm {
 
 /** One message declaration: the message type it defines, and its fields as declared. */
 export type MessageDeclaration = MessageType & {
+  readonly name: MessageTypeName;
   readonly fields: readonly Field[];
 };
 
@@ -79,9 +80,7 @@ export function readNorm(document: string): Parsed<ParsedNorm> {
     }
     const name = yield* readName(NormName, header);
     const description = yield* textAttribute(header, ":description");
-    const messages = yield* Either.all(
-      body.map((declaration) => readMessageType(declaration, name)),
-    );
+    const messages = yield* Either.all(body.map(readMessageType));
     return { name, description: description ?? "", messages, document };
   });
 }
@@ -90,10 +89,7 @@ export function readNorm(document: string): Parsed<ParsedNorm> {
 type Parsed<A> = Either.Either<A, string>;
 
 /** Parses a `message` declaration: its sender and limit, its fields, and at most one precondition and one effect. */
-function readMessageType(
-  declaration: Declaration,
-  norm: NormName,
-): Parsed<MessageDeclaration> {
+function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
   return Either.gen(function* () {
     yield* checkAttributes(declaration, [":sender", ":max-per-instance"]);
     const sender = symbolText(declaration.attributes.get(":sender"));
@@ -121,7 +117,7 @@ function readMessageType(
     const fields = yield* Either.all(fieldDeclarations.map(readField));
     const fieldsSchema = objectSchema(fields);
     const name = yield* readName(MessageTypeName, declaration);
-    const common = { norm, name, sender, fields, fieldsSchema };
+    const common = { name, sender, fields, fieldsSchema };
     const maxPerInstance = yield* numberAttribute(
       declaration,
       ":max-per-instance",
