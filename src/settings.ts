@@ -18,7 +18,7 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import { compileNorms, messageNorms, type Norms } from "./norms/index.js";
+import { compileNorms, messageNorms } from "./norms/index.js";
 
 /** The settings the daemon started with. */
 export class Settings extends Context.Tag("Settings")<
@@ -40,9 +40,9 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
   }
-  if (directory.inferredNorms !== undefined && decisionProvider === undefined) {
+  if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
     return yield* settingsError(
-      "The directory has inferred-norms. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+      "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
     );
   }
   return {
@@ -51,6 +51,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     databaseUrl: server.SHARNESS_DATABASE_URL,
     adapters: server.SHARNESS_ADAPTERS,
     decisionProvider,
+    inferMessageTypes: server.SHARNESS_INFER_MESSAGE_TYPES,
     ...directory,
   };
 });
@@ -96,6 +97,15 @@ const serverEnvironment = Config.all({
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
+  /**
+   * Whether monitoring infers the message types of a `say` from its text.
+   * The types are those of the published norms other than `message`. Off by
+   * default. It needs a decision provider, and a type must reach the
+   * provider's minimum probability.
+   */
+  SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
+    "SHARNESS_INFER_MESSAGE_TYPES",
+  ).pipe(Config.withDefault(false)),
 });
 
 /**
@@ -112,9 +122,7 @@ function read<A>(variables: Config.Config<A>) {
 
 /** What the daemon read from its directory. */
 interface DirectoryContents {
-  readonly norms: Norms;
-  /** The norms whose message types monitoring infers. Undefined if the directory has no `inferred-norms`. */
-  readonly inferredNorms?: Norms;
+  readonly norms: typeof messageNorms;
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
   readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
@@ -122,9 +130,8 @@ interface DirectoryContents {
 }
 
 /**
- * Reads the norms in `norms` and `inferred-norms`, the signatures in
- * `signatures` and the revision in `REVISION`. Without `norms` the server has
- * the built-in `message` norm.
+ * Reads the norms in `norms`, the signatures in `signatures` and the revision
+ * in `REVISION`. Without `norms` the server has the built-in `message` norm.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -139,57 +146,53 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
     readNorms(join(directory, "norms")),
     invalidDirectory("norms"),
   );
-  const inferredNorms = yield* Effect.mapError(
-    readNorms(join(directory, "inferred-norms")),
-    invalidDirectory("inferred-norms"),
-  );
   const signatures = yield* Effect.mapError(
     readSignatures(join(directory, "signatures")),
     invalidDirectory("signatures"),
   );
   const contents: DirectoryContents = {
-    norms: norms ?? messageNorms,
-    inferredNorms,
+    norms,
     signatures,
     revision: revision === "" ? undefined : revision,
   };
   return contents;
 });
 
-/** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */
-const readNorms = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".lisp");
-  if (documents === undefined) {
-    return undefined;
-  }
-  return yield* compileNorms([...documents.values()]);
-});
+/** Compiles the directory's `.lisp` files in file name order. */
+function readNorms(directory: string) {
+  return Effect.gen(function* () {
+    const documents = yield* readFiles(directory, ".lisp");
+    if (documents === undefined) {
+      return messageNorms;
+    }
+    return yield* compileNorms([...documents.values()]);
+  });
+}
 
 /**
  * The text of each file with the extension directly inside the directory, by
  * its name without the extension, in name order. Undefined if there is no
  * such directory.
  */
-const readFiles = Effect.fnUntraced(function* (
-  directory: string,
-  extension: string,
-) {
-  const filesystem = yield* FileSystem.FileSystem;
-  if (!(yield* filesystem.exists(directory))) {
-    return undefined;
-  }
-  const files = yield* filesystem.readDirectory(directory);
-  const named = files.filter((file) => file.endsWith(extension));
-  named.sort(Order.string);
-  const texts = new Map<string, string>();
-  for (const file of named) {
-    const text = yield* filesystem.readFileString(join(directory, file));
-    texts.set(basename(file, extension), text);
-  }
-  return texts;
-});
+function readFiles(directory: string, extension: string) {
+  return Effect.gen(function* () {
+    const filesystem = yield* FileSystem.FileSystem;
+    if (!(yield* filesystem.exists(directory))) {
+      return undefined;
+    }
+    const files = yield* filesystem.readDirectory(directory);
+    const named = files.filter((file) => file.endsWith(extension));
+    named.sort(Order.string);
+    const texts = new Map<string, string>();
+    for (const file of named) {
+      const text = yield* filesystem.readFileString(join(directory, file));
+      texts.set(basename(file, extension), text);
+    }
+    return texts;
+  });
+}
 
-/** Fails with what is wrong with one of the directories in the directory. */
+/** Fails with what is wrong with the `norms` or `signatures` directory. */
 function invalidDirectory(name: string) {
   return (reason: string | { readonly message: string }) => {
     const message = Predicate.isString(reason) ? reason : reason.message;
@@ -200,17 +203,19 @@ function invalidDirectory(name: string) {
 }
 
 /** Decodes each `.json` file as the signature its file name names. */
-const readSignatures = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".json");
-  if (documents === undefined) {
-    return undefined;
-  }
-  const signatures = new Map<string, unknown>();
-  for (const [name, text] of documents) {
-    signatures.set(name, yield* parseJson(text));
-  }
-  return yield* decodeSignatures(Object.fromEntries(signatures));
-});
+function readSignatures(directory: string) {
+  return Effect.gen(function* () {
+    const documents = yield* readFiles(directory, ".json");
+    if (documents === undefined) {
+      return undefined;
+    }
+    const signatures = new Map<string, unknown>();
+    for (const [name, text] of documents) {
+      signatures.set(name, yield* parseJson(text));
+    }
+    return yield* decodeSignatures(Object.fromEntries(signatures));
+  });
+}
 
 const parseJson = Schema.decodeUnknown(Schema.parseJson());
 
@@ -222,26 +227,29 @@ export type DecisionProviderSettings = NonNullable<
 >;
 
 /** The decision provider's settings, if its model is set. */
-const readDecisionProvider = Effect.fnUntraced(function* () {
-  const model = yield* read(
-    Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
-  );
-  if (Option.isNone(model)) {
-    return undefined;
-  }
-  const provider: DecisionProviderVariables = yield* read(
-    decisionProviderEnvironment,
-  );
-  return {
-    model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
-    key: provider.SHARNESS_DECISION_PROVIDER_KEY,
-    minimumProbability: provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
-    timeoutMilliseconds:
-      provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
-    maximumConcurrentChecks:
-      provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
-  };
-});
+function readDecisionProvider() {
+  return Effect.gen(function* () {
+    const model = yield* read(
+      Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
+    );
+    if (Option.isNone(model)) {
+      return undefined;
+    }
+    const provider: DecisionProviderVariables = yield* read(
+      decisionProviderEnvironment,
+    );
+    return {
+      model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
+      key: provider.SHARNESS_DECISION_PROVIDER_KEY,
+      minimumProbability:
+        provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
+      timeoutMilliseconds:
+        provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+      maximumConcurrentChecks:
+        provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
+    };
+  });
+}
 
 const decisionProviderEnvironment = Config.all({
   /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */

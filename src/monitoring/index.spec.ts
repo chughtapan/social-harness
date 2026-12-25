@@ -23,7 +23,7 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
-import { compileNorms, type Norm } from "../norms/index.js";
+import { compileNorms, messageNorms, type Norms } from "../norms/index.js";
 import {
   openMonitoring,
   signatureSettings,
@@ -66,7 +66,7 @@ const alertsAfter = Effect.fn(function* (
   batches: ReadonlyArray<ReturnType<typeof checked>>,
   settings: {
     signatures: unknown;
-    norms: readonly Norm[];
+    norms: Norms["published"];
     typeInference?: TypeInferenceSettings;
   },
   written: number,
@@ -111,7 +111,7 @@ const expectAlerts = Effect.fn(function* ({
   batches: ReadonlyArray<ReturnType<typeof checked>>;
   stored: number;
   signatures: unknown;
-  norms: readonly Norm[];
+  norms: Norms["published"];
   alerts: readonly object[];
 }) {
   const { sql, url } = yield* openTestDatabase();
@@ -327,6 +327,7 @@ function textReader() {
         return yield* new DecisionProviderError({ transient: false });
       }
       const answers = Records.map(questions, ({ instructions }) => {
+        expect(instructions).toContain('"booking.');
         const isRequest = instructions.includes('"booking.request"');
         const yes = isRequest ? content.request : content.confirm;
         const probabilities = { yes, no: 1 - yes };
@@ -514,8 +515,8 @@ it.prop(
             threshold: unfinished,
           },
         },
-        norms: booking,
-        typeInference: { provider, norms: booking },
+        norms: [...messageNorms.published, ...booking],
+        typeInference: { provider },
       };
       const { sql, url } = yield* openTestDatabase();
       const store = yield* openEvents(url);
@@ -553,7 +554,7 @@ it("counts a say once in each of two servers that share the database", () =>
         threshold: 2,
       },
     });
-    const typeInference = { provider, norms: booking };
+    const typeInference = { provider };
     const opening = openMonitoring(store, booking, signatures, typeInference);
     const servers = yield* Effect.all([opening, opening]);
     const text = JSON.stringify({ request: 1, confirm: 0, fails: false });
@@ -604,7 +605,7 @@ it("stores an alert before it asks about the next message", () =>
     const batches = ["answered", "unanswered"].map((text) =>
       checked(text, 0, messageFrom(agent("one"), say(text), text)),
     );
-    const typeInference = { provider, norms: booking };
+    const typeInference = { provider };
     const appended = yield* alertsAfter(
       { sql, store },
       batches,

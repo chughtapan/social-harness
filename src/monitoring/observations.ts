@@ -9,7 +9,12 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
+import {
+  messageTypeOf,
+  MessageTypeRef,
+  type Norm,
+  type Norms,
+} from "../norms/index.js";
 import {
   inferredTypesOf,
   type TypeInferenceSettings,
@@ -36,9 +41,9 @@ export function observationReader(
   store: Store,
   { norms, typeInference }: ObservationSettings,
 ) {
+  const inferable = norms.filter(({ name }) => name !== "message");
   const context: ObservationContext = {
-    norms: normsByName(norms),
-    inferredNorms: normsByName(typeInference?.norms ?? []),
+    norms: new Map(norms.map((norm) => [norm.name, norm])),
     clients: new Map(),
   };
   return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
@@ -46,7 +51,9 @@ export function observationReader(
     if (checked === undefined) {
       return [];
     }
-    const settings = infers ? typeInference : undefined;
+    const settings = infers
+      ? typeInference && { ...typeInference, norms: inferable }
+      : undefined;
     const inferredTypes =
       typeInference && (yield* inferredTypesOf(store, checked, settings));
     return observationsOf(context, checked, inferredTypes);
@@ -56,7 +63,7 @@ export function observationReader(
 /** What says the types of a server's messages and what each does. */
 interface ObservationSettings {
   /** The published norms. */
-  readonly norms: readonly Norm[];
+  readonly norms: Norms["published"];
   /** Given when a `say` has its inferred types in place of the one it names. */
   readonly typeInference?: TypeInferenceSettings;
 }
@@ -65,18 +72,12 @@ interface ObservationSettings {
 interface ObservationContext {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
-  /** The norms whose types monitoring infers, by name. Empty when it infers none. */
-  readonly inferredNorms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
 }
 
-function normsByName(norms: readonly Norm[]): ReadonlyMap<string, Norm> {
-  return new Map(norms.map((norm) => [norm.name, norm]));
-}
-
 function observationsOf(
-  { norms, inferredNorms, clients }: ObservationContext,
+  { norms, clients }: ObservationContext,
   checked: CheckedMessage,
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
@@ -106,7 +107,7 @@ function observationsOf(
   const typed = inferredTypes.map((messageType) => ({
     ...allowed,
     startsConversation: false,
-    ...typeWithEffect(inferredNorms, messageType),
+    ...typeWithEffect(norms, messageType),
   }));
   return [untyped, ...typed];
 }
