@@ -96,31 +96,35 @@ function databaseUnavailable() {
 }
 
 /** The rule that has the decision provider judge the fields the norms describe, if any does. */
-const firewallRules = Effect.fnUntraced(function* () {
-  const { norms, decisionProvider } = yield* Settings;
-  if (decisionProvider === undefined || !norms.hasTextRules) {
-    return [];
-  }
-  const settings = withProvider(decisionProvider);
-  return [yield* textRuleCheck(norms.textRulesFor, settings)];
-});
+function firewallRules() {
+  return Effect.gen(function* () {
+    const { norms, decisionProvider } = yield* Settings;
+    if (decisionProvider === undefined || !norms.hasTextRules) {
+      return [];
+    }
+    const settings = withProvider(decisionProvider);
+    return [yield* textRuleCheck(norms.textRulesFor, settings)];
+  });
+}
 
 /** Returns the monitoring to run once the server is listening. With no signatures it only waits. */
-const prepareMonitoring = Effect.fnUntraced(function* (store: Store) {
-  const { norms, inferredNorms, signatures, decisionProvider } =
-    yield* Settings;
-  if (signatures === undefined) {
-    return Effect.never;
-  }
-  const typeInference =
-    decisionProvider && inferredNorms
-      ? { ...withProvider(decisionProvider), norms: inferredNorms.published }
-      : undefined;
-  return yield* Effect.mapError(
-    openMonitoring(store, norms.published, signatures, typeInference),
-    databaseUnavailable,
-  );
-});
+function prepareMonitoring(store: Store) {
+  return Effect.gen(function* () {
+    const { norms, signatures, inferMessageTypes, decisionProvider } =
+      yield* Settings;
+    if (signatures === undefined) {
+      return Effect.never;
+    }
+    const typeInference =
+      decisionProvider && inferMessageTypes
+        ? withProvider(decisionProvider)
+        : undefined;
+    return yield* Effect.mapError(
+      openMonitoring(store, norms.published, signatures, typeInference),
+      databaseUnavailable,
+    );
+  });
+}
 
 /** The decision provider's settings with the provider they configure. */
 function withProvider(settings: DecisionProviderSettings) {
@@ -146,36 +150,37 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
  * adapter reads its own variables. The PAP routes are answered before MCP's
  * checks of the request's host and body.
  */
-const adaptersApp = Effect.fnUntraced(function* (conversations: Conversations) {
-  const { host, port, norms, adapters } = yield* Settings;
-  const app = express();
-  if (adapters.includes("pap")) {
-    yield* mountServerEndpoint(app, conversations);
-  }
-  if (adapters.includes("pap-direct")) {
-    yield* mountDirectEndpoints(app, conversations);
-  }
-  if (adapters.includes("mcp")) {
-    app.use(yield* mcpApp({ host, port, norms }, conversations));
-  }
-  return app;
-}, Effect.mapError(startupError));
+function adaptersApp(conversations: Conversations) {
+  return Effect.gen(function* () {
+    const { host, port, norms, adapters } = yield* Settings;
+    const app = express();
+    if (adapters.includes("pap")) {
+      yield* mountServerEndpoint(app, conversations);
+    }
+    if (adapters.includes("pap-direct")) {
+      yield* mountDirectEndpoints(app, conversations);
+    }
+    if (adapters.includes("mcp")) {
+      app.use(yield* mcpApp({ host, port, norms }, conversations));
+    }
+    return app;
+  }).pipe(Effect.mapError(startupError));
+}
 
 /** Serves the PAP endpoints for the Client Agents of an MCP Server Agent. */
-const mountDirectEndpoints = Effect.fnUntraced(function* (
-  app: Express,
-  conversations: Conversations,
-) {
-  const { norms, adapters } = yield* Settings;
-  if (!adapters.includes("mcp")) {
-    return yield* Effect.fail(
-      "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
-    );
-  }
-  const direct = yield* papDirectSetting;
-  const options = { conversations, norms, ...direct };
-  mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
-});
+function mountDirectEndpoints(app: Express, conversations: Conversations) {
+  return Effect.gen(function* () {
+    const { norms, adapters } = yield* Settings;
+    if (!adapters.includes("mcp")) {
+      return yield* Effect.fail(
+        "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
+      );
+    }
+    const direct = yield* papDirectSetting;
+    const options = { conversations, norms, ...direct };
+    mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
+  });
+}
 
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,

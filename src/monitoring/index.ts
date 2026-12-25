@@ -8,7 +8,7 @@ import { Clock, Effect, Schedule } from "effect";
 import type { EventStore, Store } from "../database.js";
 import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
-import type { Norm } from "../norms/index.js";
+import type { Norms } from "../norms/index.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
 import { observationReader } from "./observations.js";
 import {
@@ -30,7 +30,7 @@ export type { TypeInferenceSettings } from "./type-inference.js";
  */
 export const openMonitoring = Effect.fn("openMonitoring")(function* (
   store: Store,
-  norms: readonly Norm[],
+  norms: Norms["published"],
   signatures: SignatureSettings,
   typeInference?: TypeInferenceSettings,
 ) {
@@ -101,28 +101,30 @@ function retried<A, E extends { readonly _tag: string }>(
 }
 
 /** Updates the features with an event, and stores an alert for each finding. A replayed event raises none. */
-const processEvent = Effect.fnUntraced(function* (
+function processEvent(
   { store, observationsOf, findingsAt }: MonitorContext,
   event: BaseEvent,
   replaying: boolean,
 ) {
-  const observations = yield* retried(observationsOf(event, !replaying));
-  const timestamp = yield* Clock.currentTimeMillis;
-  const alerts = observations.flatMap((observation) =>
-    findingsAt(observation).map(
-      (finding): MonitoringEvent => ({
-        type: "alert",
-        conversationId: observation.conversationId,
-        timestamp,
-        msgId: observation.message.id,
-        ...finding,
-      }),
-    ),
-  );
-  if (!replaying) {
-    yield* retried(store.append(alerts));
-  }
-});
+  return Effect.gen(function* () {
+    const observations = yield* retried(observationsOf(event, !replaying));
+    const timestamp = yield* Clock.currentTimeMillis;
+    const alerts = observations.flatMap((observation) =>
+      findingsAt(observation).map(
+        (finding): MonitoringEvent => ({
+          type: "alert",
+          conversationId: observation.conversationId,
+          timestamp,
+          msgId: observation.message.id,
+          ...finding,
+        }),
+      ),
+    );
+    if (!replaying) {
+      yield* retried(store.append(alerts));
+    }
+  });
+}
 
 /**
  * An alert in the event store.

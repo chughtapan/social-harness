@@ -173,39 +173,44 @@ function isJsonValue(value: unknown): value is JsonValue {
 }
 
 /** Applies the firewall's confidence threshold to the provider's answers. */
-const askProvider = Effect.fnUntraced(function* (
+function askProvider(
   { provider, minimumProbability }: TextRuleContext,
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {
-  const questions = Object.fromEntries(
-    rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
-  );
-  const instructedState = {
-    ...state,
-    questionEdition: TEXT_QUESTION_EDITION,
-    instructions: PROVIDER_INSTRUCTIONS,
-    rules: rules.map(({ id, text }) => ({ id, text })),
-  };
-  const answers = yield* provider.answer({ state: instructedState, questions });
-
-  const judgments: Judgment[] = [];
-  for (const [index, rule] of rules.entries()) {
-    const answer = answers[`q${index}`];
-    if (answer === undefined) {
-      return yield* new DecisionProviderError({ transient: false });
-    }
-    const probability = answer.probabilities[answer.value];
-    const probabilities = Object.values(answer.probabilities);
-    const anotherIsLikelier = probabilities.some(
-      (other) => other > probability,
+  return Effect.gen(function* () {
+    const questions = Object.fromEntries(
+      rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
     );
-    const unsure = probability < minimumProbability || anotherIsLikelier;
-    const violates = !unsure && answer.value === "violation";
-    judgments.push({ rule, unsure, violates });
-  }
-  return judgments;
-});
+    const instructedState = {
+      ...state,
+      questionEdition: TEXT_QUESTION_EDITION,
+      instructions: PROVIDER_INSTRUCTIONS,
+      rules: rules.map(({ id, text }) => ({ id, text })),
+    };
+    const answers = yield* provider.answer({
+      state: instructedState,
+      questions,
+    });
+
+    const judgments: Judgment[] = [];
+    for (const [index, rule] of rules.entries()) {
+      const answer = answers[`q${index}`];
+      if (answer === undefined) {
+        return yield* new DecisionProviderError({ transient: false });
+      }
+      const probability = answer.probabilities[answer.value];
+      const probabilities = Object.values(answer.probabilities);
+      const anotherIsLikelier = probabilities.some(
+        (other) => other > probability,
+      );
+      const unsure = probability < minimumProbability || anotherIsLikelier;
+      const violates = !unsure && answer.value === "violation";
+      judgments.push({ rule, unsure, violates });
+    }
+    return judgments;
+  });
+}
 
 /** The answer for one rule. `violates` means the provider is confident the rule is broken. `unsure` means it is not confident either way. */
 interface Judgment {

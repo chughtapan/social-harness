@@ -42,13 +42,10 @@ it(
         });
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
-      yield* write("nested/inferred-norms/ping.lisp", describedNorm);
-      yield* write("nested/signatures/notes.txt", "not a signature");
       yield* write("nested/REVISION", "r1\n");
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
       yield* write("empty/norms/notes.json", "not a norm document");
       yield* write("unsigned/signatures/busy-client.json", "{}");
-      yield* write("untyped/inferred-norms/ping.lisp", describedNorm);
       const directory = (name: string) => ({
         SHARNESS_DIRECTORY: join(sharnessd.directory, name),
       });
@@ -65,11 +62,11 @@ it(
           },
           "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
         ],
+        [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("nested"), "norms describe"],
         [directory("broken"), "norms directory"],
         [directory("empty"), "no norm document"],
         [directory("unsigned"), "signatures directory"],
-        [directory("untyped"), "inferred-norms"],
       ];
       for (const [changes, said] of refusals) {
         const refused = yield* sharnessd.startupFailure(changes);
@@ -79,6 +76,7 @@ it(
 
       const served = {
         SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+        SHARNESS_INFER_MESSAGE_TYPES: "true",
         ...directory("nested"),
       };
       const running = yield* sharnessd.start(served);

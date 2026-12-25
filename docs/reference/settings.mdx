@@ -13,6 +13,7 @@ title: Settings
 `   readonly  `[`SHARNESS_DATABASE_URL`](#servervariables-sharness_database_url)`: Redacted<string>;`
 `   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-direct")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
+`   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#servervariables-sharness_infer_message_types)`: boolean;`
 `}`
 </pre>
 
@@ -57,6 +58,17 @@ The adapters to serve, separated by commas: `mcp`, `pap` and
 
 Optional. The directory of norms and signatures. Without it, the server
 has the built-in `message` norm and no signatures.
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_infer_message_types">
+
+`SHARNESS_INFER_MESSAGE_TYPES`
+
+Whether monitoring infers the message types of a `say` from its text.
+The types are those of the published norms other than `message`. Off by
+default. It needs a decision provider, and a type must reach the
+provider's minimum probability.
 
 </div>
 

@@ -436,64 +436,70 @@ interface ConversationRoute {
   readonly id: ConversationId;
 }
 
-const readQuery = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
-  const cursor = searchParams.get("cursor") ?? "0";
-  const seconds = searchParams.get("wait") ?? "0";
-  if (!isCursor(cursor)) {
-    return yield* invalidCursor();
-  }
-  if (!/^\d+$/u.test(seconds)) {
-    return yield* invalidRequest("wait is a whole number of seconds.");
-  }
-  const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
-  return { cursor, wait };
-});
+function readQuery(searchParams: URLSearchParams) {
+  return Effect.gen(function* () {
+    const cursor = searchParams.get("cursor") ?? "0";
+    const seconds = searchParams.get("wait") ?? "0";
+    if (!isCursor(cursor)) {
+      return yield* invalidCursor();
+    }
+    if (!/^\d+$/u.test(seconds)) {
+      return yield* invalidRequest("wait is a whole number of seconds.");
+    }
+    const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
+    return { cursor, wait };
+  });
+}
 
 const isCursor = Schema.is(cursorSchema);
 
 /** Fails unless the cursor is that of an event the client can see in the conversation. */
-const requireVisibleCursor = Effect.fnUntraced(function* (
+function requireVisibleCursor(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
   cursor: string,
 ) {
-  const precedingCursor = String(BigInt(cursor) - 1n);
-  const page = yield* conversations.readEvents(
-    client,
-    { conversationId, cursor: precedingCursor },
-    1,
-  );
-  const [event] = page.entries;
-  if (event?.cursor !== cursor) {
-    return yield* invalidCursor();
-  }
-});
+  return Effect.gen(function* () {
+    const precedingCursor = String(BigInt(cursor) - 1n);
+    const page = yield* conversations.readEvents(
+      client,
+      { conversationId, cursor: precedingCursor },
+      1,
+    );
+    const [event] = page.entries;
+    if (event?.cursor !== cursor) {
+      return yield* invalidCursor();
+    }
+  });
+}
 
-const readEventPage = Effect.fnUntraced(function* (
+function readEventPage(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
   cursor: string,
   wait: number,
 ) {
-  const page = yield* conversations.readEvents(client, {
-    conversationId,
-    cursor,
-    wait,
+  return Effect.gen(function* () {
+    const page = yield* conversations.readEvents(client, {
+      conversationId,
+      cursor,
+      wait,
+    });
+    const state = yield* conversations.state(conversationId);
+    const lastEvent = page.entries.at(-1);
+    return {
+      conversation_id: conversationId,
+      ...RESPONDER,
+      working: state.awaitingReply,
+      closed: state.closed,
+      events: page.entries.map(wireEvent),
+      cursor: lastEvent?.cursor ?? cursor,
+      has_more: page.hasMore,
+    } satisfies ConversationEventPage;
   });
-  const state = yield* conversations.state(conversationId);
-  const lastEvent = page.entries.at(-1);
-  return {
-    conversation_id: conversationId,
-    ...RESPONDER,
-    working: state.awaitingReply,
-    closed: state.closed,
-    events: page.entries.map(wireEvent),
-    cursor: lastEvent?.cursor ?? cursor,
-    has_more: page.hasMore,
-  } satisfies ConversationEventPage;
-});
+}
 
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
@@ -622,60 +628,64 @@ const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
  * The conversation of the request that first used the key, or nothing if none
  * has. Fails if that request was a different one.
  */
-const originalConversation = Effect.fnUntraced(function* (
+function originalConversation(
   conversations: Conversations,
   client: AgentCard,
   deduplicationKey: string,
   digest: string,
   routeId?: ConversationId,
 ) {
-  const stored = yield* conversations.findReceipt(deduplicationKey);
-  if (stored === undefined) {
-    return undefined;
-  }
-  // The route's own conversation has already passed the owner check.
-  if (stored.conversationId !== routeId) {
-    yield* ownedConversation(conversations, client, stored.conversationId);
-  }
-  const receipt = yield* decodeStoredReceipt(stored.payload);
-  if (receipt.digest !== digest) {
-    return yield* new PapError({ status: 409, code: "request_id_conflict" });
-  }
-  return stored.conversationId;
-});
+  return Effect.gen(function* () {
+    const stored = yield* conversations.findReceipt(deduplicationKey);
+    if (stored === undefined) {
+      return undefined;
+    }
+    // The route's own conversation has already passed the owner check.
+    if (stored.conversationId !== routeId) {
+      yield* ownedConversation(conversations, client, stored.conversationId);
+    }
+    const receipt = yield* decodeStoredReceipt(stored.payload);
+    if (receipt.digest !== digest) {
+      return yield* new PapError({ status: 409, code: "request_id_conflict" });
+    }
+    return stored.conversationId;
+  });
+}
 
 const storedReceipt = Schema.Struct({ digest: Schema.String });
 
 const decodeStoredReceipt = Schema.decodeUnknown(storedReceipt);
 
 /** Does what the request asks, and returns the ID of its conversation. */
-const performPost = Effect.fnUntraced(function* (
+function performPost(
   conversations: Conversations,
   client: AgentCard,
   { action, id }: Route,
   post: ClientPost,
   receipt: Receipt,
 ) {
-  if (action === "close") {
-    yield* conversations.close(id, client, receipt);
-    return id;
-  }
-  if (action === "handoff") {
-    yield* conversations.record(id, receipt);
-    return id;
-  }
-  const fields = post.message && fieldsOf(post.message);
-  if (fields === undefined) {
-    return yield* invalidRequest(
-      "Send an agent message with exactly one of text and data.",
-    );
-  }
-  const message = { id: post.id, sender: client, fields };
-  // An owned conversation has its ID. A start gets a new one.
-  const conversationId = id ?? (yield* newConversationId);
-  yield* conversations.send(conversationId, message, receipt);
-  return conversationId;
-});
+  return Effect.gen(function* () {
+    if (action === "close") {
+      yield* conversations.close(id, client, receipt);
+      return id;
+    }
+    if (action === "handoff") {
+      yield* conversations.record(id, receipt);
+      return id;
+    }
+    const fields = post.message && fieldsOf(post.message);
+    if (fields === undefined) {
+      return yield* invalidRequest(
+        "Send an agent message with exactly one of text and data.",
+      );
+    }
+    const message = { id: post.id, sender: client, fields };
+    // An owned conversation has its ID. A start gets a new one.
+    const conversationId = id ?? (yield* newConversationId);
+    yield* conversations.send(conversationId, message, receipt);
+    return conversationId;
+  });
+}
 
 /** The message fields that PAP content carries, or nothing if it has both text and data or neither. */
 function fieldsOf({ text, data }: MessageContent) {
