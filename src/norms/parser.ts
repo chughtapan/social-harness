@@ -95,12 +95,12 @@ export function parseNorm(document: string): Parsed<Norm> {
         "A document starts with one norm declaration followed by message declarations.",
       );
     }
-    const { name: declaredName, node } = yield* parseNamedLine(header);
+    const node = yield* parseNode(header);
     yield* checkAttributes(node, [":description"]);
     if (node.clauses.length !== 0) {
       return yield* Either.left("A norm has no child declarations.");
     }
-    const name = yield* parseName(NormName, declaredName);
+    const name = yield* parseName(NormName, node.name);
     const description = yield* parseAttribute(node, ":description", TEXT);
     const messageTypes = yield* Either.all(body.map(parseMessageType));
     return { name, description: description ?? "", messageTypes };
@@ -117,14 +117,14 @@ type Parsed<A> = Either.Either<A, string>;
  */
 function parseMessageType(clause: Clause): Parsed<MessageType> {
   return Either.gen(function* () {
-    const { name: declaredName, node } = yield* parseNamedLine(clause);
+    const node = yield* parseNode(clause);
     yield* checkAttributes(node, [":sender", ":max-per-instance"]);
     const sender = yield* requireAttribute(node, ":sender", SENDER);
     const clauses = yield* parseClauses(node);
     const fieldClauses = clausesOf(clauses, "field");
     const preconditions = clausesOf(clauses, "precondition");
     const effects = clausesOf(clauses, "effect");
-    const fields = yield* Either.all(fieldClauses.map(parseNamedLine));
+    const fields = yield* Either.all(fieldClauses.map(parseNode));
     const knownCount = fields.length + preconditions.length + effects.length;
     if (
       preconditions.length > 1 ||
@@ -137,7 +137,7 @@ function parseMessageType(clause: Clause): Parsed<MessageType> {
     }
 
     const fieldsSchema = yield* parseFields(fields);
-    const name = yield* parseName(MessageTypeName, declaredName);
+    const name = yield* parseName(MessageTypeName, node.name);
     const maxPerInstance = yield* parseAttribute(
       node,
       ":max-per-instance",
@@ -155,7 +155,7 @@ function parseMessageType(clause: Clause): Parsed<MessageType> {
       );
     }
     const fieldNames = fields.map((field) => field.name);
-    if (fieldNames.some((fieldName) => RESERVED.includes(fieldName))) {
+    if (RESERVED.some((reserved) => fieldNames.includes(reserved))) {
       return yield* Either.left(
         "A top-level field cannot be named type, sender or recipient.",
       );
@@ -406,9 +406,9 @@ function parseValue(expression: SExpression): Parsed<Value> {
 /** Parses the name of a norm, message type or field. Fails if it is not a valid name. */
 function parseName<A extends string>(
   schema: Schema.Schema<A, string>,
-  name: string,
+  name?: string,
 ): Parsed<A> {
-  const decoded = Schema.decodeEither(schema)(name);
+  const decoded = Schema.decodeUnknownEither(schema)(name);
   return Either.mapLeft(
     decoded,
     () =>
@@ -425,22 +425,18 @@ function parseFact(expression?: SExpression): Parsed<Fact> {
   return Either.right(name);
 }
 
-/** The `:key value` pairs and the bracketed clauses of one line. */
+/** One bracketed line after its first word: its name, its `:key value` pairs and its clauses. */
 interface Node {
+  /** A `norm`, `message` or `field` line has a name. An `item` line has none. */
+  readonly name?: string;
   readonly attributes: ReadonlyMap<string, SExpression>;
-  /** Every item outside the pairs. */
+  /** Every item outside the name and the pairs. */
   readonly clauses: readonly SExpression[];
-}
-
-/** A `norm`, `message` or `field` line: its name, which comes straight after its first word, and its node. */
-interface NamedLine {
-  readonly name: string;
-  readonly node: Node;
 }
 
 /** Parses `field` lines into the JSON Schema of an object that has exactly those fields. */
 function parseFields(
-  lines: readonly NamedLine[],
+  lines: readonly Node[],
 ): Parsed<JSONSchema.JsonSchema7Object> {
   return Either.gen(function* () {
     const fields = yield* Either.all(lines.map(parseField));
@@ -461,12 +457,12 @@ function parseFields(
  * Parses a `field` line: its name, whether it is optional, its description
  * and its shape. A field may not be named `norm`.
  */
-function parseField({ name: declaredName, node }: NamedLine): Parsed<Field> {
+function parseField(node: Node): Parsed<Field> {
   return Either.gen(function* () {
-    if (declaredName === "norm") {
+    if (node.name === "norm") {
       return yield* Either.left("Give the field a name other than 'norm'.");
     }
-    const name = yield* parseName(Name, declaredName);
+    const name = yield* parseName(Name, node.name);
     const optional = yield* parseAttribute(node, ":optional", BOOLEAN);
     const description = yield* parseAttribute(node, ":description", TEXT);
     const shape = yield* parseShape(node, [":optional", ":description"]);
@@ -548,9 +544,9 @@ function parseShape(
 }
 
 /** Parses an `item` line into the JSON Schema of each item of its list. */
-function parseItem({ items }: Clause): Parsed<JSONSchema.JsonSchema7> {
+function parseItem(clause: Clause): Parsed<JSONSchema.JsonSchema7> {
   return Either.gen(function* () {
-    const node = yield* parseNode(items);
+    const node = yield* parseNode(clause);
     return yield* parseShape(node, []);
   });
 }
@@ -564,12 +560,12 @@ function parseRecord(
   clauses: readonly Clause[],
 ): Parsed<JSONSchema.JsonSchema7Object> {
   return Either.gen(function* () {
-    const fields = yield* Either.all(clauses.map(parseNamedLine));
+    const fields = yield* Either.all(clauses.map(parseNode));
     const names = fields.map(({ name }) => name);
     if (hasDuplicates(names)) {
       return yield* Either.left(BOUNDS_ERROR);
     }
-    if (fields.some(({ node }) => node.attributes.has(":description"))) {
+    if (fields.some(({ attributes }) => attributes.has(":description"))) {
       return yield* Either.left(
         "Describe the field that holds a record, not the fields inside it.",
       );
@@ -621,24 +617,20 @@ function parseClause(expression: SExpression): Parsed<Clause> {
   return Either.right({ firstWord: head.value, items });
 }
 
-/** Parses a line that has a name into the name, which comes straight after the first word, and the node of the items after it. */
-function parseNamedLine({ items }: Clause): Parsed<NamedLine> {
-  return Either.gen(function* () {
-    const [first, ...rest] = items;
-    const name = symbolText(first);
-    if (name === undefined || name.startsWith(":")) {
-      return yield* Either.left("The declaration needs a name.");
-    }
-    const node = yield* parseNode(rest);
-    return { name, node };
-  });
-}
-
-/** Parses the items of a line after its first word and name into `:key value` pairs and clauses. */
-function parseNode(items: readonly SExpression[]): Parsed<Node> {
+/**
+ * Parses a clause into its node. The name of a `norm`, `message` or `field`
+ * line comes straight after its first word, and the rest of any line is
+ * `:key value` pairs and clauses. Fails if such a line has no name.
+ */
+function parseNode({ firstWord, items }: Clause): Parsed<Node> {
+  const isNamed = firstWord !== "item";
+  const name = isNamed ? symbolText(items[0]) : undefined;
+  if (isNamed && (name === undefined || name.startsWith(":"))) {
+    return Either.left("The declaration needs a name.");
+  }
   const attributes = new Map<string, SExpression>();
   const clauses: SExpression[] = [];
-  for (let index = 0; index < items.length; index += 1) {
+  for (let index = isNamed ? 1 : 0; index < items.length; index += 1) {
     const item = items[index];
     if (item === undefined) {
       continue;
@@ -658,7 +650,7 @@ function parseNode(items: readonly SExpression[]): Parsed<Node> {
     // The next item is this attribute's value.
     index += 1;
   }
-  return Either.right({ attributes, clauses });
+  return Either.right({ name, attributes, clauses });
 }
 
 /** Whether an item is an attribute's key, such as `:type`. */
@@ -793,7 +785,9 @@ function acceptToken(
 }
 
 /** Whether a name appears more than once. */
-export function hasDuplicates(names: readonly string[]): boolean {
+export function hasDuplicates(
+  names: ReadonlyArray<string | undefined>,
+): boolean {
   const distinctNames = new Set(names);
   return distinctNames.size !== names.length;
 }
