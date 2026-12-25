@@ -462,6 +462,13 @@ function readShape(
       boundAttributes.map((key) => numberAttribute(declaration, key)),
     );
     const [low, high] = bounds;
+    const names = children.map((child) => child.name);
+    const distinctNames = new Set(names);
+    if (!areBounds(type, low, high) || distinctNames.size !== names.length) {
+      return yield* Either.left(
+        "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
+      );
+    }
     switch (type) {
       case "string": {
         const format = yield* readFormat(declaration);
@@ -490,6 +497,18 @@ function readShape(
       }
     }
   });
+}
+
+/** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
+function areBounds(type: TypeName, low?: number, high?: number): boolean {
+  if (low !== undefined && high !== undefined && low > high) {
+    return false;
+  }
+  if (type !== "string" && type !== "list") {
+    return true;
+  }
+  const bounds = [low, high].filter((bound) => bound !== undefined);
+  return bounds.every((bound) => Number.isInteger(bound) && bound >= 0);
 }
 
 function isTypeName(name: string): name is TypeName {

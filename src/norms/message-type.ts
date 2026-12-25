@@ -1,7 +1,8 @@
 /** @file What a message type requires and changes, and whether a message meets its field constraints and precondition. */
 
 import { Ajv, type ErrorObject } from "ajv";
-import { type JSONSchema, Predicate, Record as Records, Schema } from "effect";
+import { type JSONSchema, Record as Records, Schema } from "effect";
+import { isDeepStrictEqual } from "node:util";
 import { formats } from "./fields.js";
 
 const validator = new Ajv({
@@ -391,10 +392,10 @@ function testPassesOnFacts(test: Test, context: Context): boolean | undefined {
   if ("fact" in test) {
     return true;
   }
-  if ("equals" in test && isEqual(...test.equals)) {
+  if ("equals" in test && isDeepStrictEqual(...test.equals)) {
     return true;
   }
-  if ("subset" in test && isEqual(...test.subset)) {
+  if ("subset" in test && isDeepStrictEqual(...test.subset)) {
     return true;
   }
   const missing = valuesIn(test).some(
@@ -492,7 +493,7 @@ function testPasses(test: Test, context: Context): boolean {
     return false;
   }
   if ("equals" in test) {
-    return isEqual(left, right);
+    return isDeepStrictEqual(left, right);
   }
   if ("member" in test) {
     return isItem(left, right);
@@ -539,47 +540,7 @@ function describeValue(item: Value): string {
 }
 
 function isItem(item: unknown, list: unknown): boolean {
-  return Array.isArray(list) && list.some((other) => isEqual(item, other));
-}
-
-/** Whether two values are the same: lists in the same order, and records with the same fields in any order. */
-function isEqual(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return areListsEqual(left, right);
-  }
-  if (Predicate.isRecord(left) && Predicate.isRecord(right)) {
-    return areRecordsEqual(left, right);
-  }
-  return left === right;
-}
-
-function areListsEqual(
-  left: readonly unknown[],
-  right: readonly unknown[],
-): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  return left.every((item, index) => {
-    const other = right[index];
-    return other !== undefined && isEqual(item, other);
-  });
-}
-
-function areRecordsEqual(
-  left: Readonly<Record<PropertyKey, unknown>>,
-  right: Readonly<Record<PropertyKey, unknown>>,
-): boolean {
-  const names = Object.keys(left);
-  if (names.length !== Object.keys(right).length) {
-    return false;
-  }
-  return names.every((name) => {
-    const mine = left[name];
-    const theirs = Object.hasOwn(right, name) ? right[name] : undefined;
-    if (mine === undefined || theirs === undefined) {
-      return false;
-    }
-    return isEqual(mine, theirs);
-  });
+  return (
+    Array.isArray(list) && list.some((other) => isDeepStrictEqual(item, other))
+  );
 }
