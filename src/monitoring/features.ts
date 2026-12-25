@@ -49,19 +49,19 @@ export interface MonitoringSubject {
  * their first messages.
  */
 export function startedConversations() {
-  return counter(({ client, startsConversation }) =>
-    startsConversation ? { subject: { client }, by: 1 } : undefined,
+  return createCounter(({ client, startsConversation }) =>
+    startsConversation ? { subject: { client }, amount: 1 } : undefined,
   );
 }
 
 /** The allowed messages of each type in each client's conversations, whichever side sent them. */
 export function allowedMessages() {
-  return counter((observation) => {
+  return createCounter((observation) => {
     if (observation.result === "blocked" || !observation.messageType) {
       return undefined;
     }
     const { client, messageType } = observation;
-    return { subject: { client, messageType }, by: 1 };
+    return { subject: { client, messageType }, amount: 1 };
   });
 }
 
@@ -76,45 +76,45 @@ export function endedInstances() {
 }
 
 function instancesThat(change: "startsInstance" | "endsInstance") {
-  return counter((observation) => {
+  return createCounter((observation) => {
     if (observation.result === "blocked" || !observation[change]) {
       return undefined;
     }
     const { client, messageType } = observation;
-    return { subject: { client, norm: messageType?.norm }, by: 1 };
+    return { subject: { client, norm: messageType?.norm }, amount: 1 };
   });
 }
 
-/** A feature that counts what `riseOf` finds in each observation. */
-export function counter(
-  riseOf: (observation: MonitoringObservation) => Rise | undefined,
+/** A feature that counts what `increaseOf` finds in each observation. */
+export function createCounter(
+  increaseOf: (observation: MonitoringObservation) => Increase | undefined,
 ): MonitoringFeature {
-  /** The values, by the text of their subject. */
+  /** The values, by the key of their subject. */
   const values = new Map<string, number>();
   return {
     observe: (observation) => {
-      const rise = riseOf(observation);
-      if (rise === undefined || rise.by === 0) {
+      const increase = increaseOf(observation);
+      if (increase === undefined || increase.amount === 0) {
         return [];
       }
-      const { subject, by } = rise;
-      const text = subjectText(subject);
-      const previous = values.get(text) ?? 0;
-      const value = previous + by;
-      values.set(text, value);
+      const { subject, amount } = increase;
+      const key = subjectKey(subject);
+      const previous = values.get(key) ?? 0;
+      const value = previous + amount;
+      values.set(key, value);
       return [{ subject, previous, value }];
     },
   };
 }
 
 /** The subject an observation counts for, and by how much. */
-interface Rise {
+interface Increase {
   readonly subject: MonitoringSubject;
-  readonly by: number;
+  readonly amount: number;
 }
 
 /** A string that is the same for two equal subjects. */
-export function subjectText({
+export function subjectKey({
   client,
   messageType,
   norm,

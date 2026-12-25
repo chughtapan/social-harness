@@ -1,6 +1,6 @@
 /**
  * @file The signatures monitoring runs, and the settings that choose them and
- * their features. Start at {@link signatureRunner}; {@link signatureSettings}
+ * their features. Start at {@link createSignatureRunner}; {@link signatureSettings}
  * is the schema of the settings.
  */
 
@@ -15,15 +15,15 @@ import {
   type MonitoringValue,
   startedConversations,
   startedInstances,
-  subjectText,
+  subjectKey,
 } from "./features.js";
 import {
   abandonedInstances,
   ABUSER_ABANDONMENT,
-  clientReputation,
   completedInstances,
+  createReputation,
 } from "./reputation.js";
-import { addRise, drain, newRunningSum } from "./usual-rate.js";
+import { addIncrease, createRunningSum, drain } from "./usual-rate.js";
 
 /**
  * The part of an alert a signature decides.
@@ -45,7 +45,7 @@ export interface MonitoringFinding {
  * the observation once to each feature in use, then evaluates each signature on
  * what its features returned.
  */
-export function signatureRunner(settings: SignatureSettings) {
+export function createSignatureRunner(settings: SignatureSettings) {
   const features: Features = {
     startedConversations: startedConversations(),
     allowedMessages: allowedMessages(),
@@ -58,15 +58,15 @@ export function signatureRunner(settings: SignatureSettings) {
   for (const [name, setting] of Records.toEntries(settings)) {
     const signature =
       setting.type === "cusum"
-        ? cusumSignature(setting, features)
-        : thresholdSignature(setting, features);
+        ? createCusumSignature(setting, features)
+        : createThresholdSignature(setting, features);
     signatures.set(name, signature);
   }
   const usedFeatures = new Set(
     [...signatures.values()].flatMap((signature) => signature.features),
   );
   return (observation: MonitoringObservation) =>
-    findingsAt(signatures, usedFeatures, observation);
+    evaluateSignatures(signatures, usedFeatures, observation);
 }
 
 /** The features signatures read. */
@@ -106,73 +106,77 @@ type FeatureValues = Parameters<MonitoringSignature["evaluate"]>[0];
  * Raises an alert when the count reaches the setting's threshold, and again
  * only after the count has been below it.
  */
-function thresholdSignature(
+function createThresholdSignature(
   setting: ThresholdSetting,
   features: Features,
 ): MonitoringSignature {
-  const count = windowCount(setting, features);
-  const threshold = thresholdOf(setting, features);
+  const count = createWindowCount(setting, features);
+  const threshold = createThreshold(setting, features);
   /** The subjects whose last count was at its threshold. */
   const reached = new Set<string>();
   return {
     features: [...count.features, ...threshold.features],
     evaluate: (values, timestamp) => {
-      const change = count.changeAt(values, timestamp);
-      const current = threshold.at(values, timestamp, change?.subject.client);
-      return change === undefined
+      const counted = count.update(values, timestamp);
+      const current = threshold.update(
+        values,
+        timestamp,
+        counted?.subject.client,
+      );
+      return counted === undefined
         ? []
-        : thresholdFindings(reached, current, change);
+        : thresholdFindings(reached, current, counted);
     },
   };
 }
 
 /**
  * Follows what a signature with this setting counts in its window. The
- * function `changeAt` returns the change at an observation, or nothing if the
+ * function `update` returns the count at an observation, or nothing if the
  * observation raised none of the features about the setting's message type or
  * norm.
  */
-function windowCount(setting: SignatureSetting, features: Features) {
+function createWindowCount(setting: SignatureSetting, features: Features) {
   const window = Duration.toMillis(Duration.hours(setting.windowHours));
-  const { rising, falling, isPerClient, total, ...about } = countedBy(
+  const { added, subtracted, isPerClient, total, ...about } = countedFeatures(
     setting,
     features,
   );
-  const recentRises = new Map<string, readonly CountedRise[]>();
-  const aboutText = subjectText(about);
+  const recentIncreases = new Map<string, readonly TimedIncrease[]>();
+  const aboutKey = subjectKey(about);
   const isCounted = ({ subject }: MonitoringValue) =>
-    subjectText({ ...subject, client: undefined }) === aboutText;
+    subjectKey({ ...subject, client: undefined }) === aboutKey;
   return {
-    features: [...rising, ...falling],
-    changeAt: (
+    features: [...added, ...subtracted],
+    update: (
       values: FeatureValues,
       timestamp: number,
-    ): CountChange | undefined => {
+    ): WindowCount | undefined => {
       const valuesOf = (counted: readonly MonitoringFeature[]) =>
         counted.flatMap((each) => values.get(each) ?? []).filter(isCounted);
-      const rose = valuesOf(rising);
-      const fell = valuesOf(falling);
+      const rose = valuesOf(added);
+      const fell = valuesOf(subtracted);
       const client = [...rose, ...fell].at(0)?.subject.client;
       if (client === undefined) {
         return undefined;
       }
-      const clientText = subjectText({ client });
-      const text = isPerClient ? clientText : "";
-      const recent = (recentRises.get(text) ?? []).filter(
-        (rise) => timestamp - rise.timestamp < window,
+      const clientKey = subjectKey({ client });
+      const key = isPerClient ? clientKey : "";
+      const recent = (recentIncreases.get(key) ?? []).filter(
+        (increase) => timestamp - increase.timestamp < window,
       );
-      const by = riseOf(rose) - riseOf(fell);
-      const rises = [...recent, { client: clientText, timestamp, by }];
-      recentRises.set(text, rises);
+      const amount = increaseOf(rose) - increaseOf(fell);
+      const increases = [...recent, { client: clientKey, timestamp, amount }];
+      recentIncreases.set(key, increases);
       const { messageType } = about;
       const subject = isPerClient ? { client, messageType } : { messageType };
-      return { subject, previous: total(recent), value: total(rises) };
+      return { subject, previous: total(recent), value: total(increases) };
     },
   };
 }
 
 /** A count before and after an observation, without what is no longer in the window. */
-interface CountChange {
+interface WindowCount {
   /** What a finding about the count names. */
   readonly subject: Pick<MonitoringFinding, "client" | "messageType">;
   readonly previous: number;
@@ -180,18 +184,18 @@ interface CountChange {
 }
 
 /** What one observation added to a count, or took from it when negative. */
-interface CountedRise {
+interface TimedIncrease {
   readonly client: string;
   readonly timestamp: number;
-  readonly by: number;
+  readonly amount: number;
 }
 
-/** What a setting counts: the rises of some features less those of others, for each client or for all together. */
-function countedBy(setting: SignatureSetting, features: Features) {
+/** What a setting counts: the increases of some features less those of others, for each client or for all together. */
+function countedFeatures(setting: SignatureSetting, features: Features) {
   if (setting.type === "unfinished-instances") {
     return {
-      rising: [features.startedInstances],
-      falling: [features.endedInstances],
+      added: [features.startedInstances],
+      subtracted: [features.endedInstances],
       isPerClient: true,
       total: sumOf,
       norm: setting.norm,
@@ -199,48 +203,48 @@ function countedBy(setting: SignatureSetting, features: Features) {
   }
   const { feature } = setting;
   if (feature === "client-conversation-load") {
-    const rising = [features.startedConversations];
-    return { rising, falling: [], isPerClient: true, total: sumOf };
+    const added = [features.startedConversations];
+    return { added, subtracted: [], isPerClient: true, total: sumOf };
   }
   return {
-    rising: [features.allowedMessages],
-    falling: [],
+    added: [features.allowedMessages],
+    subtracted: [],
     isPerClient: feature === "client-message-type-load",
     total: feature === "message-type-clients" ? clientsOf : sumOf,
     messageType: setting.messageType,
   };
 }
 
-function riseOf(values: readonly MonitoringValue[]) {
+function increaseOf(values: readonly MonitoringValue[]) {
   return Num.sumAll(values.map(({ previous, value }) => value - previous));
 }
 
-function sumOf(rises: readonly CountedRise[]) {
-  return Num.sumAll(rises.map(({ by }) => by));
+function sumOf(increases: readonly TimedIncrease[]) {
+  return Num.sumAll(increases.map(({ amount }) => amount));
 }
 
-function clientsOf(rises: readonly CountedRise[]) {
-  return new Set(rises.map(({ client }) => client)).size;
+function clientsOf(increases: readonly TimedIncrease[]) {
+  return new Set(increases.map(({ client }) => client)).size;
 }
 
-function thresholdOf(
+function createThreshold(
   { threshold }: ThresholdSetting,
   features: Features,
-): CurrentThreshold {
+): Threshold {
   if (typeof threshold === "number") {
-    return { features: [], at: () => threshold };
+    return { features: [], update: () => threshold };
   }
-  const { levels: steps } = threshold;
+  const { levels } = threshold;
   return threshold.feature === "conversation-load"
-    ? thresholdForLoad(steps, features)
-    : thresholdForReputation(steps, threshold.usualAbandonment, features);
+    ? createLoadThreshold(levels, features)
+    : createReputationThreshold(levels, threshold.usualAbandonment, features);
 }
 
 /** A threshold, and the features it depends on. */
-interface CurrentThreshold {
+interface Threshold {
   readonly features: readonly MonitoringFeature[];
   /** Returns the threshold for the client, or for the server. The signature calls it once for each observation. */
-  readonly at: (
+  readonly update: (
     values: FeatureValues,
     timestamp: number,
     client?: AgentCard,
@@ -248,82 +252,83 @@ interface CurrentThreshold {
 }
 
 /** The threshold for the usual number of conversations clients start in an hour across the server. */
-function thresholdForLoad(
-  steps: ThresholdLevels,
+function createLoadThreshold(
+  levels: ThresholdLevels,
   { startedConversations: started }: Features,
-): CurrentThreshold {
-  const running = newRunningSum();
+): Threshold {
+  const running = createRunningSum();
   return {
     features: [started],
-    at: (values, timestamp) => {
+    update: (values, timestamp) => {
       drain(running, timestamp);
-      addRise(running, riseOf(values.get(started) ?? []));
-      return levelAt(steps, running.rises.average);
+      addIncrease(running, increaseOf(values.get(started) ?? []));
+      return thresholdAt(levels, running.usualRate.average);
     },
   };
 }
 
 /** The threshold for the client's reputation. */
-function thresholdForReputation(
-  steps: ThresholdLevels,
+function createReputationThreshold(
+  levels: ThresholdLevels,
   usualAbandonment: number,
   { abandonedInstances: abandoned, completedInstances: completed }: Features,
-): CurrentThreshold {
-  const reputation = clientReputation(usualAbandonment);
+): Threshold {
+  const reputation = createReputation(usualAbandonment);
   return {
     features: [abandoned, completed],
-    at: (values, ...[, client]) => {
+    update: (values, ...[, client]) => {
       reputation.update(values.get(abandoned), values.get(completed));
-      return levelAt(steps, client ? reputation.scoreOf(client) : 0);
+      return thresholdAt(levels, client ? reputation.scoreOf(client) : 0);
     },
   };
 }
 
 /** The threshold from the last step that starts at or below the value. */
-function levelAt(steps: ThresholdLevels, value: number) {
-  const current = steps.filter(({ from }) => from <= value).at(-1) ?? steps[0];
+function thresholdAt(levels: ThresholdLevels, value: number) {
+  const current =
+    levels.filter(({ from }) => from <= value).at(-1) ?? levels[0];
   return current.threshold;
 }
 
 function thresholdFindings(
   reached: Set<string>,
   threshold: number,
-  { subject, previous, value }: CountChange,
+  { subject, previous, value }: WindowCount,
 ): readonly MonitoringFinding[] {
-  const text = subjectText(subject);
-  const wasReached = reached.has(text) && previous >= threshold;
+  const key = subjectKey(subject);
+  const wasReached = reached.has(key) && previous >= threshold;
   if (value < threshold) {
-    reached.delete(text);
+    reached.delete(key);
     return [];
   }
-  reached.add(text);
+  reached.add(key);
   const reason = `${value} reached the threshold of ${threshold}.`;
   return wasReached ? [] : [{ ...subject, reason }];
 }
 
 /**
- * Raises an alert when the running sum (CUSUM) of a count's rises reaches the
+ * Raises an alert when the running sum (CUSUM) of a count's increases reaches the
  * setting's threshold while the count is at least its base threshold, and again
  * only after either has been below.
  */
-function cusumSignature(
+function createCusumSignature(
   setting: CusumSetting,
   features: Features,
 ): MonitoringSignature {
   const { threshold, baseThreshold } = setting;
-  const count = windowCount(setting, features);
-  const running = newRunningSum();
+  const count = createWindowCount(setting, features);
+  const running = createRunningSum();
   return {
     features: count.features,
     evaluate: (values, timestamp) => {
-      const change = count.changeAt(values, timestamp);
-      if (change === undefined) {
+      const counted = count.update(values, timestamp);
+      if (counted === undefined) {
         return [];
       }
-      const { subject, previous, value } = change;
+      const { subject, previous, value } = counted;
       drain(running, timestamp);
       const wasReached = running.sum >= threshold && previous >= baseThreshold;
-      addRise(running, value - previous);
+      addIncrease(running, value - previous);
       const isReached = running.sum >= threshold && value >= baseThreshold;
       const reason = `The running sum reached the threshold of ${threshold}, with a count of ${value}.`;
       return isReached && !wasReached ? [{ ...subject, reason }] : [];
@@ -331,7 +336,7 @@ function cusumSignature(
   };
 }
 
-function findingsAt(
+function evaluateSignatures(
   signatures: ReadonlyMap<SignatureName, MonitoringSignature>,
   usedFeatures: ReadonlySet<MonitoringFeature>,
   observation: MonitoringObservation,
@@ -360,15 +365,15 @@ const SignatureName = Schema.NonEmptyTrimmedString.pipe(
  */
 export type SignatureName = typeof SignatureName.Type;
 
-const level = Schema.Int.pipe(Schema.positive());
+const wholeNumber = Schema.Int.pipe(Schema.positive());
 
 /** The threshold from each value of a feature up to the next, starting at 0. */
-const levels = Schema.NonEmptyArray(
-  Schema.Struct({ from: Schema.NonNegative, threshold: level }),
+const thresholdLevels = Schema.NonEmptyArray(
+  Schema.Struct({ from: Schema.NonNegative, threshold: wholeNumber }),
 ).pipe(
-  Schema.filter((steps) =>
-    steps.every(({ from }, index) => {
-      const before = steps[index - 1];
+  Schema.filter((levels) =>
+    levels.every(({ from }, index) => {
+      const before = levels[index - 1];
       return before === undefined ? from === 0 : from > before.from;
     }),
   ),
@@ -376,7 +381,7 @@ const levels = Schema.NonEmptyArray(
 
 /** A threshold for one client, which can depend on the client's reputation. */
 const clientThreshold = Schema.Union(
-  level,
+  wholeNumber,
   Schema.Struct({
     feature: Schema.Literal("client-reputation"),
     /** The share of instances legitimate clients abandon. */
@@ -384,14 +389,17 @@ const clientThreshold = Schema.Union(
       Schema.greaterThan(0),
       Schema.lessThan(ABUSER_ABANDONMENT),
     ),
-    levels,
+    levels: thresholdLevels,
   }),
 );
 
 /** A threshold for the whole server, which can depend on its load. */
 const serverThreshold = Schema.Union(
-  level,
-  Schema.Struct({ feature: Schema.Literal("conversation-load"), levels }),
+  wholeNumber,
+  Schema.Struct({
+    feature: Schema.Literal("conversation-load"),
+    levels: thresholdLevels,
+  }),
 );
 
 /** A signature counts what happened in this many hours before an observation. */
@@ -430,9 +438,9 @@ const signatureSetting = Schema.Union(
     feature: Schema.Literal("message-type-clients", "message-type-load"),
     messageType: MessageTypeRef,
     windowHours,
-    threshold: level,
+    threshold: wholeNumber,
     /** The count below which the signature raises nothing. */
-    baseThreshold: level,
+    baseThreshold: wholeNumber,
   }),
 );
 
