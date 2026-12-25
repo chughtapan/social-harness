@@ -5,8 +5,6 @@
  * The stored target must be `AGENTS.md`. Comparing link targets keeps both
  * hosts on one instruction source even after its contents change.
  * Exits 0 when all links conform, or 1 with each violation and its remedy.
- *
- * Start at {@link main}.
  */
 import { execFileSync } from "node:child_process";
 import { lstatSync, readlinkSync } from "node:fs";

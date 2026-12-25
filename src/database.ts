@@ -1,4 +1,4 @@
-/** @file One append-only PostgreSQL stream for all event types. Start at {@link openEvents}. */
+/** @file One append-only PostgreSQL stream for all event types. */
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";

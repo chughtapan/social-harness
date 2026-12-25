@@ -17,8 +17,6 @@
  * MCP client and the tool helpers of `tests/support/host.ts`. `received`
  * reads what the conversation event delivers to an agent. `processTrace` makes a
  * trace a vitest test whose children stop with it.
- *
- * Start at {@link sharedServer}.
  */
 
 import type { TestContext } from "vitest";

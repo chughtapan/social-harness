@@ -1,6 +1,6 @@
 /**
  * @file The features a signature can read. Each measures the conversations of
- * a Client Agent. Start at {@link features}.
+ * a Client Agent.
  */
 
 import { Duration, Order } from "effect";

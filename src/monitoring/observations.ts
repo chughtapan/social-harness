@@ -1,7 +1,4 @@
-/**
- * @file Monitoring observes each message together with its firewall result.
- * Start at {@link observationReader}.
- */
+/** @file Monitoring observes each message together with its firewall result. */
 
 import { Effect, Schema } from "effect";
 import type { Store } from "../database.js";
