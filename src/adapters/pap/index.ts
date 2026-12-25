@@ -681,7 +681,7 @@ function originalConversation(
     if (stored.conversationId !== routeId) {
       yield* ownedConversation(conversations, client, stored.conversationId);
     }
-    const receipt = yield* decodeStoredReceipt(stored.payload);
+    const receipt = yield* decodeStoredReceipt(stored);
     if (receipt.digest !== digest) {
       return yield* new PapError({ status: 409, code: "request_id_conflict" });
     }

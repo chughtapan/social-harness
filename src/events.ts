@@ -5,6 +5,7 @@
  */
 import { Schema } from "effect";
 import {
+  type AgentCard,
   ConversationId,
   Message,
   MsgId,
@@ -114,12 +115,12 @@ export const cursorSchema = Schema.String.pipe(
   }),
 );
 
-/** What a participant in the conversation sees of the event at a position. */
+/** What a participant in the conversation sees of an event, at the event's cursor. */
 export function visibleTo(
   reader: Participant,
-  event: BaseEvent,
-  position: string,
+  event: WithCursor<BaseEvent>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
+  const position = event.cursor;
   if (isClosure(event)) {
     const { conversationId, timestamp } = event;
     const closure = {
@@ -191,12 +192,18 @@ export interface Page<T> {
 }
 
 /**
- * The conversation and position to read from.
+ * Which events a read returns.
  *
- * @category Conversation operations
+ * @category Event store
  */
 export interface StoreReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
   readonly cursor?: string;
+  /** Returns no event after this cursor. */
+  readonly through?: string;
+  /** Returns only the conversations this Client Agent started. */
+  readonly client?: AgentCard;
+  /** The most events to return. Omit for a full page. */
+  readonly limit?: number;
 }

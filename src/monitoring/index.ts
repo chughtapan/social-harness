@@ -24,13 +24,13 @@ export { signatureSettings } from "./signatures.js";
 const PAUSE = "1 second";
 
 /**
- * Runs the signatures on every event in the store. `readHistory` reads only the
- * events stored before the service accepted traffic. They update features, and
- * what the signatures find in them is dropped.
+ * Runs the signatures on every event in the store. `historyEnd` is the cursor
+ * of the last event stored before the service accepted traffic. The events up
+ * to it update features, and what the signatures find in them is dropped.
  */
 export const monitor = Effect.fn("monitor")(function* (
   store: EventStore,
-  readHistory: EventStore["read"],
+  historyEnd: string,
   signatures: SignatureSettings,
   norms: readonly Norm[],
 ) {
@@ -41,10 +41,8 @@ export const monitor = Effect.fn("monitor")(function* (
   let cursor: string | undefined;
   let replaying = true;
   for (;;) {
-    const reading = replaying
-      ? readHistory({ cursor })
-      : store.read({ cursor });
-    const page = yield* retried(reading);
+    const through = replaying ? historyEnd : undefined;
+    const page = yield* retried(store.read({ cursor, through }));
     const alerts = yield* processPage(context, page.entries, replaying);
     if (alerts.length > 0) {
       yield* retried(store.append(alerts));

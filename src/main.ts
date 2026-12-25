@@ -24,7 +24,7 @@ import {
   papDirectSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, openConversations } from "./conversations.js";
-import { openEvents, type Store } from "./database.js";
+import { type EventStore, openEventStore } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor } from "./monitoring/index.js";
@@ -66,7 +66,7 @@ function serve() {
   return Effect.gen(function* () {
     const { databaseUrl, norms } = yield* Settings;
     const store = yield* Effect.mapError(
-      openEvents(databaseUrl),
+      openEventStore(databaseUrl),
       databaseUnavailable,
     );
     const rules = yield* firewallRules();
@@ -112,17 +112,14 @@ function firewallRules() {
  * Returns the monitoring to run once the server is listening. Its history
  * ends at the last event stored now. With no signatures it only waits.
  */
-function prepareMonitoring(store: Store) {
+function prepareMonitoring(store: EventStore) {
   return Effect.gen(function* () {
     const { norms, signatures } = yield* Settings;
     if (signatures === undefined) {
       return Effect.never;
     }
-    const readHistory = yield* Effect.mapError(
-      store.historyReader,
-      databaseUnavailable,
-    );
-    return monitor(store, readHistory, signatures, norms.published);
+    const historyEnd = yield* Effect.mapError(store.head, databaseUnavailable);
+    return monitor(store, historyEnd, signatures, norms.published);
   });
 }
 

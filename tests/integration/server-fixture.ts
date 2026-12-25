@@ -44,7 +44,7 @@ import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SignedIn } from "../support/host.js";
-import { openEvents } from "../../src/database.js";
+import { openEventStore } from "../../src/database.js";
 import { ConversationEvent } from "../../src/events.js";
 import { openTestDatabase, restrictedLogin } from "../support/database.js";
 import {
@@ -105,7 +105,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  yield* openEvents(database.url).pipe(
+  yield* openEventStore(database.url).pipe(
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);

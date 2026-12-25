@@ -139,7 +139,7 @@ that uses `POST /pap/messages`, which supplies its own.
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`findReceipt`](#conversations-findreceipt)`: (`
 `    deduplicationKey: string,`
-`  ) => Effect.Effect<`[`StoredReceipt`](/reference/conversations#storedreceipt)` | undefined, SqlError.SqlError>;`
+`  ) => Effect.Effect<`[`BaseEvent`](/reference/conversations#baseevent)` | undefined, SqlError.SqlError>;`
 `   readonly  `[`latest`](#conversations-latest)`: Effect.Effect<string, SqlError.SqlError>;`
 `  readonly state: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
@@ -249,12 +249,22 @@ check could not be completed. The sender can retry an unavailable check.
 ### `ConversationReadEventsParams`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>`  extends  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>` {`
+`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: string;`
 `   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
 `}`
 </pre>
 
 What a participant reads, and how long the read may wait.
+
+<div className="reference-member" id="conversationreadeventsparams-cursor">
+
+`cursor`
+
+Omit to start at the beginning.
+
+</div>
 
 <div className="reference-member" id="conversationreadeventsparams-wait">
 
@@ -263,17 +273,6 @@ What a participant reads, and how long the read may wait.
 The seconds to wait for a first visible event. Omit to return at once.
 
 </div>
-
-### `StoredReceipt`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StoredReceipt</span>` {`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`  readonly payload: unknown;`
-`}`
-</pre>
-
-A receipt as stored, with the conversation it was recorded on.
 
 ### `ConversationState`
 
@@ -298,24 +297,5 @@ The Client Agent that started the conversation.
 `awaitingReply`
 
 Whether the last allowed message is the Client Agent’s.
-
-</div>
-
-### `StoreReadEventsParams`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
-`}`
-</pre>
-
-The conversation and position to read from.
-
-<div className="reference-member" id="storereadeventsparams-cursor">
-
-`cursor`
-
-Omit to start at the beginning.
 
 </div>

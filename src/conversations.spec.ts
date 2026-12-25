@@ -64,25 +64,11 @@ const participantOf = (name: Name) => {
   return agent(agentId, { clientId: issuer, userId: subject });
 };
 
-/** Two servers of one deployment. */
-const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
-  const one = yield* inProcessServer({ norms, firewall });
-  const two = yield* inProcessServer({
-    norms,
-    firewall,
-    database: one.database,
-  });
-  return [one, two] as const;
-});
+/** Every agent signed in to a server. */
+const signInAll = (server: Server) =>
+  Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
 
-/** Every agent signed in to each server of a deployment. */
-const signInAll = Effect.fnUntraced(function* ([one, two]: Deployment) {
-  const signIn = (server: typeof one) =>
-    Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
-  return [yield* signIn(one), yield* signIn(two)] as const;
-});
-
-type Deployment = Effect.Effect.Success<ReturnType<typeof deployment>>;
+type Server = Effect.Effect.Success<ReturnType<typeof inProcessServer>>;
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -97,7 +83,6 @@ const message = fc.constantFrom<Fields>(
   { norm: "right", type: "close" },
 );
 const step = fc.record({
-  server: fc.constantFrom(0 as const, 1 as const),
   author: fc.constantFrom<Name>("server", "server", "first", ...clients),
   /** Counted among the conversations started so far. The one after them is new. */
   target: fc.nat({ max: 2 }),
@@ -225,15 +210,16 @@ it.prop(
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {
-      const connections = yield* signInAll(yield* deployment(rule));
+      const server = yield* inProcessServer({ norms, firewall: rule });
+      const connections = yield* signInAll(server);
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];
-      for (const { server, author, target, fields } of steps) {
+      for (const { author, target, fields } of steps) {
         const known = conversations[target];
         if (known === undefined && (author === "server" || fields === null)) {
           continue;
         }
-        const connection = connections[server][author];
+        const connection = connections[author];
         const reply = yield* submit(connection, fields, known?.id);
         const started = {
           id: String(reply.conversationId),
@@ -254,7 +240,7 @@ it.prop(
       for (const reader of ["server", ...clients] as const) {
         const read = (params: ReadParams) =>
           Effect.map(
-            readEvents(connections[0][reader], params),
+            readEvents(connections[reader], params),
             ({ events }) => events,
           );
         const expected = shown
@@ -287,18 +273,14 @@ interface Followed {
 
 it.prop(
   "stores simultaneous messages once each in one order for both agents, and a reader that follows its cursor misses none",
-  [
-    fc.array(fc.tuple(fc.constantFrom(0 as const, 1 as const), fc.boolean()), {
-      minLength: 2,
-      maxLength: 16,
-    }),
-    fc.boolean(),
-  ],
+  [fc.array(fc.boolean(), { minLength: 2, maxLength: 16 }), fc.boolean()],
   ([sends, checked]) =>
     Effect.gen(function* () {
-      const servers = yield* deployment(checked ? rule : undefined);
-      const connections = yield* signInAll(servers);
-      const [{ server, first }] = connections;
+      const firewall = checked ? rule : undefined;
+      const connections = yield* signInAll(
+        yield* inProcessServer({ norms, firewall }),
+      );
+      const { server, first } = connections;
       const { conversationId } = yield* callTool(first, "send_message", {
         message: say("0"),
       });
@@ -312,25 +294,16 @@ it.prop(
           })),
         );
       const send = (author: SignedIn, text: string) =>
-        Effect.gen(function* () {
-          const message = say(text);
-          yield* callTool(author, "send_message", { conversationId, message });
-          return [text];
-        }).pipe(
-          Effect.catchIf(
-            ({ reason }) => reason === "unavailable",
-            () => Effect.succeed([]),
-          ),
-        );
-      const [accepted, followed] = yield* Effect.all(
+        callTool(author, "send_message", {
+          conversationId,
+          message: say(text),
+        });
+      const [, followed] = yield* Effect.all(
         [
           Effect.forEach(
             sends,
-            ([via, fromServer], index) =>
-              send(
-                connections[via][fromServer ? "server" : "first"],
-                String(index + 1),
-              ),
+            (fromServer, index) =>
+              send(fromServer ? server : first, String(index + 1)),
             { concurrency: 16 },
           ),
           Effect.iterate(start, {
@@ -343,8 +316,9 @@ it.prop(
       const { entries } = yield* readMessages(first, { conversationId });
       expect((yield* follow(followed)).entries).toEqual(entries);
       const texts = entries.map(({ message }) => message.fields.text);
-      expect(texts).toHaveLength(1 + accepted.flat().length);
-      expect(new Set(texts)).toEqual(new Set(["0", ...accepted.flat()]));
+      const sent = sends.map((...[, index]) => String(index + 1));
+      expect(texts).toHaveLength(1 + sent.length);
+      expect(new Set(texts)).toEqual(new Set(["0", ...sent]));
     }),
   { fastCheck: { numRuns: 15 } },
 );
@@ -357,12 +331,12 @@ it.prop(
   ],
   ([agentIds, checked]) =>
     Effect.gen(function* () {
-      const servers = yield* deployment(checked ? rule : undefined);
+      const firewall = checked ? rule : undefined;
+      const { conversations } = yield* inProcessServer({ norms, firewall });
       const results = yield* Effect.forEach(
         agentIds,
-        (agentId, index) => {
-          const server = index % 2 === 0 ? servers[0] : servers[1];
-          const sending = server.conversations.send(
+        (agentId) => {
+          const sending = conversations.send(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
           );
@@ -427,7 +401,7 @@ it("records receipts only on open conversations", () =>
     yield* conversations.record(conversationId, receipt("open"));
     expect(yield* conversations.findReceipt("open")).toMatchObject({
       conversationId,
-      payload: { deduplicationKey: "open" },
+      deduplicationKey: "open",
     });
 
     yield* conversations.close(conversationId, "server", () => []);

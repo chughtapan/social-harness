@@ -1,10 +1,10 @@
 /** @file What the event store promises of appends and reads. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Exit, FastCheck as fc } from "effect";
+import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
-import { openEvents } from "./database.js";
+import { openEventStore } from "./database.js";
 import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
 
@@ -32,7 +32,7 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { url } = yield* openTestDatabase();
-      const store = yield* openEvents(url);
+      const store = yield* openEventStore(url);
       const saved: BaseEvent[] = [];
       for (const { events, fails } of appended) {
         const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
@@ -48,7 +48,7 @@ it.prop(
         yield* store.append(rest);
         saved.push(...rest);
       }
-      const reopened = yield* openEvents(url);
+      const reopened = yield* openEventStore(url);
       for (const [filter, expected] of [
         [undefined, saved],
         [id, saved.filter((each) => each.conversationId === id)],
@@ -57,7 +57,7 @@ it.prop(
         let cursor: string | undefined;
         do {
           const page = yield* reopened.read({ conversationId: filter, cursor });
-          read.push(...page.entries);
+          read.push(...page.entries.map(Struct.omit("cursor")));
           ({ cursor } = page);
           expect(page.hasMore).toBe(read.length < expected.length);
         } while (read.length < expected.length);
@@ -78,15 +78,15 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { url } = yield* openTestDatabase();
-      const reader = yield* openEvents(url);
-      const other = yield* openEvents(url);
+      const reader = yield* openEventStore(url);
+      const other = yield* openEventStore(url);
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* reader.read({ cursor: undefined });
-        let entries = [...page.entries];
+        let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
           page = yield* reader.read({ cursor: page.cursor });
-          entries = [...entries, ...page.entries];
+          entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
         }
         return { ...page, entries };
       });

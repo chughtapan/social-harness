@@ -12,7 +12,7 @@ import {
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import { openEvents } from "../database.js";
+import { openEventStore } from "../database.js";
 import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
 import { monitor, signatureSettings } from "./index.js";
@@ -62,14 +62,12 @@ const expectAlerts = Effect.fn(function* ({
   alerts: readonly object[];
 }) {
   const { sql, url } = yield* openTestDatabase();
-  const store = yield* openEvents(url);
+  const store = yield* openEventStore(url);
   const settings = Schema.decodeUnknownSync(signatureSettings)(signatures);
   yield* Effect.forEach(batches.slice(0, stored), store.append, {
     concurrency: 1,
   });
-  yield* Effect.forkScoped(
-    monitor(store, yield* store.historyReader, settings, norms),
-  );
+  yield* Effect.forkScoped(monitor(store, yield* store.head, settings, norms));
   yield* Effect.forEach(batches.slice(stored), store.append, {
     concurrency: 1,
   });
