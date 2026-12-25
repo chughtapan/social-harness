@@ -46,10 +46,6 @@ const check = Effect.fnUntraced(function* (
   provider: Answering & { readonly timeoutMilliseconds?: number },
   minimumProbability?: number,
 ) {
-  const [norm] = published;
-  if (norm === undefined) {
-    return expect.unreachable("A compiled document has a norm");
-  }
   const client = agent("client");
   const rule = yield* textRuleCheck({
     minimumProbability,
@@ -72,7 +68,6 @@ const check = Effect.fnUntraced(function* (
   const context = {
     client,
     message: Either.getOrThrow(parseMessage(published, message)),
-    instance: { state: "new" as const, norm },
     activeInstances: [],
   };
   return yield* firewall([rule]).check(sent, context).pipe(Effect.merge);

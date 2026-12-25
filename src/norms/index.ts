@@ -51,29 +51,15 @@ export const MessageTypeRef = Schema.Struct({
  */
 export type MessageTypeRef = typeof MessageTypeRef.Type;
 
-/** The facts of an instance that has not started. */
+/** The facts when no instance is active. */
 const NO_FACTS: Facts = new Map();
 
 /**
- * One execution of a norm.
+ * One execution of a norm that has started and not ended.
  *
  * @category Instances
  */
-export type Instance = NewInstance | ActiveInstance;
-
-/**
- * The norm has no active instance, so only a starting message is allowed.
- *
- * @category Instances
- */
-interface NewInstance {
-  readonly state: "new";
-  readonly norm: Norm;
-}
-
-/** @category Instances */
-interface ActiveInstance {
-  readonly state: "active";
+export interface Instance {
   readonly norm: Norm;
   readonly facts: Facts;
   /** How many messages of each type the instance has accepted. */
@@ -85,7 +71,7 @@ interface ActiveInstance {
  *
  * @category Instances
  */
-export interface MessageHeader {
+interface MessageHeader {
   readonly norm: Norm;
   readonly messageType: MessageType;
   readonly sender: "client" | "server";
@@ -130,19 +116,19 @@ export function parseMessage(
 }
 
 /**
- * Checks a message against the instance of its norm.
+ * Checks a message against the active instance of its norm, if there is one.
  * The timestamp is when the message is checked, in Unix milliseconds.
- * A starting message requires a new instance.
+ * A starting message requires that there is none.
  * Returns feedback explaining what the norm requires, or nothing if it permits the message.
  *
  * @category Instances
  */
 export function checkNorm(
-  instance: Instance,
   message: ParsedMessage,
   timestamp: number,
+  instance?: Instance,
 ): readonly string[] {
-  const { messageType, sender } = message.header;
+  const { norm, messageType, sender } = message.header;
   const feedback = fieldErrors(messageType, message.content);
   if (feedback.length > 0) {
     return feedback;
@@ -153,16 +139,14 @@ export function checkNorm(
   }
 
   const starts = messageType.effect?.startInstance === true;
-  if (starts && instance.state !== "new") {
-    return [
-      `The conversation already has an active ${instance.norm.name} instance.`,
-    ];
+  if (instance === undefined) {
+    return starts ? [] : [`Start a ${norm.name} instance first.`];
   }
-  if (!starts && instance.state !== "active") {
-    return [`Start a ${instance.norm.name} instance first.`];
+  if (starts) {
+    return [`The conversation already has an active ${norm.name} instance.`];
   }
-  const context = contextOf(instance, message, timestamp);
-  return instanceErrors(instance, message.header.messageType, context);
+  const context = contextOf(message, timestamp, instance);
+  return instanceErrors(instance, messageType, context);
 }
 
 /**
@@ -173,24 +157,22 @@ export function checkNorm(
  * @category Instances
  */
 export function updateInstance(
-  instance: Instance,
   message: ParsedMessage,
   timestamp: number,
-): ActiveInstance | undefined {
-  const { norm } = instance;
-  const { name, effect } = message.header.messageType;
+  instance?: Instance,
+): Instance | undefined {
+  const { norm, messageType } = message.header;
+  const { name, effect } = messageType;
   if (effect?.endInstance) {
     return undefined;
   }
 
-  const context = contextOf(instance, message, timestamp);
+  const context = contextOf(message, timestamp, instance);
   const facts = nextFacts(context, effect);
-  const earlierCounts =
-    instance.state === "active" ? instance.messageCounts : [];
-  const messageCounts = new Map(earlierCounts);
+  const messageCounts = new Map(instance?.messageCounts);
   const earlierCount = messageCounts.get(name) ?? 0;
   messageCounts.set(name, earlierCount + 1);
-  return { norm, state: "active", facts, messageCounts };
+  return { norm, facts, messageCounts };
 }
 
 /** The text rules of the fields the message includes. */
@@ -211,12 +193,12 @@ export function normsSkill(norms: Norms) {
 
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
-  instance: Instance,
   { header, content }: ParsedMessage,
   timestamp: number,
+  instance?: Instance,
 ): Context {
-  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
-  return { sender: header.sender, fields: content, facts, timestamp };
+  const facts = instance?.facts ?? NO_FACTS;
+  return { sender: header.sender, content, facts, timestamp };
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */
@@ -225,9 +207,6 @@ function instanceErrors(
   { name, maxPerInstance, precondition }: MessageType,
   context: Context,
 ): readonly string[] {
-  if (instance.state !== "active") {
-    return [];
-  }
   const count = instance.messageCounts.get(name) ?? 0;
   if (maxPerInstance !== undefined && count >= maxPerInstance) {
     return [

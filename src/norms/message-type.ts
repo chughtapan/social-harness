@@ -69,7 +69,7 @@ export function textRulesOf(
 /** A message and the instance it is checked against. */
 export interface Context {
   readonly sender: "client" | "server";
-  readonly fields: Readonly<Record<string, unknown>>;
+  readonly content: Readonly<Record<string, unknown>>;
   readonly facts: Facts;
   readonly timestamp: number;
 }
@@ -235,8 +235,8 @@ function testPasses(test: Test, context: Context): boolean {
 /** The value in the message or instance. A fact that is not set has none. */
 function valueOf(item: Value, context: Context): unknown {
   if ("field" in item) {
-    return Object.hasOwn(context.fields, item.field)
-      ? context.fields[item.field]
+    return Object.hasOwn(context.content, item.field)
+      ? context.content[item.field]
       : undefined;
   }
   if ("fact" in item) {

@@ -359,7 +359,7 @@ function takeStep(
   const context: Context = {
     sender,
     facts: facts ?? new Map(),
-    fields: {},
+    content: {},
     timestamp: 0,
   };
   if (precondition !== undefined && !canHold(precondition, context)) {

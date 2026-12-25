@@ -6,7 +6,7 @@
  */
 import { Effect, Predicate } from "effect";
 import type { ConversationMessageEvent } from "./events.js";
-import type { AgentCard, Message } from "./messages.js";
+import type { AgentCard } from "./messages.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
@@ -62,7 +62,7 @@ export function firewall(rules: readonly FirewallRule[]) {
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
     const { instance, message } = context;
-    const feedback = checkNorm(instance, message, sent.timestamp);
+    const feedback = checkNorm(message, sent.timestamp, instance);
     if (feedback.length > 0) {
       return { type: "blocked", feedback };
     }
@@ -86,8 +86,8 @@ interface FirewallCtx {
   readonly client: AgentCard;
   /** The message being checked. */
   readonly message: ParsedMessage;
-  /** The message’s own norm instance, new or active. */
-  readonly instance: Instance;
+  /** The active instance of the message’s norm, if there is one. */
+  readonly instance?: Instance;
   /** All active instances in the conversation. */
   readonly activeInstances: readonly Instance[];
 }
@@ -127,7 +127,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   };
   return {
     check: (sent: ConversationMessageEvent, firewallContext: FirewallCtx) =>
-      checkTextRules(context, sent.message, firewallContext),
+      checkTextRules(context, sent, firewallContext),
   } satisfies FirewallRule;
 });
 
@@ -147,22 +147,23 @@ interface TextRuleContext {
 
 const checkTextRules = Effect.fn("checkTextRules")(function* (
   context: TextRuleContext,
-  { fields }: Message,
+  sent: ConversationMessageEvent,
   { message, instance }: FirewallCtx,
 ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
   const rules = textRulesFor(message);
   if (rules.length === 0) {
     return { type: "allowed" };
   }
-  if (!isJsonValue(fields)) {
+  const candidate = sent.message.fields;
+  if (!isJsonValue(candidate)) {
     return yield* new DecisionProviderError({ transient: false });
   }
 
-  const { name, description } = instance.norm;
-  const facts = instance.state === "active" ? [...instance.facts.keys()] : [];
+  const { name, description } = message.header.norm;
+  const facts = instance ? [...instance.facts.keys()] : [];
   const state = {
     sender: message.header.sender,
-    candidate: fields,
+    candidate,
     instance: { norm: name, description, facts },
   };
   const asking = askProvider(context, rules, state);

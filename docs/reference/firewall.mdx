@@ -31,7 +31,7 @@ Allows or blocks a message before it reaches its recipient.
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
 `   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`message`](#firewallctx-message)`: `[`ParsedMessage`](/reference/norms#parsedmessage)`;`
-`   readonly  `[`instance`](#firewallctx-instance)`: `[`Instance`](/reference/norms#instance)`;`
+`   readonly  `[`instance`](#firewallctx-instance)`?: `[`Instance`](/reference/norms#instance)`;`
 `   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
 `}`
 </pre>
@@ -50,7 +50,7 @@ The message being checked.
 
 `instance`
 
-The message’s own norm instance, new or active.
+The active instance of the message’s norm, if there is one.
 
 </div>
 

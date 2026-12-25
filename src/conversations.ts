@@ -39,7 +39,6 @@ import {
 } from "./firewall.js";
 import {
   type Instance,
-  type MessageHeader,
   type Norm,
   parseMessage,
   updateInstance,
@@ -311,7 +310,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
       const firewallContext = {
         client,
         message: parsed,
-        instance: instanceOf(conversation.active, parsed.header),
+        instance: conversation.active.get(parsed.header.norm.name),
         activeInstances: [...conversation.active.values()],
       };
       const checking = context.serverFirewall.check(sent, firewallContext);
@@ -523,19 +522,11 @@ function applyMessage(
   if (parsed === undefined) {
     return;
   }
-  const instance = instanceOf(active, parsed.header);
-  const updated = updateInstance(instance, parsed, timestamp);
+  const { name } = parsed.header.norm;
+  const updated = updateInstance(parsed, timestamp, active.get(name));
   if (updated === undefined) {
-    active.delete(instance.norm.name);
+    active.delete(name);
   } else {
-    active.set(instance.norm.name, updated);
+    active.set(name, updated);
   }
-}
-
-/** The active instance of the message's norm, or a new one. */
-function instanceOf(
-  active: Conversation["active"],
-  { norm }: MessageHeader,
-): Instance {
-  return active.get(norm.name) ?? { state: "new", norm };
 }

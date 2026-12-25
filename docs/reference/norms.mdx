@@ -313,34 +313,16 @@ What a fact is set to. A flag is set to true.
 ### `Instance`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Instance</span>`  =  `[`NewInstance`](/reference/norms#newinstance)`  |  `[`ActiveInstance`](/reference/norms#activeinstance)`;`
-</pre>
-
-One execution of a norm.
-
-### `NewInstance`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">NewInstance</span>` {`
-`  readonly state: "new";`
-`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
-`}`
-</pre>
-
-The norm has no active instance, so only a starting message is allowed.
-
-### `ActiveInstance`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ActiveInstance</span>` {`
-`  readonly state: "active";`
+<span className="reference-keyword">interface</span> <span className="reference-name">Instance</span>` {`
 `   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
 `   readonly facts:  `[`Facts`](/reference/norms#facts)`;`
-`   readonly  `[`messageCounts`](#activeinstance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
+`   readonly  `[`messageCounts`](#instance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
 `}`
 </pre>
 
-<div className="reference-member" id="activeinstance-messagecounts">
+One execution of a norm that has started and not ended.
+
+<div className="reference-member" id="instance-messagecounts">
 
 `messageCounts`
 
@@ -398,25 +380,25 @@ published.
 
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
-`   instance:  `[`Instance`](/reference/norms#instance)`,`
 `   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
 `  timestamp: number,`
+`   instance?:  `[`Instance`](/reference/norms#instance)`,`
 `): readonly string[];`
 </pre>
 
-Checks a message against the instance of its norm.
+Checks a message against the active instance of its norm, if there is one.
 The timestamp is when the message is checked, in Unix milliseconds.
-A starting message requires a new instance.
+A starting message requires that there is none.
 Returns feedback explaining what the norm requires, or nothing if it permits the message.
 
 ### `updateInstance`
 
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
-`   instance:  `[`Instance`](/reference/norms#instance)`,`
 `   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
 `  timestamp: number,`
-`): `[`ActiveInstance`](/reference/norms#activeinstance)` | undefined;`
+`   instance?:  `[`Instance`](/reference/norms#instance)`,`
+`): `[`Instance`](/reference/norms#instance)` | undefined;`
 </pre>
 
 Starts, updates or ends the instance with an allowed message.
