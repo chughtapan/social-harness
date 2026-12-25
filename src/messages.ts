@@ -89,19 +89,6 @@ export const Message = Schema.Struct({
  */
 export type Message = typeof Message.Type;
 
-/** The role of a message’s sender. */
-export function senderRole(sender: Participant) {
-  return sender === "server" ? "server" : "client";
-}
-
-/** Allocate a message ID when the sender’s protocol supplies none. */
-export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));
-
-/** The random part of an issued id: 32 bytes, as the id patterns require. */
-function randomPart(): string {
-  return randomBytes(32).toString("base64url");
-}
-
 /** Identifies a conversation. */
 export const ConversationId = Schema.NonEmptyString.pipe(
   Schema.brand("ConversationId"),
@@ -126,6 +113,19 @@ export const IssuedConversationId = ConversationId.pipe(
     description: "ConversationId: cnv_ then 43 base64url characters",
   }),
 );
+
+/** The role of a message’s sender. */
+export function senderRole(sender: Participant) {
+  return sender === "server" ? "server" : "client";
+}
+
+/** Allocate a message ID when the sender’s protocol supplies none. */
+export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));
+
+/** The random part of an issued id: 32 bytes, as the id patterns require. */
+function randomPart(): string {
+  return randomBytes(32).toString("base64url");
+}
 
 /** Makes the id of a new conversation. */
 export const newConversationId = Effect.sync(() =>

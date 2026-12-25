@@ -25,6 +25,111 @@ import {
 } from "./reputation.js";
 import { addIncrease, createRunningSum, drain } from "./usual-rate.js";
 
+const SignatureName = Schema.NonEmptyTrimmedString.pipe(
+  Schema.brand("SignatureName"),
+);
+
+/**
+ * The name a deployment assigns to a signature.
+ *
+ * @category Alert event
+ */
+export type SignatureName = typeof SignatureName.Type;
+
+const wholeNumber = Schema.Int.pipe(Schema.positive());
+
+/** The threshold from each value of a feature up to the next, starting at 0. */
+const thresholdLevels = Schema.NonEmptyArray(
+  Schema.Struct({ from: Schema.NonNegative, threshold: wholeNumber }),
+).pipe(
+  Schema.filter((levels) =>
+    levels.every(({ from }, index) => {
+      const before = levels[index - 1];
+      return before === undefined ? from === 0 : from > before.from;
+    }),
+  ),
+);
+
+/** A threshold for one client, which can depend on the client's reputation. */
+const clientThreshold = Schema.Union(
+  wholeNumber,
+  Schema.Struct({
+    feature: Schema.Literal("client-reputation"),
+    /** The share of instances legitimate clients abandon. */
+    usualAbandonment: Schema.Number.pipe(
+      Schema.greaterThan(0),
+      Schema.lessThan(ABUSER_ABANDONMENT),
+    ),
+    levels: thresholdLevels,
+  }),
+);
+
+/** A threshold for the whole server, which can depend on its load. */
+const serverThreshold = Schema.Union(
+  wholeNumber,
+  Schema.Struct({
+    feature: Schema.Literal("conversation-load"),
+    levels: thresholdLevels,
+  }),
+);
+
+/** A signature counts what happened in this many hours before an observation. */
+const windowHours = Schema.Positive;
+
+/** One signature in the settings. The members differ in the properties their type and features take. */
+const signatureSetting = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-conversation-load"),
+    windowHours,
+    threshold: clientThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-message-type-load"),
+    messageType: MessageTypeRef,
+    windowHours,
+    threshold: clientThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("unfinished-instances"),
+    norm: MessageTypeRef.fields.norm,
+    windowHours,
+    threshold: clientThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("message-type-clients", "message-type-load"),
+    messageType: MessageTypeRef,
+    windowHours,
+    threshold: serverThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("cusum"),
+    feature: Schema.Literal("message-type-clients", "message-type-load"),
+    messageType: MessageTypeRef,
+    windowHours,
+    threshold: wholeNumber,
+    /** The count below which the signature raises nothing. */
+    baseThreshold: wholeNumber,
+  }),
+);
+
+type SignatureSetting = typeof signatureSetting.Type;
+type CusumSetting = Extract<SignatureSetting, { readonly type: "cusum" }>;
+type ThresholdSetting = Exclude<SignatureSetting, CusumSetting>;
+type ThresholdLevels = Exclude<ThresholdSetting["threshold"], number>["levels"];
+
+/** Each signature under the name its alerts carry. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
+export const signatureSettings = Schema.Record({
+  key: SignatureName,
+  value: signatureSetting,
+});
+
+/** The decoded signatures of a deployment. */
+export type SignatureSettings = typeof signatureSettings.Type;
+
 /**
  * The part of an alert a signature decides.
  *
@@ -353,108 +458,3 @@ function evaluateSignatures(
     })),
   );
 }
-
-const SignatureName = Schema.NonEmptyTrimmedString.pipe(
-  Schema.brand("SignatureName"),
-);
-
-/**
- * The name a deployment assigns to a signature.
- *
- * @category Alert event
- */
-export type SignatureName = typeof SignatureName.Type;
-
-const wholeNumber = Schema.Int.pipe(Schema.positive());
-
-/** The threshold from each value of a feature up to the next, starting at 0. */
-const thresholdLevels = Schema.NonEmptyArray(
-  Schema.Struct({ from: Schema.NonNegative, threshold: wholeNumber }),
-).pipe(
-  Schema.filter((levels) =>
-    levels.every(({ from }, index) => {
-      const before = levels[index - 1];
-      return before === undefined ? from === 0 : from > before.from;
-    }),
-  ),
-);
-
-/** A threshold for one client, which can depend on the client's reputation. */
-const clientThreshold = Schema.Union(
-  wholeNumber,
-  Schema.Struct({
-    feature: Schema.Literal("client-reputation"),
-    /** The share of instances legitimate clients abandon. */
-    usualAbandonment: Schema.Number.pipe(
-      Schema.greaterThan(0),
-      Schema.lessThan(ABUSER_ABANDONMENT),
-    ),
-    levels: thresholdLevels,
-  }),
-);
-
-/** A threshold for the whole server, which can depend on its load. */
-const serverThreshold = Schema.Union(
-  wholeNumber,
-  Schema.Struct({
-    feature: Schema.Literal("conversation-load"),
-    levels: thresholdLevels,
-  }),
-);
-
-/** A signature counts what happened in this many hours before an observation. */
-const windowHours = Schema.Positive;
-
-/** One signature in the settings. The members differ in the properties their type and features take. */
-const signatureSetting = Schema.Union(
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-conversation-load"),
-    windowHours,
-    threshold: clientThreshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-message-type-load"),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold: clientThreshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("unfinished-instances"),
-    norm: MessageTypeRef.fields.norm,
-    windowHours,
-    threshold: clientThreshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("message-type-clients", "message-type-load"),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold: serverThreshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("cusum"),
-    feature: Schema.Literal("message-type-clients", "message-type-load"),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold: wholeNumber,
-    /** The count below which the signature raises nothing. */
-    baseThreshold: wholeNumber,
-  }),
-);
-
-type SignatureSetting = typeof signatureSetting.Type;
-type CusumSetting = Extract<SignatureSetting, { readonly type: "cusum" }>;
-type ThresholdSetting = Exclude<SignatureSetting, CusumSetting>;
-type ThresholdLevels = Exclude<ThresholdSetting["threshold"], number>["levels"];
-
-/** Each signature under the name its alerts carry. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
-export const signatureSettings = Schema.Record({
-  key: SignatureName,
-  value: signatureSetting,
-});
-
-/** The decoded signatures of a deployment. */
-export type SignatureSettings = typeof signatureSettings.Type;

@@ -10,25 +10,6 @@ import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { Clock, Config, Effect, Either, Redacted, Schema } from "effect";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
-/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
-export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
-  authentication: AuthenticationSetting,
-  host: string,
-  port: number,
-  serverSubject: string,
-) {
-  if ("mode" in authentication) {
-    const { tokens } = authentication;
-    return yield* localAuthentication(tokens, host, port, serverSubject);
-  }
-  return yield* oauthAuthentication(authentication);
-});
-
-/** How MCP callers prove who they are. */
-type AuthenticationSetting = Config.Config.Success<
-  typeof authenticationSetting
->;
-
 const serverAgentEnvironment = Config.all({
   /** The subject of the Server Agent's access token. Every other subject is a Client Agent's user. */
   SHARNESS_MCP_SERVER_AGENT_SUBJECT: Config.nonEmptyString(
@@ -100,6 +81,11 @@ const oauthSetting = Config.map(
 
 const authenticationSetting = Config.orElse(localSetting, () => oauthSetting);
 
+/** How MCP callers prove who they are. */
+type AuthenticationSetting = Config.Config.Success<
+  typeof authenticationSetting
+>;
+
 /** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
 export const mcpSetting = Config.zipWith(
   serverAgentEnvironment,
@@ -109,6 +95,34 @@ export const mcpSetting = Config.zipWith(
     authentication,
   }),
 );
+
+const LOCAL_ISSUER = "urn:social-harness:local";
+
+const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
+
+const isVerifiedClaims = Schema.is(
+  Schema.Struct({
+    sub: Schema.NonEmptyString,
+    client_id: Schema.NonEmptyString,
+    agent_id: Schema.NonEmptyString,
+    exp: Schema.optional(Schema.Number),
+    scope: Schema.optional(Schema.String),
+  }),
+);
+
+/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
+export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
+  authentication: AuthenticationSetting,
+  host: string,
+  port: number,
+  serverSubject: string,
+) {
+  if ("mode" in authentication) {
+    const { tokens } = authentication;
+    return yield* localAuthentication(tokens, host, port, serverSubject);
+  }
+  return yield* oauthAuthentication(authentication);
+});
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
@@ -145,10 +159,6 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
     metadataRouter: undefined,
   };
 });
-
-const LOCAL_ISSUER = "urn:social-harness:local";
-
-const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
 
 /** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
 function readLocalTokens(tokens: Redacted.Redacted) {
@@ -253,16 +263,6 @@ async function verifyOAuthToken(
     extra: { issuer, subject: claims.sub, agentId: claims.agent_id },
   };
 }
-
-const isVerifiedClaims = Schema.is(
-  Schema.Struct({
-    sub: Schema.NonEmptyString,
-    client_id: Schema.NonEmptyString,
-    agent_id: Schema.NonEmptyString,
-    exp: Schema.optional(Schema.Number),
-    scope: Schema.optional(Schema.String),
-  }),
-);
 
 function invalidToken() {
   return new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token");

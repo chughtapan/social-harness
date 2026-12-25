@@ -2,6 +2,7 @@
 
 import { scopedLive as it } from "@effect/vitest";
 import {
+  Clock,
   Duration,
   Effect,
   Either,
@@ -60,6 +61,11 @@ function checked(id: string, day: number, message: Message, allowed = true) {
   ];
 }
 
+/** The system's clock with every sleep cut to a few milliseconds, so that monitoring does not wait between reads. */
+const quickClock = Object.assign(Clock.make(), {
+  sleep: () => Clock.make().sleep(Duration.millis(5)),
+});
+
 /** Starts monitoring and stores the batches. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: TestDatabase["sql"]; store: Store },
@@ -76,7 +82,10 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureSettings)(
     settings.signatures,
   );
-  yield* startMonitoring(store, norms, signatures, typeInference);
+  yield* Effect.withClock(
+    startMonitoring(store, norms, signatures, typeInference),
+    quickClock,
+  );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
   const appended = sql<{ event: { type: string } }>`
     SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event

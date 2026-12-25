@@ -23,6 +23,47 @@ export {
   type TextRule,
 } from "./compiler.js";
 
+const isMessageTypeName = Schema.is(MessageTypeName);
+
+const SKILL_NAME = "norms";
+const SKILL_DESCRIPTION =
+  "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+`;
+
+const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
+(message say :sender either
+  (field text :type string)
+  (effect (start-instance) (end-instance)))`;
+
+/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
+export const messageNorms = Either.getOrThrow(
+  compileNorms([MESSAGE_NORM_DOCUMENT]),
+);
+
+/** Names one message type of one norm. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+export const MessageTypeRef = Schema.Struct({
+  norm: NormName,
+  type: MessageTypeName,
+});
+/**
+ * Names one message type of one norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeRef = typeof MessageTypeRef.Type;
+
+/** The facts of an instance that has not started. */
+const NO_FACTS: Facts = new Map();
+
 /**
  * One execution of a norm.
  *
@@ -148,8 +189,6 @@ interface PublishedMessageType {
   readonly definition: MessageType;
 }
 
-const isMessageTypeName = Schema.is(MessageTypeName);
-
 /** The norms skill both adapters publish: every published norm as its document declares it. */
 export function normsSkill(norms: Norms) {
   const normSections = norms.published.map(
@@ -160,42 +199,6 @@ export function normsSkill(norms: Norms) {
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
 }
 
-const SKILL_NAME = "norms";
-const SKILL_DESCRIPTION =
-  "Read the server’s norms before sending your first message.";
-const SKILL_INTRODUCTION = `---
-name: ${SKILL_NAME}
-description: ${SKILL_DESCRIPTION}
----
-
-# Norms
-
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
-`;
-
-const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
-
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
-export const messageNorms = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-);
-
-/** Names one message type of one norm. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
-export const MessageTypeRef = Schema.Struct({
-  norm: NormName,
-  type: MessageTypeName,
-});
-/**
- * Names one message type of one norm.
- *
- * @category Norm definition
- */
-export type MessageTypeRef = typeof MessageTypeRef.Type;
-
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
   instance: Instance,
@@ -205,9 +208,6 @@ function contextOf(
   const facts = instance.state === "active" ? instance.facts : NO_FACTS;
   return { sender, fields, facts, timestamp };
 }
-
-/** The facts of an instance that has not started. */
-const NO_FACTS: Facts = new Map();
 
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
