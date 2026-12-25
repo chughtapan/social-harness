@@ -202,7 +202,7 @@ const submit = (
   );
 
 it.prop(
-  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, and keeps nothing of a message it could not check",
+  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, and shows no one a message it could not check",
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {

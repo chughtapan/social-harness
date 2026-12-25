@@ -86,6 +86,8 @@ export type ConversationEvent = typeof ConversationEvent.Type;
 /** A closure ends the conversation for both participants. */
 const isClosure = Schema.is(ConversationStateEvent);
 
+const isMessage = Schema.is(ConversationMessageEvent);
+
 /**
  * The shared conversation operations used by both adapters.
  *
@@ -232,21 +234,16 @@ interface Conversation extends ConversationState {
 }
 
 /**
- * Checks the message and stores it with its result, allowed or blocked. The
- * result holds for the conversation as it is when both are stored. The next
- * load applies the message to its norm instance.
+ * Stores the message when it arrives, checks it, and stores the result,
+ * allowed or blocked. The result holds for the conversation as it is when the
+ * result is stored. The next load applies the message to its norm instance.
  */
 function send(
   context: ConversationsContext,
   id: ConversationId,
   message: Message,
 ) {
-  const checkThenStore = Effect.gen(function* () {
-    const decision = yield* decideMessage(context, id, message);
-    yield* context.store.append(decision.events);
-    return decision.result;
-  });
-  return inTurn(context.locks, id, checkThenStore);
+  return inTurn(context.locks, id, decideMessage(context, id, message));
 }
 
 /** Runs the operation while no other runs on the conversation. Sends and closures on one conversation run one at a time. */
@@ -262,12 +259,12 @@ function inTurn<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-/** Decides whether a message is allowed, given its conversation as stored. A message that does not parse is blocked without asking the firewall. Returns the result and the two events that record it. */
+/** Stores the message, decides whether it is allowed given its conversation as stored, and stores the result. A message that does not parse is blocked without asking the firewall. A message whose check cannot be completed stays stored without a result. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
-): Effect.fn.Return<Decision, OperationError> {
+): Effect.fn.Return<FirewallResult, OperationError> {
   const conversation = yield* loadConversation(context, conversationId);
   // The first sender under an ID starts the conversation.
   const client = conversation.client ?? message.sender;
@@ -285,6 +282,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     timestamp: sentAt,
     message,
   };
+  yield* context.store.append([sent]);
 
   const result = yield* Either.match(parseMessage(context.norms, message), {
     onLeft: (feedback) => Effect.succeed(blocked(feedback)),
@@ -307,14 +305,9 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     timestamp: decidedAt,
     msgId: message.id,
   };
-  return { result, events: [sent, firewallEvent] };
+  yield* context.store.append([firewallEvent]);
+  return result;
 });
-
-/** A completed check: the result, and the two events that record the message and the result. */
-interface Decision {
-  readonly result: FirewallResult;
-  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
-}
 
 function blocked(feedback: string): FirewallResult {
   return { type: "blocked", feedback: [feedback] };
@@ -479,10 +472,11 @@ function isParticipant(participant: Participant, client: AgentCard) {
 }
 
 /**
- * Loads a conversation from its events. The store holds no instances: each
- * allowed message starts, updates or ends one as it is read. The cache keeps
- * the result, so the next load reads only the events after it. Only committed
- * events enter the cache.
+ * Loads a conversation from its events. The sender of its first stored
+ * message is its client, whether or not that message's check completed. The
+ * store holds no instances: each allowed message starts, updates or ends one
+ * as it is read. The cache keeps the result, so the next load reads only the
+ * events after it. Only committed events enter the cache.
  */
 const loadConversation = Effect.fn("loadConversation")(function* (
   { store, norms, cache }: ConversationsContext,
@@ -501,14 +495,14 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         awaitingReply = false;
         active.clear();
       }
+      if (isMessage(event) && event.message.sender !== "server") {
+        client ??= event.message.sender;
+      }
       const checked = checkedMessage(event);
       if (!checked) {
         continue;
       }
       const { message, timestamp } = checked.sent.event;
-      if (message.sender !== "server") {
-        client ??= message.sender;
-      }
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);

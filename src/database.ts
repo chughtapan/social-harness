@@ -83,10 +83,7 @@ const positionOf = Schema.decode(
  * @category Event store
  */
 export interface EventStore {
-  /**
-   * Saves all the events, in order, or none of them.
-   * Pass a message and its completed check together.
-   */
+  /** Saves all the events, in order, or none of them. */
   readonly append: (
     events: readonly BaseEvent[],
   ) => Effect.Effect<void, SqlError.SqlError>;
