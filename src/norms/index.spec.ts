@@ -8,10 +8,11 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 import {
-  checkNorm,
   compileNorms,
+  fieldErrors,
   type Instance,
   parseMessage,
+  sequenceErrors,
   updateInstance,
 } from "./index.js";
 
@@ -93,7 +94,16 @@ function conversation(document: string) {
     const sent = { sender, fields: { ...fields, norm: norm.name, type } };
     const message = Either.getOrUndefined(parseMessage([norm], sent));
     const timestamp = seconds * 1000;
-    if (!message || checkNorm(message, timestamp, instance).length > 0) {
+    if (!message) {
+      return false;
+    }
+    const { header, content } = message;
+    const context = { sender: header.sender, content, timestamp, instance };
+    const feedback = [
+      ...fieldErrors(header.messageType.fieldsSchema, content),
+      ...sequenceErrors(norm.name, header.messageType, context),
+    ];
+    if (feedback.length > 0) {
       return false;
     }
     instance = updateInstance(message, timestamp, instance);
