@@ -91,15 +91,15 @@ export function compileNorms(
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
   const textRules = new Map<string, readonly TextRule[]>();
   const published = norms.map(({ messages, ...norm }) => {
-    const namedTypes = messages.map(({ name, fields, ...messageType }) => {
+    const messageTypes: Record<MessageTypeName, MessageType> = {};
+    for (const { name, fields, ...messageType } of messages) {
       const id = `${norm.name}.${name}`;
       const typeRules = textRulesOf(id, fields);
       if (typeRules.length > 0) {
         textRules.set(id, typeRules);
       }
-      return [name, messageType] as const;
-    });
-    const messageTypes = Object.fromEntries(namedTypes);
+      messageTypes[name] = messageType;
+    }
     return { ...norm, messageTypes };
   });
   return {
@@ -259,7 +259,8 @@ function isWellTyped(
   if ("equals" in test) {
     return left === right;
   }
-  return left === right && isListType(left);
+  const isList = left?.startsWith("list of ") ?? false;
+  return isList && left === right;
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
@@ -292,10 +293,6 @@ function typeName(shape: Shape): string {
   }
   const itemType = shape.item === undefined ? "string" : typeName(shape.item);
   return `list of ${itemType}`;
-}
-
-function isListType(type?: string): boolean {
-  return type?.startsWith("list of ") ?? false;
 }
 
 /** How many messages of each limited type a sequence used. */
@@ -373,13 +370,11 @@ function preconditionTests({ precondition }: MessageDeclaration) {
 }
 
 function stepsOf(message: MessageDeclaration): readonly Step[] {
-  if (message.sender === "either") {
-    return [
-      { ...message, sender: "client" },
-      { ...message, sender: "server" },
-    ];
-  }
-  return [{ ...message, sender: message.sender }];
+  const senders =
+    message.sender === "either"
+      ? (["client", "server"] as const)
+      : [message.sender];
+  return senders.map((sender) => ({ ...message, sender }));
 }
 
 function markReachable(unreached: Set<Fact>, facts: Facts) {

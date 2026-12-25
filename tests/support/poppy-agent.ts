@@ -153,9 +153,7 @@ const certificate = Effect.gen(function* () {
 }).pipe(Effect.provide(NodeContext.layer));
 
 /** A personal agent that serves its metadata and signs each request for the given audience. */
-export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
-  readonly audience: string;
-}) {
+export const poppyAgent = Effect.fn("poppyAgent")(function* (audience: string) {
   const signingKey = yield* namedKey();
   const { key, cert, file } = yield* certificate;
   const server = yield* NodeHttpServer.make(() => createServer({ key, cert }), {
@@ -191,7 +189,7 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
       const { accessToken } = signing;
       const claims: JWTPayload = {
         iss: clientId,
-        aud: options.audience,
+        aud: audience,
         sid: randomBytes(16).toString("base64url"),
         sub: userId,
         agent_id: "test-agent",

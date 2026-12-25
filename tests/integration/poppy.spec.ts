@@ -61,7 +61,7 @@ it(
   "serves personal agents over HTTP: the norms skill, their messages and the server agent's replies",
   processTrace(
     Effect.gen(function* () {
-      const agent = yield* poppyAgent({ audience: COMPANY });
+      const agent = yield* poppyAgent(COMPANY);
       const sharnessd = yield* sharedServer(agent.file);
       const local = `http://${sharnessd.host}/poppy`;
       const url = `https://${sharnessd.host}/poppy`;

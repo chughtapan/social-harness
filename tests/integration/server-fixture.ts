@@ -95,10 +95,7 @@ const WORKSPACE_ROOT = resolve(
 /** Children use the current Node installation and system executables. */
 const CHILD_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
 
-const SERVER_COMMAND: readonly [string, readonly string[]] = [
-  process.execPath,
-  [join(WORKSPACE_ROOT, "dist/main.js")],
-];
+const SERVER_MAIN = join(WORKSPACE_ROOT, "dist/main.js");
 
 const failed =
   (message: string) =>
@@ -177,16 +174,14 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
 });
 
 /**
- * Starts a child that the enclosing scope stops. The child sees only
+ * Starts a server that the enclosing scope stops. The child sees only
  * `environment` and a `PATH`. A scope closed by a failure or an interruption,
  * as a timed-out test's is, first prints the child's output.
  */
 const managedProcess = Effect.fn("managedProcess")(function* (
-  executable: string,
-  processArguments: readonly string[],
   environment: Readonly<Record<string, string>>,
 ) {
-  const child = spawn(executable, processArguments, {
+  const child = spawn(process.execPath, [SERVER_MAIN], {
     cwd: WORKSPACE_ROOT,
     env: { PATH: CHILD_PATH, ...environment },
     stdio: ["ignore", "pipe", "pipe"],
@@ -202,7 +197,7 @@ const managedProcess = Effect.fn("managedProcess")(function* (
     Effect.gen(function* () {
       if (Exit.isFailure(exit)) {
         yield* Console.error(
-          `${basename(executable)} (pid ${child.pid}) output when the trace failed:\n${output}`,
+          `${basename(process.execPath)} (pid ${child.pid}) output when the trace failed:\n${output}`,
         );
       }
       yield* stopProcess(running);
@@ -236,16 +231,15 @@ const awaitListening = Effect.fn("awaitListening")(
 );
 
 /** Runs a server that must exit instead of serving, and gives its exit code and output. */
-const startupFailure = (
+const startupFailure = Effect.fn("startupFailure")(function* (
   spawned: Effect.Effect<RunningProcess, never, Scope.Scope>,
-) =>
-  Effect.gen(function* () {
-    const running = yield* spawned;
-    yield* waitForExit(running).pipe(
-      withinReadiness(running, "server did not exit"),
-    );
-    return { exitCode: running.child.exitCode, logs: running.logs() };
-  }).pipe(Effect.withSpan("startupFailure"));
+) {
+  const running = yield* spawned;
+  yield* waitForExit(running).pipe(
+    withinReadiness(running, "server did not exit"),
+  );
+  return { exitCode: running.child.exitCode, logs: running.logs() };
+});
 
 /** Fails with `problem` and the child's output when thirty seconds pass. */
 const withinReadiness = (running: RunningProcess, problem: string) =>
@@ -276,31 +270,26 @@ const settingsDocument = (
   });
 
 /** Connects to the server at `endpoint` as the holder of `bearer`. */
-const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
-  Effect.gen(function* () {
+const signIn = Effect.fn("signIn")(
+  function* (endpoint: URL, bearer: Redacted.Redacted) {
     const events = new EventsClientExtension();
     const mcp = new Client(
       { name: "integration-test", version: "test" },
       { versionNegotiation: { mode: "auto" }, extensions: [events] },
     );
+    const headers = { Authorization: `Bearer ${Redacted.value(bearer)}` };
+    const transport = new StreamableHTTPClientTransport(endpoint, {
+      requestInit: { headers },
+    });
     yield* Effect.acquireRelease(
-      Effect.tryPromise(() =>
-        mcp.connect(
-          new StreamableHTTPClientTransport(endpoint, {
-            requestInit: {
-              headers: { Authorization: `Bearer ${Redacted.value(bearer)}` },
-            },
-          }),
-        ),
-      ),
+      Effect.tryPromise(() => mcp.connect(transport)),
       () => Effect.tryPromise(() => mcp.close()).pipe(Effect.ignore),
     );
     const subscriber: Subscriber = { mcp, events };
     return subscriber;
-  }).pipe(
-    Effect.mapError(failed("could not sign in to the server")),
-    Effect.withSpan("signIn"),
-  );
+  },
+  Effect.mapError(failed("could not sign in to the server")),
+);
 
 /**
  * Starts the PAP integration against an empty database on its own loopback
@@ -327,7 +316,7 @@ export const papServer = Effect.fn("papServer")(function* (
     const path = join(directory, "signatures", `${name}.json`);
     yield* filesystem.writeFileString(path, JSON.stringify(signature));
   }
-  const running = yield* managedProcess(...SERVER_COMMAND, {
+  const running = yield* managedProcess({
     SHARNESS_CONFIG_FILE: file,
     SHARNESS_DATABASE_URL: Redacted.value(database.url),
     SHARNESS_API_KEY: apiKey,
@@ -359,16 +348,17 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
+  const settingsFile = join(directory, "settings.json");
   const environment = {
     ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
     SHARNESS_TEST_SERVER_TOKEN: "test-server",
     SHARNESS_TEST_CLIENT_TOKEN: "test-client",
     SHARNESS_TEST_ROTATED_TOKEN: "rotated-client",
-    SHARNESS_CONFIG_FILE: join(directory, "settings.json"),
+    SHARNESS_CONFIG_FILE: settingsFile,
     SHARNESS_DATABASE_URL: Redacted.value(restrictedUrl),
     SHARNESS_DECISION_PROVIDER_KEY: "private-decision-provider-key",
   };
-  const configure = yield* settingsDocument(environment.SHARNESS_CONFIG_FILE, {
+  const configure = yield* settingsDocument(settingsFile, {
     port,
     host: LOOPBACK_HOST,
     authentication: {
@@ -378,7 +368,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     },
     serverAgent: { subject: SERVER_AGENT_OWNER },
   });
-  const spawned = managedProcess(...SERVER_COMMAND, environment);
+  const spawned = managedProcess(environment);
   const bearer = (owner: string, claims: TokenClaims = {}) =>
     issuer
       .token(owner, resource, claims)
@@ -443,15 +433,13 @@ export function conversationStream(
   cursor: string,
   delivery?: "poll" | "push",
 ) {
-  return Stream.unwrap(
-    Effect.tryPromise(() =>
-      events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
-    ).pipe(
-      Effect.map((subscription) =>
-        Stream.fromAsyncIterable(subscription, (cause) => cause),
-      ),
-    ),
-  ).pipe(
+  const subscribing = Effect.tryPromise(() =>
+    events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
+  );
+  const delivered = Effect.map(subscribing, (subscription) =>
+    Stream.fromAsyncIterable(subscription, (cause) => cause),
+  );
+  return Stream.unwrap(delivered).pipe(
     Stream.orDie,
     Stream.mapEffect((event) => decodeEvent(event.data).pipe(Effect.orDie)),
   );
