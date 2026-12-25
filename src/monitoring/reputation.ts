@@ -1,28 +1,36 @@
-/** @file Client reputation, the Threshold Random Walk of port-scan detection over the instances a client abandons. */
+/**
+ * @file Client reputation, the Threshold Random Walk of port-scan detection
+ * over the instances a client abandons. Start at {@link clientReputation}.
+ */
 
 import { Duration } from "effect";
 import type { AgentCard } from "../messages.js";
 import { counter, type MonitoringValue, subjectText } from "./features.js";
 import { instanceText, type MonitoringObservation } from "./observations.js";
 
-/** How long a client can leave the server's last message of an instance unanswered. */
-const SILENCE = Duration.toMillis("30 minutes");
-/** The share of instances an abuser is assumed to abandon. */
-export const ABUSER_ABANDONMENT = 0.8;
-/** The score at which the walk is 99% sure of an abuser, at a 5% chance of a false one. It rises no further. */
-export const HIGHEST_SCORE = Math.log(0.99 / 0.05);
-
-/** The last message of an instance that is neither ended nor abandoned. */
-interface LastMessage {
-  readonly timestamp: number;
-  readonly fromServer: boolean;
+/**
+ * Each client's score over its whole history: 0 for a clean record, higher
+ * with each instance it abandons and lower with each it completes.
+ *
+ * `usualAbandonment` is the share of instances legitimate clients abandon.
+ */
+export function clientReputation(usualAbandonment: number) {
+  const abandonedStep = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
+  const completedStep = Math.log(
+    (1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment),
+  );
+  const scores: Scores = new Map();
+  return {
+    scoreOf: (client: AgentCard) => scores.get(subjectText({ client })) ?? 0,
+    update: (
+      abandoned: readonly MonitoringValue[] = [],
+      completed: readonly MonitoringValue[] = [],
+    ) => {
+      moveScores(scores, abandoned, abandonedStep);
+      moveScores(scores, completed, completedStep);
+    },
+  };
 }
-
-/** A client's instances that are neither ended nor abandoned, by their text. */
-type OpenInstances = Map<string, LastMessage>;
-
-/** The scores of clients, by the client's text. */
-type Scores = Map<string, number>;
 
 /**
  * The instances each client abandoned. A client abandons an instance when the
@@ -49,30 +57,6 @@ export function completedInstances() {
   });
 }
 
-/**
- * Each client's score over its whole history: 0 for a clean record, higher
- * with each instance it abandons and lower with each it completes.
- *
- * `usualAbandonment` is the share of instances legitimate clients abandon.
- */
-export function clientReputation(usualAbandonment: number) {
-  const abandonedStep = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
-  const completedStep = Math.log(
-    (1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment),
-  );
-  const scores: Scores = new Map();
-  return {
-    scoreOf: (client: AgentCard) => scores.get(subjectText({ client })) ?? 0,
-    update: (
-      abandoned: readonly MonitoringValue[] = [],
-      completed: readonly MonitoringValue[] = [],
-    ) => {
-      moveScores(scores, abandoned, abandonedStep);
-      moveScores(scores, completed, completedStep);
-    },
-  };
-}
-
 /** Moves the score of each value's client by the step, once for each rise of one. */
 function moveScores(
   scores: Scores,
@@ -86,6 +70,9 @@ function moveScores(
   }
 }
 
+/** The scores of clients, by the client's text. */
+type Scores = Map<string, number>;
+
 /** Counts the instances each observation shows are abandoned or completed. */
 function outcomeTracker() {
   const instancesByClient = new Map<string, OpenInstances>();
@@ -97,6 +84,15 @@ function outcomeTracker() {
     const completed = updateInstance(open, observation) ? 1 : 0;
     return { abandoned, completed };
   };
+}
+
+/** A client's instances that are neither ended nor abandoned, by their text. */
+type OpenInstances = Map<string, LastMessage>;
+
+/** The last message of an instance that is neither ended nor abandoned. */
+interface LastMessage {
+  readonly timestamp: number;
+  readonly fromServer: boolean;
 }
 
 /** Removes the instances that this message shows the client has abandoned, and counts them. */
@@ -135,3 +131,10 @@ function updateInstance(
   }
   return false;
 }
+
+/** How long a client can leave the server's last message of an instance unanswered. */
+const SILENCE = Duration.toMillis("30 minutes");
+/** The share of instances an abuser is assumed to abandon. */
+export const ABUSER_ABANDONMENT = 0.8;
+/** The score at which the walk is 99% sure of an abuser, at a 5% chance of a false one. It rises no further. */
+export const HIGHEST_SCORE = Math.log(0.99 / 0.05);

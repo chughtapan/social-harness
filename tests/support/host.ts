@@ -2,6 +2,8 @@
  * @file What a test does as an agent's host: call the server's tools over an
  * MCP connection and read their results. The helpers drive a server in the
  * test's own process and a `sharnessd` process alike.
+ *
+ * Start at {@link callTool}.
  */
 
 import type { Client } from "@modelcontextprotocol/client";
@@ -18,73 +20,10 @@ import {
   UserId,
 } from "../../src/messages.js";
 
-/** The Client Agent `agentId` of one user of one application, unless told otherwise. */
-export const agent = (
-  agentId: string,
-  { clientId = "app", userId = "user" } = {},
-): AgentCard => ({
-  clientId: ClientId.make(clientId),
-  userId: UserId.make(userId),
-  agentId: AgentId.make(agentId),
-});
-
-/** A message as an adapter constructs it. */
-export const messageFrom = (
-  sender: Participant,
-  fields: Message["fields"],
-  id = "message",
-): Message => ({ id: MsgId.make(id), sender, fields });
-
-/** One submitted message and the firewall's result, as the store holds them. */
-export function checkedEvents(
-  id: string,
-  day: number,
-  message: Message,
-  allowed = true,
-) {
-  const conversationId = ConversationId.make(id);
-  const timestamp = Duration.toMillis(Duration.days(day));
-  return [
-    { type: "message", conversationId, timestamp, message },
-    {
-      type: allowed ? "allowed" : "blocked",
-      conversationId,
-      timestamp,
-      msgId: message.id,
-      ...(allowed ? {} : { feedback: [] }),
-    },
-  ];
-}
-
 /** The connection of a signed-in agent. */
 export interface SignedIn {
   readonly mcp: Client;
 }
-
-const fields = Schema.decodeUnknownSync(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-);
-
-/** Decode the same payload from an MCP subscription or a tool result. */
-export const decodeEvent = Schema.decodeUnknown(ConversationEvent);
-const ref = Schema.Struct({ conversationId: ConversationId });
-const results = {
-  read_skill: Schema.Struct({ text: Schema.String }),
-  send_message: ref,
-  read_events: Schema.Struct({
-    events: Schema.Array(
-      Schema.Struct({
-        eventId: Schema.String,
-        timestamp: Schema.String,
-        data: ConversationEvent,
-      }),
-    ),
-    cursor: Schema.String,
-    hasMore: Schema.Boolean,
-  }),
-  close_conversation: ref,
-};
-type ToolName = keyof typeof results;
 
 export function callTool<Name extends ToolName>(
   agent: SignedIn,
@@ -123,6 +62,29 @@ export function callTool(
   }).pipe(Effect.withSpan("callTool"));
 }
 
+const ref = Schema.Struct({ conversationId: ConversationId });
+const results = {
+  read_skill: Schema.Struct({ text: Schema.String }),
+  send_message: ref,
+  read_events: Schema.Struct({
+    events: Schema.Array(
+      Schema.Struct({
+        eventId: Schema.String,
+        timestamp: Schema.String,
+        data: ConversationEvent,
+      }),
+    ),
+    cursor: Schema.String,
+    hasMore: Schema.Boolean,
+  }),
+  close_conversation: ref,
+};
+type ToolName = keyof typeof results;
+
+const fields = Schema.decodeUnknownSync(
+  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+);
+
 /** Send the message fields through the same tool for both participants. */
 export const send = (
   sender: SignedIn,
@@ -135,11 +97,27 @@ export const send = (
 /** The fields of a built-in text message. */
 export const say = (text: string) => ({ norm: "message", type: "say", text });
 
+/** Messages in append order as received by the agent. */
+export const messagesOf = (agent: SignedIn, conversationId?: string) =>
+  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);
+
 /** Where a read starts: one conversation or all, after a cursor or from the start. */
 export interface ReadParams {
   readonly conversationId?: string;
   readonly cursor?: string;
 }
+
+/** Read all remaining messages from a conversation or across conversations. */
+export const readMessages = Effect.fn("readMessages")(function* (
+  agent: SignedIn,
+  params: ReadParams,
+) {
+  const { events, cursor } = yield* readEvents(agent, params);
+  const entries = events
+    .map(({ data }) => data)
+    .filter((event) => event.type === "message");
+  return { entries, cursor };
+});
 
 /** Follow the cursor through all remaining pages, including closures. */
 export const readEvents = Effect.fn("readEvents")(function* (
@@ -158,18 +136,40 @@ export const readEvents = Effect.fn("readEvents")(function* (
   return { events, cursor: page.cursor };
 });
 
-/** Read all remaining messages from a conversation or across conversations. */
-export const readMessages = Effect.fn("readMessages")(function* (
-  agent: SignedIn,
-  params: ReadParams,
-) {
-  const { events, cursor } = yield* readEvents(agent, params);
-  const entries = events
-    .map(({ data }) => data)
-    .filter((event) => event.type === "message");
-  return { entries, cursor };
+/** The Client Agent `agentId` of one user of one application, unless told otherwise. */
+export const agent = (
+  agentId: string,
+  { clientId = "app", userId = "user" } = {},
+): AgentCard => ({
+  clientId: ClientId.make(clientId),
+  userId: UserId.make(userId),
+  agentId: AgentId.make(agentId),
 });
 
-/** Messages in append order as received by the agent. */
-export const messagesOf = (agent: SignedIn, conversationId?: string) =>
-  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);
+/** A message as an adapter constructs it. */
+export const messageFrom = (
+  sender: Participant,
+  fields: Message["fields"],
+  id = "message",
+): Message => ({ id: MsgId.make(id), sender, fields });
+
+/** One submitted message and the firewall's result, as the store holds them. */
+export function checkedEvents(
+  id: string,
+  day: number,
+  message: Message,
+  allowed = true,
+) {
+  const conversationId = ConversationId.make(id);
+  const timestamp = Duration.toMillis(Duration.days(day));
+  return [
+    { type: "message", conversationId, timestamp, message },
+    {
+      type: allowed ? "allowed" : "blocked",
+      conversationId,
+      timestamp,
+      msgId: message.id,
+      ...(allowed ? {} : { feedback: [] }),
+    },
+  ];
+}

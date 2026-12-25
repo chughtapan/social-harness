@@ -1,4 +1,4 @@
-/** @file MCP tools, skill discovery and event subscriptions for either participant. */
+/** @file MCP tools, skill discovery and event subscriptions for either participant. Start at {@link mcpApp}. */
 import {
   createMcpExpressApp,
   requireBearerAuth,
@@ -38,107 +38,44 @@ import {
 import { type Norms, normsSkill } from "../../norms/index.js";
 import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
-/** This package's version, reported to MCP clients and in telemetry. */
-export const packageVersion: string = packageJson.version;
+/**
+ * The application that serves MCP at `/mcp` behind the configured verifier,
+ * and publishes issuer metadata when available.
+ */
+export const mcpApp = Effect.fn("mcpApp")(function* (
+  { host, port, norms }: McpAppSettings,
+  conversations: Conversations,
+) {
+  const { authentication, serverSubject: subject } = yield* mcpSetting;
+  const { issuer, resource, bearerAuth, metadataRouter } =
+    yield* mcpAuthentication(authentication, host, port, subject);
+  const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
 
-const SKILL_URI = "skill://norms/SKILL.md";
-const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
-const conversationReference = Schema.Struct({ conversationId: ConversationId });
-const conversationFilter = { conversationId: Schema.optional(ConversationId) };
-const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
-const skillOutput = Schema.Struct({ text: Schema.String });
-const sendInput = Schema.Struct({
-  ...conversationFilter,
-  message: MessageFields.annotations({
-    description: "The fields of the Message.",
-  }),
+  const app = createMcpExpressApp({
+    host,
+    allowedHosts: [resource.hostname],
+    allowedOrigins: [resource.hostname],
+  });
+  if (metadataRouter !== undefined) {
+    app.use(metadataRouter);
+  }
+  const authenticate = requireBearerAuth(bearerAuth);
+  const answer = toNodeHandler(handler);
+  app.all("/mcp", authenticate, (request, response) =>
+    answer(request, response, request.body),
+  );
+  return app;
 });
-const readInput = Schema.Struct({
-  ...conversationFilter,
-  cursor: Schema.optional(cursorSchema).annotations({
-    description: "Omitting the cursor starts at the beginning.",
-  }),
-  wait: Schema.optional(
-    Schema.Number.pipe(
-      Schema.positive(),
-      Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
-    ),
-  ).annotations({
-    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
-  }),
-});
-const readOutput = Schema.Struct({
-  events: Schema.Array(
-    Schema.Struct({
-      eventId: Schema.NonEmptyString,
-      timestamp: Schema.String,
-      data: ConversationEvent,
-    }),
-  ).pipe(Schema.maxItems(PAGE_SIZE)),
-  cursor: cursorSchema,
-  hasMore: Schema.Boolean,
-});
-const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
-const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
-/** The firewall blocked the Server Agent's message. */
-class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
-  readonly feedback: readonly string[];
-}> {}
-
-type ReadInput = typeof readInput.Type;
-type SendInput = typeof sendInput.Type;
-type RunPromise = ReturnType<typeof Runtime.runPromise<never>>;
-
-/** The issuer and subject that identify the Server Agent's connections. */
-interface ServerAgent {
-  readonly issuer: string;
-  readonly subject: string;
+/** What serving MCP takes from the server's settings. */
+interface McpAppSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly norms: Norms;
 }
 
-/** What the tools of one caller's connection share. */
-interface ToolContext {
-  readonly mcp: McpServer;
-  readonly conversations: Conversations;
-  readonly run: RunPromise;
-  readonly caller: Participant;
-  readonly skillText: string;
-}
-
-/** A tool's description and its schemas in the form the MCP SDK takes. */
-interface ToolDefinition<A, I, B, J> {
-  readonly description: string;
-  readonly inputSchema: StandardSchemaWithJSON<I, A>;
-  readonly outputSchema: StandardSchemaWithJSON<J, B>;
-  readonly annotations?: typeof READ_ONLY;
-}
-
-const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
-
-/** Every connection registers these, so their schemas are converted once. */
-const READ_SKILL = {
-  description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
-  inputSchema: standardSchema(skillInput),
-  outputSchema: standardSchema(skillOutput),
-  annotations: READ_ONLY,
-};
-const SEND_MESSAGE = {
-  description:
-    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
-  inputSchema: standardSchema(sendInput),
-  outputSchema: standardSchema(conversationReference),
-};
-const READ_EVENTS = {
-  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
-  inputSchema: standardSchema(readInput),
-  outputSchema: standardSchema(readOutput),
-  annotations: READ_ONLY,
-};
-const CLOSE_CONVERSATION = {
-  description: "Close a conversation. Its history stays readable.",
-  inputSchema: standardSchema(conversationReference),
-  outputSchema: standardSchema(conversationReference),
-};
+/** The handler that answers MCP requests. */
+type McpHandler = ReturnType<typeof createMcpHandler>;
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler: (
@@ -154,7 +91,7 @@ export const mcpHandler: (
     const events = conversationEvents(conversations, serverAgent, run);
     return createMcpHandler(({ authInfo }) => {
       const mcp = new McpServer(
-        { name: "sharnessd", version: packageVersion },
+        { name: "sharnessd", version: packageJson.version },
         { extensions: [events, skills], instructions: INSTRUCTIONS },
       );
       const caller = callerOf(serverAgent, authInfo);
@@ -164,46 +101,15 @@ export const mcpHandler: (
   },
 );
 
-/** The handler that answers MCP requests. */
-type McpHandler = ReturnType<typeof createMcpHandler>;
-
-/** What serving MCP takes from the server's settings. */
-interface McpAppSettings {
-  readonly host: string;
-  readonly port: number;
-  readonly norms: Norms;
+/** The issuer and subject that identify the Server Agent's connections. */
+interface ServerAgent {
+  readonly issuer: string;
+  readonly subject: string;
 }
 
-/**
- * The application that serves MCP at `/mcp` behind the configured verifier,
- * and publishes issuer metadata when available. `otherHosts` are the other
- * public hosts whose requests the application answers.
- */
-export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, norms }: McpAppSettings,
-  conversations: Conversations,
-  otherHosts: readonly string[],
-) {
-  const { authentication, serverSubject: subject } = yield* mcpSetting;
-  const { issuer, resource, bearerAuth, metadataRouter } =
-    yield* mcpAuthentication(authentication, host, port, subject);
-  const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
+const SKILL_URI = "skill://norms/SKILL.md";
 
-  const app = createMcpExpressApp({
-    host,
-    allowedHosts: [resource.hostname, ...otherHosts],
-    allowedOrigins: [resource.hostname],
-  });
-  if (metadataRouter !== undefined) {
-    app.use(metadataRouter);
-  }
-  const authenticate = requireBearerAuth(bearerAuth);
-  const answer = toNodeHandler(handler);
-  app.all("/mcp", authenticate, (request, response) =>
-    answer(request, response, request.body),
-  );
-  return app;
-});
+const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
 
 function loadSkillCatalog(skillText: string) {
   return Effect.tryPromise({
@@ -248,6 +154,10 @@ function conversationEvents(
   return events;
 }
 
+const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+
+type RunPromise = ReturnType<typeof Runtime.runPromise<never>>;
+
 function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
   const issuer = authInfo?.extra?.issuer;
   const subject = authInfo?.extra?.subject;
@@ -260,6 +170,8 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
     agentId: authInfo?.extra?.agentId,
   });
 }
+
+const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
 /** A subscription without a cursor starts after the last event in the store. */
 const checkSubscription = Effect.fnUntraced(function* (
@@ -282,6 +194,8 @@ const checkSubscription = Effect.fnUntraced(function* (
   );
 });
 
+const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
+
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   conversations: Conversations,
@@ -301,6 +215,8 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
     hasMore: page.hasMore,
   } satisfies EventResult<ConversationEvent>;
 });
+
+type ReadInput = typeof readInput.Type;
 
 function registerTools(context: ToolContext) {
   const { conversations, caller, skillText } = context;
@@ -324,6 +240,85 @@ function registerTools(context: ToolContext) {
   );
 }
 
+/** What the tools of one caller's connection share. */
+interface ToolContext {
+  readonly mcp: McpServer;
+  readonly conversations: Conversations;
+  readonly run: RunPromise;
+  readonly caller: Participant;
+  readonly skillText: string;
+}
+
+const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+
+const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
+
+const skillOutput = Schema.Struct({ text: Schema.String });
+
+/** Every connection registers these, so their schemas are converted once. */
+const READ_SKILL = {
+  description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
+  inputSchema: standardSchema(skillInput),
+  outputSchema: standardSchema(skillOutput),
+  annotations: READ_ONLY,
+};
+
+const conversationReference = Schema.Struct({ conversationId: ConversationId });
+
+const sendInput = Schema.Struct({
+  ...conversationFilter,
+  message: MessageFields.annotations({
+    description: "The fields of the Message.",
+  }),
+});
+
+const SEND_MESSAGE = {
+  description:
+    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+  inputSchema: standardSchema(sendInput),
+  outputSchema: standardSchema(conversationReference),
+};
+
+const readInput = Schema.Struct({
+  ...conversationFilter,
+  cursor: Schema.optional(cursorSchema).annotations({
+    description: "Omitting the cursor starts at the beginning.",
+  }),
+  wait: Schema.optional(
+    Schema.Number.pipe(
+      Schema.positive(),
+      Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
+    ),
+  ).annotations({
+    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
+  }),
+});
+
+const readOutput = Schema.Struct({
+  events: Schema.Array(
+    Schema.Struct({
+      eventId: Schema.NonEmptyString,
+      timestamp: Schema.String,
+      data: ConversationEvent,
+    }),
+  ).pipe(Schema.maxItems(PAGE_SIZE)),
+  cursor: cursorSchema,
+  hasMore: Schema.Boolean,
+});
+
+const READ_EVENTS = {
+  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+  inputSchema: standardSchema(readInput),
+  outputSchema: standardSchema(readOutput),
+  annotations: READ_ONLY,
+};
+
+const CLOSE_CONVERSATION = {
+  description: "Close a conversation. Its history stays readable.",
+  inputSchema: standardSchema(conversationReference),
+  outputSchema: standardSchema(conversationReference),
+};
+
 const sendMessage = Effect.fnUntraced(function* (
   conversations: Conversations,
   sender: Participant,
@@ -340,6 +335,8 @@ const sendMessage = Effect.fnUntraced(function* (
   return { conversationId: sendingIn };
 });
 
+type SendInput = typeof sendInput.Type;
+
 /** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
 const conversationToSendIn = Effect.fnUntraced(function* (
   conversations: Conversations,
@@ -355,6 +352,11 @@ const conversationToSendIn = Effect.fnUntraced(function* (
   return conversationId;
 });
 
+/** The firewall blocked the Server Agent's message. */
+class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
+  readonly feedback: readonly string[];
+}> {}
+
 function registerTool<A, I, B extends object, J extends object>(
   { mcp, run }: ToolContext,
   name: string,
@@ -367,6 +369,14 @@ function registerTool<A, I, B extends object, J extends object>(
     const answering = toolResult(execute(input));
     return run(answering, { signal: mcpReq.signal });
   });
+}
+
+/** A tool's description and its schemas in the form the MCP SDK takes. */
+interface ToolDefinition<A, I, B, J> {
+  readonly description: string;
+  readonly inputSchema: StandardSchemaWithJSON<I, A>;
+  readonly outputSchema: StandardSchemaWithJSON<J, B>;
+  readonly annotations?: typeof READ_ONLY;
 }
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
@@ -392,6 +402,12 @@ function failedResult(error: unknown) {
   return { ...errorResult(CONVERSATION_ERRORS[reason]), structuredContent };
 }
 
+const CONVERSATION_ERRORS = {
+  closed: "This conversation is closed.",
+  unknown_conversation: "Unknown conversation. Check the conversation ID.",
+  unavailable: "Service temporarily unavailable. Try again.",
+};
+
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
   yield* Effect.logError("A tool call ended unexpectedly", defect);
   return errorResult(
@@ -405,12 +421,6 @@ function errorResult(text: string) {
     content: [{ type: "text" as const, text }],
   };
 }
-
-const CONVERSATION_ERRORS = {
-  closed: "This conversation is closed.",
-  unknown_conversation: "Unknown conversation. Check the conversation ID.",
-  unavailable: "Service temporarily unavailable. Try again.",
-};
 
 /**
  * Converts an Effect schema to the Standard Schema form the MCP SDK takes.

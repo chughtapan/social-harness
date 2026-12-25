@@ -1,33 +1,8 @@
-/** @file The features a signature can read. */
+/** @file The features a signature can read. Start at {@link counter}, which builds each of them. */
 
 import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
-
-/**
- * What a feature’s value is about.
- *
- * @category Features and signatures
- */
-export interface MonitoringSubject {
-  readonly client: AgentCard;
-  readonly messageType?: MessageTypeRef;
-  /** The name of a norm. */
-  readonly norm?: MessageTypeRef["norm"];
-}
-
-/**
- * One value of a feature.
- *
- * @category Features and signatures
- */
-export interface MonitoringValue {
-  /** What the value is about. */
-  readonly subject: MonitoringSubject;
-  /** The value just before this observation. */
-  readonly previous: number;
-  readonly value: number;
-}
 
 /**
  * A count kept up to date from observations. It never falls.
@@ -44,32 +19,29 @@ export interface MonitoringFeature {
   ) => readonly MonitoringValue[];
 }
 
-/** The subject an observation counts for, and by how much. */
-interface Rise {
+/**
+ * One value of a feature.
+ *
+ * @category Features and signatures
+ */
+export interface MonitoringValue {
+  /** What the value is about. */
   readonly subject: MonitoringSubject;
-  readonly by: number;
+  /** The value just before this observation. */
+  readonly previous: number;
+  readonly value: number;
 }
 
-/** A feature that counts what `riseOf` finds in each observation. */
-export function counter(
-  riseOf: (observation: MonitoringObservation) => Rise | undefined,
-): MonitoringFeature {
-  /** The values, by the text of their subject. */
-  const values = new Map<string, number>();
-  return {
-    observe: (observation) => {
-      const rise = riseOf(observation);
-      if (rise === undefined || rise.by === 0) {
-        return [];
-      }
-      const { subject, by } = rise;
-      const text = subjectText(subject);
-      const previous = values.get(text) ?? 0;
-      const value = previous + by;
-      values.set(text, value);
-      return [{ subject, previous, value }];
-    },
-  };
+/**
+ * What a feature’s value is about.
+ *
+ * @category Features and signatures
+ */
+export interface MonitoringSubject {
+  readonly client: AgentCard;
+  readonly messageType?: MessageTypeRef;
+  /** The name of a norm. */
+  readonly norm?: MessageTypeRef["norm"];
 }
 
 /**
@@ -111,6 +83,34 @@ function instancesThat(change: "startsInstance" | "endsInstance") {
     const { client, messageType } = observation;
     return { subject: { client, norm: messageType?.norm }, by: 1 };
   });
+}
+
+/** A feature that counts what `riseOf` finds in each observation. */
+export function counter(
+  riseOf: (observation: MonitoringObservation) => Rise | undefined,
+): MonitoringFeature {
+  /** The values, by the text of their subject. */
+  const values = new Map<string, number>();
+  return {
+    observe: (observation) => {
+      const rise = riseOf(observation);
+      if (rise === undefined || rise.by === 0) {
+        return [];
+      }
+      const { subject, by } = rise;
+      const text = subjectText(subject);
+      const previous = values.get(text) ?? 0;
+      const value = previous + by;
+      values.set(text, value);
+      return [{ subject, previous, value }];
+    },
+  };
+}
+
+/** The subject an observation counts for, and by how much. */
+interface Rise {
+  readonly subject: MonitoringSubject;
+  readonly by: number;
 }
 
 /** A string that is the same for two equal subjects. */

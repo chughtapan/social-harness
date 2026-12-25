@@ -9,7 +9,7 @@ import { openEvents } from "../../dist/database.js";
 import { observationReader } from "../../dist/monitoring/observations.js";
 import { ABUSER_ABANDONMENT } from "../../dist/monitoring/reputation.js";
 import { messageNorms } from "../../dist/norms/index.js";
-import { readNorms } from "../../dist/settings.js";
+import { readDirectoryNorms } from "../../dist/settings.js";
 import {
   abandonmentOf,
   clientSignatures,
@@ -59,8 +59,7 @@ if (!isValid) {
   fail(usage);
 }
 
-const norms = (await normsIn("norms")) ?? messageNorms;
-const inferredNorms = await normsIn("inferred-norms");
+const { norms, inferredNorms } = await serverNorms();
 const observations = await Effect.runPromise(
   Effect.scoped(storedObservations()),
 );
@@ -103,12 +102,12 @@ for (const [name, signature] of Object.entries(signatures)) {
 }
 console.log(`Calibrated on ${visits.length} visits.`);
 
-/** The norms in one of the server's directories, or nothing without one. */
-async function normsIn(name) {
+/** The norms the server publishes, and those whose message types it infers. */
+async function serverNorms() {
   if (directory === undefined) {
-    return undefined;
+    return { norms: messageNorms };
   }
-  const reading = readNorms(join(directory, name));
+  const reading = readDirectoryNorms(directory);
   return await Effect.runPromise(Effect.provide(reading, NodeFileSystem.layer));
 }
 

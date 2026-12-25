@@ -24,26 +24,6 @@ Unix milliseconds when the event occurred.
 
 </div>
 
-### `Page`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
-`  entries: readonly T[];`
-`  `[`cursor`](#page-cursor)`: string;`
-`  hasMore: boolean;`
-`}`
-</pre>
-
-The cursor resumes after the last entry, including at the end of the stream.
-
-<div className="reference-member" id="page-cursor">
-
-`cursor`
-
-Pass to the next read to continue after these entries.
-
-</div>
-
 ### `ConversationMessageEvent`
 
 <pre className="reference-signature">
@@ -100,6 +80,26 @@ A message in a conversation or its closure.
 
 An event with the cursor that resumes after it.
 
+### `Page`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
+`  entries: readonly T[];`
+`  `[`cursor`](#page-cursor)`: string;`
+`  hasMore: boolean;`
+`}`
+</pre>
+
+The cursor resumes after the last entry, including at the end of the stream.
+
+<div className="reference-member" id="page-cursor">
+
+`cursor`
+
+Pass to the next read to continue after these entries.
+
+</div>
+
 ### `ConversationId`
 
 <pre className="reference-signature">
@@ -110,112 +110,6 @@ Identifies a conversation. Social Harness makes it, except for a PAP server
 that uses `POST /pap/messages`, which supplies its own.
 
 ## Conversation operations
-
-### `Receipt`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Receipt</span>`  = (id:  `[`ConversationId`](/reference/conversations#conversationid)`) => readonly `[`BaseEvent`](/reference/conversations#baseevent)`[];`
-</pre>
-
-Some adapters record a receipt in the same transaction as the accepted operation.
-
-### `OperationError`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">OperationError</span>` =`
-`   |  `[`ConversationError`](/reference/conversations#conversationerror)
-`  | SqlError.SqlError`
-`  | ParseResult.ParseError;`
-</pre>
-
-### `SendAllowedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
-`  readonly type: "allowed";`
-`}`
-</pre>
-
-### `SendBlockedResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
-
-### `SendResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
-</pre>
-
-### `StoredReceipt`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StoredReceipt</span>` {`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`  readonly payload: unknown;`
-`}`
-</pre>
-
-A receipt as stored, with the conversation it was recorded on.
-
-### `ConversationState`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationState</span>` {`
-`   readonly  `[`client`](#conversationstate-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
-`  readonly closed: boolean;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationstate-client">
-
-`client`
-
-The Client Agent that started the conversation.
-
-</div>
-
-<div className="reference-member" id="conversationstate-awaitingreply">
-
-`awaitingReply`
-
-Whether the last allowed message is the Client Agent’s.
-
-</div>
-
-### `ConversationError`
-
-<pre className="reference-signature">
-<span className="reference-keyword">class</span> <span className="reference-name">ConversationError</span>` extends Data.TaggedError("ConversationError")<{`
-`  readonly type: "unknown_conversation" | "closed" | "unavailable";`
-`}> {}`
-</pre>
-
-Reject an operation on an unknown or closed conversation, or one whose
-check could not be completed. The sender can retry an unavailable check.
-
-### `ConversationReadEventsParams`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>`  extends  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)` {`
-`   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
-`}`
-</pre>
-
-What a participant reads, and how long the read may wait.
-
-<div className="reference-member" id="conversationreadeventsparams-wait">
-
-`wait`
-
-The seconds to wait for a first visible event. Omit to return at once.
-
-</div>
 
 ### `Conversations`
 
@@ -298,6 +192,112 @@ The receipt stored under a deduplication key, if there is one.
 `latest`
 
 The cursor of the last event in the store.
+
+</div>
+
+### `Receipt`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Receipt</span>`  = (id:  `[`ConversationId`](/reference/conversations#conversationid)`) => readonly `[`BaseEvent`](/reference/conversations#baseevent)`[];`
+</pre>
+
+Some adapters record a receipt in the same transaction as the accepted operation.
+
+### `SendResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
+</pre>
+
+### `SendAllowedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
+`  readonly type: "allowed";`
+`}`
+</pre>
+
+### `SendBlockedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
+`  readonly type: "blocked";`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
+
+### `OperationError`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">OperationError</span>` =`
+`   |  `[`ConversationError`](/reference/conversations#conversationerror)
+`  | SqlError.SqlError`
+`  | ParseResult.ParseError;`
+</pre>
+
+### `ConversationError`
+
+<pre className="reference-signature">
+<span className="reference-keyword">class</span> <span className="reference-name">ConversationError</span>` extends Data.TaggedError("ConversationError")<{`
+`  readonly type: "unknown_conversation" | "closed" | "unavailable";`
+`}> {}`
+</pre>
+
+Reject an operation on an unknown or closed conversation, or one whose
+check could not be completed. The sender can retry an unavailable check.
+
+### `ConversationReadEventsParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>`  extends  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)` {`
+`   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
+`}`
+</pre>
+
+What a participant reads, and how long the read may wait.
+
+<div className="reference-member" id="conversationreadeventsparams-wait">
+
+`wait`
+
+The seconds to wait for a first visible event. Omit to return at once.
+
+</div>
+
+### `StoredReceipt`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoredReceipt</span>` {`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`  readonly payload: unknown;`
+`}`
+</pre>
+
+A receipt as stored, with the conversation it was recorded on.
+
+### `ConversationState`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationState</span>` {`
+`   readonly  `[`client`](#conversationstate-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
+`  readonly closed: boolean;`
+`}`
+</pre>
+
+<div className="reference-member" id="conversationstate-client">
+
+`client`
+
+The Client Agent that started the conversation.
+
+</div>
+
+<div className="reference-member" id="conversationstate-awaitingreply">
+
+`awaitingReply`
+
+Whether the last allowed message is the Client Agent’s.
 
 </div>
 

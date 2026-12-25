@@ -4,13 +4,10 @@ import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, Either, FastCheck as fc, Redacted } from "effect";
 import { expect } from "vitest";
-import {
-  type Answer,
-  type Answering,
-  answersTo,
-} from "../tests/support/decision-provider.js";
+import { type Answer, answersTo } from "../tests/support/decision-provider.js";
 import { agent, messageFrom } from "../tests/support/host.js";
 import {
+  type DecisionClient,
   DecisionProviderError,
   jevClient,
   makeDecisionProvider,
@@ -39,6 +36,9 @@ const { published, textRulesFor } = Either.getOrThrow(
   (effect (start-instance) (end-instance)))`,
   ]),
 );
+
+/** How a test's provider answers. The test's firewall gives it its limits. */
+type Answering = Pick<DecisionClient, "answer">;
 
 /** Checks a message with these described fields. An unavailable check gives the provider's error. */
 const check = Effect.fnUntraced(function* (

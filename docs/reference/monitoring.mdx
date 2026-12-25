@@ -78,32 +78,15 @@ The name a deployment assigns to a signature.
 
 ## Observations
 
-### `ObservedMessage`
+### `MonitoringObservation`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
-`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
-`}`
+<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
+`   |  `[`MonitoringAllowedObservation`](/reference/monitoring#monitoringallowedobservation)
+`   |  `[`MonitoringBlockedObservation`](/reference/monitoring#monitoringblockedobservation)`;`
 </pre>
 
-A submitted message of a conversation with a Client Agent.
-
-<div className="reference-member" id="observedmessage-client">
-
-`client`
-
-The conversation's Client Agent, which sent its first message.
-
-</div>
-
-<div className="reference-member" id="observedmessage-startsconversation">
-
-`startsConversation`
-
-Whether this is the conversation's first message.
-
-</div>
+A stored message with its firewall result.
 
 ### `MonitoringAllowedObservation`
 
@@ -152,35 +135,53 @@ Whether the message ended an instance of its norm.
 
 A stored message the firewall blocked.
 
-### `MonitoringObservation`
+### `ObservedMessage`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
-`   |  `[`MonitoringAllowedObservation`](/reference/monitoring#monitoringallowedobservation)
-`   |  `[`MonitoringBlockedObservation`](/reference/monitoring#monitoringblockedobservation)`;`
-</pre>
-
-A stored message with its firewall result.
-
-## Features and signatures
-
-### `MonitoringSubject`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`norm`](#monitoringsubject-norm)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+<span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
+`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
 `}`
 </pre>
 
-What a feature’s value is about.
+A submitted message of a conversation with a Client Agent.
 
-<div className="reference-member" id="monitoringsubject-norm">
+<div className="reference-member" id="observedmessage-client">
 
-`norm`
+`client`
 
-The name of a norm.
+The conversation's Client Agent, which sent its first message.
+
+</div>
+
+<div className="reference-member" id="observedmessage-startsconversation">
+
+`startsConversation`
+
+Whether this is the conversation's first message.
+
+</div>
+
+## Features and signatures
+
+### `MonitoringFeature`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFeature</span>` {`
+`   readonly  `[`observe`](#monitoringfeature-observe)`: (`
+`     observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
+`   ) => readonly  `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[];`
+`}`
+</pre>
+
+A count kept up to date from observations. It never falls.
+
+<div className="reference-member" id="monitoringfeature-observe">
+
+`observe`
+
+Adds an observation. Returns the values it raised. Monitoring MUST pass
+each observation once, in append order, to each feature a signature reads.
 
 </div>
 
@@ -212,24 +213,23 @@ The value just before this observation.
 
 </div>
 
-### `MonitoringFeature`
+### `MonitoringSubject`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFeature</span>` {`
-`   readonly  `[`observe`](#monitoringfeature-observe)`: (`
-`     observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
-`   ) => readonly  `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[];`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
+`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly  `[`norm`](#monitoringsubject-norm)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
 `}`
 </pre>
 
-A count kept up to date from observations. It never falls.
+What a feature’s value is about.
 
-<div className="reference-member" id="monitoringfeature-observe">
+<div className="reference-member" id="monitoringsubject-norm">
 
-`observe`
+`norm`
 
-Adds an observation. Returns the values it raised. Monitoring MUST pass
-each observation once, in append order, to each feature a signature reads.
+The name of a norm.
 
 </div>
 

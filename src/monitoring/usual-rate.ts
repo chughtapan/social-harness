@@ -1,21 +1,14 @@
-/** @file The usual rate at which a count rises, and the running sum that drains at a multiple of it. */
+/**
+ * @file The usual rate at which a count rises, and the running sum that drains
+ * at a multiple of it. Start at {@link newRunningSum}.
+ */
 
 import { Duration } from "effect";
 
-/** One hour, in milliseconds. */
-export const HOUR = Duration.toMillis("1 hour");
-
-/** How much weight an hour keeps in the average an hour later. It halves in a day. */
-const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate a running sum drains. */
-const DRAIN = 2;
-
-/** A moving average of hourly counts. */
-interface UsualRate {
-  /** The average, which leaves out the hours in `recent`. */
-  average: number;
-  /** The counts of the current hour and the two before it, oldest first. */
-  recent: [number, number, number];
+/** A running sum that has seen no rise by `startedAt`. */
+export function newRunningSum(startedAt: number = 0): RunningSum {
+  const rises: UsualRate = { average: 0, recent: [0, 0, 0] };
+  return { sum: 0, drainedTo: startedAt, rises };
 }
 
 /** A sum that rises with a count and drains at a multiple of its usual rate. */
@@ -27,10 +20,12 @@ interface RunningSum {
   readonly rises: UsualRate;
 }
 
-/** A running sum that has seen no rise by `startedAt`. */
-export function newRunningSum(startedAt: number = 0): RunningSum {
-  const rises: UsualRate = { average: 0, recent: [0, 0, 0] };
-  return { sum: 0, drainedTo: startedAt, rises };
+/** A moving average of hourly counts. */
+interface UsualRate {
+  /** The average, which leaves out the hours in `recent`. */
+  average: number;
+  /** The counts of the current hour and the two before it, oldest first. */
+  recent: [number, number, number];
 }
 
 /** Adds a rise to a sum that has drained up to the rise's time. */
@@ -60,3 +55,11 @@ function endHour(rate: UsualRate) {
   rate.average = rate.average * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
   rate.recent = [middle, latest, 0];
 }
+
+/** One hour, in milliseconds. */
+export const HOUR = Duration.toMillis("1 hour");
+
+/** How much weight an hour keeps in the average an hour later. It halves in a day. */
+const HOURLY_DECAY = 2 ** (-1 / 24);
+/** How many times faster than the usual rate a running sum drains. */
+const DRAIN = 2;
