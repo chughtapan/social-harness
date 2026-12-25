@@ -115,8 +115,9 @@ export function mountClientAgentEndpoints(
   { paths, fetch }: ClientAgentEndpoints,
 ) {
   const answer = toNodeHandler({ fetch });
+  const readJson = express.json({ inflate: false });
   for (const path of paths) {
-    app.all(`${path}{/*rest}`, (request, response) =>
+    app.all(`${path}{/*rest}`, readJson, (request, response) =>
       answer(request, response, request.body),
     );
   }
