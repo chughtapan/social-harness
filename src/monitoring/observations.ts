@@ -5,7 +5,6 @@ import type { Store } from "../database.js";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
-  type CheckedMessage,
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
@@ -16,6 +15,7 @@ import {
   type Norms,
 } from "../norms/index.js";
 import {
+  type CheckedMessage,
   inferredTypesOf,
   type TypeInferenceSettings,
 } from "./type-inference.js";

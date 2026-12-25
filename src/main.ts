@@ -29,7 +29,6 @@ import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { openMonitoring } from "./monitoring/index.js";
 import {
-  type DecisionProviderSettings,
   Settings,
   type SettingsError,
   settingsError,
@@ -102,7 +101,9 @@ function firewallRules() {
     if (decisionProvider === undefined || !norms.hasTextRules) {
       return [];
     }
-    const settings = withProvider(decisionProvider);
+    const client = jevClient(decisionProvider.key, decisionProvider);
+    const provider = makeDecisionProvider(client);
+    const settings = { ...decisionProvider, provider };
     return [yield* textRuleCheck(norms.textRulesFor, settings)];
   });
 }
@@ -117,19 +118,18 @@ function prepareMonitoring(store: Store) {
     }
     const typeInference =
       decisionProvider && inferMessageTypes
-        ? withProvider(decisionProvider)
+        ? {
+            ...decisionProvider,
+            provider: makeDecisionProvider(
+              jevClient(decisionProvider.key, decisionProvider),
+            ),
+          }
         : undefined;
     return yield* Effect.mapError(
       openMonitoring(store, norms.published, signatures, typeInference),
       databaseUnavailable,
     );
   });
-}
-
-/** The decision provider's settings with the provider they configure. */
-function withProvider(settings: DecisionProviderSettings) {
-  const client = jevClient(settings.key, settings);
-  return { ...settings, provider: makeDecisionProvider(client) };
 }
 
 /** Listens on the settings' host and port, and logs where. */

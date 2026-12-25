@@ -6,9 +6,9 @@ import type {
   DecisionProvider,
   DecisionProviderError,
 } from "../decision-provider.js";
-import { type CheckedMessage, checkedMessage } from "../events.js";
+import { checkedMessage } from "../events.js";
 import { type ConversationId, type Message, senderRole } from "../messages.js";
-import { isSay, maySend, MessageTypeRef, type Norms } from "../norms/index.js";
+import { MessageTypeRef, type Norms } from "../norms/index.js";
 
 /**
  * The types inferred for an allowed `say`, and nothing for any other message.
@@ -41,6 +41,9 @@ export const inferredTypesOf = Effect.fnUntraced(function* (
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
 
+/** A stored message with its firewall result. */
+export type CheckedMessage = NonNullable<ReturnType<typeof checkedMessage>>;
+
 /** What monitoring needs to infer message types. */
 export interface TypeInferenceSettings {
   readonly provider: DecisionProvider;
@@ -51,6 +54,11 @@ export interface TypeInferenceSettings {
 /** The settings with the norms whose message types a text can have. */
 interface TypeInference extends TypeInferenceSettings {
   readonly norms: Norms["published"];
+}
+
+/** Whether the message fields are a `say` of the built-in `message` norm. */
+function isSay({ norm, type }: Message["fields"]) {
+  return norm === "message" && type === "say";
 }
 
 const decodeInferredTypes = Schema.decodeUnknownSync(
@@ -169,7 +177,7 @@ function messageTypesOf(norms: Norms["published"], sender: Sender) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
     for (const [type, definition] of Records.toEntries(messageTypes)) {
-      if (maySend(definition, sender)) {
+      if (definition.sender === "either" || definition.sender === sender) {
         found.push({ norm, type });
       }
     }
