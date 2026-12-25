@@ -384,24 +384,15 @@ The message’s fields other than `norm` and `type`.
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">parseMessage</span>`(`
 `   norms: readonly  `[`Norm`](/reference/norms#norm)`[],`
-`   message:  `[`Sent`](/reference/norms#sent)`,`
+`  message: {`
+`    readonly sender: unknown;`
+`    readonly fields: Readonly<Record<string, unknown>>;`
+`  },`
 `): Either.Either<`[`ParsedMessage`](/reference/norms#parsedmessage)`, string>;`
 </pre>
 
 Parses a message. Fails with feedback if its norm or message type is not
 published.
-
-### `Sent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Sent</span>` {`
-`  readonly sender: unknown;`
-`  readonly fields: Readonly<Record<string, unknown>>;`
-`}`
-</pre>
-
-A message’s sender and fields. A `sender` of "server" is the Server Agent,
-and any other is a client.
 
 ### `checkNorm`
 

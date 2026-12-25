@@ -114,7 +114,10 @@ export interface ParsedMessage {
  */
 export function parseMessage(
   norms: readonly Norm[],
-  message: Sent,
+  message: {
+    readonly sender: unknown;
+    readonly fields: Readonly<Record<string, unknown>>;
+  },
 ): Either.Either<ParsedMessage, string> {
   const { norm: normName, type, ...content } = message.fields;
   const norm = norms.find(({ name }) => name === normName);
@@ -131,17 +134,6 @@ export function parseMessage(
   const sender = message.sender === "server" ? "server" : "client";
   const header: MessageHeader = { norm, type, messageType, sender };
   return Either.right({ header, content });
-}
-
-/**
- * A message’s sender and fields. A `sender` of "server" is the Server Agent,
- * and any other is a client.
- *
- * @category Instances
- */
-interface Sent {
-  readonly sender: unknown;
-  readonly fields: Readonly<Record<string, unknown>>;
 }
 
 /**
