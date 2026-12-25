@@ -25,8 +25,8 @@ export { type CompiledNorm, compileNorms } from "./compiler.js";
 /** What a norm document compiles into. */
 export type { Norm } from "./message-type.js";
 
-/** The JSON Schema types of the fields whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "array", "object"];
+/** The JSON Schema types of the fields the decision provider checks. */
+const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
 
 const SKILL_NAME = "norms";
 const SKILL_DESCRIPTION =
@@ -155,7 +155,7 @@ export function updateInstance(
   return next && { norm, ...next };
 }
 
-/** What one field may contain, from its description. The decision provider judges it. */
+/** What one field may contain, from its description. The decision provider checks the field against it. */
 export interface TextRule {
   readonly field: string;
   readonly id: string;
@@ -165,7 +165,7 @@ export interface TextRule {
 /**
  * One text rule for each top-level string, list or record field that the
  * message includes and whose declaration has a description. Numbers and
- * booleans are not judged.
+ * booleans get no text rule.
  */
 export function textRulesFor({
   header,
@@ -176,8 +176,9 @@ export function textRulesFor({
   for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
     const type = "type" in schema ? schema.type : undefined;
     const { description } = schema;
-    const isJudged = description !== undefined && JUDGED.includes(String(type));
-    if (!isJudged || !Object.hasOwn(content, field)) {
+    const hasTextRule =
+      description !== undefined && TEXT_RULE_TYPES.includes(String(type));
+    if (!hasTextRule || !Object.hasOwn(content, field)) {
       continue;
     }
     const subject = type === "array" ? `each item of ${field}` : field;

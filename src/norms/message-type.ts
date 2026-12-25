@@ -105,8 +105,8 @@ export function valuesIn(test: Test): readonly Value[] {
 }
 
 /** Each requirement of a condition that the message fails, in words. A requirement that reads a missing value could go either way, and is not listed. */
-function unmet(required: Condition, context: Context): readonly string[] {
-  const parts = "and" in required ? required.and : [required];
+function unmet(condition: Condition, context: Context): readonly string[] {
+  const parts = "and" in condition ? condition.and : [condition];
   const unmetParts = parts.filter(
     (part) => evaluateCondition(part, context) === false,
   );
@@ -117,20 +117,20 @@ function unmet(required: Condition, context: Context): readonly string[] {
 
 /** Whether the condition holds, or undefined when it could go either way. */
 function evaluateCondition(
-  required: Condition,
+  condition: Condition,
   context: Context,
 ): boolean | undefined {
-  if ("and" in required) {
-    return evaluateParts(required.and, context, false);
+  if ("and" in condition) {
+    return evaluateParts(condition.and, context, false);
   }
-  if ("or" in required) {
-    return evaluateParts(required.or, context, true);
+  if ("or" in condition) {
+    return evaluateParts(condition.or, context, true);
   }
-  if ("not" in required) {
-    const result = evaluateCondition(required.not, context);
+  if ("not" in condition) {
+    const result = evaluateCondition(condition.not, context);
     return result === undefined ? undefined : !result;
   }
-  return testPasses(required, context);
+  return testPasses(condition, context);
 }
 
 /** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
@@ -225,29 +225,29 @@ function isItem(item: unknown, list: unknown): boolean {
   );
 }
 
-function describeCondition(required: Condition): string {
-  if ("and" in required) {
-    const parts = required.and.map(describeCondition);
+function describeCondition(condition: Condition): string {
+  if ("and" in condition) {
+    const parts = condition.and.map(describeCondition);
     return `(${parts.join(" and ")})`;
   }
-  if ("or" in required) {
-    const parts = required.or.map(describeCondition);
+  if ("or" in condition) {
+    const parts = condition.or.map(describeCondition);
     return `(${parts.join(" or ")})`;
   }
-  if ("not" in required) {
-    return `it is false that ${describeCondition(required.not)}`;
+  if ("not" in condition) {
+    return `it is false that ${describeCondition(condition.not)}`;
   }
-  if ("fact" in required) {
-    return `${required.fact} is set`;
+  if ("fact" in condition) {
+    return `${condition.fact} is set`;
   }
-  if ("elapsed" in required) {
-    return `the seconds in ${required.elapsed.fact} have passed since it was set`;
+  if ("elapsed" in condition) {
+    return `the seconds in ${condition.elapsed.fact} have passed since it was set`;
   }
-  const [left = "", right = ""] = valuesIn(required).map(describeValue);
-  if ("equals" in required) {
+  const [left = "", right = ""] = valuesIn(condition).map(describeValue);
+  if ("equals" in condition) {
     return `${left} equals ${right}`;
   }
-  if ("member" in required) {
+  if ("member" in condition) {
     return `${left} is an item of ${right}`;
   }
   return `every item of ${left} is an item of ${right}`;

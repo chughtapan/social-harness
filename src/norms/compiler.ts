@@ -9,7 +9,7 @@
  */
 
 import { Either, type JSONSchema, Record as Records } from "effect";
-import { hasDuplicates, readNorm } from "./lisp.js";
+import { hasDuplicates, parseNorm } from "./lisp.js";
 import {
   type Condition,
   type Context,
@@ -51,7 +51,7 @@ export function compileNorms(
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 function compileNorm(document: string): Either.Either<CompiledNorm, string> {
   return Either.gen(function* () {
-    const norm = yield* readNorm(document);
+    const norm = yield* parseNorm(document);
     const error = normError(norm.messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
       return yield* Either.left(error);
@@ -99,13 +99,13 @@ type FactTypes = ReadonlyMap<Fact, string | undefined>;
 function setFactTypes(messageType: MessageType) {
   const setFacts = Records.toEntries(messageType.effect?.setFacts ?? {});
   return setFacts.map(([fact, content]) => {
-    const type = contentType(messageType, content);
+    const type = valueType(messageType, content);
     return [fact, type] as const;
   });
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
-function contentType(
+function valueType(
   { fieldsSchema }: MessageType,
   content: FactContent,
 ): string | undefined {
@@ -120,11 +120,11 @@ function contentType(
     return undefined;
   }
   const schema = properties[content.field];
-  return schema && typeName(schema);
+  return schema && typeOf(schema);
 }
 
 /** A schema’s type. A list’s type includes the type of its items. */
-function typeName(schema: JSONSchema.JsonSchema7): string | undefined {
+function typeOf(schema: JSONSchema.JsonSchema7): string | undefined {
   if (!("type" in schema)) {
     return undefined;
   }
@@ -135,7 +135,7 @@ function typeName(schema: JSONSchema.JsonSchema7): string | undefined {
   if (items === undefined || items === false || Array.isArray(items)) {
     return undefined;
   }
-  return `list of ${typeName(items)}`;
+  return `list of ${typeOf(items)}`;
 }
 
 /**
@@ -177,20 +177,20 @@ function factsNeeded({ precondition, effect }: MessageType): readonly Fact[] {
 }
 
 /** Every test in a condition, at any depth. No condition has none. */
-function testsIn(required?: Condition): readonly Test[] {
-  if (required === undefined) {
+function testsIn(condition?: Condition): readonly Test[] {
+  if (condition === undefined) {
     return [];
   }
-  if ("and" in required) {
-    return required.and.flatMap(testsIn);
+  if ("and" in condition) {
+    return condition.and.flatMap(testsIn);
   }
-  if ("or" in required) {
-    return required.or.flatMap(testsIn);
+  if ("or" in condition) {
+    return condition.or.flatMap(testsIn);
   }
-  if ("not" in required) {
-    return testsIn(required.not);
+  if ("not" in condition) {
+    return testsIn(condition.not);
   }
-  return [required];
+  return [condition];
 }
 
 /** Whether a test’s values have the types its operator needs. */
@@ -203,9 +203,7 @@ function isWellTyped(
     return true;
   }
   const [left, right] = valuesIn(test).map((value) =>
-    "fact" in value
-      ? factTypes.get(value.fact)
-      : contentType(messageType, value),
+    "fact" in value ? factTypes.get(value.fact) : valueType(messageType, value),
   );
   if ("elapsed" in test) {
     return left === "integer" || left === "number";
