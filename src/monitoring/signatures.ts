@@ -163,34 +163,38 @@ interface SignatureFinding extends MonitoringFinding {
 export function signatureRunner(settings: SignatureSettings) {
   // Signatures that read the same feature share it.
   const builtFeatures = new Map<string, MonitoringFeature>();
-  const shared = (name: string, build: () => MonitoringFeature) => {
-    const feature = builtFeatures.get(name) ?? build();
-    builtFeatures.set(name, feature);
+  const shared = (setting: FeatureSetting) => {
+    const key = JSON.stringify([setting.feature, setting.usualAbandonment]);
+    const feature = builtFeatures.get(key) ?? buildFeature(setting);
+    builtFeatures.set(key, feature);
     return feature;
   };
   const signatures = new Map<SignatureName, MonitoringSignature>();
-  for (const [name, signature] of Records.toEntries(settings)) {
-    const feature = shared(signature.feature, features[signature.feature]);
-    if (signature.type === "cusum") {
-      signatures.set(name, cusumSignature(feature, signature));
-      continue;
-    }
-    const { threshold } = signature;
-    if (typeof threshold === "number") {
-      signatures.set(name, thresholdSignature(feature, signature));
-      continue;
-    }
-    const followed =
-      threshold.feature === "conversation-load"
-        ? shared(threshold.feature, conversationLoad)
-        : shared(`${threshold.feature} ${threshold.usualAbandonment}`, () =>
-            clientReputation(threshold.usualAbandonment),
-          );
-    signatures.set(name, thresholdSignature(feature, signature, followed));
+  for (const [name, setting] of Records.toEntries(settings)) {
+    const signature =
+      setting.type === "cusum"
+        ? cusumSignature(shared(setting), setting)
+        : thresholdSignature(setting, shared);
+    signatures.set(name, signature);
   }
   const usedFeatures = new Set(builtFeatures.values());
   return (observation: MonitoringObservation) =>
     findingsAt(signatures, usedFeatures, observation);
+}
+
+/** What a setting says of a feature it names. */
+type FeatureSetting = (SignatureSetting | VaryingThreshold) & {
+  readonly usualAbandonment?: number;
+};
+
+function buildFeature(setting: FeatureSetting): MonitoringFeature {
+  if (setting.feature === "client-reputation") {
+    return clientReputation(setting.usualAbandonment);
+  }
+  if (setting.feature === "conversation-load") {
+    return conversationLoad();
+  }
+  return features[setting.feature]();
 }
 
 function findingsAt(
@@ -217,13 +221,17 @@ function findingsAt(
 /**
  * Raises an alert when a value reaches the setting's threshold, and again
  * only after the value has been below it. A setting that names a message type
- * reads only the values about it. A threshold with levels depends on `followed`.
+ * reads only the values about it.
  */
 function thresholdSignature(
-  feature: MonitoringFeature,
   setting: ThresholdSetting,
-  followed?: MonitoringFeature,
+  shared: (setting: FeatureSetting) => MonitoringFeature,
 ): MonitoringSignature {
+  const feature = shared(setting);
+  const followed =
+    typeof setting.threshold === "number"
+      ? undefined
+      : shared(setting.threshold);
   /** The subjects whose last value was at its threshold. */
   const reached = new Set<string>();
   return {

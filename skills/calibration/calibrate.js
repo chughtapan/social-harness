@@ -6,8 +6,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { openEvents } from "../../dist/database.js";
+import { checkedMessage } from "../../dist/events.js";
 import { observationBuilder } from "../../dist/monitoring/observations.js";
 import { ABUSER_ABANDONMENT } from "../../dist/monitoring/reputation.js";
+import { inferredTypesOf } from "../../dist/monitoring/type-inference.js";
 import { messageNorms } from "../../dist/norms/index.js";
 import { readNorms } from "../../dist/settings.js";
 import {
@@ -54,12 +56,9 @@ if (!isValid) {
 
 const norms = (await normsIn("norms")) ?? messageNorms;
 const inferredNorms = await normsIn("inferred-norms");
-const observationOf = observationBuilder(
-  norms.published,
-  inferredNorms?.published,
+const observations = await Effect.runPromise(
+  Effect.scoped(storedObservations()),
 );
-const events = await Effect.runPromise(Effect.scoped(storedEvents()));
-const observations = events.map(observationOf).filter(Boolean);
 const visits = visitsOf(observations);
 if (visits.every(({ messages }) => messages.length === 0)) {
   fail("The database has no allowed messages with a message type.");
@@ -106,17 +105,30 @@ async function normsIn(name) {
   return await Effect.runPromise(Effect.provide(reading, NodeFileSystem.layer));
 }
 
-function storedEvents() {
+/** What monitoring observed of the stored messages. */
+function storedObservations() {
   return Effect.gen(function* () {
     const store = yield* openEvents(Redacted.make(databaseUrl));
     const read = yield* store.historyReader;
-    const all = [];
+    const observationsOf = observationBuilder(
+      norms.published,
+      inferredNorms?.published,
+    );
+    const found = [];
     let cursor;
     for (;;) {
       const page = yield* read({ cursor });
-      all.push(...page.entries);
+      for (const event of page.entries) {
+        const checked = checkedMessage(event);
+        if (checked === undefined) {
+          continue;
+        }
+        const inferredTypes =
+          inferredNorms && (yield* inferredTypesOf(store, checked));
+        found.push(...observationsOf(checked, inferredTypes));
+      }
       if (!page.hasMore) {
-        return all;
+        return found;
       }
       cursor = page.cursor;
     }
