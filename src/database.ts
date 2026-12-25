@@ -89,7 +89,7 @@ export interface EventStore {
   ) => Effect.Effect<void, SqlError.SqlError>;
 
   /**
-   * Returns a page of up to 50 events in order, each with its cursor.
+   * Returns a page of events in order, each with its cursor.
    * An event with a `msgId` also carries the message it names, in `sent`.
    */
   readonly readPage: (

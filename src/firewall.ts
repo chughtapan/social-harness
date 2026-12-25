@@ -77,11 +77,10 @@ const Sent = Schema.Struct({
   cursor: Schema.String,
   event: ConversationMessageEvent,
 });
-const CheckedMessage = Schema.Union(
-  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
-  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
+const CheckedMessage = Schema.extend(
+  Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
+  Schema.Struct({ sent: Sent }),
 );
-const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
 /**
  * The firewall is itself a rule. It runs its rules in order until one blocks.
@@ -177,7 +176,7 @@ export function checkedMessage(event: BaseEvent) {
   if (event.type !== "allowed" && event.type !== "blocked") {
     return undefined;
   }
-  return decodeCheckedMessage(event);
+  return Schema.decodeUnknownSync(CheckedMessage)(event);
 }
 
 interface CheckSettings {

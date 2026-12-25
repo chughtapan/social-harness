@@ -132,7 +132,7 @@ export interface Conversations {
 /** The shared conversation operations used by both adapters. */
 export const createConversations = Effect.fn("createConversations")(function* (
   store: EventStore,
-  published: readonly Norm[],
+  norms: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
   const cache = yield* Cache.make<ConversationId, Conversation>({
@@ -146,7 +146,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
   });
   const context: ConversationsContext = {
     store,
-    norms: published,
+    norms,
     serverFirewall: firewall(rules),
     cache,
     locks,
@@ -285,7 +285,8 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   yield* context.store.append([sent]);
 
   const result = yield* Either.match(parseMessage(context.norms, message), {
-    onLeft: (feedback) => Effect.succeed(blocked(feedback)),
+    onLeft: (feedback) =>
+      Effect.succeed<FirewallResult>({ type: "blocked", feedback: [feedback] }),
     onRight: (parsed) => {
       const firewallContext = {
         client,
@@ -294,7 +295,10 @@ const decideMessage = Effect.fn("decideMessage")(function* (
         activeInstances: [...conversation.active.values()],
       };
       const checking = context.serverFirewall.check(sent, firewallContext);
-      return Effect.mapError(checking, unavailable);
+      return Effect.mapError(
+        checking,
+        () => new ConversationError({ type: "unavailable" }),
+      );
     },
   });
 
@@ -308,14 +312,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   yield* context.store.append([firewallEvent]);
   return result;
 });
-
-function blocked(feedback: string): FirewallResult {
-  return { type: "blocked", feedback: [feedback] };
-}
-
-function unavailable() {
-  return new ConversationError({ type: "unavailable" });
-}
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
 const waitForEvents = Effect.fn("waitForEvents")(function* (
@@ -390,17 +386,8 @@ function visibleTo(
   reader: Participant,
   event: WithCursor<BaseEvent>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  const position = event.cursor;
   if (isClosure(event)) {
-    const { conversationId, timestamp } = event;
-    const closure = {
-      type: "state",
-      closed: true,
-      conversationId,
-      timestamp,
-      cursor: position,
-    } as const;
-    return [closure];
+    return [event];
   }
 
   const checked = checkedMessage(event);
@@ -409,7 +396,7 @@ function visibleTo(
   }
   const { sent } = checked;
   if (checked.type === "allowed") {
-    const delivered = { ...sent.event, cursor: position };
+    const delivered = { ...sent.event, cursor: event.cursor };
     return [delivered];
   }
 
@@ -418,7 +405,7 @@ function visibleTo(
     return [];
   }
   const blocked = { ...sent.event, cursor: sent.cursor };
-  const reply = replyWithFeedback(checked, position);
+  const reply = replyWithFeedback(checked, event.cursor);
   return [blocked, reply];
 }
 
