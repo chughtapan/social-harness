@@ -20,6 +20,92 @@ import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
 import { compileNorms, messageNorms } from "./norms/index.js";
 
+const serverEnvironment = Config.all({
+  /** The address to listen on. */
+  SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
+  /** The port to listen on. */
+  SHARNESS_PORT: Config.port("SHARNESS_PORT"),
+  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
+  SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
+  /**
+   * The adapters to serve, separated by commas: `mcp`, `pap` and
+   * `pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
+   */
+  SHARNESS_ADAPTERS: Config.array(
+    Config.literal("mcp", "pap", "pap-direct")(),
+    "SHARNESS_ADAPTERS",
+  ),
+  /**
+   * Optional. The directory of norms and signatures. Without it, the server
+   * has the built-in `message` norm and no signatures.
+   */
+  SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
+    Config.withDefault(undefined),
+  ),
+});
+
+/**
+ * What every daemon reads.
+ *
+ * @category Server variables
+ */
+type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
+
+const parseJson = Schema.decodeUnknown(Schema.parseJson());
+
+const decodeSignatures = Schema.decodeUnknown(signatureSettings);
+
+const decisionProviderEnvironment = Config.all({
+  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
+  SHARNESS_DECISION_PROVIDER_MODEL: Config.nonEmptyString(
+    "SHARNESS_DECISION_PROVIDER_MODEL",
+  ),
+  /** The provider's API key. */
+  SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
+  ),
+  /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
+  SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
+    "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
+  ).pipe(
+    Config.validate({
+      message: "Expected a number from 0.5 to 1",
+      validation: (probability) => probability >= 0.5 && probability <= 1,
+    }),
+    Config.withDefault(undefined),
+  ),
+  /** Default 15000. The time all of one check's requests may take together. */
+  SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
+  ).pipe(
+    Config.validate({
+      message: "Expected a positive integer",
+      validation: (milliseconds) => milliseconds > 0,
+    }),
+    Config.withDefault(undefined),
+  ),
+  /** From 1 to 32, default 4. How many checks may ask the provider at once. */
+  SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
+  ).pipe(
+    Config.validate({
+      message: "Expected an integer from 1 to 32",
+      validation: (checks) => checks >= 1 && checks <= 32,
+    }),
+    Config.withDefault(undefined),
+  ),
+});
+
+/**
+ * The provider that judges the fields a norm describes. Required when a norm
+ * gives a string, list or record field a description.
+ *
+ * @category Decision provider variables
+ */
+type DecisionProviderVariables = Config.Config.Success<
+  typeof decisionProviderEnvironment
+>;
+
 /** The settings the daemon started with. */
 export class Settings extends Context.Tag("Settings")<
   Settings,
@@ -68,37 +154,6 @@ export function startupError(error: string | ConfigError.ConfigError) {
 export function settingsError(message: string) {
   return new SettingsError({ message });
 }
-
-const serverEnvironment = Config.all({
-  /** The address to listen on. */
-  SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
-  /** The port to listen on. */
-  SHARNESS_PORT: Config.port("SHARNESS_PORT"),
-  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
-  SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
-  /**
-   * The adapters to serve, separated by commas: `mcp`, `pap` and
-   * `pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
-   */
-  SHARNESS_ADAPTERS: Config.array(
-    Config.literal("mcp", "pap", "pap-direct")(),
-    "SHARNESS_ADAPTERS",
-  ),
-  /**
-   * Optional. The directory of norms and signatures. Without it, the server
-   * has the built-in `message` norm and no signatures.
-   */
-  SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
-    Config.withDefault(undefined),
-  ),
-});
-
-/**
- * What every daemon reads.
- *
- * @category Server variables
- */
-type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 
 /** Reads the variables, and fails with the ones that are missing or invalid. */
 function read<A>(variables: Config.Config<A>) {
@@ -202,10 +257,6 @@ function readSignatures(directory: string) {
   });
 }
 
-const parseJson = Schema.decodeUnknown(Schema.parseJson());
-
-const decodeSignatures = Schema.decodeUnknown(signatureSettings);
-
 /** The decision provider's settings, if its model is set. */
 function readDecisionProvider() {
   return Effect.gen(function* () {
@@ -230,57 +281,6 @@ function readDecisionProvider() {
     };
   });
 }
-
-const decisionProviderEnvironment = Config.all({
-  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
-  SHARNESS_DECISION_PROVIDER_MODEL: Config.nonEmptyString(
-    "SHARNESS_DECISION_PROVIDER_MODEL",
-  ),
-  /** The provider's API key. */
-  SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
-    Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
-  ),
-  /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
-  SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
-    "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
-  ).pipe(
-    Config.validate({
-      message: "Expected a number from 0.5 to 1",
-      validation: (probability) => probability >= 0.5 && probability <= 1,
-    }),
-    Config.withDefault(undefined),
-  ),
-  /** Default 15000. The time all of one check's requests may take together. */
-  SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
-    "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
-  ).pipe(
-    Config.validate({
-      message: "Expected a positive integer",
-      validation: (milliseconds) => milliseconds > 0,
-    }),
-    Config.withDefault(undefined),
-  ),
-  /** From 1 to 32, default 4. How many checks may ask the provider at once. */
-  SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
-    "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
-  ).pipe(
-    Config.validate({
-      message: "Expected an integer from 1 to 32",
-      validation: (checks) => checks >= 1 && checks <= 32,
-    }),
-    Config.withDefault(undefined),
-  ),
-});
-
-/**
- * The provider that judges the fields a norm describes. Required when a norm
- * gives a string, list or record field a description.
- *
- * @category Decision provider variables
- */
-type DecisionProviderVariables = Config.Config.Success<
-  typeof decisionProviderEnvironment
->;
 
 /** What to fix in the environment, one sentence for each variable. */
 function problemsIn(error: ConfigError.ConfigError): readonly string[] {

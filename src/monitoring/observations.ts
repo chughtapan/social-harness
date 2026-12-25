@@ -9,6 +9,8 @@ import {
 } from "../events.js";
 import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
 
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
+
 /**
  * A stored message with its firewall result.
  *
@@ -77,8 +79,6 @@ function observationOf(
     endsInstance: effect?.endInstance === true,
   };
 }
-
-const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
  * A stored message the firewall allowed.

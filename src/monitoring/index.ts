@@ -20,6 +20,9 @@ import {
 /** The schema of a deployment's signatures. */
 export { signatureSettings } from "./signatures.js";
 
+/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+const PAUSE = "1 second";
+
 /**
  * Runs the signatures on every event in the store. `readHistory` reads only the
  * events stored before the service accepted traffic. They update features, and
@@ -63,9 +66,6 @@ interface MonitorContext {
   readonly observationOf: ReturnType<typeof observationBuilder>;
   readonly findingsAt: ReturnType<typeof signatureRunner>;
 }
-
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
-const PAUSE = "1 second";
 
 /** Tries again until the database answers, and logs each failure. */
 function retried<A, E extends { readonly _tag: string }>(

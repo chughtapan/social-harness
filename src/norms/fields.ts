@@ -5,6 +5,34 @@
 
 import type { JSONSchema } from "effect";
 
+const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
+
+const DATE_PATTERN = new RegExp(`^${DATE}$`, "u");
+
+const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)`;
+const TIME_PATTERN = new RegExp(`^${TIME}$`, "u");
+
+const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
+
+const LAST_COMPONENT_PATTERN = /\d[A-Z]$/u;
+const DURATION_DATE_PATTERN = /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u;
+const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u;
+
+/**
+ * Whether text is written in each format a string field can require, as JSON
+ * Schema defines them: an RFC 3339 `date`, `time` or `date-time`, or an ISO
+ * 8601 `duration`. A date must exist, so `2026-02-30` is not one. Letters are
+ * upper case.
+ */
+export const formats = {
+  date: isDate,
+  time: isTime,
+  "date-time": isDateTime,
+  duration: isDuration,
+};
+/** One of {@link formats}. */
+export type Format = keyof typeof formats;
+
 /**
  * One field of a message type or of a record. A message must include it unless it is
  * `optional`. `description` says what the field should contain, and the
@@ -92,27 +120,9 @@ function shapeSchema(shape: Shape): JSONSchema.JsonSchema7 {
   }
 }
 
-/**
- * Whether text is written in each format a string field can require, as JSON
- * Schema defines them: an RFC 3339 `date`, `time` or `date-time`, or an ISO
- * 8601 `duration`. A date must exist, so `2026-02-30` is not one. Letters are
- * upper case.
- */
-export const formats = {
-  date: isDate,
-  time: isTime,
-  "date-time": isDateTime,
-  duration: isDuration,
-};
-/** One of {@link formats}. */
-export type Format = keyof typeof formats;
-
 function isTime(text: string): boolean {
   return TIME_PATTERN.test(text);
 }
-
-const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)`;
-const TIME_PATTERN = new RegExp(`^${TIME}$`, "u");
 
 function isDateTime(text: string): boolean {
   if (!DATE_TIME_PATTERN.test(text)) {
@@ -121,9 +131,6 @@ function isDateTime(text: string): boolean {
   const date = text.slice(0, "YYYY-MM-DD".length);
   return isDate(date);
 }
-
-const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
-const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
 
 function isDate(text: string): boolean {
   if (!DATE_PATTERN.test(text)) {
@@ -137,8 +144,6 @@ function isDate(text: string): boolean {
   return midnight.toISOString().startsWith(text);
 }
 
-const DATE_PATTERN = new RegExp(`^${DATE}$`, "u");
-
 /** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */
 function isDuration(text: string): boolean {
   // This refuses `P` and `P1DT`, which the patterns of the two parts accept.
@@ -151,7 +156,3 @@ function isDuration(text: string): boolean {
   }
   return timePart === undefined || DURATION_TIME_PATTERN.test(timePart);
 }
-
-const LAST_COMPONENT_PATTERN = /\d[A-Z]$/u;
-const DURATION_DATE_PATTERN = /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u;
-const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u;

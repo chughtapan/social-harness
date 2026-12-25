@@ -65,6 +65,144 @@ import {
 } from "../../messages.js";
 import { isSay, type Norms, normsSkill, say } from "../../norms/index.js";
 
+const papDirectEnvironment = Config.all({
+  /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
+  SHARNESS_PAP_DIRECT_URL: Config.url("SHARNESS_PAP_DIRECT_URL"),
+  /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
+  SHARNESS_PAP_DIRECT_IDENTIFIER: Config.nonEmptyString(
+    "SHARNESS_PAP_DIRECT_IDENTIFIER",
+  ),
+  /** Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. */
+  SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: Config.boolean(
+    "SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS",
+  ).pipe(Config.withDefault(false)),
+});
+
+/**
+ * What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+ * Agents itself, while the Server Agent uses MCP.
+ *
+ * @category PAP variables
+ */
+type PapDirectVariables = Config.Config.Success<typeof papDirectEnvironment>;
+
+/** What the `pap-direct` adapter reads from the environment. */
+export const papDirectSetting = Config.map(
+  papDirectEnvironment,
+  (direct: PapDirectVariables) => ({
+    url: direct.SHARNESS_PAP_DIRECT_URL,
+    identifier: direct.SHARNESS_PAP_DIRECT_IDENTIFIER,
+    allowLoopbackAgents: direct.SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS,
+  }),
+);
+
+type EndpointsSetting = Config.Config.Success<typeof papDirectSetting>;
+
+const papEnvironment = Config.all({
+  /** The key the PAP server presents as a bearer token. */
+  SHARNESS_PAP_API_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
+  ),
+});
+
+/**
+ * What the `pap` adapter reads. It serves `POST /pap/messages` to an
+ * existing PAP server.
+ *
+ * @category PAP variables
+ */
+type PapVariables = Config.Config.Success<typeof papEnvironment>;
+
+const ACTIONS = new Map<string, Action>([
+  ["POST messages", "messages"],
+  ["POST close", "close"],
+  ["POST handoff", "handoff"],
+  ["POST handoff/cancel", "handoff"],
+  ["GET events", "events"],
+]);
+
+const decodeAgentCard = Schema.decodeUnknown(AgentCard);
+
+const isIssuedConversationId = Schema.is(IssuedConversationId);
+
+const isCursor = Schema.is(cursorSchema);
+
+const RESPONDER = { handoff: "none", responder: "agent" } as const;
+
+const agentAuthor = Schema.Struct({ type: Schema.Literal("agent") });
+
+/** A string with no unpaired surrogates, which UTF-8 cannot encode. */
+const wellFormedString = Schema.String.pipe(
+  Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
+    identifier: "WellFormedUnicodeString",
+  }),
+);
+
+/** The largest size of a message's text, measured in bytes of its JSON encoding. */
+const MAXIMUM_TEXT_BYTES = 32_768;
+
+/** Text must fit its JSON representation before the adapter maps it to a message. */
+const messageText = wellFormedString.pipe(
+  Schema.filter(
+    (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
+  ),
+);
+
+const messageContent = Schema.Struct({
+  text: Schema.optional(messageText),
+  data: Schema.optional(MessageFields),
+});
+
+type MessageContent = typeof messageContent.Type;
+
+const clientPost = Schema.Struct({
+  id: MsgId.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
+  message: Schema.optional(
+    Schema.Struct({ ...messageContent.fields, author: agentAuthor }),
+  ),
+  parent_conversation_id: Schema.optional(Schema.String),
+});
+
+type ClientPost = typeof clientPost.Type;
+
+const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
+
+const storedReceipt = Schema.Struct({ digest: Schema.String });
+
+const decodeStoredReceipt = Schema.decodeUnknown(storedReceipt);
+
+const SKILL_CACHING = { "cache-control": "max-age=300" };
+
+const clientClaims = Schema.Struct({
+  iss: ClientId,
+  sub: UserId,
+  agent_id: AgentId,
+}).pipe(Schema.rename({ iss: "clientId", sub: "userId", agent_id: "agentId" }));
+
+const serverSubmission = Schema.Struct({
+  conversationId: ConversationId,
+  id: MsgId,
+  sender: Schema.Union(clientClaims, Schema.Literal("server")),
+  message: Schema.Struct({
+    ...messageContent.fields,
+    author: Schema.optional(agentAuthor),
+  }),
+});
+
+const decodeSubmission = Schema.decodeUnknownOption(
+  Schema.parseJson(serverSubmission),
+);
+
+const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
+
+const RESPONSE_STATUS = {
+  allowed: 200,
+  blocked: 200,
+  unknown_conversation: 404,
+  closed: 400,
+  unavailable: 503,
+};
+
 /** Paths and fetch handler mounted on the daemon's listener. */
 interface ClientAgentEndpoints {
   readonly paths: readonly string[];
@@ -144,37 +282,6 @@ export function mountClientAgentEndpoints(
   app.use(refuseUnreadableBody);
 }
 
-const papDirectEnvironment = Config.all({
-  /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
-  SHARNESS_PAP_DIRECT_URL: Config.url("SHARNESS_PAP_DIRECT_URL"),
-  /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
-  SHARNESS_PAP_DIRECT_IDENTIFIER: Config.nonEmptyString(
-    "SHARNESS_PAP_DIRECT_IDENTIFIER",
-  ),
-  /** Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. */
-  SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: Config.boolean(
-    "SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS",
-  ).pipe(Config.withDefault(false)),
-});
-
-/**
- * What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
- * Agents itself, while the Server Agent uses MCP.
- *
- * @category PAP variables
- */
-type PapDirectVariables = Config.Config.Success<typeof papDirectEnvironment>;
-
-/** What the `pap-direct` adapter reads from the environment. */
-export const papDirectSetting = Config.map(
-  papDirectEnvironment,
-  (direct: PapDirectVariables) => ({
-    url: direct.SHARNESS_PAP_DIRECT_URL,
-    identifier: direct.SHARNESS_PAP_DIRECT_IDENTIFIER,
-    allowLoopbackAgents: direct.SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS,
-  }),
-);
-
 /** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
 export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
   app: Express,
@@ -191,29 +298,12 @@ export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
   );
 });
 
-const papEnvironment = Config.all({
-  /** The key the PAP server presents as a bearer token. */
-  SHARNESS_PAP_API_KEY: Config.redacted(
-    Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
-  ),
-});
-
-/**
- * What the `pap` adapter reads. It serves `POST /pap/messages` to an
- * existing PAP server.
- *
- * @category PAP variables
- */
-type PapVariables = Config.Config.Success<typeof papEnvironment>;
-
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
 interface EndpointsOptions extends EndpointsSetting {
   readonly conversations: Conversations;
   readonly norms: Norms;
   readonly ca?: string;
 }
-
-type EndpointsSetting = Config.Config.Success<typeof papDirectSetting>;
 
 /** What requests to one PAP endpoint share. */
 interface EndpointContext {
@@ -293,14 +383,6 @@ function routeOf(method: string, url: URL, conversationsPath: string) {
   return { action, id, url };
 }
 
-const ACTIONS = new Map<string, Action>([
-  ["POST messages", "messages"],
-  ["POST close", "close"],
-  ["POST handoff", "handoff"],
-  ["POST handoff/cancel", "handoff"],
-  ["GET events", "events"],
-]);
-
 type Action = "messages" | "close" | "handoff" | "events";
 
 const verifySession = Effect.fn("verifySession")(function* (
@@ -334,8 +416,6 @@ const verifySession = Effect.fn("verifySession")(function* (
   return yield* Effect.mapError(decoding, invalidSession);
 });
 
-const decodeAgentCard = Schema.decodeUnknown(AgentCard);
-
 function invalidSession(cause: unknown) {
   const description =
     cause instanceof SessionError
@@ -364,8 +444,6 @@ const ownedConversation = Effect.fn("papOwner")(function* (
   }
   return { id, closed: state.closed };
 });
-
-const isIssuedConversationId = Schema.is(IssuedConversationId);
 
 /** Validate the cursor before accepting a send that can wait for events. */
 const answerConversationRequest = Effect.fn("papConversation")(function* (
@@ -451,8 +529,6 @@ function readQuery(searchParams: URLSearchParams) {
   });
 }
 
-const isCursor = Schema.is(cursorSchema);
-
 /** Fails unless the cursor is that of an event the client can see in the conversation. */
 function requireVisibleCursor(
   conversations: Conversations,
@@ -500,8 +576,6 @@ function readEventPage(
     } satisfies ConversationEventPage;
   });
 }
-
-const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
 function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
   const common = {
@@ -584,44 +658,6 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   );
 });
 
-const agentAuthor = Schema.Struct({ type: Schema.Literal("agent") });
-
-/** A string with no unpaired surrogates, which UTF-8 cannot encode. */
-const wellFormedString = Schema.String.pipe(
-  Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
-    identifier: "WellFormedUnicodeString",
-  }),
-);
-
-/** Text must fit its JSON representation before the adapter maps it to a message. */
-const messageText = wellFormedString.pipe(
-  Schema.filter(
-    (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
-  ),
-);
-
-/** The largest size of a message's text, measured in bytes of its JSON encoding. */
-const MAXIMUM_TEXT_BYTES = 32_768;
-
-const messageContent = Schema.Struct({
-  text: Schema.optional(messageText),
-  data: Schema.optional(MessageFields),
-});
-
-type MessageContent = typeof messageContent.Type;
-
-const clientPost = Schema.Struct({
-  id: MsgId.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
-  message: Schema.optional(
-    Schema.Struct({ ...messageContent.fields, author: agentAuthor }),
-  ),
-  parent_conversation_id: Schema.optional(Schema.String),
-});
-
-type ClientPost = typeof clientPost.Type;
-
-const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
-
 /**
  * The conversation of the request that first used the key, or nothing if none
  * has. Fails if that request was a different one.
@@ -649,10 +685,6 @@ function originalConversation(
     return stored.conversationId;
   });
 }
-
-const storedReceipt = Schema.Struct({ digest: Schema.String });
-
-const decodeStoredReceipt = Schema.decodeUnknown(storedReceipt);
 
 /** Does what the request asks, and returns the ID of its conversation. */
 function performPost(
@@ -739,8 +771,6 @@ function answerSkillRequest(
   return new Response(body, { headers });
 }
 
-const SKILL_CACHING = { "cache-control": "max-age=300" };
-
 /** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
 function clientResolver(options: EndpointsOptions): ResolveClient {
   const { allowLoopbackAgents, ca } = options;
@@ -818,36 +848,6 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
   );
   return { status: RESPONSE_STATUS[result.type], body: result };
 });
-
-const clientClaims = Schema.Struct({
-  iss: ClientId,
-  sub: UserId,
-  agent_id: AgentId,
-}).pipe(Schema.rename({ iss: "clientId", sub: "userId", agent_id: "agentId" }));
-
-const serverSubmission = Schema.Struct({
-  conversationId: ConversationId,
-  id: MsgId,
-  sender: Schema.Union(clientClaims, Schema.Literal("server")),
-  message: Schema.Struct({
-    ...messageContent.fields,
-    author: Schema.optional(agentAuthor),
-  }),
-});
-
-const decodeSubmission = Schema.decodeUnknownOption(
-  Schema.parseJson(serverSubmission),
-);
-
-const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
-
-const RESPONSE_STATUS = {
-  allowed: 200,
-  blocked: 200,
-  unknown_conversation: 404,
-  closed: 400,
-  unavailable: 503,
-};
 
 const CONVERSATION_ERRORS = {
   closed: conversationClosed,

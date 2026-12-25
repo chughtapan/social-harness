@@ -33,6 +33,12 @@ import {
   valuesIn,
 } from "./message-type.js";
 
+/** The field types whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "list", "record"];
+
+/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
+const RESERVED = ["type", "sender", "recipient"];
+
 /** The server’s published norms and their text rules. */
 export interface Norms {
   readonly published: ReadonlyArray<Norm & { readonly document: string }>;
@@ -119,9 +125,6 @@ function textRulesOf(
   }
   return rules;
 }
-
-/** The field types whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "list", "record"];
 
 function textRulesFor(
   textRules: TextRulesByMessageType,
@@ -266,9 +269,6 @@ function messageError(
   }
   return undefined;
 }
-
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
-const RESERVED = ["type", "sender", "recipient"];
 
 function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;

@@ -89,6 +89,32 @@ export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
  */
 export type WithCursor<T> = T & { readonly cursor: string };
 
+/** A closure ends the conversation for both participants. */
+export const isClosure = Schema.is(ConversationStateEvent);
+
+/** The message that a firewall event names, as the store returns it with that event. */
+const Sent = Schema.Struct({
+  cursor: Schema.String,
+  event: ConversationMessageEvent,
+});
+const CheckedMessage = Schema.Union(
+  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
+  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
+);
+const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
+
+/** The largest number of entries in a page. */
+export const PAGE_SIZE = 50;
+
+const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
+/** A canonical position in the append-only stream. */
+export const cursorSchema = Schema.String.pipe(
+  Schema.pattern(DECIMAL_POSITION),
+  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
+    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
+  }),
+);
+
 /** What a participant in the conversation sees of the event at a position. */
 export function visibleTo(
   reader: Participant,
@@ -126,9 +152,6 @@ export function visibleTo(
   return [blocked, reply];
 }
 
-/** A closure ends the conversation for both participants. */
-export const isClosure = Schema.is(ConversationStateEvent);
-
 /** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
 export function checkedMessage(event: BaseEvent) {
   if (event.type !== "allowed" && event.type !== "blocked") {
@@ -136,17 +159,6 @@ export function checkedMessage(event: BaseEvent) {
   }
   return decodeCheckedMessage(event);
 }
-
-/** The message that a firewall event names, as the store returns it with that event. */
-const Sent = Schema.Struct({
-  cursor: Schema.String,
-  event: ConversationMessageEvent,
-});
-const CheckedMessage = Schema.Union(
-  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
-  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
-);
-const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
@@ -189,15 +201,3 @@ export interface StoreReadEventsParams {
   /** Omit to start at the beginning. */
   readonly cursor?: string;
 }
-
-/** The largest number of entries in a page. */
-export const PAGE_SIZE = 50;
-
-const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
-/** A canonical position in the append-only stream. */
-export const cursorSchema = Schema.String.pipe(
-  Schema.pattern(DECIMAL_POSITION),
-  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
-    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
-  }),
-);
