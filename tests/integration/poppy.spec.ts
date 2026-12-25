@@ -44,6 +44,19 @@ const fetched = (request: Request) =>
     };
   }).pipe(Effect.provide(FetchHttpClient.layer));
 
+/** Posts a body to a PAP server's endpoint as the holder of `key`. */
+const submitTo = (endpoint: URL, key: string, body: object | string) =>
+  fetched(
+    new Request(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
 it(
   "serves personal agents over HTTP: the norms skill, their messages and the server agent's replies",
   processTrace(
@@ -118,16 +131,7 @@ it(
     Effect.gen(function* () {
       const { endpoint, apiKey } = yield* papServer();
       const submit = (body: object | string, key = apiKey) =>
-        fetched(
-          new Request(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${key}`,
-            },
-            body: typeof body === "string" ? body : JSON.stringify(body),
-          }),
-        );
+        submitTo(endpoint, key, body);
       const input = {
         conversationId: "c",
         id: "first",
@@ -200,21 +204,12 @@ it(
         },
       });
       for (const conversationId of ["one", "two"]) {
-        const sent = yield* fetched(
-          new Request(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
-            },
-            body: JSON.stringify({
-              conversationId,
-              id: `message-${conversationId}`,
-              sender: { iss: "app", sub: "user", agent_id: "agent" },
-              message: { text: "Hi" },
-            }),
-          }),
-        );
+        const sent = yield* submitTo(endpoint, apiKey, {
+          conversationId,
+          id: `message-${conversationId}`,
+          sender: { iss: "app", sub: "user", agent_id: "agent" },
+          message: { text: "Hi" },
+        });
         expect(sent.body).toMatchObject({ type: "allowed" });
       }
       const alerts =

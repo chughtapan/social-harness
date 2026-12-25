@@ -428,10 +428,10 @@ function evaluateCondition(
   check: (test: Test) => boolean | undefined,
 ): boolean | undefined {
   if ("and" in required) {
-    return evaluateAnd(required.and, check);
+    return evaluateParts(required.and, check, false);
   }
   if ("or" in required) {
-    return evaluateOr(required.or, check);
+    return evaluateParts(required.or, check, true);
   }
   if ("not" in required) {
     const result = evaluateCondition(required.not, check);
@@ -440,34 +440,17 @@ function evaluateCondition(
   return check(required);
 }
 
-/** False at the first condition that fails, which skips the rest. */
-function evaluateAnd(
+/** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
+function evaluateParts(
   parts: readonly Condition[],
   check: (test: Test) => boolean | undefined,
+  decisive: boolean,
 ): boolean | undefined {
-  let result: boolean | undefined = true;
+  let result: boolean | undefined = !decisive;
   for (const part of parts) {
     const partResult = evaluateCondition(part, check);
-    if (partResult === false) {
-      return false;
-    }
-    if (partResult === undefined) {
-      result = undefined;
-    }
-  }
-  return result;
-}
-
-/** True at the first condition that holds, which skips the rest. */
-function evaluateOr(
-  parts: readonly Condition[],
-  check: (test: Test) => boolean | undefined,
-): boolean | undefined {
-  let result: boolean | undefined = false;
-  for (const part of parts) {
-    const partResult = evaluateCondition(part, check);
-    if (partResult === true) {
-      return true;
+    if (partResult === decisive) {
+      return decisive;
     }
     if (partResult === undefined) {
       result = undefined;

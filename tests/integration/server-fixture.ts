@@ -21,7 +21,7 @@
 
 import type { TestContext } from "vitest";
 import { FileSystem } from "@effect/platform";
-import { NodeContext, NodeFileSystem } from "@effect/platform-node";
+import { NodeContext } from "@effect/platform-node";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -51,7 +51,7 @@ import { issuerFixture, requiredScope } from "../support/issuer.js";
 const CONVERSATION_EVENT = "org.social-harness/conversation";
 
 /** A fixture failure, with the child's output when it has any. */
-export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
+class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
   readonly message: string;
   readonly cause?: unknown;
 }> {}
@@ -60,13 +60,13 @@ export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
 export const SERVER_AGENT_OWNER = "server-agent-owner";
 
 /** A child process and everything it has printed. */
-export interface RunningProcess {
+interface RunningProcess {
   readonly child: ChildProcess;
   readonly logs: () => string;
 }
 
 /** A signed-in owner, with the Events extension of its connection. */
-export interface Subscriber extends SignedIn {
+interface Subscriber extends SignedIn {
   readonly events: EventsClientExtension;
 }
 
@@ -225,15 +225,7 @@ const awaitListening = Effect.fn("awaitListening")(
       return yield* new ProcessTestError({
         message: `process exited before listening\n${running.logs()}`,
       });
-    }).pipe(
-      Effect.timeoutFail({
-        duration: READINESS_TIMEOUT,
-        onTimeout: () =>
-          new ProcessTestError({
-            message: `process timed out before listening\n${running.logs()}`,
-          }),
-      }),
-    ),
+    }).pipe(withinReadiness(running, "process timed out before listening")),
 );
 
 /** Runs a server that must exit instead of serving, and gives its exit code and output. */
@@ -243,16 +235,18 @@ const startupFailure = (
   Effect.gen(function* () {
     const running = yield* spawned;
     yield* waitForExit(running).pipe(
-      Effect.timeoutFail({
-        duration: READINESS_TIMEOUT,
-        onTimeout: () =>
-          new ProcessTestError({
-            message: `server did not exit\n${running.logs()}`,
-          }),
-      }),
+      withinReadiness(running, "server did not exit"),
     );
     return { exitCode: running.child.exitCode, logs: running.logs() };
   }).pipe(Effect.withSpan("startupFailure"));
+
+/** Fails with `problem` and the child's output when thirty seconds pass. */
+const withinReadiness = (running: RunningProcess, problem: string) =>
+  Effect.timeoutFail({
+    duration: READINESS_TIMEOUT,
+    onTimeout: () =>
+      new ProcessTestError({ message: `${problem}\n${running.logs()}` }),
+  });
 
 /**
  * Writes `initial` as the settings file at `file` and returns the
@@ -402,7 +396,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
     signInAs,
   };
-}, Effect.provide(NodeFileSystem.layer));
+});
 
 /** Teardown waits for every scoped child after a test is interrupted. */
 const TEARDOWN_TIMEOUT_MS = 60_000;

@@ -99,20 +99,47 @@ interface ToolContext {
   readonly skillText: string;
 }
 
-/** A tool's description and the schemas of its input and output. */
+/** A tool's description and its schemas in the form the MCP SDK takes. */
 interface ToolDefinition<A, I, B, J> {
   readonly description: string;
-  readonly input: Schema.Schema<A, I>;
-  readonly output: Schema.Schema<B, J>;
-  readonly readOnly?: true;
+  readonly inputSchema: StandardSchemaWithJSON<I, A>;
+  readonly outputSchema: StandardSchemaWithJSON<J, B>;
+  readonly annotations?: typeof READ_ONLY;
 }
+
+const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+
+/** Every connection registers these, so their schemas are converted once. */
+const READ_SKILL = {
+  description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
+  inputSchema: standardSchema(skillInput),
+  outputSchema: standardSchema(skillOutput),
+  annotations: READ_ONLY,
+};
+const SEND_MESSAGE = {
+  description:
+    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+  inputSchema: standardSchema(sendInput),
+  outputSchema: standardSchema(conversationReference),
+};
+const READ_EVENTS = {
+  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+  inputSchema: standardSchema(readInput),
+  outputSchema: standardSchema(readOutput),
+  annotations: READ_ONLY,
+};
+const CLOSE_CONVERSATION = {
+  description: "Close a conversation. Its history stays readable.",
+  inputSchema: standardSchema(conversationReference),
+  outputSchema: standardSchema(conversationReference),
+};
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler: (
   conversations: Conversations,
   serverAgent: ServerAgent,
   norms: Norms,
-) => Effect.Effect<McpHandler, Error> = Effect.fn("mcpHandler")(
+) => Effect.Effect<McpHandler, string> = Effect.fn("mcpHandler")(
   function* (conversations, serverAgent, norms) {
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);
@@ -141,7 +168,7 @@ function loadSkillCatalog(skillText: string) {
       const skillFiles = memorySkillFiles({ "norms/SKILL.md": skillText });
       return SkillCatalog.load(skillFiles, { strict: true });
     },
-    catch: () => new Error("Could not load the norms skill."),
+    catch: () => "Could not load the norms skill.",
   });
 }
 
@@ -237,47 +264,19 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
 
 function registerTools(context: ToolContext) {
   const { conversations, caller, skillText } = context;
-  registerTool(
-    context,
-    "read_skill",
-    {
-      description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
-      input: skillInput,
-      output: skillOutput,
-      readOnly: true,
-    },
-    () => Effect.succeed({ text: skillText }),
+  registerTool(context, "read_skill", READ_SKILL, () =>
+    Effect.succeed({ text: skillText }),
   );
-  registerTool(
-    context,
-    "send_message",
-    {
-      description:
-        "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
-      input: sendInput,
-      output: conversationReference,
-    },
-    (input) => sendMessage(conversations, caller, input),
+  registerTool(context, "send_message", SEND_MESSAGE, (input) =>
+    sendMessage(conversations, caller, input),
   );
-  registerTool(
-    context,
-    "read_events",
-    {
-      description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
-      input: readInput,
-      output: readOutput,
-      readOnly: true,
-    },
-    (input) => readEventResult(conversations, caller, input, PAGE_SIZE),
+  registerTool(context, "read_events", READ_EVENTS, (input) =>
+    readEventResult(conversations, caller, input, PAGE_SIZE),
   );
   registerTool(
     context,
     "close_conversation",
-    {
-      description: "Close a conversation. Its history stays readable.",
-      input: conversationReference,
-      output: conversationReference,
-    },
+    CLOSE_CONVERSATION,
     ({ conversationId }) =>
       closeConversation(conversations, caller, conversationId),
   );
@@ -318,22 +317,12 @@ function registerTool<A, I, B extends object, J extends object, E>(
   tool: ToolDefinition<A, I, B, J>,
   execute: (input: A) => Effect.Effect<B, E>,
 ) {
-  const inputSchema = standardSchema(tool.input);
-  const outputSchema: StandardSchemaWithJSON<object, object> = standardSchema(
-    tool.output,
-  );
-  const annotations = tool.readOnly && {
-    readOnlyHint: true,
-    openWorldHint: false,
-  };
-  mcp.registerTool(
-    name,
-    { description: tool.description, inputSchema, outputSchema, annotations },
-    (input, { mcpReq }) => {
-      const answering = toolResult(execute(input));
-      return run(answering, { signal: mcpReq.signal });
-    },
-  );
+  const outputSchema: StandardSchemaWithJSON<object, object> =
+    tool.outputSchema;
+  mcp.registerTool(name, { ...tool, outputSchema }, (input, { mcpReq }) => {
+    const answering = toolResult(execute(input));
+    return run(answering, { signal: mcpReq.signal });
+  });
 }
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */

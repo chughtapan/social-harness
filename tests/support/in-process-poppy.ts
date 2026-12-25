@@ -11,7 +11,7 @@ import {
   inProcessServer,
   type InProcessServerOptions,
 } from "./in-process-server.js";
-import { poppyAgent, type Signing } from "./poppy-agent.js";
+import { poppyAgent, type RequestOptions } from "./poppy-agent.js";
 
 /** The PAP conversation ID in an accepted response. */
 export const conversationIdOf = (body: unknown) =>
@@ -35,13 +35,6 @@ export const COMPANY = "https://company.test";
 interface Answered {
   readonly status: number;
   readonly body: Readonly<Record<string, unknown>> | null;
-}
-
-/** Who sends a request, what it carries and how it is signed. */
-interface CallOptions {
-  readonly userId?: string;
-  readonly body?: object;
-  readonly signing?: Signing;
 }
 
 /** A JSON object a response carries. */
@@ -82,14 +75,13 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const call = (
     method: string,
     path: string,
-    { userId = "user-one", body, signing }: CallOptions = {},
+    options: Partial<RequestOptions> = {},
   ) =>
     Effect.gen(function* () {
       const url = `${POPPY_URL}${path}`;
       const request = yield* agent.request(method, url, {
-        userId,
-        body,
-        signing,
+        userId: "user-one",
+        ...options,
       });
       return yield* send(request);
     });

@@ -20,7 +20,7 @@ import {
 } from "./norms/index.js";
 
 interface CheckSettings {
-  readonly provider?: DecisionProvider;
+  readonly provider: DecisionProvider;
   readonly minimumProbability?: number;
   readonly maximumConcurrentChecks?: number;
 }
@@ -105,7 +105,7 @@ const PROVIDER_INSTRUCTIONS =
 /** What the text rule checks of one server share. */
 interface TextRuleContext {
   readonly textRulesFor: Norms["textRulesFor"];
-  readonly provider?: DecisionProvider;
+  readonly provider: DecisionProvider;
   readonly minimumProbability: number;
   /** One permit for each check that may run at once. */
   readonly permits: Effect.Semaphore;
@@ -217,9 +217,6 @@ const askProvider = Effect.fnUntraced(function* (
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {
-  if (provider === undefined) {
-    return yield* new DecisionProviderError({ transient: false });
-  }
   const questions = Object.fromEntries(
     rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
   );

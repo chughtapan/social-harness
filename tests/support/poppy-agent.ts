@@ -38,7 +38,7 @@ export interface Signing {
 }
 
 /** Whose request it is, what it carries and how it is signed. */
-interface RequestOptions {
+export interface RequestOptions {
   readonly userId: string;
   readonly body?: object;
   readonly signing?: Signing;
