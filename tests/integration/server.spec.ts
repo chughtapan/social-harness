@@ -73,11 +73,11 @@ it(
         expect(refused.logs).toContain(said);
       }
 
-      sharnessd.configure({
+      const served = {
         SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
         ...directory("nested"),
-      });
-      const running = yield* sharnessd.start();
+      };
+      const running = yield* sharnessd.start(served);
       expect(running.logs()).toContain("directory revision r1");
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const shown = yield* callTool(server, "read_skill", {
@@ -85,7 +85,7 @@ it(
       });
       expect(shown.text).toContain(describedNorm.trim());
 
-      const occupied = yield* sharnessd.startupFailure();
+      const occupied = yield* sharnessd.startupFailure(served);
       expect(occupied.exitCode).toBe(1);
       expect(occupied.logs).toContain(`could not listen on ${sharnessd.host}`);
     }),
@@ -151,8 +151,7 @@ it(
       const tokens = (client: string) => ({
         SHARNESS_MCP_LOCAL_TOKENS: `${SERVER_AGENT_OWNER}=test-server,client=${client}`,
       });
-      daemon.configure(tokens("test-client"));
-      const first = yield* daemon.start();
+      const first = yield* daemon.start(tokens("test-client"));
       const server = yield* daemon.connectWith("test-server");
       const client = yield* daemon.connectWith("test-client");
       const { conversationId } = yield* send(client, { message: say("Hello") });
@@ -161,8 +160,7 @@ it(
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
-      daemon.configure(tokens("rotated-client"));
-      yield* daemon.start();
+      yield* daemon.start(tokens("rotated-client"));
       const rotated = yield* daemon.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
       const retired = yield* HttpClientRequest.post(daemon.endpoint).pipe(

@@ -62,16 +62,16 @@ it(
   processTrace(
     Effect.gen(function* () {
       const agent = yield* poppyAgent(COMPANY);
-      const sharnessd = yield* sharedServer(agent.file);
+      const sharnessd = yield* sharedServer();
       const local = `http://${sharnessd.host}/poppy`;
       const url = `https://${sharnessd.host}/poppy`;
-      sharnessd.configure({
+      yield* sharnessd.start({
+        NODE_EXTRA_CA_CERTS: agent.file,
         SHARNESS_ADAPTERS: "mcp,pap-direct",
         SHARNESS_PAP_DIRECT_URL: url,
         SHARNESS_PAP_DIRECT_IDENTIFIER: COMPANY,
         SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: "true",
       });
-      yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const call = (method: string, path: string, body?: object) =>
         Effect.gen(function* () {
@@ -133,11 +133,10 @@ it(
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
-      sharnessd.configure({
+      yield* sharnessd.start({
         SHARNESS_ADAPTERS: "mcp,pap",
         SHARNESS_PAP_API_KEY: "shared-daemon-key",
       });
-      yield* sharnessd.start();
       const endpoint = new URL("/pap/messages", sharnessd.endpoint);
       const input = {
         conversationId: "shared",

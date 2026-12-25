@@ -5,11 +5,11 @@
  * and returns it without starting it:
  *
  * - `directory`: a directory of its own.
- * - `start()`: runs the process until its scope closes or `stopProcess` stops
- *   it. Starting again serves the same database.
+ * - `start(changes)`: runs the process with `changes` to its environment until
+ *   its scope closes or `stopProcess` stops it. Starting again serves the same
+ *   database.
  * - `startupFailure(changes)`: runs a process with `changes` to its environment
  *   that must exit before it listens, and returns its exit code and output.
- * - `configure(changes)`: changes the environment of every later start.
  * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
  *   agent's, and any other is a client's.
  *
@@ -65,6 +65,9 @@ export const PROCESS_TEST_TIMEOUT_MS = 180_000;
 
 /** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
+
+/** The environment variables of a child process. */
+type Environment = Readonly<Record<string, string>>;
 
 /** A child process and everything it has printed. */
 interface RunningProcess {
@@ -179,7 +182,7 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
  * as a timed-out test's is, first prints the child's output.
  */
 const managedProcess = Effect.fn("managedProcess")(function* (
-  environment: Readonly<Record<string, string>>,
+  environment: Environment,
 ) {
   const child = spawn(process.execPath, [SERVER_MAIN], {
     cwd: WORKSPACE_ROOT,
@@ -232,9 +235,9 @@ const awaitListening = Effect.fn("awaitListening")(
 
 /** Runs a server that must exit instead of serving, and gives its exit code and output. */
 const startupFailure = Effect.fn("startupFailure")(function* (
-  spawned: Effect.Effect<RunningProcess, never, Scope.Scope>,
+  environment: Environment,
 ) {
-  const running = yield* spawned;
+  const running = yield* managedProcess(environment);
   yield* waitForExit(running).pipe(
     withinReadiness(running, "server did not exit"),
   );
@@ -306,9 +309,7 @@ export const papServer = Effect.fn("papServer")(function* (
  * with tokens from its own test issuer. The scope removes its directory and
  * stops its issuer and every process and connection it started.
  */
-export const sharedServer = Effect.fn("sharedServer")(function* (
-  extraCa?: string,
-) {
+export const sharedServer = Effect.fn("sharedServer")(function* () {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem
     .makeTempDirectoryScoped({ prefix: "sharness-server-" })
@@ -324,8 +325,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
-  let environment: Readonly<Record<string, string>> = {
-    ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
+  const environment: Environment = {
     SHARNESS_HOST: LOOPBACK_HOST,
     SHARNESS_PORT: String(port),
     SHARNESS_ADAPTERS: "mcp",
@@ -336,12 +336,6 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     SHARNESS_MCP_SERVER_AGENT_SUBJECT: SERVER_AGENT_OWNER,
     SHARNESS_DECISION_PROVIDER_KEY: "private-decision-provider-key",
   };
-  const configure = (changes: Readonly<Record<string, string>>) => {
-    environment = { ...environment, ...changes };
-  };
-  const spawnedWith = (changes: Readonly<Record<string, string>>) =>
-    Effect.suspend(() => managedProcess({ ...environment, ...changes }));
-  const spawned = spawnedWith({});
   const bearer = (owner: string, claims: TokenClaims = {}) =>
     issuer
       .token(owner, resource, claims)
@@ -349,8 +343,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
         Effect.map(Redacted.make),
         Effect.mapError(failed(`could not issue a token for ${owner}`)),
       );
-  const start = Effect.fn("start")(function* () {
-    const running = yield* spawned;
+  const start = Effect.fn("start")(function* (changes: Environment = {}) {
+    const running = yield* managedProcess({ ...environment, ...changes });
     yield* awaitListening(running, endpoint);
     return running;
   });
@@ -366,9 +360,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     host: `${LOOPBACK_HOST}:${port}`,
     bearer,
     start,
-    startupFailure: (changes: Readonly<Record<string, string>> = {}) =>
-      startupFailure(spawnedWith(changes)),
-    configure,
+    startupFailure: (changes: Environment = {}) =>
+      startupFailure({ ...environment, ...changes }),
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
     signInAs,
   };
