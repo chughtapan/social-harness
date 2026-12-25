@@ -1,14 +1,14 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
-import { Clock, Effect, Record as Records, Schema } from "effect";
+import { Clock, Effect, Schema } from "effect";
 import type { EventStore, Store } from "../database.js";
 import type {
   DecisionProvider,
   DecisionProviderError,
 } from "../decision-provider.js";
+import type { ConversationId, Message } from "../messages.js";
 import { checkedMessage } from "../events.js";
-import { type ConversationId, type Message, senderRole } from "../messages.js";
-import { MessageTypeRef, type Norms } from "../norms/index.js";
+import { isSay, MessageTypeRef, type Norms } from "../norms/index.js";
 
 const decodeInferredTypes = Schema.decodeUnknownSync(
   Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
@@ -58,11 +58,6 @@ export interface TypeInferenceSettings {
 /** The settings with the norms whose message types a text can have. */
 interface TypeInference extends TypeInferenceSettings {
   readonly norms: Norms["published"];
-}
-
-/** Whether the message fields are a `say` of the built-in `message` norm. */
-function isSay({ norm, type }: Message["fields"]) {
-  return norm === "message" && type === "say";
 }
 
 /** Asks which types a stored `say` has, and stores them in one event. */
@@ -131,9 +126,9 @@ type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
 
 /** A typed message is shown as the JSON of its fields. */
 function entryOf(message: Message): ConversationEntry {
-  const { sender, fields } = message;
-  const text = isSay(fields) ? String(fields.text) : JSON.stringify(fields);
-  return { sender: senderRole(sender), text };
+  const { fields } = message;
+  const text = isSay(fields) ? fields.text : JSON.stringify(fields);
+  return { sender: senderRole(message), text };
 }
 
 /** Asks one question for each message type the sender may use, all in one request. */
@@ -144,7 +139,7 @@ function askMessageTypes(
 ) {
   return Effect.gen(function* () {
     const { provider, norms, minimumProbability = 0.8 } = settings;
-    const sender = senderRole(message.sender);
+    const sender = senderRole(message);
     const candidates = messageTypesOf(norms, sender);
     if (candidates.length === 0) {
       return [];
@@ -170,14 +165,18 @@ function askMessageTypes(
   });
 }
 
-type Sender = ReturnType<typeof senderRole>;
+type Sender = "client" | "server";
+
+function senderRole({ sender }: Message): Sender {
+  return sender === "server" ? "server" : "client";
+}
 
 /** The message types that this sender may use. */
 function messageTypesOf(norms: Norms["published"], sender: Sender) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
-    for (const [type, definition] of Records.toEntries(messageTypes)) {
-      if (definition.sender === "either" || definition.sender === sender) {
+    for (const { name: type, sender: allowed } of messageTypes) {
+      if (allowed === "either" || allowed === sender) {
         found.push({ norm, type });
       }
     }

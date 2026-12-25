@@ -3,7 +3,7 @@
  * instance allows.
  */
 import { Either, Schema } from "effect";
-import { compileNorms, type Norm, type Norms } from "./compiler.js";
+import type { Norm, Norms } from "./compiler.js";
 import {
   type Context,
   type Facts,
@@ -12,18 +12,18 @@ import {
   MessageTypeName,
   nextFacts,
   NormName,
+  textRulesOf,
   unmet,
 } from "./message-type.js";
 
-/** A server compiles its norm documents once, at startup. */
-export {
-  compileNorms,
-  type Norm,
-  type Norms,
-  type TextRule,
-} from "./compiler.js";
+/** The built-in `message` norm and its `say`. */
+export { isSay, messageNorms, say } from "./message-norm.js";
 
-const isMessageTypeName = Schema.is(MessageTypeName);
+/** A server compiles its norm documents once, at startup. */
+export { compileNorms, type Norm, type Norms } from "./compiler.js";
+
+/** The firewall asks the decision provider about each text rule of a message. */
+export type { TextRule } from "./message-type.js";
 
 const SKILL_NAME = "norms";
 const SKILL_DESCRIPTION =
@@ -38,16 +38,6 @@ description: ${SKILL_DESCRIPTION}
 For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
 `;
 
-const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
-
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
-export const messageNorms = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-);
-
 /** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
 export const MessageTypeRef = Schema.Struct({
@@ -61,29 +51,15 @@ export const MessageTypeRef = Schema.Struct({
  */
 export type MessageTypeRef = typeof MessageTypeRef.Type;
 
-/** The facts of an instance that has not started. */
+/** The facts when no instance is active. */
 const NO_FACTS: Facts = new Map();
 
 /**
- * One execution of a norm.
+ * One execution of a norm that has started and not ended.
  *
  * @category Instances
  */
-export type Instance = NewInstance | ActiveInstance;
-
-/**
- * The norm has no active instance, so only a starting message is allowed.
- *
- * @category Instances
- */
-interface NewInstance {
-  readonly state: "new";
-  readonly norm: Norm;
-}
-
-/** @category Instances */
-interface ActiveInstance {
-  readonly state: "active";
+export interface Instance {
   readonly norm: Norm;
   readonly facts: Facts;
   /** How many messages of each type the instance has accepted. */
@@ -91,49 +67,86 @@ interface ActiveInstance {
 }
 
 /**
- * Checks a message against the instance of the norm it names.
+ * A message’s norm, message type and sender.
+ *
+ * @category Instances
+ */
+interface MessageHeader {
+  readonly norm: Norm;
+  readonly messageType: MessageType;
+  readonly sender: "client" | "server";
+}
+
+/**
+ * A message’s header and content.
+ *
+ * @category Instances
+ */
+export interface ParsedMessage {
+  readonly header: MessageHeader;
+  /** The message’s fields other than `norm` and `type`. */
+  readonly content: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Parses a message. Fails with feedback if its norm or message type is not
+ * published.
+ *
+ * @category Instances
+ */
+export function parseMessage(
+  norms: readonly Norm[],
+  message: {
+    readonly sender: unknown;
+    readonly fields: Readonly<Record<string, unknown>>;
+  },
+): Either.Either<ParsedMessage, string> {
+  const { norm: normName, type, ...content } = message.fields;
+  const norm = norms.find(({ name }) => name === normName);
+  if (norm === undefined) {
+    return Either.left("Use a published norm.");
+  }
+  const messageType = norm.messageTypes.find(({ name }) => name === type);
+  if (messageType === undefined) {
+    return Either.left(`Use a published message type for ${norm.name}.`);
+  }
+  const sender = message.sender === "server" ? "server" : "client";
+  const header: MessageHeader = { norm, messageType, sender };
+  return Either.right({ header, content });
+}
+
+/**
+ * Checks a message against the active instance of its norm, if there is one.
  * The timestamp is when the message is checked, in Unix milliseconds.
- * A starting message requires a new instance.
+ * A starting message requires that there is none.
  * Returns feedback explaining what the norm requires, or nothing if it permits the message.
  *
  * @category Instances
  */
 export function checkNorm(
-  instance: Instance,
-  message: Pick<Context, "sender" | "fields">,
+  message: ParsedMessage,
   timestamp: number,
+  instance?: Instance,
 ): readonly string[] {
-  const { norm, type, ...fields } = message.fields;
-  if (norm !== instance.norm.name) {
-    return [`Use the ${instance.norm.name} norm.`];
-  }
-  const published = messageTypeOf(instance.norm, type);
-  if (!published) {
-    return [`Use a published message type for ${instance.norm.name}.`];
-  }
-
-  const { definition } = published;
-  const feedback = fieldErrors(definition, fields);
+  const { norm, messageType, sender } = message.header;
+  const feedback = fieldErrors(messageType, message.content);
   if (feedback.length > 0) {
     return feedback;
   }
 
-  const { sender } = message;
-  if (definition.sender !== "either" && definition.sender !== sender) {
+  if (messageType.sender !== "either" && messageType.sender !== sender) {
     return [`The ${sender} may not send this message type.`];
   }
 
-  const starts = definition.effect?.startInstance === true;
-  if (starts && instance.state !== "new") {
-    return [
-      `The conversation already has an active ${instance.norm.name} instance.`,
-    ];
+  const starts = messageType.effect?.startInstance === true;
+  if (instance === undefined) {
+    return starts ? [] : [`Start a ${norm.name} instance first.`];
   }
-  if (!starts && instance.state !== "active") {
-    return [`Start a ${instance.norm.name} instance first.`];
+  if (starts) {
+    return [`The conversation already has an active ${norm.name} instance.`];
   }
-  const context = contextOf(instance, message, timestamp);
-  return instanceErrors(instance, published, context);
+  const context = contextOf(message, timestamp, instance);
+  return instanceErrors(instance, messageType, context);
 }
 
 /**
@@ -144,49 +157,28 @@ export function checkNorm(
  * @category Instances
  */
 export function updateInstance(
-  instance: Instance,
-  message: Pick<Context, "sender" | "fields">,
+  message: ParsedMessage,
   timestamp: number,
-): ActiveInstance | undefined {
-  const { norm } = instance;
-  const published = messageTypeOf(norm, message.fields.type);
-  // Only a stored message can name a type its norm no longer publishes.
-  if (!published) {
-    return instance.state === "active" ? instance : undefined;
-  }
-  const { name, definition } = published;
-  if (definition.effect?.endInstance) {
+  instance?: Instance,
+): Instance | undefined {
+  const { norm, messageType } = message.header;
+  const { name, effect } = messageType;
+  if (effect?.endInstance) {
     return undefined;
   }
 
-  const context = contextOf(instance, message, timestamp);
-  const facts = nextFacts(context, definition.effect);
-  const earlierCounts =
-    instance.state === "active" ? instance.messageCounts : [];
-  const messageCounts = new Map(earlierCounts);
+  const context = contextOf(message, timestamp, instance);
+  const facts = nextFacts(context, effect);
+  const messageCounts = new Map(instance?.messageCounts);
   const earlierCount = messageCounts.get(name) ?? 0;
   messageCounts.set(name, earlierCount + 1);
-  return { norm, state: "active", facts, messageCounts };
+  return { norm, facts, messageCounts };
 }
 
-/** Only published message types can be used in a conversation. */
-export function messageTypeOf(
-  norm: Norm,
-  name: unknown,
-): PublishedMessageType | undefined {
-  if (!isMessageTypeName(name) || !Object.hasOwn(norm.messageTypes, name)) {
-    return undefined;
-  }
-  const definition = norm.messageTypes[name];
-  if (definition === undefined) {
-    return undefined;
-  }
-  return { name, definition };
-}
-
-interface PublishedMessageType {
-  readonly name: MessageTypeName;
-  readonly definition: MessageType;
+/** The text rules of the fields the message includes. */
+export function textRulesFor({ header, content }: ParsedMessage) {
+  const typeRules = textRulesOf(header.norm.name, header.messageType);
+  return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
 }
 
 /** The norms skill both adapters publish: every published norm as its document declares it. */
@@ -201,24 +193,20 @@ export function normsSkill(norms: Norms) {
 
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
-  instance: Instance,
-  { sender, fields }: Pick<Context, "sender" | "fields">,
+  { header, content }: ParsedMessage,
   timestamp: number,
+  instance?: Instance,
 ): Context {
-  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
-  return { sender, fields, facts, timestamp };
+  const facts = instance?.facts ?? NO_FACTS;
+  return { sender: header.sender, content, facts, timestamp };
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
   instance: Instance,
-  { name, definition }: PublishedMessageType,
+  { name, maxPerInstance, precondition }: MessageType,
   context: Context,
 ): readonly string[] {
-  if (instance.state !== "active") {
-    return [];
-  }
-  const { maxPerInstance, precondition } = definition;
   const count = instance.messageCounts.get(name) ?? 0;
   if (maxPerInstance !== undefined && count >= maxPerInstance) {
     return [

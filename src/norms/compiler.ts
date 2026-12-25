@@ -9,7 +9,7 @@
  */
 
 import { Either, Record as Records } from "effect";
-import type { Field, Shape } from "./fields.js";
+import type { Shape } from "./fields.js";
 import {
   hasDuplicates,
   type MessageDeclaration,
@@ -29,24 +29,19 @@ import {
   nextFacts,
   type NormName,
   type Test,
+  textRulesOf,
   type Value,
   valuesIn,
 } from "./message-type.js";
 
-/** The field types whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "list", "record"];
-
 /** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
 const RESERVED = ["type", "sender", "recipient"];
 
-/** The server’s published norms and their text rules. */
+/** The norms a server compiled from its documents. */
 export interface Norms {
   readonly published: ReadonlyArray<Norm & { readonly document: string }>;
+  /** Whether the decision provider judges a field of any message type. */
   readonly hasTextRules: boolean;
-  /** The text rules of a message’s fields, without those of the optional fields it omits. */
-  readonly textRulesFor: (
-    fields: Readonly<Record<string, unknown>>,
-  ) => readonly TextRule[];
 }
 
 /**
@@ -57,14 +52,7 @@ export interface Norms {
 export interface Norm {
   readonly name: NormName;
   readonly description: string;
-  readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
-}
-
-/** What one field may contain, from its description. The decision provider judges it. */
-export interface TextRule {
-  readonly field: string;
-  readonly id: string;
-  readonly text: string;
+  readonly messageTypes: readonly MessageType[];
 }
 
 /** Compiles the documents of one server, and fails with the reason if any is not well formed. */
@@ -84,59 +72,21 @@ export function compileNorms(
   });
 }
 
-/** Separates each message type from the text rules of its fields. */
+/** Builds the published norms from the compiled documents. */
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
-  const textRules = new Map<string, readonly TextRule[]>();
+  let hasTextRules = false;
   const published = norms.map(({ messages, ...norm }) => {
-    const messageTypes: Record<MessageTypeName, MessageType> = {};
-    for (const { name, fields, ...messageType } of messages) {
-      const id = `${norm.name}.${name}`;
-      const typeRules = textRulesOf(id, fields);
-      if (typeRules.length > 0) {
-        textRules.set(id, typeRules);
-      }
-      messageTypes[name] = messageType;
+    const messageTypes: MessageType[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `fields` is left out of the published message type.
+    for (const { fields, ...messageType } of messages) {
+      const textRules = textRulesOf(norm.name, messageType);
+      hasTextRules ||= textRules.length > 0;
+      messageTypes.push(messageType);
     }
     return { ...norm, messageTypes };
   });
-  return {
-    published,
-    hasTextRules: textRules.size > 0,
-    textRulesFor: (fields) => textRulesFor(textRules, fields),
-  };
+  return { published, hasTextRules };
 }
-
-/** The decision provider judges each described string, list or record of the message type. */
-function textRulesOf(
-  messageType: string,
-  fields: readonly Field[],
-): readonly TextRule[] {
-  const rules: TextRule[] = [];
-  for (const { name, type, description } of fields) {
-    if (description === undefined || !JUDGED.includes(type)) {
-      continue;
-    }
-    const subject = type === "list" ? `each item of ${name}` : name;
-    rules.push({
-      field: name,
-      id: `${messageType}.${name}`,
-      text: `${subject} must contain only what its description says: ${description}`,
-    });
-  }
-  return rules;
-}
-
-function textRulesFor(
-  textRules: TextRulesByMessageType,
-  fields: Readonly<Record<string, unknown>>,
-): readonly TextRule[] {
-  const id = `${String(fields.norm)}.${String(fields.type)}`;
-  const typeRules = textRules.get(id) ?? [];
-  return typeRules.filter((rule) => Object.hasOwn(fields, rule.field));
-}
-
-/** The text rules of each message type that has any, by the type's norm and name. */
-type TextRulesByMessageType = ReadonlyMap<string, readonly TextRule[]>;
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 function compileNorm(document: string): Either.Either<ParsedNorm, string> {
@@ -409,7 +359,7 @@ function takeStep(
   const context: Context = {
     sender,
     facts: facts ?? new Map(),
-    fields: {},
+    content: {},
     timestamp: 0,
   };
   if (precondition !== undefined && !canHold(precondition, context)) {
