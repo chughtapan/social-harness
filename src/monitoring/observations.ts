@@ -1,19 +1,14 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
-import { Effect, Schema } from "effect";
+import { Effect, Either, Schema } from "effect";
 import type { Store } from "../database.js";
-import type { AgentCard, ConversationId } from "../messages.js";
+import type { AgentCard, ConversationId, Message } from "../messages.js";
 import {
   type BaseEvent,
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import {
-  messageTypeOf,
-  MessageTypeRef,
-  type Norm,
-  type Norms,
-} from "../norms/index.js";
+import { MessageTypeRef, type Norms, parseMessage } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -55,7 +50,7 @@ export function createObservationReader(
     norms: norms.filter(({ name }) => name !== "message"),
   };
   const state: ObservationState = {
-    norms: new Map(norms.map((norm) => [norm.name, norm])),
+    norms,
     clients: new Map(),
   };
   return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
@@ -72,8 +67,8 @@ export function createObservationReader(
 
 /** What `createObservationReader` keeps between events. */
 interface ObservationState {
-  /** The published norms, by name. */
-  readonly norms: ReadonlyMap<string, Norm>;
+  /** The published norms. */
+  readonly norms: Norms["published"];
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
 }
@@ -102,25 +97,25 @@ function observationsFrom(
   const allowed = { ...observed, result: checked.type };
   if (inferredTypes === undefined) {
     const messageType = decodeMessageType(message.fields);
-    return [{ ...allowed, ...typeWithEffect(norms, messageType) }];
+    return [{ ...allowed, ...typeWithEffect(norms, message, messageType) }];
   }
   const noEffect = { startsInstance: false, endsInstance: false };
   const untyped = { ...allowed, messageTypes: [], ...noEffect };
   const typed = inferredTypes.map((messageType) => ({
     ...allowed,
     startsConversation: false,
-    ...typeWithEffect(norms, messageType),
+    ...typeWithEffect(norms, message, messageType),
   }));
   return [untyped, ...typed];
 }
 
 function typeWithEffect(
-  norms: ReadonlyMap<string, Norm>,
+  norms: Norms["published"],
+  { sender }: Message,
   messageType: MessageTypeRef,
 ) {
-  const norm = norms.get(messageType.norm);
-  const effect =
-    norm && messageTypeOf(norm, messageType.type)?.definition.effect;
+  const parsed = parseMessage(norms, { sender, fields: messageType });
+  const effect = Either.getOrUndefined(parsed)?.header.messageType.effect;
   return {
     messageTypes: [messageType],
     startsInstance: effect?.startInstance === true,
