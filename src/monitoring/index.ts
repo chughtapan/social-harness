@@ -6,20 +6,17 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore, Store } from "../database.js";
+import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
 import type { Norm } from "../norms/index.js";
-import { type BaseEvent, checkedMessage } from "../events.js";
-import { observationBuilder } from "./observations.js";
+import type { TypeInferenceSettings } from "./type-inference.js";
+import { observationReader } from "./observations.js";
 import {
   type MonitoringFinding,
   type SignatureName,
   signatureRunner,
   type SignatureSettings,
 } from "./signatures.js";
-import {
-  inferredTypesOf,
-  type TypeInferenceSettings,
-} from "./type-inference.js";
 
 /** The schema of a deployment's signatures. */
 export { signatureSettings } from "./signatures.js";
@@ -45,8 +42,7 @@ interface MonitoringEvent extends BaseEvent, MonitoringFinding {
 /** What `monitor` keeps between pages of events. */
 interface MonitorContext {
   readonly store: Store;
-  readonly typeInference?: TypeInferenceSettings;
-  readonly observationsOf: ReturnType<typeof observationBuilder>;
+  readonly observationsOf: ReturnType<typeof observationReader>;
   readonly findingsAt: ReturnType<typeof signatureRunner>;
 }
 
@@ -64,8 +60,7 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
   const readHistory = yield* store.historyReader;
   const context: MonitorContext = {
     store,
-    typeInference,
-    observationsOf: observationBuilder(norms, typeInference?.norms),
+    observationsOf: observationReader(store, { norms, typeInference }),
     findingsAt: signatureRunner(signatures),
   };
   return monitor(context, readHistory);
@@ -87,9 +82,8 @@ const monitor = Effect.fn("monitor")(function* (
       ? readHistory({ cursor })
       : store.read({ cursor });
     const page = yield* retried(reading);
-    const alerts = yield* processPage(context, page.entries, replaying);
-    if (alerts.length > 0) {
-      yield* retried(store.append(alerts));
+    for (const event of page.entries) {
+      yield* processEvent(context, event, replaying);
     }
     cursor = page.cursor;
     if (page.hasMore) {
@@ -103,40 +97,28 @@ const monitor = Effect.fn("monitor")(function* (
   }
 });
 
-/** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
-const processPage = Effect.fnUntraced(function* (
-  { store, typeInference, observationsOf, findingsAt }: MonitorContext,
-  events: readonly BaseEvent[],
+/** Updates the features with an event, and stores an alert for each finding. A replayed event raises none. */
+const processEvent = Effect.fnUntraced(function* (
+  { store, observationsOf, findingsAt }: MonitorContext,
+  event: BaseEvent,
   replaying: boolean,
 ) {
-  const alerts: MonitoringEvent[] = [];
-  for (const event of events) {
-    const checked = checkedMessage(event);
-    if (checked === undefined) {
-      continue;
-    }
-    const inferring = replaying ? undefined : typeInference;
-    const inferredTypes =
-      typeInference &&
-      (yield* retried(inferredTypesOf(store, checked, inferring)));
-    const observations = observationsOf(checked, inferredTypes);
-    const findings = observations.flatMap(findingsAt);
-    if (replaying || findings.length === 0) {
-      continue;
-    }
-    const { conversationId, msgId } = checked;
-    const timestamp = yield* Clock.currentTimeMillis;
-    for (const finding of findings) {
-      alerts.push({
+  const observations = yield* retried(observationsOf(event, !replaying));
+  const timestamp = yield* Clock.currentTimeMillis;
+  const alerts = observations.flatMap((observation) =>
+    findingsAt(observation).map(
+      (finding): MonitoringEvent => ({
         type: "alert",
-        conversationId,
+        conversationId: observation.conversationId,
         timestamp,
-        msgId,
+        msgId: observation.message.id,
         ...finding,
-      });
-    }
+      }),
+    ),
+  );
+  if (!replaying) {
+    yield* retried(store.append(alerts));
   }
-  return alerts;
 });
 
 /** Tries again until the database answers, and logs each failure. */

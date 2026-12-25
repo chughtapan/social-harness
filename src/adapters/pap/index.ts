@@ -64,7 +64,7 @@ import {
   newConversationId,
   UserId,
 } from "../../messages.js";
-import { type Norms, normsSkill } from "../../norms/index.js";
+import { isSay, type Norms, normsSkill } from "../../norms/index.js";
 
 const agentAuthor = Schema.Struct({ type: Schema.Literal("agent") });
 const messageContent = Schema.Struct({
@@ -597,10 +597,9 @@ function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
 
 /** The content that carries a message's fields: text for a `say` with nothing else in it, or else data. */
 function contentOf(fields: Message["fields"]) {
-  const { norm, type, text } = fields;
-  const isSay = norm === "message" && type === "say";
+  const { text } = fields;
   const hasOtherFields = Object.keys(fields).length !== 3;
-  if (isSay && typeof text === "string" && !hasOtherFields) {
+  if (isSay(fields) && typeof text === "string" && !hasOtherFields) {
     return { text };
   }
   return { data: fields };
