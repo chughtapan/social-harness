@@ -377,7 +377,7 @@ const serve = Effect.gen(function* () {
   if ("adapters" in settings) {
     yield* servePapServer(settings.host, settings.port, conversations);
   } else {
-    yield* serveMcp(settings, store, conversations, norms);
+    yield* serveMcp(settings, conversations, norms);
   }
   return yield* monitoring;
 }).pipe(
@@ -435,7 +435,6 @@ const servePapServer = Effect.fnUntraced(function* (
 /** Serves MCP, and the PAP endpoints for Client Agents if `poppy` is set. */
 const serveMcp = Effect.fnUntraced(function* (
   settings: McpSettings,
-  store: Store,
   conversations: Conversations,
   norms: Norms,
 ) {
@@ -451,7 +450,6 @@ const serveMcp = Effect.fnUntraced(function* (
   if (poppy !== undefined) {
     const openingEndpoints = clientAgentEndpoints({
       conversations,
-      store,
       norms,
       ...poppy,
     });
