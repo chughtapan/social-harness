@@ -1,7 +1,4 @@
-/**
- * @file Inferring the message types of a `say` from its text, by asking the
- * decision provider. Start at {@link inferredTypesOf}.
- */
+/** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
 import { Clock, Effect, Record as Records, Schema } from "effect";
 import type { EventStore, Store } from "../database.js";

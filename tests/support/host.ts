@@ -2,8 +2,6 @@
  * @file What a test does as an agent's host: call the server's tools over an
  * MCP connection and read their results. The helpers drive a server in the
  * test's own process and a `sharnessd` process alike.
- *
- * Start at {@link callTool}.
  */
 
 import type { Client } from "@modelcontextprotocol/client";

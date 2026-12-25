@@ -2,8 +2,6 @@
  * @file The PAP endpoint of a server in a test's own process, with the
  * server agent signed in over MCP and a personal agent that sends the
  * endpoint requests as Poppy defines them.
- *
- * Start at {@link inProcessPoppy}.
  */
 
 import { Effect, Schema } from "effect";

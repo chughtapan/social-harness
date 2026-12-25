@@ -1,6 +1,6 @@
 /**
  * @file Published norms, the instances of a norm and the messages each
- * instance allows. Start at {@link checkNorm}.
+ * instance allows.
  */
 import { Either, Schema } from "effect";
 import { compileNorms, type Norm, type Norms } from "./compiler.js";

@@ -2,8 +2,6 @@
  * @file The daemon's settings: the `SHARNESS_*` environment variables and its
  * directory of norms and signatures. They are read once, when the daemon
  * starts.
- *
- * Start at {@link Settings}.
  */
 import { FileSystem } from "@effect/platform";
 import {

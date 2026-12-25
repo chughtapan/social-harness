@@ -1,7 +1,4 @@
-/**
- * @file Client reputation, the Threshold Random Walk of port-scan detection
- * over the instances a client abandons. Start at {@link clientReputation}.
- */
+/** @file Client reputation, the Threshold Random Walk of port-scan detection over the instances a client abandons. */
 
 import { Duration } from "effect";
 import type { AgentCard } from "../messages.js";

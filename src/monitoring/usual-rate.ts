@@ -1,7 +1,4 @@
-/**
- * @file The usual rate at which a count rises, and the running sum that drains
- * at a multiple of it. Start at {@link newRunningSum}.
- */
+/** @file The usual rate at which a count rises, and the running sum that drains at a multiple of it. */
 
 import { Duration } from "effect";
 

@@ -1,4 +1,4 @@
-/** @file Authentication of MCP callers, by a local token or an OAuth issuer. Start at {@link mcpAuthentication}. */
+/** @file Authentication of MCP callers, by a local token or an OAuth issuer. */
 import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/client";
 import {
   type BearerAuthMiddlewareOptions,

@@ -1,4 +1,4 @@
-/** @file The features a signature can read. Start at {@link counter}, which builds each of them. */
+/** @file The features a signature can read. */
 
 import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
