@@ -8,7 +8,7 @@ import type {
 } from "../decision-provider.js";
 import { type CheckedMessage, checkedMessage } from "../events.js";
 import { type ConversationId, type Message, senderRole } from "../messages.js";
-import { MessageTypeRef, type Norms } from "../norms/index.js";
+import { isSay, maySend, MessageTypeRef, type Norms } from "../norms/index.js";
 
 /** What monitoring needs to infer message types. */
 export interface TypeInferenceSettings {
@@ -17,11 +17,6 @@ export interface TypeInferenceSettings {
   readonly norms: Norms["published"];
   /** A text has the types that the provider gives at least this probability. */
   readonly minimumProbability?: number;
-}
-
-/** Whether the message is a `say` of the built-in `message` norm. */
-function isSay({ fields }: Message): boolean {
-  return fields.norm === "message" && fields.type === "say";
 }
 
 const decodeInferredTypes = Schema.decodeUnknownSync(
@@ -39,7 +34,7 @@ export const inferredTypesOf = Effect.fnUntraced(function* (
   checked: CheckedMessage,
   settings?: TypeInferenceSettings,
 ) {
-  if (checked.type === "blocked" || !isSay(checked.sent.event.message)) {
+  if (checked.type === "blocked" || !isSay(checked.sent.event.message.fields)) {
     return undefined;
   }
   const deduplicationKey = `inferred-types:${checked.sent.cursor}`;
@@ -124,7 +119,7 @@ const conversationThrough = Effect.fnUntraced(function* (
 /** A typed message is shown as the JSON of its fields. */
 function entryOf(message: Message): ConversationEntry {
   const { sender, fields } = message;
-  const text = isSay(message) ? String(fields.text) : JSON.stringify(fields);
+  const text = isSay(fields) ? String(fields.text) : JSON.stringify(fields);
   return { sender: senderRole(sender), text };
 }
 
@@ -154,14 +149,10 @@ const askMessageTypes = Effect.fnUntraced(function* (
     ]),
   );
   const answers = yield* provider.answer({ state, questions });
-  const inferred: MessageTypeRef[] = [];
-  for (const [index, candidate] of candidates.entries()) {
+  return candidates.filter((...[, index]) => {
     const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
-    if (probability >= minimumProbability) {
-      inferred.push(candidate);
-    }
-  }
-  return inferred;
+    return probability >= minimumProbability;
+  });
 });
 
 type Sender = ReturnType<typeof senderRole>;
@@ -171,7 +162,7 @@ function messageTypesOf(norms: Norms["published"], sender: Sender) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
     for (const [type, definition] of Records.toEntries(messageTypes)) {
-      if (definition.sender === sender || definition.sender === "either") {
+      if (maySend(definition, sender)) {
         found.push({ norm, type });
       }
     }

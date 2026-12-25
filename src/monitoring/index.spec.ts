@@ -621,3 +621,37 @@ it("counts a say once in each of two servers that share the database", () =>
       SELECT 1 FROM events WHERE payload ->> 'type' = 'inferred-types'`;
     expect(inferred).toHaveLength(2);
   }));
+
+it("stores an alert before it asks about the next message", () =>
+  Effect.gen(function* () {
+    const { sql, url } = yield* openTestDatabase();
+    const store = yield* openEvents(url);
+    const answers = { choice: "yes", probabilities: { yes: 1, no: 0 } };
+    const provider = makeDecisionProvider({
+      timeoutMilliseconds: 60_000,
+      answer: ({ state, questions }) =>
+        state.includes("unanswered")
+          ? Effect.never
+          : Effect.succeed({ answers: Records.map(questions, () => answers) }),
+    });
+    const signatures = {
+      "client-requests": {
+        type: "threshold",
+        feature: "client-message-type-load",
+        messageType: request,
+        threshold: 1,
+      },
+    };
+    const batches = ["answered", "unanswered"].map((text) =>
+      checked(text, 0, messageFrom(agent("one"), say(text), text)),
+    );
+    const typeInference = { provider, norms: booking };
+    const appended = yield* alertsAfter(
+      { sql, store },
+      batches,
+      { signatures, norms: booking, typeInference },
+      2,
+      () => true,
+    );
+    expect(appended).toMatchObject([{ conversationId: "answered" }]);
+  }));
