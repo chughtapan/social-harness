@@ -5,10 +5,8 @@ read_when:
   - You are running a daemon
 ---
 
-On start, the daemon, `sharnessd`, reads its environment variables and creates
-its tables if the database lacks them. The database stores messages and
-firewall decisions as written, so protect it as you would the messages
-themselves.
+The daemon, `sharnessd`, reads its environment variables and its directory
+when it starts.
 
 The [settings reference](../../../docs/reference/settings.mdx) lists every
 variable:
@@ -17,7 +15,11 @@ variable:
   which every daemon reads. `SHARNESS_ADAPTERS` names the adapters to serve,
   and each adapter reads its own variables.
 - `mcp` serves [MCP](../../../docs/adapters/mcp.md):
-  [`McpVariables`](../../../docs/reference/settings.mdx#mcpvariables).
+  [`McpVariables`](../../../docs/reference/settings.mdx#mcpvariables). A
+  hosted server uses OAuth, with
+  [`McpOAuthVariables`](../../../docs/reference/settings.mdx#mcpoauthvariables).
+  A local experiment sets
+  [`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/settings.mdx#mcplocalvariables).
 - `pap` serves
   [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
@@ -31,8 +33,8 @@ variable:
 The standard `OTEL_*` variables configure tracing.
 
 The daemon refuses to start when a variable is missing or invalid, when the
-norms or signatures are invalid, when a configured OAuth issuer or the database cannot be
-reached, or when the port is in use. It says which variable to fix. Restart
+norms or signatures are invalid, when a configured OAuth issuer or the
+database cannot be reached, or when the port is in use. It says which variable to fix. Restart
 the daemon to apply a change to a variable or the directory.
 
 ## Directory
@@ -47,25 +49,6 @@ the daemon to apply a change to a variable or the directory.
 
 The daemon prints the revision when it starts listening. Without `REVISION`
 it logs a warning and starts with the revision unknown.
-
-## MCP authentication
-
-Hosted servers use OAuth:
-[`McpOAuthVariables`](../../../docs/reference/settings.mdx#mcpoauthvariables).
-Its Host header must name the resource's hostname, and so must its Origin
-header if it sends one. A token is checked on every request, so a host must
-renew an expiring token before its next request.
-
-For a local experiment, set
-[`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/settings.mdx#mcplocalvariables).
-The endpoint is HTTP on the configured port at `/mcp`. Restart with fresh
-values to rotate the tokens.
-
-## PAP endpoints
-
-The `pap-direct` adapter serves Client Agents over the
-[Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec),
-while the Server Agent uses MCP.
 
 ## Monitoring
 
