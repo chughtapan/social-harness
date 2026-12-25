@@ -177,7 +177,9 @@ given elsewhere cannot be judged from these.
 
 The norm documents are in `norms/` in the server's
 [directory](./settings.md#directory). At startup the daemon compiles every
-`.lisp` file directly inside it, and refuses to start if
+`.lisp` file directly inside it, and the
+[built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm)
+unless `SHARNESS_PLAIN_TEXT` is `false`. It refuses to start if
 there is none, one does not compile, or two name the same norm. Those are
 the server's norms until the daemon stops. A message cannot install a norm.
 
