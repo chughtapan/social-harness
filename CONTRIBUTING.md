@@ -8,7 +8,7 @@ Set up a Social Harness checkout, verify your change, and submit it for review.
 - The Node.js version in `.node-version` and the pnpm version in
   `package.json`. With Corepack, `corepack enable` selects the package manager.
 - A PostgreSQL server for the tests, with `SHARNESS_PG_TEST_URL` set to a
-  login on it that can create schemas and roles. Each test creates a schema
+  login on it that can create schemas. Each test creates a schema
   of its own and drops it afterward. For example:
 
   ```bash
@@ -95,8 +95,7 @@ pnpm nx run @social-harness/integration-tests:test:integration
 ```
 
 Every daemon keeps its agents on the PostgreSQL server that
-`SHARNESS_PG_TEST_URL` names. Each scenario also creates a restricted login
-for its daemon, and removes it afterward.
+`SHARNESS_PG_TEST_URL` names.
 
 ## Documentation
 

@@ -23,8 +23,12 @@ import {
   mountServerEndpoint,
   papDirectSetting,
 } from "./adapters/pap/index.js";
-import { type Conversations, openConversations } from "./conversations.js";
-import { openEvents, type Store } from "./database.js";
+import { type Conversations, createConversations } from "./conversations.js";
+import {
+  createEventStore,
+  databaseConnections,
+  type EventStore,
+} from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { startMonitoring } from "./monitoring/index.js";
@@ -64,13 +68,13 @@ function main() {
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 function serve() {
   return Effect.gen(function* () {
-    const { databaseUrl, norms } = yield* Settings;
+    const { norms } = yield* Settings;
     const store = yield* Effect.mapError(
-      openEvents(databaseUrl),
+      createEventStore(),
       databaseUnavailable,
     );
     const rules = yield* firewallRules();
-    const conversations = yield* openConversations(
+    const conversations = yield* createConversations(
       store,
       norms.published,
       rules,
@@ -83,10 +87,16 @@ function serve() {
   }).pipe(
     Effect.scoped,
     Effect.withSpan("serve"),
+    Effect.provide(database),
     Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
     Effect.provide(spanExport),
   );
 }
+
+/** Connects to the database the settings name. The event store and the adapters share the connections. */
+const database = Layer.unwrapEffect(
+  Effect.map(Settings, ({ databaseUrl }) => databaseConnections(databaseUrl)),
+).pipe(Layer.mapError(databaseUnavailable));
 
 function databaseUnavailable() {
   return settingsError(
@@ -97,39 +107,41 @@ function databaseUnavailable() {
 /** The rule that has the decision provider judge the fields the norms describe, if any does. */
 function firewallRules() {
   return Effect.gen(function* () {
-    const { norms, decisionProvider } = yield* Settings;
-    if (decisionProvider === undefined || !norms.hasTextRules) {
+    const { norms } = yield* Settings;
+    const settings = yield* decisionProvider();
+    if (settings === undefined || !norms.hasTextRules) {
       return [];
     }
-    const client = jevClient(decisionProvider.key, decisionProvider);
-    const provider = makeDecisionProvider(client);
-    const settings = { ...decisionProvider, provider };
     return [yield* textRuleCheck(settings)];
   });
 }
 
 /** Starts monitoring, and returns an effect that waits for it. Without signatures the effect only waits. */
-function monitorEvents(store: Store) {
+function monitorEvents(store: EventStore) {
   return Effect.gen(function* () {
-    const { norms, signatures, inferMessageTypes, decisionProvider } =
-      yield* Settings;
+    const { norms, signatures, inferMessageTypes } = yield* Settings;
     if (signatures === undefined) {
       return Effect.never;
     }
-    const typeInference =
-      decisionProvider && inferMessageTypes
-        ? {
-            ...decisionProvider,
-            provider: makeDecisionProvider(
-              jevClient(decisionProvider.key, decisionProvider),
-            ),
-          }
-        : undefined;
+    const typeInference = inferMessageTypes
+      ? yield* decisionProvider()
+      : undefined;
     const monitoring = yield* Effect.mapError(
       startMonitoring(store, norms.published, signatures, typeInference),
       databaseUnavailable,
     );
     return Fiber.join(monitoring);
+  });
+}
+
+/** The decision provider with its settings, if they are set. */
+function decisionProvider() {
+  return Effect.map(Settings, ({ decisionProvider: settings }) => {
+    if (settings === undefined) {
+      return undefined;
+    }
+    const client = jevClient(settings.key, settings);
+    return { ...settings, provider: makeDecisionProvider(client) };
   });
 }
 

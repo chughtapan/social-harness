@@ -27,16 +27,18 @@ Steps that run one after another are `yield*` statements in `Effect.gen` or
 `catchTag`, `orDie`, `withSpan`. `Effect.map` changes a value.
 
 ```ts
-const send = Effect.fn("send")(function* (
+function send(
   context: ConversationsContext,
+  id: ConversationId,
   message: Message,
-  conversationId?: ConversationId,
-  receipt: Receipt = noReceipt,
 ) {
-  const canStart = conversationId === undefined;
-  const id = canStart ? yield* newConversationId : conversationId;
-  return yield* checkAndStore(context, id, message, canStart, receipt);
-});
+  const checkThenStore = Effect.gen(function* () {
+    const decision = yield* decideMessage(context, id, message);
+    yield* context.store.append(decision.events);
+    return decision.result;
+  });
+  return inTurn(context.locks, id, checkThenStore);
+}
 ```
 
 ## Leave early

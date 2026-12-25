@@ -14,6 +14,7 @@ title: Settings
 `   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-direct")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
 `   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#servervariables-sharness_infer_message_types)`: boolean;`
+`   readonly  `[`SHARNESS_PLAIN_TEXT`](#servervariables-sharness_plain_text)`: boolean;`
 `}`
 </pre>
 
@@ -56,8 +57,7 @@ The adapters to serve, separated by commas: `mcp`, `pap` and
 
 `SHARNESS_DIRECTORY`
 
-Optional. The directory of norms and signatures. Without it, the server
-has the built-in `message` norm and no signatures.
+Optional. The directory of norms and signatures.
 
 </div>
 
@@ -66,6 +66,14 @@ has the built-in `message` norm and no signatures.
 `SHARNESS_INFER_MESSAGE_TYPES`
 
 Default false. Whether monitoring infers the message types of a `say`.
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_plain_text">
+
+`SHARNESS_PLAIN_TEXT`
+
+Default true. Whether the server publishes the built-in `message` norm.
 
 </div>
 
