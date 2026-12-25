@@ -56,7 +56,6 @@ export interface ParsedNorm {
 
 /** One message declaration: the message type it defines, and its fields as declared. */
 export type MessageDeclaration = MessageType & {
-  readonly name: MessageTypeName;
   readonly fields: readonly Field[];
 };
 

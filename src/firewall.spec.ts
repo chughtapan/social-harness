@@ -14,7 +14,7 @@ import {
 } from "./decision-provider.js";
 import { firewall, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms } from "./norms/index.js";
+import { compileNorms, parseMessage } from "./norms/index.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -28,7 +28,7 @@ const describedFields = {
 type FieldName = keyof typeof describedFields;
 const names = ["topic", "slots", "place"] as const;
 
-const { published, textRulesFor } = Either.getOrThrow(
+const { published } = Either.getOrThrow(
   compileNorms([
     `(norm asked)
 (message ask :sender either (field seats :type integer :description "Seats.")
@@ -46,38 +46,32 @@ const check = Effect.fnUntraced(function* (
   provider: Answering & { readonly timeoutMilliseconds?: number },
   minimumProbability?: number,
 ) {
-  const [norm] = published;
-  if (norm === undefined) {
-    return expect.unreachable("A compiled document has a norm");
-  }
   const client = agent("client");
-  const rule = yield* textRuleCheck(textRulesFor, {
+  const rule = yield* textRuleCheck({
     minimumProbability,
     provider: makeDecisionProvider({ timeoutMilliseconds: 5000, ...provider }),
   });
-  return yield* firewall([rule])
-    .check(
-      {
-        type: "message",
-        conversationId: ConversationId.make("conversation"),
-        client,
-        timestamp: 0,
-        message: messageFrom(client, {
-          norm: "asked",
-          type: "ask",
-          seats: 1,
-          ...Object.fromEntries(
-            fields.map((name) => [name, describedFields[name].value]),
-          ),
-        }),
-      },
-      {
-        client,
-        instance: { state: "new", norm },
-        activeInstances: [],
-      },
-    )
-    .pipe(Effect.merge);
+  const message = messageFrom(client, {
+    norm: "asked",
+    type: "ask",
+    seats: 1,
+    ...Object.fromEntries(
+      fields.map((name) => [name, describedFields[name].value]),
+    ),
+  });
+  const sent = {
+    type: "message" as const,
+    conversationId: ConversationId.make("conversation"),
+    client,
+    timestamp: 0,
+    message,
+  };
+  const context = {
+    client,
+    message: Either.getOrThrow(parseMessage(published, message)),
+    activeInstances: [],
+  };
+  return yield* firewall([rule]).check(sent, context).pipe(Effect.merge);
 });
 
 const verdict = fc.record({

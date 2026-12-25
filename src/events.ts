@@ -11,6 +11,7 @@ import {
   MsgId,
   type Participant,
 } from "./messages.js";
+import { say } from "./norms/index.js";
 
 const BaseEvent = Schema.Struct({
   type: Schema.String,
@@ -178,7 +179,7 @@ function replyWithFeedback(
     message: {
       id: MsgId.make(`feedback_${position}`),
       sender: "server",
-      fields: { norm: "message", type: "say", text },
+      fields: say(text),
     },
   };
 }

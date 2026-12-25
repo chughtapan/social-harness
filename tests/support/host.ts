@@ -93,7 +93,7 @@ export const send = (
 ) => callTool(sender, "send_message", input);
 
 /** The fields of a built-in text message. */
-export const say = (text: string) => ({ norm: "message", type: "say", text });
+export { say } from "../../src/norms/index.js";
 
 /** Messages in append order as received by the agent. */
 export const messagesOf = (agent: SignedIn, conversationId?: string) =>

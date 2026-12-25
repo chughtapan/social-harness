@@ -7,7 +7,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
+import { MessageTypeRef, type Norm } from "../norms/index.js";
 
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
@@ -63,8 +63,10 @@ function observationOf(
 
   const messageType = decodeMessageType(message.fields);
   const norm = norms.get(messageType.norm);
-  const effect =
-    norm && messageTypeOf(norm, messageType.type)?.definition.effect;
+  const named = norm?.messageTypes.find(
+    ({ name }) => name === messageType.type,
+  );
+  const effect = named?.effect;
   return {
     ...observed,
     result: checked.type,
