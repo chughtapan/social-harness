@@ -1,10 +1,12 @@
 /** @file What the event store promises of appends and reads. */
 
+import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Exit, FastCheck as fc } from "effect";
+import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
-import { openEvents } from "./database.js";
+import { agent } from "../tests/support/host.js";
+import { createEventStore } from "./database.js";
 import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
 
@@ -14,6 +16,7 @@ const conversationId = fc
 const event = fc.record({
   type: fc.constantFrom("message", "another"),
   conversationId,
+  client: fc.constantFrom(agent("one"), agent("two")),
   timestamp: fc.nat(),
   extra: fc.record({ text: fc.string(), list: fc.array(fc.nat()) }),
 });
@@ -31,11 +34,14 @@ it.prop(
   [batches, conversationId, event, fc.boolean()],
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
-      const { url } = yield* openTestDatabase();
-      const store = yield* openEvents(url);
+      const { sql } = yield* openTestDatabase();
+      const open = createEventStore().pipe(
+        Effect.provideService(SqlClient.SqlClient, sql),
+      );
+      const store = yield* open;
       const saved: BaseEvent[] = [];
       for (const { events, fails } of appended) {
-        const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
+        const unstorable = { ...last, timestamp: 1e30 };
         const result = yield* Effect.exit(
           store.append(fails ? [...events, unstorable] : events),
         );
@@ -48,7 +54,7 @@ it.prop(
         yield* store.append(rest);
         saved.push(...rest);
       }
-      const reopened = yield* openEvents(url);
+      const reopened = yield* open;
       for (const [filter, expected] of [
         [undefined, saved],
         [id, saved.filter((each) => each.conversationId === id)],
@@ -56,8 +62,11 @@ it.prop(
         const read: BaseEvent[] = [];
         let cursor: string | undefined;
         do {
-          const page = yield* reopened.read({ conversationId: filter, cursor });
-          read.push(...page.entries);
+          const page = yield* reopened.readPage({
+            conversationId: filter,
+            after: cursor,
+          });
+          read.push(...page.entries.map(Struct.omit("cursor")));
           ({ cursor } = page);
           expect(page.hasMore).toBe(read.length < expected.length);
         } while (read.length < expected.length);
@@ -77,27 +86,26 @@ it.prop(
   ],
   ([appended]) =>
     Effect.gen(function* () {
-      const { url } = yield* openTestDatabase();
-      const reader = yield* openEvents(url);
-      const other = yield* openEvents(url);
+      const { sql } = yield* openTestDatabase();
+      const store = yield* createEventStore().pipe(
+        Effect.provideService(SqlClient.SqlClient, sql),
+      );
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
-        let page = yield* reader.read({ cursor: undefined });
-        let entries = [...page.entries];
+        let page = yield* store.readPage();
+        let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
-          page = yield* reader.read({ cursor: page.cursor });
-          entries = [...entries, ...page.entries];
+          page = yield* store.readPage({ after: page.cursor });
+          entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
         }
         return { ...page, entries };
       });
       const [{ entries: read }] = yield* Effect.all(
         [
           followToEnd.pipe(Effect.timeout("20 seconds")),
-          Effect.forEach(
-            appended,
-            (batch, index) => (index % 2 === 0 ? reader : other).append(batch),
-            { concurrency: 8 },
-          ),
+          Effect.forEach(appended, (batch) => store.append(batch), {
+            concurrency: 8,
+          }),
         ],
         { concurrency: 2 },
       );

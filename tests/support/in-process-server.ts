@@ -4,6 +4,7 @@
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
+import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -12,14 +13,14 @@ import { Effect, Either } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { openConversations } from "../../src/conversations.js";
-import { openEvents } from "../../src/database.js";
+import { createConversations } from "../../src/conversations.js";
+import { createEventStore } from "../../src/database.js";
 import {
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
   normsSkill,
 } from "../../src/norms/index.js";
-import { openTestDatabase, type TestDatabase } from "./database.js";
+import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -32,21 +33,21 @@ export interface InProcessServerOptions {
   /** The norm documents of the server. The built-in `message` norm without them. */
   readonly documents?: readonly string[];
   readonly firewall?: FirewallRule;
-  /** The database of another server, to serve the same conversations. */
-  readonly database?: TestDatabase;
 }
 
 /** A server's conversations and event store on a test database, and a sign-in for its agents. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
-  const database = options.database ?? (yield* openTestDatabase());
-  const store = yield* openEvents(database.url);
+  const database = yield* openTestDatabase();
+  const store = yield* createEventStore().pipe(
+    Effect.provideService(SqlClient.SqlClient, database.sql),
+  );
   const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
   const norms = Either.getOrThrow(compileNorms(documents));
   const skill = normsSkill(norms, documents);
   const rules = options.firewall ? [options.firewall] : [];
-  const conversations = yield* openConversations(store, norms, rules);
+  const conversations = yield* createConversations(store, norms, rules);
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },

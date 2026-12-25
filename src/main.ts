@@ -23,8 +23,12 @@ import {
   mountServerEndpoint,
   papDirectSetting,
 } from "./adapters/pap/index.js";
-import { type Conversations, openConversations } from "./conversations.js";
-import { openEvents, type Store } from "./database.js";
+import { type Conversations, createConversations } from "./conversations.js";
+import {
+  createEventStore,
+  databaseConnections,
+  type EventStore,
+} from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor } from "./monitoring/index.js";
@@ -64,13 +68,13 @@ function main() {
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 function serve() {
   return Effect.gen(function* () {
-    const { databaseUrl, norms } = yield* Settings;
+    const { norms } = yield* Settings;
     const store = yield* Effect.mapError(
-      openEvents(databaseUrl),
+      createEventStore(),
       databaseUnavailable,
     );
     const rules = yield* firewallRules();
-    const conversations = yield* openConversations(store, norms, rules);
+    const conversations = yield* createConversations(store, norms, rules);
     const monitoring = yield* prepareMonitoring(store);
 
     // HTTP is served in the background, and monitoring keeps the process running.
@@ -79,10 +83,16 @@ function serve() {
   }).pipe(
     Effect.scoped,
     Effect.withSpan("serve"),
+    Effect.provide(database),
     Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
     Effect.provide(spanExport),
   );
 }
+
+/** Connects to the database the settings name. The event store and the adapters share the connections. */
+const database = Layer.unwrapEffect(
+  Effect.map(Settings, ({ databaseUrl }) => databaseConnections(databaseUrl)),
+).pipe(Layer.mapError(databaseUnavailable));
 
 function databaseUnavailable() {
   return settingsError(
@@ -108,17 +118,17 @@ function firewallRules() {
  * Returns the monitoring to run once the server is listening. Its history
  * ends at the last event stored now. With no signatures it only waits.
  */
-function prepareMonitoring(store: Store) {
+function prepareMonitoring(store: EventStore) {
   return Effect.gen(function* () {
     const { norms, signatures } = yield* Settings;
     if (signatures === undefined) {
       return Effect.never;
     }
-    const readHistory = yield* Effect.mapError(
-      store.historyReader,
+    const historyEnd = yield* Effect.mapError(
+      store.lastCursor,
       databaseUnavailable,
     );
-    return monitor(store, readHistory, signatures, norms);
+    return monitor(store, historyEnd, signatures, norms);
   });
 }
 

@@ -5,6 +5,7 @@
  */
 import { Schema } from "effect";
 import {
+  AgentCard,
   ConversationId,
   Message,
   MsgId,
@@ -15,6 +16,8 @@ import { say } from "./norms/index.js";
 const BaseEvent = Schema.Struct({
   type: Schema.String,
   conversationId: ConversationId,
+  /** The Client Agent of the event's conversation. */
+  client: AgentCard,
   /** Unix milliseconds when the event occurred. */
   timestamp: Schema.NonNegativeInt,
 });
@@ -115,18 +118,19 @@ export const cursorSchema = Schema.String.pipe(
   }),
 );
 
-/** What a participant in the conversation sees of the event at a position. */
+/** What a participant in the conversation sees of an event, at the event's cursor. */
 export function visibleTo(
   reader: Participant,
-  event: BaseEvent,
-  position: string,
+  event: WithCursor<BaseEvent>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
+  const position = event.cursor;
   if (isClosure(event)) {
-    const { conversationId, timestamp } = event;
+    const { conversationId, client, timestamp } = event;
     const closure = {
       type: "state",
       closed: true,
       conversationId,
+      client,
       timestamp,
       cursor: position,
     } as const;
@@ -170,6 +174,7 @@ function replyWithFeedback(
     cursor: position,
     type: "message",
     conversationId: decision.conversationId,
+    client: decision.client,
     timestamp: decision.timestamp,
     message: {
       id: MsgId.make(`feedback_${position}`),
@@ -189,15 +194,4 @@ export interface Page<T> {
   /** Pass to the next read to continue after these entries. */
   cursor: string;
   hasMore: boolean;
-}
-
-/**
- * The conversation and position to read from.
- *
- * @category Conversation operations
- */
-export interface StoreReadEventsParams {
-  readonly conversationId?: ConversationId;
-  /** Omit to start at the beginning. */
-  readonly cursor?: string;
 }
