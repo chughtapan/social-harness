@@ -110,7 +110,7 @@ Whether this is the conversation's first message.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAllowedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
 `  readonly result: "allowed";`
-`   readonly  `[`messageTypes`](#monitoringallowedobservation-messagetypes)`: readonly `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
+`   readonly  `[`messageType`](#monitoringallowedobservation-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `   readonly  `[`startsInstance`](#monitoringallowedobservation-startsinstance)`: boolean;`
 `   readonly  `[`endsInstance`](#monitoringallowedobservation-endsinstance)`: boolean;`
 `}`
@@ -118,11 +118,11 @@ Whether this is the conversation's first message.
 
 A stored message the firewall allowed.
 
-<div className="reference-member" id="monitoringallowedobservation-messagetypes">
+<div className="reference-member" id="monitoringallowedobservation-messagetype">
 
-`messageTypes`
+`messageType`
 
-The message type the sender named, alone in the list.
+The message type the sender named, or one that monitoring inferred.
 
 </div>
 
@@ -168,12 +168,21 @@ A stored message with its firewall result.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
-`   readonly client?:  `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly  `[`norm`](#monitoringsubject-norm)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
 `}`
 </pre>
 
 What a feature’s value is about.
+
+<div className="reference-member" id="monitoringsubject-norm">
+
+`norm`
+
+The name of a norm.
+
+</div>
 
 ### `MonitoringValue`
 
@@ -199,7 +208,7 @@ What the value is about.
 
 `previous`
 
-The value just before this observation, after older entries expired.
+The value just before this observation.
 
 </div>
 
@@ -213,16 +222,14 @@ The value just before this observation, after older entries expired.
 `}`
 </pre>
 
-A measurement kept up to date from observations.
+A count kept up to date from observations. It never falls.
 
 <div className="reference-member" id="monitoringfeature-observe">
 
 `observe`
 
-Adds an observation. Returns the values it changed. A feature that
-thresholds depend on always returns its current value. Monitoring MUST
-pass each observation once, in append order, to each feature a signature
-reads.
+Adds an observation. Returns the values it raised. Monitoring MUST pass
+each observation once, in append order, to each feature a signature reads.
 
 </div>
 

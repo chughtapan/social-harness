@@ -31,6 +31,8 @@ The four kinds of server-wide signatures divide the allowed false alarms equally
 | --- | --- |
 | `--alert-share` | Default 0.05. The fraction of legitimate clients that an alert may name in 30 days. The conversation signature and the message signatures each take the whole share, so together they can name more. |
 | `--return-visits` | Default 2. How many times, on average, a client comes back in 30 days. |
+| `--client-window-hours` | Default 168. The hours in which the client signatures count. |
+| `--server-window-hours` | Default 1. The hours in which the server-wide signatures count. |
 | `--weekly-false-alarms` | Default 1. How many false alarms a week the server-wide signatures may raise together. |
 | `--reputation` | Lowers a client's thresholds as it abandons more instances than legitimate clients do. It alerts on abusers sooner and names more legitimate clients. |
 | `--settled` | For a database with more than a week of the server's real traffic. Without it, base thresholds hold a new server to the same false alarms in its first week, and hide small swarms spread over many hours. |

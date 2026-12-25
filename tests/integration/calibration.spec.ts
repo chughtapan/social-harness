@@ -2,13 +2,12 @@
 
 import { Command, FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
-import { Array as Arr, Duration, Effect, Redacted, Schema } from "effect";
+import { Array as Arr, Effect, Redacted, Schema } from "effect";
 import { basename, join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { openEvents } from "../../src/database.js";
-import { ConversationId } from "../../src/messages.js";
 import { openTestDatabase } from "../support/database.js";
-import { agent, messageFrom } from "../support/host.js";
+import { agent, checkedEvents, messageFrom } from "../support/host.js";
 import { papServer, processTrace } from "./server-fixture.js";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -18,20 +17,14 @@ const booking = `(norm booking)
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`;
 
-/** One visit of a client in which the server holds, and confirms if the client stays. */
+/** One visit of a client, on its own day, in which the server holds, and confirms if the client stays. */
 function visit(index: number, stays: boolean) {
-  const conversationId = ConversationId.make(`conversation-${index}`);
-  const start = Duration.toMillis(Duration.hours(index));
   const types = ["request", "hold", ...(stays ? ["confirm"] : [])];
   return types.flatMap((type, step) => {
     const sender = type === "request" ? agent(`client-${index}`) : "server";
     const fields = { norm: "booking", type };
     const message = messageFrom(sender, fields, `message-${step}`);
-    const timestamp = start + step;
-    return [
-      { type: "message", conversationId, timestamp, message },
-      { type: "allowed", conversationId, timestamp, msgId: message.id },
-    ];
+    return checkedEvents(`conversation-${index}`, index, message);
   });
 }
 
@@ -53,6 +46,7 @@ it(
         "node",
         join(root, "skills/calibration/calibrate.js"),
         ...["--load", "5", "--output", output, "--reputation"],
+        ...["--client-window-hours", "24", "--server-window-hours", "2"],
       );
       const exitCode = yield* command.pipe(
         Command.env({
@@ -85,7 +79,11 @@ it(
         ]),
       );
       expect(signatures).toMatchObject({
-        "client-conversations": { threshold: { usualAbandonment: 0.1 } },
+        "client-conversations": {
+          windowHours: 24,
+          threshold: { usualAbandonment: 0.1 },
+        },
+        "server-messages-booking.request": { windowHours: 2 },
       });
     }),
   ),

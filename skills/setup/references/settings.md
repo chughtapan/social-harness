@@ -84,16 +84,18 @@ server's own conversations.
 
 | Property | Requirement |
 | --- | --- |
-| `type` | Required. `threshold` reads the count itself. `cusum` reads a running sum that rises with the count and drains at twice its usual rate, and works only with `message-type-clients` and `message-type-load`. |
-| `feature` | Required. `client-conversation-load` counts the conversations each Client Agent started in the last 7 days. `client-message-type-load` counts the allowed messages of one type in each Client Agent's conversations in the last 7 days, whichever side sent them. `client-unfinished-instances` counts the instances in each Client Agent's conversations that a message of one type started in the last 7 days and no message has ended. `message-type-clients` counts the Client Agents whose conversations had an allowed message of one type in the last hour, whichever side sent it. `message-type-load` counts the allowed messages of one type in the last hour, whichever side sent them. |
+| `type` | Required. `threshold` reads the count of a `feature`. `unfinished-instances` counts the instances of one norm that started in each Client Agent's conversations, less those that ended. `cusum` reads a running sum that rises with the count of a `feature` and drains at twice its usual rate, and works only with `message-type-clients` and `message-type-load`. |
+| `feature` | Required with `threshold` and `cusum`. `client-conversation-load` counts the conversations each Client Agent started. `client-message-type-load` counts the allowed messages of one type in each Client Agent's conversations, whichever side sent them. `message-type-clients` counts the Client Agents whose conversations had an allowed message of one type, whichever side sent it. `message-type-load` counts the allowed messages of one type, whichever side sent them. |
+| `windowHours` | Required. How many hours before each message the signature counts. |
 | `messageType` | The `norm` and `type` to count. Required with every feature except `client-conversation-load`. |
-| `threshold` | Required. A whole number of one or more. With `type` `threshold`, it can also [depend on another feature](#thresholds-that-depend-on-a-feature). The signature raises an alert when the count, or the running sum, reaches it, and again only after it has been below. |
+| `norm` | Required with `unfinished-instances`. The name of the norm. |
+| `threshold` | Required. A whole number of one or more. Except with `cusum`, it can also [depend on another feature](#thresholds-that-depend-on-a-feature). The signature raises an alert when the count, or the running sum, reaches it, and again only after it has been below. |
 | `baseThreshold` | Required with `cusum`. A whole number of one or more. The signature raises no alert while the count is below it. |
 
 ### Thresholds that depend on a feature
 
 | Property | Requirement |
 | --- | --- |
-| `feature` | Required. `conversation-load` works with `message-type-clients` and `message-type-load`: the usual number of conversations clients start in an hour, an average in which an hour counts half as much a day later. `client-reputation` works with the features that start with `client-`: a score that rises from 0 to at most 2.99 as a Client Agent abandons instances, and falls as its instances end. An instance is abandoned when the Server Agent sent its last message and the Client Agent then stays silent for 30 minutes or starts another conversation. |
+| `feature` | Required. `conversation-load` works with `message-type-clients` and `message-type-load`: the usual number of conversations clients start in an hour, an average in which an hour counts half as much a day later. `client-reputation` works with `unfinished-instances` and the features that start with `client-`: a score that rises from 0 to at most 2.99 as a Client Agent abandons instances, and falls as its instances end. An instance is abandoned when the Server Agent sent its last message and the Client Agent then stays silent for 30 minutes or starts another conversation. |
 | `usualAbandonment` | Required with `client-reputation`. The share of instances legitimate Client Agents abandon, above 0 and below 0.8. |
 | `levels` | Required. A list of `from` and `threshold`. Each `threshold` applies when the feature is at least `from`, up to the next. The first `from` is 0 and each is higher than the one before. |

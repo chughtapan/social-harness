@@ -7,6 +7,7 @@ import type { FirewallRule } from "./firewall.js";
 import {
   agent,
   callTool,
+  checkedEvents,
   messageFrom,
   readEvents,
   readMessages,
@@ -448,15 +449,12 @@ it.prop(
     Effect.gen(function* () {
       const { store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
-      const conversationId = ConversationId.make("long");
+      const conversationId = "long";
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
       yield* store.append(
-        sent.flatMap((message) => [
-          { type: "message", conversationId, timestamp: 0, message },
-          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
-        ]),
+        sent.flatMap((message) => checkedEvents(conversationId, 0, message)),
       );
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");

@@ -6,11 +6,11 @@ read_when:
   - You need to interpret an alert
 ---
 
-A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
+A **feature** is a count computed from the events. It never falls. A **signature** reads features. Monitoring appends an alert when a signature raises one.
 
 ## Features
 
-A feature returns one value for each subject it measures: a Client Agent, a message type, a Client Agent’s use of one message type, or the whole server.
+A feature returns one value for each subject it measures: a Client Agent, or a Client Agent’s use of one message type or norm.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
