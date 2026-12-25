@@ -178,7 +178,6 @@ export interface Conversations {
 interface ConversationsContext {
   readonly store: Store;
   readonly norms: ReadonlyMap<string, Norm>;
-  readonly rules: readonly FirewallRule[];
   readonly serverFirewall: ServerFirewall;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
@@ -219,7 +218,6 @@ export const openConversations = Effect.fn("openConversations")(function* (
   const context: ConversationsContext = {
     store,
     norms: new Map(published.map((norm) => [norm.name, norm])),
-    rules,
     serverFirewall: firewall(rules),
     cache,
     locks,
@@ -272,17 +270,8 @@ function checkAndStore(
   canStart: boolean,
   receipt: Receipt,
 ) {
-  const { store, rules, locks } = context;
+  const { store, locks } = context;
   const deciding = decideMessage(context, id, message, canStart);
-
-  // Checking the norm alone is fast, so it happens under the database lock.
-  if (rules.length === 0) {
-    const decideAndSave = Effect.gen(function* () {
-      const decision = yield* deciding;
-      return yield* saveDecision(store, id, receipt, decision);
-    });
-    return store.withConversationLock(id, decideAndSave);
-  }
 
   // A rule can take seconds, so the check runs before the database lock.
   // If another server changed the conversation in the meantime, check once
@@ -291,7 +280,8 @@ function checkAndStore(
     const decision = yield* deciding;
     const saveIfUnchanged = Effect.gen(function* () {
       yield* store.unchangedSince(id, decision.cursor);
-      return yield* saveDecision(store, id, receipt, decision);
+      yield* store.append([...decision.events, ...receipt(id)]);
+      return { ...decision.result, conversationId: id };
     });
     return yield* store.withConversationLock(id, saveIfUnchanged);
   });
@@ -303,20 +293,6 @@ function checkAndStore(
     Effect.catchTag("ConversationChanged", unavailable),
   );
   return inTurn(locks, id, attempt);
-}
-
-/** Stores the message with its result. */
-function saveDecision(
-  store: Store,
-  id: ConversationId,
-  receipt: Receipt,
-  decision: Decision,
-): Effect.Effect<SendResult, SqlError.SqlError> {
-  return Effect.gen(function* () {
-    const events = [...decision.events, ...receipt(id)];
-    yield* store.append(events);
-    return { ...decision.result, conversationId: id };
-  });
 }
 
 function unavailable() {
