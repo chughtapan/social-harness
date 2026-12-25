@@ -26,8 +26,9 @@ import { type Conversations, openConversations } from "./conversations.js";
 import { openEvents, type Store } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { monitor } from "./monitoring/index.js";
+import { openMonitoring } from "./monitoring/index.js";
 import {
+  type DecisionProviderSettings,
   Settings,
   type SettingsError,
   settingsError,
@@ -128,27 +129,32 @@ const firewallRules = Effect.fnUntraced(function* () {
   if (decisionProvider === undefined || !norms.hasTextRules) {
     return [];
   }
-  const client = jevClient(decisionProvider.key, decisionProvider);
-  const provider = makeDecisionProvider(client);
-  const settings = { ...decisionProvider, provider };
+  const settings = withProvider(decisionProvider);
   return [yield* textRuleCheck(norms.textRulesFor, settings)];
 });
 
-/**
- * Returns the monitoring to run once the server is listening. Its history
- * ends at the last event stored now. With no signatures it only waits.
- */
+/** Returns the monitoring to run once the server is listening. With no signatures it only waits. */
 const prepareMonitoring = Effect.fnUntraced(function* (store: Store) {
-  const { norms, signatures } = yield* Settings;
+  const { norms, inferredNorms, signatures, decisionProvider } =
+    yield* Settings;
   if (signatures === undefined) {
     return Effect.never;
   }
-  const readHistory = yield* Effect.mapError(
-    store.historyReader,
+  const typeInference =
+    decisionProvider && inferredNorms
+      ? { ...withProvider(decisionProvider), norms: inferredNorms.published }
+      : undefined;
+  return yield* Effect.mapError(
+    openMonitoring(store, norms.published, signatures, typeInference),
     databaseUnavailable,
   );
-  return monitor(store, readHistory, signatures, norms.published);
 });
+
+/** The decision provider's settings with the provider they configure. */
+function withProvider(settings: DecisionProviderSettings) {
+  const client = jevClient(settings.key, settings);
+  return { ...settings, provider: makeDecisionProvider(client) };
+}
 
 /** Listens on the settings' host and port, and logs where. */
 const serveAdapters = Effect.fn("serveAdapters")(function* (

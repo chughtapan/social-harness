@@ -8,6 +8,7 @@ import {
   type ConversationMessageEvent,
 } from "../events.js";
 import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
+import { isSay } from "./type-inference.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -58,11 +59,16 @@ export type MonitoringObservation =
 interface ObservationContext {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
+  /** The norms whose types monitoring infers, by name. Empty when it infers none. */
+  readonly inferredNorms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
 }
 
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
+const decodeInferredType = Schema.decodeUnknownSync(
+  Schema.Struct({ messageType: MessageTypeRef }),
+);
 
 /**
  * Returns a function that takes the events in append order and builds one
@@ -71,19 +77,34 @@ const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
  * of an allowed message's type says what it did to its instance. A type its
  * norm does not publish does nothing.
  */
-export function observationBuilder(norms: readonly Norm[]) {
+export function observationBuilder(
+  norms: readonly Norm[],
+  inferredNorms: readonly Norm[] = [],
+) {
   const context: ObservationContext = {
-    norms: new Map(norms.map((norm) => [norm.name, norm])),
+    norms: normsByName(norms),
+    inferredNorms: normsByName(inferredNorms),
     clients: new Map(),
   };
   return (stored: BaseEvent) => observationOf(context, stored);
 }
 
+function normsByName(norms: readonly Norm[]): ReadonlyMap<string, Norm> {
+  return new Map(norms.map((norm) => [norm.name, norm]));
+}
+
 function observationOf(
-  { norms, clients }: ObservationContext,
+  { norms, inferredNorms, clients }: ObservationContext,
   stored: BaseEvent,
 ): MonitoringObservation | undefined {
-  const checked = checkedMessage(stored);
+  const isInferred = stored.type === "inferred-type";
+  if (isInferred && inferredNorms.size === 0) {
+    return undefined;
+  }
+  // An inferred type is one more observation of the allowed message it names.
+  const checked = checkedMessage(
+    isInferred ? { ...stored, type: "allowed" } : stored,
+  );
   if (!checked) {
     return undefined;
   }
@@ -103,13 +124,27 @@ function observationOf(
     return { ...observed, result: checked.type };
   }
 
+  const allowed = { ...observed, result: checked.type };
+  if (isInferred) {
+    const { messageType } = decodeInferredType(stored);
+    return { ...allowed, ...typeWithEffect(inferredNorms, messageType) };
+  }
+  if (inferredNorms.size > 0 && isSay(message)) {
+    const untyped = { startsInstance: false, endsInstance: false };
+    return { ...allowed, messageTypes: [], ...untyped };
+  }
   const messageType = decodeMessageType(message.fields);
+  return { ...allowed, ...typeWithEffect(norms, messageType) };
+}
+
+function typeWithEffect(
+  norms: ReadonlyMap<string, Norm>,
+  messageType: MessageTypeRef,
+) {
   const norm = norms.get(messageType.norm);
   const effect =
     norm && messageTypeOf(norm, messageType.type)?.definition.effect;
   return {
-    ...observed,
-    result: checked.type,
     messageTypes: [messageType],
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,

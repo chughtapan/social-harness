@@ -44,6 +44,7 @@ the daemon to apply a change to a variable or the directory.
 | --- | --- |
 | `norms/` | The [norm documents](./norms.md#publishing-norms). Without it, the server has the [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm). |
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
+| `inferred-norms/` | The norm documents whose message types monitoring [infers](../../../docs/concepts/monitoring.md#features). It needs a [decision provider](#decision-provider), and a type must reach its minimum probability. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
 The daemon prints the revision when it starts listening. Without `REVISION`

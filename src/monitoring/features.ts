@@ -110,7 +110,8 @@ function clientMessageTypeLoad(): MonitoringFeature {
 /**
  * The number of instances in a client's conversations that a message of each
  * type started in the past 7 days and no message has ended. A conversation
- * has at most one active instance of a norm.
+ * has at most one active instance of a norm, so a second start changes
+ * nothing until the first has ended.
  */
 function clientUnfinishedInstances(): MonitoringFeature {
   const context: UnfinishedInstancesContext = {
@@ -140,6 +141,9 @@ function countUnfinishedInstances(
   for (const messageType of messageTypes) {
     const instanceText = JSON.stringify([conversationId, messageType.norm]);
     if (startsInstance) {
+      if (unfinished.has(instanceText)) {
+        continue;
+      }
       const subject = { client, messageType };
       unfinished.set(instanceText, { subject, startedAt: timestamp });
       changed.push(addTime(countedTimes, subject, timestamp));

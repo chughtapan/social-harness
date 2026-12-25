@@ -18,7 +18,7 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import { compileNorms, messageNorms } from "./norms/index.js";
+import { compileNorms, messageNorms, type Norms } from "./norms/index.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 export class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -124,6 +124,11 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
   }
+  if (directory.inferredNorms !== undefined && decisionProvider === undefined) {
+    return yield* settingsError(
+      "The directory has inferred-norms. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+    );
+  }
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
@@ -171,6 +176,11 @@ const readDecisionProvider = Effect.fnUntraced(function* () {
   };
 });
 
+/** The settings of a configured decision provider. */
+export type DecisionProviderSettings = NonNullable<
+  Effect.Effect.Success<ReturnType<typeof readDecisionProvider>>
+>;
+
 /** Reads the variables, and fails with the ones that are missing or invalid. */
 function read<A>(variables: Config.Config<A>) {
   return Effect.mapError(variables, startupError);
@@ -201,7 +211,9 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
 
 /** What the daemon read from its directory. */
 interface DirectoryContents {
-  readonly norms: typeof messageNorms;
+  readonly norms: Norms;
+  /** The norms whose message types monitoring infers. Undefined if the directory has no `inferred-norms`. */
+  readonly inferredNorms?: Norms;
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
   readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
@@ -209,8 +221,8 @@ interface DirectoryContents {
 }
 
 /**
- * Reads the norms in `norms`, the signatures in `signatures` and the revision
- * in `REVISION`. Without `norms` the server has the built-in `message` norm.
+ * Reads the norms in `norms` and `inferred-norms`, the signatures in
+ * `signatures` and the revision in `REVISION`. Without `norms` the server has the built-in `message` norm.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -225,23 +237,28 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
     readNorms(join(directory, "norms")),
     invalidDirectory("norms"),
   );
+  const inferredNorms = yield* Effect.mapError(
+    readNorms(join(directory, "inferred-norms")),
+    invalidDirectory("inferred-norms"),
+  );
   const signatures = yield* Effect.mapError(
     readSignatures(join(directory, "signatures")),
     invalidDirectory("signatures"),
   );
   const contents: DirectoryContents = {
-    norms,
+    norms: norms ?? messageNorms,
+    inferredNorms,
     signatures,
     revision: revision === "" ? undefined : revision,
   };
   return contents;
 });
 
-/** Compiles the directory's `.lisp` files in file name order. */
+/** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */
 const readNorms = Effect.fnUntraced(function* (directory: string) {
   const documents = yield* readFiles(directory, ".lisp");
   if (documents === undefined) {
-    return messageNorms;
+    return undefined;
   }
   return yield* compileNorms([...documents.values()]);
 });
@@ -283,7 +300,7 @@ const readFiles = Effect.fnUntraced(function* (
   return texts;
 });
 
-/** Fails with what is wrong with the `norms` or `signatures` directory. */
+/** Fails with what is wrong with one of the directories in the directory. */
 function invalidDirectory(name: string) {
   return (reason: string | { readonly message: string }) => {
     const message = Predicate.isString(reason) ? reason : reason.message;
