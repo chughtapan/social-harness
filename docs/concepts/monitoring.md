@@ -20,6 +20,39 @@ A signature lists the features it reads. From their values, it returns a **findi
 
 Each deployment decides which signatures monitoring runs, and gives each a name.
 
+| Signature | What it counts |
+| --- | --- |
+| `client-conversation-load` | The conversations each Client Agent started. |
+| `client-message-type-load` | The allowed messages of one `messageType` in each Client Agent’s conversations. |
+| `client-unfinished-instances` | The instances of one `norm` that started in each Client Agent’s conversations, less those that ended. |
+| `message-type-load` | The allowed messages of one `messageType` across the server. |
+| `message-type-clients` | The Client Agents whose conversations had an allowed message of one `messageType`. |
+
+A signature counts over the last `windowHours`. It raises an alert when the count reaches its `threshold`, and again only after the count has been below it. For example, this signature raises an alert when a Client Agent’s conversations have 20 `request` messages in a week:
+
+```json
+{
+  "type": "client-message-type-load",
+  "messageType": { "norm": "booking", "type": "request" },
+  "windowHours": 168,
+  "threshold": 20
+}
+```
+
+### Thresholds
+
+A `threshold` is a whole number, or one of these:
+
+| Threshold | Signatures | Meaning |
+| --- | --- | --- |
+| `usualAbandonment` and `levels` | About each Client Agent | Depends on the Client Agent’s reputation: a score from 0 to 2.99 that rises as the Client Agent abandons instances and falls as its instances end. `usualAbandonment` is the share of instances that legitimate Client Agents abandon. |
+| `levels` | About the whole server | Depends on the usual number of conversations that start in an hour. |
+| `runningSum` and `baseThreshold` | About the whole server | Reached when the count has risen much faster than usual, by `runningSum` in total, while it is at least `baseThreshold`. |
+
+Each entry of `levels` gives the `threshold` that applies `from` a value up to the next entry. The first `from` MUST be 0.
+
+A Client Agent abandons an instance when the Server Agent sent its last message and the Client Agent then stays silent for 30 minutes or starts another conversation.
+
 ## Alerts
 
 Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.mdx#monitoringevent) for each finding. The alert includes:
