@@ -48,22 +48,7 @@ const agents = {
   otherApp: { issuer: "another", subject: "user", agentId: "one" },
 } as const;
 type Name = keyof typeof agents;
-type Client = Exclude<Name, "server">;
 const clients = ["first", "otherAgent", "otherUser", "otherApp"] as const;
-
-const participantOf = (name: Name) => {
-  if (name === "server") {
-    return name;
-  }
-  const { issuer, subject, agentId } = agents[name];
-  return agent(agentId, { clientId: issuer, userId: subject });
-};
-
-/** Every agent signed in to a server. */
-const signInAll = (server: Server) =>
-  Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
-
-type Server = Effect.Effect.Success<ReturnType<typeof inProcessServer>>;
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -84,6 +69,14 @@ const step = fc.record({
   /** The fields to send, or none to close the conversation. */
   fields: fc.option(message, { freq: 4 }),
 });
+
+/** Every agent signed in to a server. */
+const signInAll = (server: Server) =>
+  Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
+
+type Server = Effect.Effect.Success<ReturnType<typeof inProcessServer>>;
+
+type Client = Exclude<Name, "server">;
 
 /** A conversation as the documentation describes it. */
 interface Conversation {
@@ -170,6 +163,14 @@ function checked(
         ].map((each) => ({ readers: [client], event: each })),
       };
 }
+
+const participantOf = (name: Name) => {
+  if (name === "server") {
+    return name;
+  }
+  const { issuer, subject, agentId } = agents[name];
+  return agent(agentId, { clientId: issuer, userId: subject });
+};
 
 /** Whether the firewall allows a message, blocks it or cannot check it. */
 function decide(
@@ -375,11 +376,10 @@ it.prop(
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
-      const common = { conversationId, client: agent("one"), timestamp: 0 };
       yield* store.append(
         sent.flatMap((message) => [
-          { ...common, type: "message", message },
-          { ...common, type: "allowed", msgId: message.id },
+          { type: "message", conversationId, timestamp: 0, message },
+          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
         ]),
       );
       const pages: unknown[][] = [];

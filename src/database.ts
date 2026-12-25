@@ -31,10 +31,13 @@ const STORE_LOCK = 1;
 const events = pgTable("events", {
   position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
   conversationId: text("conversation_id").$type<ConversationId>().notNull(),
-  client: jsonb().$type<AgentCard>().notNull(),
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
+
+const positionOf = Schema.decode(
+  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
+);
 
 /**
  * Keeps events of every type in one ordered list.
@@ -92,7 +95,7 @@ export const createEventStore = Effect.fn("createEventStore")(function* () {
 interface StoreReadEventsParams {
   /** Returns only events whose `conversationId` is this. */
   readonly conversationId?: ConversationId;
-  /** Returns only events whose `client` is this. */
+  /** Returns only the events of this Client Agent's conversations. */
   readonly client?: AgentCard;
   /** Returns only events after this cursor. Omit to start at the beginning. */
   readonly after?: string;
@@ -103,12 +106,10 @@ function createMissingTable(sql: SqlClient.SqlClient) {
     yield* sql`CREATE TABLE IF NOT EXISTS events (
     position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     conversation_id text NOT NULL,
-    client jsonb NOT NULL,
     occurred_at_ms bigint NOT NULL,
     payload jsonb NOT NULL
   )`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_client ON events (client, position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
   });
@@ -123,14 +124,11 @@ function appendBatch(
     if (batch.length === 0) {
       return;
     }
-    const rows = batch.map(
-      ({ conversationId, client, timestamp, ...payload }) => ({
-        conversationId,
-        client,
-        timestamp,
-        payload,
-      }),
-    );
+    const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+      conversationId,
+      timestamp,
+      payload,
+    }));
     // A cursor must never advance past a batch that has yet to commit.
     const lockAndInsert = Effect.gen(function* () {
       yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
@@ -154,8 +152,9 @@ function readPage(
       conditions.push(eq(events.conversationId, conversationId));
     }
     if (client !== undefined) {
+      const owner = firstSender(db);
       const clientJson = JSON.stringify(client);
-      conditions.push(expression`${events.client} = ${clientJson}::jsonb`);
+      conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
     }
 
     // One row more than the page holds shows whether another page follows.
@@ -163,7 +162,6 @@ function readPage(
       .select({
         position: events.position,
         conversationId: events.conversationId,
-        client: events.client,
         timestamp: events.timestamp,
         payload: events.payload,
         sent: expression<unknown>`(${namedMessage(db)})`,
@@ -175,7 +173,6 @@ function readPage(
     const entries = rows.slice(0, PAGE_SIZE).map((row) => ({
       ...row.payload,
       conversationId: ConversationId.make(row.conversationId),
-      client: row.client,
       timestamp: row.timestamp,
       ...(row.sent === null ? {} : { sent: row.sent }),
       cursor: String(row.position),
@@ -185,9 +182,23 @@ function readPage(
   });
 }
 
-const positionOf = Schema.decode(
-  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
-);
+/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(db: Database) {
+  const opening = alias(events, "opening");
+  return db
+    .select({
+      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
+    })
+    .from(opening)
+    .where(
+      and(
+        eq(opening.conversationId, events.conversationId),
+        expression`${opening.payload} ->> 'type' = 'message'`,
+      ),
+    )
+    .orderBy(opening.position)
+    .limit(1);
+}
 
 /** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
 function namedMessage(db: Database) {
@@ -198,7 +209,6 @@ function namedMessage(db: Database) {
         'cursor', ${named.position}::text,
         'event', ${named.payload} || jsonb_build_object(
           'conversationId', ${named.conversationId},
-          'client', ${named.client},
           'timestamp', ${named.timestamp}
         )
       )`,

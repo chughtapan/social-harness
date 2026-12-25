@@ -230,14 +230,6 @@ function inTurn<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-function blocked(feedback: string): FirewallResult {
-  return { type: "blocked", feedback: [feedback] };
-}
-
-function unavailable() {
-  return new ConversationError({ type: "unavailable" });
-}
-
 /** Decides whether a message is allowed, given its conversation as stored. A message that does not parse is blocked without asking the firewall. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
@@ -258,7 +250,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const sent: ConversationMessageEvent = {
     type: "message",
     conversationId,
-    client,
     timestamp: sentAt,
     message,
   };
@@ -281,7 +272,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
-    client,
     timestamp: decidedAt,
     msgId: message.id,
   };
@@ -292,6 +282,14 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 interface Decision {
   readonly result: FirewallResult;
   readonly events: readonly [ConversationMessageEvent, FirewallEvent];
+}
+
+function blocked(feedback: string): FirewallResult {
+  return { type: "blocked", feedback: [feedback] };
+}
+
+function unavailable() {
+  return new ConversationError({ type: "unavailable" });
 }
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
@@ -381,7 +379,6 @@ const closeConversation = Effect.fn("close")(function* (
       type: "state",
       closed: true,
       conversationId,
-      client,
       timestamp: closedAt,
     };
     yield* context.store.append([closure]);
@@ -411,7 +408,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   do {
     page = yield* store.readPage({ conversationId, after: cursor });
     for (const event of page.entries) {
-      client ??= event.client;
       if (isClosure(event)) {
         closed = true;
         awaitingReply = false;
@@ -422,6 +418,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         continue;
       }
       const { message, timestamp } = checked.sent.event;
+      if (message.sender !== "server") {
+        client ??= message.sender;
+      }
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);

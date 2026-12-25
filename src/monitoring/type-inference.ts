@@ -57,8 +57,6 @@ interface TypeInference extends TypeInferenceSettings {
   readonly norms: readonly CompiledNorm[];
 }
 
-type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
-
 const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
@@ -75,6 +73,8 @@ const readConversation = Effect.fnUntraced(function* (
   }
 });
 
+type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
+
 /** The types first stored for the message at the cursor, if any are. */
 function storedTypes(events: StoredEvents, messageCursor: string) {
   return events
@@ -86,7 +86,7 @@ function storedTypes(events: StoredEvents, messageCursor: string) {
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
-  { conversationId, client, msgId, sent }: CheckedMessage,
+  { conversationId, msgId, sent }: CheckedMessage,
   events: StoredEvents,
 ) {
   const messageTypes = yield* askMessageTypes(
@@ -98,7 +98,6 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   const inferred = {
     type: "inferred-types",
     conversationId,
-    client,
     timestamp,
     msgId,
     messageCursor: sent.cursor,

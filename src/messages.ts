@@ -117,12 +117,12 @@ export const IssuedConversationId = ConversationId.pipe(
 /** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));
 
-/** The random part of an issued id: 32 bytes, as the id patterns require. */
-function randomPart(): string {
-  return randomBytes(32).toString("base64url");
-}
-
 /** Makes the id of a new conversation. */
 export const newConversationId = Effect.sync(() =>
   Schema.decodeSync(IssuedConversationId)(`cnv_${randomPart()}`),
 );
+
+/** The random part of an issued id: 32 bytes, as the id patterns require. */
+function randomPart(): string {
+  return randomBytes(32).toString("base64url");
+}
