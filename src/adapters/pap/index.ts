@@ -204,7 +204,7 @@ export interface ClientAgentEndpoints {
 
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */
 export const serverEndpoint = Effect.fn("serverEndpoint")(function* (
-  sendWithId: Conversations["sendWithId"],
+  { sendWithId }: Conversations,
   apiKey: Redacted.Redacted,
 ) {
   const runtime = yield* Effect.runtime();
