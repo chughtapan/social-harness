@@ -370,25 +370,19 @@ function errorResult(text: string) {
   };
 }
 
+const CONVERSATION_ERRORS = {
+  closed: "This conversation is closed.",
+  unknown_conversation: "Unknown conversation. Check the conversation ID.",
+  unavailable: "Service temporarily unavailable. Try again.",
+};
+
 function toolError(error: unknown) {
   if (error instanceof ToolError) {
     return error;
   }
-  if (error instanceof ConversationError && error.type !== "unavailable") {
-    const message =
-      error.type === "closed"
-        ? "This conversation is closed."
-        : "Unknown conversation. Check the conversation ID.";
-    return new ToolError({ reason: error.type, message });
-  }
-  return unavailable();
-}
-
-function unavailable() {
-  return new ToolError({
-    reason: "unavailable",
-    message: "Service temporarily unavailable. Try again.",
-  });
+  const reason =
+    error instanceof ConversationError ? error.type : "unavailable";
+  return new ToolError({ reason, message: CONVERSATION_ERRORS[reason] });
 }
 
 /**

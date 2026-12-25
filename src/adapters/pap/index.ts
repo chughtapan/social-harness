@@ -326,13 +326,14 @@ const databaseErrorResponse = Effect.fnUntraced(function* (
   return errorResponse(unavailable());
 });
 
+const CONVERSATION_ERRORS = {
+  closed: conversationClosed,
+  unknown_conversation: unknownConversation,
+  unavailable,
+};
+
 function conversationErrorResponse({ type }: ConversationError) {
-  if (type === "unavailable") {
-    return errorResponse(unavailable());
-  }
-  const error =
-    type === "closed" ? conversationClosed() : unknownConversation();
-  return errorResponse(error);
+  return errorResponse(CONVERSATION_ERRORS[type]());
 }
 
 const unexpectedErrorResponse = Effect.fnUntraced(function* (

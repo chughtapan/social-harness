@@ -249,7 +249,7 @@ const latestPosition = Effect.fnUntraced(function* (db: Database) {
 
 const eventWithKey = Effect.fnUntraced(function* (db: Database, key: string) {
   const [row] = yield* db
-    .select()
+    .select({ conversationId: events.conversationId, payload: events.payload })
     .from(events)
     .where(expression`${events.payload} ->> 'deduplicationKey' = ${key}`)
     .limit(1);
