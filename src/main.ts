@@ -49,11 +49,7 @@ import {
 } from "./adapters/pap/index.js";
 import { type Conversations, openConversations } from "./conversations.js";
 import { openEvents, type Store } from "./database.js";
-import {
-  type DecisionProvider,
-  jevClient,
-  makeDecisionProvider,
-} from "./decision-provider.js";
+import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { type FirewallRule, textRuleCheck } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
 import { compileNorms, messageNorms, type Norms } from "./norms/index.js";
@@ -146,22 +142,19 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     );
   }
 
-  let provider: DecisionProvider | undefined;
+  const rules: FirewallRule[] = [];
   if (setting !== undefined) {
     const key = yield* required(
       Config.redacted(Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY")),
       "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
     );
-    const client = jevClient(key, setting);
-    provider = makeDecisionProvider(client);
+    const provider = makeDecisionProvider(jevClient(key, setting));
+    if (norms.hasTextRules) {
+      const checkSettings = { ...setting, provider };
+      rules.push(yield* textRuleCheck(norms.textRulesFor, checkSettings));
+    }
   }
-  return {
-    ...options,
-    norms,
-    provider,
-    minimumProbability: setting?.minimumProbability,
-    maximumConcurrentChecks: setting?.maximumConcurrentChecks,
-  };
+  return { ...options, norms, rules };
 });
 
 function invalidSettingsFile() {
@@ -300,10 +293,6 @@ const HELP_MESSAGE = [
   "Standard OTEL_* variables configure telemetry.",
 ].join("\n");
 
-/** Printed when startup fails for a reason that has no message of its own. */
-const UNEXPLAINED_FAILURE =
-  "The server could not start. Check SHARNESS_CONFIG_FILE and SHARNESS_DATABASE_URL; run sharnessd --help for what each names.";
-
 /** Prints `line` to standard error and sets the exit status to 1. */
 const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
   yield* Console.error(line);
@@ -358,14 +347,8 @@ const serve = Effect.gen(function* () {
     "Set SHARNESS_DATABASE_URL to the database the server uses",
   );
   const settings = yield* loadSettings();
-  const { norms } = settings;
+  const { norms, rules } = settings;
   const store = yield* Effect.mapError(openEvents(url), databaseUnavailable);
-
-  const rules: FirewallRule[] = [];
-  if (norms.hasTextRules) {
-    const textRules = yield* textRuleCheck(norms.textRulesFor, settings);
-    rules.push(textRules);
-  }
   const conversations = yield* openConversations(store, norms.published, rules);
   const monitoring = yield* prepareMonitoring(
     store,
@@ -487,6 +470,5 @@ const command = runCommand(args).pipe(
   Effect.catchTag("SettingsError", ({ message }) =>
     exitUnsuccessfully(message),
   ),
-  Effect.catchAll(() => exitUnsuccessfully(UNEXPLAINED_FAILURE)),
 );
 NodeRuntime.runMain(command);

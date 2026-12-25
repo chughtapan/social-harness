@@ -100,8 +100,6 @@ export const openEvents = Effect.fn("openEvents")(function* (
     lookup: (key: string) => eventWithKey(db, key),
     /** Gives a `read` that ends at what is now the last event, however many follow. */
     historyReader: openHistory(db),
-    owner: (conversationId: ConversationId) =>
-      conversationOwner(db, conversationId),
     /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
     withConversationLock: <A, E>(
       id: ConversationId,
@@ -295,14 +293,6 @@ const openHistory = Effect.fnUntraced(function* (db: Database) {
   const readHistory: EventStore["read"] = (params) =>
     readPage(db, params, through);
   return readHistory;
-});
-
-const conversationOwner = Effect.fnUntraced(function* (
-  db: Database,
-  conversationId: ConversationId,
-) {
-  const [first] = yield* firstSender(db, conversationId);
-  return first?.sender;
 });
 
 function runWithConversationLock<A, E>(

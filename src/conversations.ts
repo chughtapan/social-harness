@@ -233,9 +233,9 @@ export const openConversations = Effect.fn("openConversations")(function* (
     close: (conversationId, participant, receipt) =>
       closeConversation(context, conversationId, participant, receipt),
     readEvents: (reader, params, limit) =>
-      waitForEvents(store, reader, params, limit),
+      waitForEvents(context, reader, params, limit),
     latest: Effect.map(store.latest, String),
-    state: (id) => conversationState(context, id),
+    state: (id) => loadConversation(context, id),
   } satisfies Conversations;
 });
 
@@ -249,14 +249,6 @@ const send = Effect.fn("send")(function* (
   const id = canStart ? yield* newConversationId : conversationId;
   return yield* checkAndStore(context, id, message, canStart, receipt);
 });
-
-function conversationState(context: ConversationsContext, id: ConversationId) {
-  return Effect.gen(function* () {
-    const conversation = yield* loadConversation(context, id);
-    const { client, closed, awaitingReply } = conversation;
-    return { client, closed, awaitingReply };
-  });
-}
 
 /**
  * Checks the message and stores it with its result, allowed or blocked. The
@@ -358,7 +350,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
 const waitForEvents = Effect.fn("waitForEvents")(function* (
-  store: Store,
+  context: ConversationsContext,
   reader: Participant,
   {
     conversationId,
@@ -368,7 +360,7 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
   limit: number = PAGE_SIZE,
 ) {
   const readAfter = (position?: string) =>
-    readEvents(store, reader, { conversationId, cursor: position }, limit);
+    readEvents(context, reader, { conversationId, cursor: position }, limit);
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
@@ -385,7 +377,7 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
 });
 
 const readEvents = Effect.fn("readEvents")(function* (
-  store: Store,
+  context: ConversationsContext,
   reader: Participant,
   { conversationId, cursor = "0" }: ReadEventsParams,
   limit: number,
@@ -393,12 +385,13 @@ const readEvents = Effect.fn("readEvents")(function* (
   const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
   const nothingNew = { entries, cursor, hasMore: false };
 
+  const { store } = context;
   const through = yield* store.latest;
   if (cursor === String(through)) {
     return nothingNew;
   }
   if (conversationId !== undefined && reader !== "server") {
-    const owner = yield* store.owner(conversationId);
+    const { client: owner } = yield* loadConversation(context, conversationId);
     if (!isDeepStrictEqual(reader, owner)) {
       return nothingNew;
     }
