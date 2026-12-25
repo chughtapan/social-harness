@@ -13,8 +13,8 @@ import { Effect } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { openConversations } from "../../src/conversations.js";
-import { openEventStore } from "../../src/database.js";
+import { createConversations } from "../../src/conversations.js";
+import { createEventStore } from "../../src/database.js";
 import { messageNorms, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
@@ -35,12 +35,16 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
   const database = yield* openTestDatabase();
-  const store = yield* openEventStore().pipe(
+  const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
   const norms = options.norms ?? messageNorms;
   const rules = options.firewall ? [options.firewall] : [];
-  const conversations = yield* openConversations(store, norms.published, rules);
+  const conversations = yield* createConversations(
+    store,
+    norms.published,
+    rules,
+  );
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },

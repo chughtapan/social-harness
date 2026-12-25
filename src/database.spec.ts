@@ -6,7 +6,7 @@ import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
 import { agent } from "../tests/support/host.js";
-import { openEventStore } from "./database.js";
+import { createEventStore } from "./database.js";
 import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
 
@@ -35,7 +35,7 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const open = openEventStore().pipe(
+      const open = createEventStore().pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const store = yield* open;
@@ -87,7 +87,7 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* openEventStore().pipe(
+      const store = yield* createEventStore().pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const total = appended.flat().length;

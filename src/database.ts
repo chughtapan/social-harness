@@ -70,8 +70,8 @@ export function databaseConnections(url: Redacted.Redacted) {
   return PgClient.layer({ url });
 }
 
-/** Opens the event store on the deployment's database, and creates its table if the database lacks it. */
-export const openEventStore = Effect.fn("openEventStore")(function* () {
+/** Creates the event store on the database, and its table if the database lacks it. */
+export const createEventStore = Effect.fn("createEventStore")(function* () {
   const sql = yield* SqlClient.SqlClient;
   const db = yield* PgDrizzle.make();
   yield* createMissingTable(sql);

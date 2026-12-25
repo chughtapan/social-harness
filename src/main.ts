@@ -23,11 +23,11 @@ import {
   mountServerEndpoint,
   papDirectSetting,
 } from "./adapters/pap/index.js";
-import { type Conversations, openConversations } from "./conversations.js";
+import { type Conversations, createConversations } from "./conversations.js";
 import {
   databaseConnections,
   type EventStore,
-  openEventStore,
+  createEventStore,
 } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
@@ -69,9 +69,12 @@ function main() {
 function serve() {
   return Effect.gen(function* () {
     const { norms } = yield* Settings;
-    const store = yield* Effect.mapError(openEventStore(), databaseUnavailable);
+    const store = yield* Effect.mapError(
+      createEventStore(),
+      databaseUnavailable,
+    );
     const rules = yield* firewallRules();
-    const conversations = yield* openConversations(
+    const conversations = yield* createConversations(
       store,
       norms.published,
       rules,

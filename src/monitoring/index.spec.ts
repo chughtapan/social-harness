@@ -13,7 +13,7 @@ import {
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import { openEventStore } from "../database.js";
+import { createEventStore } from "../database.js";
 import { type AgentCard, ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
 import { monitor, signatureSettings } from "./index.js";
@@ -70,7 +70,7 @@ const expectAlerts = Effect.fn(function* ({
   alerts: readonly object[];
 }) {
   const { sql } = yield* openTestDatabase();
-  const store = yield* openEventStore().pipe(
+  const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, sql),
   );
   const settings = Schema.decodeUnknownSync(signatureSettings)(signatures);

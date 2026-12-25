@@ -96,7 +96,7 @@ export interface Conversations {
 }
 
 /** The shared conversation operations used by both adapters. */
-export const openConversations = Effect.fn("openConversations")(function* (
+export const createConversations = Effect.fn("createConversations")(function* (
   store: EventStore,
   published: readonly Norm[],
   rules: readonly FirewallRule[],
