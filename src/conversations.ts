@@ -21,7 +21,7 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
-  type ReadEventsParams,
+  type StoreReadEventsParams,
   visibleTo,
   type WithCursor,
 } from "./events.js";
@@ -122,7 +122,7 @@ const EMPTY_CONVERSATION: Conversation = {
  *
  * @category Conversation operations
  */
-export interface ReadParams extends ReadEventsParams {
+export interface ConversationReadEventsParams extends StoreReadEventsParams {
   /** The seconds to wait for a first visible event. Omit to return at once. */
   readonly wait?: number;
 }
@@ -149,7 +149,7 @@ export interface Conversations {
    */
   readonly readEvents: (
     reader: Participant,
-    params?: ReadParams,
+    params?: ConversationReadEventsParams,
     limit?: number,
   ) => Effect.Effect<
     Page<WithCursor<ConversationEvent>>,
@@ -363,7 +363,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 const waitForEvents = Effect.fn("waitForEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
-  { conversationId, cursor, wait }: ReadParams = {},
+  { conversationId, cursor, wait }: ConversationReadEventsParams = {},
   limit: number = PAGE_SIZE,
 ) {
   const readAfter = (position?: string) =>
@@ -386,7 +386,7 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
 const readEvents = Effect.fn("readEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
-  { conversationId, cursor = "0" }: ReadEventsParams,
+  { conversationId, cursor = "0" }: StoreReadEventsParams,
   limit: number,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];

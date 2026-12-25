@@ -30,7 +30,7 @@ import {
   cursorSchema,
   type Page,
   PAGE_SIZE,
-  type ReadEventsParams,
+  type StoreReadEventsParams,
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
 
@@ -64,7 +64,7 @@ export interface EventStore {
    * An event with a `msgId` also carries the message it names, in `sent`.
    */
   read(
-    params?: ReadEventsParams,
+    params?: StoreReadEventsParams,
   ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
 }
 
@@ -94,7 +94,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
   return {
     append,
     read,
-    scan: (params: ReadEventsParams, filter: ScanFilter) =>
+    scan: (params: StoreReadEventsParams, filter: ScanFilter) =>
       scanPage(db, params, filter),
     latest: latestPosition(db),
     lookup: (key: string) => eventWithKey(db, key),
@@ -158,7 +158,7 @@ const appendBatch = Effect.fnUntraced(function* (
 /** Reads a page of events, none after `through`. */
 const readPage = Effect.fnUntraced(function* (
   db: Database,
-  params: ReadEventsParams = {},
+  params: StoreReadEventsParams = {},
   through?: bigint,
 ) {
   const page = yield* scanPage(db, params, { through });
@@ -178,7 +178,7 @@ export interface ScanFilter {
 /** Reads a page of events with their cursors. */
 const scanPage = Effect.fnUntraced(function* (
   db: Database,
-  { conversationId, cursor = "0" }: ReadEventsParams,
+  { conversationId, cursor = "0" }: StoreReadEventsParams,
   { through, client, limit = PAGE_SIZE }: ScanFilter,
 ) {
   const after = yield* positionOf(cursor);

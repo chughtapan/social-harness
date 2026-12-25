@@ -49,7 +49,7 @@ export interface Page<T> {
  *
  * @category Conversation operations
  */
-export interface ReadEventsParams {
+export interface StoreReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
   readonly cursor?: string;

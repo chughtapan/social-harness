@@ -201,17 +201,17 @@ Whether the last allowed message is the Client Agent’s.
 Reject an operation on an unknown or closed conversation, or one whose
 check could not be completed. The sender can retry an unavailable check.
 
-### `ReadParams`
+### `ConversationReadEventsParams`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ReadParams</span>`  extends  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` {`
-`   readonly  `[`wait`](#readparams-wait)`?: number;`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>`  extends  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)` {`
+`   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
 `}`
 </pre>
 
 What a participant reads, and how long the read may wait.
 
-<div className="reference-member" id="readparams-wait">
+<div className="reference-member" id="conversationreadeventsparams-wait">
 
 `wait`
 
@@ -230,7 +230,7 @@ The seconds to wait for a first visible event. Omit to return at once.
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ReadParams`](/reference/conversations#readparams)`,`
+`     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
 `    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
@@ -316,18 +316,18 @@ The cursor of the last event in the store.
 
 </div>
 
-### `ReadEventsParams`
+### `StoreReadEventsParams`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
 `   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
+`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
 `}`
 </pre>
 
 The conversation and position to read from.
 
-<div className="reference-member" id="readeventsparams-cursor">
+<div className="reference-member" id="storereadeventsparams-cursor">
 
 `cursor`
 
