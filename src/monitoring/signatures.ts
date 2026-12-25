@@ -3,7 +3,7 @@
 import { Record as Records, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MonitoringObservation } from "./observations.js";
-import { MessageTypeRef } from "../norms.js";
+import { MessageTypeRef } from "../norms/index.js";
 import {
   features,
   type MonitoringFeature,

@@ -14,9 +14,9 @@ import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
 import {
   type BaseEvent,
+  checkedMessage,
   type ConversationEvent,
   type ConversationMessageEvent,
-  decisionPairer,
   type FirewallEvent,
   isClosure,
   type Page,
@@ -35,8 +35,9 @@ import {
   type Message,
   newConversationId,
   type Participant,
+  senderRole,
 } from "./messages.js";
-import { type Instance, type Norm, updateInstance } from "./norms.js";
+import { type Instance, type Norm, updateInstance } from "./norms/index.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -132,11 +133,12 @@ export interface Conversations {
   ) => Effect.Effect<SendResult, OperationError>;
   /**
    * The adapter supplies the reader’s verified identity.
-   * Returns only events visible to that reader.
+   * Returns only events visible to that reader. If it can see none yet,
+   * waits up to `wait` seconds for the first.
    */
   readonly readEvents: (
     reader: Participant,
-    params?: ReadEventsParams,
+    params?: ReadEventsParams & { readonly wait?: number },
     limit?: number,
   ) => Effect.Effect<
     Page<ConversationEvent & { readonly cursor: string }>,
@@ -233,7 +235,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
     close: (conversationId, reader, receipt) =>
       closeConversation(context, conversationId, reader, receipt),
     readEvents: (reader, params, limit) =>
-      readEvents(store, reader, params, limit),
+      waitForEvents(store, reader, params, limit),
     latest: Effect.map(store.latest, String),
     state: (id) => conversationState(context, id),
   } satisfies Conversations;
@@ -334,16 +336,11 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     result = { type: "blocked", feedback: ["Use a published norm."] };
   } else {
     const firewallContext = {
-      conversationId,
       client,
       instance,
       activeInstances: [...conversation.active.values()],
     };
-    const checking = context.serverFirewall.check(
-      message,
-      firewallContext,
-      sentAt,
-    );
+    const checking = context.serverFirewall.check(sent, firewallContext);
     result = yield* Effect.mapError(checking, unavailable);
   }
 
@@ -362,11 +359,39 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   return decided;
 });
 
+/** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
+const waitForEvents = Effect.fn("waitForEvents")(function* (
+  store: Store,
+  reader: Participant,
+  {
+    conversationId,
+    cursor,
+    wait,
+  }: ReadEventsParams & { readonly wait?: number } = {},
+  limit: number = PAGE_SIZE,
+) {
+  const readAfter = (position?: string) =>
+    readEvents(store, reader, { conversationId, cursor: position }, limit);
+  let page = yield* readAfter(cursor);
+  if (page.entries.length > 0 || !wait) {
+    return page;
+  }
+
+  const pollUntilEvents = Effect.gen(function* () {
+    while (page.entries.length === 0) {
+      yield* Effect.sleep("250 millis");
+      page = yield* readAfter(page.cursor);
+    }
+  });
+  yield* Effect.timeoutOption(pollUntilEvents, Duration.seconds(wait));
+  return page;
+});
+
 const readEvents = Effect.fn("readEvents")(function* (
   store: Store,
   reader: Participant,
-  { conversationId, cursor = "0" }: ReadEventsParams = {},
-  limit: number = PAGE_SIZE,
+  { conversationId, cursor = "0" }: ReadEventsParams,
+  limit: number,
 ) {
   const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
   const nothingNew = { entries, cursor, hasMore: false };
@@ -385,20 +410,17 @@ const readEvents = Effect.fn("readEvents")(function* (
   const readsEveryConversation =
     reader === "server" || conversationId !== undefined;
   const client = readsEveryConversation ? undefined : reader;
-  const visible = visibleTo(reader);
+  // Each message takes two stored events.
   const scanLimit = Math.min(PAGE_SIZE, limit * 2 + 2);
   let after = cursor;
-  // Each message takes two stored events. A client reads its blocked message
-  // from the first and the reply from the second, and a page can end between
-  // them. So the scan starts at the cursor's own event to pair the two again,
-  // and that event is not returned.
   for (;;) {
     const page = yield* store.scan(
       { conversationId, cursor: after },
-      { through, client, includeCursor: after === cursor, limit: scanLimit },
+      { through, client, limit: scanLimit },
     );
     for (const row of page.entries) {
-      const events = yield* visible(row.event, row.cursor);
+      const events = visibleTo(reader, row.event, row.cursor);
+      // A page can end between a client's blocked message and the reply.
       const unread = events.filter((event) => event.cursor !== cursor);
       entries.push(...unread);
       if (entries.length > limit) {
@@ -473,7 +495,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   const snapshot = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
   const active = new Map(snapshot.active);
   let { cursor, client, closed, awaitingReply } = snapshot;
-  const pairWithDecision = decisionPairer();
   let page;
   do {
     page = yield* store.read({ conversationId, cursor });
@@ -483,15 +504,15 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         awaitingReply = false;
         active.clear();
       }
-      const pair = yield* pairWithDecision(event);
-      if (!pair) {
+      const checked = checkedMessage(event);
+      if (!checked) {
         continue;
       }
-      const { message, timestamp } = pair.sent;
+      const { message, timestamp } = checked.sent.event;
       if (message.sender !== "server") {
         client ??= message.sender;
       }
-      if (pair.decision.type === "allowed") {
+      if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);
       }
@@ -515,7 +536,9 @@ function applyMessage(
   if (instance === undefined) {
     return;
   }
-  const updated = updateInstance(instance, message, timestamp);
+  const sender = senderRole(message.sender);
+  const { fields } = message;
+  const updated = updateInstance(instance, { sender, fields }, timestamp);
   if (updated === undefined) {
     active.delete(instance.norm.name);
   } else {

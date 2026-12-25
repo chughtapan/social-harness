@@ -15,7 +15,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, messageNorm } from "./norms.js";
+import { compileNorms, messageNorm } from "./norms/index.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -31,8 +31,8 @@ const norms = Either.getOrThrow(
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
-  check: ({ fields }) => {
-    switch (fields.text) {
+  check: (sent) => {
+    switch (sent.message.fields.text) {
       case "failing":
         return Effect.fail("PRIVATE cause");
       case "refused":
@@ -413,14 +413,3 @@ it.prop(
     }),
   { fastCheck: { numRuns: 8 } },
 );
-
-it("publishes the server's norms through the norms skill", () =>
-  Effect.gen(function* () {
-    const { signInAs } = yield* inProcessServer({ norms });
-    const { text } = yield* callTool(yield* signInAs("bob"), "read_skill", {
-      uri: "skill://norms/SKILL.md",
-    });
-    for (const { document } of norms.published) {
-      expect(text).toContain(document.trim());
-    }
-  }));

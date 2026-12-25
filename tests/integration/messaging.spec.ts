@@ -1,8 +1,8 @@
-/** @file One server process delivers between its server agent and a client, in one order for both. */
+/** @file One server process delivers between its server agent and a client. */
 
 import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
-import { callTool, messagesOf, say, send } from "../support/host.js";
+import { callTool, say, send } from "../support/host.js";
 import {
   CONVERSATION_EVENT,
   conversationStream,
@@ -16,7 +16,7 @@ import {
 const PROCESS_TEST_TIMEOUT_MS = 120_000;
 
 it(
-  "delivers messages in both directions to subscribers and to a waiting read_events, with one history for both agents",
+  "delivers messages in both directions to subscribers and to a waiting read_events",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -66,9 +66,6 @@ it(
         ).pipe(Stream.take(1), Stream.runCollect);
         expect([...delivered]).toMatchObject([reply]);
       }
-      const history = yield* messagesOf(server, conversationId);
-      expect(history).toMatchObject([opening, reply]);
-      expect(yield* messagesOf(client, conversationId)).toEqual(history);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

@@ -1,5 +1,5 @@
 /** @file Conversation and firewall events in the shared append-only stream, and what each participant sees of them. */
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import {
   ConversationId,
   Message,
@@ -112,95 +112,66 @@ type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-const decodeMessageOrDecision = Schema.decodeUnknown(
-  Schema.Union(
-    ConversationMessageEvent,
-    FirewallAllowedEvent,
-    FirewallBlockedEvent,
-  ),
+/** The message that a firewall event names, as the store returns it with that event. */
+const Sent = Schema.Struct({
+  cursor: Schema.String,
+  event: ConversationMessageEvent,
+});
+const CheckedMessage = Schema.Union(
+  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
+  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
 );
-
+const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 const isStateEvent = Schema.is(ConversationStateEvent);
+
+/** What a participant in the conversation sees of the event at a position. */
+export function visibleTo(
+  reader: Participant,
+  event: BaseEvent,
+  position: string,
+): ReadonlyArray<ConversationEvent & { readonly cursor: string }> {
+  if (isClosure(event)) {
+    const { conversationId, timestamp } = event;
+    const closure = {
+      type: "state",
+      closed: true,
+      conversationId,
+      timestamp,
+      cursor: position,
+    } as const;
+    return [closure];
+  }
+
+  const checked = checkedMessage(event);
+  if (checked === undefined) {
+    return [];
+  }
+  const { sent } = checked;
+  if (checked.type === "allowed") {
+    const delivered = { ...sent.event, cursor: position };
+    return [delivered];
+  }
+
+  // Only the client that sent a blocked message sees it, with its feedback.
+  if (reader === "server" || sent.event.message.sender === "server") {
+    return [];
+  }
+  const blocked = { ...sent.event, cursor: sent.cursor };
+  const reply = replyWithFeedback(checked, position);
+  return [blocked, reply];
+}
+
+/** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
+export function checkedMessage(event: BaseEvent) {
+  if (event.type !== "allowed" && event.type !== "blocked") {
+    return undefined;
+  }
+  return decodeCheckedMessage(event);
+}
 
 /** A closure ends the conversation for both participants. */
 export function isClosure(event: BaseEvent): event is ConversationStateEvent {
   return event.type === "state" && isStateEvent(event);
-}
-
-/** Project completed checks and closures for a participant in these conversations. */
-export function visibleTo(reader: Participant) {
-  const pairWithDecision = decisionPairer();
-  return Effect.fnUntraced(function* (event: BaseEvent, position: string) {
-    if (isClosure(event)) {
-      const { conversationId, timestamp } = event;
-      const closure = {
-        type: "state",
-        closed: true,
-        conversationId,
-        timestamp,
-        cursor: position,
-      } as const;
-      return [closure] as const;
-    }
-
-    const pair = yield* pairWithDecision(event, position);
-    if (pair === undefined) {
-      return [];
-    }
-    const { sent, decision } = pair;
-    if (decision.type === "allowed") {
-      const delivered = { ...sent, cursor: position };
-      return [delivered];
-    }
-
-    // Only the client that sent a blocked message sees it, with its feedback.
-    if (reader === "server" || sent.message.sender === "server") {
-      return [];
-    }
-    const blocked = { ...sent, cursor: pair.position };
-    const reply = replyWithFeedback(decision, position);
-    return [blocked, reply];
-  });
-}
-
-/** A stored message whose decision has not been read yet. */
-interface PendingMessage {
-  readonly sent: ConversationMessageEvent;
-  readonly position: string;
-}
-
-/**
- * Returns a function that takes events in append order. Given a decision, it
- * returns the decision with its message, and otherwise nothing. It remembers
- * the message in between, because a page can end between the two. A
- * conversation's next message always follows the decision.
- */
-export function decisionPairer() {
-  const pending = new Map<ConversationId, PendingMessage>();
-  return Effect.fnUntraced(function* (
-    stored: BaseEvent,
-    position: string = "",
-  ) {
-    if (
-      stored.type !== "message" &&
-      stored.type !== "allowed" &&
-      stored.type !== "blocked"
-    ) {
-      return undefined;
-    }
-    const event = yield* Effect.orDie(decodeMessageOrDecision(stored));
-    const { conversationId } = event;
-    if (event.type === "message") {
-      pending.set(conversationId, { sent: event, position });
-      return undefined;
-    }
-    const pendingMessage = pending.get(conversationId);
-    if (pendingMessage?.sent.message.id !== event.msgId) {
-      return undefined;
-    }
-    pending.delete(conversationId);
-    return { ...pendingMessage, decision: event };
-  });
 }
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */

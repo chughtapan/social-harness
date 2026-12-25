@@ -8,7 +8,7 @@ import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
-import type { Norm } from "../norms.js";
+import type { Norm } from "../norms/index.js";
 import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
@@ -88,7 +88,7 @@ const processPage = Effect.fnUntraced(function* (
 ) {
   const alerts: MonitoringEvent[] = [];
   for (const event of events) {
-    const observation = yield* observationOf(event);
+    const observation = observationOf(event);
     if (observation === undefined) {
       continue;
     }

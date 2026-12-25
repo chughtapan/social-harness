@@ -36,7 +36,6 @@ import express, {
 } from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { Norms } from "../../norms.js";
 import {
   type ConversationError,
   type Conversations,
@@ -56,8 +55,7 @@ import {
   MsgId,
   UserId,
 } from "../../messages.js";
-import { normsSkill } from "../norms-skill.js";
-import { waitForEvents } from "../wait-for-events.js";
+import { type Norms, normsSkill } from "../../norms/index.js";
 
 const agentAuthor = Schema.Struct({ type: Schema.Literal("agent") });
 const messageContent = Schema.Struct({
@@ -451,7 +449,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   if (!submissionPage.working || submissionPage.has_more) {
     return Response.json(submissionPage, { status });
   }
-  yield* waitForEvents(conversations, client, {
+  yield* conversations.readEvents(client, {
     conversationId,
     cursor: submissionPage.cursor,
     wait,
@@ -499,7 +497,7 @@ const readEventPage = Effect.fnUntraced(function* (
   cursor: string,
   wait: number,
 ) {
-  const page = yield* waitForEvents(conversations, client, {
+  const page = yield* conversations.readEvents(client, {
     conversationId,
     cursor,
     wait,

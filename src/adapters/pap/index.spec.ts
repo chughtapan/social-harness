@@ -16,7 +16,7 @@ import {
   POPPY_URL,
   text,
 } from "../../../tests/support/in-process-poppy.js";
-import { compileNorms, messageNorm } from "../../norms.js";
+import { compileNorms, messageNorm } from "../../norms/index.js";
 
 const norms = Either.getOrThrow(
   compileNorms([

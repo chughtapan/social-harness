@@ -9,8 +9,8 @@ import {
   eq,
   sql as expression,
   gt,
-  gte,
   inArray,
+  lt,
   lte,
   type SQL,
 } from "drizzle-orm";
@@ -59,7 +59,10 @@ export interface EventStore {
    */
   append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
 
-  /** Returns events in append order. */
+  /**
+   * Returns events in append order.
+   * An event with a `msgId` also carries the message it names, in `sent`.
+   */
   read(
     params?: ReadEventsParams,
   ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
@@ -171,8 +174,6 @@ export interface ScanFilter {
   through?: bigint;
   /** Returns only the conversations this Client Agent started. */
   client?: AgentCard;
-  /** Also returns the event at the cursor. */
-  includeCursor?: boolean;
   limit?: number;
 }
 
@@ -180,11 +181,10 @@ export interface ScanFilter {
 const scanPage = Effect.fnUntraced(function* (
   db: Database,
   { conversationId, cursor = "0" }: ReadEventsParams,
-  { through, client, includeCursor = false, limit = PAGE_SIZE }: ScanFilter,
+  { through, client, limit = PAGE_SIZE }: ScanFilter,
 ) {
   const after = yield* positionOf(cursor);
-  const isAfterCursor = includeCursor ? gte : gt;
-  const conditions: SQL[] = [isAfterCursor(events.position, after)];
+  const conditions: SQL[] = [gt(events.position, after)];
   if (through !== undefined) {
     conditions.push(lte(events.position, through));
   }
@@ -199,7 +199,13 @@ const scanPage = Effect.fnUntraced(function* (
 
   // One row more than the page holds shows whether another page follows.
   const rows = yield* db
-    .select()
+    .select({
+      position: events.position,
+      conversationId: events.conversationId,
+      timestamp: events.timestamp,
+      payload: events.payload,
+      sent: expression<unknown>`(${namedMessage(db)})`,
+    })
     .from(events)
     .where(and(...conditions))
     .orderBy(events.position)
@@ -210,11 +216,39 @@ const scanPage = Effect.fnUntraced(function* (
       ...row.payload,
       conversationId: ConversationId.make(row.conversationId),
       timestamp: row.timestamp,
+      ...(row.sent === null ? {} : { sent: row.sent }),
     },
   }));
   const lastCursor = entries.at(-1)?.cursor ?? String(after);
   return { entries, cursor: lastCursor, hasMore: rows.length > limit };
 });
+
+/** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
+function namedMessage(db: Database) {
+  const named = alias(events, "named");
+  return db
+    .select({
+      sent: expression`jsonb_build_object(
+        'cursor', ${named.position}::text,
+        'event', ${named.payload} || jsonb_build_object(
+          'conversationId', ${named.conversationId},
+          'timestamp', ${named.timestamp}
+        )
+      )`,
+    })
+    .from(named)
+    .where(
+      and(
+        eq(named.conversationId, events.conversationId),
+        lt(named.position, events.position),
+        expression`${events.payload} ->> 'msgId' IS NOT NULL`,
+        expression`${named.payload} ->> 'type' = 'message'`,
+        expression`${named.payload} -> 'message' ->> 'id' = ${events.payload} ->> 'msgId'`,
+      ),
+    )
+    .orderBy(desc(named.position))
+    .limit(1);
+}
 
 /** The first message identifies the client, even when blocked or earlier than the cursor. */
 function firstSender(

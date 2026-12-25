@@ -4,24 +4,20 @@
  * When a client reads its conversation, `events.ts` turns the feedback on its
  * blocked message into a `say`.
  */
-import { Clock, Effect, Predicate } from "effect";
+import { Effect, Predicate } from "effect";
+import type { ConversationMessageEvent } from "./events.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import {
-  type AgentCard,
-  type ConversationId,
-  type Message,
-  senderRole,
-} from "./messages.js";
+import { type AgentCard, type Message, senderRole } from "./messages.js";
 import {
   checkNorm,
   type Instance,
   type Norms,
   type TextRule,
-} from "./norms.js";
+} from "./norms/index.js";
 
 interface CheckSettings {
   readonly provider?: DecisionProvider;
@@ -53,7 +49,6 @@ export type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
  * @category Firewall rules
  */
 interface FirewallCtx {
-  readonly conversationId: ConversationId;
   readonly client: AgentCard;
   /** The message’s own norm instance, new or active. */
   readonly instance: Instance;
@@ -69,7 +64,7 @@ interface FirewallCtx {
 export interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
   check(
-    message: Message,
+    sent: ConversationMessageEvent,
     ctx: FirewallCtx,
   ): Effect.Effect<FirewallResult, unknown>;
 }
@@ -77,17 +72,20 @@ export interface FirewallRule {
 /** Check the norm before running the deployment’s remaining rules in order. */
 export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
-    message: Message,
+    sent: ConversationMessageEvent,
     context: FirewallCtx,
-    timestamp?: number,
   ): Effect.fn.Return<FirewallResult, unknown> {
-    const checkedAt = timestamp ?? (yield* Clock.currentTimeMillis);
-    const feedback = checkNorm(context.instance, message, checkedAt);
+    const { sender, fields } = sent.message;
+    const feedback = checkNorm(
+      context.instance,
+      { sender: senderRole(sender), fields },
+      sent.timestamp,
+    );
     if (feedback.length > 0) {
       return { type: "blocked", feedback };
     }
     for (const rule of rules) {
-      const result = yield* rule.check(message, context);
+      const result = yield* rule.check(sent, context);
       if (result.type === "blocked") {
         return result;
       }
@@ -131,7 +129,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     permits,
   };
   return {
-    check: (message: Message, { instance }: FirewallCtx) =>
+    check: ({ message }: ConversationMessageEvent, { instance }: FirewallCtx) =>
       checkTextRules(context, message, instance),
   } satisfies FirewallRule;
 });

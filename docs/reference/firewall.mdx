@@ -33,7 +33,6 @@ A completed check either permits delivery or explains what the sender can correc
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`instance`](#firewallctx-instance)`: `[`Instance`](/reference/norms#instance)`;`
 `   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
@@ -63,7 +62,7 @@ All active instances in the conversation.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
 `  `[`check`](#firewallrule-check)`(`
-`     message:  `[`Message`](/reference/messages#message)`,`
+`     sent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
 `     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
 `  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
 `}`

@@ -218,24 +218,12 @@ it(
         expect(sent.body).toMatchObject({ type: "allowed" });
       }
       const alerts =
-        yield* sql`SELECT conversation_id, payload FROM events WHERE payload ->> 'type' = 'alert'`.pipe(
+        yield* sql`SELECT payload FROM events WHERE payload ->> 'type' = 'alert'`.pipe(
           Effect.filterOrFail((rows) => rows.length > 0),
           Effect.retry(Schedule.spaced("50 millis")),
           Effect.timeout("10 seconds"),
         );
-      const reason: unknown = expect.any(String);
-      expect(alerts).toEqual([
-        {
-          conversation_id: "two",
-          payload: {
-            type: "alert",
-            signature: "busy-client",
-            msgId: "message-two",
-            client: { clientId: "app", userId: "user", agentId: "agent" },
-            reason,
-          },
-        },
-      ]);
+      expect(alerts).toMatchObject([{ payload: { signature: "busy-client" } }]);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

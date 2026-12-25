@@ -4,17 +4,6 @@ title: Norms
 
 ## Norm definition
 
-### `MessageTypeRef`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeRef</span>` {`
-`   readonly type:  `[`MessageTypeName`](/reference/norms#messagetypename)`;`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
-`}`
-</pre>
-
-Names one message type of one norm.
-
 ### `Norm`
 
 <pre className="reference-signature">
@@ -26,6 +15,17 @@ Names one message type of one norm.
 </pre>
 
 A norm describes how agents exchange messages.
+
+### `MessageTypeRef`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeRef</span>` {`
+`   readonly type:  `[`MessageTypeName`](/reference/norms#messagetypename)`;`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
+`}`
+</pre>
+
+Names one message type of one norm.
 
 ### `NormName`
 
@@ -344,7 +344,7 @@ One execution of a norm.
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`   message:  `[`Message`](/reference/messages#message)`,`
+`  message: Pick<Context, "sender" | "fields">,`
 `  timestamp: number,`
 `): readonly string[];`
 </pre>
@@ -359,7 +359,7 @@ Returns feedback explaining what the norm requires, or nothing if it permits the
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`   message:  `[`Message`](/reference/messages#message)`,`
+`  message: Pick<Context, "sender" | "fields">,`
 `  timestamp: number,`
 `): `[`ActiveInstance`](/reference/norms#activeinstance)` | undefined;`
 </pre>

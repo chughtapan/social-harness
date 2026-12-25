@@ -11,12 +11,6 @@
   ],
   "domains": [
     {
-      "name": "authentication",
-      "roots": ["src/adapters/mcp-authentication.ts"],
-      "entrypoints": ["src/adapters/mcp-authentication.ts"],
-      "reason": "Verifies bearer tokens and identifies their owners"
-    },
-    {
       "name": "messages",
       "roots": [
         "src/messages.ts"
@@ -73,29 +67,23 @@
       "reason": "Send messages, read events and close conversations"
     },
     {
-      "name": "adapters",
-      "roots": ["src/adapters/norms-skill.ts", "src/adapters/wait-for-events.ts"],
-      "entrypoints": ["src/adapters/norms-skill.ts", "src/adapters/wait-for-events.ts"],
-      "reason": "What both adapters use: the norms skill and waiting for events"
-    },
-    {
       "name": "mcp",
       "roots": [
         "src/adapters/mcp"
       ],
       "entrypoints": [
-        "src/adapters/mcp/index.ts"
+        "src/adapters/mcp/index.ts",
+        "src/adapters/mcp/authentication.ts"
       ],
-      "reason": "MCP tools and events for agent hosts"
+      "reason": "MCP tools and events for agent hosts, and the bearer tokens that identify them"
     },
     {
       "name": "norms",
       "roots": [
-        "src/norms.ts",
         "src/norms"
       ],
       "entrypoints": [
-        "src/norms.ts"
+        "src/norms/index.ts"
       ],
       "reason": "Published norms, their message types and instance transitions"
     },
@@ -127,6 +115,13 @@
         "adapters"
       ],
       "reason": "Protocol adapters connect agents to the shared services"
+    },
+    {
+      "name": "monitoring",
+      "folders": [
+        "monitoring"
+      ],
+      "reason": "Monitoring reads the message types that norms define"
     },
     {
       "name": "norms",

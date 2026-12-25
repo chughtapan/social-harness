@@ -14,7 +14,7 @@ import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
-import { messageNorm, type Norms } from "../../src/norms.js";
+import { messageNorm, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */

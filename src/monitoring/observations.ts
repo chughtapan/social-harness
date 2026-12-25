@@ -1,13 +1,13 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
+  checkedMessage,
   type ConversationMessageEvent,
-  decisionPairer,
 } from "../events.js";
-import { messageTypeOf, MessageTypeRef, type Norm } from "../norms.js";
+import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -60,10 +60,9 @@ interface ObservationContext {
   readonly norms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
-  readonly pairWithDecision: ReturnType<typeof decisionPairer>;
 }
 
-const decodeMessageType = Schema.decodeUnknown(MessageTypeRef);
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
  * Returns a function that takes the events in append order and builds one
@@ -76,20 +75,19 @@ export function observationBuilder(norms: readonly Norm[]) {
   const context: ObservationContext = {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
     clients: new Map(),
-    pairWithDecision: decisionPairer(),
   };
   return (stored: BaseEvent) => observationOf(context, stored);
 }
 
-const observationOf = Effect.fnUntraced(function* (
-  { norms, clients, pairWithDecision }: ObservationContext,
+function observationOf(
+  { norms, clients }: ObservationContext,
   stored: BaseEvent,
-): Effect.fn.Return<MonitoringObservation | undefined> {
-  const pair = yield* pairWithDecision(stored);
-  if (!pair) {
+): MonitoringObservation | undefined {
+  const checked = checkedMessage(stored);
+  if (!checked) {
     return undefined;
   }
-  const { sent, decision } = pair;
+  const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
   const knownClient = clients.get(conversationId);
@@ -101,20 +99,19 @@ const observationOf = Effect.fnUntraced(function* (
 
   const startsConversation = knownClient === undefined;
   const observed: ObservedMessage = { ...sent, client, startsConversation };
-  if (decision.type === "blocked") {
-    return { ...observed, result: decision.type };
+  if (checked.type === "blocked") {
+    return { ...observed, result: checked.type };
   }
 
-  const decoding = decodeMessageType(message.fields);
-  const messageType = yield* Effect.orDie(decoding);
+  const messageType = decodeMessageType(message.fields);
   const norm = norms.get(messageType.norm);
   const effect =
     norm && messageTypeOf(norm, messageType.type)?.definition.effect;
   return {
     ...observed,
-    result: decision.type,
+    result: checked.type,
     messageTypes: [messageType],
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,
   };
-});
+}

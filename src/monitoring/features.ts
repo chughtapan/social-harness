@@ -2,7 +2,7 @@
 
 import { Duration, Order } from "effect";
 import type { AgentCard } from "../messages.js";
-import type { MessageTypeRef } from "../norms.js";
+import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
 
 /**

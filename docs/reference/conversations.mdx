@@ -204,7 +204,7 @@ check could not be completed. The sender can retry an unavailable check.
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)`,`
+`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
 `    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`ConversationEvent`](/reference/conversations#conversationevent)` & { readonly cursor: string }>,`
@@ -252,7 +252,8 @@ A blocked opening message still returns the conversation ID.
 `readEvents`
 
 The adapter supplies the reader’s verified identity.
-Returns only events visible to that reader.
+Returns only events visible to that reader. If it can see none yet,
+waits up to `wait` seconds for the first.
 
 </div>
 
