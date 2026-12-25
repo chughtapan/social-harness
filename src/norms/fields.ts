@@ -1,9 +1,10 @@
 /**
- * @file What a field of a message declares, and the JSON Schema that checks
- * it.
+ * @file The formats a string field can require, and whether the fields of a
+ * message meet their JSON Schema.
  */
 
-import type { JSONSchema } from "effect";
+import { Ajv, type ErrorObject } from "ajv";
+import { type JSONSchema, Record as Records } from "effect";
 
 const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
 
@@ -30,94 +31,35 @@ export const formats = {
   "date-time": isDateTime,
   duration: isDuration,
 };
-/** One of {@link formats}. */
-export type Format = keyof typeof formats;
 
-/**
- * One field of a message type or of a record. A message must include it unless it is
- * `optional`. `description` says what the field should contain, and the
- * decision provider judges the field's text against it.
- */
-export type Field = {
-  readonly name: string;
-  readonly optional: boolean;
-  readonly description?: string;
-} & Shape;
-
-/**
- * What a value must be. The types are JSON's, with `integer` beside `number`.
- *
- * All bounds are inclusive. A string's bounds count code points and a list's
- * count items. A string with a `format` must be written in that format. A
- * list's items have the shape `item`; without one they are nonempty strings,
- * which the list's own `format` can constrain. A record has exactly the
- * fields it declares.
- */
-export type Shape =
-  | {
-      readonly type: "string";
-      readonly minLength?: number;
-      readonly maxLength?: number;
-      readonly format?: Format;
-    }
-  | {
-      readonly type: "integer" | "number";
-      readonly minimum?: number;
-      readonly maximum?: number;
-    }
-  | { readonly type: "boolean" }
-  | {
-      readonly type: "list";
-      readonly minItems?: number;
-      readonly maxItems?: number;
-      readonly format?: Format;
-      readonly item?: Shape;
-    }
-  | { readonly type: "record"; readonly fields: readonly Field[] };
-
-/** The JSON Schema that accepts exactly these fields. */
-export function objectSchema(
-  fields: readonly Field[],
-): JSONSchema.JsonSchema7Object {
-  const required: string[] = [];
-  const properties: Record<string, JSONSchema.JsonSchema7> = {};
-  for (const { name, description, optional, ...shape } of fields) {
-    if (!optional) {
-      required.push(name);
-    }
-    const schema = shapeSchema(shape);
-    properties[name] = { ...schema, description };
-  }
-  return {
-    type: "object",
-    properties,
-    required,
-    additionalProperties: false,
-  };
+const validator = new Ajv({
+  allErrors: true,
+  ownProperties: true,
+  addUsedSchema: false,
+});
+for (const [name, isWritten] of Records.toEntries(formats)) {
+  validator.addFormat(name, isWritten);
 }
 
-function shapeSchema(shape: Shape): JSONSchema.JsonSchema7 {
-  switch (shape.type) {
-    case "string":
-    case "boolean":
-      return shape;
-    case "integer":
-      return { ...shape, type: "integer" };
-    case "number":
-      return { ...shape, type: "number" };
-    case "list": {
-      const { item, format, minItems, maxItems } = shape;
-      const textItem = { type: "string", minLength: 1, format } as const;
-      const items = item === undefined ? textItem : shapeSchema(item);
-      return { type: "array", items, minItems, maxItems };
-    }
-    case "record":
-      return objectSchema(shape.fields);
-    default: {
-      const exhaustive: never = shape;
-      return exhaustive;
-    }
+/** What is wrong with the fields of a message besides its norm and type, in words. */
+export function fieldErrors(
+  fieldsSchema: JSONSchema.JsonSchema7Object,
+  content: Readonly<Record<string, unknown>>,
+): readonly string[] {
+  const validate = validator.compile(fieldsSchema);
+  if (validate(content)) {
+    return [];
   }
+  const errors = validate.errors ?? [];
+  return errors.map(describeFieldError);
+}
+
+function describeFieldError(error: ErrorObject): string {
+  if (error.keyword === "additionalProperties") {
+    const name = String(error.params.additionalProperty);
+    return `Unexpected field ${error.instancePath}/${name}.`;
+  }
+  return validator.errorsText([error], { dataVar: "fields" });
 }
 
 function isTime(text: string): boolean {

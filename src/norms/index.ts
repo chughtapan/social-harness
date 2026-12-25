@@ -2,28 +2,30 @@
  * @file Published norms, the instances of a norm and the messages each
  * instance allows.
  */
-import { Array as Arrays, Either, Schema } from "effect";
-import type { Norm } from "./compiler.js";
+import { Array as Arrays, Either, Record as Records, Schema } from "effect";
+import { fieldErrors } from "./fields.js";
 import {
   type Context,
   type Facts,
-  fieldErrors,
   type MessageType,
   MessageTypeName,
-  nextFacts,
+  nextState,
+  type Norm,
   NormName,
-  textRulesOf,
-  unmet,
+  sequenceErrors,
 } from "./message-type.js";
 
 /** The built-in `message` norm and its `say`. */
 export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
-export { compileNorms, type Norm } from "./compiler.js";
+export { compileNorms } from "./compiler.js";
 
-/** The firewall asks the decision provider about each text rule of a message. */
-export type { TextRule } from "./message-type.js";
+/** What a norm document compiles into. */
+export type { Norm } from "./message-type.js";
+
+/** The JSON Schema types of the fields whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "array", "object"];
 
 const SKILL_NAME = "norms";
 const SKILL_DESCRIPTION =
@@ -50,9 +52,6 @@ export const MessageTypeRef = Schema.Struct({
  * @category Norm definition
  */
 export type MessageTypeRef = typeof MessageTypeRef.Type;
-
-/** The facts when no instance is active. */
-const NO_FACTS: Facts = new Map();
 
 /**
  * One execution of a norm that has started and not ended.
@@ -128,25 +127,13 @@ export function checkNorm(
   timestamp: number,
   instance?: Instance,
 ): readonly string[] {
-  const { norm, messageType, sender } = message.header;
-  const feedback = fieldErrors(messageType, message.content);
+  const { norm, messageType } = message.header;
+  const feedback = fieldErrors(messageType.fieldsSchema, message.content);
   if (feedback.length > 0) {
     return feedback;
   }
-
-  if (messageType.sender !== "either" && messageType.sender !== sender) {
-    return [`The ${sender} may not send this message type.`];
-  }
-
-  const starts = messageType.effect?.startInstance === true;
-  if (instance === undefined) {
-    return starts ? [] : [`Start a ${norm.name} instance first.`];
-  }
-  if (starts) {
-    return [`The conversation already has an active ${norm.name} instance.`];
-  }
   const context = contextOf(message, timestamp, instance);
-  return instanceErrors(instance, messageType, context);
+  return sequenceErrors(norm.name, messageType, context);
 }
 
 /**
@@ -162,23 +149,44 @@ export function updateInstance(
   instance?: Instance,
 ): Instance | undefined {
   const { norm, messageType } = message.header;
-  const { name, effect } = messageType;
-  if (effect?.endInstance) {
-    return undefined;
-  }
-
   const context = contextOf(message, timestamp, instance);
-  const facts = nextFacts(context, effect);
-  const messageCounts = new Map(instance?.messageCounts);
-  const earlierCount = messageCounts.get(name) ?? 0;
-  messageCounts.set(name, earlierCount + 1);
-  return { norm, facts, messageCounts };
+  const next = nextState(messageType, context);
+  return next && { norm, ...next };
 }
 
-/** The text rules of the fields the message includes. */
-export function textRulesFor({ header, content }: ParsedMessage) {
-  const typeRules = textRulesOf(header.norm.name, header.messageType);
-  return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
+/** What one field may contain, from its description. The decision provider judges it. */
+export interface TextRule {
+  readonly field: string;
+  readonly id: string;
+  readonly text: string;
+}
+
+/**
+ * One text rule for each top-level string, list or record field that the
+ * message includes and whose declaration has a description. Numbers and
+ * booleans are not judged.
+ */
+export function textRulesFor({
+  header,
+  content,
+}: ParsedMessage): readonly TextRule[] {
+  const { name, fieldsSchema } = header.messageType;
+  const rules: TextRule[] = [];
+  for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
+    const type = "type" in schema ? schema.type : undefined;
+    const { description } = schema;
+    const isJudged = description !== undefined && JUDGED.includes(String(type));
+    if (!isJudged || !Object.hasOwn(content, field)) {
+      continue;
+    }
+    const subject = type === "array" ? `each item of ${field}` : field;
+    rules.push({
+      field,
+      id: `${header.norm.name}.${name}.${field}`,
+      text: `${subject} must contain only what its description says: ${description}`,
+    });
+  }
+  return rules;
 }
 
 /** The norms skill both adapters publish: each norm's document under its name. `documents` are the ones `norms` were compiled from, in the same order. */
@@ -203,30 +211,11 @@ export interface NormsSkill {
   readonly text: string;
 }
 
-/** What a precondition or effect reads. Only an active instance has facts. */
+/** The message beside the instance it is checked against. */
 function contextOf(
   { header, content }: ParsedMessage,
   timestamp: number,
   instance?: Instance,
 ): Context {
-  const facts = instance?.facts ?? NO_FACTS;
-  return { sender: header.sender, content, facts, timestamp };
-}
-
-/** The limit and the parts of the precondition that the message does not meet. */
-function instanceErrors(
-  instance: Instance,
-  { name, maxPerInstance, precondition }: MessageType,
-  context: Context,
-): readonly string[] {
-  const count = instance.messageCounts.get(name) ?? 0;
-  if (maxPerInstance !== undefined && count >= maxPerInstance) {
-    return [
-      `This instance allows at most ${maxPerInstance} messages of this type.`,
-    ];
-  }
-  if (precondition === undefined) {
-    return [];
-  }
-  return unmet(precondition, context);
+  return { sender: header.sender, content, timestamp, instance };
 }

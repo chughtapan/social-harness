@@ -1,117 +1,84 @@
 /**
- * @file What a message type requires and changes, and whether a message meets
- * its field constraints and precondition. Start at {@link fieldErrors}; the
- * declarations begin at {@link MessageType}.
+ * @file What a norm and its message types require and change, and whether an
+ * instance permits a message. Start at {@link sequenceErrors}; the
+ * declarations begin at {@link Norm}.
  */
 
-import { Ajv, type ErrorObject } from "ajv";
 import { type JSONSchema, Record as Records, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import { formats } from "./fields.js";
-
-/** The JSON Schema types of the fields whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "array", "object"];
-
-const validator = new Ajv({
-  allErrors: true,
-  ownProperties: true,
-  addUsedSchema: false,
-});
-for (const [name, isWritten] of Records.toEntries(formats)) {
-  validator.addFormat(name, isWritten);
-}
-
-/** What is wrong with the fields of a message besides its norm and type, in words. */
-export function fieldErrors(
-  { fieldsSchema }: MessageType,
-  content: Readonly<Record<string, unknown>>,
-): readonly string[] {
-  const validate = validator.compile(fieldsSchema);
-  if (validate(content)) {
-    return [];
-  }
-  const errors = validate.errors ?? [];
-  return errors.map(describeFieldError);
-}
-
-/** What one field may contain, from its description. The decision provider judges it. */
-export interface TextRule {
-  readonly field: string;
-  readonly id: string;
-  readonly text: string;
-}
-
-/**
- * One text rule for each top-level string, list or record field of the
- * message type that has a description. Numbers and booleans are not judged.
- */
-export function textRulesOf(
-  norm: NormName,
-  { name, fieldsSchema }: MessageType,
-): readonly TextRule[] {
-  const rules: TextRule[] = [];
-  for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
-    const type = "type" in schema ? schema.type : undefined;
-    const { description } = schema;
-    if (description === undefined || !JUDGED.includes(String(type))) {
-      continue;
-    }
-    const subject = type === "array" ? `each item of ${field}` : field;
-    rules.push({
-      field,
-      id: `${norm}.${name}.${field}`,
-      text: `${subject} must contain only what its description says: ${description}`,
-    });
-  }
-  return rules;
-}
 
 /** A message and the instance it is checked against. */
 export interface Context {
   readonly sender: "client" | "server";
+  /** The message’s fields other than `norm` and `type`. */
   readonly content: Readonly<Record<string, unknown>>;
-  readonly facts: Facts;
+  /** When the message is checked, in Unix milliseconds. */
   readonly timestamp: number;
+  /** The active instance of the message’s norm, if there is one. */
+  readonly instance?: InstanceState;
 }
 
-/** Each requirement of a condition that the message does not meet, in words. */
-export function unmet(required: Condition, context: Context) {
-  const parts = "and" in required ? required.and : [required];
-  const unmetParts = parts.filter((part) => {
-    const holds = evaluateCondition(part, (test) => testPasses(test, context));
-    return !holds;
-  });
-  return unmetParts.map(
-    (part) => `This message requires that ${describeCondition(part)}.`,
-  );
+/** The facts and message counts of an active instance. */
+export interface InstanceState {
+  readonly facts: Facts;
+  /** How many messages of each type the instance has accepted. */
+  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
 /**
- * Whether some message could meet the condition, given only the facts. A test
- * that reads a field can go either way, unless both of its operands are the
- * same field or fact.
+ * Returns why the instance does not permit the message, apart from its
+ * fields: its sender, whether it starts an instance, its limit and the parts
+ * of its precondition that are not met. Returns nothing if the message is
+ * permitted.
  */
-export function canHold(required: Condition, context: Context): boolean {
-  const result = evaluateCondition(required, (test) =>
-    testPassesOnFacts(test, context),
-  );
-  return result !== false;
+export function sequenceErrors(
+  norm: NormName,
+  { name, sender, effect, maxPerInstance, precondition }: MessageType,
+  context: Context,
+): readonly string[] {
+  if (sender !== "either" && sender !== context.sender) {
+    return [`The ${context.sender} may not send this message type.`];
+  }
+  const starts = effect?.startInstance === true;
+  if (context.instance === undefined) {
+    return starts ? [] : [`Start a ${norm} instance first.`];
+  }
+  if (starts) {
+    return [`The conversation already has an active ${norm} instance.`];
+  }
+  const count = context.instance.messageCounts.get(name) ?? 0;
+  if (maxPerInstance !== undefined && count >= maxPerInstance) {
+    return [
+      `This instance allows at most ${maxPerInstance} messages of this type.`,
+    ];
+  }
+  if (precondition === undefined) {
+    return [];
+  }
+  return unmet(precondition, context);
 }
 
-/** The facts after a message’s effect. The compiler’s search and the instance update both use it. */
-export function nextFacts(
+/** Returns the instance after a permitted message, or nothing if the message ended it. */
+export function nextState(
+  { name, effect }: MessageType,
   context: Context,
-  effect: MessageType["effect"],
-): Facts {
-  const facts = new Map(context.facts);
-  for (const name of effect?.clearFacts ?? []) {
-    facts.delete(name);
+): InstanceState | undefined {
+  if (effect?.endInstance) {
+    return undefined;
   }
-  for (const [name, source] of Records.toEntries(effect?.setFacts ?? {})) {
+  const { instance, timestamp } = context;
+  const facts = new Map(instance?.facts);
+  for (const fact of effect?.clearFacts ?? []) {
+    facts.delete(fact);
+  }
+  for (const [fact, source] of Records.toEntries(effect?.setFacts ?? {})) {
     const value = source === true ? true : valueOf(source, context);
-    facts.set(name, { value, timestamp: context.timestamp });
+    facts.set(fact, { value, timestamp });
   }
-  return facts;
+  const messageCounts = new Map(instance?.messageCounts);
+  const earlierCount = messageCounts.get(name) ?? 0;
+  messageCounts.set(name, earlierCount + 1);
+  return { facts, messageCounts };
 }
 
 /** The facts a test reads. */
@@ -137,41 +104,44 @@ export function valuesIn(test: Test): readonly Value[] {
   return test.subset;
 }
 
-function describeFieldError(error: ErrorObject): string {
-  if (error.keyword === "additionalProperties") {
-    const name = String(error.params.additionalProperty);
-    return `Unexpected field ${error.instancePath}/${name}.`;
-  }
-  return validator.errorsText([error], { dataVar: "fields" });
+/** Each requirement of a condition that the message fails, in words. A requirement that reads a missing value could go either way, and is not listed. */
+function unmet(required: Condition, context: Context): readonly string[] {
+  const parts = "and" in required ? required.and : [required];
+  const unmetParts = parts.filter(
+    (part) => evaluateCondition(part, context) === false,
+  );
+  return unmetParts.map(
+    (part) => `This message requires that ${describeCondition(part)}.`,
+  );
 }
 
-/** Combines the tests’ results. A result is undefined when a test could go either way. */
+/** Whether the condition holds, or undefined when it could go either way. */
 function evaluateCondition(
   required: Condition,
-  check: (test: Test) => boolean | undefined,
+  context: Context,
 ): boolean | undefined {
   if ("and" in required) {
-    return evaluateParts(required.and, check, false);
+    return evaluateParts(required.and, context, false);
   }
   if ("or" in required) {
-    return evaluateParts(required.or, check, true);
+    return evaluateParts(required.or, context, true);
   }
   if ("not" in required) {
-    const result = evaluateCondition(required.not, check);
+    const result = evaluateCondition(required.not, context);
     return result === undefined ? undefined : !result;
   }
-  return check(required);
+  return testPasses(required, context);
 }
 
 /** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
 function evaluateParts(
   parts: readonly Condition[],
-  check: (test: Test) => boolean | undefined,
+  context: Context,
   decisive: boolean,
 ): boolean | undefined {
   let result: boolean | undefined = !decisive;
   for (const part of parts) {
-    const partResult = evaluateCondition(part, check);
+    const partResult = evaluateCondition(part, context);
     if (partResult === decisive) {
       return decisive;
     }
@@ -182,15 +152,21 @@ function evaluateParts(
   return result;
 }
 
-/** Whether a test passes given only the facts, or undefined when it could go either way. */
-function testPassesOnFacts(test: Test, context: Context): boolean | undefined {
-  const facts = factsIn(test);
-  const areFactsSet = facts.every((name) => context.facts.has(name));
-  if (!areFactsSet) {
+/**
+ * Whether a test passes. A test fails when a fact it reads is not set. It is
+ * undefined when a value it reads is missing, so that it could go either
+ * way, unless both of its operands are the same field or fact.
+ */
+function testPasses(test: Test, context: Context): boolean | undefined {
+  const states = factsIn(test).map((fact) => stateOf(fact, context));
+  if (states.includes(undefined)) {
     return false;
   }
   if ("fact" in test) {
     return true;
+  }
+  if ("elapsed" in test) {
+    return hasElapsed(test.elapsed.fact, context);
   }
   if ("equals" in test && isDeepStrictEqual(...test.equals)) {
     return true;
@@ -198,30 +174,9 @@ function testPassesOnFacts(test: Test, context: Context): boolean | undefined {
   if ("subset" in test && isDeepStrictEqual(...test.subset)) {
     return true;
   }
-  const missing = valuesIn(test).some(
-    (item) => valueOf(item, context) === undefined,
-  );
-  if (missing) {
-    return undefined;
-  }
-  return testPasses(test, context);
-}
-
-function testPasses(test: Test, context: Context): boolean {
-  if ("fact" in test) {
-    return context.facts.has(test.fact);
-  }
-  if ("elapsed" in test) {
-    const state = context.facts.get(test.elapsed.fact);
-    if (typeof state?.value !== "number") {
-      return false;
-    }
-    const elapsesAt = state.timestamp + state.value * 1000;
-    return context.timestamp >= elapsesAt;
-  }
   const [left, right] = valuesIn(test).map((item) => valueOf(item, context));
   if (left === undefined || right === undefined) {
-    return false;
+    return undefined;
   }
   if ("equals" in test) {
     return isDeepStrictEqual(left, right);
@@ -232,6 +187,23 @@ function testPasses(test: Test, context: Context): boolean {
   return Array.isArray(left) && left.every((item) => isItem(item, right));
 }
 
+/** Whether the seconds a set fact holds have passed since it was set, or undefined when its value is missing. */
+function hasElapsed(fact: Fact, context: Context): boolean | undefined {
+  const state = stateOf(fact, context);
+  if (state?.value === undefined) {
+    return undefined;
+  }
+  const { value, timestamp } = state;
+  return (
+    typeof value === "number" && context.timestamp >= timestamp + value * 1000
+  );
+}
+
+/** The fact in the instance, or nothing if it is not set. */
+function stateOf(fact: Fact, { instance }: Context): FactState | undefined {
+  return instance?.facts.get(fact);
+}
+
 /** The value in the message or instance. A fact that is not set has none. */
 function valueOf(item: Value, context: Context): unknown {
   if ("field" in item) {
@@ -240,7 +212,7 @@ function valueOf(item: Value, context: Context): unknown {
       : undefined;
   }
   if ("fact" in item) {
-    return context.facts.get(item.fact)?.value;
+    return stateOf(item.fact, context)?.value;
   }
   const { sender } = context;
   const recipient = sender === "server" ? "client" : "server";
@@ -292,40 +264,31 @@ function describeValue(item: Value): string {
 }
 
 /**
+ * A norm describes how agents exchange messages.
+ *
+ * @category Norm definition
+ */
+export interface Norm {
+  readonly name: NormName;
+  readonly description: string;
+  readonly messageTypes: readonly MessageType[];
+}
+
+/**
  * The sender, field and sequence constraints for one type of message.
  *
  * @category Norm definition
  */
-export type MessageType = OpeningMessageType | FollowingMessageType;
-
-/**
- * A message type that needs no active instance.
- *
- * @category Norm definition
- */
-interface OpeningMessageType extends BaseMessageType {
-  readonly maxPerInstance?: never;
-  readonly precondition?: never;
-  readonly effect: StartingEffect | StandaloneEffect;
-}
-
-/**
- * A message type that needs an active instance.
- *
- * @category Norm definition
- */
-interface FollowingMessageType extends BaseMessageType {
-  readonly maxPerInstance?: number;
-  readonly precondition?: Condition;
-  readonly effect?: ContinuingEffect | EndingEffect;
-}
-
-/** @category Norm definition */
-interface BaseMessageType {
+export interface MessageType {
   /** Identifies the message type within its norm. */
   readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
+  /** How many messages of this type an instance accepts. A message type that starts an instance has no limit. */
+  readonly maxPerInstance?: number;
+  /** What must hold in the instance for a message of this type to be allowed. A message type that starts an instance has no precondition. */
+  readonly precondition?: Condition;
+  readonly effect?: Effect;
 }
 
 const Sender = Schema.Literal("client", "server", "either");
@@ -338,36 +301,19 @@ export const isSender = Schema.is(Sender);
  */
 type Sender = typeof Sender.Type;
 
-/** @category Effects */
-interface StartingEffect {
-  readonly startInstance: true;
-  readonly endInstance?: never;
-  readonly clearFacts?: never;
-  readonly setFacts?: SetFacts;
-}
-
-/** @category Effects */
-interface StandaloneEffect {
-  readonly startInstance: true;
-  readonly endInstance: true;
-  readonly clearFacts?: never;
-  readonly setFacts?: never;
-}
-
-/** @category Effects */
-interface ContinuingEffect {
-  readonly startInstance?: never;
-  readonly endInstance?: never;
+/**
+ * What an allowed message changes. A message type whose effect starts an
+ * instance needs no active instance. Every other message type needs one.
+ *
+ * @category Effects
+ */
+export interface Effect {
+  /** Starts an instance. Such a message clears no facts. */
+  readonly startInstance?: true;
+  /** Ends the instance. Such a message sets and clears no facts. With `startInstance`, the one message starts and ends an instance. */
+  readonly endInstance?: true;
   readonly clearFacts?: readonly Fact[];
   readonly setFacts?: SetFacts;
-}
-
-/** @category Effects */
-interface EndingEffect {
-  readonly startInstance?: never;
-  readonly endInstance: true;
-  readonly clearFacts?: never;
-  readonly setFacts?: never;
 }
 
 /**

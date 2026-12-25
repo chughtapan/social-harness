@@ -8,39 +8,22 @@
  * ends an instance.
  */
 
-import { Either, Record as Records } from "effect";
-import type { Shape } from "./fields.js";
-import { hasDuplicates, type MessageDeclaration, readNorm } from "./lisp.js";
+import { Either, type JSONSchema, Record as Records } from "effect";
+import { hasDuplicates, readNorm } from "./lisp.js";
 import {
-  canHold,
   type Condition,
   type Context,
   type Fact,
   type FactContent,
-  type Facts,
   factsIn,
+  type InstanceState,
   type MessageType,
-  type MessageTypeName,
-  nextFacts,
-  type NormName,
+  nextState,
+  type Norm,
+  sequenceErrors,
   type Test,
-  type Value,
   valuesIn,
 } from "./message-type.js";
-
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
-const RESERVED = ["type", "sender", "recipient"];
-
-/**
- * A norm describes how agents exchange messages.
- *
- * @category Norm definition
- */
-export interface Norm {
-  readonly name: NormName;
-  readonly description: string;
-  readonly messageTypes: readonly MessageType[];
-}
 
 /** Compiles the documents of one server into its norms, in document order. Fails with the reason if any is not well formed. */
 export function compileNorms(
@@ -62,13 +45,12 @@ export function compileNorms(
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 function compileNorm(document: string): Either.Either<Norm, string> {
   return Either.gen(function* () {
-    const { name, description, messages } = yield* readNorm(document);
-    const messageTypes = messages.map(({ messageType }) => messageType);
-    const error = normError(messages) ?? sequenceError(messageTypes);
+    const norm = yield* readNorm(document);
+    const error = normError(norm.messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
       return yield* Either.left(error);
     }
-    return { name, description, messageTypes };
+    return norm;
   });
 }
 
@@ -78,10 +60,7 @@ function compileNorm(document: string): Either.Either<Norm, string> {
  * every one is well formed, and all that set a fact give it the same type of
  * value. The text of a rule never quotes the document.
  */
-function normError(
-  messages: readonly MessageDeclaration[],
-): string | undefined {
-  const messageTypes = messages.map(({ messageType }) => messageType);
+function normError(messageTypes: readonly MessageType[]): string | undefined {
   const names = messageTypes.map(({ name }) => name);
   if (hasDuplicates(names)) {
     return "Declare each message type once.";
@@ -93,10 +72,10 @@ function normError(
     return "Declare at least one message with (end-instance).";
   }
 
-  const setFacts = messages.flatMap(setFactTypes);
+  const setFacts = messageTypes.flatMap(setFactTypes);
   const factTypes: FactTypes = new Map(setFacts);
-  for (const message of messages) {
-    const error = messageError(message, factTypes);
+  for (const messageType of messageTypes) {
+    const error = messageError(messageType, factTypes);
     if (error !== undefined) {
       return error;
     }
@@ -111,19 +90,17 @@ function normError(
 type FactTypes = ReadonlyMap<Fact, string | undefined>;
 
 /** Each fact a message type sets, with the type of the value it gives. */
-function setFactTypes(message: MessageDeclaration) {
-  const setFacts = Records.toEntries(
-    message.messageType.effect?.setFacts ?? {},
-  );
+function setFactTypes(messageType: MessageType) {
+  const setFacts = Records.toEntries(messageType.effect?.setFacts ?? {});
   return setFacts.map(([fact, content]) => {
-    const type = contentType(message, content);
+    const type = contentType(messageType, content);
     return [fact, type] as const;
   });
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
 function contentType(
-  message: MessageDeclaration,
+  { fieldsSchema }: MessageType,
   content: FactContent,
 ): string | undefined {
   if (content === true) {
@@ -132,89 +109,72 @@ function contentType(
   if ("participant" in content) {
     return "string";
   }
-  const field = fieldOf(message, content.field);
-  if (field === undefined) {
+  const { properties } = fieldsSchema;
+  if (!Object.hasOwn(properties, content.field)) {
     return undefined;
   }
-  return typeName(field);
+  const schema = properties[content.field];
+  return schema && typeName(schema);
 }
 
-/** Finds a message type's field by name, or returns undefined. */
-function fieldOf(message: MessageDeclaration, name: string) {
-  return message.fields.find((field) => field.name === name);
-}
-
-/** A shape’s type. A list’s type includes the type of its items, which are strings when it declares no item. */
-function typeName(shape: Shape): string {
-  if (shape.type !== "list") {
-    return shape.type;
+/** A schema’s type. A list’s type includes the type of its items. */
+function typeName(schema: JSONSchema.JsonSchema7): string | undefined {
+  if (!("type" in schema)) {
+    return undefined;
   }
-  const itemType = shape.item === undefined ? "string" : typeName(shape.item);
-  return `list of ${itemType}`;
+  if (schema.type !== "array") {
+    return schema.type;
+  }
+  const { items } = schema;
+  if (items === undefined || items === false || Array.isArray(items)) {
+    return undefined;
+  }
+  return `list of ${typeName(items)}`;
 }
 
 /**
  * Returns the first rule a message type breaks, if any. `factTypes` holds
  * the type of every fact that some message type in the norm sets.
  *
- * The main rules: field names are unique, and the limit is a positive integer.
  * The precondition and effect name only facts in `factTypes` and required
  * fields, and each test compares values of suitable types.
  */
 function messageError(
-  message: MessageDeclaration,
+  messageType: MessageType,
   factTypes: FactTypes,
 ): string | undefined {
-  const { fields, messageType } = message;
-  const { maxPerInstance, effect } = messageType;
-  const fieldNames = fields.map((field) => field.name);
-  if (fieldNames.some((name) => RESERVED.includes(name))) {
-    return "A top-level field cannot be named type, sender or recipient.";
-  }
-  if (hasDuplicates(fieldNames)) {
-    return "Field names must be unique within a message.";
-  }
-  if (maxPerInstance !== undefined && !isPositiveInteger(maxPerInstance)) {
-    return ":max-per-instance takes a positive integer.";
-  }
-
   const namedFacts = factsNeeded(messageType);
   if (!namedFacts.every((fact) => factTypes.has(fact))) {
     return "Use only facts that a message sets.";
   }
 
-  const tests = preconditionTests(messageType);
-  const contents = Object.values(effect?.setFacts ?? {});
+  const tests = testsIn(messageType.precondition);
+  const contents = Object.values(messageType.effect?.setFacts ?? {});
   const setValues = contents.filter((content) => content !== true);
-  const values: readonly Value[] = [...tests.flatMap(valuesIn), ...setValues];
+  const values = [...tests.flatMap(valuesIn), ...setValues];
   const fieldValues = values.filter((value) => "field" in value);
-  const namedFields = fieldValues.map((value) => fieldOf(message, value.field));
-  if (!namedFields.every((field) => field?.optional === false)) {
+  const { required } = messageType.fieldsSchema;
+  if (!fieldValues.every((value) => required.includes(value.field))) {
     return "A precondition or effect names only required fields of its message.";
   }
-  if (!tests.every((test) => isWellTyped(test, message, factTypes))) {
+  if (!tests.every((test) => isWellTyped(test, messageType, factTypes))) {
     return "equals compares two values of one type, member a value with a list of items of its type, subset two lists with items of one type, and elapsed takes a fact that holds a number.";
   }
   return undefined;
 }
 
-function isPositiveInteger(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0;
-}
-
 /** The facts that an earlier message must set: those the precondition reads and the effect clears. */
-function factsNeeded(message: MessageType): readonly Fact[] {
-  const factsRead = preconditionTests(message).flatMap(factsIn);
-  const factsCleared = message.effect?.clearFacts ?? [];
+function factsNeeded({ precondition, effect }: MessageType): readonly Fact[] {
+  const factsRead = testsIn(precondition).flatMap(factsIn);
+  const factsCleared = effect?.clearFacts ?? [];
   return [...factsRead, ...factsCleared];
 }
 
-function preconditionTests({ precondition }: MessageType) {
-  return precondition === undefined ? [] : testsIn(precondition);
-}
-
-/** Every test in a condition, at any depth. */
-function testsIn(required: Condition): readonly Test[] {
+/** Every test in a condition, at any depth. No condition has none. */
+function testsIn(required?: Condition): readonly Test[] {
+  if (required === undefined) {
+    return [];
+  }
   if ("and" in required) {
     return required.and.flatMap(testsIn);
   }
@@ -230,14 +190,16 @@ function testsIn(required: Condition): readonly Test[] {
 /** Whether a test’s values have the types its operator needs. */
 function isWellTyped(
   test: Test,
-  message: MessageDeclaration,
+  messageType: MessageType,
   factTypes: FactTypes,
 ): boolean {
   if ("fact" in test) {
     return true;
   }
   const [left, right] = valuesIn(test).map((value) =>
-    "fact" in value ? factTypes.get(value.fact) : contentType(message, value),
+    "fact" in value
+      ? factTypes.get(value.fact)
+      : contentType(messageType, value),
   );
   if ("elapsed" in test) {
     return left === "integer" || left === "number";
@@ -256,143 +218,80 @@ function isWellTyped(
  * Searches the sequences of messages the norm permits. Fails unless one of
  * them starts and ends an instance, and every fact that a precondition reads
  * or an effect clears is set in some sequence, which need not reach the
- * message that names the fact. Field values and time are unknown, so a test
- * that needs them can go either way.
+ * message that names the fact.
  */
-function sequenceError(messages: readonly MessageType[]): string | undefined {
-  const namedFacts = messages.flatMap(factsNeeded);
+function sequenceError(norm: Norm): string | undefined {
+  const namedFacts = norm.messageTypes.flatMap(factsNeeded);
   const unreached = new Set(namedFacts);
-  // The search removes facts from `unreached`, and tells paths apart by them all.
+  // The search removes facts from `unreached`, and tells instances apart by them all.
   const distinguishingFacts = [...unreached];
-  const steps = messages.flatMap(stepsOf);
-  const visited = new Map<string, readonly MessageCounts[]>();
-  let complete = false;
+  const limitedTypes = norm.messageTypes.filter(
+    ({ maxPerInstance }) => maxPerInstance !== undefined,
+  );
+  // For each set of facts, how many messages of each limited type the sequences that reached it used.
+  const visited = new Map<string, ReadonlyArray<readonly number[]>>();
+  let ends = false;
 
-  const pending: Path[] = [{ counts: new Map() }];
-  let path = pending.pop();
-  while (path !== undefined) {
-    for (const step of steps) {
-      const next = takeStep(path, step);
-      if (next === "end") {
-        complete = true;
-      } else if (
-        next !== undefined &&
-        recordPath(visited, distinguishingFacts, next)
-      ) {
-        markReachable(unreached, next.facts);
-        pending.push(next);
+  const pending: Array<InstanceState | undefined> = [undefined];
+  while (pending.length > 0 && !(ends && unreached.size === 0)) {
+    const instance = pending.pop();
+    for (const next of nextStates(norm, instance)) {
+      if (next === undefined) {
+        ends = true;
+        continue;
       }
-      if (complete && unreached.size === 0) {
-        return undefined;
+      // A fact that is not set differs from a set fact whose field value is unknown.
+      const values = distinguishingFacts.map((fact) => {
+        const state = next.facts.get(fact);
+        return state && [state.value];
+      });
+      const key = JSON.stringify(values);
+      const counts = limitedTypes.map(
+        ({ name }) => next.messageCounts.get(name) ?? 0,
+      );
+      const earlierCounts = visited.get(key) ?? [];
+      // An earlier sequence that used no more of each limited type can do everything this one can.
+      const isCovered = earlierCounts.some((earlier) =>
+        earlier.every((used, index) => used <= (counts[index] ?? 0)),
+      );
+      if (isCovered) {
+        continue;
       }
+      visited.set(key, [...earlierCounts, counts]);
+      for (const fact of next.facts.keys()) {
+        unreached.delete(fact);
+      }
+      pending.push(next);
     }
-    path = pending.pop();
   }
 
   if (unreached.size > 0) {
     const names = [...unreached].join(", ");
     return `No earlier message can set ${names}.`;
   }
-  return "A norm needs a sequence that starts and ends an instance.";
+  if (!ends) {
+    return "A norm needs a sequence that starts and ends an instance.";
+  }
+  return undefined;
 }
 
-/** What a sequence of messages leads to: the facts that are set, none before it starts an instance, and how many messages of each limited type it used. */
-interface Path {
-  readonly facts?: Facts;
-  readonly counts: MessageCounts;
-}
-
-/** How many messages of each limited type a sequence used. */
-type MessageCounts = ReadonlyMap<MessageTypeName, number>;
-
-function stepsOf(message: MessageType): readonly Step[] {
-  const senders =
-    message.sender === "either"
-      ? (["client", "server"] as const)
-      : [message.sender];
-  return senders.map((sender) => ({ ...message, sender }));
-}
-
-/** One message that a sequence can take next: its type, and the agent that sends it. */
-type Step = MessageType & { readonly sender: Context["sender"] };
-
-/** The path after one more message, `end` if the message ends the instance, or nothing if the norm does not permit the message. */
-function takeStep(
-  { facts, counts }: Path,
-  step: Step,
-): ActivePath | "end" | undefined {
-  const { name, sender, effect, precondition, maxPerInstance } = step;
-  const starts = effect?.startInstance === true;
-  const hasInstance = facts !== undefined;
-  if (starts === hasInstance) {
-    return undefined;
-  }
-  const count = counts.get(name) ?? 0;
-  if (maxPerInstance !== undefined && count >= maxPerInstance) {
-    return undefined;
-  }
-  // No field values or time have been supplied at startup.
-  const context: Context = {
-    sender,
-    facts: facts ?? new Map(),
-    content: {},
-    timestamp: 0,
-  };
-  if (precondition !== undefined && !canHold(precondition, context)) {
-    return undefined;
-  }
-  if (effect?.endInstance) {
-    return "end";
-  }
-
-  const factsAfter = nextFacts(context, effect);
-  if (maxPerInstance === undefined) {
-    return { facts: factsAfter, counts };
-  }
-  const countsAfter = new Map(counts);
-  countsAfter.set(name, count + 1);
-  return { facts: factsAfter, counts: countsAfter };
-}
-
-/** A path that has started an instance. */
-interface ActivePath extends Path {
-  readonly facts: Facts;
-}
-
-/** Records a path, unless an earlier one reached the same facts with as many or more messages left of each limited type. Such a path can do everything this one can. Returns whether the path was recorded. */
-function recordPath(
-  visited: Map<string, readonly MessageCounts[]>,
-  distinguishingFacts: readonly Fact[],
-  { facts, counts }: ActivePath,
-): boolean {
-  // A fact that is not set differs from a set fact whose field value is unknown.
-  const values = distinguishingFacts.map((name) => {
-    const fact = facts.get(name);
-    return fact && [fact.value];
+/**
+ * The instance after each message the norm permits next from either agent,
+ * or nothing for a message that ends the instance. Field values and time are
+ * unknown, so a test that needs them can go either way.
+ */
+function nextStates(
+  { name, messageTypes }: Norm,
+  instance?: InstanceState,
+): ReadonlyArray<InstanceState | undefined> {
+  const contexts: readonly Context[] = [
+    { sender: "client", content: {}, timestamp: 0, instance },
+    { sender: "server", content: {}, timestamp: 0, instance },
+  ];
+  return messageTypes.flatMap((messageType) => {
+    const permitted = contexts.filter(
+      (context) => sequenceErrors(name, messageType, context).length === 0,
+    );
+    return permitted.map((context) => nextState(messageType, context));
   });
-  const key = JSON.stringify(values);
-  const earlierCounts = visited.get(key) ?? [];
-  if (earlierCounts.some((earlier) => usesNoMore(earlier, counts))) {
-    return false;
-  }
-  const stillUseful = earlierCounts.filter(
-    (earlier) => !usesNoMore(counts, earlier),
-  );
-  visited.set(key, [...stillUseful, counts]);
-  return true;
-}
-
-function usesNoMore(left: MessageCounts, right: MessageCounts): boolean {
-  for (const [name, used] of left) {
-    if (used > (right.get(name) ?? 0)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function markReachable(unreached: Set<Fact>, facts: Facts) {
-  for (const name of facts.keys()) {
-    unreached.delete(name);
-  }
 }

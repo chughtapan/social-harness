@@ -1,15 +1,10 @@
 /** @file Parses norm declarations without evaluating them. */
 
-import { Either, Schema } from "effect";
-import {
-  type Field,
-  type Format,
-  formats,
-  objectSchema,
-  type Shape,
-} from "./fields.js";
+import { Either, type JSONSchema, Schema } from "effect";
+import { formats } from "./fields.js";
 import {
   type Condition,
+  type Effect,
   type Fact,
   type FactContent,
   isFact,
@@ -18,6 +13,7 @@ import {
   type MessageType,
   MessageTypeName,
   Name,
+  type Norm,
   NormName,
   type Value,
 } from "./message-type.js";
@@ -34,33 +30,57 @@ const BOUNDS = {
 
 type TypeName = keyof typeof BOUNDS;
 
-/** The kind of child declaration a field type contains. Other types contain none. */
-const CHILD_KINDS: Partial<Record<TypeName, string>> = {
-  record: "field",
-  list: "item",
-};
-
 /** The kinds of declaration that have a name. */
 const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
 
+/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. */
+const RESERVED = ["type", "sender", "recipient"];
+
 /** Matches a symbol that is a number, using JSON's number syntax. */
-const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
+const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
-/** A norm as its document declares it. */
-export interface NormDeclaration {
-  readonly name: NormName;
-  readonly description: string;
-  readonly messages: readonly MessageDeclaration[];
+/** What an attribute takes, in words, and its value if the node is one. */
+interface AttributeValue<A> {
+  readonly takes: string;
+  readonly read: (node: SExpression) => A | undefined;
 }
 
-/** One message declaration: the message type it defines, and its fields as declared. */
-export interface MessageDeclaration {
-  readonly messageType: MessageType;
-  readonly fields: readonly Field[];
-}
+const TEXT: AttributeValue<string> = {
+  takes: "a quoted string",
+  read: (node) => (node.kind === "string" ? node.value : undefined),
+};
+
+const BOOLEAN: AttributeValue<boolean> = {
+  takes: "true or false",
+  read: (node) => {
+    const text = symbolText(node);
+    return text === "true" || text === "false" ? text === "true" : undefined;
+  },
+};
+
+const NUMBER: AttributeValue<number> = {
+  takes: "a finite number",
+  read: (node) => {
+    const text = symbolText(node);
+    const isNumber = text !== undefined && JSON_NUMBER.test(text);
+    return isNumber && Number.isFinite(Number(text)) ? Number(text) : undefined;
+  },
+};
+
+const SENDER = symbolValue("client, server or either", isSender);
+
+const TYPE = symbolValue(
+  "string, integer, number, boolean, list or record",
+  (text): text is TypeName => Object.hasOwn(BOUNDS, text),
+);
+
+const FORMAT = symbolValue(
+  "date, time, date-time or duration",
+  (text): text is keyof typeof formats => Object.hasOwn(formats, text),
+);
 
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per message type. */
-export function readNorm(document: string): Parsed<NormDeclaration> {
+export function readNorm(document: string): Parsed<Norm> {
   return Either.gen(function* () {
     const expressions = yield* readSExpressions(document);
     const declarations = yield* Either.all(expressions.map(readDeclaration));
@@ -78,31 +98,31 @@ export function readNorm(document: string): Parsed<NormDeclaration> {
       return yield* Either.left("A norm has no child declarations.");
     }
     const name = yield* readName(NormName, header);
-    const description = yield* textAttribute(header, ":description");
-    const messages = yield* Either.all(body.map(readMessageType));
-    return { name, description: description ?? "", messages };
+    const description = yield* readAttribute(header, ":description", TEXT);
+    const messageTypes = yield* Either.all(body.map(readMessageType));
+    return { name, description: description ?? "", messageTypes };
   });
 }
 
 /** A parse result: the value, or an error message. */
 type Parsed<A> = Either.Either<A, string>;
 
-/** Parses a `message` declaration: its sender and limit, its fields, and at most one precondition and one effect. */
-function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
+/**
+ * Parses a `message` declaration: its sender and limit, its fields, and at
+ * most one precondition and one effect. Fails if the declaration breaks a
+ * rule that it alone decides.
+ */
+function readMessageType(declaration: Declaration): Parsed<MessageType> {
   return Either.gen(function* () {
     yield* checkAttributes(declaration, [":sender", ":max-per-instance"]);
-    const sender = symbolText(declaration.attributes.get(":sender"));
-    if (!isSender(sender)) {
-      return yield* Either.left(":sender takes client, server or either.");
-    }
+    const sender = yield* requireAttribute(declaration, ":sender", SENDER);
     const children = yield* Either.all(
       declaration.children.map(readDeclaration),
     );
-    const fieldDeclarations = childrenOfKind(children, "field");
+    const fields = childrenOfKind(children, "field");
     const preconditions = childrenOfKind(children, "precondition");
     const effects = childrenOfKind(children, "effect");
-    const knownCount =
-      fieldDeclarations.length + preconditions.length + effects.length;
+    const knownCount = fields.length + preconditions.length + effects.length;
     if (
       preconditions.length > 1 ||
       effects.length > 1 ||
@@ -113,29 +133,37 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
       );
     }
 
-    const fields = yield* Either.all(fieldDeclarations.map(readField));
-    const fieldsSchema = objectSchema(fields);
+    const fieldsSchema = yield* readFields(fields);
     const name = yield* readName(MessageTypeName, declaration);
-    const common = { name, sender, fieldsSchema };
-    const maxPerInstance = yield* numberAttribute(
+    const maxPerInstance = yield* readAttribute(
       declaration,
       ":max-per-instance",
+      NUMBER,
     );
     const [conditionDeclaration] = preconditions;
     const precondition =
       conditionDeclaration && (yield* readPrecondition(conditionDeclaration));
     const [effectDeclaration] = effects;
     const effect = effectDeclaration && (yield* readEffect(effectDeclaration));
-    if (!effect?.startInstance) {
-      const messageType = { ...common, maxPerInstance, precondition, effect };
-      return { messageType, fields };
-    }
-    if (maxPerInstance !== undefined || precondition !== undefined) {
+    const isLimited = maxPerInstance !== undefined;
+    if (effect?.startInstance && (isLimited || precondition !== undefined)) {
       return yield* Either.left(
         "A message that starts an instance has no limit or precondition.",
       );
     }
-    return { messageType: { ...common, effect }, fields };
+    const fieldNames = fields.map((field) => field.name);
+    if (fieldNames.some((fieldName) => RESERVED.includes(fieldName))) {
+      return yield* Either.left(
+        "A top-level field cannot be named type, sender or recipient.",
+      );
+    }
+    if (hasDuplicates(fieldNames)) {
+      return yield* Either.left("Field names must be unique within a message.");
+    }
+    if (isLimited && !isPositiveInteger(maxPerInstance)) {
+      return yield* Either.left(":max-per-instance takes a positive integer.");
+    }
+    return { name, sender, fieldsSchema, maxPerInstance, precondition, effect };
   });
 }
 
@@ -170,8 +198,8 @@ function childrenOfKind(children: readonly Declaration[], wanted: string) {
 function readPrecondition(declaration: Declaration): Parsed<Condition> {
   return Either.gen(function* () {
     yield* checkAttributes(declaration, []);
-    const condition = yield* onlyOperand("precondition", declaration.children);
-    return yield* readCondition(condition);
+    const operands = declaration.children;
+    return yield* readOperand("precondition", operands, readCondition);
   });
 }
 
@@ -196,32 +224,39 @@ function readCondition(node: SExpression): Parsed<Condition> {
         return { or };
       }
       case "not": {
-        const operand = yield* onlyOperand(operator, operands);
-        const not = yield* readCondition(operand);
+        const not = yield* readOperand(operator, operands, readCondition);
         return { not };
       }
       case "elapsed": {
-        const operand = yield* onlyOperand(operator, operands);
-        const fact = yield* readFact(operand);
+        const fact = yield* readOperand(operator, operands, readFact);
         return { elapsed: { fact } };
       }
       case "equals": {
-        const [left, right] = yield* operandPair(operator, operands);
-        const leftValue = yield* readValue(left);
-        const rightValue = yield* readValue(right);
-        return { equals: [leftValue, rightValue] };
+        const equals = yield* readOperandPair(
+          operator,
+          operands,
+          readValue,
+          readValue,
+        );
+        return { equals };
       }
       case "member": {
-        const [item, list] = yield* operandPair(operator, operands);
-        const itemValue = yield* readValue(item);
-        const listValue = yield* readList(list);
-        return { member: [itemValue, listValue] };
+        const member = yield* readOperandPair(
+          operator,
+          operands,
+          readValue,
+          readList,
+        );
+        return { member };
       }
       case "subset": {
-        const [left, right] = yield* operandPair(operator, operands);
-        const leftList = yield* readList(left);
-        const rightList = yield* readList(right);
-        return { subset: [leftList, rightList] };
+        const subset = yield* readOperandPair(
+          operator,
+          operands,
+          readList,
+          readList,
+        );
+        return { subset };
       }
       default:
         return yield* Either.left(
@@ -242,24 +277,29 @@ function readConditions(
   return Either.all(operands.map(readCondition));
 }
 
-function onlyOperand(
+/** Reads the only operand of an operator. */
+function readOperand<A>(
   operator: string,
   [operand, ...rest]: readonly SExpression[],
-): Parsed<SExpression> {
+  read: (node: SExpression) => Parsed<A>,
+): Parsed<A> {
   if (operand === undefined || rest.length > 0) {
     return Either.left(`${operator} takes one operand.`);
   }
-  return Either.right(operand);
+  return read(operand);
 }
 
-function operandPair(
+/** Reads the two operands of an operator, each with its own reader. */
+function readOperandPair<A, B>(
   operator: string,
   [left, right, ...rest]: readonly SExpression[],
-): Parsed<readonly [SExpression, SExpression]> {
+  readLeft: (node: SExpression) => Parsed<A>,
+  readRight: (node: SExpression) => Parsed<B>,
+): Parsed<readonly [A, B]> {
   if (left === undefined || right === undefined || rest.length > 0) {
     return Either.left(`${operator} compares two values.`);
   }
-  return Either.right([left, right]);
+  return Either.all([readLeft(left), readRight(right)]);
 }
 
 function readList(node: SExpression): Parsed<ListValue> {
@@ -273,9 +313,7 @@ function readList(node: SExpression): Parsed<ListValue> {
 }
 
 /** Parses `(effect ...)`, whose items start or end the instance and set or clear facts. */
-function readEffect(
-  declaration: Declaration,
-): Parsed<NonNullable<MessageType["effect"]>> {
+function readEffect(declaration: Declaration): Parsed<Effect> {
   return Either.gen(function* () {
     yield* checkAttributes(declaration, []);
     const changes = yield* Either.all(
@@ -302,22 +340,14 @@ function readEffect(
         "A message that starts an instance clears no facts.",
       );
     }
-
-    if (starts && ends) {
-      return { startInstance: true, endInstance: true };
-    }
-    if (ends) {
-      return { endInstance: true };
-    }
+    const clearFacts = clears.map(({ fact }) => fact);
     const contents = sets.map(({ fact, content }) => [fact, content] as const);
-    const setFacts =
-      contents.length > 0 ? Object.fromEntries(contents) : undefined;
-    if (starts) {
-      return { startInstance: true, setFacts };
-    }
-    const clearedFacts = clears.map(({ fact }) => fact);
-    const clearFacts = clearedFacts.length > 0 ? clearedFacts : undefined;
-    return { clearFacts, setFacts };
+    return {
+      startInstance: starts || undefined,
+      endInstance: ends || undefined,
+      clearFacts: clearFacts.length > 0 ? clearFacts : undefined,
+      setFacts: contents.length > 0 ? Object.fromEntries(contents) : undefined,
+    };
   });
 }
 
@@ -346,24 +376,17 @@ function readEffectChange(node: SExpression): Parsed<EffectChange> {
     }
     if (kind === "set" && rest.length === 0) {
       const fact = yield* readFact(name);
-      const content = value ? yield* readContent(value) : true;
+      const content = value ? yield* readValue(value) : true;
+      if (content !== true && "fact" in content) {
+        return yield* Either.left(
+          "Set a fact to a field, ?sender or ?recipient.",
+        );
+      }
       return { kind, fact, content };
     }
     return yield* Either.left(
       "An effect contains (start-instance), (end-instance), (clear fact), (set fact) and (set fact ?value).",
     );
-  });
-}
-
-function readContent(node: SExpression): Parsed<FactContent> {
-  return Either.gen(function* () {
-    const value = yield* readValue(node);
-    if ("fact" in value) {
-      return yield* Either.left(
-        "Set a fact to a field, ?sender or ?recipient.",
-      );
-    }
-    return value;
   });
 }
 
@@ -406,6 +429,32 @@ function readFact(node?: SExpression): Parsed<Fact> {
   return Either.right(name);
 }
 
+/** One field as declared: its name, whether a message may omit it, and the JSON Schema of its value. */
+interface Field {
+  readonly name: string;
+  readonly optional: boolean;
+  readonly schema: JSONSchema.JsonSchema7;
+}
+
+/** Parses `field` declarations into the JSON Schema of an object that has exactly those fields. */
+function readFields(
+  declarations: readonly Declaration[],
+): Parsed<JSONSchema.JsonSchema7Object> {
+  return Either.gen(function* () {
+    const fields = yield* Either.all(declarations.map(readField));
+    const requiredFields = fields.filter(({ optional }) => !optional);
+    const required = requiredFields.map(({ name }) => name);
+    const schemas = fields.map(({ name, schema }) => [name, schema] as const);
+    const properties = Object.fromEntries(schemas);
+    return {
+      type: "object",
+      properties,
+      required,
+      additionalProperties: false,
+    };
+  });
+}
+
 /**
  * Parses a `field` declaration: its name, whether it is optional, its
  * description and its shape. A field may not be named `norm`. A field inside
@@ -417,30 +466,39 @@ function readField(declaration: Declaration): Parsed<Field> {
       return yield* Either.left("Give the field a name other than 'norm'.");
     }
     const name = yield* readName(Name, declaration);
-    const optional = yield* booleanAttribute(declaration, ":optional");
-    const description = yield* textAttribute(declaration, ":description");
+    const optional = yield* readAttribute(declaration, ":optional", BOOLEAN);
+    const description = yield* readAttribute(declaration, ":description", TEXT);
     const shape = yield* readShape(declaration, [":optional", ":description"]);
-    return { name, optional, description, ...shape };
+    const schema = { ...shape, description };
+    return { name, optional: optional ?? false, schema };
   });
 }
 
 /**
- * Parses the shape a `field` or `item` declaration gives: its type, the
- * bounds and format that type accepts, a record's fields and a list's item.
- * `also` lists the other attributes the declaration may carry.
+ * Parses the shape a `field` or `item` declaration gives into its JSON
+ * Schema: its type, the bounds and format that type accepts, a record's
+ * fields and a list's item. `also` lists the other attributes the declaration
+ * may carry.
+ *
+ * All bounds are inclusive. A string's bounds count code points and a list's
+ * count items. A record contains fields, a list at most one item, and other
+ * types nothing. Without an item, a list holds nonempty strings, which the
+ * list's own format can constrain.
  */
 function readShape(
   declaration: Declaration,
   also: readonly string[],
-): Parsed<Shape> {
+): Parsed<JSONSchema.JsonSchema7> {
   return Either.gen(function* () {
-    const type = symbolText(declaration.attributes.get(":type"));
-    if (type === undefined || !isTypeName(type)) {
+    const type = yield* requireAttribute(declaration, ":type", TYPE);
+    const children = yield* Either.all(
+      declaration.children.map(readDeclaration),
+    );
+    if (!takesChildren(type, children)) {
       return yield* Either.left(
-        ":type takes string, integer, number, boolean, list or record.",
+        "A record contains fields, a list at most one item, and other fields nothing.",
       );
     }
-    const children = yield* readChildren(declaration, type);
     const boundAttributes = BOUNDS[type];
     const takesFormat =
       type === "string" || (type === "list" && children.length === 0);
@@ -452,7 +510,7 @@ function readShape(
       ...formatAttributes,
     ]);
     const bounds = yield* Either.all(
-      boundAttributes.map((key) => numberAttribute(declaration, key)),
+      boundAttributes.map((key) => readAttribute(declaration, key, NUMBER)),
     );
     const [low, high] = bounds;
     const names = children.map((child) => child.name);
@@ -461,21 +519,21 @@ function readShape(
         "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
       );
     }
+    const format = yield* readAttribute(declaration, ":format", FORMAT);
     switch (type) {
-      case "string": {
-        const format = yield* readFormat(declaration);
+      case "string":
         return { type, minLength: low, maxLength: high, format };
-      }
       case "integer":
+        return { type, minimum: low, maximum: high };
       case "number":
         return { type, minimum: low, maximum: high };
       case "boolean":
         return { type };
       case "list": {
-        const format = yield* readFormat(declaration);
-        const [itemDeclaration] = children;
-        const item = itemDeclaration && (yield* readShape(itemDeclaration, []));
-        return { type, minItems: low, maxItems: high, format, item };
+        const [item] = children;
+        const textItem = { type: "string", minLength: 1, format } as const;
+        const items = item ? yield* readShape(item, []) : textItem;
+        return { type: "array", items, minItems: low, maxItems: high };
       }
       case "record": {
         const described = children.some((child) =>
@@ -486,8 +544,7 @@ function readShape(
             "Describe the field that holds a record, not the fields inside it.",
           );
         }
-        const fields = yield* Either.all(children.map(readField));
-        return { type, fields };
+        return yield* readFields(children);
       }
       default: {
         const exhaustive: never = type;
@@ -495,6 +552,19 @@ function readShape(
       }
     }
   });
+}
+
+/** Whether a type takes these child declarations: fields in a record, at most one item in a list, and none in any other type. */
+function takesChildren(
+  type: TypeName,
+  children: readonly Declaration[],
+): boolean {
+  if (type === "record") {
+    return children.every(({ kind }) => kind === "field");
+  }
+  const maxItems = type === "list" ? 1 : 0;
+  const areItems = children.every(({ kind }) => kind === "item");
+  return areItems && children.length <= maxItems;
 }
 
 /** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
@@ -509,46 +579,8 @@ function areBounds(type: TypeName, low?: number, high?: number): boolean {
   return bounds.every((bound) => Number.isInteger(bound) && bound >= 0);
 }
 
-function isTypeName(name: string): name is TypeName {
-  return Object.hasOwn(BOUNDS, name);
-}
-
-/** Parses the child declarations a type allows: fields in a record, at most one item in a list, and none in any other type. */
-function readChildren(
-  declaration: Declaration,
-  type: TypeName,
-): Parsed<readonly Declaration[]> {
-  return Either.gen(function* () {
-    const children = yield* Either.all(
-      declaration.children.map(readDeclaration),
-    );
-    const allowedKind = CHILD_KINDS[type];
-    const hasOtherKind = children.some(({ kind }) => kind !== allowedKind);
-    const hasExtraItem = type === "list" && children.length > 1;
-    if (hasOtherKind || hasExtraItem) {
-      return yield* Either.left(
-        "A record contains fields, a list at most one item, and other fields nothing.",
-      );
-    }
-    return children;
-  });
-}
-
-/** Reads `:format`, or undefined if the declaration has none. */
-function readFormat(declaration: Declaration): Parsed<Format | undefined> {
-  const node = declaration.attributes.get(":format");
-  if (node === undefined) {
-    return Either.right(undefined);
-  }
-  const format = symbolText(node);
-  if (format === undefined || !isFormat(format)) {
-    return Either.left(":format takes date, time, date-time or duration.");
-  }
-  return Either.right(format);
-}
-
-function isFormat(name: string): name is Format {
-  return Object.hasOwn(formats, name);
+function isPositiveInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0;
 }
 
 /** Parses a list into a declaration. The first item is the keyword. For `norm`, `message` and `field`, the second item is the name. */
@@ -620,53 +652,42 @@ function checkAttributes(
   return Either.void;
 }
 
-/** Reads a `true` or `false` attribute. A missing attribute is false. */
-function booleanAttribute(
+/** Reads an attribute, or returns undefined if the declaration has none. Fails if its value is not what the attribute takes. */
+function readAttribute<A>(
   declaration: Declaration,
   key: string,
-): Parsed<boolean> {
-  const node = declaration.attributes.get(key);
-  if (node === undefined) {
-    return Either.right(false);
-  }
-  const text = symbolText(node);
-  if (text !== "true" && text !== "false") {
-    return Either.left(`${key} takes true or false.`);
-  }
-  return Either.right(text === "true");
-}
-
-/** Reads a number attribute, or undefined if it is missing. */
-function numberAttribute(
-  declaration: Declaration,
-  key: string,
-): Parsed<number | undefined> {
-  const node = declaration.attributes.get(key);
-  if (node === undefined) {
+  value: AttributeValue<A>,
+): Parsed<A | undefined> {
+  if (!declaration.attributes.has(key)) {
     return Either.right(undefined);
   }
-  const text = symbolText(node);
-  const isNumber = text !== undefined && NUMBER.test(text);
-  const value = isNumber ? Number(text) : Number.NaN;
-  if (!Number.isFinite(value)) {
-    return Either.left(`${key} takes a finite number.`);
+  return requireAttribute(declaration, key, value);
+}
+
+/** Reads an attribute. Fails if the declaration has none, or if its value is not what the attribute takes. */
+function requireAttribute<A>(
+  declaration: Declaration,
+  key: string,
+  { takes, read }: AttributeValue<A>,
+): Parsed<A> {
+  const node = declaration.attributes.get(key);
+  const value = node && read(node);
+  if (value === undefined) {
+    return Either.left(`${key} takes ${takes}.`);
   }
   return Either.right(value);
 }
 
-/** Reads a quoted-string attribute, or undefined if it is missing. */
-function textAttribute(
-  declaration: Declaration,
-  key: string,
-): Parsed<string | undefined> {
-  const node = declaration.attributes.get(key);
-  if (node === undefined) {
-    return Either.right(undefined);
-  }
-  if (node.kind !== "string") {
-    return Either.left(`${key} takes a quoted string.`);
-  }
-  return Either.right(node.value);
+/** An attribute that takes one of the symbols `isSymbol` accepts. */
+function symbolValue<A extends string>(
+  takes: string,
+  isSymbol: (text: string) => text is A,
+): AttributeValue<A> {
+  const read = (node: SExpression) => {
+    const text = symbolText(node);
+    return text !== undefined && isSymbol(text) ? text : undefined;
+  };
+  return { takes, read };
 }
 
 /** Returns the node's text if it is a symbol. */
