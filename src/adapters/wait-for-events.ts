@@ -1,5 +1,5 @@
 /** @file Reading a conversation's events, as both adapters do. */
-import { Effect } from "effect";
+import { Duration, Effect } from "effect";
 import type { Conversations } from "../conversations.js";
 import type { ReadEventsParams } from "../events.js";
 import type { Participant } from "../messages.js";
@@ -37,6 +37,6 @@ export const waitForEvents = Effect.fn("waitForEvents")(function* (
       page = yield* readAfter(page.cursor);
     }
   });
-  yield* Effect.timeoutOption(pollUntilEvents, wait * 1000);
+  yield* Effect.timeoutOption(pollUntilEvents, Duration.seconds(wait));
   return page;
 });

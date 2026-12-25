@@ -36,7 +36,6 @@ import express, {
 } from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { Store } from "../../database.js";
 import type { Norms } from "../../norms.js";
 import {
   type ConversationError,
@@ -158,7 +157,6 @@ type EndpointsSetting = typeof clientAgentEndpointsSetting.Type;
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
 interface EndpointsOptions extends EndpointsSetting {
   readonly conversations: Conversations;
-  readonly store: Store;
   readonly norms: Norms;
   readonly ca?: string;
 }
@@ -173,7 +171,6 @@ interface SessionOptions {
 /** What requests to one PAP endpoint share. */
 interface EndpointContext {
   readonly conversations: Conversations;
-  readonly store: Store;
   readonly verifyClient: ReturnType<typeof sessionVerifier>;
   readonly publishedSkill: PublishedSkill;
   /** The origin that clients address, whatever host the request reached. */
@@ -222,7 +219,7 @@ export function serverEndpoint(
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
-    const { conversations, store, norms, url } = options;
+    const { conversations, norms, url } = options;
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
@@ -234,7 +231,6 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const publishedSkill = publishSkill(norms, rootUrl);
     const context: EndpointContext = {
       conversations,
-      store,
       verifyClient: sessionVerifier(options),
       publishedSkill,
       publicOrigin: url.origin,
@@ -301,9 +297,11 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
     return INVALID_REQUEST;
   }
   const sending = sendWithId(conversationId, { id, sender, fields });
-  const result = yield* Effect.orElseSucceed(
-    sending,
-    () => ({ type: "unavailable" }) as const,
+  const result = yield* sending.pipe(
+    Effect.catchTag("ConversationError", ({ type }) =>
+      Effect.succeed({ type }),
+    ),
+    Effect.orElseSucceed(() => ({ type: "unavailable" }) as const),
   );
   return { status: RESPONSE_STATUS[result.type], body: result };
 });
@@ -328,10 +326,14 @@ const databaseErrorResponse = Effect.fnUntraced(function* (
   return errorResponse(unavailable());
 });
 
+const CONVERSATION_ERRORS = {
+  closed: conversationClosed,
+  unknown_conversation: unknownConversation,
+  unavailable,
+};
+
 function conversationErrorResponse({ type }: ConversationError) {
-  const error =
-    type === "closed" ? conversationClosed() : unknownConversation();
-  return errorResponse(error);
+  return errorResponse(CONVERSATION_ERRORS[type]());
 }
 
 const unexpectedErrorResponse = Effect.fnUntraced(function* (
@@ -438,13 +440,14 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   }
 
   // A waited send includes the submission as well as the reply.
-  const submissionPage = yield* readEventPage(
+  const readingPage = readEventPage(
     conversations,
     client,
     conversationId,
     cursor,
     0,
   );
+  const submissionPage = yield* readingPage;
   if (!submissionPage.working || submissionPage.has_more) {
     return Response.json(submissionPage, { status });
   }
@@ -453,13 +456,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
     cursor: submissionPage.cursor,
     wait,
   });
-  const replyPage = yield* readEventPage(
-    conversations,
-    client,
-    conversationId,
-    cursor,
-    0,
-  );
+  const replyPage = yield* readingPage;
   return Response.json(replyPage, { status });
 });
 
@@ -568,7 +565,7 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   request: Request,
   route: Route,
 ) {
-  const { conversations, store } = context;
+  const { conversations } = context;
   const body = yield* Effect.tryPromise({
     try: () => request.text(),
     catch: () => invalidRequest("The body could not be read."),
@@ -590,7 +587,7 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   const deduplicationKey = `pap:${hash(requestIdentity)}`;
   const digest = hash(`${route.url.pathname}\n${body}`);
   const findOriginal = Effect.gen(function* () {
-    const stored = yield* store.lookup(deduplicationKey);
+    const stored = yield* conversations.findReceipt(deduplicationKey);
     if (stored === undefined) {
       return undefined;
     }
@@ -640,7 +637,7 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
 
 /** Does what the request asks, and returns the ID of its conversation. */
 const performPost = Effect.fnUntraced(function* (
-  { conversations, store }: EndpointContext,
+  { conversations }: EndpointContext,
   client: AgentCard,
   { action, id }: Route,
   post: ClientPost,
@@ -651,7 +648,7 @@ const performPost = Effect.fnUntraced(function* (
     return id;
   }
   if (action === "handoff") {
-    yield* recordHandoff(conversations, store, id, receipt);
+    yield* conversations.record(id, receipt);
     return id;
   }
   const fields = post.message && fieldsOf(post.message);
@@ -662,26 +659,7 @@ const performPost = Effect.fnUntraced(function* (
   }
   const message = { id: post.id, sender: client, fields };
   const result = yield* conversations.send(message, id, receipt);
-  if (result.type === "unavailable") {
-    return yield* unavailable();
-  }
   return result.conversationId;
-});
-
-const recordHandoff = Effect.fn("recordHandoff")(function* (
-  conversations: Conversations,
-  store: Store,
-  id: ConversationId,
-  receipt: Receipt,
-) {
-  const recording = Effect.gen(function* () {
-    const state = yield* conversations.state(id);
-    if (state.closed) {
-      return yield* conversationClosed();
-    }
-    yield* store.append(receipt(id));
-  });
-  yield* store.withConversationLock(id, recording);
 });
 
 /** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
