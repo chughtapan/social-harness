@@ -1,7 +1,7 @@
 /**
- * @file The built-in `message` norm, whose one message type, `say`, carries
- * plain text. The code declares this norm itself, so a `say` is the only
- * message whose fields have a static type.
+ * @file The built-in `message` norm. Its one message type, `say`, carries
+ * plain text. This file declares the norm, so it also gives the fields of a
+ * `say` a TypeScript type, which a norm read from a document cannot have.
  */
 import { Either, Schema } from "effect";
 import { compileNorms } from "./compiler.js";
@@ -24,7 +24,7 @@ const Say = Schema.Struct({
 /** The fields of a `say`. */
 type Say = typeof Say.Type;
 
-/** Whether the message fields are a `say` and nothing else. */
+/** Whether the fields are exactly those of a `say`, with no others. */
 export const isSay = Schema.is(Say, { onExcessProperty: "error" });
 
 /** The fields of a `say` with this text. */
