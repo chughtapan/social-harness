@@ -25,8 +25,8 @@ import {
 import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, messageNorms, type Norms } from "../norms/index.js";
 import {
-  openMonitoring,
   signatureSettings,
+  startMonitoring,
   type TypeInferenceSettings,
 } from "./index.js";
 
@@ -60,7 +60,7 @@ function checked(id: string, day: number, message: Message, allowed = true) {
   ];
 }
 
-/** Opens monitoring, stores the batches and runs it. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
+/** Starts monitoring and stores the batches. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: TestDatabase["sql"]; store: Store },
   batches: ReadonlyArray<ReturnType<typeof checked>>,
@@ -76,14 +76,8 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureSettings)(
     settings.signatures,
   );
-  const monitoring = yield* openMonitoring(
-    store,
-    norms,
-    signatures,
-    typeInference,
-  );
+  yield* startMonitoring(store, norms, signatures, typeInference);
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
-  yield* Effect.forkScoped(monitoring);
   const appended = sql<{ event: { type: string } }>`
     SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event
     FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-types') ORDER BY position`;
@@ -555,15 +549,14 @@ it("counts a say once in each of two servers that share the database", () =>
       },
     });
     const typeInference = { provider };
-    const opening = openMonitoring(store, booking, signatures, typeInference);
-    const servers = yield* Effect.all([opening, opening]);
+    const starting = startMonitoring(store, booking, signatures, typeInference);
+    yield* Effect.all([starting, starting]);
     const text = JSON.stringify({ request: 1, confirm: 0, fails: false });
     for (const id of ["first", "second"]) {
       const message = messageFrom(agent("one"), say(text), id);
       yield* store.append(checked(id, 0, message));
     }
 
-    yield* Effect.forkScoped(Effect.all(servers, { concurrency: 2 }));
     const alerts = sql<{ conversation: string }>`
       SELECT conversation_id AS conversation FROM events
       WHERE payload ->> 'type' = 'alert'`;

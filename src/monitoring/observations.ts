@@ -16,7 +16,7 @@ import {
 } from "../norms/index.js";
 import {
   type CheckedMessage,
-  inferredTypesOf,
+  readInferredTypes,
   type TypeInferenceSettings,
 } from "./type-inference.js";
 
@@ -34,15 +34,25 @@ export type MonitoringObservation =
  * observations of each. The firewall allows a starting message only without an
  * active instance and any other only with one, so the effect of an allowed
  * message's type says what it did to its instance. A type its norm does not
- * publish does nothing. Each inferred type is one more observation. Only with
+ * publish does nothing. With `typeInference`, a `say` has its inferred types in
+ * place of the one it names, and each is one more observation. Only with
  * `infers` does the function infer the types of a `say` that has none stored.
  */
-export function observationReader(
+export function createObservationReader(
   store: Store,
-  { norms, typeInference }: ObservationSettings,
+  {
+    norms,
+    typeInference,
+  }: {
+    readonly norms: Norms["published"];
+    readonly typeInference?: TypeInferenceSettings;
+  },
 ) {
-  const inferable = norms.filter(({ name }) => name !== "message");
-  const context: ObservationContext = {
+  const inference = typeInference && {
+    ...typeInference,
+    norms: norms.filter(({ name }) => name !== "message"),
+  };
+  const state: ObservationState = {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
     clients: new Map(),
   };
@@ -51,33 +61,23 @@ export function observationReader(
     if (checked === undefined) {
       return [];
     }
-    const settings = infers
-      ? typeInference && { ...typeInference, norms: inferable }
-      : undefined;
+    const settings = infers ? inference : undefined;
     const inferredTypes =
-      typeInference && (yield* inferredTypesOf(store, checked, settings));
-    return observationsOf(context, checked, inferredTypes);
+      inference && (yield* readInferredTypes(store, checked, settings));
+    return observationsFrom(state, checked, inferredTypes);
   });
 }
 
-/** What says the types of a server's messages and what each does. */
-interface ObservationSettings {
-  /** The published norms. */
-  readonly norms: Norms["published"];
-  /** Given when a `say` has its inferred types in place of the one it names. */
-  readonly typeInference?: TypeInferenceSettings;
-}
-
-/** What `observationReader` keeps between events. */
-interface ObservationContext {
+/** What `createObservationReader` keeps between events. */
+interface ObservationState {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
 }
 
-function observationsOf(
-  { norms, clients }: ObservationContext,
+function observationsFrom(
+  { norms, clients }: ObservationState,
   checked: CheckedMessage,
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
