@@ -67,14 +67,6 @@ The `pap-direct` adapter serves Client Agents over the
 [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec),
 while the Server Agent uses MCP.
 
-## Decision provider
-
-Without a decision provider, the server blocks a message that includes a
-described string, list or record field.
-
-A check retries twice after a failure that may be temporary, such as a rate
-limit.
-
 ## Monitoring
 
 Each `.json` file directly inside `signatures/` is one signature. Its file
