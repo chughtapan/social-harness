@@ -10,7 +10,7 @@ read_when:
 preconditions and effects, and has a
 [complete example](../../../docs/concepts/norms.md#example-of-a-booking-norm).
 This page gives the syntax. The norms in
-[`examples/meetings`](../../../examples/meetings) are written in it.
+[`examples/meetings/norms`](../../../examples/meetings/norms) are written in it.
 
 ## Syntax
 
@@ -175,8 +175,9 @@ given elsewhere cannot be judged from these.
 
 ## Publishing norms
 
-The `normsDirectory` setting names a directory. At startup the daemon
-compiles every `.lisp` file directly inside it, and refuses to start if
+The norm documents are in `norms/` in the server's
+[directory](./settings.md#directory). At startup the daemon compiles every
+`.lisp` file directly inside it, and refuses to start if
 there is none, one does not compile, or two name the same norm. Those are
 the server's norms until the daemon stops. A message cannot install a norm.
 

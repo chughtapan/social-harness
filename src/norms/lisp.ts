@@ -137,9 +137,7 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
       );
     }
 
-    const fields = yield* Either.all(
-      fieldDeclarations.map((child) => readField(child)),
-    );
+    const fields = yield* Either.all(fieldDeclarations.map(readField));
     const fieldsSchema = objectSchema(fields);
     const name = yield* readName(MessageTypeName, declaration);
     const common = { name, sender, fields, fieldsSchema };
@@ -285,7 +283,7 @@ function readEffect(
     );
     // Parentheses keep an item without a fact apart from a fact of that name.
     const changed = changes.map(({ fact, kind }) => fact ?? `(${kind})`);
-    if (new Set(changed).size !== changed.length) {
+    if (hasDuplicates(changed)) {
       return yield* Either.left(
         "An effect changes each fact once, and starts or ends the instance once.",
       );
@@ -413,15 +411,10 @@ function readFact(node?: SExpression): Parsed<Fact> {
  * description and its shape. A field may not be named `norm`. A field inside
  * a record takes no description, because text rules judge whole fields.
  */
-function readField(declaration: Declaration, nested = false): Parsed<Field> {
+function readField(declaration: Declaration): Parsed<Field> {
   return Either.gen(function* () {
     if (declaration.name === "norm") {
       return yield* Either.left("Give the field a name other than 'norm'.");
-    }
-    if (nested && declaration.attributes.has(":description")) {
-      return yield* Either.left(
-        "Describe the field that holds a record, not the fields inside it.",
-      );
     }
     const name = yield* readName(Name, declaration);
     const optional = yield* booleanAttribute(declaration, ":optional");
@@ -463,8 +456,7 @@ function readShape(
     );
     const [low, high] = bounds;
     const names = children.map((child) => child.name);
-    const distinctNames = new Set(names);
-    if (!areBounds(type, low, high) || distinctNames.size !== names.length) {
+    if (!areBounds(type, low, high) || hasDuplicates(names)) {
       return yield* Either.left(
         "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.",
       );
@@ -486,9 +478,15 @@ function readShape(
         return { type, minItems: low, maxItems: high, format, item };
       }
       case "record": {
-        const fields = yield* Either.all(
-          children.map((child) => readField(child, true)),
+        const described = children.some((child) =>
+          child.attributes.has(":description"),
         );
+        if (described) {
+          return yield* Either.left(
+            "Describe the field that holds a record, not the fields inside it.",
+          );
+        }
+        const fields = yield* Either.all(children.map(readField));
         return { type, fields };
       }
       default: {
@@ -744,4 +742,10 @@ function acceptToken(
   }
   parent.push({ kind: "string", value });
   return undefined;
+}
+
+/** Whether a name appears more than once. */
+export function hasDuplicates(names: readonly string[]): boolean {
+  const distinctNames = new Set(names);
+  return distinctNames.size !== names.length;
 }

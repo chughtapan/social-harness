@@ -30,14 +30,14 @@ import {
   cursorSchema,
   type Page,
   PAGE_SIZE,
-  type ReadEventsParams,
+  type StoreReadEventsParams,
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
 
 /** The payload contains the rest of each event, including its type. */
 const events = pgTable("events", {
   position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
-  conversationId: text("conversation_id").notNull(),
+  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
@@ -64,7 +64,7 @@ export interface EventStore {
    * An event with a `msgId` also carries the message it names, in `sent`.
    */
   read(
-    params?: ReadEventsParams,
+    params?: StoreReadEventsParams,
   ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
 }
 
@@ -94,7 +94,7 @@ export const openEvents = Effect.fn("openEvents")(function* (
   return {
     append,
     read,
-    scan: (params: ReadEventsParams, filter: ScanFilter) =>
+    scan: (params: StoreReadEventsParams, filter: ScanFilter) =>
       scanPage(db, params, filter),
     latest: latestPosition(db),
     lookup: (key: string) => eventWithKey(db, key),
@@ -120,18 +120,19 @@ const createMissingTable = Effect.fnUntraced(function* (
   }>`SELECT to_regclass('events') IS NOT NULL
     AND to_regclass('events_deduplication') IS NOT NULL
     AND to_regclass('events_by_type') IS NOT NULL AS ready`;
-  if (!schema?.ready) {
-    yield* sql`CREATE TABLE IF NOT EXISTS events (
-      position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-      conversation_id text NOT NULL,
-      occurred_at_ms bigint NOT NULL,
-      payload jsonb NOT NULL
-    )`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
-    yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
+  if (schema?.ready) {
+    return;
   }
+  yield* sql`CREATE TABLE IF NOT EXISTS events (
+    position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conversation_id text NOT NULL,
+    occurred_at_ms bigint NOT NULL,
+    payload jsonb NOT NULL
+  )`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
+  yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
 });
 
 const appendBatch = Effect.fnUntraced(function* (
@@ -158,7 +159,7 @@ const appendBatch = Effect.fnUntraced(function* (
 /** Reads a page of events, none after `through`. */
 const readPage = Effect.fnUntraced(function* (
   db: Database,
-  params: ReadEventsParams = {},
+  params: StoreReadEventsParams = {},
   through?: bigint,
 ) {
   const page = yield* scanPage(db, params, { through });
@@ -178,7 +179,7 @@ export interface ScanFilter {
 /** Reads a page of events with their cursors. */
 const scanPage = Effect.fnUntraced(function* (
   db: Database,
-  { conversationId, cursor = "0" }: ReadEventsParams,
+  { conversationId, cursor = "0" }: StoreReadEventsParams,
   { through, client, limit = PAGE_SIZE }: ScanFilter,
 ) {
   const after = yield* positionOf(cursor);
@@ -190,7 +191,7 @@ const scanPage = Effect.fnUntraced(function* (
     conditions.push(eq(events.conversationId, conversationId));
   }
   if (client !== undefined) {
-    const owner = firstSender(db, events.conversationId);
+    const owner = firstSender(db);
     const clientJson = JSON.stringify(client);
     conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
   }
@@ -248,11 +249,8 @@ function namedMessage(db: Database) {
     .limit(1);
 }
 
-/** The first message identifies the client, even when blocked or earlier than the cursor. */
-function firstSender(
-  db: Database,
-  conversationId: ConversationId | typeof events.conversationId,
-) {
+/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(db: Database) {
   const opening = alias(events, "opening");
   return db
     .select({
@@ -261,7 +259,7 @@ function firstSender(
     .from(opening)
     .where(
       and(
-        eq(opening.conversationId, conversationId),
+        eq(opening.conversationId, events.conversationId),
         expression`${opening.payload} ->> 'type' = 'message'`,
       ),
     )

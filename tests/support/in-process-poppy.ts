@@ -31,12 +31,6 @@ export const POPPY_URL = "https://company.test/poppy";
 /** The company's identifier, which Session JWTs name as their audience. */
 export const COMPANY = "https://company.test";
 
-/** A response as a test reads it: its status and its JSON body, null without one. */
-interface Answered {
-  readonly status: number;
-  readonly body: Readonly<Record<string, unknown>> | null;
-}
-
 /** A JSON object a response carries. */
 export const JsonBody = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
@@ -53,7 +47,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
-  const agent = yield* poppyAgent({ audience: COMPANY });
+  const agent = yield* poppyAgent(COMPANY);
   const endpoint = yield* clientAgentEndpoints({
     conversations: opened.conversations,
     norms: opened.norms,
@@ -62,6 +56,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     allowLoopbackAgents: true,
     ca: agent.cert,
   });
+  // A response as a test reads it: its status and its JSON body, null without one.
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));
@@ -70,7 +65,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
         received === ""
           ? null
           : yield* Schema.decodeUnknown(JsonBody)(received);
-      return { status: response.status, body } satisfies Answered;
+      return { status: response.status, body };
     }).pipe(Effect.orDie);
   const call = (
     method: string,

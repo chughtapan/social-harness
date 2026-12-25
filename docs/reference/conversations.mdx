@@ -133,7 +133,6 @@ Some adapters record a receipt in the same transaction as the accepted operation
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
 `  readonly type: "allowed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `}`
 </pre>
 
@@ -142,7 +141,6 @@ Some adapters record a receipt in the same transaction as the accepted operation
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
 `  readonly type: "blocked";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `  readonly feedback: readonly string[];`
 `}`
 </pre>
@@ -157,7 +155,7 @@ Some adapters record a receipt in the same transaction as the accepted operation
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">StoredReceipt</span>` {`
-`  readonly conversationId: string;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `  readonly payload: unknown;`
 `}`
 </pre>
@@ -201,18 +199,36 @@ Whether the last allowed message is the Client Agent’s.
 Reject an operation on an unknown or closed conversation, or one whose
 check could not be completed. The sender can retry an unavailable check.
 
+### `ConversationReadEventsParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>`  extends  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)` {`
+`   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
+`}`
+</pre>
+
+What a participant reads, and how long the read may wait.
+
+<div className="reference-member" id="conversationreadeventsparams-wait">
+
+`wait`
+
+The seconds to wait for a first visible event. Omit to return at once.
+
+</div>
+
 ### `Conversations`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">Conversations</span>` {`
 `   readonly  `[`send`](#conversations-send)`: (`
+`     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
-`     conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ReadEventsParams`](/reference/conversations#readeventsparams)` & { readonly wait?: number },`
+`     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
 `    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
@@ -220,13 +236,9 @@ check could not be completed. The sender can retry an unavailable check.
 `  >;`
 `  readonly close: (`
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
-`     reader:  `[`Participant`](/reference/messages#participant)`,`
+`     participant:  `[`Participant`](/reference/messages#participant)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
-`     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
-`     message:  `[`Message`](/reference/messages#message)`,`
-`  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`record`](#conversations-record)`: (`
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     receipt:  `[`Receipt`](/reference/conversations#receipt)`,`
@@ -250,8 +262,8 @@ The shared conversation operations used by both adapters.
 
 `send`
 
-A Client Agent omits `conversationId` to start a conversation.
-A blocked opening message still returns the conversation ID.
+The first message under an ID starts the conversation, and only a Client
+Agent's can. The adapter decides which IDs its callers may name.
 
 </div>
 
@@ -262,15 +274,6 @@ A blocked opening message still returns the conversation ID.
 The adapter supplies the reader’s verified identity.
 Returns only events visible to that reader. If it can see none yet,
 waits up to `wait` seconds for the first.
-
-</div>
-
-<div className="reference-member" id="conversations-sendwithid">
-
-`sendWithId`
-
-Sends a message for a server that supplies the conversation ID itself. The
-first message under an ID starts the conversation.
 
 </div>
 
@@ -298,18 +301,18 @@ The cursor of the last event in the store.
 
 </div>
 
-### `ReadEventsParams`
+### `StoreReadEventsParams`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ReadEventsParams</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
 `   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#readeventsparams-cursor)`?: string;`
+`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
 `}`
 </pre>
 
 The conversation and position to read from.
 
-<div className="reference-member" id="readeventsparams-cursor">
+<div className="reference-member" id="storereadeventsparams-cursor">
 
 `cursor`
 

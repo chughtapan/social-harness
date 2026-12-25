@@ -1,0 +1,256 @@
+---
+title: Settings
+---
+
+## Server variables
+
+### `ServerVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ServerVariables</span>` {`
+`   readonly  `[`SHARNESS_HOST`](#servervariables-sharness_host)`: string;`
+`   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
+`   readonly  `[`SHARNESS_DATABASE_URL`](#servervariables-sharness_database_url)`: Redacted<string>;`
+`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-direct")[];`
+`   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
+`}`
+</pre>
+
+What every daemon reads.
+
+<div className="reference-member" id="servervariables-sharness_host">
+
+`SHARNESS_HOST`
+
+The address to listen on.
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_port">
+
+`SHARNESS_PORT`
+
+The port to listen on.
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_database_url">
+
+`SHARNESS_DATABASE_URL`
+
+A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_adapters">
+
+`SHARNESS_ADAPTERS`
+
+The adapters to serve, separated by commas: `mcp`, `pap` and
+`pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
+
+</div>
+
+<div className="reference-member" id="servervariables-sharness_directory">
+
+`SHARNESS_DIRECTORY`
+
+Optional. The directory of norms and signatures. Without it, the server
+has the built-in `message` norm and no signatures.
+
+</div>
+
+## MCP variables
+
+### `McpVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">McpVariables</span>` {`
+`   readonly  `[`SHARNESS_MCP_SERVER_AGENT_SUBJECT`](#mcpvariables-sharness_mcp_server_agent_subject)`: string;`
+`}`
+</pre>
+
+What the `mcp` adapter reads, with the variables of one way to
+authenticate.
+
+<div className="reference-member" id="mcpvariables-sharness_mcp_server_agent_subject">
+
+`SHARNESS_MCP_SERVER_AGENT_SUBJECT`
+
+The subject of the Server Agent's access token. Every other subject is a Client Agent's user.
+
+</div>
+
+### `McpLocalVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">McpLocalVariables</span>` {`
+`   readonly  `[`SHARNESS_MCP_LOCAL_TOKENS`](#mcplocalvariables-sharness_mcp_local_tokens)`: Redacted<string>;`
+`}`
+</pre>
+
+Tokens from the environment, for a local experiment. The host is
+`127.0.0.1` or `::1`, and the tokens expire one hour after startup. When
+it is set, the OAuth variables are not read.
+
+<div className="reference-member" id="mcplocalvariables-sharness_mcp_local_tokens">
+
+`SHARNESS_MCP_LOCAL_TOKENS`
+
+Each subject and its bearer token, as `subject=token` pairs separated by
+commas. It includes the Server Agent's subject. Each token is nonempty
+and distinct.
+
+</div>
+
+### `McpOAuthVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">McpOAuthVariables</span>` {`
+`   readonly  `[`SHARNESS_MCP_OAUTH_ISSUER`](#mcpoauthvariables-sharness_mcp_oauth_issuer)`: string;`
+`   readonly  `[`SHARNESS_MCP_OAUTH_RESOURCE`](#mcpoauthvariables-sharness_mcp_oauth_resource)`: URL;`
+`   readonly  `[`SHARNESS_MCP_OAUTH_SCOPE`](#mcpoauthvariables-sharness_mcp_oauth_scope)`: string;`
+`}`
+</pre>
+
+Access tokens the issuer signed with RS256 for the resource, with the
+claims `sub`, `client_id` and `agent_id`.
+
+<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_issuer">
+
+`SHARNESS_MCP_OAUTH_ISSUER`
+
+The OAuth issuer's URL.
+
+</div>
+
+<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_resource">
+
+`SHARNESS_MCP_OAUTH_RESOURCE`
+
+The URL of the daemon's `/mcp` endpoint.
+
+</div>
+
+<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_scope">
+
+`SHARNESS_MCP_OAUTH_SCOPE`
+
+The scope an access token must carry.
+
+</div>
+
+## PAP variables
+
+### `PapDirectVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">PapDirectVariables</span>` {`
+`   readonly  `[`SHARNESS_PAP_DIRECT_URL`](#papdirectvariables-sharness_pap_direct_url)`: URL;`
+`   readonly  `[`SHARNESS_PAP_DIRECT_IDENTIFIER`](#papdirectvariables-sharness_pap_direct_identifier)`: string;`
+`   readonly  `[`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`](#papdirectvariables-sharness_pap_direct_allow_loopback_agents)`: boolean;`
+`}`
+</pre>
+
+What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+Agents itself, while the Server Agent uses MCP.
+
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_url">
+
+`SHARNESS_PAP_DIRECT_URL`
+
+The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`.
+
+</div>
+
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_identifier">
+
+`SHARNESS_PAP_DIRECT_IDENTIFIER`
+
+The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain.
+
+</div>
+
+<div className="reference-member" id="papdirectvariables-sharness_pap_direct_allow_loopback_agents">
+
+`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`
+
+Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS.
+
+</div>
+
+### `PapVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">PapVariables</span>` {`
+`   readonly  `[`SHARNESS_PAP_API_KEY`](#papvariables-sharness_pap_api_key)`: Redacted<string>;`
+`}`
+</pre>
+
+What the `pap` adapter reads. It serves `POST /pap/messages` to an
+existing PAP server.
+
+<div className="reference-member" id="papvariables-sharness_pap_api_key">
+
+`SHARNESS_PAP_API_KEY`
+
+The key the PAP server presents as a bearer token.
+
+</div>
+
+## Decision provider variables
+
+### `DecisionProviderVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">DecisionProviderVariables</span>` {`
+`   readonly  `[`SHARNESS_DECISION_PROVIDER_MODEL`](#decisionprovidervariables-sharness_decision_provider_model)`: string;`
+`   readonly  `[`SHARNESS_DECISION_PROVIDER_KEY`](#decisionprovidervariables-sharness_decision_provider_key)`: Redacted<string>;`
+`   readonly  `[`SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`](#decisionprovidervariables-sharness_decision_provider_minimum_probability)`: number | undefined;`
+`   readonly  `[`SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`](#decisionprovidervariables-sharness_decision_provider_timeout_milliseconds)`: number | undefined;`
+`   readonly  `[`SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`](#decisionprovidervariables-sharness_decision_provider_maximum_concurrent_checks)`: number | undefined;`
+`}`
+</pre>
+
+The provider that judges the fields a norm describes. Required when a norm
+gives a string, list or record field a description.
+
+<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_model">
+
+`SHARNESS_DECISION_PROVIDER_MODEL`
+
+The model to use at Jev, the one provider supported. Setting it turns the provider on.
+
+</div>
+
+<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_key">
+
+`SHARNESS_DECISION_PROVIDER_KEY`
+
+The provider's API key.
+
+</div>
+
+<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_minimum_probability">
+
+`SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`
+
+From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it.
+
+</div>
+
+<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_timeout_milliseconds">
+
+`SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`
+
+Default 15000. The time all of one check's requests may take together.
+
+</div>
+
+<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_maximum_concurrent_checks">
+
+`SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`
+
+From 1 to 32, default 4. How many checks may ask the provider at once.
+
+</div>

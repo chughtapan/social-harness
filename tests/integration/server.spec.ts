@@ -12,6 +12,7 @@ import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
+  PROCESS_TEST_TIMEOUT_MS,
   processTrace,
   SERVER_AGENT_OWNER,
   sharedServer,
@@ -19,7 +20,6 @@ import {
 } from "./server-fixture.js";
 
 /** Each trace starts one server, and some of them start it more than once. */
-const PROCESS_TEST_TIMEOUT_MS = 180_000;
 
 /** A norm document with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
@@ -29,7 +29,7 @@ const describedNorm = `(norm ping)
 `;
 
 it(
-  "refuses each settings file it cannot serve and an occupied port, saying which, and starts with a decision provider and norms named relative to the settings file",
+  "refuses each environment and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory, whose revision it reports",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -42,44 +42,50 @@ it(
         });
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
-      yield* write("broken/ping.lisp", "(norm ping :unheard x)");
-      yield* write("empty/notes.json", "not a norm document");
+      yield* write("nested/REVISION", "r1\n");
+      yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
+      yield* write("empty/norms/notes.json", "not a norm document");
+      yield* write("unsigned/signatures/busy-client.json", "{}");
+      const directory = (name: string) => ({
+        SHARNESS_DIRECTORY: join(sharnessd.directory, name),
+      });
       const refusals: ReadonlyArray<
-        readonly [Readonly<Record<string, unknown>>, string]
+        readonly [Readonly<Record<string, string>>, string]
       > = [
-        [{ port: 65_536 }, "settings file"],
-        [{ port: 0.5 }, "settings file"],
-        [{ unknownSetting: 1 }, "settings file"],
-        [{ decisionProvider: {} }, "settings file"],
-        [{ normsDirectory: "nested/norms" }, "norms describe"],
-        [{ normsDirectory: "broken" }, "norms directory"],
-        [{ normsDirectory: "empty" }, "no norm document"],
+        [{ SHARNESS_PORT: "65536" }, "SHARNESS_PORT"],
+        [{ SHARNESS_PORT: "0.5" }, "SHARNESS_PORT"],
+        [{ SHARNESS_ADAPTERS: "smtp" }, "SHARNESS_ADAPTERS"],
+        [
+          {
+            SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+            SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: "2",
+          },
+          "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
+        ],
+        [directory("nested"), "norms describe"],
+        [directory("broken"), "norms directory"],
+        [directory("empty"), "no norm document"],
+        [directory("unsigned"), "signatures directory"],
       ];
-      const settingsFile = join(sharnessd.directory, "settings.json");
-      const settings = yield* fs.readFileString(settingsFile);
       for (const [changes, said] of refusals) {
-        yield* fs.writeFileString(
-          settingsFile,
-          JSON.stringify({ ...JSON.parse(settings), ...changes }),
-        );
-        const refused = yield* sharnessd.startupFailure();
+        const refused = yield* sharnessd.startupFailure(changes);
         expect([changes, refused.exitCode]).toEqual([changes, 1]);
         expect(refused.logs).toContain(said);
       }
 
-      yield* fs.writeFileString(settingsFile, settings);
-      yield* sharnessd.configure({
-        decisionProvider: { model: "configured-model" },
-        normsDirectory: "nested/norms",
-      });
-      yield* sharnessd.start();
+      const served = {
+        SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+        ...directory("nested"),
+      };
+      const running = yield* sharnessd.start(served);
+      expect(running.logs()).toContain("directory revision r1");
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const shown = yield* callTool(server, "read_skill", {
         uri: "skill://norms/SKILL.md",
       });
       expect(shown.text).toContain(describedNorm.trim());
 
-      const occupied = yield* sharnessd.startupFailure();
+      const occupied = yield* sharnessd.startupFailure(served);
       expect(occupied.exitCode).toBe(1);
       expect(occupied.logs).toContain(`could not listen on ${sharnessd.host}`);
     }),
@@ -142,17 +148,10 @@ it(
   processTrace(
     Effect.gen(function* () {
       const daemon = yield* sharedServer();
-      const settings = (client: string) => ({
-        mode: "local",
-        tokenEnvBySubject: {
-          [SERVER_AGENT_OWNER]: "SHARNESS_TEST_SERVER_TOKEN",
-          client,
-        },
+      const tokens = (client: string) => ({
+        SHARNESS_MCP_LOCAL_TOKENS: `${SERVER_AGENT_OWNER}=test-server,client=${client}`,
       });
-      yield* daemon.configure({
-        authentication: settings("SHARNESS_TEST_CLIENT_TOKEN"),
-      });
-      const first = yield* daemon.start();
+      const first = yield* daemon.start(tokens("test-client"));
       const server = yield* daemon.connectWith("test-server");
       const client = yield* daemon.connectWith("test-client");
       const { conversationId } = yield* send(client, { message: say("Hello") });
@@ -161,10 +160,7 @@ it(
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
-      yield* daemon.configure({
-        authentication: settings("SHARNESS_TEST_ROTATED_TOKEN"),
-      });
-      yield* daemon.start();
+      yield* daemon.start(tokens("rotated-client"));
       const rotated = yield* daemon.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
       const retired = yield* HttpClientRequest.post(daemon.endpoint).pipe(

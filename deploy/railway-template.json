@@ -59,7 +59,7 @@
         "PORT": {
           "defaultValue": "4319"
         },
-        "SHARNESS_API_KEY": {
+        "SHARNESS_PAP_API_KEY": {
           "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
         },
         "SHARNESS_DATABASE_URL": {

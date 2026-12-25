@@ -69,10 +69,10 @@ sequenceDiagram
     alt Allowed
         Firewall-->>SH: Allow
         SH->>SH: Start, update, or end the instance
-        SH-->>Adapter: allowed, conversationId
+        SH-->>Adapter: allowed
     else Blocked
         Firewall-->>SH: Block with feedback
-        SH-->>Adapter: blocked, conversationId, feedback
+        SH-->>Adapter: blocked, feedback
     else Check unavailable
         Firewall--xSH: Check failed
         SH-->>Adapter: unavailable (retry)

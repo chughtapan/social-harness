@@ -20,8 +20,7 @@ FROM node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd3
 LABEL org.opencontainers.image.source="https://github.com/chughtapan/social-harness"
 LABEL org.opencontainers.image.description="Social Harness server"
 COPY --from=build --chown=node:node /deploy/ /opt/social-harness/
-COPY deploy/settings.json /etc/social-harness/settings.json
-ENV SHARNESS_CONFIG_FILE=/etc/social-harness/settings.json
+ENV SHARNESS_HOST=0.0.0.0 SHARNESS_PORT=4319 SHARNESS_ADAPTERS=pap
 EXPOSE 4319
 USER node
 ENTRYPOINT ["node", "/opt/social-harness/dist/main.js"]

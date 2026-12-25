@@ -1,7 +1,7 @@
 /** @file What skills/setup/references/settings.md says of local bearer tokens. */
 import { scopedLive as it } from "@effect/vitest";
 import { verifyBearerToken } from "@modelcontextprotocol/server";
-import { ConfigProvider, Effect, FastCheck as fc } from "effect";
+import { Effect, FastCheck as fc, Redacted } from "effect";
 import { afterEach, expect, vi } from "vitest";
 import { mcpAuthentication } from "./authentication.js";
 
@@ -16,20 +16,11 @@ const start = (
   mcpAuthentication(
     {
       mode: "local",
-      tokenEnvBySubject: { server: "SERVER", client: "CLIENT" },
+      tokens: Redacted.make(`server=${server},client=${client}`),
     },
     host,
     4319,
     serverSubject,
-  ).pipe(
-    Effect.withConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([
-          ["SERVER", server],
-          ["CLIENT", client],
-        ]),
-      ),
-    ),
   );
 
 const token = fc.stringMatching(/^[A-Za-z0-9._~-]{1,20}$/u);

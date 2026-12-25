@@ -41,7 +41,8 @@
           "reference/firewall",
           "reference/monitoring",
           "reference/decision-provider",
-          "reference/storage"
+          "reference/storage",
+          "reference/settings"
         ]
       }
     ]

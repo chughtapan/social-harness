@@ -37,7 +37,7 @@ with `GF_SECURITY_ADMIN_PASSWORD`. Verify that the Social Harness dashboard
 loads and can query PostgreSQL.
 
 Give the owner the full `POST /pap/messages` URL, the dashboard link and
-the location of `SHARNESS_API_KEY`. Compose reads both credentials from
+the location of `SHARNESS_PAP_API_KEY`. Compose reads both credentials from
 `.env`. Railway lists each credential in its service's **Variables** tab.
 
 ## Connect an existing server

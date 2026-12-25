@@ -15,7 +15,7 @@ import { agent, messageFrom, say } from "../../tests/support/host.js";
 import { openEvents } from "../database.js";
 import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
-import { monitor, monitoringSetting } from "./index.js";
+import { monitor, signatureSettings } from "./index.js";
 
 const agentIds = ["one", "two"] as const;
 const request = { norm: "booking", type: "request" };
@@ -63,7 +63,7 @@ const expectAlerts = Effect.fn(function* ({
 }) {
   const { sql, url } = yield* openTestDatabase();
   const store = yield* openEvents(url);
-  const settings = Schema.decodeUnknownSync(monitoringSetting)({ signatures });
+  const settings = Schema.decodeUnknownSync(signatureSettings)(signatures);
   yield* Effect.forEach(batches.slice(0, stored), store.append, {
     concurrency: 1,
   });

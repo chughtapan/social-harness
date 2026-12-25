@@ -362,7 +362,7 @@ it.prop(
         agentIds,
         (agentId, index) => {
           const server = index % 2 === 0 ? servers[0] : servers[1];
-          const sending = server.conversations.sendWithId(
+          const sending = server.conversations.send(
             ConversationId.make("contested"),
             messageFrom(agent(agentId), say("Mine"), agentId),
           );
@@ -385,7 +385,7 @@ it("reports the cursor of the last event in the store", () =>
     const { conversations, store } = yield* inProcessServer();
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
-    yield* conversations.sendWithId(conversationId, message);
+    yield* conversations.send(conversationId, message);
     const first = yield* store.read();
     expect(yield* conversations.latest).toBe(first.cursor);
 
@@ -420,7 +420,7 @@ it("records receipts only on open conversations", () =>
     expect(yield* conversations.latest).toBe(before);
     expect(yield* conversations.findReceipt("unknown")).toBeUndefined();
 
-    yield* conversations.sendWithId(
+    yield* conversations.send(
       conversationId,
       messageFrom(agent("one"), say("hello"), "opening"),
     );

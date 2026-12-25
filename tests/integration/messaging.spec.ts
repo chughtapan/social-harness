@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { callTool, say, send } from "../support/host.js";
 import {
   conversationStream,
+  PROCESS_TEST_TIMEOUT_MS,
   processTrace,
   received,
   SERVER_AGENT_OWNER,
@@ -12,7 +13,6 @@ import {
 } from "./server-fixture.js";
 
 /** Each trace starts one server. */
-const PROCESS_TEST_TIMEOUT_MS = 120_000;
 
 it(
   "delivers messages in both directions to subscribers and to a waiting read_events",

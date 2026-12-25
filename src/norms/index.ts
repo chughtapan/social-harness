@@ -84,7 +84,7 @@ const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send
   (field text :type string)
   (effect (start-instance) (end-instance)))`;
 
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its settings name no `normsDirectory`. */
+/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
 export const messageNorms = Either.getOrThrow(
   compileNorms([MESSAGE_NORM_DOCUMENT]),
 );
@@ -120,8 +120,7 @@ export function checkNorm(
     return feedback;
   }
 
-  const context = contextOf(instance, message, timestamp);
-  const { sender } = context;
+  const { sender } = message;
   if (definition.sender !== "either" && definition.sender !== sender) {
     return [`The ${sender} may not send this message type.`];
   }
@@ -135,6 +134,7 @@ export function checkNorm(
   if (!starts && instance.state !== "active") {
     return [`Start a ${instance.norm.name} instance first.`];
   }
+  const context = contextOf(instance, message, timestamp);
   return instanceErrors(instance, published, context);
 }
 

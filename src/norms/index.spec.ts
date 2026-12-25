@@ -620,7 +620,7 @@ effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const directory = fileURLToPath(
-        new URL("../../examples/meetings/", import.meta.url),
+        new URL("../../examples/meetings/norms/", import.meta.url),
       );
       const files = (yield* fs.readDirectory(directory)).filter((file) =>
         file.endsWith(".lisp"),

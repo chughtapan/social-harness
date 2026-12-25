@@ -10,7 +10,12 @@
 
 import { Either, Record as Records } from "effect";
 import type { Field, Shape } from "./fields.js";
-import { type MessageDeclaration, type ParsedNorm, readNorm } from "./lisp.js";
+import {
+  hasDuplicates,
+  type MessageDeclaration,
+  type ParsedNorm,
+  readNorm,
+} from "./lisp.js";
 import {
   canHold,
   type Context,
@@ -86,15 +91,15 @@ export function compileNorms(
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
   const textRules = new Map<string, readonly TextRule[]>();
   const published = norms.map(({ messages, ...norm }) => {
-    const namedTypes = messages.map(({ name, fields, ...messageType }) => {
+    const messageTypes: Record<MessageTypeName, MessageType> = {};
+    for (const { name, fields, ...messageType } of messages) {
       const id = `${norm.name}.${name}`;
       const typeRules = textRulesOf(id, fields);
       if (typeRules.length > 0) {
         textRules.set(id, typeRules);
       }
-      return [name, messageType] as const;
-    });
-    const messageTypes = Object.fromEntries(namedTypes);
+      messageTypes[name] = messageType;
+    }
     return { ...norm, messageTypes };
   });
   return {
@@ -201,7 +206,7 @@ function messageError(
   message: MessageDeclaration,
   factTypes: FactTypes,
 ): string | undefined {
-  const { fields, maxPerInstance, precondition, effect } = message;
+  const { fields, maxPerInstance, effect } = message;
   const fieldNames = fields.map((field) => field.name);
   if (fieldNames.some((name) => RESERVED.includes(name))) {
     return "A top-level field cannot be named type, sender or recipient.";
@@ -218,7 +223,7 @@ function messageError(
     return "Use only facts that a message sets.";
   }
 
-  const tests = precondition === undefined ? [] : testsIn(precondition);
+  const tests = preconditionTests(message);
   const contents = Object.values(effect?.setFacts ?? {});
   const setValues = contents.filter((content) => content !== true);
   const values: readonly Value[] = [...tests.flatMap(valuesIn), ...setValues];
@@ -254,7 +259,8 @@ function isWellTyped(
   if ("equals" in test) {
     return left === right;
   }
-  return left === right && isListType(left);
+  const isList = left?.startsWith("list of ") ?? false;
+  return isList && left === right;
 }
 
 /** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
@@ -287,10 +293,6 @@ function typeName(shape: Shape): string {
   }
   const itemType = shape.item === undefined ? "string" : typeName(shape.item);
   return `list of ${itemType}`;
-}
-
-function isListType(type?: string): boolean {
-  return type?.startsWith("list of ") ?? false;
 }
 
 /** How many messages of each limited type a sequence used. */
@@ -357,24 +359,22 @@ function sequenceError(
 }
 
 /** The facts that an earlier message must set: those the precondition reads and the effect clears. */
-function factsNeeded({
-  precondition,
-  effect,
-}: MessageDeclaration): readonly Fact[] {
-  const tests = precondition === undefined ? [] : testsIn(precondition);
-  const factsRead = tests.flatMap(factsIn);
-  const factsCleared = effect?.clearFacts ?? [];
+function factsNeeded(message: MessageDeclaration): readonly Fact[] {
+  const factsRead = preconditionTests(message).flatMap(factsIn);
+  const factsCleared = message.effect?.clearFacts ?? [];
   return [...factsRead, ...factsCleared];
 }
 
+function preconditionTests({ precondition }: MessageDeclaration) {
+  return precondition === undefined ? [] : testsIn(precondition);
+}
+
 function stepsOf(message: MessageDeclaration): readonly Step[] {
-  if (message.sender === "either") {
-    return [
-      { ...message, sender: "client" },
-      { ...message, sender: "server" },
-    ];
-  }
-  return [{ ...message, sender: message.sender }];
+  const senders =
+    message.sender === "either"
+      ? (["client", "server"] as const)
+      : [message.sender];
+  return senders.map((sender) => ({ ...message, sender }));
 }
 
 function markReachable(unreached: Set<Fact>, facts: Facts) {
@@ -455,9 +455,4 @@ function usesNoMore(left: MessageCounts, right: MessageCounts): boolean {
 
 function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
-}
-
-function hasDuplicates(names: readonly string[]): boolean {
-  const distinctNames = new Set(names);
-  return distinctNames.size !== names.length;
 }

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const norm = join("examples", "meetings", "hold-then-confirm.lisp");
+const norm = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
 
 /** A check of the packed package that did not hold. */
 class PackCheckError extends Data.TaggedError("PackCheckError")<{
@@ -74,22 +74,24 @@ const checkPackedPackage = Effect.gen(function* () {
 }).pipe(Effect.scoped, Effect.withSpan("packedPackageCheck"));
 
 /** Runs a command in `cwd` with its output shown, and fails unless it exits with zero. */
-function run(cwd: string, command: string, ...args: readonly string[]) {
-  return Effect.gen(function* () {
-    const shown = Command.make(command, ...args).pipe(
-      Command.workingDirectory(cwd),
-      Command.stdout("inherit"),
-      Command.stderr("inherit"),
-    );
-    const exitCode = yield* Command.exitCode(shown);
-    if (exitCode !== 0) {
-      const commandLine = [command, ...args].join(" ");
-      return yield* new PackCheckError({
-        message: `${commandLine} exited with ${exitCode}`,
-      });
-    }
-  });
-}
+const run = Effect.fnUntraced(function* (
+  cwd: string,
+  command: string,
+  ...args: readonly string[]
+) {
+  const shown = Command.make(command, ...args).pipe(
+    Command.workingDirectory(cwd),
+    Command.stdout("inherit"),
+    Command.stderr("inherit"),
+  );
+  const exitCode = yield* Command.exitCode(shown);
+  if (exitCode !== 0) {
+    const commandLine = [command, ...args].join(" ");
+    return yield* new PackCheckError({
+      message: `${commandLine} exited with ${exitCode}`,
+    });
+  }
+});
 
 const checkWithNode = Effect.provide(checkPackedPackage, NodeContext.layer);
 NodeRuntime.runMain(checkWithNode);

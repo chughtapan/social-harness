@@ -7,31 +7,94 @@ import {
   type OAuthTokenVerifier,
 } from "@modelcontextprotocol/express";
 import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
-import { Clock, Config, Effect, Redacted, Schema } from "effect";
+import { Clock, Config, Effect, Either, Redacted, Schema } from "effect";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
-const localSetting = Schema.Struct({
-  mode: Schema.Literal("local"),
-  tokenEnvBySubject: Schema.Record({
-    key: Schema.NonEmptyString,
-    value: Schema.NonEmptyString,
-  }),
+const localEnvironment = Config.all({
+  /**
+   * Each subject and its bearer token, as `subject=token` pairs separated by
+   * commas. It includes the Server Agent's subject. Each token is nonempty
+   * and distinct.
+   */
+  SHARNESS_MCP_LOCAL_TOKENS: Config.redacted(
+    Config.nonEmptyString("SHARNESS_MCP_LOCAL_TOKENS"),
+  ),
 });
 
-/** Selects the verifier for MCP requests. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The daemon embeds the authentication grammar in its settings.
-export const authenticationSetting = Schema.Union(
-  localSetting,
-  Schema.Struct({
-    issuer: Schema.NonEmptyString,
-    resource: Schema.URL,
-    scope: Schema.NonEmptyString,
+const oauthEnvironment = Config.all({
+  /** The OAuth issuer's URL. */
+  SHARNESS_MCP_OAUTH_ISSUER: Config.nonEmptyString("SHARNESS_MCP_OAUTH_ISSUER"),
+  /** The URL of the daemon's `/mcp` endpoint. */
+  SHARNESS_MCP_OAUTH_RESOURCE: Config.url("SHARNESS_MCP_OAUTH_RESOURCE"),
+  /** The scope an access token must carry. */
+  SHARNESS_MCP_OAUTH_SCOPE: Config.nonEmptyString("SHARNESS_MCP_OAUTH_SCOPE"),
+});
+
+const serverAgentEnvironment = Config.all({
+  /** The subject of the Server Agent's access token. Every other subject is a Client Agent's user. */
+  SHARNESS_MCP_SERVER_AGENT_SUBJECT: Config.nonEmptyString(
+    "SHARNESS_MCP_SERVER_AGENT_SUBJECT",
+  ),
+});
+
+/**
+ * What the `mcp` adapter reads, with the variables of one way to
+ * authenticate.
+ *
+ * @category MCP variables
+ */
+type McpVariables = Config.Config.Success<typeof serverAgentEnvironment>;
+
+/**
+ * Tokens from the environment, for a local experiment. The host is
+ * `127.0.0.1` or `::1`, and the tokens expire one hour after startup. When
+ * it is set, the OAuth variables are not read.
+ *
+ * @category MCP variables
+ */
+type McpLocalVariables = Config.Config.Success<typeof localEnvironment>;
+
+/**
+ * Access tokens the issuer signed with RS256 for the resource, with the
+ * claims `sub`, `client_id` and `agent_id`.
+ *
+ * @category MCP variables
+ */
+type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
+
+const localSetting = Config.map(
+  localEnvironment,
+  (local: McpLocalVariables) => ({
+    mode: "local" as const,
+    tokens: local.SHARNESS_MCP_LOCAL_TOKENS,
   }),
 );
 
-type LocalSetting = typeof localSetting.Type;
-type AuthenticationSetting = typeof authenticationSetting.Type;
-type OAuthSetting = Exclude<AuthenticationSetting, LocalSetting>;
+const oauthSetting = Config.map(
+  oauthEnvironment,
+  (oauth: McpOAuthVariables) => ({
+    issuer: oauth.SHARNESS_MCP_OAUTH_ISSUER,
+    resource: oauth.SHARNESS_MCP_OAUTH_RESOURCE,
+    scope: oauth.SHARNESS_MCP_OAUTH_SCOPE,
+  }),
+);
+
+const authenticationSetting = Config.orElse(localSetting, () => oauthSetting);
+
+/** How MCP callers prove who they are. */
+type AuthenticationSetting = Config.Config.Success<
+  typeof authenticationSetting
+>;
+
+/** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
+export const mcpSetting = Config.zipWith(
+  serverAgentEnvironment,
+  authenticationSetting,
+  (agent: McpVariables, authentication) => ({
+    serverSubject: agent.SHARNESS_MCP_SERVER_AGENT_SUBJECT,
+    authentication,
+  }),
+);
 
 const LOCAL_ISSUER = "urn:social-harness:local";
 const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
@@ -54,32 +117,29 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   serverSubject: string,
 ) {
   if ("mode" in authentication) {
-    const { tokenEnvBySubject } = authentication;
-    return yield* localAuthentication(
-      host,
-      port,
-      tokenEnvBySubject,
-      serverSubject,
-    );
+    const { tokens } = authentication;
+    return yield* localAuthentication(tokens, host, port, serverSubject);
   }
   return yield* oauthAuthentication(authentication);
 });
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
+  tokens: Redacted.Redacted,
   host: string,
   port: number,
-  tokenEnvBySubject: LocalSetting["tokenEnvBySubject"],
   serverSubject: string,
 ) {
   if (host !== "127.0.0.1" && host !== "::1") {
     return yield* Effect.fail(
-      "Local authentication requires a loopback host: 127.0.0.1 or ::1",
+      "Set SHARNESS_HOST to 127.0.0.1 or ::1: SHARNESS_MCP_LOCAL_TOKENS is served only on a loopback address.",
     );
   }
-  if (!Object.hasOwn(tokenEnvBySubject, serverSubject)) {
+  const subjectByToken = yield* readLocalTokens(tokens);
+  const subjects = [...subjectByToken.values()];
+  if (!subjects.includes(serverSubject)) {
     return yield* Effect.fail(
-      "Add the server agent subject to authentication.tokenEnvBySubject",
+      "Add the server agent subject to SHARNESS_MCP_LOCAL_TOKENS",
     );
   }
 
@@ -87,7 +147,6 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   const resource = new URL(`http://${urlHost}:${port}/mcp`);
   const loadedAt = yield* Clock.currentTimeMillis;
   const expiresAt = Math.floor(loadedAt / 1000) + LOCAL_TOKEN_LIFETIME_SECONDS;
-  const subjectByToken = yield* loadLocalTokens(tokenEnvBySubject);
   const bearerAuth: BearerAuthMiddlewareOptions = {
     expectedResource: resource,
     verifier: localTokenVerifier(subjectByToken, resource, expiresAt),
@@ -100,27 +159,27 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   };
 });
 
-/** Reads each subject's token from its environment variable. Every token is distinct. */
-const loadLocalTokens = Effect.fnUntraced(function* (
-  tokenEnvBySubject: LocalSetting["tokenEnvBySubject"],
-) {
+/** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
+function readLocalTokens(tokens: Redacted.Redacted) {
   const subjectByToken = new Map<string, string>();
-  for (const [subject, variable] of Object.entries(tokenEnvBySubject)) {
-    const tokenConfig = Config.redacted(Config.nonEmptyString(variable));
-    const secret = yield* Effect.mapError(
-      tokenConfig,
-      () => `Set ${variable} to the local bearer token for ${subject}`,
-    );
-    const token = Redacted.value(secret);
+  for (const pair of Redacted.value(tokens).split(",")) {
+    const separator = pair.indexOf("=");
+    const subject = pair.slice(0, separator);
+    const token = pair.slice(separator + 1);
+    if (separator < 1 || token === "") {
+      return Either.left(
+        "Write SHARNESS_MCP_LOCAL_TOKENS as subject=token pairs separated by commas",
+      );
+    }
     if (subjectByToken.has(token)) {
-      return yield* Effect.fail(
-        `Give ${subject} a distinct local bearer token in ${variable}`,
+      return Either.left(
+        `Give ${subject} a distinct token in SHARNESS_MCP_LOCAL_TOKENS`,
       );
     }
     subjectByToken.set(token, subject);
   }
-  return subjectByToken;
-});
+  return Either.right(subjectByToken);
+}
 
 function localTokenVerifier(
   subjectByToken: ReadonlyMap<string, string>,
@@ -147,7 +206,7 @@ function localTokenVerifier(
 
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
 const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
-  setting: OAuthSetting,
+  setting: Config.Config.Success<typeof oauthSetting>,
 ) {
   const { issuer, resource, scope } = setting;
   const discovery = Effect.tryPromise(() =>
@@ -156,7 +215,7 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
   const metadata = yield* Effect.orElseSucceed(discovery, () => undefined);
   if (typeof metadata?.jwks_uri !== "string") {
     return yield* Effect.fail(
-      `The OAuth issuer ${issuer} did not answer with its configuration. Check authentication.issuer and that the server can reach it.`,
+      `The OAuth issuer ${issuer} did not answer with its configuration. Check SHARNESS_MCP_OAUTH_ISSUER and that the server can reach it.`,
     );
   }
 

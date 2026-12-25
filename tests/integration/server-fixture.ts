@@ -1,15 +1,15 @@
 /**
  * @file One `sharnessd` process that hosts every agent of a test.
  *
- * `sharedServer()` prepares a server's settings, database and OAuth issuer
+ * `sharedServer()` prepares a server's environment, database and OAuth issuer
  * and returns it without starting it:
  *
- * - `directory`: the directory holding its settings file.
- * - `start()`: runs the process until its scope closes or `stopProcess` stops
- *   it. Starting again serves the same database.
- * - `startupFailure()`: runs a process that must exit before it listens, and
- *   returns its exit code and output.
- * - `configure(changes)`: changes the settings the next start reads.
+ * - `directory`: a directory of its own.
+ * - `start(changes)`: runs the process with `changes` to its environment until
+ *   its scope closes or `stopProcess` stops it. Starting again serves the same
+ *   database.
+ * - `startupFailure(changes)`: runs a process with `changes` to its environment
+ *   that must exit before it listens, and returns its exit code and output.
  * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
  *   agent's, and any other is a client's.
  *
@@ -60,8 +60,14 @@ class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
   readonly cause?: unknown;
 }> {}
 
-/** The owner whose token signs the server agent in, as the `serverAgent` setting names it. */
+/** The longest a test that runs server processes may take. */
+export const PROCESS_TEST_TIMEOUT_MS = 180_000;
+
+/** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
+
+/** The environment variables of a child process. */
+type Environment = Readonly<Record<string, string>>;
 
 /** A child process and everything it has printed. */
 interface RunningProcess {
@@ -92,10 +98,7 @@ const WORKSPACE_ROOT = resolve(
 /** Children use the current Node installation and system executables. */
 const CHILD_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
 
-const SERVER_COMMAND: readonly [string, readonly string[]] = [
-  process.execPath,
-  [join(WORKSPACE_ROOT, "dist/main.js")],
-];
+const SERVER_MAIN = join(WORKSPACE_ROOT, "dist/main.js");
 
 const failed =
   (message: string) =>
@@ -174,16 +177,14 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
 });
 
 /**
- * Starts a child that the enclosing scope stops. The child sees only
+ * Starts a server that the enclosing scope stops. The child sees only
  * `environment` and a `PATH`. A scope closed by a failure or an interruption,
  * as a timed-out test's is, first prints the child's output.
  */
 const managedProcess = Effect.fn("managedProcess")(function* (
-  executable: string,
-  processArguments: readonly string[],
-  environment: Readonly<Record<string, string>>,
+  environment: Environment,
 ) {
-  const child = spawn(executable, processArguments, {
+  const child = spawn(process.execPath, [SERVER_MAIN], {
     cwd: WORKSPACE_ROOT,
     env: { PATH: CHILD_PATH, ...environment },
     stdio: ["ignore", "pipe", "pipe"],
@@ -199,7 +200,7 @@ const managedProcess = Effect.fn("managedProcess")(function* (
     Effect.gen(function* () {
       if (Exit.isFailure(exit)) {
         yield* Console.error(
-          `${basename(executable)} (pid ${child.pid}) output when the trace failed:\n${output}`,
+          `${basename(process.execPath)} (pid ${child.pid}) output when the trace failed:\n${output}`,
         );
       }
       yield* stopProcess(running);
@@ -233,16 +234,15 @@ const awaitListening = Effect.fn("awaitListening")(
 );
 
 /** Runs a server that must exit instead of serving, and gives its exit code and output. */
-const startupFailure = (
-  spawned: Effect.Effect<RunningProcess, never, Scope.Scope>,
-) =>
-  Effect.gen(function* () {
-    const running = yield* spawned;
-    yield* waitForExit(running).pipe(
-      withinReadiness(running, "server did not exit"),
-    );
-    return { exitCode: running.child.exitCode, logs: running.logs() };
-  }).pipe(Effect.withSpan("startupFailure"));
+const startupFailure = Effect.fn("startupFailure")(function* (
+  environment: Environment,
+) {
+  const running = yield* managedProcess(environment);
+  yield* waitForExit(running).pipe(
+    withinReadiness(running, "server did not exit"),
+  );
+  return { exitCode: running.child.exitCode, logs: running.logs() };
+});
 
 /** Fails with `problem` and the child's output when thirty seconds pass. */
 const withinReadiness = (running: RunningProcess, problem: string) =>
@@ -252,74 +252,53 @@ const withinReadiness = (running: RunningProcess, problem: string) =>
       new ProcessTestError({ message: `${problem}\n${running.logs()}` }),
   });
 
-/**
- * Writes `initial` as the settings file at `file` and returns the
- * operation that changes it.
- */
-const settingsDocument = (
-  file: string,
-  initial: Readonly<Record<string, unknown>>,
-) =>
-  Effect.gen(function* () {
-    const filesystem = yield* FileSystem.FileSystem;
-    let document = initial;
-    const configure = (changes: Readonly<Record<string, unknown>>) =>
-      Effect.suspend(() => {
-        document = { ...document, ...changes };
-        return filesystem.writeFileString(file, JSON.stringify(document));
-      }).pipe(Effect.mapError(failed("could not write the server settings")));
-    yield* configure({});
-    return configure;
-  });
-
 /** Connects to the server at `endpoint` as the holder of `bearer`. */
-const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
-  Effect.gen(function* () {
+const signIn = Effect.fn("signIn")(
+  function* (endpoint: URL, bearer: Redacted.Redacted) {
     const events = new EventsClientExtension();
     const mcp = new Client(
       { name: "integration-test", version: "test" },
       { versionNegotiation: { mode: "auto" }, extensions: [events] },
     );
+    const headers = { Authorization: `Bearer ${Redacted.value(bearer)}` };
+    const transport = new StreamableHTTPClientTransport(endpoint, {
+      requestInit: { headers },
+    });
     yield* Effect.acquireRelease(
-      Effect.tryPromise(() =>
-        mcp.connect(
-          new StreamableHTTPClientTransport(endpoint, {
-            requestInit: {
-              headers: { Authorization: `Bearer ${Redacted.value(bearer)}` },
-            },
-          }),
-        ),
-      ),
+      Effect.tryPromise(() => mcp.connect(transport)),
       () => Effect.tryPromise(() => mcp.close()).pipe(Effect.ignore),
     );
     const subscriber: Subscriber = { mcp, events };
     return subscriber;
-  }).pipe(
-    Effect.mapError(failed("could not sign in to the server")),
-    Effect.withSpan("signIn"),
-  );
+  },
+  Effect.mapError(failed("could not sign in to the server")),
+);
 
-/** Starts the PAP integration against an empty database on its own loopback port. */
+/**
+ * Starts the PAP integration against an empty database on its own loopback
+ * port, with each of `signatures` in its directory under its name.
+ */
 export const papServer = Effect.fn("papServer")(function* (
-  settings: object = {},
+  signatures: Readonly<Record<string, object>> = {},
 ) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem.makeTempDirectoryScoped();
-  const file = join(directory, "settings.json");
   const port = yield* reservePort;
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/pap/messages`);
   const database = yield* openTestDatabase();
   const apiKey = "pap-integration-test";
-  yield* settingsDocument(file, {
-    port,
-    host: LOOPBACK_HOST,
-    adapters: { pap: {} },
-    ...settings,
-  });
-  const running = yield* managedProcess(...SERVER_COMMAND, {
-    SHARNESS_CONFIG_FILE: file,
+  yield* filesystem.makeDirectory(join(directory, "signatures"));
+  for (const [name, signature] of Object.entries(signatures)) {
+    const path = join(directory, "signatures", `${name}.json`);
+    yield* filesystem.writeFileString(path, JSON.stringify(signature));
+  }
+  const running = yield* managedProcess({
+    SHARNESS_HOST: LOOPBACK_HOST,
+    SHARNESS_PORT: String(port),
+    SHARNESS_ADAPTERS: "pap",
+    SHARNESS_DIRECTORY: directory,
     SHARNESS_DATABASE_URL: Redacted.value(database.url),
-    SHARNESS_API_KEY: apiKey,
+    SHARNESS_PAP_API_KEY: apiKey,
   });
   yield* awaitListening(running, endpoint);
   return { endpoint, apiKey, sql: database.sql };
@@ -330,9 +309,7 @@ export const papServer = Effect.fn("papServer")(function* (
  * with tokens from its own test issuer. The scope removes its directory and
  * stops its issuer and every process and connection it started.
  */
-export const sharedServer = Effect.fn("sharedServer")(function* (
-  extraCa?: string,
-) {
+export const sharedServer = Effect.fn("sharedServer")(function* () {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem
     .makeTempDirectoryScoped({ prefix: "sharness-server-" })
@@ -348,26 +325,17 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
-  const environment = {
-    ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
-    SHARNESS_TEST_SERVER_TOKEN: "test-server",
-    SHARNESS_TEST_CLIENT_TOKEN: "test-client",
-    SHARNESS_TEST_ROTATED_TOKEN: "rotated-client",
-    SHARNESS_CONFIG_FILE: join(directory, "settings.json"),
+  const environment: Environment = {
+    SHARNESS_HOST: LOOPBACK_HOST,
+    SHARNESS_PORT: String(port),
+    SHARNESS_ADAPTERS: "mcp",
     SHARNESS_DATABASE_URL: Redacted.value(restrictedUrl),
+    SHARNESS_MCP_OAUTH_ISSUER: issuer.issuer,
+    SHARNESS_MCP_OAUTH_RESOURCE: resource,
+    SHARNESS_MCP_OAUTH_SCOPE: requiredScope,
+    SHARNESS_MCP_SERVER_AGENT_SUBJECT: SERVER_AGENT_OWNER,
     SHARNESS_DECISION_PROVIDER_KEY: "private-decision-provider-key",
   };
-  const configure = yield* settingsDocument(environment.SHARNESS_CONFIG_FILE, {
-    port,
-    host: LOOPBACK_HOST,
-    authentication: {
-      resource,
-      issuer: issuer.issuer,
-      scope: requiredScope,
-    },
-    serverAgent: { subject: SERVER_AGENT_OWNER },
-  });
-  const spawned = managedProcess(...SERVER_COMMAND, environment);
   const bearer = (owner: string, claims: TokenClaims = {}) =>
     issuer
       .token(owner, resource, claims)
@@ -375,8 +343,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
         Effect.map(Redacted.make),
         Effect.mapError(failed(`could not issue a token for ${owner}`)),
       );
-  const start = Effect.fn("start")(function* () {
-    const running = yield* spawned;
+  const start = Effect.fn("start")(function* (changes: Environment = {}) {
+    const running = yield* managedProcess({ ...environment, ...changes });
     yield* awaitListening(running, endpoint);
     return running;
   });
@@ -392,8 +360,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     host: `${LOOPBACK_HOST}:${port}`,
     bearer,
     start,
-    startupFailure: () => startupFailure(spawned),
-    configure,
+    startupFailure: (changes: Environment = {}) =>
+      startupFailure({ ...environment, ...changes }),
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
     signInAs,
   };
@@ -432,15 +400,13 @@ export function conversationStream(
   cursor: string,
   delivery?: "poll" | "push",
 ) {
-  return Stream.unwrap(
-    Effect.tryPromise(() =>
-      events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
-    ).pipe(
-      Effect.map((subscription) =>
-        Stream.fromAsyncIterable(subscription, (cause) => cause),
-      ),
-    ),
-  ).pipe(
+  const subscribing = Effect.tryPromise(() =>
+    events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
+  );
+  const delivered = Effect.map(subscribing, (subscription) =>
+    Stream.fromAsyncIterable(subscription, (cause) => cause),
+  );
+  return Stream.unwrap(delivered).pipe(
     Stream.orDie,
     Stream.mapEffect((event) => decodeEvent(event.data).pipe(Effect.orDie)),
   );

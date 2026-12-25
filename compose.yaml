@@ -19,7 +19,7 @@ services:
         condition: service_healthy
     environment:
       SHARNESS_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/harness
-      SHARNESS_API_KEY: ${SHARNESS_API_KEY:?Set SHARNESS_API_KEY in .env}
+      SHARNESS_PAP_API_KEY: ${SHARNESS_PAP_API_KEY:?Set SHARNESS_PAP_API_KEY in .env}
     ports:
       - "127.0.0.1:4319:4319"
 

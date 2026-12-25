@@ -132,7 +132,7 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
 /** The model that answers, and how long one answer may take with its retries. */
 interface JevSetting {
   readonly model: string;
-  readonly timeoutMilliseconds: number;
+  readonly timeoutMilliseconds?: number;
 }
 
 /**
@@ -146,12 +146,12 @@ interface JevSetting {
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
-  setting: JevSetting,
+  { model, timeoutMilliseconds = 15_000 }: JevSetting,
 ): DecisionClient {
   return {
-    timeoutMilliseconds: setting.timeoutMilliseconds,
+    timeoutMilliseconds,
     answer: (request) =>
-      askJev(apiKey, setting.model, request).pipe(
+      askJev(apiKey, model, request).pipe(
         Effect.provide(FetchHttpClient.layer),
         Effect.provideService(FetchHttpClient.RequestInit, {
           redirect: "error",

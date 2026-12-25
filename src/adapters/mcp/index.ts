@@ -1,5 +1,10 @@
 /** @file MCP tools, skill discovery and event subscriptions for either participant. */
 import {
+  createMcpExpressApp,
+  requireBearerAuth,
+} from "@modelcontextprotocol/express";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import {
   type AuthInfo,
   createMcpHandler,
   McpServer,
@@ -26,10 +31,12 @@ import {
   AgentCard,
   ConversationId,
   MessageFields,
+  newConversationId,
   newMsgId,
   Participant,
 } from "../../messages.js";
 import { type Norms, normsSkill } from "../../norms/index.js";
+import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
 /** This package's version, reported to MCP clients and in telemetry. */
 export const packageVersion: string = packageJson.version;
@@ -74,10 +81,9 @@ const readOutput = Schema.Struct({
 const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
-class ToolError extends Data.TaggedError("ToolError")<{
-  readonly reason: string;
-  readonly message: string;
-  readonly feedback?: readonly string[];
+/** The firewall blocked the Server Agent's message. */
+class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
+  readonly feedback: readonly string[];
 }> {}
 
 type ReadInput = typeof readInput.Type;
@@ -159,7 +165,45 @@ export const mcpHandler: (
 );
 
 /** The handler that answers MCP requests. */
-export type McpHandler = ReturnType<typeof createMcpHandler>;
+type McpHandler = ReturnType<typeof createMcpHandler>;
+
+/** What serving MCP takes from the server's settings. */
+interface McpAppSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly norms: Norms;
+}
+
+/**
+ * The application that serves MCP at `/mcp` behind the configured verifier,
+ * and publishes issuer metadata when available. `otherHosts` are the other
+ * public hosts whose requests the application answers.
+ */
+export const mcpApp = Effect.fn("mcpApp")(function* (
+  { host, port, norms }: McpAppSettings,
+  conversations: Conversations,
+  otherHosts: readonly string[],
+) {
+  const { authentication, serverSubject: subject } = yield* mcpSetting;
+  const { issuer, resource, bearerAuth, metadataRouter } =
+    yield* mcpAuthentication(authentication, host, port, subject);
+  const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
+
+  const app = createMcpExpressApp({
+    host,
+    allowedHosts: [resource.hostname, ...otherHosts],
+    allowedOrigins: [resource.hostname],
+  });
+  if (metadataRouter !== undefined) {
+    app.use(metadataRouter);
+  }
+  const authenticate = requireBearerAuth(bearerAuth);
+  const answer = toNodeHandler(handler);
+  app.all("/mcp", authenticate, (request, response) =>
+    answer(request, response, request.body),
+  );
+  return app;
+});
 
 function loadSkillCatalog(skillText: string) {
   return Effect.tryPromise({
@@ -273,8 +317,10 @@ function registerTools(context: ToolContext) {
     context,
     "close_conversation",
     CLOSE_CONVERSATION,
-    ({ conversationId }) =>
-      closeConversation(conversations, caller, conversationId),
+    ({ conversationId }) => {
+      const closing = conversations.close(conversationId, caller);
+      return Effect.map(closing, () => ({ conversationId }));
+    },
   );
 }
 
@@ -285,32 +331,35 @@ const sendMessage = Effect.fnUntraced(function* (
 ) {
   const id = yield* newMsgId;
   const message = { id, sender, fields };
-  const result = yield* conversations.send(message, conversationId);
+  const sendingIn = yield* conversationToSendIn(conversations, conversationId);
+  const result = yield* conversations.send(sendingIn, message);
   // A Client Agent reads the feedback as a reply in the conversation.
   if (result.type === "blocked" && sender === "server") {
-    return yield* new ToolError({
-      reason: "blocked",
-      message: result.feedback.join("\n"),
-      feedback: result.feedback,
-    });
+    return yield* new MessageBlocked({ feedback: result.feedback });
   }
-  return { conversationId: result.conversationId };
+  return { conversationId: sendingIn };
 });
 
-const closeConversation = Effect.fnUntraced(function* (
+/** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
+const conversationToSendIn = Effect.fnUntraced(function* (
   conversations: Conversations,
-  reader: Participant,
-  conversationId: ConversationId,
+  conversationId?: ConversationId,
 ) {
-  yield* conversations.close(conversationId, reader);
-  return { conversationId };
+  if (conversationId === undefined) {
+    return yield* newConversationId;
+  }
+  const { client } = yield* conversations.state(conversationId);
+  if (client === undefined) {
+    return yield* new ConversationError({ type: "unknown_conversation" });
+  }
+  return conversationId;
 });
 
-function registerTool<A, I, B extends object, J extends object, E>(
+function registerTool<A, I, B extends object, J extends object>(
   { mcp, run }: ToolContext,
   name: string,
   tool: ToolDefinition<A, I, B, J>,
-  execute: (input: A) => Effect.Effect<B, E>,
+  execute: (input: A) => Effect.Effect<B, unknown>,
 ) {
   const outputSchema: StandardSchemaWithJSON<object, object> =
     tool.outputSchema;
@@ -321,7 +370,7 @@ function registerTool<A, I, B extends object, J extends object, E>(
 }
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
-function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
+function toolResult(execution: Effect.Effect<object, unknown>) {
   const succeeding = Effect.map(execution, (structuredContent) => ({
     structuredContent,
   }));
@@ -332,9 +381,15 @@ function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
 }
 
 function failedResult(error: unknown) {
-  const { reason, feedback, message } = toolError(error);
-  const structuredContent = feedback ? { reason, feedback } : { reason };
-  return { ...errorResult(message), structuredContent };
+  if (error instanceof MessageBlocked) {
+    const { feedback } = error;
+    const structuredContent = { reason: "blocked", feedback };
+    return { ...errorResult(feedback.join("\n")), structuredContent };
+  }
+  const reason =
+    error instanceof ConversationError ? error.type : "unavailable";
+  const structuredContent = { reason };
+  return { ...errorResult(CONVERSATION_ERRORS[reason]), structuredContent };
 }
 
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
@@ -356,15 +411,6 @@ const CONVERSATION_ERRORS = {
   unknown_conversation: "Unknown conversation. Check the conversation ID.",
   unavailable: "Service temporarily unavailable. Try again.",
 };
-
-function toolError(error: unknown) {
-  if (error instanceof ToolError) {
-    return error;
-  }
-  const reason =
-    error instanceof ConversationError ? error.type : "unavailable";
-  return new ToolError({ reason, message: CONVERSATION_ERRORS[reason] });
-}
 
 /**
  * Converts an Effect schema to the Standard Schema form the MCP SDK takes.
