@@ -65,8 +65,11 @@ it(
       const sharnessd = yield* sharedServer(agent.file);
       const local = `http://${sharnessd.host}/poppy`;
       const url = `https://${sharnessd.host}/poppy`;
-      yield* sharnessd.configure({
-        poppy: { url, identifier: COMPANY, allowLoopbackAgents: true },
+      sharnessd.configure({
+        SHARNESS_ADAPTERS: "mcp,poppy",
+        SHARNESS_POPPY_URL: url,
+        SHARNESS_POPPY_IDENTIFIER: COMPANY,
+        SHARNESS_POPPY_ALLOW_LOOPBACK_AGENTS: "true",
       });
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);

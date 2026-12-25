@@ -20,10 +20,10 @@ const PAGES = {
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],
   Settings: [
-    "Settings file",
-    "MCP authentication setting",
-    "PAP endpoint setting",
-    "Decision provider setting",
+    "Server variables",
+    "MCP variables",
+    "PAP variables",
+    "Decision provider variables",
   ],
 };
 
@@ -273,12 +273,22 @@ function schemaTypeSource(
   return lines.join("\n");
 }
 
-/** Whether the declaration is the type of a schema, as in `type Message = typeof Message.Type`. */
+/**
+ * Whether the declaration is the type of a schema, as in
+ * `type Message = typeof Message.Type`, or of environment variables, as in
+ * `type Variables = Config.Config.Success&lt;typeof environment>`.
+ */
 function isSchemaType(node: ts.Statement): node is ts.TypeAliasDeclaration {
+  if (!ts.isTypeAliasDeclaration(node)) {
+    return false;
+  }
+  const { type } = node;
+  if (ts.isTypeQueryNode(type)) {
+    return type.exprName.getText().endsWith(".Type");
+  }
   return (
-    ts.isTypeAliasDeclaration(node) &&
-    ts.isTypeQueryNode(node.type) &&
-    node.type.exprName.getText().endsWith(".Type")
+    ts.isTypeReferenceNode(type) &&
+    type.typeName.getText() === "Config.Config.Success"
   );
 }
 

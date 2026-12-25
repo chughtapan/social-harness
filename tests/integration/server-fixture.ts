@@ -1,15 +1,15 @@
 /**
  * @file One `sharnessd` process that hosts every agent of a test.
  *
- * `sharedServer()` prepares a server's settings, database and OAuth issuer
+ * `sharedServer()` prepares a server's environment, database and OAuth issuer
  * and returns it without starting it:
  *
- * - `directory`: the directory holding its settings file.
+ * - `directory`: a directory of its own.
  * - `start()`: runs the process until its scope closes or `stopProcess` stops
  *   it. Starting again serves the same database.
- * - `startupFailure()`: runs a process that must exit before it listens, and
- *   returns its exit code and output.
- * - `configure(changes)`: changes the settings the next start reads.
+ * - `startupFailure(changes)`: runs a process with `changes` to its environment
+ *   that must exit before it listens, and returns its exit code and output.
+ * - `configure(changes)`: changes the environment of every later start.
  * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
  *   agent's, and any other is a client's.
  *
@@ -63,7 +63,7 @@ class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
 /** The longest a test that runs server processes may take. */
 export const PROCESS_TEST_TIMEOUT_MS = 180_000;
 
-/** The owner whose token signs the server agent in, as the `serverAgent` setting names it. */
+/** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
 
 /** A child process and everything it has printed. */
@@ -249,26 +249,6 @@ const withinReadiness = (running: RunningProcess, problem: string) =>
       new ProcessTestError({ message: `${problem}\n${running.logs()}` }),
   });
 
-/**
- * Writes `initial` as the settings file at `file` and returns the
- * operation that changes it.
- */
-const settingsDocument = (
-  file: string,
-  initial: Readonly<Record<string, unknown>>,
-) =>
-  Effect.gen(function* () {
-    const filesystem = yield* FileSystem.FileSystem;
-    let document = initial;
-    const configure = (changes: Readonly<Record<string, unknown>>) =>
-      Effect.suspend(() => {
-        document = { ...document, ...changes };
-        return filesystem.writeFileString(file, JSON.stringify(document));
-      }).pipe(Effect.mapError(failed("could not write the server settings")));
-    yield* configure({});
-    return configure;
-  });
-
 /** Connects to the server at `endpoint` as the holder of `bearer`. */
 const signIn = Effect.fn("signIn")(
   function* (endpoint: URL, bearer: Redacted.Redacted) {
@@ -300,24 +280,20 @@ export const papServer = Effect.fn("papServer")(function* (
 ) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem.makeTempDirectoryScoped();
-  const file = join(directory, "settings.json");
   const port = yield* reservePort;
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/pap/messages`);
   const database = yield* openTestDatabase();
   const apiKey = "pap-integration-test";
-  yield* settingsDocument(file, {
-    port,
-    host: LOOPBACK_HOST,
-    adapters: { pap: {} },
-    directory: ".",
-  });
   yield* filesystem.makeDirectory(join(directory, "signatures"));
   for (const [name, signature] of Object.entries(signatures)) {
     const path = join(directory, "signatures", `${name}.json`);
     yield* filesystem.writeFileString(path, JSON.stringify(signature));
   }
   const running = yield* managedProcess({
-    SHARNESS_CONFIG_FILE: file,
+    SHARNESS_HOST: LOOPBACK_HOST,
+    SHARNESS_PORT: String(port),
+    SHARNESS_ADAPTERS: "pap",
+    SHARNESS_DIRECTORY: directory,
     SHARNESS_DATABASE_URL: Redacted.value(database.url),
     SHARNESS_API_KEY: apiKey,
   });
@@ -348,27 +324,24 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
-  const settingsFile = join(directory, "settings.json");
-  const environment = {
+  let environment: Readonly<Record<string, string>> = {
     ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
-    SHARNESS_TEST_SERVER_TOKEN: "test-server",
-    SHARNESS_TEST_CLIENT_TOKEN: "test-client",
-    SHARNESS_TEST_ROTATED_TOKEN: "rotated-client",
-    SHARNESS_CONFIG_FILE: settingsFile,
+    SHARNESS_HOST: LOOPBACK_HOST,
+    SHARNESS_PORT: String(port),
+    SHARNESS_ADAPTERS: "mcp",
     SHARNESS_DATABASE_URL: Redacted.value(restrictedUrl),
+    SHARNESS_MCP_OAUTH_ISSUER: issuer.issuer,
+    SHARNESS_MCP_OAUTH_RESOURCE: resource,
+    SHARNESS_MCP_OAUTH_SCOPE: requiredScope,
+    SHARNESS_MCP_SERVER_AGENT_SUBJECT: SERVER_AGENT_OWNER,
     SHARNESS_DECISION_PROVIDER_KEY: "private-decision-provider-key",
   };
-  const configure = yield* settingsDocument(settingsFile, {
-    port,
-    host: LOOPBACK_HOST,
-    authentication: {
-      resource,
-      issuer: issuer.issuer,
-      scope: requiredScope,
-    },
-    serverAgent: { subject: SERVER_AGENT_OWNER },
-  });
-  const spawned = managedProcess(environment);
+  const configure = (changes: Readonly<Record<string, string>>) => {
+    environment = { ...environment, ...changes };
+  };
+  const spawnedWith = (changes: Readonly<Record<string, string>>) =>
+    Effect.suspend(() => managedProcess({ ...environment, ...changes }));
+  const spawned = spawnedWith({});
   const bearer = (owner: string, claims: TokenClaims = {}) =>
     issuer
       .token(owner, resource, claims)
@@ -393,7 +366,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
     host: `${LOOPBACK_HOST}:${port}`,
     bearer,
     start,
-    startupFailure: () => startupFailure(spawned),
+    startupFailure: (changes: Readonly<Record<string, string>> = {}) =>
+      startupFailure(spawnedWith(changes)),
     configure,
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
     signInAs,

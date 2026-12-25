@@ -29,7 +29,7 @@ const describedNorm = `(norm ping)
 `;
 
 it(
-  "refuses each settings file and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory named relative to the settings file, whose revision it reports",
+  "refuses each environment and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory, whose revision it reports",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
@@ -46,34 +46,36 @@ it(
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
       yield* write("empty/norms/notes.json", "not a norm document");
       yield* write("unsigned/signatures/busy-client.json", "{}");
+      const directory = (name: string) => ({
+        SHARNESS_DIRECTORY: join(sharnessd.directory, name),
+      });
       const refusals: ReadonlyArray<
-        readonly [Readonly<Record<string, unknown>>, string]
+        readonly [Readonly<Record<string, string>>, string]
       > = [
-        [{ port: 65_536 }, "settings file"],
-        [{ port: 0.5 }, "settings file"],
-        [{ unknownSetting: 1 }, "settings file"],
-        [{ decisionProvider: {} }, "settings file"],
-        [{ directory: "nested" }, "norms describe"],
-        [{ directory: "broken" }, "norms directory"],
-        [{ directory: "empty" }, "no norm document"],
-        [{ directory: "unsigned" }, "signatures directory"],
+        [{ SHARNESS_PORT: "65536" }, "SHARNESS_PORT"],
+        [{ SHARNESS_PORT: "0.5" }, "SHARNESS_PORT"],
+        [{ SHARNESS_ADAPTERS: "smtp" }, "SHARNESS_ADAPTERS"],
+        [
+          {
+            SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+            SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: "2",
+          },
+          "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
+        ],
+        [directory("nested"), "norms describe"],
+        [directory("broken"), "norms directory"],
+        [directory("empty"), "no norm document"],
+        [directory("unsigned"), "signatures directory"],
       ];
-      const settingsFile = join(sharnessd.directory, "settings.json");
-      const settings = yield* fs.readFileString(settingsFile);
       for (const [changes, said] of refusals) {
-        yield* fs.writeFileString(
-          settingsFile,
-          JSON.stringify({ ...JSON.parse(settings), ...changes }),
-        );
-        const refused = yield* sharnessd.startupFailure();
+        const refused = yield* sharnessd.startupFailure(changes);
         expect([changes, refused.exitCode]).toEqual([changes, 1]);
         expect(refused.logs).toContain(said);
       }
 
-      yield* fs.writeFileString(settingsFile, settings);
-      yield* sharnessd.configure({
-        decisionProvider: { model: "configured-model" },
-        directory: "nested",
+      sharnessd.configure({
+        SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+        ...directory("nested"),
       });
       const running = yield* sharnessd.start();
       expect(running.logs()).toContain("directory revision r1");
@@ -146,16 +148,10 @@ it(
   processTrace(
     Effect.gen(function* () {
       const daemon = yield* sharedServer();
-      const settings = (client: string) => ({
-        mode: "local",
-        tokenEnvBySubject: {
-          [SERVER_AGENT_OWNER]: "SHARNESS_TEST_SERVER_TOKEN",
-          client,
-        },
+      const tokens = (client: string) => ({
+        SHARNESS_MCP_LOCAL_TOKENS: `${SERVER_AGENT_OWNER}=test-server,client=${client}`,
       });
-      yield* daemon.configure({
-        authentication: settings("SHARNESS_TEST_CLIENT_TOKEN"),
-      });
+      daemon.configure(tokens("test-client"));
       const first = yield* daemon.start();
       const server = yield* daemon.connectWith("test-server");
       const client = yield* daemon.connectWith("test-client");
@@ -165,9 +161,7 @@ it(
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
-      yield* daemon.configure({
-        authentication: settings("SHARNESS_TEST_ROTATED_TOKEN"),
-      });
+      daemon.configure(tokens("rotated-client"));
       yield* daemon.start();
       const rotated = yield* daemon.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file The `sharnessd` executable. It reads the settings, opens the
+ * @file The `sharnessd` executable. It reads its environment, opens the
  * conversations with their firewall, serves the configured
  * adapters over HTTP, and runs monitoring.
  *
@@ -8,18 +8,18 @@
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
  */
-import type { Express } from "express";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { Config, Console, Effect, Layer, Option } from "effect";
+import express, { type Express } from "express";
 import { mcpApp, packageVersion } from "./adapters/mcp/index.js";
 import {
   clientAgentEndpoints,
   mountClientAgentEndpoints,
-  serverEndpoint,
+  mountServerEndpoint,
 } from "./adapters/pap/index.js";
 import { type Conversations, openConversations } from "./conversations.js";
 import { openEvents, type Store } from "./database.js";
@@ -37,10 +37,12 @@ import {
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
-  "SHARNESS_CONFIG_FILE: JSON server settings file",
-  "SHARNESS_API_KEY: bearer key for the PAP server integration",
+  "SHARNESS_HOST, SHARNESS_PORT: address and port to listen on",
   "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
-  "SHARNESS_DECISION_PROVIDER_KEY: API key of the decision provider the settings name",
+  "SHARNESS_ADAPTERS: mcp, poppy and pap, separated by commas",
+  "SHARNESS_DIRECTORY: directory of norms and signatures",
+  "SHARNESS_MCP_*, SHARNESS_POPPY_*, SHARNESS_API_KEY: what each adapter reads",
+  "SHARNESS_DECISION_PROVIDER_*: the provider that judges described fields",
   "Standard OTEL_* variables configure telemetry.",
 ].join("\n");
 
@@ -150,9 +152,8 @@ const prepareMonitoring = Effect.fnUntraced(function* (store: Store) {
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   conversations: Conversations,
 ) {
-  const settings = yield* Settings;
-  const { host, port, revision = "unknown" } = settings;
-  const path = "adapters" in settings ? "/pap/messages" : "/mcp";
+  const { host, port, adapters, revision = "unknown" } = yield* Settings;
+  const path = adapters.mcp === undefined ? "/pap/messages" : "/mcp";
   const app = yield* adaptersApp(conversations);
   yield* bind(app, host, port);
   yield* Console.log(
@@ -161,23 +162,26 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 });
 
 /**
- * The application that serves `POST /pap/messages` alone if the settings
- * have `adapters`, and MCP otherwise. With MCP it also serves the PAP
- * endpoints for Client Agents if `poppy` is set: the requests at their paths,
- * which their own public host may address.
+ * The application that serves each adapter in the settings: MCP at `/mcp`,
+ * the PAP endpoints for Client Agents at the paths of their public URL, and
+ * `POST /pap/messages` for a PAP server. With MCP, a request's host must be
+ * the MCP resource's or the PAP endpoints'.
  */
 const adaptersApp = Effect.fnUntraced(function* (conversations: Conversations) {
-  const settings = yield* Settings;
-  if ("adapters" in settings) {
-    return yield* serverEndpoint(conversations, settings.apiKey);
+  const { host, port, norms, adapters } = yield* Settings;
+  const { mcp, poppy, pap } = adapters;
+  const poppyHosts = poppy === undefined ? [] : [poppy.url.hostname];
+  const app =
+    mcp === undefined
+      ? express()
+      : yield* mcpApp({ host, port, norms, ...mcp }, conversations, poppyHosts);
+  if (pap !== undefined) {
+    yield* mountServerEndpoint(app, conversations, pap.apiKey);
   }
-  const { poppy, norms } = settings;
-  if (poppy === undefined) {
-    return yield* mcpApp(settings, conversations, []);
+  if (poppy !== undefined) {
+    const options = { conversations, norms, ...poppy };
+    mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
   }
-  const app = yield* mcpApp(settings, conversations, [poppy.url.hostname]);
-  const options = { conversations, norms, ...poppy };
-  mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
   return app;
 }, Effect.mapError(settingsError));
 

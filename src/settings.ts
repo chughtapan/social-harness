@@ -1,22 +1,24 @@
 /**
- * @file The daemon's settings: its settings file, the environment variables
- * that hold its credentials, and its directory of norms and signatures. They
- * are read once, when the daemon starts.
+ * @file The daemon's settings: the `SHARNESS_*` environment variables and its
+ * directory of norms and signatures. They are read once, when the daemon
+ * starts.
  */
 import { FileSystem } from "@effect/platform";
 import {
   Config,
+  type ConfigError,
   Context,
   Data,
   Effect,
   Layer,
+  Option,
   Order,
   Predicate,
   Schema,
 } from "effect";
-import { basename, dirname, join, resolve } from "node:path";
-import { authenticationSetting } from "./adapters/mcp/authentication.js";
-import { clientAgentEndpointsSetting } from "./adapters/pap/index.js";
+import { basename, join, resolve } from "node:path";
+import { mcpSetting } from "./adapters/mcp/authentication.js";
+import { papServerSetting, poppySetting } from "./adapters/pap/index.js";
 import { signatureSettings } from "./monitoring/index.js";
 import { compileNorms, messageNorms } from "./norms/index.js";
 
@@ -25,132 +27,119 @@ export class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-const decisionProviderSetting = Schema.Struct({
-  /** The model to use at Jev, the one provider supported. */
-  model: Schema.NonEmptyTrimmedString,
+const serverEnvironment = Config.all({
+  /** The address to listen on. */
+  SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
+  /** The port to listen on. */
+  SHARNESS_PORT: Config.port("SHARNESS_PORT"),
+  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
+  SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
+  /**
+   * The adapters to serve, separated by commas: `mcp`, `poppy` and `pap`.
+   * Each reads its own variables.
+   */
+  SHARNESS_ADAPTERS: Config.array(
+    Config.literal("mcp", "poppy", "pap")(),
+    "SHARNESS_ADAPTERS",
+  ),
+  /**
+   * Optional. The directory of norms and signatures. Without it, the server
+   * has the built-in `message` norm and no signatures.
+   */
+  SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
+    Config.withDefault(undefined),
+  ),
+});
+
+/**
+ * What every daemon reads.
+ *
+ * @category Server variables
+ */
+type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
+
+const decisionProviderEnvironment = Config.all({
+  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
+  SHARNESS_DECISION_PROVIDER_MODEL: Config.nonEmptyString(
+    "SHARNESS_DECISION_PROVIDER_MODEL",
+  ),
+  /** The provider's API key. */
+  SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
+  ),
   /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
-  minimumProbability: Schema.optional(
-    Schema.Number.pipe(Schema.between(0.5, 1)),
+  SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
+    "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
+  ).pipe(
+    Config.validate({
+      message: "Expected a number from 0.5 to 1",
+      validation: (probability) => probability >= 0.5 && probability <= 1,
+    }),
+    Config.withDefault(undefined),
   ),
   /** Default 15000. The time all of one check's requests may take together. */
-  timeoutMilliseconds: Schema.optional(Schema.Positive.pipe(Schema.int())),
+  SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
+  ).pipe(
+    Config.validate({
+      message: "Expected a positive integer",
+      validation: (milliseconds) => milliseconds > 0,
+    }),
+    Config.withDefault(undefined),
+  ),
   /** From 1 to 32, default 4. How many checks may ask the provider at once. */
-  maximumConcurrentChecks: Schema.optional(
-    Schema.Int.pipe(Schema.between(1, 32)),
+  SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
+  ).pipe(
+    Config.validate({
+      message: "Expected an integer from 1 to 32",
+      validation: (checks) => checks >= 1 && checks <= 32,
+    }),
+    Config.withDefault(undefined),
   ),
 });
 
 /**
- * The provider that judges the fields a norm describes. Its API key is the
- * environment variable `SHARNESS_DECISION_PROVIDER_KEY`.
+ * The provider that judges the fields a norm describes. Required when a norm
+ * gives a string, list or record field a description.
  *
- * @category Decision provider setting
+ * @category Decision provider variables
  */
-type DecisionProviderSetting = typeof decisionProviderSetting.Type;
+type DecisionProviderVariables = Config.Config.Success<
+  typeof decisionProviderEnvironment
+>;
 
-const serverSettings = Schema.Struct({
-  /** An integer from 1 to 65535. */
-  port: Schema.Int.pipe(Schema.between(1, 65535)),
-  /** The address to listen on. */
-  host: Schema.NonEmptyString,
-  /**
-   * The directory of norms and signatures, relative to the settings file.
-   * Without it, the server has the built-in `message` norm and no signatures.
-   */
-  directory: Schema.optional(Schema.NonEmptyString),
-  /** Required when a norm gives a string, list or record field a description. */
-  decisionProvider: Schema.optional(decisionProviderSetting),
-});
-
-/**
- * What every settings file has.
- *
- * @category Settings file
- */
-type ServerSettings = typeof serverSettings.Type;
-
-const papServerSettings = Schema.Struct({
-  /** `{ "pap": {} }`. */
-  adapters: Schema.Struct({ pap: Schema.Struct({}) }),
-});
-
-/**
- * What the settings file of a daemon for an existing PAP server adds. The
- * daemon serves `POST /pap/messages` alone, to the holder of the environment
- * variable `SHARNESS_API_KEY`.
- *
- * @category Settings file
- */
-type PapServerSettings = typeof papServerSettings.Type;
-
-const mcpSettings = Schema.Struct({
-  /** Who may call MCP: the holders of local tokens, or of an OAuth issuer's access tokens. */
-  authentication: authenticationSetting,
-  /** `subject` is the subject of the Server Agent's access token. Every other subject is a Client Agent's user. */
-  serverAgent: Schema.Struct({
-    subject: Schema.NonEmptyString,
-  }),
-  /** Serves Client Agents over the Personal Agent Protocol, while the Server Agent uses MCP. */
-  poppy: Schema.optional(clientAgentEndpointsSetting),
-});
-
-/**
- * What the settings file of a daemon that serves MCP adds.
- *
- * @category Settings file
- */
-type McpSettings = typeof mcpSettings.Type;
-
-/** A decoded settings file. */
-type SettingsFile = ServerSettings & (PapServerSettings | McpSettings);
-
-const decodeSettings = Schema.decodeUnknown(
-  Schema.parseJson(
-    Schema.extend(serverSettings, Schema.Union(papServerSettings, mcpSettings)),
-  ),
-  { onExcessProperty: "error" },
-);
-
-const parseJson = Schema.decodeUnknown(Schema.parseJson());
 const decodeSignatures = Schema.decodeUnknown(signatureSettings);
+const parseJson = Schema.decodeUnknown(Schema.parseJson());
 
-/**
- * Reads the settings file `SHARNESS_CONFIG_FILE` names, the credentials it
- * calls for and its directory.
- */
+/** Reads the environment variables and the directory they name. */
 const loadSettings = Effect.fn("loadSettings")(function* () {
-  const path = yield* required(
-    Config.string("SHARNESS_CONFIG_FILE"),
-    "Set SHARNESS_CONFIG_FILE to the server settings file",
-  );
-  const databaseUrl = yield* required(
-    Config.redacted("SHARNESS_DATABASE_URL"),
-    "Set SHARNESS_DATABASE_URL to the database the server uses",
-  );
-  const filesystem = yield* FileSystem.FileSystem;
-  const text = yield* Effect.mapError(
-    filesystem.readFileString(path),
-    invalidSettingsFile,
-  );
-  const file = yield* Effect.mapError(
-    decodeSettings(text),
-    invalidSettingsFile,
-  );
-  const adapters = yield* withApiKey(file);
-
+  const server: ServerVariables = yield* read(serverEnvironment);
+  const path = server.SHARNESS_DIRECTORY;
   const directory: DirectoryContents =
-    file.directory === undefined
+    path === undefined
       ? { norms: messageNorms }
-      : yield* readDirectory(resolve(dirname(path), file.directory));
-  const provider = file.decisionProvider;
-  if (directory.norms.hasTextRules && provider === undefined) {
+      : yield* readDirectory(resolve(path));
+  const decisionProvider = yield* readDecisionProvider();
+  if (directory.norms.hasTextRules && decisionProvider === undefined) {
     return yield* settingsError(
-      "The norms describe message fields. Configure a decisionProvider to judge them.",
+      "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
   }
-  const decisionProvider =
-    provider === undefined ? undefined : yield* withProviderKey(provider);
-  return { ...adapters, ...directory, databaseUrl, decisionProvider };
+  const listed = server.SHARNESS_ADAPTERS;
+  const adapters = {
+    mcp: listed.includes("mcp") ? yield* read(mcpSetting) : undefined,
+    poppy: listed.includes("poppy") ? yield* read(poppySetting) : undefined,
+    pap: listed.includes("pap") ? yield* read(papServerSetting) : undefined,
+  };
+  return {
+    host: server.SHARNESS_HOST,
+    port: server.SHARNESS_PORT,
+    databaseUrl: server.SHARNESS_DATABASE_URL,
+    adapters,
+    decisionProvider,
+    ...directory,
+  };
 });
 
 /** The settings the daemon started with. */
@@ -162,31 +151,56 @@ export class Settings extends Context.Tag("Settings")<
 /** Reads the settings. Fails with a `SettingsError` if any is missing or invalid. */
 export const settingsLayer = Layer.effect(Settings, loadSettings());
 
-/** Adds the key a PAP server presents to the settings that serve one. */
-const withApiKey = Effect.fnUntraced(function* (file: SettingsFile) {
-  if (!("adapters" in file)) {
-    return file;
+/** The decision provider's settings, if its model is set. */
+const readDecisionProvider = Effect.fnUntraced(function* () {
+  const model = yield* read(
+    Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
+  );
+  if (Option.isNone(model)) {
+    return undefined;
   }
-  const apiKey = yield* required(
-    Config.redacted(Config.nonEmptyString("SHARNESS_API_KEY")),
-    "Set SHARNESS_API_KEY for the PAP server",
+  const provider: DecisionProviderVariables = yield* read(
+    decisionProviderEnvironment,
   );
-  return { ...file, apiKey };
+  return {
+    model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
+    key: provider.SHARNESS_DECISION_PROVIDER_KEY,
+    minimumProbability: provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
+    timeoutMilliseconds:
+      provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+    maximumConcurrentChecks:
+      provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
+  };
 });
 
-/** Adds the decision provider's API key to its setting. */
-const withProviderKey = Effect.fnUntraced(function* (
-  provider: DecisionProviderSetting,
-) {
-  const key = yield* required(
-    Config.redacted(Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY")),
-    "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
+/** Reads the variables, and fails with the ones that are missing or invalid. */
+function read<A>(variables: Config.Config<A>) {
+  return Effect.mapError(variables, (error) =>
+    settingsError(problemsIn(error).join(" ")),
   );
-  return { ...provider, key };
-});
+}
 
-function invalidSettingsFile() {
-  return settingsError("The server settings file is unreadable or invalid");
+/** What to fix in the environment, one sentence for each variable. */
+function problemsIn(error: ConfigError.ConfigError): readonly string[] {
+  switch (error._op) {
+    case "And":
+      return [...problemsIn(error.left), ...problemsIn(error.right)];
+    case "Or": {
+      const either = problemsIn(error.left).join(" ");
+      const or = problemsIn(error.right).join(" ");
+      return [`${either} Or: ${or}`];
+    }
+    case "MissingData":
+      return [`Set ${error.path.join("_")}.`];
+    case "InvalidData":
+    case "SourceUnavailable":
+    case "Unsupported":
+      return [`${error.path.join("_")}: ${error.message}.`];
+    default: {
+      const exhaustive: never = error;
+      return exhaustive;
+    }
+  }
 }
 
 /** What the daemon read from its directory. */
@@ -279,11 +293,6 @@ function invalidDirectory(name: string) {
     const message = Predicate.isString(reason) ? reason : reason.message;
     return settingsError(`The ${name} directory is invalid: ${message}`);
   };
-}
-
-/** Fails with `message`, which says what to set, if the value is missing or invalid. */
-function required<A>(value: Config.Config<A>, message: string) {
-  return Effect.mapError(value, () => settingsError(message));
 }
 
 /** A startup failure that says `message`. */

@@ -1,4 +1,4 @@
-# Builds sharnessd from main and adds this server's settings and norms.
+# Builds sharnessd from main and adds this server's directory of norms and signatures.
 FROM node:24.18.0-bookworm-slim AS build
 ARG SOCIAL_HARNESS_REF=main
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -13,6 +13,6 @@ RUN pnpm deploy --filter @social-harness/social-harness --prod --legacy --ignore
 FROM node:24.18.0-bookworm-slim
 COPY --from=build --chown=node:node /deploy/ /opt/social-harness/
 COPY --chown=node:node . /server
-ENV SHARNESS_CONFIG_FILE=/server/settings.json
+ENV SHARNESS_DIRECTORY=/server
 USER node
 ENTRYPOINT ["node", "/opt/social-harness/dist/main.js"]

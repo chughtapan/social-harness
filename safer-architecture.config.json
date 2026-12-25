@@ -10,7 +10,7 @@
     },
     {
       "path": "src/settings.ts",
-      "reason": "Reads the settings file, whose parts the adapters, norms and monitoring each define"
+      "reason": "Reads the environment variables and directory that the adapters, norms and monitoring each define"
     }
   ],
   "domains": [
