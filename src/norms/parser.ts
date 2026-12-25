@@ -1,4 +1,4 @@
-/** @file Parses norm declarations without evaluating them. */
+/** @file Parses the text of a norm document into a norm, without evaluating it. */
 
 import { Either, type JSONSchema, Schema } from "effect";
 import { formats } from "./fields.js";
@@ -16,7 +16,7 @@ import {
   type Norm,
   NormName,
   type Value,
-} from "./message-type.js";
+} from "./norm.js";
 
 /** The bound attributes each field type accepts. */
 const BOUNDS = {
@@ -170,23 +170,10 @@ function parseMessageType(clause: Clause): Parsed<MessageType> {
   });
 }
 
-/** The `:key value` pairs and the bracketed clauses of one line. */
-interface Node {
-  readonly attributes: ReadonlyMap<string, SExpression>;
-  /** Every item outside the pairs. */
-  readonly clauses: readonly SExpression[];
-}
-
 /** One bracketed clause, such as `(field topic :type string)`: its first word and the items after it. */
 interface Clause {
   readonly firstWord: string;
   readonly items: readonly SExpression[];
-}
-
-/** A `norm`, `message` or `field` line: its name, which comes straight after its first word, and its node. */
-interface NamedLine {
-  readonly name: string;
-  readonly node: Node;
 }
 
 /** A symbol, a quoted string or a list. */
@@ -438,11 +425,17 @@ function parseFact(expression?: SExpression): Parsed<Fact> {
   return Either.right(name);
 }
 
-/** One field as declared: its name, whether a message may omit it, and the JSON Schema of its value. */
-interface Field {
+/** The `:key value` pairs and the bracketed clauses of one line. */
+interface Node {
+  readonly attributes: ReadonlyMap<string, SExpression>;
+  /** Every item outside the pairs. */
+  readonly clauses: readonly SExpression[];
+}
+
+/** A `norm`, `message` or `field` line: its name, which comes straight after its first word, and its node. */
+interface NamedLine {
   readonly name: string;
-  readonly optional: boolean;
-  readonly schema: JSONSchema.JsonSchema7;
+  readonly node: Node;
 }
 
 /** Parses `field` lines into the JSON Schema of an object that has exactly those fields. */
@@ -480,6 +473,13 @@ function parseField({ name: declaredName, node }: NamedLine): Parsed<Field> {
     const schema = { ...shape, description };
     return { name, optional: optional ?? false, schema };
   });
+}
+
+/** One field as declared: its name, whether a message may omit it, and the JSON Schema of its value. */
+interface Field {
+  readonly name: string;
+  readonly optional: boolean;
+  readonly schema: JSONSchema.JsonSchema7;
 }
 
 /**
@@ -557,8 +557,8 @@ function parseItem({ items }: Clause): Parsed<JSONSchema.JsonSchema7> {
 
 /**
  * Parses the `field` lines inside a record into the record's JSON Schema.
- * The fields have distinct names and no descriptions, because the decision
- * provider checks a top-level field as a whole.
+ * The fields have distinct names and no descriptions, because a description
+ * covers a top-level field as a whole.
  */
 function parseRecord(
   clauses: readonly Clause[],

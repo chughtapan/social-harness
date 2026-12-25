@@ -1,6 +1,6 @@
 /**
  * @file Compiles a norm document: parses it, then checks that the norm is
- * well formed.
+ * well formed. Also writes the norms skill from the compiled norms.
  *
  * The well-formedness rules work on the parsed norm, not on its text. They
  * guarantee that every fact and field a message type names exists, that every
@@ -9,21 +9,36 @@
  */
 
 import { Either, type JSONSchema, Record as Records } from "effect";
-import { hasDuplicates, parseNorm } from "./lisp.js";
+import type {
+  Condition,
+  Fact,
+  FactContent,
+  MessageType,
+  Norm,
+  Test,
+} from "./norm.js";
 import {
-  type Condition,
   type Context,
-  type Fact,
-  type FactContent,
   factsIn,
   type InstanceState,
-  type MessageType,
   nextState,
-  type Norm,
   sequenceErrors,
-  type Test,
   valuesIn,
-} from "./message-type.js";
+} from "./instance.js";
+import { hasDuplicates, parseNorm } from "./parser.js";
+
+const SKILL_NAME = "norms";
+const SKILL_DESCRIPTION =
+  "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+`;
 
 /** A norm with the document it was compiled from. */
 export interface CompiledNorm extends Norm {
@@ -46,6 +61,23 @@ export function compileNorms(
     }
     return norms;
   });
+}
+
+/** The norms skill both adapters publish: each norm's document under its name. */
+export function normsSkill(norms: readonly CompiledNorm[]): NormsSkill {
+  const normSections = norms.map(
+    ({ name, document }) =>
+      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
+  );
+  const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
+  return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
+}
+
+/** A skill as SKILL.md text, with the name and description from its front matter. */
+export interface NormsSkill {
+  readonly name: string;
+  readonly description: string;
+  readonly text: string;
 }
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */

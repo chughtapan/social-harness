@@ -4,7 +4,7 @@
  * When a client reads its conversation, `events.ts` turns the feedback on its
  * blocked message into a `say`.
  */
-import { Effect, Predicate } from "effect";
+import { Effect, Predicate, Record as Records } from "effect";
 import type { ConversationMessageEvent } from "./events.js";
 import type { AgentCard } from "./messages.js";
 import {
@@ -12,13 +12,10 @@ import {
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import {
-  checkNorm,
-  type Instance,
-  type ParsedMessage,
-  type TextRule,
-  textRulesFor,
-} from "./norms/index.js";
+import { checkNorm, type Instance, type ParsedMessage } from "./norms/index.js";
+
+/** The JSON Schema types of the fields the decision provider checks. */
+const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
 
 /** What a sender reads when a message has described fields and the server has no decision provider. */
 const NO_DECISION_PROVIDER =
@@ -184,6 +181,39 @@ const checkTextRules = Effect.fn("checkTextRules")(function* (
   const feedback = blocking.map(({ rule }) => rule.text);
   return { type: "blocked", feedback };
 });
+
+/** What one field may contain, from its description. The decision provider checks the field against it. */
+interface TextRule {
+  readonly field: string;
+  readonly id: string;
+  readonly text: string;
+}
+
+/**
+ * One text rule for each top-level string, list or record field that the
+ * message includes and whose declaration has a description. Numbers and
+ * booleans get no text rule.
+ */
+function textRulesFor({ header, content }: ParsedMessage): readonly TextRule[] {
+  const { name, fieldsSchema } = header.messageType;
+  const rules: TextRule[] = [];
+  for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
+    const type = "type" in schema ? schema.type : undefined;
+    const { description } = schema;
+    const hasTextRule =
+      description !== undefined && TEXT_RULE_TYPES.includes(String(type));
+    if (!hasTextRule || !Object.hasOwn(content, field)) {
+      continue;
+    }
+    const subject = type === "array" ? `each item of ${field}` : field;
+    rules.push({
+      field,
+      id: `${header.norm.name}.${name}.${field}`,
+      text: `${subject} must contain only what its description says: ${description}`,
+    });
+  }
+  return rules;
+}
 
 function isJsonValue(value: unknown): value is JsonValue {
   if (Array.isArray(value)) {

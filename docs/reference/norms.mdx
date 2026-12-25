@@ -4,6 +4,20 @@ title: Norms
 
 ## Norm definition
 
+### `NormName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
+</pre>
+
+### `MessageTypeName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
+</pre>
+
+The message type within its norm.
+
 ### `MessageTypeRef`
 
 <pre className="reference-signature">
@@ -14,6 +28,14 @@ title: Norms
 </pre>
 
 Names one message type of one norm.
+
+### `Sender`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Sender</span>` = "server" | "client" | "either";`
+</pre>
+
+Which agent may send a message.
 
 ### `Norm`
 
@@ -66,29 +88,15 @@ What must hold in the instance for a message of this type to be allowed. A messa
 
 </div>
 
-### `Sender`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Sender</span>` = "server" | "client" | "either";`
-</pre>
-
-Which agent may send a message.
-
-### `NormName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
-</pre>
-
-### `MessageTypeName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
-</pre>
-
-The message type within its norm.
-
 ## Preconditions
+
+### `Fact`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Fact</span>` = string & Brand<"Fact">;`
+</pre>
+
+Facts are named within a norm.
 
 ### `Condition`
 
@@ -227,14 +235,6 @@ A fact of the instance. As a condition, it holds when the fact is set.
 
 The agent that sends or receives the message, as "client" or "server".
 
-### `Fact`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Fact</span>` = string & Brand<"Fact">;`
-</pre>
-
-Facts are named within a norm.
-
 ## Effects
 
 ### `Effect`
@@ -285,26 +285,6 @@ What a fact is set to. A flag is set to true.
 
 ## Instances
 
-### `Instance`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Instance</span>` {`
-`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
-`   readonly facts:  `[`Facts`](/reference/norms#facts)`;`
-`   readonly  `[`messageCounts`](#instance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
-`}`
-</pre>
-
-One execution of a norm that has started and not ended.
-
-<div className="reference-member" id="instance-messagecounts">
-
-`messageCounts`
-
-How many messages of each type the instance has accepted.
-
-</div>
-
 ### `MessageHeader`
 
 <pre className="reference-signature">
@@ -350,6 +330,26 @@ The message’s fields other than `norm` and `type`.
 
 Parses a message. Fails with feedback if its norm or message type is not
 published.
+
+### `Instance`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Instance</span>` {`
+`   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
+`   readonly facts:  `[`Facts`](/reference/norms#facts)`;`
+`   readonly  `[`messageCounts`](#instance-messagecounts)`: ReadonlyMap<`[`MessageTypeName`](/reference/norms#messagetypename)`, number>;`
+`}`
+</pre>
+
+One execution of a norm that has started and not ended.
+
+<div className="reference-member" id="instance-messagecounts">
+
+`messageCounts`
+
+How many messages of each type the instance has accepted.
+
+</div>
 
 ### `checkNorm`
 
