@@ -29,17 +29,15 @@ function conversation(document: string) {
   if (norm === undefined) {
     return expect.unreachable("A compiled document has a norm");
   }
-  let instance: Instance = { state: "new", norm };
+  const unstarted: Instance = { state: "new", norm };
+  let instance: Instance = unstarted;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
     const message = { sender, fields: { ...fields, norm: norm.name, type } };
     const timestamp = seconds * 1000;
     if (checkNorm(instance, message, timestamp).length > 0) {
       return false;
     }
-    instance = updateInstance(instance, message, timestamp) ?? {
-      state: "new",
-      norm,
-    };
+    instance = updateInstance(instance, message, timestamp) ?? unstarted;
     return true;
   };
 }

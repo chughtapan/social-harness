@@ -40,7 +40,7 @@ type Owner =
       readonly agentId?: string;
     };
 
-/** A shared event store and two adapter connections in the same process. */
+/** A server's conversations and event store on a test database, and a sign-in for its agents. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {

@@ -20,18 +20,16 @@ export type Answer = DecisionResponse["answers"][string];
  */
 export function answersTo(
   request: DecisionRequest,
-  choices: Readonly<Record<string, string | Answer>> = {},
+  choices: Readonly<Record<string, Answer>> = {},
   otherwise = "compliant",
 ): DecisionResponse {
   const ruleIds = ruleIdsOf(request);
   const answers: Record<string, Answer> = {};
   const questions = Object.entries(request.questions);
   for (const [index, [id, question]] of questions.entries()) {
-    const selected = choices[ruleIds[index] ?? ""] ?? otherwise;
+    const chosen = choices[ruleIds[index] ?? ""];
     answers[id] =
-      typeof selected === "string"
-        ? certainAnswer(selected, Object.keys(question.criteria))
-        : selected;
+      chosen ?? certainAnswer(otherwise, Object.keys(question.criteria));
   }
   return { answers };
 }

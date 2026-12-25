@@ -63,7 +63,7 @@ const participantOf = (name: Name) => {
   return agent(agentId, { clientId: issuer, userId: subject });
 };
 
-/** Two servers of one deployment, each with every agent signed in. */
+/** Two servers of one deployment. */
 const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
   const one = yield* inProcessServer({ norms, firewall });
   const two = yield* inProcessServer({
@@ -71,6 +71,11 @@ const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
     firewall,
     database: one.database,
   });
+  return [one, two] as const;
+});
+
+/** Every agent signed in to each server of a deployment. */
+const signInAll = Effect.fnUntraced(function* ([one, two]: Deployment) {
   const signIn = (server: typeof one) =>
     Effect.all({
       server: server.signInAs(agents.server),
@@ -79,11 +84,10 @@ const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
       otherUser: server.signInAs(agents.otherUser),
       otherApp: server.signInAs(agents.otherApp),
     });
-  return {
-    servers: [one, two] as const,
-    connections: [yield* signIn(one), yield* signIn(two)] as const,
-  };
+  return [yield* signIn(one), yield* signIn(two)] as const;
 });
+
+type Deployment = Effect.Effect.Success<ReturnType<typeof deployment>>;
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -226,7 +230,7 @@ it.prop(
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {
-      const { connections } = yield* deployment(rule);
+      const connections = yield* signInAll(yield* deployment(rule));
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];
       for (const { server, author, target, fields } of steps) {
@@ -297,7 +301,8 @@ it.prop(
   ],
   ([sends, checked]) =>
     Effect.gen(function* () {
-      const { connections } = yield* deployment(checked ? rule : undefined);
+      const servers = yield* deployment(checked ? rule : undefined);
+      const connections = yield* signInAll(servers);
       const [{ server, first }] = connections;
       const { conversationId } = yield* callTool(first, "send_message", {
         message: say("0"),
@@ -357,7 +362,7 @@ it.prop(
   ],
   ([agentIds, checked]) =>
     Effect.gen(function* () {
-      const { servers } = yield* deployment(checked ? rule : undefined);
+      const servers = yield* deployment(checked ? rule : undefined);
       const results = yield* Effect.forEach(
         agentIds,
         (agentId, index) => {

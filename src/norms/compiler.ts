@@ -214,14 +214,13 @@ function messageError(
     return ":max-per-instance takes a positive integer.";
   }
 
-  const { clearFacts = [], setFacts = {} } = effect ?? {};
-  const tests = precondition === undefined ? [] : testsIn(precondition);
-  const namedFacts = [...tests.flatMap(factsIn), ...clearFacts];
+  const namedFacts = factsNeeded(message);
   if (!namedFacts.every((fact) => factTypes.has(fact))) {
     return "Use only facts that a message sets.";
   }
 
-  const contents = Object.values(setFacts);
+  const tests = precondition === undefined ? [] : testsIn(precondition);
+  const contents = Object.values(effect?.setFacts ?? {});
   const setValues = contents.filter((content) => content !== true);
   const values: readonly Value[] = [...tests.flatMap(valuesIn), ...setValues];
   const fieldValues = values.filter((value) => "field" in value);

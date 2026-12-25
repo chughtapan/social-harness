@@ -39,7 +39,6 @@ it(
           const file = join(sharnessd.directory, path);
           yield* fs.makeDirectory(dirname(file), { recursive: true });
           yield* fs.writeFileString(file, content);
-          return path;
         });
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
@@ -56,12 +55,11 @@ it(
         [{ normsDirectory: "broken" }, "norms directory"],
         [{ normsDirectory: "empty" }, "no norm document"],
       ];
-      const settings = yield* fs.readFileString(
-        join(sharnessd.directory, "settings.json"),
-      );
+      const settingsFile = join(sharnessd.directory, "settings.json");
+      const settings = yield* fs.readFileString(settingsFile);
       for (const [changes, said] of refusals) {
         yield* fs.writeFileString(
-          join(sharnessd.directory, "settings.json"),
+          settingsFile,
           JSON.stringify({ ...JSON.parse(settings), ...changes }),
         );
         const refused = yield* sharnessd.startupFailure();
@@ -69,10 +67,7 @@ it(
         expect(refused.logs).toContain(said);
       }
 
-      yield* fs.writeFileString(
-        join(sharnessd.directory, "settings.json"),
-        settings,
-      );
+      yield* fs.writeFileString(settingsFile, settings);
       yield* sharnessd.configure({
         decisionProvider: { model: "configured-model" },
         normsDirectory: "nested/norms",
