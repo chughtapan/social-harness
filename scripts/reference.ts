@@ -4,12 +4,30 @@
  *
  * With `--check`, write nothing and fail if a page is out of date.
  *
- * Start at {@link main}; {@link PAGES} below it lists each page's sections.
+ * Start at {@link main}; {@link PAGES} above it lists each page's sections.
  */
 import { Order } from "effect";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
+
+/** Each page's sections, in order. */
+const PAGES = {
+  Identity: ["Agent identity"],
+  Messages: ["Messages"],
+  Conversations: ["Conversation events", "Conversation operations"],
+  Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
+  Firewall: ["Firewall rules", "Firewall events"],
+  Monitoring: ["Alert event", "Observations", "Features and signatures"],
+  "Decision provider": ["Questions and answers"],
+  Storage: ["Event store"],
+  Settings: [
+    "Server variables",
+    "MCP variables",
+    "PAP variables",
+    "Decision provider variables",
+  ],
+};
 
 function main() {
   const isCheck = process.argv.includes("--check");
@@ -32,24 +50,6 @@ function main() {
     writeFileSync(path, text);
   }
 }
-
-/** Each page's sections, in order. */
-const PAGES = {
-  Identity: ["Agent identity"],
-  Messages: ["Messages"],
-  Conversations: ["Conversation events", "Conversation operations"],
-  Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
-  Firewall: ["Firewall rules", "Firewall events"],
-  Monitoring: ["Alert event", "Observations", "Features and signatures"],
-  "Decision provider": ["Questions and answers"],
-  Storage: ["Event store"],
-  Settings: [
-    "Server variables",
-    "MCP variables",
-    "PAP variables",
-    "Decision provider variables",
-  ],
-};
 
 function renderPage(
   title: string,

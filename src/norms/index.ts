@@ -25,6 +25,37 @@ export { compileNorms, type Norm, type Norms } from "./compiler.js";
 /** The firewall asks the decision provider about each text rule of a message. */
 export type { TextRule } from "./message-type.js";
 
+const isMessageTypeName = Schema.is(MessageTypeName);
+
+const SKILL_NAME = "norms";
+const SKILL_DESCRIPTION =
+  "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+`;
+
+/** Names one message type of one norm. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+export const MessageTypeRef = Schema.Struct({
+  norm: NormName,
+  type: MessageTypeName,
+});
+/**
+ * Names one message type of one norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeRef = typeof MessageTypeRef.Type;
+
+/** The facts of an instance that has not started. */
+const NO_FACTS: Facts = new Map();
+
 /**
  * One execution of a norm.
  *
@@ -103,8 +134,6 @@ interface Sent {
   readonly sender: unknown;
   readonly fields: Readonly<Record<string, unknown>>;
 }
-
-const isMessageTypeName = Schema.is(MessageTypeName);
 
 /**
  * Checks a message against the instance of its norm.
@@ -186,32 +215,6 @@ export function normsSkill(norms: Norms) {
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
 }
 
-const SKILL_NAME = "norms";
-const SKILL_DESCRIPTION =
-  "Read the server’s norms before sending your first message.";
-const SKILL_INTRODUCTION = `---
-name: ${SKILL_NAME}
-description: ${SKILL_DESCRIPTION}
----
-
-# Norms
-
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
-`;
-
-/** Names one message type of one norm. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
-export const MessageTypeRef = Schema.Struct({
-  norm: NormName,
-  type: MessageTypeName,
-});
-/**
- * Names one message type of one norm.
- *
- * @category Norm definition
- */
-export type MessageTypeRef = typeof MessageTypeRef.Type;
-
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
   instance: Instance,
@@ -221,9 +224,6 @@ function contextOf(
   const facts = instance.state === "active" ? instance.facts : NO_FACTS;
   return { sender: senderRole, fields: content, facts, timestamp };
 }
-
-/** The facts of an instance that has not started. */
-const NO_FACTS: Facts = new Map();
 
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(

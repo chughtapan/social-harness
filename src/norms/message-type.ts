@@ -9,6 +9,18 @@ import { type JSONSchema, Record as Records, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { formats } from "./fields.js";
 
+/** The JSON Schema types of the fields whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "array", "object"];
+
+const validator = new Ajv({
+  allErrors: true,
+  ownProperties: true,
+  addUsedSchema: false,
+});
+for (const [name, isWritten] of Records.toEntries(formats)) {
+  validator.addFormat(name, isWritten);
+}
+
 /** What is wrong with the fields of a message besides its norm and type, in words. */
 export function fieldErrors(
   { fieldsSchema }: MessageType,
@@ -20,15 +32,6 @@ export function fieldErrors(
   }
   const errors = validate.errors ?? [];
   return errors.map(describeFieldError);
-}
-
-const validator = new Ajv({
-  allErrors: true,
-  ownProperties: true,
-  addUsedSchema: false,
-});
-for (const [name, isWritten] of Records.toEntries(formats)) {
-  validator.addFormat(name, isWritten);
 }
 
 /** What one field may contain, from its description. The decision provider judges it. */
@@ -63,9 +66,6 @@ export function textRulesOf({
   }
   return rules;
 }
-
-/** The JSON Schema types of the fields whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "array", "object"];
 
 /** A message and the instance it is checked against. */
 export interface Context {

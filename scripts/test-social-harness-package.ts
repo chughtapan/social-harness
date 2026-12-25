@@ -5,6 +5,19 @@ import { Console, Data, Effect, Schema } from "effect";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const norm = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
+
+/** The fields of the root `package.json` that the check reads. */
+const PackageManifest = Schema.parseJson(
+  Schema.Struct({
+    name: Schema.String,
+    packageManager: Schema.String,
+  }),
+);
+
+const decodePackageManifest = Schema.decodeUnknown(PackageManifest);
+
 const checkPackedPackage = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const scratch = yield* fs.makeTempDirectoryScoped({
@@ -54,19 +67,6 @@ const checkPackedPackage = Effect.gen(function* () {
   }
   yield* Console.log("social-harness package consumer check passed");
 }).pipe(Effect.scoped, Effect.withSpan("packedPackageCheck"));
-
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const norm = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
-
-/** The fields of the root `package.json` that the check reads. */
-const PackageManifest = Schema.parseJson(
-  Schema.Struct({
-    name: Schema.String,
-    packageManager: Schema.String,
-  }),
-);
-
-const decodePackageManifest = Schema.decodeUnknown(PackageManifest);
 
 /** A check of the packed package that did not hold. */
 class PackCheckError extends Data.TaggedError("PackCheckError")<{

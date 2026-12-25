@@ -34,6 +34,9 @@ import {
   valuesIn,
 } from "./message-type.js";
 
+/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
+const RESERVED = ["type", "sender", "recipient"];
+
 /** The norms a server compiled from its documents. */
 export interface Norms {
   readonly published: ReadonlyArray<Norm & { readonly document: string }>;
@@ -217,9 +220,6 @@ function messageError(
   }
   return undefined;
 }
-
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
-const RESERVED = ["type", "sender", "recipient"];
 
 function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
