@@ -40,6 +40,18 @@ import {
 import { type Instance, type Norm, updateInstance } from "./norms/index.js";
 
 /**
+ * The longest a read may wait for something new. Clients and proxies commonly
+ * give up on a request after about a minute, so this stays below that.
+ */
+export const MAXIMUM_WAIT_SECONDS = 50;
+
+const EMPTY_CONVERSATION: Conversation = {
+  awaitingReply: false,
+  closed: false,
+  active: new Map(),
+};
+
+/**
  * The shared conversation operations used by both adapters.
  *
  * @category Conversation operations
@@ -178,12 +190,6 @@ interface ConversationReadEventsParams extends StoreReadEventsParams {
 }
 
 /**
- * The longest a read may wait for something new. Clients and proxies commonly
- * give up on a request after about a minute, so this stays below that.
- */
-export const MAXIMUM_WAIT_SECONDS = 50;
-
-/**
  * A receipt as stored, with the conversation it was recorded on.
  *
  * @category Conversation operations
@@ -220,12 +226,6 @@ interface Conversation extends ConversationState {
   readonly active: ReadonlyMap<string, Instance>;
   readonly cursor?: string;
 }
-
-const EMPTY_CONVERSATION: Conversation = {
-  awaitingReply: false,
-  closed: false,
-  active: new Map(),
-};
 
 /**
  * Checks the message and stores it with its result, allowed or blocked. The

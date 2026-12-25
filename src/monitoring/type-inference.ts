@@ -10,6 +10,10 @@ import { checkedMessage } from "../events.js";
 import { type ConversationId, type Message, senderRole } from "../messages.js";
 import { MessageTypeRef, type Norms } from "../norms/index.js";
 
+const decodeInferredTypes = Schema.decodeUnknownSync(
+  Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
+);
+
 /**
  * The types inferred for an allowed `say`, and nothing for any other message.
  * A `say` without stored types has none, unless `settings` are given to infer
@@ -60,10 +64,6 @@ interface TypeInference extends TypeInferenceSettings {
 function isSay({ norm, type }: Message["fields"]) {
   return norm === "message" && type === "say";
 }
-
-const decodeInferredTypes = Schema.decodeUnknownSync(
-  Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
-);
 
 /** Asks which types a stored `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (

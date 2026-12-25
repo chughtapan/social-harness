@@ -20,6 +20,8 @@ import {
   type TypeInferenceSettings,
 } from "./type-inference.js";
 
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
+
 /**
  * A stored message with its firewall result.
  *
@@ -116,8 +118,6 @@ function observationsFrom(
   }));
   return [untyped, ...typed];
 }
-
-const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /** Starts or ends the instance of a message with this type. Returns which it did. */
 function updateInstance(

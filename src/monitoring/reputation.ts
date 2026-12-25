@@ -5,6 +5,13 @@ import type { AgentCard } from "../messages.js";
 import { createCounter, type MonitoringValue, subjectKey } from "./features.js";
 import { instanceKey, type MonitoringObservation } from "./observations.js";
 
+/** How long a client can leave the server's last message of an instance unanswered. */
+const SILENCE = Duration.toMillis("30 minutes");
+/** The share of instances an abuser is assumed to abandon. */
+export const ABUSER_ABANDONMENT = 0.8;
+/** The score at which the walk is 99% sure of an abuser, at a 5% chance of a false one. It rises no further. */
+const HIGHEST_SCORE = Math.log(0.99 / 0.05);
+
 /**
  * Each client's score over its whole history: 0 for a clean record, higher
  * with each instance it abandons and lower with each it completes.
@@ -128,10 +135,3 @@ function updateOpenInstance(
   }
   return false;
 }
-
-/** How long a client can leave the server's last message of an instance unanswered. */
-const SILENCE = Duration.toMillis("30 minutes");
-/** The share of instances an abuser is assumed to abandon. */
-export const ABUSER_ABANDONMENT = 0.8;
-/** The score at which the walk is 99% sure of an abuser, at a 5% chance of a false one. It rises no further. */
-const HIGHEST_SCORE = Math.log(0.99 / 0.05);

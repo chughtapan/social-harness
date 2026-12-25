@@ -13,6 +13,17 @@ import {
 } from "./in-process-server.js";
 import { poppyAgent, type RequestOptions } from "./poppy-agent.js";
 
+/** The company's identifier, which Session JWTs name as their audience. */
+export const COMPANY = "https://company.test";
+
+/** The public URL the endpoint is served under. No listener answers it. */
+export const POPPY_URL = "https://company.test/poppy";
+
+/** A JSON object a response carries. */
+export const JsonBody = Schema.parseJson(
+  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+);
+
 /**
  * A server, as `inProcessServer` makes it with `options`, its server agent
  * Alice signed in, its Poppy endpoint, and a personal agent. `call` sends the endpoint a
@@ -59,17 +70,6 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     });
   return { ...opened, alice, agent, endpoint, call, send };
 });
-
-/** The company's identifier, which Session JWTs name as their audience. */
-export const COMPANY = "https://company.test";
-
-/** The public URL the endpoint is served under. No listener answers it. */
-export const POPPY_URL = "https://company.test/poppy";
-
-/** A JSON object a response carries. */
-export const JsonBody = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-);
 
 /** A PAP agent's plain text input. */
 export const text = (words: string) => ({

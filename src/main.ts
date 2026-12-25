@@ -36,6 +36,14 @@ import {
   startupError,
 } from "./settings.js";
 
+/** The usage text, which says where the settings are described. */
+const HELP_MESSAGE = [
+  "Usage: sharnessd [--help]",
+  "",
+  "The server reads its settings from SHARNESS_* environment variables.",
+  "skills/setup/references/settings.md in this package describes them.",
+].join("\n");
+
 /** Runs the command line, and prints an expected startup failure as one line. */
 function main() {
   const args = process.argv.slice(2);
@@ -52,14 +60,6 @@ function main() {
     NodeRuntime.runMain(exitUnsuccessfully(HELP_MESSAGE));
   }
 }
-
-/** The usage text, which says where the settings are described. */
-const HELP_MESSAGE = [
-  "Usage: sharnessd [--help]",
-  "",
-  "The server reads its settings from SHARNESS_* environment variables.",
-  "skills/setup/references/settings.md in this package describes them.",
-].join("\n");
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 function serve() {

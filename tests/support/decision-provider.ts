@@ -6,6 +6,11 @@ import type {
   DecisionResponse,
 } from "../../src/decision-provider.js";
 
+/** The part of a request's state that names its rules. */
+const StateRules = Schema.Struct({
+  rules: Schema.Array(Schema.Struct({ id: Schema.String })),
+});
+
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];
 
@@ -45,8 +50,3 @@ function ruleIdsOf(request: DecisionRequest): readonly string[] {
   const { rules } = Schema.decodeUnknownSync(StateRules)(state);
   return rules.map((rule) => rule.id);
 }
-
-/** The part of a request's state that names its rules. */
-const StateRules = Schema.Struct({
-  rules: Schema.Array(Schema.Struct({ id: Schema.String })),
-});

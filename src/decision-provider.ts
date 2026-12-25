@@ -17,6 +17,34 @@ import {
 } from "effect";
 import { SK as takeSecond } from "effect/Function";
 
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
+
+/**
+ * The provider's response: for each question, the choice it made and the
+ * probability it gave each choice. Other fields in the response are ignored.
+ */
+const decisionResponse = Schema.Struct({
+  answers: Schema.Record({
+    key: Schema.NonEmptyTrimmedString,
+    value: Schema.Struct({
+      choice: Schema.NonEmptyTrimmedString,
+      probabilities: Schema.Record({
+        key: Schema.NonEmptyTrimmedString,
+        value: Schema.Number.pipe(Schema.between(0, 1)),
+      }),
+    }),
+  }),
+});
+/**
+ * A decoded provider response.
+ */
+export type DecisionResponse = typeof decisionResponse.Type;
+
+const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
+
+/** The largest response body that is read, in bytes. */
+const MAXIMUM_RESPONSE_BYTES = 1_048_576;
+
 /**
  * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
  *
@@ -242,31 +270,6 @@ const askJev = Effect.fn("Jev.answer")(function* (
   );
 });
 
-const JEV_URL = "https://api.typesafe.ai/v1/systemone";
-
-/**
- * The provider's response: for each question, the choice it made and the
- * probability it gave each choice. Other fields in the response are ignored.
- */
-const decisionResponse = Schema.Struct({
-  answers: Schema.Record({
-    key: Schema.NonEmptyTrimmedString,
-    value: Schema.Struct({
-      choice: Schema.NonEmptyTrimmedString,
-      probabilities: Schema.Record({
-        key: Schema.NonEmptyTrimmedString,
-        value: Schema.Number.pipe(Schema.between(0, 1)),
-      }),
-    }),
-  }),
-});
-/**
- * A decoded provider response.
- */
-export type DecisionResponse = typeof decisionResponse.Type;
-
-const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
-
 /** Reads the body as text, and fails once it passes the largest size. */
 function readBody(response: HttpClientResponse.HttpClientResponse) {
   return Effect.gen(function* () {
@@ -291,6 +294,3 @@ function readBody(response: HttpClientResponse.HttpClientResponse) {
     return text + decoder.decode();
   });
 }
-
-/** The largest response body that is read, in bytes. */
-const MAXIMUM_RESPONSE_BYTES = 1_048_576;

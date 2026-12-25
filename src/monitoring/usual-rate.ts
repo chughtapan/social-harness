@@ -2,6 +2,14 @@
 
 import { Duration } from "effect";
 
+/** One hour, in milliseconds. */
+const HOUR = Duration.toMillis("1 hour");
+
+/** How much weight an hour keeps in the average an hour later. It halves in a day. */
+const HOURLY_DECAY = 2 ** (-1 / 24);
+/** How many times faster than the usual rate a running sum drains. */
+const DRAIN = 2;
+
 /** A running sum that has seen no increase. */
 export function createRunningSum(): RunningSum {
   const usualRate: UsualRate = { average: 0, recent: [0, 0, 0] };
@@ -52,11 +60,3 @@ function endHour(rate: UsualRate) {
   rate.average = rate.average * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
   rate.recent = [middle, latest, 0];
 }
-
-/** One hour, in milliseconds. */
-const HOUR = Duration.toMillis("1 hour");
-
-/** How much weight an hour keeps in the average an hour later. It halves in a day. */
-const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate a running sum drains. */
-const DRAIN = 2;
