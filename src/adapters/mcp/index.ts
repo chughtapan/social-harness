@@ -337,7 +337,7 @@ const sendMessage = Effect.fnUntraced(function* (
   if (result.type === "blocked" && sender === "server") {
     return yield* new MessageBlocked({ feedback: result.feedback });
   }
-  return { conversationId: result.conversationId };
+  return { conversationId: sendingIn };
 });
 
 /** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */

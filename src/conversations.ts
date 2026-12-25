@@ -61,13 +61,11 @@ type OperationError =
 /** @category Conversation operations */
 interface SendAllowedResult {
   readonly type: "allowed";
-  readonly conversationId: ConversationId;
 }
 
 /** @category Conversation operations */
 interface SendBlockedResult {
   readonly type: "blocked";
-  readonly conversationId: ConversationId;
   readonly feedback: readonly string[];
 }
 
@@ -261,7 +259,7 @@ function send(
     const saveIfUnchanged = Effect.gen(function* () {
       yield* store.unchangedSince(id, decision.cursor);
       yield* store.append([...decision.events, ...receipt(id)]);
-      return { ...decision.result, conversationId: id };
+      return decision.result;
     });
     return yield* store.withConversationLock(id, saveIfUnchanged);
   });

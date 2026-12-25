@@ -359,6 +359,7 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
   }
   const sending = send(conversationId, { id, sender, fields });
   const result = yield* sending.pipe(
+    Effect.map((sent) => ({ ...sent, conversationId })),
     Effect.catchTag("ConversationError", ({ type }) =>
       Effect.succeed({ type }),
     ),
@@ -724,8 +725,8 @@ const performPost = Effect.fnUntraced(function* (
   const message = { id: post.id, sender: client, fields };
   // An owned conversation has its ID. A start gets a new one.
   const conversationId = id ?? (yield* newConversationId);
-  const result = yield* conversations.send(conversationId, message, receipt);
-  return result.conversationId;
+  yield* conversations.send(conversationId, message, receipt);
+  return conversationId;
 });
 
 /** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
