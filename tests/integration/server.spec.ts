@@ -46,6 +46,10 @@ it(
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
       yield* write("empty/norms/notes.json", "not a norm document");
       yield* write("unsigned/signatures/busy-client.json", "{}");
+      yield* write(
+        "unpublished/signatures/busy-client.json",
+        `{"type":"threshold","feature":"client-message-type-load","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
+      );
       const directory = (name: string) => ({
         SHARNESS_DIRECTORY: join(sharnessd.directory, name),
       });
@@ -67,6 +71,7 @@ it(
         [directory("broken"), "norms directory"],
         [directory("empty"), "no norm document"],
         [directory("unsigned"), "signatures directory"],
+        [directory("unpublished"), "busy-client names ping.ask"],
       ];
       for (const [changes, said] of refusals) {
         const refused = yield* sharnessd.startupFailure(changes);

@@ -6,17 +6,18 @@
  */
 import { Effect, Predicate } from "effect";
 import type { ConversationMessageEvent } from "./events.js";
+import type { AgentCard } from "./messages.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { type AgentCard, type Message, senderRole } from "./messages.js";
 import {
   checkNorm,
   type Instance,
-  type Norms,
+  type ParsedMessage,
   type TextRule,
+  textRulesFor,
 } from "./norms/index.js";
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
@@ -60,12 +61,8 @@ export function firewall(rules: readonly FirewallRule[]) {
     sent: ConversationMessageEvent,
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
-    const { sender, fields } = sent.message;
-    const feedback = checkNorm(
-      context.instance,
-      { sender: senderRole(sender), fields },
-      sent.timestamp,
-    );
+    const { instance, message } = context;
+    const feedback = checkNorm(message, sent.timestamp, instance);
     if (feedback.length > 0) {
       return { type: "blocked", feedback };
     }
@@ -87,8 +84,10 @@ export function firewall(rules: readonly FirewallRule[]) {
  */
 interface FirewallCtx {
   readonly client: AgentCard;
-  /** The message’s own norm instance, new or active. */
-  readonly instance: Instance;
+  /** The message being checked. */
+  readonly message: ParsedMessage;
+  /** The active instance of the message’s norm, if there is one. */
+  readonly instance?: Instance;
   /** All active instances in the conversation. */
   readonly activeInstances: readonly Instance[];
 }
@@ -113,7 +112,6 @@ interface FirewallBlockedResult {
 
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  textRulesFor: Norms["textRulesFor"],
   settings: CheckSettings,
 ) {
   const {
@@ -123,14 +121,13 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   } = settings;
   const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const context: TextRuleContext = {
-    textRulesFor,
     provider,
     minimumProbability,
     permits,
   };
   return {
-    check: ({ message }: ConversationMessageEvent, { instance }: FirewallCtx) =>
-      checkTextRules(context, message, instance),
+    check: (sent: ConversationMessageEvent, firewallContext: FirewallCtx) =>
+      checkTextRules(context, sent, firewallContext),
   } satisfies FirewallRule;
 });
 
@@ -142,7 +139,6 @@ interface CheckSettings {
 
 /** What the text rule checks of one server share. */
 interface TextRuleContext {
-  readonly textRulesFor: Norms["textRulesFor"];
   readonly provider: DecisionProvider;
   readonly minimumProbability: number;
   /** One permit for each check that may run at once. */
@@ -151,22 +147,23 @@ interface TextRuleContext {
 
 const checkTextRules = Effect.fn("checkTextRules")(function* (
   context: TextRuleContext,
-  { fields, sender }: Message,
-  instance: Instance,
+  sent: ConversationMessageEvent,
+  { message, instance }: FirewallCtx,
 ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-  const rules = context.textRulesFor(fields);
+  const rules = textRulesFor(message);
   if (rules.length === 0) {
     return { type: "allowed" };
   }
-  if (!isJsonValue(fields)) {
+  const candidate = sent.message.fields;
+  if (!isJsonValue(candidate)) {
     return yield* new DecisionProviderError({ transient: false });
   }
 
-  const { name, description } = instance.norm;
-  const facts = instance.state === "active" ? [...instance.facts.keys()] : [];
+  const { name, description } = message.header.norm;
+  const facts = instance ? [...instance.facts.keys()] : [];
   const state = {
-    sender: senderRole(sender),
-    candidate: fields,
+    sender: message.header.sender,
+    candidate,
     instance: { norm: name, description, facts },
   };
   const asking = askProvider(context, rules, state);

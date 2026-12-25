@@ -1,6 +1,6 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
-import { Effect, Schema } from "effect";
+import { Effect, Either, Schema } from "effect";
 import type { Store } from "../database.js";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
@@ -8,12 +8,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import {
-  messageTypeOf,
-  MessageTypeRef,
-  type Norm,
-  type Norms,
-} from "../norms/index.js";
+import { MessageTypeRef, type Norms, parseMessage } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -55,7 +50,7 @@ export function createObservationReader(
     norms: norms.filter(({ name }) => name !== "message"),
   };
   const state: ObservationState = {
-    norms: new Map(norms.map((norm) => [norm.name, norm])),
+    norms,
     clients: new Map(),
     activeInstances: new Set(),
   };
@@ -73,8 +68,8 @@ export function createObservationReader(
 
 /** What `createObservationReader` keeps between events. */
 interface ObservationState {
-  /** The published norms, by name. */
-  readonly norms: ReadonlyMap<string, Norm>;
+  /** The published norms. */
+  readonly norms: Norms["published"];
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
   /** The active instances, by their key. */
@@ -122,12 +117,13 @@ function observationsFrom(
 /** Starts or ends the instance of a message with this type. Returns which it did. */
 function updateInstance(
   { norms, activeInstances }: ObservationState,
-  { conversationId }: ConversationMessageEvent,
-  { norm: name, type }: MessageTypeRef,
+  { conversationId, message }: ConversationMessageEvent,
+  messageType: MessageTypeRef,
 ) {
-  const norm = norms.get(name);
-  const effect = norm && messageTypeOf(norm, type)?.definition.effect;
-  const key = instanceKey(conversationId, name);
+  const { sender } = message;
+  const parsed = parseMessage(norms, { sender, fields: messageType });
+  const effect = Either.getOrUndefined(parsed)?.header.messageType.effect;
+  const key = instanceKey(conversationId, messageType.norm);
   const isActive = activeInstances.has(key);
   const startsInstance = effect?.startInstance === true && !isActive;
   const endsInstance =

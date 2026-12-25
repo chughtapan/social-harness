@@ -9,6 +9,9 @@ import { type JSONSchema, Record as Records, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { formats } from "./fields.js";
 
+/** The JSON Schema types of the fields whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "array", "object"];
+
 const validator = new Ajv({
   allErrors: true,
   ownProperties: true,
@@ -31,10 +34,42 @@ export function fieldErrors(
   return errors.map(describeFieldError);
 }
 
+/** What one field may contain, from its description. The decision provider judges it. */
+export interface TextRule {
+  readonly field: string;
+  readonly id: string;
+  readonly text: string;
+}
+
+/**
+ * One text rule for each top-level string, list or record field of the
+ * message type that has a description. Numbers and booleans are not judged.
+ */
+export function textRulesOf(
+  norm: NormName,
+  { name, fieldsSchema }: MessageType,
+): readonly TextRule[] {
+  const rules: TextRule[] = [];
+  for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
+    const type = "type" in schema ? schema.type : undefined;
+    const { description } = schema;
+    if (description === undefined || !JUDGED.includes(String(type))) {
+      continue;
+    }
+    const subject = type === "array" ? `each item of ${field}` : field;
+    rules.push({
+      field,
+      id: `${norm}.${name}.${field}`,
+      text: `${subject} must contain only what its description says: ${description}`,
+    });
+  }
+  return rules;
+}
+
 /** A message and the instance it is checked against. */
 export interface Context {
   readonly sender: "client" | "server";
-  readonly fields: Readonly<Record<string, unknown>>;
+  readonly content: Readonly<Record<string, unknown>>;
   readonly facts: Facts;
   readonly timestamp: number;
 }
@@ -200,8 +235,8 @@ function testPasses(test: Test, context: Context): boolean {
 /** The value in the message or instance. A fact that is not set has none. */
 function valueOf(item: Value, context: Context): unknown {
   if ("field" in item) {
-    return Object.hasOwn(context.fields, item.field)
-      ? context.fields[item.field]
+    return Object.hasOwn(context.content, item.field)
+      ? context.content[item.field]
       : undefined;
   }
   if ("fact" in item) {
@@ -287,6 +322,8 @@ interface FollowingMessageType extends BaseMessageType {
 
 /** @category Norm definition */
 interface BaseMessageType {
+  /** Identifies the message type within its norm. */
+  readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
 }

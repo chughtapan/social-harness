@@ -14,6 +14,7 @@ import {
   Option,
   Order,
   Predicate,
+  Record as Records,
   Schema,
 } from "effect";
 import { basename, join, resolve } from "node:path";
@@ -200,6 +201,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
     readSignatures(join(directory, "signatures")),
     invalidDirectory("signatures"),
   );
+  yield* checkSignatures(norms, signatures);
   const contents: DirectoryContents = {
     norms,
     signatures,
@@ -265,6 +267,35 @@ function readSignatures(directory: string) {
     }
     return yield* decodeSignatures(Object.fromEntries(signatures));
   });
+}
+
+/** Fails if a signature names a norm or message type that is not published. */
+function checkSignatures(
+  { published }: typeof messageNorms,
+  signatures: typeof signatureSettings.Type = {},
+) {
+  const names = new Set<string>();
+  for (const { name, messageTypes } of published) {
+    names.add(name);
+    messageTypes.forEach((type) => names.add(`${name}.${type.name}`));
+  }
+  return Effect.forEach(
+    Records.toEntries(signatures),
+    ([signature, setting]) => {
+      let named: string | undefined;
+      if (setting.type === "unfinished-instances") {
+        named = setting.norm;
+      } else if ("messageType" in setting) {
+        named = `${setting.messageType.norm}.${setting.messageType.type}`;
+      }
+      return named === undefined || names.has(named)
+        ? Effect.void
+        : settingsError(
+            `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
+          );
+    },
+    { concurrency: 1, discard: true },
+  );
 }
 
 /** The decision provider's settings, if its model is set. */
