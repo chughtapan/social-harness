@@ -120,18 +120,19 @@ const createMissingTable = Effect.fnUntraced(function* (
   }>`SELECT to_regclass('events') IS NOT NULL
     AND to_regclass('events_deduplication') IS NOT NULL
     AND to_regclass('events_by_type') IS NOT NULL AS ready`;
-  if (!schema?.ready) {
-    yield* sql`CREATE TABLE IF NOT EXISTS events (
-      position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-      conversation_id text NOT NULL,
-      occurred_at_ms bigint NOT NULL,
-      payload jsonb NOT NULL
-    )`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
-    yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
-    yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
+  if (schema?.ready) {
+    return;
   }
+  yield* sql`CREATE TABLE IF NOT EXISTS events (
+    position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conversation_id text NOT NULL,
+    occurred_at_ms bigint NOT NULL,
+    payload jsonb NOT NULL
+  )`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
+  yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
 });
 
 const appendBatch = Effect.fnUntraced(function* (
@@ -190,7 +191,7 @@ const scanPage = Effect.fnUntraced(function* (
     conditions.push(eq(events.conversationId, conversationId));
   }
   if (client !== undefined) {
-    const owner = firstSender(db, events.conversationId);
+    const owner = firstSender(db);
     const clientJson = JSON.stringify(client);
     conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
   }
@@ -248,11 +249,8 @@ function namedMessage(db: Database) {
     .limit(1);
 }
 
-/** The first message identifies the client, even when blocked or earlier than the cursor. */
-function firstSender(
-  db: Database,
-  conversationId: ConversationId | typeof events.conversationId,
-) {
+/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(db: Database) {
   const opening = alias(events, "opening");
   return db
     .select({
@@ -261,7 +259,7 @@ function firstSender(
     .from(opening)
     .where(
       and(
-        eq(opening.conversationId, conversationId),
+        eq(opening.conversationId, events.conversationId),
         expression`${opening.payload} ->> 'type' = 'message'`,
       ),
     )

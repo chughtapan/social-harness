@@ -129,7 +129,6 @@ const CheckedMessage = Schema.Union(
   Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
 );
 const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
-const isStateEvent = Schema.is(ConversationStateEvent);
 
 /** What a participant in the conversation sees of the event at a position. */
 export function visibleTo(
@@ -177,9 +176,7 @@ export function checkedMessage(event: BaseEvent) {
 }
 
 /** A closure ends the conversation for both participants. */
-export function isClosure(event: BaseEvent): event is ConversationStateEvent {
-  return event.type === "state" && isStateEvent(event);
-}
+export const isClosure = Schema.is(ConversationStateEvent);
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
