@@ -42,11 +42,14 @@ the location of `SHARNESS_API_KEY`. Compose reads both credentials from
 
 ## Connect an existing server
 
-For shadow mode, find where the server records client messages and final
-replies. If it doesn’t already forward them, copy them to
-[`POST /pap/messages`](../../docs/adapters/pap.md#post-papmessages) in conversation
-order. Let the server deliver messages without waiting for or applying the
-firewall’s decision. See the [meeting booking example](references/shadow.md).
+In shadow mode, the server delivers messages without waiting for or applying
+the firewall's decision. A `blocked` decision shows what the firewall would
+have stopped. Neither agent receives firewall feedback.
 
-Confirm that Grafana shows both directions of a new exchange. If you can’t
-connect the server, tell the owner what’s missing.
+To enable shadow mode, find where the server records client messages and
+final replies. If it doesn't already forward them, copy them to
+[`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
+in conversation order. See the [meeting request example](references/shadow.md).
+
+Confirm that Grafana shows both directions of a new exchange. If you can't
+connect the server, tell the owner what's missing.

@@ -1,11 +1,8 @@
 # A meeting request in shadow mode
 
 The Client Agent asks to meet about a thesis outline. The Server Agent
-offers two times. The PAP server delivers both messages as usual.
-
-In the background, the PAP server sends a copy of each message to
-[`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages)
-in conversation order.
+offers two times. The PAP server delivers both messages as usual and
+sends Social Harness a copy of each in the background.
 
 ## Copy of the meeting request
 
@@ -35,9 +32,6 @@ in conversation order.
 }
 ```
 
-The [PAP adapter](../../../docs/adapters/pap.md#messages) maps both messages
-to `message.say`. With the default settings, Grafana counts one incoming
-message, one outgoing message and two allowed decisions.
-
-In shadow mode, a `blocked` decision shows what the firewall would have
-stopped. Neither agent receives firewall feedback.
+The PAP adapter maps both messages to `say` under the `message` norm.
+With the default settings, Grafana counts one incoming message, one outgoing
+message and two allowed decisions.
