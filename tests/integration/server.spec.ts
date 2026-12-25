@@ -63,6 +63,7 @@ it(
           },
           "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
         ],
+        [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("nested"), "norms describe"],
         [directory("broken"), "The norms are invalid"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
@@ -77,6 +78,7 @@ it(
 
       const served = {
         SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
+        SHARNESS_INFER_MESSAGE_TYPES: "true",
         ...directory("nested"),
       };
       const running = yield* sharnessd.start(served);

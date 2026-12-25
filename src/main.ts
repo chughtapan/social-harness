@@ -13,7 +13,7 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, Effect, Layer, Option } from "effect";
+import { Config, Console, Effect, Fiber, Layer, Option } from "effect";
 import express, { type Express } from "express";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
@@ -31,7 +31,7 @@ import {
 } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { monitor } from "./monitoring/index.js";
+import { startMonitoring } from "./monitoring/index.js";
 import {
   Settings,
   type SettingsError,
@@ -79,7 +79,7 @@ function serve() {
       norms.published,
       rules,
     );
-    const monitoring = yield* prepareMonitoring(store);
+    const monitoring = yield* monitorEvents(store);
 
     // HTTP is served in the background, and monitoring keeps the process running.
     yield* serveAdapters(conversations);
@@ -107,32 +107,41 @@ function databaseUnavailable() {
 /** The rule that has the decision provider judge the fields the norms describe, if any does. */
 function firewallRules() {
   return Effect.gen(function* () {
-    const { norms, decisionProvider } = yield* Settings;
-    if (decisionProvider === undefined || !norms.hasTextRules) {
+    const { norms } = yield* Settings;
+    const settings = yield* decisionProvider();
+    if (settings === undefined || !norms.hasTextRules) {
       return [];
     }
-    const client = jevClient(decisionProvider.key, decisionProvider);
-    const provider = makeDecisionProvider(client);
-    const settings = { ...decisionProvider, provider };
     return [yield* textRuleCheck(settings)];
   });
 }
 
-/**
- * Returns the monitoring to run once the server is listening. Its history
- * ends at the last event stored now. With no signatures it only waits.
- */
-function prepareMonitoring(store: EventStore) {
+/** Starts monitoring, and returns an effect that waits for it. Without signatures the effect only waits. */
+function monitorEvents(store: EventStore) {
   return Effect.gen(function* () {
-    const { norms, signatures } = yield* Settings;
+    const { norms, signatures, inferMessageTypes } = yield* Settings;
     if (signatures === undefined) {
       return Effect.never;
     }
-    const historyEnd = yield* Effect.mapError(
-      store.lastCursor,
+    const typeInference = inferMessageTypes
+      ? yield* decisionProvider()
+      : undefined;
+    const monitoring = yield* Effect.mapError(
+      startMonitoring(store, norms.published, signatures, typeInference),
       databaseUnavailable,
     );
-    return monitor(store, historyEnd, signatures, norms.published);
+    return Fiber.join(monitoring);
+  });
+}
+
+/** The decision provider with its settings, if they are set. */
+function decisionProvider() {
+  return Effect.map(Settings, ({ decisionProvider: settings }) => {
+    if (settings === undefined) {
+      return undefined;
+    }
+    const client = jevClient(settings.key, settings);
+    return { ...settings, provider: makeDecisionProvider(client) };
   });
 }
 

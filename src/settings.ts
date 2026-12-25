@@ -39,6 +39,10 @@ const serverEnvironment = Config.all({
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
+  /** Default false. Whether monitoring infers the message types of a `say`. */
+  SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
+    "SHARNESS_INFER_MESSAGE_TYPES",
+  ).pipe(Config.withDefault(false)),
   /** Default true. Whether the server publishes the built-in `message` norm. */
   SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
     Config.withDefault(true),
@@ -132,12 +136,18 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
   }
+  if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
+    return yield* settingsError(
+      "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+    );
+  }
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
     databaseUrl: server.SHARNESS_DATABASE_URL,
     adapters: server.SHARNESS_ADAPTERS,
     decisionProvider,
+    inferMessageTypes: server.SHARNESS_INFER_MESSAGE_TYPES,
     norms,
     ...directory,
   };
