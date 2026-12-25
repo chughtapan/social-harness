@@ -16,7 +16,7 @@ import {
 } from "../norms/index.js";
 import {
   type CheckedMessage,
-  inferredTypesOf,
+  readInferredTypes,
   type TypeInferenceSettings,
 } from "./type-inference.js";
 
@@ -33,16 +33,25 @@ export type MonitoringObservation =
  * Returns a function that takes the stored events in append order and gives the
  * observations of each. A message starts an instance only when its conversation
  * has no active one of the norm, and ends only an active one. A type its norm
- * does not publish does neither. Each inferred type is one more observation.
- * Only with `infers` does the function infer the types of a `say` that has none
+ * does not publish does neither. With `typeInference`, a `say` has its inferred types in place
+ * of the one it names, and each is one more observation. Only with `infers` does the function infer the types of a `say` that has none
  * stored.
  */
-export function observationReader(
+export function createObservationReader(
   store: Store,
-  { norms, typeInference }: ObservationSettings,
+  {
+    norms,
+    typeInference,
+  }: {
+    readonly norms: Norms["published"];
+    readonly typeInference?: TypeInferenceSettings;
+  },
 ) {
-  const inferable = norms.filter(({ name }) => name !== "message");
-  const context: ObservationContext = {
+  const inference = typeInference && {
+    ...typeInference,
+    norms: norms.filter(({ name }) => name !== "message"),
+  };
+  const state: ObservationState = {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
     clients: new Map(),
     activeInstances: new Set(),
@@ -52,25 +61,15 @@ export function observationReader(
     if (checked === undefined) {
       return [];
     }
-    const settings = infers
-      ? typeInference && { ...typeInference, norms: inferable }
-      : undefined;
+    const settings = infers ? inference : undefined;
     const inferredTypes =
-      typeInference && (yield* inferredTypesOf(store, checked, settings));
-    return observationsOf(context, checked, inferredTypes);
+      inference && (yield* readInferredTypes(store, checked, settings));
+    return observationsFrom(state, checked, inferredTypes);
   });
 }
 
-/** What says the types of a server's messages and what each does. */
-interface ObservationSettings {
-  /** The published norms. */
-  readonly norms: Norms["published"];
-  /** Given when a `say` has its inferred types in place of the one it names. */
-  readonly typeInference?: TypeInferenceSettings;
-}
-
-/** What `observationReader` keeps between events. */
-interface ObservationContext {
+/** What `createObservationReader` keeps between events. */
+interface ObservationState {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
@@ -79,12 +78,12 @@ interface ObservationContext {
   readonly activeInstances: Set<string>;
 }
 
-function observationsOf(
-  context: ObservationContext,
+function observationsFrom(
+  state: ObservationState,
   checked: CheckedMessage,
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
-  const { clients } = context;
+  const { clients } = state;
   const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
@@ -104,7 +103,7 @@ function observationsOf(
   const allowed = { ...observed, result: checked.type };
   if (inferredTypes === undefined) {
     const messageType = decodeMessageType(message.fields);
-    const instance = updateInstance(context, sent, messageType);
+    const instance = updateInstance(state, sent, messageType);
     return [{ ...allowed, messageType, ...instance }];
   }
   const untyped = { ...allowed, startsInstance: false, endsInstance: false };
@@ -112,7 +111,7 @@ function observationsOf(
     ...allowed,
     startsConversation: false,
     messageType,
-    ...updateInstance(context, sent, messageType),
+    ...updateInstance(state, sent, messageType),
   }));
   return [untyped, ...typed];
 }
@@ -121,7 +120,7 @@ const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /** Starts or ends the instance of a message with this type. Returns which it did. */
 function updateInstance(
-  { norms, activeInstances }: ObservationContext,
+  { norms, activeInstances }: ObservationState,
   { conversationId }: ConversationMessageEvent,
   { norm: name, type }: MessageTypeRef,
 ) {

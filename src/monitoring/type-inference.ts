@@ -16,7 +16,7 @@ import { MessageTypeRef, type Norms } from "../norms/index.js";
  * them. When two servers infer the types of one `say`, the key lets one store
  * them, and the other reads them when it tries again.
  */
-export const inferredTypesOf = Effect.fnUntraced(function* (
+export const readInferredTypes = Effect.fnUntraced(function* (
   store: Store,
   checked: CheckedMessage,
   settings?: TypeInference,

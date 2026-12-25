@@ -1,6 +1,6 @@
 /**
  * @file The signatures monitoring runs, and the settings that choose them and
- * their features. Start at {@link signatureRunner}; {@link signatureSettings}
+ * their features. Start at {@link createSignatureRunner}; {@link signatureSettings}
  * is the schema of the settings.
  */
 
@@ -45,7 +45,7 @@ export interface MonitoringFinding {
  * the observation once to each feature in use, then evaluates each signature on
  * what its features returned.
  */
-export function signatureRunner(settings: SignatureSettings) {
+export function createSignatureRunner(settings: SignatureSettings) {
   const features: Features = {
     startedConversations: startedConversations(),
     allowedMessages: allowedMessages(),
