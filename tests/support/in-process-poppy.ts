@@ -64,7 +64,6 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const agent = yield* poppyAgent({ audience: COMPANY });
   const endpoint = yield* clientAgentEndpoints({
     conversations: opened.conversations,
-    store: opened.store,
     norms: opened.norms,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
