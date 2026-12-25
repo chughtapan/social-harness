@@ -7,7 +7,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { MessageTypeRef, type Norm } from "../norms/index.js";
+import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
 
 /**
  * A submitted message of a conversation with a Client Agent.
@@ -104,7 +104,9 @@ function observationOf(
   }
 
   const messageType = decodeMessageType(message.fields);
-  const effect = publishedEffect(norms, messageType);
+  const norm = norms.get(messageType.norm);
+  const effect =
+    norm && messageTypeOf(norm, messageType.type)?.definition.effect;
   return {
     ...observed,
     result: checked.type,
@@ -112,16 +114,4 @@ function observationOf(
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,
   };
-}
-
-/** The effect of a message type, if its norm publishes the type. */
-function publishedEffect(
-  norms: ReadonlyMap<string, Norm>,
-  { norm, type }: MessageTypeRef,
-) {
-  const messageTypes = norms.get(norm)?.messageTypes ?? {};
-  if (!Object.hasOwn(messageTypes, type)) {
-    return undefined;
-  }
-  return messageTypes[type]?.effect;
 }
