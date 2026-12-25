@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
-  conversationEvent,
+  checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
 import { MessageTypeRef, type Norm } from "../norms/index.js";
@@ -83,11 +83,11 @@ function observationOf(
   { norms, clients }: ObservationContext,
   stored: BaseEvent,
 ): MonitoringObservation | undefined {
-  const event = conversationEvent(stored);
-  if (event?.type !== "message") {
+  const checked = checkedMessage(stored);
+  if (!checked) {
     return undefined;
   }
-  const { result, ...sent } = event;
+  const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
   const knownClient = clients.get(conversationId);
@@ -99,15 +99,15 @@ function observationOf(
 
   const startsConversation = knownClient === undefined;
   const observed: ObservedMessage = { ...sent, client, startsConversation };
-  if (result.type === "blocked") {
-    return { ...observed, result: result.type };
+  if (checked.type === "blocked") {
+    return { ...observed, result: checked.type };
   }
 
   const messageType = decodeMessageType(message.fields);
   const effect = publishedEffect(norms, messageType);
   return {
     ...observed,
-    result: result.type,
+    result: checked.type,
     messageTypes: [messageType],
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,

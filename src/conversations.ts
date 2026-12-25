@@ -13,23 +13,26 @@ import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
 import {
   type BaseEvent,
-  type CheckedMessageEvent,
+  checkedMessage,
   type ConversationEvent,
-  conversationEvent,
-  type FeedbackEvent,
-  type FirewallResult,
+  type ConversationMessageEvent,
+  type FirewallEvent,
+  isClosure,
   type Page,
   PAGE_SIZE,
   type ReadEventsParams,
   visibleTo,
 } from "./events.js";
-import { firewall, type FirewallRule } from "./firewall.js";
+import {
+  firewall,
+  type FirewallResult,
+  type FirewallRule,
+} from "./firewall.js";
 import {
   type AgentCard,
   type ConversationId,
   type Message,
   newConversationId,
-  newMsgId,
   type Participant,
   senderRole,
 } from "./messages.js";
@@ -55,9 +58,17 @@ type OperationError =
   | ParseResult.ParseError;
 
 /** @category Conversation operations */
-type SendCheckedResult = FirewallResult & {
+interface SendAllowedResult {
+  readonly type: "allowed";
   readonly conversationId: ConversationId;
-};
+}
+
+/** @category Conversation operations */
+interface SendBlockedResult {
+  readonly type: "blocked";
+  readonly conversationId: ConversationId;
+  readonly feedback: readonly string[];
+}
 
 /** @category Conversation operations */
 interface SendUnavailableResult {
@@ -65,7 +76,7 @@ interface SendUnavailableResult {
 }
 
 /** @category Conversation operations */
-type SendResult = SendCheckedResult | SendUnavailableResult;
+type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 /** @category Conversation operations */
 export interface ConversationState {
@@ -170,12 +181,12 @@ type ServerFirewall = ReturnType<typeof firewall>;
 
 /**
  * A completed check: the conversation's cursor when it was checked, the
- * result, and the events that record it.
+ * result, and the two events that record the message and the result.
  */
 interface Decision {
   readonly cursor: string;
   readonly result: FirewallResult;
-  readonly events: readonly BaseEvent[];
+  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
 }
 
 /** The shared conversation operations used by both adapters. */
@@ -266,8 +277,8 @@ function checkAndStore(
   }
 
   // A rule can take seconds, so the check runs before the database lock.
-  // If the conversation changed in the meantime, check once more, and after a
-  // second change ask the sender to retry.
+  // If another server changed the conversation in the meantime, check once
+  // more, and after a second change ask the sender to retry.
   const decideThenSave = Effect.gen(function* () {
     const decision = yield* deciding;
     if (decision === undefined) {
@@ -333,74 +344,77 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 
   const instance = instanceOf(context.norms, conversation.active, message);
   const sentAt = yield* Clock.currentTimeMillis;
+  const sent: ConversationMessageEvent = {
+    type: "message",
+    conversationId,
+    timestamp: sentAt,
+    message,
+  };
+
   let result: FirewallResult | SendUnavailableResult;
   if (instance === undefined) {
     result = { type: "blocked", feedback: ["Use a published norm."] };
   } else {
     const firewallContext = {
-      conversationId,
       client,
       instance,
       activeInstances: [...conversation.active.values()],
     };
-    const checking = context.serverFirewall.check(
-      message,
-      firewallContext,
-      sentAt,
-    );
+    const checking = context.serverFirewall.check(sent, firewallContext);
     result = yield* Effect.catchAll(checking, unavailable);
   }
   if (result.type === "unavailable") {
     return undefined;
   }
 
-  const checked: CheckedMessageEvent = {
-    type: "message",
-    conversationId,
-    timestamp: sentAt,
-    message,
-    result,
-  };
-  const { cursor } = conversation;
-  if (result.type === "allowed" || message.sender === "server") {
-    return { cursor, result, events: [checked] };
-  }
-
-  const id = yield* newMsgId;
   const decidedAt = yield* Clock.currentTimeMillis;
-  const text = result.feedback.join("\n");
-  const feedback: FeedbackEvent = {
-    type: "feedback",
+  const decision: FirewallEvent = {
+    ...result,
     conversationId,
     timestamp: decidedAt,
-    message: {
-      id,
-      sender: "server",
-      fields: { norm: "message", type: "say", text },
-    },
+    msgId: message.id,
   };
-  return { cursor, result, events: [checked, feedback] };
+  const decided: Decision = {
+    cursor: conversation.cursor,
+    result,
+    events: [sent, decision],
+  };
+  return decided;
 });
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
 const waitForEvents = Effect.fn("waitForEvents")(function* (
   store: Store,
   reader: Participant,
-  { wait = 0, ...params }: ReadEventsParams & { readonly wait?: number } = {},
+  {
+    conversationId,
+    cursor,
+    wait,
+  }: ReadEventsParams & { readonly wait?: number } = {},
   limit: number = PAGE_SIZE,
 ) {
-  const startedAt = yield* Clock.currentTimeMillis;
-  const until = startedAt + wait * 1000;
-  let page = yield* readEvents(store, reader, params, limit);
-  while (
-    page.entries.length === 0 &&
-    (yield* Clock.currentTimeMillis) < until
-  ) {
-    yield* Effect.sleep("250 millis");
-    const { cursor } = page;
-    page = yield* readEvents(store, reader, { ...params, cursor }, limit);
+  const readAfter = (position?: string) =>
+    readEvents(store, reader, { conversationId, cursor: position }, limit);
+  const firstPage = yield* readAfter(cursor);
+  if (firstPage.entries.length > 0 || !wait) {
+    return firstPage;
   }
-  return page;
+
+  let lastEmptyPage = firstPage;
+  const pollUntilEvents = Effect.gen(function* () {
+    let page = firstPage;
+    while (page.entries.length === 0) {
+      lastEmptyPage = page;
+      yield* Effect.sleep("250 millis");
+      page = yield* readAfter(page.cursor);
+    }
+    return page;
+  });
+  return yield* Effect.timeoutTo(pollUntilEvents, {
+    duration: wait * 1000,
+    onTimeout: () => lastEmptyPage,
+    onSuccess: (page) => page,
+  });
 });
 
 const readEvents = Effect.fn("readEvents")(function* (
@@ -410,28 +424,38 @@ const readEvents = Effect.fn("readEvents")(function* (
   limit: number,
 ) {
   const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
+  const nothingNew = { entries, cursor, hasMore: false };
+
   const through = yield* store.latest;
   if (cursor === String(through)) {
-    return { entries, cursor, hasMore: false };
+    return nothingNew;
+  }
+  if (conversationId !== undefined && reader !== "server") {
+    const owner = yield* store.owner(conversationId);
+    if (!isDeepStrictEqual(reader, owner)) {
+      return nothingNew;
+    }
   }
 
-  const client = reader === "server" ? undefined : reader;
+  const readsEveryConversation =
+    reader === "server" || conversationId !== undefined;
+  const client = readsEveryConversation ? undefined : reader;
+  // Each message takes two stored events.
+  const scanLimit = Math.min(PAGE_SIZE, limit * 2 + 2);
   let after = cursor;
   for (;;) {
     const page = yield* store.scan(
       { conversationId, cursor: after },
-      { through, client, limit },
+      { through, client, limit: scanLimit },
     );
     for (const row of page.entries) {
-      const event = visibleTo(reader, row.event);
-      if (event === undefined) {
-        continue;
+      const events = visibleTo(reader, row.event, row.cursor);
+      // A page can end between a client's blocked message and the reply.
+      const unread = events.filter((event) => event.cursor !== cursor);
+      entries.push(...unread);
+      if (entries.length > limit) {
+        return fullPage(entries, limit, cursor);
       }
-      if (entries.length === limit) {
-        const lastCursor = entries.at(-1)?.cursor ?? cursor;
-        return { entries, cursor: lastCursor, hasMore: true };
-      }
-      entries.push({ ...event, cursor: row.cursor });
     }
     if (!page.hasMore) {
       return { entries, cursor: String(through), hasMore: false };
@@ -489,21 +513,21 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let page;
   do {
     page = yield* store.read({ conversationId, cursor });
-    for (const stored of page.entries) {
-      const event = conversationEvent(stored);
-      if (event?.type === "state") {
+    for (const event of page.entries) {
+      if (isClosure(event)) {
         closed = true;
         awaitingReply = false;
         active.clear();
       }
-      if (event?.type !== "message") {
+      const checked = checkedMessage(event);
+      if (!checked) {
         continue;
       }
-      const { message, result, timestamp } = event;
+      const { message, timestamp } = checked.sent.event;
       if (message.sender !== "server") {
         client ??= message.sender;
       }
-      if (result.type === "allowed") {
+      if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);
       }
@@ -551,6 +575,16 @@ function instanceOf(
     return undefined;
   }
   return active.get(norm.name) ?? { state: "new", norm };
+}
+
+function fullPage<T extends { readonly cursor: string }>(
+  entries: readonly T[],
+  limit: number,
+  cursor: string,
+) {
+  const page = entries.slice(0, limit);
+  const lastCursor = page.at(-1)?.cursor ?? cursor;
+  return { entries: page, cursor: lastCursor, hasMore: true };
 }
 
 /** A conversation's lock, and how many sends hold it or wait for it. */

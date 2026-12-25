@@ -88,7 +88,7 @@ export const Participant = Schema.Union(AgentCard, Schema.Literal("server"));
  */
 export type Participant = typeof Participant.Type;
 
-/** The role of a message’s sender. */
+/** The sender role that a message type permits. */
 export function senderRole(sender: Participant) {
   return sender === "server" ? "server" : "client";
 }
@@ -126,18 +126,21 @@ export const newConversationId = Effect.sync(() =>
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const MAXIMUM_TEXT_BYTES = 32_768;
 
-/** Text must fit its JSON representation before the adapter maps it to a message. */
-export const messageText = Schema.String.pipe(
-  // UTF-8 cannot encode unpaired surrogates.
+/** A string with no unpaired surrogates, which UTF-8 cannot encode. */
+const wellFormedString = Schema.String.pipe(
   Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
     identifier: "WellFormedUnicodeString",
   }),
+);
+
+/** Text must fit its JSON representation before the adapter maps it to a message. */
+export const messageText = wellFormedString.pipe(
   Schema.filter(
     (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
   ),
 );
 
-/** Allocate a message ID. */
+/** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() =>
   MsgId.make(`msg_${randomBytes(32).toString("base64url")}`),
 );

@@ -1,4 +1,5 @@
 /** @file PAP endpoints for Client Agents and for servers that already speak PAP. */
+import type { SqlError } from "@effect/sql";
 import {
   AgentIdentityClient,
   chooseProtocolVersion,
@@ -18,12 +19,26 @@ import {
   type ResolvingFetchOptions,
   verifySessionJwt,
 } from "@datalayer/personal-agent-protocol/server";
-import { Clock, Data, Effect, Option, Redacted, Runtime, Schema } from "effect";
-import express from "express";
+import {
+  type Cause,
+  Clock,
+  Data,
+  Effect,
+  Option,
+  Redacted,
+  Runtime,
+  Schema,
+} from "effect";
+import express, {
+  type Request as ExpressRequest,
+  type Response as ExpressResponse,
+  type RequestHandler,
+} from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "../../database.js";
 import {
+  type ConversationError,
   type Conversations,
   type ConversationState,
   MAXIMUM_WAIT_SECONDS,
@@ -36,6 +51,7 @@ import {
   ClientId,
   ConversationId,
   IssuedConversationId,
+  type Message,
   MessageFields,
   messageText,
   MsgId,
@@ -43,38 +59,41 @@ import {
 } from "../../messages.js";
 import { type Norms, normsSkill } from "../../norms/index.js";
 
-const author = Schema.Struct({ type: Schema.Literal("agent") });
-const content = Schema.Struct({
+const agentAuthor = Schema.Struct({ type: Schema.Literal("agent") });
+const messageContent = Schema.Struct({
   text: Schema.optional(messageText),
   data: Schema.optional(MessageFields),
 });
-const claims = Schema.Struct({
+const clientClaims = Schema.Struct({
   iss: ClientId,
   sub: UserId,
   agent_id: AgentId,
 }).pipe(Schema.rename({ iss: "clientId", sub: "userId", agent_id: "agentId" }));
-const submission = Schema.Struct({
+const serverSubmission = Schema.Struct({
   conversationId: ConversationId,
   id: MsgId,
-  sender: Schema.Union(claims, Schema.Literal("server")),
+  sender: Schema.Union(clientClaims, Schema.Literal("server")),
   message: Schema.Struct({
-    ...content.fields,
-    author: Schema.optional(author),
+    ...messageContent.fields,
+    author: Schema.optional(agentAuthor),
   }),
 });
 const decodeSubmission = Schema.decodeUnknownOption(
-  Schema.parseJson(submission),
+  Schema.parseJson(serverSubmission),
 );
-const decodePost = Schema.decodeUnknown(
-  Schema.parseJson(
-    Schema.Struct({
-      id: MsgId.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
-      message: Schema.optional(Schema.Struct({ ...content.fields, author })),
-      parent_conversation_id: Schema.optional(Schema.String),
-    }),
+const clientPost = Schema.Struct({
+  id: MsgId.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,256}$/u)),
+  message: Schema.optional(
+    Schema.Struct({ ...messageContent.fields, author: agentAuthor }),
   ),
-);
+  parent_conversation_id: Schema.optional(Schema.String),
+});
+const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
 const storedReceipt = Schema.Struct({ digest: Schema.String });
+const decodeStoredReceipt = Schema.decodeUnknown(storedReceipt);
+const isIssuedConversationId = Schema.is(IssuedConversationId);
+const isCursor = Schema.is(cursorSchema);
+const decodeAgentCard = Schema.decodeUnknown(AgentCard);
 const RESPONSE_STATUS = {
   allowed: 200,
   blocked: 200,
@@ -83,12 +102,29 @@ const RESPONSE_STATUS = {
   unavailable: 503,
 };
 const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
+const SKILL_CACHING = { "cache-control": "max-age=300" };
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
+
+type MessageContent = typeof messageContent.Type;
+type ClientPost = typeof clientPost.Type;
+
 type Action = "messages" | "close" | "handoff" | "events";
-type Route = { readonly url: URL } & (
-  | { readonly action: "start"; readonly id: undefined }
-  | { readonly action: Action; readonly id: ConversationId }
-);
+
+/** Starts a conversation. */
+interface StartRoute {
+  readonly url: URL;
+  readonly action: "start";
+  readonly id: undefined;
+}
+
+/** Acts on a conversation the client owns. */
+interface ConversationRoute {
+  readonly url: URL;
+  readonly action: Action;
+  readonly id: ConversationId;
+}
+
+type Route = StartRoute | ConversationRoute;
 
 const ACTIONS = new Map<string, Action>([
   ["POST messages", "messages"],
@@ -116,60 +152,253 @@ export const clientAgentEndpointsSetting = Schema.Struct({
   }),
 });
 
+type EndpointsSetting = typeof clientAgentEndpointsSetting.Type;
+
+/** What the endpoints for Client Agents take: their setting and the shared conversations. */
+interface EndpointsOptions extends EndpointsSetting {
+  readonly conversations: Conversations;
+  readonly store: Store;
+  readonly norms: Norms;
+  readonly ca?: string;
+}
+
+/** Whose Sessions to accept, and which agents may serve their metadata from this machine. */
+interface SessionOptions {
+  readonly identifier: string;
+  readonly allowLoopbackAgents: boolean;
+  readonly ca?: string;
+}
+
+/** What requests to one PAP endpoint share. */
+interface EndpointContext {
+  readonly conversations: Conversations;
+  readonly store: Store;
+  readonly verifyClient: ReturnType<typeof sessionVerifier>;
+  readonly publishedSkill: PublishedSkill;
+  /** The origin that clients address, whatever host the request reached. */
+  readonly publicOrigin: string;
+  readonly conversationsPath: string;
+}
+
+/** What the checks of one endpoint's Sessions share. */
+interface SessionContext {
+  readonly identifier: string;
+  readonly resolveClient: ResolveClient;
+  readonly replayCache: MemoryReplayCache;
+}
+
+/** The norms skill, its index and the URLs that serve them. */
+interface PublishedSkill {
+  readonly text: string;
+  readonly index: object;
+  readonly tasksUrl: string;
+  readonly skillUrl: string;
+  readonly paths: readonly string[];
+}
+
+/** Paths and fetch handler mounted on the daemon's listener. */
+export interface ClientAgentEndpoints {
+  readonly paths: readonly string[];
+  readonly fetch: (request: Request) => ReturnType<typeof fetch>;
+}
+
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */
 export function serverEndpoint(
   sendWithId: Conversations["sendWithId"],
   apiKey: Redacted.Redacted,
 ) {
-  const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
   const app = express();
-  const answer = Effect.fn("answerPapServer")(function* (body: unknown) {
-    const input = Option.getOrUndefined(decodeSubmission(body));
-    const fields = input && fieldsOf(input.message);
-    if (!input || !fields) {
-      return INVALID_REQUEST;
-    }
-    const { conversationId, id, sender } = input;
-    const result = yield* sendWithId(conversationId, {
-      id,
-      sender,
-      fields,
-    }).pipe(Effect.orElseSucceed(() => ({ type: "unavailable" }) as const));
-    return { status: RESPONSE_STATUS[result.type], body: result };
-  });
-  app.use((request, response, next) => {
-    const actual = Buffer.from(request.headers.authorization ?? "");
-    if (
-      actual.length !== expected.length ||
-      !timingSafeEqual(actual, expected)
-    ) {
-      response.status(401).json({ type: "unauthorized" });
-      return;
-    }
-    next();
-  });
+  app.use(requireApiKey(apiKey));
   app.post(
     "/pap/messages",
     express.text({ type: "application/json" }),
     (request, response) =>
-      Effect.runPromise(
-        answer(request.body).pipe(
-          Effect.tap(({ status, body }) =>
-            Effect.sync(() => response.status(status).json(body)),
-          ),
-        ),
-      ),
+      Effect.runPromise(respondToServer(sendWithId, request, response)),
   );
   return app;
 }
 
+/** A Client Agent connects directly to discover norms and use the shared conversations. */
+export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
+  function* (options: EndpointsOptions) {
+    const { conversations, store, norms, url } = options;
+    const publicUrl = yield* Effect.try({
+      try: () => normalizedHtu(url.href),
+      catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
+    });
+    const runtime = yield* Effect.runtime();
+    const run = Runtime.runPromise(runtime);
+    const rootUrl = publicUrl.replace(/\/$/u, "");
+    const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
+    const publishedSkill = publishSkill(norms, rootUrl);
+    const context: EndpointContext = {
+      conversations,
+      store,
+      verifyClient: sessionVerifier(options),
+      publishedSkill,
+      publicOrigin: url.origin,
+      conversationsPath,
+    };
+    const endpoints: ClientAgentEndpoints = {
+      paths: [conversationsPath, ...publishedSkill.paths],
+      fetch: (request) => {
+        const answering = respondToClient(context, request);
+        return run(answering, { signal: request.signal });
+      },
+    };
+    return endpoints;
+  },
+);
+
+/** Share the agent metadata and replay caches across requests to this endpoint. */
+export function sessionVerifier(options: SessionOptions) {
+  const context: SessionContext = {
+    identifier: options.identifier,
+    resolveClient: clientResolver(options),
+    replayCache: new MemoryReplayCache(),
+  };
+  return (request: Request, addressed: string) =>
+    verifySession(context, request, addressed);
+}
+
+function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
+  const expected = Buffer.from(`Bearer ${Redacted.value(apiKey)}`);
+  return (request, response, next) => {
+    const actual = Buffer.from(request.headers.authorization ?? "");
+    const authorized =
+      actual.length === expected.length && timingSafeEqual(actual, expected);
+    if (!authorized) {
+      response.status(401).json({ type: "unauthorized" });
+      return;
+    }
+    next();
+  };
+}
+
+function respondToServer(
+  sendWithId: Conversations["sendWithId"],
+  request: ExpressRequest,
+  response: ExpressResponse,
+) {
+  return Effect.gen(function* () {
+    const answer = yield* answerPapServer(sendWithId, request.body);
+    response.status(answer.status).json(answer.body);
+  });
+}
+
+const answerPapServer = Effect.fn("answerPapServer")(function* (
+  sendWithId: Conversations["sendWithId"],
+  body: unknown,
+) {
+  const submission = Option.getOrUndefined(decodeSubmission(body));
+  if (submission === undefined) {
+    return INVALID_REQUEST;
+  }
+  const { conversationId, id, sender, message } = submission;
+  const fields = fieldsOf(message);
+  if (fields === undefined) {
+    return INVALID_REQUEST;
+  }
+  const sending = sendWithId(conversationId, { id, sender, fields });
+  const result = yield* Effect.orElseSucceed(
+    sending,
+    () => ({ type: "unavailable" }) as const,
+  );
+  return { status: RESPONSE_STATUS[result.type], body: result };
+});
+
+/** Answers every request, with an error response when it fails. */
+function respondToClient(context: EndpointContext, request: Request) {
+  return answerClient(context, request).pipe(
+    Effect.catchTags({
+      PapError: (error) => Effect.succeed(errorResponse(error)),
+      SqlError: databaseErrorResponse,
+      ConversationError: (error) =>
+        Effect.succeed(conversationErrorResponse(error)),
+    }),
+    Effect.catchAllCause(unexpectedErrorResponse),
+  );
+}
+
+const databaseErrorResponse = Effect.fnUntraced(function* (
+  error: SqlError.SqlError,
+) {
+  yield* Effect.logError("A PAP request could not use the database", error);
+  return errorResponse(unavailable());
+});
+
+function conversationErrorResponse({ type }: ConversationError) {
+  const error =
+    type === "closed" ? conversationClosed() : unknownConversation();
+  return errorResponse(error);
+}
+
+const unexpectedErrorResponse = Effect.fnUntraced(function* (
+  cause: Cause.Cause<unknown>,
+) {
+  yield* Effect.logError("A PAP request ended unexpectedly", cause);
+  return new Response(null, { status: 500 });
+});
+
+const answerClient = Effect.fn("papRequest")(function* (
+  context: EndpointContext,
+  request: Request,
+) {
+  const { conversations, verifyClient, publishedSkill } = context;
+  const requestUrl = new URL(request.url);
+  const publicTarget = context.publicOrigin + requestUrl.pathname;
+  const skillResponse = answerSkillRequest(
+    publishedSkill,
+    request.method,
+    publicTarget,
+  );
+  if (skillResponse !== undefined) {
+    return skillResponse;
+  }
+
+  const route = routeOf(request.method, requestUrl, context.conversationsPath);
+  if (route === undefined) {
+    return new Response(null, { status: 404 });
+  }
+  const requestedVersion = request.headers.get(VERSION_HEADER) ?? "";
+  if (!chooseProtocolVersion(requestedVersion)) {
+    return yield* new PapError({ status: 400, code: "version_unsupported" });
+  }
+
+  const client = yield* verifyClient(request, publicTarget);
+  if (route.action === "start") {
+    return yield* answerConversationRequest(context, client, request, route);
+  }
+  const { id } = yield* ownedConversation(conversations, client, route.id);
+  const ownedRoute = { ...route, id };
+  return yield* answerConversationRequest(context, client, request, ownedRoute);
+});
+
+/** The route a request names. Its conversation ID is not yet checked. */
+function routeOf(method: string, url: URL, conversationsPath: string) {
+  if (method === "POST" && url.pathname === conversationsPath) {
+    return { action: "start", id: undefined, url } as const;
+  }
+  const conversationPrefix = `${conversationsPath}/`;
+  if (!url.pathname.startsWith(conversationPrefix)) {
+    return undefined;
+  }
+  const conversationPath = url.pathname.slice(conversationPrefix.length);
+  const [id = "", ...actionParts] = conversationPath.split("/");
+  const action = ACTIONS.get(`${method} ${actionParts.join("/")}`);
+  if (action === undefined) {
+    return undefined;
+  }
+  return { action, id, url };
+}
+
 /** Unknown and foreign conversations have the same response. */
-const owned = Effect.fn("papOwner")(function* (
+const ownedConversation = Effect.fn("papOwner")(function* (
   conversations: Conversations,
   client: AgentCard,
   id: string,
 ) {
-  if (!Schema.is(IssuedConversationId)(id)) {
+  if (!isIssuedConversationId(id)) {
     return yield* unknownConversation();
   }
   const state: ConversationState = yield* conversations.state(id);
@@ -179,181 +408,64 @@ const owned = Effect.fn("papOwner")(function* (
   return { id, closed: state.closed };
 });
 
-/** A Client Agent connects directly to discover norms and use the shared conversations. */
-export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
-  function* ({
+/** Validate the cursor before accepting a send that can wait for events. */
+const answerConversationRequest = Effect.fn("papConversation")(function* (
+  context: EndpointContext,
+  client: AgentCard,
+  request: Request,
+  route: Route,
+) {
+  const { conversations } = context;
+  const { id, action, url } = route;
+  const { cursor, wait } = yield* readQuery(url.searchParams);
+  const returnsEvents = action === "events" || wait > 0;
+  if (returnsEvents && cursor !== "0") {
+    if (id === undefined) {
+      return yield* invalidCursor();
+    }
+    yield* requireVisibleCursor(conversations, client, id, cursor);
+  }
+  if (action === "events") {
+    const page = yield* readEventPage(conversations, client, id, cursor, wait);
+    return Response.json(page);
+  }
+
+  const conversationId = yield* acceptPost(context, client, request, route);
+  const status = id === undefined ? 201 : 202;
+  if (wait === 0) {
+    return Response.json({ conversation_id: conversationId }, { status });
+  }
+
+  // A waited send includes the submission as well as the reply.
+  const submissionPage = yield* readEventPage(
     conversations,
-    store,
-    norms,
-    url,
-    ...session
-  }: typeof clientAgentEndpointsSetting.Type & {
-    readonly conversations: Conversations;
-    readonly store: Store;
-    readonly norms: Norms;
-    readonly ca?: string;
-  }) {
-    const publicUrl = yield* Effect.try({
-      try: () => normalizedHtu(url.href),
-      catch: () => "Set poppy.url to the public HTTPS URL of the PAP endpoint.",
-    });
-    const run = Runtime.runPromise(yield* Effect.runtime());
-    const verify = sessionVerifier(session);
-    const root = publicUrl.replace(/\/$/u, "");
-    const base = new URL(`${root}/conversations`).pathname;
-    const skill = skillEndpoints(norms, root);
-    const exchange = conversationHandler(conversations, store);
-    const handle = Effect.fn("papRequest")(function* (request: Request) {
-      const address = new URL(request.url);
-      const target = url.origin + address.pathname;
-      const published = skill.answer(request.method, target);
-      if (published) {
-        return published;
-      }
-      const route = routeOf(request.method, address, base);
-      if (!route) {
-        return new Response(null, { status: 404 });
-      }
-      if (!chooseProtocolVersion(request.headers.get(VERSION_HEADER) ?? "")) {
-        return yield* new PapError({
-          status: 400,
-          code: "version_unsupported",
-        });
-      }
-      const client = yield* verify(request, target);
-      const verified =
-        route.action === "start"
-          ? route
-          : {
-              ...route,
-              id: (yield* owned(conversations, client, route.id)).id,
-            };
-      return yield* exchange(client, request, verified);
-    });
-    const endpoint: ClientAgentEndpoints = {
-      paths: [base, ...skill.paths],
-      fetch: (request) =>
-        run(
-          handle(request).pipe(
-            Effect.catchTags({
-              PapError: (error) => Effect.succeed(errorResponse(error)),
-              SqlError: (error) =>
-                Effect.logError(
-                  "A PAP request could not use the database",
-                  error,
-                ).pipe(Effect.as(errorResponse(unavailable()))),
-              ConversationError: ({ type }) =>
-                Effect.succeed(
-                  errorResponse(
-                    type === "closed" ? closed() : unknownConversation(),
-                  ),
-                ),
-            }),
-            Effect.catchAllCause((cause) =>
-              Effect.logError("A PAP request ended unexpectedly", cause).pipe(
-                Effect.as(new Response(null, { status: 500 })),
-              ),
-            ),
-          ),
-          { signal: request.signal },
-        ),
-    };
-    return endpoint;
-  },
-);
-
-/** Paths and fetch handler mounted on the daemon's listener. */
-export interface ClientAgentEndpoints {
-  readonly paths: readonly string[];
-  readonly fetch: (request: Request) => ReturnType<typeof fetch>;
-}
-
-/** Share the agent metadata and replay caches across requests to this endpoint. */
-export function sessionVerifier({
-  identifier,
-  allowLoopbackAgents,
-  ca,
-}: {
-  readonly identifier: string;
-  readonly allowLoopbackAgents: boolean;
-  readonly ca?: string;
-}) {
-  const publicAgents = agentKeys();
-  const localAgents = allowLoopbackAgents
-    ? agentKeys({
-        allowPrivateNetworks: true,
-        resolver: () => Promise.resolve(["127.0.0.1"]),
-        ...(ca === undefined ? {} : { ca }),
-      })
-    : undefined;
-  const resolve: ResolveClient = (clientId, kid) => {
-    const agents =
-      localAgents && new URL(clientId).hostname.endsWith(".test")
-        ? localAgents
-        : publicAgents;
-    return agents.resolve(clientId, kid === undefined ? {} : { kid });
-  };
-  const replayCache = new MemoryReplayCache();
-  return Effect.fn("verifySession")(function* (
-    request: Request,
-    addressed: string,
-  ) {
-    const now = new Date(yield* Clock.currentTimeMillis);
-    const jwt = request.headers.get(SESSION_HEADER) ?? "";
-    const token = /^\S+ (\S+)$/u.exec(
-      request.headers.get("authorization") ?? "",
-    )?.[1];
-    const session = yield* Effect.tryPromise({
-      try: () =>
-        verifySessionJwt(jwt, {
-          issuer: identifier,
-          method: request.method,
-          url: addressed,
-          now,
-          resolve,
-          replayCache,
-          ...(token === undefined ? {} : { accessToken: token }),
-        }),
-      catch: refused,
-    });
-    return yield* Schema.decodeUnknown(AgentCard)({
-      clientId: session.clientId,
-      userId: session.sub,
-      agentId: session.agentId,
-    }).pipe(Effect.mapError(refused));
+    client,
+    conversationId,
+    cursor,
+    0,
+  );
+  if (!submissionPage.working || submissionPage.has_more) {
+    return Response.json(submissionPage, { status });
+  }
+  yield* conversations.readEvents(client, {
+    conversationId,
+    cursor: submissionPage.cursor,
+    wait,
   });
-}
+  const replyPage = yield* readEventPage(
+    conversations,
+    client,
+    conversationId,
+    cursor,
+    0,
+  );
+  return Response.json(replyPage, { status });
+});
 
-function agentKeys(options: ResolvingFetchOptions = {}) {
-  const fetch = createResolvingFetch(options);
-  return new IdentityClientResolver(new AgentIdentityClient({ fetch }));
-}
-
-function fieldsOf({ text, data }: typeof content.Type) {
-  if (text === undefined) {
-    return data;
-  }
-  return data === undefined
-    ? { norm: "message", type: "say", text }
-    : undefined;
-}
-
-function routeOf(method: string, url: URL, base: string) {
-  if (method === "POST" && url.pathname === base) {
-    return { action: "start", id: undefined, url } as const;
-  }
-  if (!url.pathname.startsWith(`${base}/`)) {
-    return undefined;
-  }
-  const [id = "", ...parts] = url.pathname.slice(base.length + 1).split("/");
-  const action = ACTIONS.get(`${method} ${parts.join("/")}`);
-  return action ? { action, id, url } : undefined;
-}
-
-const query = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
+const readQuery = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
   const cursor = searchParams.get("cursor") ?? "0";
   const seconds = searchParams.get("wait") ?? "0";
-  if (!Schema.is(cursorSchema)(cursor)) {
+  if (!isCursor(cursor)) {
     return yield* invalidCursor();
   }
   if (!/^\d+$/u.test(seconds)) {
@@ -363,177 +475,49 @@ const query = Effect.fnUntraced(function* (searchParams: URLSearchParams) {
   return { cursor, wait };
 });
 
-function conversationHandler(conversations: Conversations, store: Store) {
-  const post = postHandler(conversations, store);
-  return Effect.fn("papConversation")(function* (
-    client: AgentCard,
-    request: Request,
-    route: Route,
-  ) {
-    const { id, action, url } = route;
-    const { cursor, wait } = yield* query(url.searchParams);
-    if ((action === "events" || wait) && cursor !== "0") {
-      if (!id) {
-        return yield* invalidCursor();
-      }
-      const before = String(BigInt(cursor) - 1n);
-      const page = yield* conversations.readEvents(
-        client,
-        { conversationId: id, cursor: before },
-        1,
-      );
-      if (page.entries[0]?.cursor !== cursor) {
-        return yield* invalidCursor();
-      }
-    }
-    const read = Effect.fnUntraced(function* (
-      conversationId: ConversationId,
-      seconds?: number,
-    ) {
-      const page = yield* conversations.readEvents(client, {
-        conversationId,
-        cursor,
-        wait: seconds,
-      });
-      const state = yield* conversations.state(conversationId);
-      return {
-        conversation_id: conversationId,
-        ...RESPONDER,
-        working: state.awaitingReply,
-        closed: state.closed,
-        events: page.entries.map(wireEvent),
-        cursor: page.entries.at(-1)?.cursor ?? cursor,
-        has_more: page.hasMore,
-      } satisfies ConversationEventPage;
-    });
-    if (action === "events") {
-      return Response.json(yield* read(id, wait));
-    }
-    const conversationId = yield* post(client, request, route);
-    const status = id ? 202 : 201;
-    if (!wait) {
-      return Response.json({ conversation_id: conversationId }, { status });
-    }
-    // A waited send includes the submission as well as the reply.
-    const first = yield* read(conversationId);
-    if (!first.working || first.has_more) {
-      return Response.json(first, { status });
-    }
-    yield* conversations.readEvents(client, {
-      conversationId,
-      cursor: first.cursor,
-      wait,
-    });
-    return Response.json(yield* read(conversationId), { status });
-  });
-}
-
-/** A receipt commits with the operation, including a handoff when no person can join. */
-function postHandler(conversations: Conversations, store: Store) {
-  const record = Effect.fn("recordHandoff")(
-    function* (id: ConversationId, receipt: Receipt) {
-      if ((yield* conversations.state(id)).closed) {
-        return yield* closed();
-      }
-      yield* store.append(receipt(id));
-      return id;
-    },
-    (operation, id) => store.withConversationLock(id, operation),
+/** Fails unless the cursor is that of an event the client can see in the conversation. */
+const requireVisibleCursor = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  client: AgentCard,
+  conversationId: ConversationId,
+  cursor: string,
+) {
+  const precedingCursor = String(BigInt(cursor) - 1n);
+  const page = yield* conversations.readEvents(
+    client,
+    { conversationId, cursor: precedingCursor },
+    1,
   );
-  return Effect.fn("postPapRequest")(function* (
-    client: AgentCard,
-    request: Request,
-    { action, url, id }: Route,
-  ) {
-    const body = yield* Effect.tryPromise({
-      try: () => request.text(),
-      catch: () => invalidRequest("The body could not be read."),
-    });
-    const input = yield* decodePost(body).pipe(
-      Effect.mapError(() =>
-        invalidRequest("Send a valid PAP request ID and agent message."),
-      ),
-    );
-    if (!id && input.parent_conversation_id !== undefined) {
-      const parent = yield* owned(
-        conversations,
-        client,
-        input.parent_conversation_id,
-      );
-      return yield* parent.closed
-        ? closed()
-        : invalidRequest("Direct Conversations are not offered.");
-    }
-    const { clientId, userId, agentId } = client;
-    const key =
-      "pap:" + hash(JSON.stringify([clientId, userId, agentId, input.id]));
-    const digest = hash(`${url.pathname}\n${body}`);
-    const replay = Effect.gen(function* () {
-      const row = yield* store.lookup(key);
-      if (!row) {
-        return undefined;
-      }
-      const original =
-        id === row.conversationId
-          ? id
-          : (yield* owned(conversations, client, row.conversationId)).id;
-      const previous = yield* Schema.decodeUnknown(storedReceipt)(row.payload);
-      if (previous.digest !== digest) {
-        return yield* new PapError({
-          status: 409,
-          code: "request_id_conflict",
-        });
-      }
-      return original;
-    });
-    const existing = yield* replay;
-    if (existing) {
-      return existing;
-    }
-    const timestamp = yield* Clock.currentTimeMillis;
-    const receipt: Receipt = (conversationId) => [
-      {
-        type: "pap.request",
-        conversationId,
-        timestamp,
-        deduplicationKey: key,
-        digest,
-      },
-    ];
-    const perform = Effect.gen(function* () {
-      if (action === "close") {
-        yield* conversations.close(id, client, receipt);
-        return id;
-      }
-      if (action === "handoff") {
-        return yield* record(id, receipt);
-      }
-      const fields = input.message && fieldsOf(input.message);
-      if (!fields) {
-        return yield* invalidRequest(
-          "Send an agent message with exactly one of text and data.",
-        );
-      }
-      const result = yield* conversations.send(
-        { id: input.id, sender: client, fields },
-        id,
-        receipt,
-      );
-      if (result.type === "unavailable") {
-        return yield* unavailable();
-      }
-      return result.conversationId;
-    });
-    // A concurrent retry can win the unique key. Return its receipt instead.
-    return yield* perform.pipe(
-      Effect.catchAll((error) =>
-        Effect.flatMap(replay, (original) =>
-          original ? Effect.succeed(original) : Effect.fail(error),
-        ),
-      ),
-    );
+  const [event] = page.entries;
+  if (event?.cursor !== cursor) {
+    return yield* invalidCursor();
+  }
+});
+
+const readEventPage = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  client: AgentCard,
+  conversationId: ConversationId,
+  cursor: string,
+  wait: number,
+) {
+  const page = yield* conversations.readEvents(client, {
+    conversationId,
+    cursor,
+    wait,
   });
-}
+  const state = yield* conversations.state(conversationId);
+  const lastEvent = page.entries.at(-1);
+  return {
+    conversation_id: conversationId,
+    ...RESPONDER,
+    working: state.awaitingReply,
+    closed: state.closed,
+    events: page.entries.map(wireEvent),
+    cursor: lastEvent?.cursor ?? cursor,
+    has_more: page.hasMore,
+  } satisfies ConversationEventPage;
+});
 
 function wireEvent(
   event: ConversationEvent & { readonly cursor: string },
@@ -547,27 +531,268 @@ function wireEvent(
     return { ...common, ...RESPONDER, closed: true };
   }
   const { id, sender, fields } = event.message;
-  const say = fields.norm === "message" && fields.type === "say";
-  const payload =
-    say && typeof fields.text === "string" && Object.keys(fields).length === 3
-      ? { text: fields.text }
-      : { data: fields };
+  const role = sender === "server" ? "company" : "user";
   return {
     ...common,
-    message: {
-      id,
-      role: sender === "server" ? "company" : "user",
-      author: { type: "agent" },
-      ...payload,
-    },
+    message: { id, role, author: { type: "agent" }, ...contentOf(fields) },
   };
+}
+
+/** The content that carries a message's fields: text for a `say` with nothing else in it, or else data. */
+function contentOf(fields: Message["fields"]) {
+  const { norm, type, text } = fields;
+  const isSay = norm === "message" && type === "say";
+  const hasOtherFields = Object.keys(fields).length !== 3;
+  if (isSay && typeof text === "string" && !hasOtherFields) {
+    return { text };
+  }
+  return { data: fields };
+}
+
+/** The message fields that PAP content carries, or nothing if it has both text and data or neither. */
+function fieldsOf({ text, data }: MessageContent) {
+  if (text === undefined) {
+    return data;
+  }
+  if (data !== undefined) {
+    return undefined;
+  }
+  return { norm: "message", type: "say", text };
+}
+
+/** A receipt commits with the operation, including a handoff when no person can join. */
+const acceptPost = Effect.fn("postPapRequest")(function* (
+  context: EndpointContext,
+  client: AgentCard,
+  request: Request,
+  route: Route,
+) {
+  const { conversations, store } = context;
+  const body = yield* Effect.tryPromise({
+    try: () => request.text(),
+    catch: () => invalidRequest("The body could not be read."),
+  });
+  const post = yield* Effect.mapError(decodeClientPost(body), () =>
+    invalidRequest("Send a valid PAP request ID and agent message."),
+  );
+  const parentId = post.parent_conversation_id;
+  if (route.action === "start" && parentId !== undefined) {
+    const parent = yield* ownedConversation(conversations, client, parentId);
+    if (parent.closed) {
+      return yield* conversationClosed();
+    }
+    return yield* invalidRequest("Direct Conversations are not offered.");
+  }
+
+  const { clientId, userId, agentId } = client;
+  const requestIdentity = JSON.stringify([clientId, userId, agentId, post.id]);
+  const deduplicationKey = `pap:${hash(requestIdentity)}`;
+  const digest = hash(`${route.url.pathname}\n${body}`);
+  const findOriginal = Effect.gen(function* () {
+    const stored = yield* store.lookup(deduplicationKey);
+    if (stored === undefined) {
+      return undefined;
+    }
+    // The route's own conversation has already passed the owner check.
+    let conversationId = route.id;
+    if (conversationId !== stored.conversationId) {
+      const owned = yield* ownedConversation(
+        conversations,
+        client,
+        stored.conversationId,
+      );
+      conversationId = owned.id;
+    }
+    const receipt = yield* decodeStoredReceipt(stored.payload);
+    if (receipt.digest !== digest) {
+      return yield* new PapError({ status: 409, code: "request_id_conflict" });
+    }
+    return conversationId;
+  });
+  const original = yield* findOriginal;
+  if (original !== undefined) {
+    return original;
+  }
+
+  const timestamp = yield* Clock.currentTimeMillis;
+  const receipt: Receipt = (conversationId) => [
+    {
+      type: "pap.request",
+      conversationId,
+      timestamp,
+      deduplicationKey,
+      digest,
+    },
+  ];
+  const performing = performPost(context, client, route, post, receipt);
+  // A concurrent retry can win the unique key. Return its receipt instead.
+  return yield* Effect.catchAll(performing, (error) =>
+    Effect.gen(function* () {
+      const winner = yield* findOriginal;
+      if (winner === undefined) {
+        return yield* Effect.fail(error);
+      }
+      return winner;
+    }),
+  );
+});
+
+/** Does what the request asks, and returns the ID of its conversation. */
+const performPost = Effect.fnUntraced(function* (
+  { conversations, store }: EndpointContext,
+  client: AgentCard,
+  { action, id }: Route,
+  post: ClientPost,
+  receipt: Receipt,
+) {
+  if (action === "close") {
+    yield* conversations.close(id, client, receipt);
+    return id;
+  }
+  if (action === "handoff") {
+    yield* recordHandoff(conversations, store, id, receipt);
+    return id;
+  }
+  const fields = post.message && fieldsOf(post.message);
+  if (fields === undefined) {
+    return yield* invalidRequest(
+      "Send an agent message with exactly one of text and data.",
+    );
+  }
+  const message = { id: post.id, sender: client, fields };
+  const result = yield* conversations.send(message, id, receipt);
+  if (result.type === "unavailable") {
+    return yield* unavailable();
+  }
+  return result.conversationId;
+});
+
+const recordHandoff = Effect.fn("recordHandoff")(function* (
+  conversations: Conversations,
+  store: Store,
+  id: ConversationId,
+  receipt: Receipt,
+) {
+  const recording = Effect.gen(function* () {
+    const state = yield* conversations.state(id);
+    if (state.closed) {
+      return yield* conversationClosed();
+    }
+    yield* store.append(receipt(id));
+  });
+  yield* store.withConversationLock(id, recording);
+});
+
+/** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
+function clientResolver({
+  allowLoopbackAgents,
+  ca,
+}: SessionOptions): ResolveClient {
+  const publicAgents = agentKeys();
+  const localAgents = allowLoopbackAgents ? loopbackAgentKeys(ca) : undefined;
+  return (clientId, kid) => {
+    const { hostname } = new URL(clientId);
+    const isTestAgent = hostname.endsWith(".test");
+    const agents = isTestAgent && localAgents ? localAgents : publicAgents;
+    const key = kid === undefined ? {} : { kid };
+    return agents.resolve(clientId, key);
+  };
+}
+
+function loopbackAgentKeys(ca?: string) {
+  const certificateAuthority = ca === undefined ? {} : { ca };
+  return agentKeys({
+    allowPrivateNetworks: true,
+    resolver: () => Promise.resolve(["127.0.0.1"]),
+    ...certificateAuthority,
+  });
+}
+
+function agentKeys(options: ResolvingFetchOptions = {}) {
+  const fetch = createResolvingFetch(options);
+  return new IdentityClientResolver(new AgentIdentityClient({ fetch }));
+}
+
+const verifySession = Effect.fn("verifySession")(function* (
+  { identifier, resolveClient, replayCache }: SessionContext,
+  request: Request,
+  addressed: string,
+) {
+  const currentTime = yield* Clock.currentTimeMillis;
+  const sessionJwt = request.headers.get(SESSION_HEADER) ?? "";
+  const authorization = request.headers.get("authorization") ?? "";
+  const accessToken = /^\S+ (\S+)$/u.exec(authorization)?.[1];
+  const presentedToken = accessToken === undefined ? {} : { accessToken };
+  const session = yield* Effect.tryPromise({
+    try: () =>
+      verifySessionJwt(sessionJwt, {
+        issuer: identifier,
+        method: request.method,
+        url: addressed,
+        now: new Date(currentTime),
+        resolve: resolveClient,
+        replayCache,
+        ...presentedToken,
+      }),
+    catch: invalidSession,
+  });
+  const decoding = decodeAgentCard({
+    clientId: session.clientId,
+    userId: session.sub,
+    agentId: session.agentId,
+  });
+  return yield* Effect.mapError(decoding, invalidSession);
+});
+
+/** Advertise the same norms skill as MCP. */
+function publishSkill(norms: Norms, rootUrl: string): PublishedSkill {
+  const { name, description, text } = normsSkill(norms);
+  const tasksUrl = `${rootUrl}/tasks`;
+  const skillsUrl = `${rootUrl}/skills`;
+  const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
+  const digest = `sha256:${hash(text, "hex")}`;
+  const skill = { name, description, type: "skill-md", url: skillUrl, digest };
+  const index = { $schema: SKILL_INDEX_SCHEMA, skills: [skill] };
+  const paths = [new URL(tasksUrl).pathname, new URL(skillsUrl).pathname];
+  return { text, index, tasksUrl, skillUrl, paths };
+}
+
+/** Answers a request for the skill or its index, and returns nothing for any other. */
+function answerSkillRequest(
+  { text, index, tasksUrl, skillUrl }: PublishedSkill,
+  method: string,
+  target: string,
+) {
+  if (target === tasksUrl && method === "GET") {
+    return Response.json({ skill_index: index }, { headers: SKILL_CACHING });
+  }
+  const readsSkill = method === "GET" || method === "HEAD";
+  if (target !== skillUrl || !readsSkill) {
+    return undefined;
+  }
+  const headers = {
+    ...SKILL_CACHING,
+    "content-type": "text/markdown; charset=utf-8",
+  };
+  const body = method === "HEAD" ? null : text;
+  return new Response(body, { headers });
+}
+
+function hash(value: string, encoding: "base64url" | "hex" = "base64url") {
+  return createHash("sha256").update(value).digest(encoding);
+}
+
+function errorResponse({ status, code, description, retryAfter }: PapError) {
+  const body = { error: code, error_description: description };
+  const headers = retryAfter ? { "retry-after": String(retryAfter) } : {};
+  return Response.json(body, { status, headers });
 }
 
 function unknownConversation() {
   return new PapError({ status: 404, code: "conversation_not_found" });
 }
 
-function closed() {
+function conversationClosed() {
   return new PapError({ status: 409, code: "conversation_closed" });
 }
 
@@ -587,56 +812,15 @@ function unavailable() {
   });
 }
 
-function refused(cause: unknown) {
+function invalidSession(cause: unknown) {
+  const description =
+    cause instanceof SessionError
+      ? cause.message
+      : "Include an agent_id in the Session JWT.";
   return new PapError({
     status: 400,
     code: "invalid_session",
     cause,
-    description:
-      cause instanceof SessionError
-        ? cause.message
-        : "Include an agent_id in the Session JWT.",
+    description,
   });
-}
-
-function errorResponse({ status, code, description, retryAfter }: PapError) {
-  return Response.json(
-    { error: code, error_description: description },
-    {
-      status,
-      headers: retryAfter ? { "retry-after": String(retryAfter) } : {},
-    },
-  );
-}
-
-/** Advertise the same norms skill as MCP. */
-function skillEndpoints(norms: Norms, root: string) {
-  const { name, description, text } = normsSkill(norms);
-  const tasks = `${root}/tasks`;
-  const skills = `${root}/skills`;
-  const url = `${skills}/${name}/SKILL.md`;
-  const digest = `sha256:${hash(text, "hex")}`;
-  const index = {
-    $schema: SKILL_INDEX_SCHEMA,
-    skills: [{ name, description, type: "skill-md", url, digest }],
-  };
-  const headers = { "cache-control": "max-age=300" };
-  return {
-    paths: [new URL(tasks).pathname, new URL(skills).pathname],
-    answer(method: string, target: string) {
-      if (target === tasks && method === "GET") {
-        return Response.json({ skill_index: index }, { headers });
-      }
-      if (target !== url || (method !== "GET" && method !== "HEAD")) {
-        return undefined;
-      }
-      return new Response(method === "HEAD" ? null : text, {
-        headers: { ...headers, "content-type": "text/markdown; charset=utf-8" },
-      });
-    },
-  };
-}
-
-function hash(value: string, encoding: "base64url" | "hex" = "base64url") {
-  return createHash("sha256").update(value).digest(encoding);
 }

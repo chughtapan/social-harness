@@ -57,16 +57,20 @@ const check = Effect.fnUntraced(function* (
   });
   return yield* firewall([rule])
     .check(
-      messageFrom(client, {
-        norm: "asked",
-        type: "ask",
-        seats: 1,
-        ...Object.fromEntries(
-          fields.map((name) => [name, describedFields[name].value]),
-        ),
-      }),
       {
+        type: "message",
         conversationId: ConversationId.make("conversation"),
+        timestamp: 0,
+        message: messageFrom(client, {
+          norm: "asked",
+          type: "ask",
+          seats: 1,
+          ...Object.fromEntries(
+            fields.map((name) => [name, describedFields[name].value]),
+          ),
+        }),
+      },
+      {
         client,
         instance: { state: "new", norm },
         activeInstances: [],
