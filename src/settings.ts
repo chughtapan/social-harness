@@ -42,12 +42,7 @@ const serverEnvironment = Config.all({
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
-  /**
-   * Whether monitoring infers the message types of a `say` from its text.
-   * The types are those of the published norms other than `message`. Off by
-   * default. It needs a decision provider, and a type must reach the
-   * provider's minimum probability.
-   */
+  /** Default false. Whether monitoring infers the message types of a `say`. */
   SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
     "SHARNESS_INFER_MESSAGE_TYPES",
   ).pipe(Config.withDefault(false)),
