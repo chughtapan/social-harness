@@ -25,9 +25,9 @@ import {
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
 import {
+  createEventStore,
   databaseConnections,
   type EventStore,
-  createEventStore,
 } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
