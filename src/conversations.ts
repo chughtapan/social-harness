@@ -79,7 +79,7 @@ interface SendUnavailableResult {
 type SendResult = SendAllowedResult | SendBlockedResult | SendUnavailableResult;
 
 /** @category Conversation operations */
-export interface ConversationState {
+interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
   /** Whether the last allowed message is the Client Agent’s. */
@@ -395,26 +395,19 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
 ) {
   const readAfter = (position?: string) =>
     readEvents(store, reader, { conversationId, cursor: position }, limit);
-  const firstPage = yield* readAfter(cursor);
-  if (firstPage.entries.length > 0 || !wait) {
-    return firstPage;
+  let page = yield* readAfter(cursor);
+  if (page.entries.length > 0 || !wait) {
+    return page;
   }
 
-  let lastEmptyPage = firstPage;
   const pollUntilEvents = Effect.gen(function* () {
-    let page = firstPage;
     while (page.entries.length === 0) {
-      lastEmptyPage = page;
       yield* Effect.sleep("250 millis");
       page = yield* readAfter(page.cursor);
     }
-    return page;
   });
-  return yield* Effect.timeoutTo(pollUntilEvents, {
-    duration: wait * 1000,
-    onTimeout: () => lastEmptyPage,
-    onSuccess: (page) => page,
-  });
+  yield* Effect.timeoutOption(pollUntilEvents, wait * 1000);
+  return page;
 });
 
 const readEvents = Effect.fn("readEvents")(function* (

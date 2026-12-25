@@ -59,7 +59,15 @@ function makeStrictRules() {
     complexity: ["error", { max: 16 }],
     "sonarjs/cyclomatic-complexity": "off",
     "sonarjs/cognitive-complexity": ["error", 20],
-    "max-nested-callbacks": ["error", 5],
+    // A guard clause that continues or returns early reads flatter than a nested branch.
+    "sonarjs/too-many-break-or-continue-in-loop": "off",
+    // A generator's parameter with a default needs its annotation, or it is `any`.
+    "@typescript-eslint/no-inferrable-types": [
+      "error",
+      { ignoreParameters: true },
+    ],
+    // The rule reports every local reassigned after a `yield*`, which is how a generator loop reads.
+    "require-atomic-updates": "off",
     "agent-code-guard/no-vacuous-jsdoc": "error",
     ...documentationRules,
     "agent-code-guard/prefer-stepdown-function-order": "error",
@@ -123,6 +131,23 @@ function makeStrictRules() {
   };
 }
 
+/** Steps that run one after another are `yield*` statements in a generator. */
+const sequencingRules = {
+  files: ["**/*.ts"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      ...presetEntryOptions("no-restricted-syntax"),
+      {
+        selector:
+          "CallExpression[callee.object.name='Effect'][callee.property.name=/^(flatMap|andThen|zipRight|zipLeft|tap|as)$/]",
+        message:
+          "Write sequential steps as `yield*` statements in `Effect.gen` or `Effect.fn`, one per line.",
+      },
+    ],
+  },
+};
+
 /**
  * The options a strict preset rule entry carries after its severity, so a
  * workspace override can extend the preset instead of replacing it.
@@ -139,6 +164,8 @@ const specAssertionRules = {
     "agent-code-guard/no-hardcoded-assertion-literals": "off",
     // SonarJS does not count `it.prop`. Vitest fails a file without tests.
     "sonarjs/no-empty-test-file": "off",
+    // `describe`, `it` and a property's callback already nest three deep.
+    "max-nested-callbacks": ["error", 5],
   },
 };
 
@@ -166,5 +193,6 @@ export default [
     },
   },
   configModuleRules,
+  sequencingRules,
   specAssertionRules,
 ];

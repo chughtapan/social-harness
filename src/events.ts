@@ -121,8 +121,8 @@ const CheckedMessage = Schema.Union(
   Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
   Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
 );
-const decodeChecked = Schema.decodeUnknownSync(CheckedMessage);
-const isState = Schema.is(ConversationStateEvent);
+const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
+const isStateEvent = Schema.is(ConversationStateEvent);
 
 /** What a participant in the conversation sees of the event at a position. */
 export function visibleTo(
@@ -132,43 +132,46 @@ export function visibleTo(
 ): ReadonlyArray<ConversationEvent & { readonly cursor: string }> {
   if (isClosure(event)) {
     const { conversationId, timestamp } = event;
-    return [
-      {
-        type: "state",
-        closed: true,
-        conversationId,
-        timestamp,
-        cursor: position,
-      },
-    ];
+    const closure = {
+      type: "state",
+      closed: true,
+      conversationId,
+      timestamp,
+      cursor: position,
+    } as const;
+    return [closure];
   }
+
   const checked = checkedMessage(event);
   if (checked === undefined) {
     return [];
   }
   const { sent } = checked;
   if (checked.type === "allowed") {
-    return [{ ...sent.event, cursor: position }];
+    const delivered = { ...sent.event, cursor: position };
+    return [delivered];
   }
+
+  // Only the client that sent a blocked message sees it, with its feedback.
   if (reader === "server" || sent.event.message.sender === "server") {
     return [];
   }
-  return [
-    { ...sent.event, cursor: sent.cursor },
-    replyWithFeedback(checked, position),
-  ];
+  const blocked = { ...sent.event, cursor: sent.cursor };
+  const reply = replyWithFeedback(checked, position);
+  return [blocked, reply];
 }
 
 /** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
 export function checkedMessage(event: BaseEvent) {
-  return event.type === "allowed" || event.type === "blocked"
-    ? decodeChecked(event)
-    : undefined;
+  if (event.type !== "allowed" && event.type !== "blocked") {
+    return undefined;
+  }
+  return decodeCheckedMessage(event);
 }
 
 /** A closure ends the conversation for both participants. */
 export function isClosure(event: BaseEvent): event is ConversationStateEvent {
-  return event.type === "state" && isState(event);
+  return event.type === "state" && isStateEvent(event);
 }
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
@@ -176,6 +179,7 @@ function replyWithFeedback(
   decision: FirewallBlockedEvent,
   position: string,
 ): ConversationMessageEvent & { readonly cursor: string } {
+  const text = decision.feedback.join("\n");
   return {
     cursor: position,
     type: "message",
@@ -184,11 +188,7 @@ function replyWithFeedback(
     message: {
       id: MsgId.make(`feedback_${position}`),
       sender: "server",
-      fields: {
-        norm: "message",
-        type: "say",
-        text: decision.feedback.join("\n"),
-      },
+      fields: { norm: "message", type: "say", text },
     },
   };
 }

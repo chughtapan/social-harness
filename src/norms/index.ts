@@ -5,6 +5,7 @@ import {
   type Context,
   type Facts,
   fieldErrors,
+  type MessageType,
   MessageTypeName,
   nextFacts,
   NormName,
@@ -45,6 +46,13 @@ export const MessageTypeRef = Schema.Struct({
  */
 export type MessageTypeRef = typeof MessageTypeRef.Type;
 
+const isMessageTypeName = Schema.is(MessageTypeName);
+
+interface PublishedMessageType {
+  readonly name: MessageTypeName;
+  readonly definition: MessageType;
+}
+
 /**
  * The norm has no active instance, so only a starting message is allowed.
  *
@@ -71,15 +79,18 @@ interface ActiveInstance {
  */
 export type Instance = NewInstance | ActiveInstance;
 
-/** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
-export const messageNorm = Either.getOrThrow(
-  compileNorms([
-    `(norm message :description "Either agent can send a text message.")
+const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
 (message say :sender either
   (field text :type string)
-  (effect (start-instance) (end-instance)))`,
-  ]),
+  (effect (start-instance) (end-instance)))`;
+
+/** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
+export const messageNorm = Either.getOrThrow(
+  compileNorms([MESSAGE_NORM_DOCUMENT]),
 );
+
+/** The facts of an instance that has not started. */
+const NO_FACTS: Facts = new Map();
 
 /**
  * Checks a message against the instance of the norm it names.
@@ -102,16 +113,19 @@ export function checkNorm(
   if (!published) {
     return [`Use a published message type for ${instance.norm.name}.`];
   }
+
   const { definition } = published;
   const feedback = fieldErrors(definition, fields);
   if (feedback.length > 0) {
     return feedback;
   }
+
   const context = contextOf(instance, message, timestamp);
   const { sender } = context;
   if (definition.sender !== "either" && definition.sender !== sender) {
     return [`The ${sender} may not send this message type.`];
   }
+
   const starts = definition.effect?.startInstance === true;
   if (starts && instance.state !== "new") {
     return [
@@ -146,14 +160,14 @@ export function updateInstance(
   if (definition.effect?.endInstance) {
     return undefined;
   }
-  const facts = nextFacts(
-    contextOf(instance, message, timestamp),
-    definition.effect,
-  );
-  const messageCounts = new Map(
-    instance.state === "active" ? instance.messageCounts : [],
-  );
-  messageCounts.set(name, (messageCounts.get(name) ?? 0) + 1);
+
+  const context = contextOf(instance, message, timestamp);
+  const facts = nextFacts(context, definition.effect);
+  const earlierCounts =
+    instance.state === "active" ? instance.messageCounts : [];
+  const messageCounts = new Map(earlierCounts);
+  const earlierCount = messageCounts.get(name) ?? 0;
+  messageCounts.set(name, earlierCount + 1);
   return { norm, state: "active", facts, messageCounts };
 }
 
@@ -168,21 +182,24 @@ export function normsSkill(norms: Norms) {
 }
 
 /** Only published message types can be used in a conversation. */
-function messageTypeOf(norm: Norm, name: unknown) {
-  if (
-    !Schema.is(MessageTypeName)(name) ||
-    !Object.hasOwn(norm.messageTypes, name)
-  ) {
+function messageTypeOf(
+  norm: Norm,
+  name: unknown,
+): PublishedMessageType | undefined {
+  if (!isMessageTypeName(name) || !Object.hasOwn(norm.messageTypes, name)) {
     return undefined;
   }
   const definition = norm.messageTypes[name];
-  return definition && { name, definition };
+  if (definition === undefined) {
+    return undefined;
+  }
+  return { name, definition };
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
   instance: Instance,
-  { name, definition }: NonNullable<ReturnType<typeof messageTypeOf>>,
+  { name, definition }: PublishedMessageType,
   context: Context,
 ): readonly string[] {
   if (instance.state !== "active") {
@@ -195,7 +212,10 @@ function instanceErrors(
       `This instance allows at most ${maxPerInstance} messages of this type.`,
     ];
   }
-  return precondition === undefined ? [] : unmet(precondition, context);
+  if (precondition === undefined) {
+    return [];
+  }
+  return unmet(precondition, context);
 }
 
 /** What a precondition or effect reads. Only an active instance has facts. */
@@ -204,7 +224,6 @@ function contextOf(
   { sender, fields }: Pick<Context, "sender" | "fields">,
   timestamp: number,
 ): Context {
-  const facts =
-    instance.state === "active" ? instance.facts : new Map<never, never>();
+  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
   return { sender, fields, facts, timestamp };
 }

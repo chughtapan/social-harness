@@ -49,6 +49,9 @@ const TIME = String.raw`([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]
 const DATE_PATTERN = new RegExp(`^${DATE}$`, "u");
 const TIME_PATTERN = new RegExp(`^${TIME}$`, "u");
 const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
+const DURATION_DATE_PATTERN = /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u;
+const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u;
+const LAST_COMPONENT_PATTERN = /\d[A-Z]$/u;
 
 /**
  * Whether text is written in each format a string field can require, as JSON
@@ -58,9 +61,8 @@ const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
  */
 export const formats = {
   date: isDate,
-  time: (text: string) => TIME_PATTERN.test(text),
-  "date-time": (text: string) =>
-    DATE_TIME_PATTERN.test(text) && isDate(text.slice(0, 10)),
+  time: isTime,
+  "date-time": isDateTime,
   duration: isDuration,
 };
 /** One of {@link formats}. */
@@ -71,58 +73,79 @@ export function objectSchema(
   fields: readonly Field[],
 ): JSONSchema.JsonSchema7Object {
   const required: string[] = [];
-  const properties = fields.map(({ name, description, optional, ...shape }) => {
+  const properties: Record<string, JSONSchema.JsonSchema7> = {};
+  for (const { name, description, optional, ...shape } of fields) {
     if (!optional) {
       required.push(name);
     }
-    return [name, { ...fieldSchema(shape), description }] as const;
-  });
+    const schema = shapeSchema(shape);
+    properties[name] = { ...schema, description };
+  }
   return {
     type: "object",
-    properties: Object.fromEntries(properties),
+    properties,
     required,
     additionalProperties: false,
   };
 }
 
-function fieldSchema(shape: Shape): JSONSchema.JsonSchema7 {
-  if (shape.type === "record") {
-    return objectSchema(shape.fields);
+function shapeSchema(shape: Shape): JSONSchema.JsonSchema7 {
+  switch (shape.type) {
+    case "string":
+    case "boolean":
+      return shape;
+    case "integer":
+      return { ...shape, type: "integer" };
+    case "number":
+      return { ...shape, type: "number" };
+    case "list": {
+      const { item, format, minItems, maxItems } = shape;
+      const textItem = { type: "string", minLength: 1, format } as const;
+      const items = item === undefined ? textItem : shapeSchema(item);
+      return { type: "array", items, minItems, maxItems };
+    }
+    case "record":
+      return objectSchema(shape.fields);
+    default: {
+      const exhaustive: never = shape;
+      return exhaustive;
+    }
   }
-  if (shape.type === "list") {
-    const { item, format, minItems, maxItems } = shape;
-    return {
-      type: "array",
-      items:
-        item === undefined
-          ? { type: "string", minLength: 1, format }
-          : fieldSchema(item),
-      minItems,
-      maxItems,
-    };
+}
+
+function isTime(text: string): boolean {
+  return TIME_PATTERN.test(text);
+}
+
+function isDateTime(text: string): boolean {
+  if (!DATE_TIME_PATTERN.test(text)) {
+    return false;
   }
-  if (shape.type === "string" || shape.type === "boolean") {
-    return shape;
-  }
-  return shape.type === "integer"
-    ? { ...shape, type: "integer" }
-    : { ...shape, type: "number" };
+  const date = text.slice(0, "YYYY-MM-DD".length);
+  return isDate(date);
 }
 
 function isDate(text: string): boolean {
   if (!DATE_PATTERN.test(text)) {
     return false;
   }
-  const day = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+  const midnight = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(midnight.getTime())) {
+    return false;
+  }
+  // A day past the end of its month parses as a day of the next month.
+  return midnight.toISOString().startsWith(text);
 }
 
 /** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */
 function isDuration(text: string): boolean {
-  const [days = "", time] = text.split(/T(.*)/su);
-  return (
-    /\d[A-Z]$/u.test(text) &&
-    /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u.test(days) &&
-    (time === undefined || /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u.test(time))
-  );
+  // This refuses `P` and `P1DT`, which the patterns of the two parts accept.
+  if (!LAST_COMPONENT_PATTERN.test(text)) {
+    return false;
+  }
+  const [datePart = "", timePart] = text.split(/T(.*)/su);
+  if (!DURATION_DATE_PATTERN.test(datePart)) {
+    return false;
+  }
+  return timePart === undefined || DURATION_TIME_PATTERN.test(timePart);
 }

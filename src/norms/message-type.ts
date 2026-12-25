@@ -1,6 +1,6 @@
 /** @file What a message type requires and changes, and whether a message meets its field constraints and precondition. */
 
-import { Ajv } from "ajv";
+import { Ajv, type ErrorObject } from "ajv";
 import { type JSONSchema, Record as Records, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { formats } from "./fields.js";
@@ -293,19 +293,20 @@ export function fieldErrors(
   if (validate(content)) {
     return [];
   }
-  return (validate.errors ?? []).map((error) =>
-    error.keyword === "additionalProperties"
-      ? `Unexpected field ${error.instancePath}/${String(error.params.additionalProperty)}.`
-      : validator.errorsText([error], { dataVar: "fields" }),
-  );
+  const errors = validate.errors ?? [];
+  return errors.map(describeFieldError);
 }
 
 /** Each requirement of a condition that the message does not meet, in words. */
 export function unmet(required: Condition, context: Context) {
   const parts = "and" in required ? required.and : [required];
-  return parts
-    .filter((part) => !evaluate(part, (test) => passes(test, context)))
-    .map((part) => `This message requires that ${describe(part)}.`);
+  const unmetParts = parts.filter((part) => {
+    const holds = evaluateCondition(part, (test) => testPasses(test, context));
+    return !holds;
+  });
+  return unmetParts.map(
+    (part) => `This message requires that ${describeCondition(part)}.`,
+  );
 }
 
 /**
@@ -314,25 +315,10 @@ export function unmet(required: Condition, context: Context) {
  * same field or fact.
  */
 export function canHold(required: Condition, context: Context): boolean {
-  return (
-    evaluate(required, (test) => {
-      if (!factsIn(test).every((name) => context.facts.has(name))) {
-        return false;
-      }
-      if ("fact" in test) {
-        return true;
-      }
-      if ("equals" in test && isDeepStrictEqual(...test.equals)) {
-        return true;
-      }
-      if ("subset" in test && isDeepStrictEqual(...test.subset)) {
-        return true;
-      }
-      return valuesIn(test).some((item) => valueOf(item, context) === undefined)
-        ? undefined
-        : passes(test, context);
-    }) !== false
+  const result = evaluateCondition(required, (test) =>
+    testPassesOnFacts(test, context),
   );
+  return result !== false;
 }
 
 /** The facts after a message’s effect. The compiler’s search and the instance update both use it. */
@@ -359,12 +345,16 @@ export function testsIn(required: Condition): readonly Test[] {
   if ("or" in required) {
     return required.or.flatMap(testsIn);
   }
-  return "not" in required ? testsIn(required.not) : [required];
+  if ("not" in required) {
+    return testsIn(required.not);
+  }
+  return [required];
 }
 
 /** The facts a test reads. */
 export function factsIn(test: Test): readonly Fact[] {
-  return valuesIn(test).flatMap((item) => ("fact" in item ? [item.fact] : []));
+  const facts = valuesIn(test).filter((item) => "fact" in item);
+  return facts.map((item) => item.fact);
 }
 
 /** The values a test reads. */
@@ -378,7 +368,43 @@ export function valuesIn(test: Test): readonly Value[] {
   if ("equals" in test) {
     return test.equals;
   }
-  return "member" in test ? test.member : test.subset;
+  if ("member" in test) {
+    return test.member;
+  }
+  return test.subset;
+}
+
+function describeFieldError(error: ErrorObject): string {
+  if (error.keyword === "additionalProperties") {
+    const name = String(error.params.additionalProperty);
+    return `Unexpected field ${error.instancePath}/${name}.`;
+  }
+  return validator.errorsText([error], { dataVar: "fields" });
+}
+
+/** Whether a test passes given only the facts, or undefined when it could go either way. */
+function testPassesOnFacts(test: Test, context: Context): boolean | undefined {
+  const facts = factsIn(test);
+  const areFactsSet = facts.every((name) => context.facts.has(name));
+  if (!areFactsSet) {
+    return false;
+  }
+  if ("fact" in test) {
+    return true;
+  }
+  if ("equals" in test && isDeepStrictEqual(...test.equals)) {
+    return true;
+  }
+  if ("subset" in test && isDeepStrictEqual(...test.subset)) {
+    return true;
+  }
+  const missing = valuesIn(test).some(
+    (item) => valueOf(item, context) === undefined,
+  );
+  if (missing) {
+    return undefined;
+  }
+  return testPasses(test, context);
 }
 
 /** The value in the message or instance. A fact that is not set has none. */
@@ -391,46 +417,76 @@ function valueOf(item: Value, context: Context): unknown {
   if ("fact" in item) {
     return context.facts.get(item.fact)?.value;
   }
-  const isServer = context.sender === "server";
-  return isServer === (item.participant === "sender") ? "server" : "client";
+  const { sender } = context;
+  const recipient = sender === "server" ? "client" : "server";
+  return item.participant === "sender" ? sender : recipient;
 }
 
 /** Combines the tests’ results. A result is undefined when a test could go either way. */
-function evaluate(
+function evaluateCondition(
   required: Condition,
   check: (test: Test) => boolean | undefined,
 ): boolean | undefined {
-  if ("and" in required || "or" in required) {
-    const all = "and" in required;
-    const parts = all ? required.and : required.or;
-    let result: boolean | undefined = all;
-    for (const part of parts) {
-      const value = evaluate(part, check);
-      if (value === undefined) {
-        result = undefined;
-      } else if (value !== all) {
-        return value;
-      }
-    }
-    return result;
+  if ("and" in required) {
+    return evaluateAnd(required.and, check);
+  }
+  if ("or" in required) {
+    return evaluateOr(required.or, check);
   }
   if ("not" in required) {
-    const result = evaluate(required.not, check);
+    const result = evaluateCondition(required.not, check);
     return result === undefined ? undefined : !result;
   }
   return check(required);
 }
 
-function passes(test: Test, context: Context): boolean {
+/** False at the first condition that fails, which skips the rest. */
+function evaluateAnd(
+  parts: readonly Condition[],
+  check: (test: Test) => boolean | undefined,
+): boolean | undefined {
+  let result: boolean | undefined = true;
+  for (const part of parts) {
+    const partResult = evaluateCondition(part, check);
+    if (partResult === false) {
+      return false;
+    }
+    if (partResult === undefined) {
+      result = undefined;
+    }
+  }
+  return result;
+}
+
+/** True at the first condition that holds, which skips the rest. */
+function evaluateOr(
+  parts: readonly Condition[],
+  check: (test: Test) => boolean | undefined,
+): boolean | undefined {
+  let result: boolean | undefined = false;
+  for (const part of parts) {
+    const partResult = evaluateCondition(part, check);
+    if (partResult === true) {
+      return true;
+    }
+    if (partResult === undefined) {
+      result = undefined;
+    }
+  }
+  return result;
+}
+
+function testPasses(test: Test, context: Context): boolean {
   if ("fact" in test) {
     return context.facts.has(test.fact);
   }
   if ("elapsed" in test) {
     const state = context.facts.get(test.elapsed.fact);
-    return (
-      typeof state?.value === "number" &&
-      context.timestamp >= state.timestamp + state.value * 1000
-    );
+    if (typeof state?.value !== "number") {
+      return false;
+    }
+    const elapsesAt = state.timestamp + state.value * 1000;
+    return context.timestamp >= elapsesAt;
   }
   const [left, right] = valuesIn(test).map((item) => valueOf(item, context));
   if (left === undefined || right === undefined) {
@@ -439,20 +495,23 @@ function passes(test: Test, context: Context): boolean {
   if ("equals" in test) {
     return isDeepStrictEqual(left, right);
   }
-  return "member" in test
-    ? isItem(left, right)
-    : Array.isArray(left) && left.every((item) => isItem(item, right));
+  if ("member" in test) {
+    return isItem(left, right);
+  }
+  return Array.isArray(left) && left.every((item) => isItem(item, right));
 }
 
-function describe(required: Condition): string {
+function describeCondition(required: Condition): string {
   if ("and" in required) {
-    return `(${required.and.map(describe).join(" and ")})`;
+    const parts = required.and.map(describeCondition);
+    return `(${parts.join(" and ")})`;
   }
   if ("or" in required) {
-    return `(${required.or.map(describe).join(" or ")})`;
+    const parts = required.or.map(describeCondition);
+    return `(${parts.join(" or ")})`;
   }
   if ("not" in required) {
-    return `it is false that ${describe(required.not)}`;
+    return `it is false that ${describeCondition(required.not)}`;
   }
   if ("fact" in required) {
     return `${required.fact} is set`;
@@ -460,20 +519,24 @@ function describe(required: Condition): string {
   if ("elapsed" in required) {
     return `the seconds in ${required.elapsed.fact} have passed since it was set`;
   }
-  const [left = "", right = ""] = valuesIn(required).map(nameOf);
+  const [left = "", right = ""] = valuesIn(required).map(describeValue);
   if ("equals" in required) {
     return `${left} equals ${right}`;
   }
-  return "member" in required
-    ? `${left} is an item of ${right}`
-    : `every item of ${left} is an item of ${right}`;
+  if ("member" in required) {
+    return `${left} is an item of ${right}`;
+  }
+  return `every item of ${left} is an item of ${right}`;
 }
 
-function nameOf(item: Value): string {
+function describeValue(item: Value): string {
   if ("field" in item) {
     return `the field ${item.field}`;
   }
-  return "fact" in item ? item.fact : `the ${item.participant}`;
+  if ("fact" in item) {
+    return item.fact;
+  }
+  return `the ${item.participant}`;
 }
 
 function isItem(item: unknown, list: unknown): boolean {

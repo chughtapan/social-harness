@@ -34,22 +34,20 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
     return yield* Effect.dieMessage("Expected issuer TCP listener");
   }
   const issuer = `http://127.0.0.1:${server.address.port}/`;
+  const discovery = {
+    issuer,
+    jwks_uri: `${issuer}jwks`,
+    authorization_endpoint: `${issuer}authorize`,
+    token_endpoint: `${issuer}token`,
+    response_types_supported: ["code"],
+  };
+  const keySet = { keys: [{ ...publicKey, kid, alg: "RS256" }] };
   yield* server.serve(
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
-      return yield* HttpServerResponse.json(
-        request.url.startsWith("/.well-known/")
-          ? {
-              issuer,
-              jwks_uri: `${issuer}jwks`,
-              authorization_endpoint: `${issuer}authorize`,
-              token_endpoint: `${issuer}token`,
-              response_types_supported: ["code"],
-            }
-          : {
-              keys: [{ ...publicKey, kid, alg: "RS256" }],
-            },
-      ).pipe(Effect.orDie);
+      const asksForDiscovery = request.url.startsWith("/.well-known/");
+      const document = asksForDiscovery ? discovery : keySet;
+      return yield* Effect.orDie(HttpServerResponse.json(document));
     }),
   );
   const token = (
@@ -57,20 +55,17 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
     audience: string,
     claims: { readonly scope?: string; readonly secondsLeft?: number } = {},
   ) =>
-    Effect.tryPromise(() =>
-      new SignJWT({
-        client_id: "test-client",
-        agent_id: subject,
-        scope: claims.scope ?? requiredScope,
-      })
+    Effect.tryPromise(() => {
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + (claims.secondsLeft ?? 3600);
+      const scope = claims.scope ?? requiredScope;
+      return new SignJWT({ client_id: "test-client", agent_id: subject, scope })
         .setProtectedHeader({ alg: "RS256", kid })
         .setIssuer(issuer)
         .setAudience(audience)
         .setSubject(subject)
-        .setExpirationTime(
-          Math.floor(Date.now() / 1000) + (claims.secondsLeft ?? 3600),
-        )
-        .sign(keys.privateKey),
-    );
+        .setExpirationTime(expiresAt)
+        .sign(keys.privateKey);
+    });
   return { issuer, token };
 });
