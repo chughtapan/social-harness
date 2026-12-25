@@ -149,9 +149,8 @@ export const mcpHandler: (
     return createMcpHandler(({ authInfo }) => {
       const mcp = new McpServer(
         { name: "sharnessd", version: packageVersion },
-        { extensions: [events], instructions: INSTRUCTIONS },
+        { extensions: [events, skills], instructions: INSTRUCTIONS },
       );
-      skills.attach(mcp);
       const caller = callerOf(serverAgent, authInfo);
       registerTools({ mcp, conversations, run, caller, skillText });
       return mcp;
