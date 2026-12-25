@@ -1,0 +1,125 @@
+/** @file The aggregates that turn the observations of one group into a value over time. */
+
+import { Duration, Number as Num } from "effect";
+
+/** One hour, in milliseconds. */
+const HOUR = Duration.toMillis("1 hour");
+/** How much weight an hour keeps in the usual rate an hour later. It halves in a day. */
+const HOURLY_DECAY = 2 ** (-1 / 24);
+/** How many times faster than the usual rate a surge drains. */
+const DRAIN = 2;
+
+/**
+ * A value over time, kept up to date from the observations of one group.
+ *
+ * @category Signatures
+ */
+export interface MonitoringAggregate {
+  /** Returns the value at a time, which MUST NOT be before the last point. */
+  readonly valueAt: (timestamp: number) => number;
+  /** Adds a point, after every earlier one. */
+  readonly add: (point: MonitoringPoint) => void;
+}
+
+/**
+ * An observation as an aggregate reads it.
+ *
+ * @category Signatures
+ */
+interface MonitoringPoint {
+  readonly timestamp: number;
+  /** The same for two points of one Client Agent. */
+  readonly client: string;
+  /** The weight that the signature gives the observation's feature. */
+  readonly weight: number;
+}
+
+/** The weights of the last hours, added up. */
+export function sumOver(hours: number): MonitoringAggregate {
+  return createWindow(hours, (points) =>
+    Num.sumAll(points.map(({ weight }) => weight)),
+  );
+}
+
+/** How many clients have a point in the last hours. */
+export function clientsOver(hours: number): MonitoringAggregate {
+  return createWindow(
+    hours,
+    (points) => new Set(points.map(({ client }) => client)).size,
+  );
+}
+
+/** The weights added up over all time, held between 0 and `highest` after each. */
+export function scoreUpTo(highest: number): MonitoringAggregate {
+  let score = 0;
+  return {
+    valueAt: () => score,
+    add: ({ weight }) => {
+      score = Num.clamp(score + weight, { minimum: 0, maximum: highest });
+    },
+  };
+}
+
+/**
+ * How far a count has gone above its usual rate (CUSUM): a sum that increases
+ * with the count and drains at twice the count's usual rate.
+ */
+export function surgeOf(count: MonitoringAggregate): MonitoringAggregate {
+  const surge: Surge = { sum: 0, drainedTo: 0, usual: 0, recent: [0, 0, 0] };
+  const valueAt = (timestamp: number) => {
+    drain(surge, timestamp);
+    return surge.sum;
+  };
+  return {
+    valueAt,
+    add: (point) => {
+      const { timestamp } = point;
+      const before = count.valueAt(timestamp);
+      count.add(point);
+      const increase = count.valueAt(timestamp) - before;
+      surge.sum = valueAt(timestamp) + increase;
+      surge.recent[2] += increase;
+    },
+  };
+}
+
+function createWindow(
+  hours: number,
+  total: (points: readonly MonitoringPoint[]) => number,
+): MonitoringAggregate {
+  let points: readonly MonitoringPoint[] = [];
+  const recent = (timestamp: number) =>
+    points.filter((point) => timestamp - point.timestamp < hours * HOUR);
+  return {
+    valueAt: (timestamp) => total(recent(timestamp)),
+    add: (point) => {
+      points = [...recent(point.timestamp), point];
+    },
+  };
+}
+
+interface Surge {
+  sum: number;
+  /** The time up to which the sum has drained. */
+  drainedTo: number;
+  /** The usual increase in an hour: a moving average that leaves out the hours in `recent`. */
+  usual: number;
+  /** The increases of the current hour and the two before it, oldest first. */
+  recent: [number, number, number];
+}
+
+/** Drains the sum up to `timestamp`, hour by hour, because the usual increase changes with each hour. */
+function drain(surge: Surge, timestamp: number) {
+  while (surge.drainedTo < timestamp) {
+    const hourEnd = (Math.floor(surge.drainedTo / HOUR) + 1) * HOUR;
+    const until = Math.min(hourEnd, timestamp);
+    const hours = (until - surge.drainedTo) / HOUR;
+    surge.sum = Math.max(0, surge.sum - DRAIN * surge.usual * hours);
+    surge.drainedTo = until;
+    if (until === hourEnd) {
+      const [oldest, middle, latest] = surge.recent;
+      surge.usual = surge.usual * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
+      surge.recent = [middle, latest, 0];
+    }
+  }
+}

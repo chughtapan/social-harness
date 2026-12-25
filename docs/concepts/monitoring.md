@@ -6,26 +6,28 @@ read_when:
   - You need to interpret an alert
 ---
 
-A **feature** is a count computed from the events. It never falls. A **signature** reads features. Monitoring appends an alert when a signature raises one.
+At each message, monitoring records **observations**. Each adds one to a **feature**, a count that never falls. A **signature** is a query over the observations. Monitoring appends an alert when a signature raises one.
 
 ## Features
 
-Each feature is counted for each Client Agent and for the whole server.
+An observation has the `client` and the time of its message. It also has the fields in the table.
 
-| Feature | What it counts |
-| --- | --- |
-| Started conversations | The conversations that Client Agents started. |
-| Allowed messages | The allowed messages of one type, whichever side sent them. |
-| Started instances | The instances of one norm that started. |
-| Ended instances | The instances of one norm that ended. |
-| Abandoned instances | The instances that Client Agents abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
-| Completed instances | The instances that ended before the Client Agent abandoned them. |
+| Feature | Its fields | What it counts |
+| --- | --- | --- |
+| `conversations-started` | | The conversations that Client Agents started. |
+| `messages-allowed` | `messageType` | The allowed messages, whichever side sent them. |
+| `instances-started` | `norm` | The instances of a norm that started. |
+| `instances-ended` | `norm` | The instances of a norm that ended. |
+| `instances-abandoned` | `norm` | The instances that Client Agents abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
+| `instances-completed` | `norm` | The instances that ended before the Client Agent abandoned them. |
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
-At each message, a signature reads its features and returns a **finding** if it raises an alert. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
+A signature selects observations by feature, `messageType` or `norm`. It then groups them by some of their fields: by `client`, each Client Agent is one group, and without `client`, a group covers the whole server. It adds up each group over time and compares the result with a threshold.
+
+At each message, a signature returns a **finding** for each group that reaches its threshold. A finding has the fields of the group, and the reason for the alert.
 
 Each deployment decides which signatures monitoring runs, and gives each a name.
 
@@ -58,7 +60,7 @@ Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.mdx#monit
 - `timestamp`: When monitoring appended the alert.
 - `conversationId` and `msgId`: The conversation and message.
 - `signature`: The name the deployment gave the signature.
-- `client`, `messageType` and `reason`: As the finding gives them.
+- `client`, `messageType`, `norm` and `reason`: As the finding gives them.
 
 For example, a signature named `client-requests` raises an alert about one Client Agent’s `request` messages in the `booking` norm:
 

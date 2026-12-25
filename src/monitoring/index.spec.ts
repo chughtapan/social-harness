@@ -435,6 +435,7 @@ it.prop(
             conversationId: id,
             msgId: message.id,
             signature: "client-unfinished",
+            norm: "booking",
             client,
           });
         }
@@ -492,18 +493,15 @@ function updateScore(
       standing.score = Math.min(highestScore, standing.score + abandoned);
     }
   }
-  const newlyReached = standing.score === highestScore && !wasReached;
-  if (!allowed) {
-    return newlyReached;
-  }
-  if (type === "confirm" && standing.open.delete(id)) {
+  if (allowed && type === "confirm" && standing.open.delete(id)) {
     const ended = Math.log(0.2 / (1 - usualAbandonment));
     standing.score = Math.max(0, standing.score + ended);
   }
-  if (type === "request" || (type === "hold" && standing.open.has(id))) {
+  const continues = type === "hold" && standing.open.has(id);
+  if (allowed && (type === "request" || continues)) {
     standing.open.set(id, { minute, held: type === "hold" });
   }
-  return newlyReached;
+  return standing.score === highestScore && !wasReached;
 }
 
 it.prop(
@@ -793,7 +791,9 @@ it.prop(
           msgId: message.id,
           signature,
           client,
-          ...(signature === "client-requests" ? { messageType: request } : {}),
+          ...(signature === "client-requests"
+            ? { messageType: request }
+            : { norm: "booking" }),
           reason,
         }));
         const asked = asks ? [transcript] : [];

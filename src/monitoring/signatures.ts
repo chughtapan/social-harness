@@ -1,31 +1,20 @@
 /** @file The signatures monitoring runs, and the settings that choose them. */
 
-import {
-  absurd,
-  Duration,
-  Number as Num,
-  Record as Records,
-  Schema,
-} from "effect";
-import type { AgentCard } from "../messages.js";
-import type { MonitoringObservation } from "./observations.js";
+import { absurd, Array as Arr, Record as Records, Schema } from "effect";
+import type { AgentCard, ConversationId, MsgId } from "../messages.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
-  abandonedInstances,
-  allowedMessages,
+  clientsOver,
+  type MonitoringAggregate,
+  scoreUpTo,
+  sumOver,
+  surgeOf,
+} from "./aggregates.js";
+import {
   clientKey,
-  completedInstances,
-  endedInstances,
-  startedConversations,
-  startedInstances,
-} from "./features.js";
-
-/** One hour, in milliseconds. */
-const HOUR = Duration.toMillis("1 hour");
-/** How much weight an hour keeps in the usual rate an hour later. It halves in a day. */
-const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate a surge drains. */
-const DRAIN = 2;
+  type MonitoringFeature,
+  type MonitoringObservation,
+} from "./observations.js";
 
 /** The share of instances an abuser is assumed to abandon. */
 const ABUSER_ABANDONMENT = 0.8;
@@ -104,266 +93,287 @@ export const signatureSettings = Schema.Record({
 export type SignatureSettings = typeof signatureSettings.Type;
 
 /**
- * The part of an alert a signature decides.
+ * The part of an alert a signature decides: the group whose conditions hold.
  *
  * @category Alert event
  */
-export interface MonitoringFinding {
-  /** The Client Agent the alert names, if one. */
-  readonly client?: AgentCard;
-  /** The message type the alert names, if one. */
-  readonly messageType?: MessageTypeRef;
+export interface MonitoringFinding extends MonitoringGroup {
   /** Why the signature raised the alert. */
   readonly reason: string;
 }
 
 /**
- * Builds the signatures of the settings. The function it returns takes each
- * observation in append order and returns what the signatures found.
+ * Builds the signatures of the settings. The function it returns takes the
+ * observations of each message in append order and returns what the signatures
+ * found.
  */
 export function createSignatureRunner(settings: SignatureSettings) {
-  const signatures = Records.toEntries(settings).map(
-    ([name, setting]) => [name, createSignature(setting)] as const,
-  );
-  return (observation: MonitoringObservation): readonly SignatureFinding[] => {
-    const found: SignatureFinding[] = [];
-    for (const [name, signature] of signatures) {
-      const finding = signature(observation);
-      if (finding !== undefined) {
-        found.push({ signature: name, ...finding });
-      }
-    }
-    return found;
-  };
+  const signatures = Records.toEntries(settings).map(([name, setting]) => {
+    const groups = new Map<string, GroupState>();
+    return { name, groups, signature: signatureFor(setting) };
+  });
+  return (observations: readonly MonitoringObservation[]) =>
+    signatures.flatMap(({ name, groups, signature }) =>
+      findingsOf(signature, groups, observations).map(
+        (finding): SignatureFinding => ({ signature: name, ...finding }),
+      ),
+    );
 }
 
-/** A finding with the name of the signature that made it. */
+/** A finding with the signature that made it and the message at which it did. */
 export interface SignatureFinding extends MonitoringFinding {
   readonly signature: SignatureName;
+  readonly conversationId: ConversationId;
+  readonly msgId: MsgId;
 }
 
-/**
- * Reads features and decides when to raise an alert. Given an observation, it
- * returns a finding if the observation raises one. Monitoring MUST give it
- * each observation once, in append order.
- *
- * @category Features and signatures
- */
-type MonitoringSignature = (
-  observation: MonitoringObservation,
-) => MonitoringFinding | undefined;
+/** What a signature keeps of one group. */
+interface GroupState {
+  /** One for each condition. */
+  readonly aggregates: readonly MonitoringAggregate[];
+  /** Whether the conditions held after the group's last observation. */
+  isRaised: boolean;
+}
 
-function createSignature(setting: SignatureSetting): MonitoringSignature {
+function signatureFor(setting: SignatureSetting): MonitoringSignature {
   switch (setting.type) {
-    case "client-conversation-load": {
-      const count = createCount(setting, "client", startedConversations());
-      return thresholdSignature(setting, count);
-    }
-    case "client-message-type-load": {
-      const messages = allowedMessages(setting.messageType);
-      const count = createCount(setting, "client", messages);
-      return thresholdSignature(setting, count);
-    }
-    case "client-unfinished-instances": {
-      const started = startedInstances(setting.norm);
-      const ended = endedInstances(setting.norm);
-      const count = createCount(
-        setting,
-        "client",
-        (observation) => started(observation) - ended(observation),
-      );
-      return thresholdSignature(setting, count);
-    }
+    case "client-conversation-load":
+      return {
+        features: { "conversations-started": 1 },
+        groupBy: ["client"],
+        conditions: [countCondition(setting, sumOver)],
+      };
+    case "client-message-type-load":
+      return {
+        features: { "messages-allowed": 1 },
+        where: { messageType: setting.messageType },
+        groupBy: ["client", "messageType"],
+        conditions: [countCondition(setting, sumOver)],
+      };
+    case "client-unfinished-instances":
+      return {
+        features: { "instances-started": 1, "instances-ended": -1 },
+        where: { norm: setting.norm },
+        groupBy: ["client", "norm"],
+        conditions: [countCondition(setting, sumOver)],
+      };
     case "client-reputation":
       return reputationSignature(setting);
     case "message-type-load":
     case "message-type-clients": {
-      const messages = allowedMessages(setting.messageType);
-      const total = setting.type === "message-type-load" ? sumOf : clientsOf;
-      const count = createCount(setting, "server", messages, total);
-      return thresholdSignature(setting, count);
+      const over = setting.type === "message-type-load" ? sumOver : clientsOver;
+      return {
+        features: { "messages-allowed": 1 },
+        where: { messageType: setting.messageType },
+        groupBy: ["messageType"],
+        conditions: [countCondition(setting, over)],
+      };
     }
     case "message-type-load-surge":
     case "message-type-clients-surge": {
-      const messages = allowedMessages(setting.messageType);
-      const total =
-        setting.type === "message-type-load-surge" ? sumOf : clientsOf;
-      const count = createCount(setting, "server", messages, total);
-      return surgeSignature(setting, count);
+      const { baseThreshold, messageType, threshold: limit } = setting;
+      const { windowHours: hours } = setting;
+      const isLoad = setting.type === "message-type-load-surge";
+      const over = isLoad ? sumOver : clientsOver;
+      return {
+        features: { "messages-allowed": 1 },
+        where: { messageType },
+        groupBy: ["messageType"],
+        conditions: [
+          {
+            name: "increase above the usual rate",
+            aggregate: () => surgeOf(over(hours)),
+            threshold: limit,
+          },
+          countCondition(
+            { windowHours: hours, threshold: baseThreshold },
+            over,
+          ),
+        ],
+      };
     }
     default:
       return absurd(setting);
   }
 }
 
-/** Returns a function that gives the count in the window at an observation, or nothing if `changeAt` gives 0. */
-function createCount(
-  setting: {
-    readonly windowHours: number;
-    readonly messageType?: MessageTypeRef;
-  },
-  /** Whether each client has its own count or the whole server has one. */
-  scope: "client" | "server",
-  changeAt: (observation: MonitoringObservation) => number,
-  total: (changes: readonly Change[]) => number = sumOf,
-) {
-  const { windowHours: hours, messageType } = setting;
-  const changesByScope = new Map<string, readonly Change[]>();
-  return (observation: MonitoringObservation): Count | undefined => {
-    const amount = changeAt(observation);
-    if (amount === 0) {
-      return undefined;
-    }
-    const { client, timestamp } = observation;
-    const change = { client: clientKey(client), timestamp, amount };
-    const key = scope === "client" ? change.client : scope;
-    const earlier = (changesByScope.get(key) ?? []).filter(
-      (each) => timestamp - each.timestamp < hours * HOUR,
-    );
-    const changes = [...earlier, change];
-    changesByScope.set(key, changes);
-    const about =
-      scope === "client" ? { client, messageType } : { messageType };
-    return { key, about, previous: total(earlier), value: total(changes) };
-  };
+/**
+ * A query over the observations, with the thresholds at which it raises an
+ * alert.
+ *
+ * @category Signatures
+ */
+interface MonitoringSignature {
+  /** The features it reads, and what an observation of each adds. */
+  readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
+  /** Reads only the observations of this message type or norm. */
+  readonly where?: MonitoringFilter;
+  /** The fields that observations of one group share. Without any, the whole server is one group. */
+  readonly groupBy: ReadonlyArray<keyof MonitoringGroup>;
+  /** What must all hold of a group to raise an alert. */
+  readonly conditions: readonly MonitoringCondition[];
 }
 
-/** A count just before and after an observation. */
-interface Count {
-  /** The same for two counts of the same client, or of the server. */
-  readonly key: string;
-  /** What a finding about the count names. */
-  readonly about: Pick<MonitoringFinding, "client" | "messageType">;
-  readonly previous: number;
-  readonly value: number;
-}
-
-/** What one observation added to a count, or took from it when negative. */
-interface Change {
-  readonly client: string;
-  readonly timestamp: number;
-  readonly amount: number;
-}
-
-function sumOf(changes: readonly Change[]) {
-  return Num.sumAll(changes.map(({ amount }) => amount));
-}
-
-function clientsOf(changes: readonly Change[]) {
-  return new Set(changes.map(({ client }) => client)).size;
-}
-
-/** Raises an alert when a count reaches the threshold, and again only after the count has been below it. */
-function thresholdSignature(
-  { threshold: limit }: { readonly threshold: number },
-  countAt: ReturnType<typeof createCount>,
-): MonitoringSignature {
-  /** The counts that were at the threshold when they last changed. */
-  const reached = new Set<string>();
-  return (observation) => {
-    const count = countAt(observation);
-    if (count === undefined) {
-      return undefined;
-    }
-    const { key, about, previous, value } = count;
-    const wasReached = reached.has(key) && previous >= limit;
-    if (value < limit) {
-      reached.delete(key);
-      return undefined;
-    }
-    reached.add(key);
-    const reason = `${value} reached the threshold of ${limit}.`;
-    return wasReached ? undefined : { ...about, reason };
-  };
+/** @category Signatures */
+interface MonitoringFilter {
+  readonly messageType?: MessageTypeRef;
+  readonly norm?: MessageTypeRef["norm"];
 }
 
 /**
- * Raises an alert when a count rises much faster than usual (CUSUM). A sum
- * rises with the count and drains at twice the count's usual rate. The alert
- * is raised when the sum reaches the threshold while the count is at least
- * the base threshold, and again only after either has been below.
+ * The observations that share these fields.
+ *
+ * @category Signatures
  */
-function surgeSignature(
-  {
-    threshold: limit,
-    baseThreshold,
-  }: { readonly threshold: number; readonly baseThreshold: number },
-  countAt: ReturnType<typeof createCount>,
-): MonitoringSignature {
-  const surge: Surge = { sum: 0, drainedTo: 0, usual: 0, recent: [0, 0, 0] };
-  return (observation) => {
-    const count = countAt(observation);
-    if (count === undefined) {
-      return undefined;
-    }
-    const { about, previous, value } = count;
-    drain(surge, observation.timestamp);
-    const wasReached = surge.sum >= limit && previous >= baseThreshold;
-    surge.sum += value - previous;
-    surge.recent[2] += value - previous;
-    const isReached = surge.sum >= limit && value >= baseThreshold;
-    const reason = `The count rose to ${value}, much faster than usual.`;
-    return isReached && !wasReached ? { ...about, reason } : undefined;
+interface MonitoringGroup extends MonitoringFilter {
+  readonly client?: AgentCard;
+}
+
+/**
+ * Holds while a value of the group is at least the threshold.
+ *
+ * @category Signatures
+ */
+interface MonitoringCondition {
+  /** Names the value in the alert's reason. */
+  readonly name: string;
+  /** Creates the aggregate that keeps the value for one group. */
+  readonly aggregate: () => MonitoringAggregate;
+  readonly threshold: number;
+}
+
+/** Holds while the count over the window is at least the threshold. */
+function countCondition(
+  setting: { readonly windowHours: number; readonly threshold: number },
+  over: (hours: number) => MonitoringAggregate,
+): MonitoringCondition {
+  return {
+    name: "count",
+    aggregate: () => over(setting.windowHours),
+    threshold: setting.threshold,
   };
-}
-
-/** How far a count has risen above its usual rate. */
-interface Surge {
-  sum: number;
-  /** The time up to which the sum has drained. */
-  drainedTo: number;
-  /** The usual rise in an hour: a moving average that leaves out the hours in `recent`. */
-  usual: number;
-  /** The rises of the current hour and the two before it, oldest first. */
-  recent: [number, number, number];
-}
-
-/** Drains the sum up to `timestamp`, hour by hour, because the usual rise changes with each hour. */
-function drain(surge: Surge, timestamp: number) {
-  while (surge.drainedTo < timestamp) {
-    const hourEnd = (Math.floor(surge.drainedTo / HOUR) + 1) * HOUR;
-    const until = Math.min(hourEnd, timestamp);
-    const hours = (until - surge.drainedTo) / HOUR;
-    surge.sum = Math.max(0, surge.sum - DRAIN * surge.usual * hours);
-    surge.drainedTo = until;
-    if (until === hourEnd) {
-      const [oldest, middle, latest] = surge.recent;
-      surge.usual = surge.usual * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
-      surge.recent = [middle, latest, 0];
-    }
-  }
 }
 
 /**
  * Raises an alert when a client abandons far more instances than usual, the
- * Threshold Random Walk of port-scan detection. A client's score rises with
- * each instance it abandons and falls with each it completes. The alert is
- * raised when the score reaches that of an abuser, and again only after the
- * score has been below it.
+ * Threshold Random Walk of port-scan detection. Its score rises with each
+ * instance the client abandons and falls with each it completes.
  */
 function reputationSignature({
   usualAbandonment,
 }: {
   readonly usualAbandonment: number;
 }): MonitoringSignature {
-  const abandonedStep = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
-  const completedStep = Math.log(
-    (1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment),
-  );
-  const abandoned = abandonedInstances();
-  const completed = completedInstances();
-  const scores = new Map<string, number>();
-  return (observation) => {
-    const { client } = observation;
-    const key = clientKey(client);
-    const previous = scores.get(key) ?? 0;
-    const raised = previous + abandonedStep * abandoned(observation);
-    const highest = Math.min(ABUSER_SCORE, raised);
-    const score = highest + completedStep * completed(observation);
-    scores.set(key, Math.max(0, score));
-    const reason = "The client abandons far more instances than usual.";
-    return previous < ABUSER_SCORE && highest === ABUSER_SCORE
-      ? { client, reason }
-      : undefined;
+  const abandoned = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
+  const completed = Math.log((1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment));
+  return {
+    features: {
+      "instances-abandoned": abandoned,
+      "instances-completed": completed,
+    },
+    groupBy: ["client"],
+    conditions: [
+      {
+        name: "abandonment score",
+        aggregate: () => scoreUpTo(ABUSER_SCORE),
+        threshold: ABUSER_SCORE,
+      },
+    ],
   };
+}
+
+/** Adds a message's observations to their groups, and returns a finding for each group whose conditions newly hold. */
+function findingsOf(
+  { features, where, groupBy, conditions }: MonitoringSignature,
+  groups: Map<string, GroupState>,
+  observations: readonly MonitoringObservation[],
+) {
+  const read = observations.filter(
+    (each) => each.feature in features && matches(each, where),
+  );
+  const byGroup = Arr.groupBy(read, (each) => keyOf(groupOf(each, groupBy)));
+  return Records.toEntries(byGroup).flatMap(([key, members]) => {
+    const state = groups.get(key) ?? {
+      aggregates: conditions.map(({ aggregate }) => aggregate()),
+      isRaised: false,
+    };
+    groups.set(key, state);
+    const { conversationId, msgId, timestamp } = members[0];
+    const wasRaised = state.isRaised && hold(state, conditions, timestamp);
+    for (const { client, feature } of members) {
+      const weight = features[feature] ?? 0;
+      const point = { client: clientKey(client), timestamp, weight };
+      state.aggregates.forEach((aggregate) => {
+        aggregate.add(point);
+      });
+    }
+    state.isRaised = hold(state, conditions, timestamp);
+    if (!state.isRaised || wasRaised) {
+      return [];
+    }
+    const group = groupOf(members[0], groupBy);
+    const reason = reasonFor(state, conditions, timestamp);
+    return [{ ...group, conversationId, msgId, reason }];
+  });
+}
+
+function matches(
+  observation: MonitoringObservation,
+  where: MonitoringFilter = {},
+) {
+  const fields = (["messageType", "norm"] as const).filter(
+    (field) => where[field] !== undefined,
+  );
+  return keyOf(groupOf(observation, fields)) === keyOf(where);
+}
+
+/** The group of an observation: those of its fields that are in `groupBy`. */
+function groupOf(
+  observation: MonitoringObservation,
+  groupBy: MonitoringSignature["groupBy"],
+): MonitoringGroup {
+  const fields: MonitoringGroup = observation;
+  const field = <K extends keyof MonitoringGroup>(name: K) =>
+    groupBy.includes(name) ? fields[name] : undefined;
+  return {
+    client: field("client"),
+    norm: field("norm"),
+    messageType: field("messageType"),
+  };
+}
+
+/** A string that is the same for two equal groups. */
+function keyOf({ client, messageType, norm }: MonitoringGroup) {
+  return JSON.stringify([
+    client && clientKey(client),
+    norm,
+    messageType?.norm,
+    messageType?.type,
+  ]);
+}
+
+/** Whether every condition holds of the group. */
+function hold(
+  { aggregates }: GroupState,
+  conditions: readonly MonitoringCondition[],
+  timestamp: number,
+) {
+  return Arr.zip(aggregates, conditions).every(
+    ([aggregate, { threshold: limit }]) =>
+      aggregate.valueAt(timestamp) >= limit,
+  );
+}
+
+function reasonFor(
+  { aggregates }: GroupState,
+  conditions: readonly MonitoringCondition[],
+  timestamp: number,
+) {
+  const parts = Arr.zip(aggregates, conditions).map(
+    ([aggregate, { name, threshold: limit }]) => {
+      const value = Number(aggregate.valueAt(timestamp).toFixed(1));
+      return `The ${name} is ${value}, and its threshold is ${Number(limit.toFixed(1))}.`;
+    },
+  );
+  return parts.join(" ");
 }

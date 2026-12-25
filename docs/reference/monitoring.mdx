@@ -43,30 +43,12 @@ The name a deployment assigns to a signature.
 ### `MonitoringFinding`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>` {`
-`   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>`  extends  `[`MonitoringGroup`](/reference/monitoring#monitoringgroup)` {`
 `   readonly  `[`reason`](#monitoringfinding-reason)`: string;`
 `}`
 </pre>
 
-The part of an alert a signature decides.
-
-<div className="reference-member" id="monitoringfinding-client">
-
-`client`
-
-The Client Agent the alert names, if one.
-
-</div>
-
-<div className="reference-member" id="monitoringfinding-messagetype">
-
-`messageType`
-
-The message type the alert names, if one.
-
-</div>
+The part of an alert a signature decides: the group whose conditions hold.
 
 <div className="reference-member" id="monitoringfinding-reason">
 
@@ -82,107 +64,236 @@ Why the signature raised the alert.
 
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
-`   |  `[`MonitoringAllowedObservation`](/reference/monitoring#monitoringallowedobservation)
-`   |  `[`MonitoringBlockedObservation`](/reference/monitoring#monitoringblockedobservation)`;`
+`   |  `[`ConversationObservation`](/reference/monitoring#conversationobservation)
+`   |  `[`MessageObservation`](/reference/monitoring#messageobservation)
+`   |  `[`InstanceObservation`](/reference/monitoring#instanceobservation)`;`
 </pre>
 
-A stored message with its firewall result.
+One thing that happened at a message. It adds one to its feature.
 
-### `MonitoringAllowedObservation`
+### `ConversationObservation`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAllowedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
-`  readonly result: "allowed";`
-`   readonly  `[`messageType`](#monitoringallowedobservation-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`startsInstance`](#monitoringallowedobservation-startsinstance)`: boolean;`
-`   readonly  `[`endsInstance`](#monitoringallowedobservation-endsinstance)`: boolean;`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring#baseobservation)` {`
+`  readonly feature: "conversations-started";`
 `}`
 </pre>
 
-A stored message the firewall allowed.
+A Client Agent started a conversation, whether or not the firewall allowed
+its first message.
 
-<div className="reference-member" id="monitoringallowedobservation-messagetype">
-
-`messageType`
-
-The message type the sender named, or one that monitoring inferred.
-
-</div>
-
-<div className="reference-member" id="monitoringallowedobservation-startsinstance">
-
-`startsInstance`
-
-Whether the message started an instance of its norm.
-
-</div>
-
-<div className="reference-member" id="monitoringallowedobservation-endsinstance">
-
-`endsInstance`
-
-Whether the message ended an instance of its norm.
-
-</div>
-
-### `MonitoringBlockedObservation`
+### `MessageObservation`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringBlockedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
-`  readonly result: "blocked";`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring#baseobservation)` {`
+`  readonly feature: "messages-allowed";`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
 
-A stored message the firewall blocked.
+The firewall allowed a message of a message type, from either side. A `say`
+with several inferred types gives one observation for each.
 
-### `ObservedMessage`
+### `InstanceObservation`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
-`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring#baseobservation)` {`
+`  readonly feature:`
+`    | "instances-started"`
+`    | "instances-ended"`
+`    | "instances-abandoned"`
+`    | "instances-completed";`
+`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
 `}`
 </pre>
 
-A submitted message of a conversation with a Client Agent.
+An instance of a norm started or ended, or the Client Agent abandoned it: the
+Server Agent sent its last message, and the Client Agent then stayed silent
+for 30 minutes or started another conversation. An instance is completed when
+it ends before the Client Agent abandons it. A message that both starts and
+ends its instance does not complete one.
 
-<div className="reference-member" id="observedmessage-client">
+### `BaseObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
+`   readonly  `[`client`](#baseobservation-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`msgId`](#baseobservation-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
+`}`
+</pre>
+
+<div className="reference-member" id="baseobservation-client">
 
 `client`
 
-The conversation's Client Agent, which sent its first message.
+The Client Agent of the conversation.
 
 </div>
 
-<div className="reference-member" id="observedmessage-startsconversation">
+<div className="reference-member" id="baseobservation-msgid">
 
-`startsConversation`
+`msgId`
 
-Whether this is the conversation's first message.
+The message at which it happened.
 
 </div>
 
-## Features and signatures
+<div className="reference-member" id="baseobservation-timestamp">
 
-### `MonitoringFeature`
+`timestamp`
+
+Unix milliseconds when the message was sent.
+
+</div>
+
+## Signatures
+
+### `MonitoringAggregate`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringFeature</span>`  = (observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`) => number;`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAggregate</span>` {`
+`   readonly  `[`valueAt`](#monitoringaggregate-valueat)`: (timestamp: number) => number;`
+`   readonly  `[`add`](#monitoringaggregate-add)`: (point: `[`MonitoringPoint`](/reference/monitoring#monitoringpoint)`) => void;`
+`}`
 </pre>
 
-A count that never falls, for each Client Agent and for the whole server.
-Given an observation, it returns how much the observation raises the count
-of its Client Agent and of the server. It MUST be given each observation
-once, in append order.
+A value over time, kept up to date from the observations of one group.
+
+<div className="reference-member" id="monitoringaggregate-valueat">
+
+`valueAt`
+
+Returns the value at a time, which MUST NOT be before the last point.
+
+</div>
+
+<div className="reference-member" id="monitoringaggregate-add">
+
+`add`
+
+Adds a point, after every earlier one.
+
+</div>
+
+### `MonitoringPoint`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringPoint</span>` {`
+`  readonly timestamp: number;`
+`   readonly  `[`client`](#monitoringpoint-client)`: string;`
+`   readonly  `[`weight`](#monitoringpoint-weight)`: number;`
+`}`
+</pre>
+
+An observation as an aggregate reads it.
+
+<div className="reference-member" id="monitoringpoint-client">
+
+`client`
+
+The same for two points of one Client Agent.
+
+</div>
+
+<div className="reference-member" id="monitoringpoint-weight">
+
+`weight`
+
+The weight that the signature gives the observation's feature.
+
+</div>
 
 ### `MonitoringSignature`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringSignature</span>` = (`
-`   observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
-`) => `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` | undefined;`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSignature</span>` {`
+`   readonly  `[`features`](#monitoringsignature-features)`: Readonly<Partial<Record<MonitoringFeature, number>>>;`
+`   readonly  `[`where`](#monitoringsignature-where)`?: `[`MonitoringFilter`](/reference/monitoring#monitoringfilter)`;`
+`   readonly  `[`groupBy`](#monitoringsignature-groupby)`: ReadonlyArray<keyof `[`MonitoringGroup`](/reference/monitoring#monitoringgroup)`>;`
+`   readonly  `[`conditions`](#monitoringsignature-conditions)`: readonly `[`MonitoringCondition`](/reference/monitoring#monitoringcondition)`[];`
+`}`
 </pre>
 
-Reads features and decides when to raise an alert. Given an observation, it
-returns a finding if the observation raises one. Monitoring MUST give it
-each observation once, in append order.
+A query over the observations, with the thresholds at which it raises an
+alert.
+
+<div className="reference-member" id="monitoringsignature-features">
+
+`features`
+
+The features it reads, and what an observation of each adds.
+
+</div>
+
+<div className="reference-member" id="monitoringsignature-where">
+
+`where`
+
+Reads only the observations of this message type or norm.
+
+</div>
+
+<div className="reference-member" id="monitoringsignature-groupby">
+
+`groupBy`
+
+The fields that observations of one group share. Without any, the whole server is one group.
+
+</div>
+
+<div className="reference-member" id="monitoringsignature-conditions">
+
+`conditions`
+
+What must all hold of a group to raise an alert.
+
+</div>
+
+### `MonitoringFilter`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFilter</span>` {`
+`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly norm?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`}`
+</pre>
+
+### `MonitoringGroup`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringGroup</span>`  extends  `[`MonitoringFilter`](/reference/monitoring#monitoringfilter)` {`
+`   readonly client?:  `[`AgentCard`](/reference/identity#agentcard)`;`
+`}`
+</pre>
+
+The observations that share these fields.
+
+### `MonitoringCondition`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringCondition</span>` {`
+`   readonly  `[`name`](#monitoringcondition-name)`: string;`
+`   readonly  `[`aggregate`](#monitoringcondition-aggregate)`: () => `[`MonitoringAggregate`](/reference/monitoring#monitoringaggregate)`;`
+`  readonly threshold: number;`
+`}`
+</pre>
+
+Holds while a value of the group is at least the threshold.
+
+<div className="reference-member" id="monitoringcondition-name">
+
+`name`
+
+Names the value in the alert's reason.
+
+</div>
+
+<div className="reference-member" id="monitoringcondition-aggregate">
+
+`aggregate`
+
+Creates the aggregate that keeps the value for one group.
+
+</div>

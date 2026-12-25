@@ -3,8 +3,10 @@
  * an alert for each finding of the signatures the settings name. It never
  * blocks a message.
  *
- * Each event gives observations. A feature counts observations. A signature
- * reads features and returns findings. Each finding is stored as one alert.
+ * Each event gives observations, and each observation adds one to a feature. A
+ * signature is a query: it reads features, filters and groups their
+ * observations, and aggregates each group over time. A group that reaches the
+ * thresholds is a finding, which is stored as one alert.
  * In this folder, a function whose name starts with `create` returns something
  * that keeps state from one observation to the next.
  */
@@ -15,14 +17,10 @@ import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
 import type { CompiledNorm } from "../norms/index.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
-import {
-  createObservationReader,
-  type MonitoringObservation,
-} from "./observations.js";
+import { createObservationReader } from "./observations.js";
 import {
   createSignatureRunner,
   type MonitoringFinding,
-  type SignatureFinding,
   type SignatureName,
   type SignatureSettings,
 } from "./signatures.js";
@@ -37,7 +35,7 @@ const PAUSE = "1 second";
 
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
- * at the last event stored now. The events of the history update features, and
+ * at the last event stored now. The events of the history are observed too, and
  * what the signatures find in them is dropped. With `typeInference`,
  * monitoring infers and stores the message types of each new `say`, and counts
  * it under them.
@@ -63,8 +61,12 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
         const isNew = BigInt(event.cursor) > historyEnd;
         const observations = yield* retried(readObservations(event, isNew));
         const timestamp = yield* Clock.currentTimeMillis;
-        const alerts = observations.flatMap((observation) =>
-          alertsFrom(observation, runSignatures(observation), timestamp),
+        const alerts = runSignatures(observations).map(
+          (finding): MonitoringEvent => ({
+            ...finding,
+            type: "alert",
+            timestamp,
+          }),
         );
         if (isNew) {
           yield* retried(store.append(alerts));
@@ -92,23 +94,6 @@ function retried<A, E extends { readonly _tag: string }>(
       while: (error) => error._tag === "SqlError",
     }),
     Effect.orDie,
-  );
-}
-
-/** The alerts for what the signatures found at an observation. */
-function alertsFrom(
-  { conversationId, message }: MonitoringObservation,
-  findings: readonly SignatureFinding[],
-  timestamp: number,
-) {
-  return findings.map(
-    (finding): MonitoringEvent => ({
-      ...finding,
-      type: "alert",
-      conversationId,
-      timestamp,
-      msgId: message.id,
-    }),
   );
 }
 
