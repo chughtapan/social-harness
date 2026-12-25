@@ -281,7 +281,7 @@ function unavailable() {
   return new ConversationError({ type: "unavailable" });
 }
 
-/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm or message type is blocked here, because the firewall checks a typed message against an instance. Returns the result and the events that record it. */
+/** Decides whether a message is allowed, given its conversation as stored. Blocks a message that names no published norm or message type without asking the firewall, which checks only typed messages. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -512,7 +512,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   return conversation;
 });
 
-/** Applies an allowed message to its norm instance. A stored message whose norm or message type is no longer published changes nothing. */
+/** Updates the norm instance of an allowed message. Skips a stored message whose norm or message type is no longer published. */
 function applyMessage(
   norms: readonly Norm[],
   active: Map<string, Instance>,
@@ -532,7 +532,7 @@ function applyMessage(
   }
 }
 
-/** The message's own norm instance, active or new. */
+/** The active instance of the message's norm, or a new one. */
 function instanceOf(
   active: Conversation["active"],
   { norm }: TypedMessage<Message>,

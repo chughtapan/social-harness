@@ -34,10 +34,10 @@ import {
   valuesIn,
 } from "./message-type.js";
 
-/** The server’s published norms. */
+/** The norms a server compiled from its documents. */
 export interface Norms {
   readonly published: ReadonlyArray<Norm & { readonly document: string }>;
-  /** Whether any message type has a field the decision provider judges. */
+  /** Whether the decision provider judges a field of any message type. */
   readonly hasTextRules: boolean;
 }
 
@@ -69,11 +69,11 @@ export function compileNorms(
   });
 }
 
-/** Publishes each message type without its declared field list, which only the compiler reads. */
+/** Builds the published norms. A published message type omits its declared field list, which only the compiler reads. */
 function publishNorms(norms: readonly ParsedNorm[]): Norms {
   const published = norms.map(({ messages, ...norm }) => {
     const messageTypes: Record<MessageTypeName, MessageType> = {};
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- A published message type leaves out the declared field list, which only the compiler reads.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `fields` is left out of the published message type.
     for (const { fields, ...messageType } of messages) {
       messageTypes[messageType.name] = messageType;
     }

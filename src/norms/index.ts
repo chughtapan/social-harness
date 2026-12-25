@@ -57,18 +57,19 @@ interface ActiveInstance {
  * @category Instances
  */
 export interface TypedMessage<M> {
-  /** The message as sent, which is what is stored and delivered. */
+  /** The message as sent, which Social Harness stores and delivers. */
   readonly message: M;
   readonly norm: Norm;
   readonly messageType: MessageType;
-  /** The fields the message type defines: all but `norm` and `type`. */
+  /** The message’s fields other than `norm` and `type`. The message type’s `fieldsSchema` defines them. */
   readonly content: Readonly<Record<string, unknown>>;
   readonly senderRole: "client" | "server";
 }
 
 /**
- * Reads a message once. Fails with the feedback for a norm or message type
- * that is not published. Does not check the fields against the message type.
+ * Finds the norm and message type that a message names. Returns feedback for
+ * the sender if no published norm or message type has those names. Does not
+ * check the message’s other fields, which `checkNorm` does.
  *
  * @category Instances
  */
@@ -93,8 +94,8 @@ export function typed<M extends Sent>(
 }
 
 /**
- * What `typed` reads of a message. The Server Agent sends as "server", and
- * any other sender is a client.
+ * The parts of a message that `typed` reads. A `sender` of "server" is the
+ * Server Agent, and any other sender is a client.
  *
  * @category Instances
  */
@@ -169,7 +170,7 @@ export function updateInstance(
   return { norm, state: "active", facts, messageCounts };
 }
 
-/** The text rules of a message’s type, without those of the optional fields it omits. */
+/** The text rules of the fields the message includes. */
 export function textRulesFor({ messageType, content }: TypedMessage<unknown>) {
   const typeRules = textRulesOf(messageType);
   return typeRules.filter((rule) => Object.hasOwn(content, rule.field));

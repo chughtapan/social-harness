@@ -39,8 +39,8 @@ export interface TextRule {
 }
 
 /**
- * The text rules of a message type: one for each top-level string, list or
- * record field that has a description. Numbers and booleans are not judged.
+ * One text rule for each top-level string, list or record field of the
+ * message type that has a description. Numbers and booleans are not judged.
  */
 export function textRulesOf({
   norm,
@@ -323,9 +323,9 @@ interface FollowingMessageType extends BaseMessageType {
 
 /** @category Norm definition */
 interface BaseMessageType {
-  /** The norm that declares the message type. */
+  /** The name of the norm that defines the message type. */
   readonly norm: NormName;
-  /** The message type within its norm. */
+  /** Identifies the message type within its norm. */
   readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
