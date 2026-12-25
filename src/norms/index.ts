@@ -78,7 +78,7 @@ export function checkNorm(
   }
 
   const { sender } = message;
-  if (!maySend(definition, sender)) {
+  if (definition.sender !== "either" && definition.sender !== sender) {
     return [`The ${sender} may not send this message type.`];
   }
 
@@ -93,14 +93,6 @@ export function checkNorm(
   }
   const context = contextOf(instance, message, timestamp);
   return instanceErrors(instance, published, context);
-}
-
-/** Whether this side of the conversation may send the message type. */
-export function maySend(
-  { sender }: Pick<MessageType, "sender">,
-  side: Context["sender"],
-): boolean {
-  return sender === "either" || sender === side;
 }
 
 /**
@@ -190,11 +182,6 @@ const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send
 export const messageNorms = Either.getOrThrow(
   compileNorms([MESSAGE_NORM_DOCUMENT]),
 );
-
-/** Whether the message fields are a `say` of the built-in `message` norm. */
-export function isSay({ norm, type }: Readonly<Record<string, unknown>>) {
-  return norm === "message" && type === "say";
-}
 
 /** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
