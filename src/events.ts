@@ -128,6 +128,8 @@ const CheckedMessage = Schema.Union(
   Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
   Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
 );
+/** A firewall event with the message it checked. */
+export type CheckedMessage = typeof CheckedMessage.Type;
 const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
 /** What a participant in the conversation sees of the event at a position. */

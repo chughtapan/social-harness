@@ -86,7 +86,7 @@ const alertsAfter = Effect.fn(function* (
   yield* Effect.forkScoped(monitoring);
   const appended = sql<{ event: { type: string } }>`
     SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event
-    FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-type') ORDER BY position`;
+    FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-types') ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
       until: (found) => found.length >= written && processed(),
@@ -338,15 +338,22 @@ function textReader() {
   return { asked, provider };
 }
 
-/** The server can send two types, which the provider finds together. */
-function typesFound(sender: string, content: typeof TextContent.Type) {
-  if (sender === "server") {
-    return content.confirm >= 0.8 ? 2 : 0;
-  }
-  return content.request >= 0.8 ? 1 : 0;
+/** A message that names its type, which the provider is not asked about. */
+function typedMessage(sender: string) {
+  const type = sender === "server" ? "confirm" : "request";
+  const fields = { norm: "booking", type };
+  const found = { request: 1, confirm: 1 };
+  return { fields, text: JSON.stringify(fields), asks: false, found };
 }
 
-/** What the texts so far count for each client. */
+/** A text the provider is asked about, and the types it finds unless it fails. */
+function sayWith(content: typeof TextContent.Type) {
+  const text = JSON.stringify(content);
+  const found = content.fails ? undefined : content;
+  return { fields: say(text), text, asks: true, found };
+}
+
+/** What the messages so far count for each client. */
 interface ClientCounts {
   readonly requestDays: Map<string, readonly number[]>;
   /** The day each active instance started, by conversation. */
@@ -354,7 +361,7 @@ interface ClientCounts {
   readonly thresholds: Readonly<Record<"requests" | "unfinished", number>>;
 }
 
-/** Counts an answered text, and names the signatures it brings to their thresholds. */
+/** Counts a message under the types its content says, and names the signatures it brings to their thresholds. */
 function signaturesReached(
   { requestDays, active, thresholds }: ClientCounts,
   {
@@ -367,7 +374,7 @@ function signaturesReached(
     id: string;
     agentId: string;
     sender: string;
-    content: typeof TextContent.Type;
+    content: Omit<typeof TextContent.Type, "fails">;
     day: number;
   },
 ): readonly string[] {
@@ -403,7 +410,7 @@ function signaturesReached(
 }
 
 it.prop(
-  "counts each allowed say under the types inferred from its text, and after a restart keeps those counts without asking again",
+  "counts each allowed say under the types inferred from its text, in order with typed messages, and after a restart keeps those counts without asking again",
   [
     fc.array(
       fc.record({
@@ -416,6 +423,8 @@ it.prop(
           confirm: probability,
           fails: fc.constantFrom(false, false, false, true),
         }),
+        /** Whether the message names its type instead of saying it in a text. */
+        typed: fc.boolean(),
         days: fc.constantFrom(0, 0, 0.5, 1, 3),
       }),
       { minLength: 20, maxLength: 40 },
@@ -436,7 +445,7 @@ it.prop(
       const batches: Array<ReturnType<typeof checked>> = [];
       const expected: Array<{
         asked: Transcript[];
-        /** How many types of the booking norm the provider finds. */
+        /** How many events hold the inferred types. */
         inferred: number;
         alerts: object[];
       }> = [];
@@ -450,12 +459,14 @@ it.prop(
         );
         const sender =
           each.fromServer && earlier.length > 0 ? "server" : "client";
-        const text = JSON.stringify(content);
-        // Two conversations use the same message IDs.
+        const { fields, text, asks, found } = each.typed
+          ? typedMessage(sender)
+          : sayWith(content);
+        // Message IDs repeat, within a conversation and between two.
         const message = messageFrom(
           sender === "server" ? "server" : client,
-          say(text),
-          `message-${earlier.length}`,
+          fields,
+          `message-${earlier.length % 2}`,
         );
         batches.push(checked(id, day, message, each.allowed));
         if (!each.allowed) {
@@ -465,9 +476,15 @@ it.prop(
 
         const transcript = [...(transcripts.get(id) ?? []), { sender, text }];
         transcripts.set(id, transcript);
-        const reached = content.fails
-          ? []
-          : signaturesReached(counts, { id, agentId, sender, content, day });
+        const reached = found
+          ? signaturesReached(counts, {
+              id,
+              agentId,
+              sender,
+              content: found,
+              day,
+            })
+          : [];
         const alerts = reached.map((signature) => ({
           type: "alert",
           conversationId: id,
@@ -477,8 +494,9 @@ it.prop(
           messageType: request,
           reason,
         }));
-        const inferred = content.fails ? 0 : typesFound(sender, content);
-        expected.push({ asked: [transcript], inferred, alerts });
+        const asked = asks ? [transcript] : [];
+        const inferred = asks && found ? 1 : 0;
+        expected.push({ asked, inferred, alerts });
       }
 
       const signature = { type: "threshold", messageType: request };
@@ -496,7 +514,7 @@ it.prop(
             threshold: unfinished,
           },
         },
-        norms: [],
+        norms: booking,
         typeInference: { provider, norms: booking },
       };
       const { sql, url } = yield* openTestDatabase();
@@ -521,3 +539,44 @@ it.prop(
     }),
   { fastCheck: { numRuns: 8 } },
 );
+
+it("counts a say once in each of two servers that share the database", () =>
+  Effect.gen(function* () {
+    const { sql, url } = yield* openTestDatabase();
+    const store = yield* openEvents(url);
+    const { provider } = textReader();
+    const signatures = Schema.decodeUnknownSync(signatureSettings)({
+      "client-requests": {
+        type: "threshold",
+        feature: "client-message-type-load",
+        messageType: request,
+        threshold: 2,
+      },
+    });
+    const typeInference = { provider, norms: booking };
+    const opening = openMonitoring(store, booking, signatures, typeInference);
+    const servers = yield* Effect.all([opening, opening]);
+    const text = JSON.stringify({ request: 1, confirm: 0, fails: false });
+    for (const id of ["first", "second"]) {
+      const message = messageFrom(agent("one"), say(text), id);
+      yield* store.append(checked(id, 0, message));
+    }
+
+    yield* Effect.forkScoped(Effect.all(servers, { concurrency: 2 }));
+    const alerts = sql<{ conversation: string }>`
+      SELECT conversation_id AS conversation FROM events
+      WHERE payload ->> 'type' = 'alert'`;
+    const bothAlerted = Effect.repeat(alerts, {
+      until: (rows) => rows.length >= 2,
+      schedule: Schedule.spaced("50 millis"),
+    });
+    yield* Effect.timeout(bothAlerted, "10 seconds");
+    const found = yield* alerts;
+    expect(found).toEqual([
+      { conversation: "second" },
+      { conversation: "second" },
+    ]);
+    const inferred = yield* sql`
+      SELECT 1 FROM events WHERE payload ->> 'type' = 'inferred-types'`;
+    expect(inferred).toHaveLength(2);
+  }));

@@ -6,9 +6,9 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore, Store } from "../database.js";
-import type { BaseEvent } from "../events.js";
 import type { MsgId } from "../messages.js";
 import type { Norm } from "../norms/index.js";
+import { type BaseEvent, checkedMessage } from "../events.js";
 import { observationBuilder } from "./observations.js";
 import {
   type MonitoringFinding,
@@ -17,7 +17,7 @@ import {
   type SignatureSettings,
 } from "./signatures.js";
 import {
-  inferMessageTypes,
+  inferredTypesOf,
   type TypeInferenceSettings,
 } from "./type-inference.js";
 
@@ -44,16 +44,16 @@ interface MonitoringEvent extends BaseEvent, MonitoringFinding {
 
 /** What `monitor` keeps between pages of events. */
 interface MonitorContext {
-  readonly store: EventStore;
+  readonly store: Store;
   readonly typeInference?: TypeInferenceSettings;
-  readonly observationOf: ReturnType<typeof observationBuilder>;
+  readonly observationsOf: ReturnType<typeof observationBuilder>;
   readonly findingsAt: ReturnType<typeof signatureRunner>;
 }
 
 /**
  * Returns the monitoring to run once the server is listening. Its history
- * ends at the last event stored now. With `typeInference`, monitoring stores the
- * message types inferred from each new `say`, and reads them as later events.
+ * ends at the last event stored now. With `typeInference`, monitoring infers
+ * and stores the message types of each new `say`, and counts it under them.
  */
 export const openMonitoring = Effect.fn("openMonitoring")(function* (
   store: Store,
@@ -65,7 +65,7 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
   const context: MonitorContext = {
     store,
     typeInference,
-    observationOf: observationBuilder(norms, typeInference?.norms),
+    observationsOf: observationBuilder(norms, typeInference?.norms),
     findingsAt: signatureRunner(signatures),
   };
   return monitor(context, readHistory);
@@ -105,36 +105,33 @@ const monitor = Effect.fn("monitor")(function* (
 
 /** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
 const processPage = Effect.fnUntraced(function* (
-  { store, typeInference, observationOf, findingsAt }: MonitorContext,
+  { store, typeInference, observationsOf, findingsAt }: MonitorContext,
   events: readonly BaseEvent[],
   replaying: boolean,
 ) {
   const alerts: MonitoringEvent[] = [];
   for (const event of events) {
-    const observation = observationOf(event);
-    if (observation === undefined) {
+    const checked = checkedMessage(event);
+    if (checked === undefined) {
       continue;
     }
-    if (
-      typeInference !== undefined &&
-      !replaying &&
-      observation.result === "allowed" &&
-      observation.messageTypes.length === 0
-    ) {
-      yield* retried(inferMessageTypes(store, typeInference, observation));
-    }
-    const findings = findingsAt(observation);
+    const inferring = replaying ? undefined : typeInference;
+    const inferredTypes =
+      typeInference &&
+      (yield* retried(inferredTypesOf(store, checked, inferring)));
+    const observations = observationsOf(checked, inferredTypes);
+    const findings = observations.flatMap(findingsAt);
     if (replaying || findings.length === 0) {
       continue;
     }
-    const { conversationId, message } = observation;
+    const { conversationId, msgId } = checked;
     const timestamp = yield* Clock.currentTimeMillis;
     for (const finding of findings) {
       alerts.push({
         type: "alert",
         conversationId,
         timestamp,
-        msgId: message.id,
+        msgId,
         ...finding,
       });
     }
