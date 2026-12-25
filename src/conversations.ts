@@ -34,7 +34,6 @@ import {
   type AgentCard,
   type ConversationId,
   type Message,
-  newConversationId,
   type Participant,
   senderRole,
 } from "./messages.js";
@@ -134,12 +133,12 @@ export interface ConversationReadEventsParams extends StoreReadEventsParams {
  */
 export interface Conversations {
   /**
-   * A Client Agent omits `conversationId` to start a conversation.
-   * A blocked opening message still returns the conversation ID.
+   * The first message under an ID starts the conversation, and only a Client
+   * Agent's can. The adapter decides which IDs its callers may name.
    */
   readonly send: (
+    conversationId: ConversationId,
     message: Message,
-    conversationId?: ConversationId,
     receipt?: Receipt,
   ) => Effect.Effect<SendResult, OperationError>;
   /**
@@ -160,14 +159,6 @@ export interface Conversations {
     participant: Participant,
     receipt?: Receipt,
   ) => Effect.Effect<void, OperationError>;
-  /**
-   * Sends a message for a server that supplies the conversation ID itself. The
-   * first message under an ID starts the conversation.
-   */
-  readonly sendWithId: (
-    id: ConversationId,
-    message: Message,
-  ) => Effect.Effect<SendResult, OperationError>;
   /** Records a receipt on an open conversation, with no other event. */
   readonly record: (
     conversationId: ConversationId,
@@ -234,10 +225,8 @@ export const openConversations = Effect.fn("openConversations")(function* (
     locks,
   };
   return {
-    send: (message, conversationId, receipt) =>
-      send(context, message, conversationId, receipt),
-    sendWithId: (id, message) =>
-      checkAndStore(context, id, message, true, noReceipt),
+    send: (conversationId, message, receipt = noReceipt) =>
+      send(context, conversationId, message, receipt),
     record: (conversationId, receipt) =>
       recordReceipt(context, conversationId, receipt),
     findReceipt: store.lookup,
@@ -250,28 +239,16 @@ export const openConversations = Effect.fn("openConversations")(function* (
   } satisfies Conversations;
 });
 
-const send = Effect.fn("send")(function* (
-  context: ConversationsContext,
-  message: Message,
-  conversationId?: ConversationId,
-  receipt: Receipt = noReceipt,
-) {
-  const canStart = conversationId === undefined;
-  const id = canStart ? yield* newConversationId : conversationId;
-  return yield* checkAndStore(context, id, message, canStart, receipt);
-});
-
 /**
  * Checks the message and stores it with its result, allowed or blocked. The
  * result holds for the conversation as it is when both are stored. The next
  * load applies the message to its norm instance. This server's sends to one
  * conversation run one at a time.
  */
-function checkAndStore(
+function send(
   context: ConversationsContext,
   id: ConversationId,
   message: Message,
-  canStart: boolean,
   receipt: Receipt,
 ) {
   const { store, locks } = context;
@@ -280,7 +257,7 @@ function checkAndStore(
   // If another server changed the conversation in the meantime, check once
   // more, and after a second change ask the sender to retry.
   const decideThenSave = Effect.gen(function* () {
-    const decision = yield* decideMessage(context, id, message, canStart);
+    const decision = yield* decideMessage(context, id, message);
     const saveIfUnchanged = Effect.gen(function* () {
       yield* store.unchangedSince(id, decision.cursor);
       yield* store.append([...decision.events, ...receipt(id)]);
@@ -311,16 +288,11 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
-  canStart: boolean,
 ): Effect.fn.Return<Decision, OperationError> {
   const conversation = yield* loadConversation(context, conversationId);
-  const starter = canStart ? message.sender : undefined;
-  const client = conversation.client ?? starter;
-  if (
-    client === undefined ||
-    client === "server" ||
-    !isParticipant(message.sender, client)
-  ) {
+  // The first sender under an ID starts the conversation.
+  const client = conversation.client ?? message.sender;
+  if (client === "server" || !isParticipant(message.sender, client)) {
     return yield* new ConversationError({ type: "unknown_conversation" });
   }
   if (conversation.closed) {

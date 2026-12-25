@@ -31,6 +31,7 @@ import {
   AgentCard,
   ConversationId,
   MessageFields,
+  newConversationId,
   newMsgId,
   Participant,
 } from "../../messages.js";
@@ -333,12 +334,28 @@ const sendMessage = Effect.fnUntraced(function* (
 ) {
   const id = yield* newMsgId;
   const message = { id, sender, fields };
-  const result = yield* conversations.send(message, conversationId);
+  const sendingIn = yield* conversationToSendIn(conversations, conversationId);
+  const result = yield* conversations.send(sendingIn, message);
   // A Client Agent reads the feedback as a reply in the conversation.
   if (result.type === "blocked" && sender === "server") {
     return yield* new MessageBlocked({ feedback: result.feedback });
   }
   return { conversationId: result.conversationId };
+});
+
+/** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
+const conversationToSendIn = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  conversationId?: ConversationId,
+) {
+  if (conversationId === undefined) {
+    return yield* newConversationId;
+  }
+  const { client } = yield* conversations.state(conversationId);
+  if (client === undefined) {
+    return yield* new ConversationError({ type: "unknown_conversation" });
+  }
+  return conversationId;
 });
 
 const closeConversation = Effect.fnUntraced(function* (

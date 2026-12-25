@@ -224,8 +224,8 @@ The seconds to wait for a first visible event. Omit to return at once.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">Conversations</span>` {`
 `   readonly  `[`send`](#conversations-send)`: (`
+`     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
-`     conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
@@ -241,10 +241,6 @@ The seconds to wait for a first visible event. Omit to return at once.
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `     receipt?:  `[`Receipt`](/reference/conversations#receipt)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`sendWithId`](#conversations-sendwithid)`: (`
-`     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
-`     message:  `[`Message`](/reference/messages#message)`,`
-`  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`record`](#conversations-record)`: (`
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     receipt:  `[`Receipt`](/reference/conversations#receipt)`,`
@@ -268,8 +264,8 @@ The shared conversation operations used by both adapters.
 
 `send`
 
-A Client Agent omits `conversationId` to start a conversation.
-A blocked opening message still returns the conversation ID.
+The first message under an ID starts the conversation, and only a Client
+Agent's can. The adapter decides which IDs its callers may name.
 
 </div>
 
@@ -280,15 +276,6 @@ A blocked opening message still returns the conversation ID.
 The adapter supplies the reader’s verified identity.
 Returns only events visible to that reader. If it can see none yet,
 waits up to `wait` seconds for the first.
-
-</div>
-
-<div className="reference-member" id="conversations-sendwithid">
-
-`sendWithId`
-
-Sends a message for a server that supplies the conversation ID itself. The
-first message under an ID starts the conversation.
 
 </div>
 

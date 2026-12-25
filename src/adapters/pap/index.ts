@@ -60,6 +60,7 @@ import {
   MessageFields,
   messageText,
   MsgId,
+  newConversationId,
   UserId,
 } from "../../messages.js";
 import { type Norms, normsSkill } from "../../norms/index.js";
@@ -242,7 +243,7 @@ export function mountClientAgentEndpoints(
 
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */
 export const serverEndpoint = Effect.fn("serverEndpoint")(function* (
-  { sendWithId }: Conversations,
+  { send }: Conversations,
   apiKey: Redacted.Redacted,
 ) {
   const runtime = yield* Effect.runtime();
@@ -252,7 +253,7 @@ export const serverEndpoint = Effect.fn("serverEndpoint")(function* (
   app.post(
     "/pap/messages",
     express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(sendWithId, request, response)),
+    (request, response) => run(respondToServer(send, request, response)),
   );
   return app;
 });
@@ -305,16 +306,16 @@ function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
 }
 
 const respondToServer = Effect.fnUntraced(function* (
-  sendWithId: Conversations["sendWithId"],
+  send: Conversations["send"],
   request: ExpressRequest,
   response: ExpressResponse,
 ) {
-  const answer = yield* answerPapServer(sendWithId, request.body);
+  const answer = yield* answerPapServer(send, request.body);
   response.status(answer.status).json(answer.body);
 });
 
 const answerPapServer = Effect.fn("answerPapServer")(function* (
-  sendWithId: Conversations["sendWithId"],
+  send: Conversations["send"],
   body: unknown,
 ) {
   const submission = Option.getOrUndefined(decodeSubmission(body));
@@ -326,7 +327,7 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
   if (fields === undefined) {
     return INVALID_REQUEST;
   }
-  const sending = sendWithId(conversationId, { id, sender, fields });
+  const sending = send(conversationId, { id, sender, fields });
   const result = yield* sending.pipe(
     Effect.catchTag("ConversationError", ({ type }) =>
       Effect.succeed({ type }),
@@ -697,7 +698,9 @@ const performPost = Effect.fnUntraced(function* (
     );
   }
   const message = { id: post.id, sender: client, fields };
-  const result = yield* conversations.send(message, id, receipt);
+  // An owned conversation has its ID. A start gets a new one.
+  const conversationId = id ?? (yield* newConversationId);
+  const result = yield* conversations.send(conversationId, message, receipt);
   return result.conversationId;
 });
 
