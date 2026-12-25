@@ -40,9 +40,9 @@ The four kinds of server-wide signatures divide the allowed false alarms equally
 ## Process
 
 ```text
-COLLECT   If agents exchange plain text, give the server inferred-norms/ and a signatures/
-          directory with no signature in it, so that monitoring stores the message types
-          it infers. Typed messages need neither.
+COLLECT   If agents exchange plain text, set SHARNESS_INFER_MESSAGE_TYPES=true and give the
+          server a signatures/ directory with no signature in it, so that monitoring stores
+          the message types it infers. Typed messages need neither.
           Collect conversations until the common requests appear many times. The types that
           do not appear get no signature.
 
