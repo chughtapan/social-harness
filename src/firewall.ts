@@ -6,7 +6,6 @@
  */
 import { Clock, Effect, Predicate } from "effect";
 import {
-  choice,
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
@@ -254,8 +253,9 @@ const askProvider = Effect.fnUntraced(function* (
 
 function complianceQuestion(rule: TextRule) {
   const ruleId = JSON.stringify(rule.id);
-  return choice({
+  return {
+    type: "choice" as const,
     instructions: `Apply state.instructions first. For rule ${ruleId}: ${COMPLIANCE_QUESTION.instructions}`,
     options: COMPLIANCE_QUESTION.criteria,
-  });
+  };
 }
