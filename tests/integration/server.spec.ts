@@ -9,6 +9,7 @@ import {
 import { Effect, identity, Redacted } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
+import { MESSAGE_NORM_DOCUMENT } from "../../src/norms/index.js";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
@@ -44,7 +45,7 @@ it(
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("nested/REVISION", "r1\n");
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
-      yield* write("empty/norms/notes.json", "not a norm document");
+      yield* write("taken/norms/message.lisp", MESSAGE_NORM_DOCUMENT);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       yield* write(
         "unpublished/signatures/busy-client.json",
@@ -68,8 +69,9 @@ it(
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("nested"), "norms describe"],
-        [directory("broken"), "norms directory"],
-        [directory("empty"), "no norm document"],
+        [directory("broken"), "The norms are invalid"],
+        [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
+        [directory("taken"), "two documents name the norm message"],
         [directory("unsigned"), "signatures directory"],
         [directory("unpublished"), "busy-client names ping.ask"],
       ];
@@ -91,6 +93,7 @@ it(
         uri: "skill://norms/SKILL.md",
       });
       expect(shown.text).toContain(describedNorm.trim());
+      expect(shown.text).toContain(MESSAGE_NORM_DOCUMENT);
 
       const occupied = yield* sharnessd.startupFailure(served);
       expect(occupied.exitCode).toBe(1);

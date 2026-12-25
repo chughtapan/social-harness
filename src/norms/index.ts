@@ -17,7 +17,7 @@ import {
 } from "./message-type.js";
 
 /** The built-in `message` norm and its `say`. */
-export { isSay, messageNorms, say } from "./message-norm.js";
+export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
 export { compileNorms, type Norm, type Norms } from "./compiler.js";

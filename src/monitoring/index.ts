@@ -10,9 +10,9 @@
  */
 
 import { Clock, Effect, Schedule } from "effect";
-import type { Store } from "../database.js";
+import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
-import type { MsgId } from "../messages.js";
+import type { AgentCard, MsgId } from "../messages.js";
 import type { Norms } from "../norms/index.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
 import {
@@ -22,6 +22,7 @@ import {
 import {
   createSignatureRunner,
   type MonitoringFinding,
+  type SignatureFinding,
   type SignatureName,
   type SignatureSettings,
 } from "./signatures.js";
@@ -42,12 +43,12 @@ const PAUSE = "1 second";
  * it under them.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
-  store: Store,
+  store: EventStore,
   norms: Norms["published"],
   signatures: SignatureSettings,
   typeInference?: TypeInferenceSettings,
 ) {
-  const readHistory = yield* store.historyReader;
+  const historyEnd = BigInt(yield* store.lastCursor);
   const readObservations = createObservationReader(store, {
     norms,
     typeInference,
@@ -55,31 +56,24 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   const runSignatures = createSignatureRunner(signatures);
 
   const monitoring = Effect.gen(function* () {
-    let cursor: string | undefined;
-    let inHistory = true;
+    let after: string | undefined;
     for (;;) {
-      const read = inHistory ? readHistory : store.read;
-      const page = yield* retried(read({ cursor }));
+      const page = yield* retried(store.readPage({ after }));
       for (const event of page.entries) {
-        const observations = yield* retried(
-          readObservations(event, !inHistory),
-        );
+        const isNew = BigInt(event.cursor) > historyEnd;
+        const observations = yield* retried(readObservations(event, isNew));
         const timestamp = yield* Clock.currentTimeMillis;
         const alerts = observations.flatMap((observation) =>
           alertsFrom(observation, runSignatures(observation), timestamp),
         );
-        if (!inHistory) {
+        if (isNew) {
           yield* retried(store.append(alerts));
         }
       }
-      cursor = page.cursor;
-      if (page.hasMore) {
-        continue;
-      }
-      if (!inHistory) {
+      after = page.cursor;
+      if (page.entries.length === 0) {
         yield* Effect.sleep(PAUSE);
       }
-      inHistory = false;
     }
   });
   return yield* Effect.forkScoped(monitoring);
@@ -103,17 +97,18 @@ function retried<A, E extends { readonly _tag: string }>(
 
 /** The alerts for what the signatures found at an observation. */
 function alertsFrom(
-  { conversationId, message }: MonitoringObservation,
-  findings: ReturnType<ReturnType<typeof createSignatureRunner>>,
+  { conversationId, client, message }: MonitoringObservation,
+  findings: readonly SignatureFinding[],
   timestamp: number,
 ) {
   return findings.map(
     (finding): MonitoringEvent => ({
+      ...finding,
       type: "alert",
       conversationId,
+      client,
       timestamp,
       msgId: message.id,
-      ...finding,
     }),
   );
 }
@@ -125,6 +120,8 @@ function alertsFrom(
  */
 interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
+  /** The Client Agent of the conversation the alert was raised in. */
+  readonly client: AgentCard;
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
   /** The message at which it raised the alert. */

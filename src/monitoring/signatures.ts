@@ -445,7 +445,7 @@ function evaluateSignatures(
   signatures: ReadonlyMap<SignatureName, MonitoringSignature>,
   usedFeatures: ReadonlySet<MonitoringFeature>,
   observation: MonitoringObservation,
-) {
+): readonly SignatureFinding[] {
   const values = new Map<MonitoringFeature, readonly MonitoringValue[]>();
   for (const feature of usedFeatures) {
     const raised = feature.observe(observation);
@@ -457,4 +457,9 @@ function evaluateSignatures(
       ...finding,
     })),
   );
+}
+
+/** A finding with the name of the signature that made it. */
+export interface SignatureFinding extends MonitoringFinding {
+  readonly signature: SignatureName;
 }
