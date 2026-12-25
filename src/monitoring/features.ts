@@ -35,18 +35,21 @@ export interface MonitoringValue {
  */
 export interface MonitoringFeature {
   /**
-   * Adds an observation. Returns the values it changed. Monitoring MUST pass
-   * each observation once, in append order, to each feature a signature reads.
+   * Adds an observation. Returns the values it changed. A feature that
+   * thresholds depend on always returns its current value. Monitoring MUST
+   * pass each observation once, in append order, to each feature a signature
+   * reads.
    */
   readonly observe: (
     observation: MonitoringObservation,
   ) => readonly MonitoringValue[];
 }
 
+/** One hour, in milliseconds. */
+export const HOUR = Duration.toMillis("1 hour");
 const WEEK = Duration.toMillis("7 days");
-const HOUR = Duration.toMillis("1 hour");
 
-/** The features a signature can read, by the name the settings give them. */
+/** The features a signature can compare with a threshold, by the name the settings give them. */
 export const features = {
   "client-conversation-load": clientConversationLoad,
   "client-message-type-load": () =>
@@ -249,7 +252,10 @@ function recentTimes(
 }
 
 /** A string that is the same for two equal subjects. */
-function subjectText({ client, messageType }: MonitoringSubject): string {
+export function subjectText({
+  client,
+  messageType,
+}: MonitoringSubject): string {
   return JSON.stringify([
     client?.clientId,
     client?.userId,

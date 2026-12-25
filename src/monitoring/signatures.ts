@@ -9,7 +9,15 @@ import {
   type MonitoringFeature,
   type MonitoringSubject,
   type MonitoringValue,
+  subjectText,
 } from "./features.js";
+import { ABUSER_ABANDONMENT, clientReputation } from "./reputation.js";
+import {
+  addRise,
+  conversationLoad,
+  drain,
+  newRunningSum,
+} from "./usual-rate.js";
 
 /**
  * The part of an alert a signature decides.
@@ -24,8 +32,6 @@ export interface MonitoringFinding {
   /** Why the signature raised the alert. */
   readonly reason: string;
 }
-
-type FeatureName = keyof typeof features;
 
 /**
  * Reads features and decides when to raise an alert.
@@ -50,27 +56,77 @@ interface MonitoringSignature {
 
 const level = Schema.Int.pipe(Schema.positive());
 
-/** One signature in the settings. Each feature has a member, because each takes its own properties. */
+/** The threshold from each value of a feature up to the next, starting at 0. */
+const levels = Schema.NonEmptyArray(
+  Schema.Struct({ from: Schema.NonNegative, threshold: level }),
+).pipe(
+  Schema.filter((steps) =>
+    steps.every(({ from }, index) => {
+      const before = steps[index - 1];
+      return before === undefined ? from === 0 : from > before.from;
+    }),
+  ),
+);
+
+/** A threshold for one client, which can depend on the client's reputation. */
+const clientThreshold = Schema.Union(
+  level,
+  Schema.Struct({
+    feature: Schema.Literal("client-reputation"),
+    /** The share of instances legitimate clients abandon. */
+    usualAbandonment: Schema.Number.pipe(
+      Schema.greaterThan(0),
+      Schema.lessThan(ABUSER_ABANDONMENT),
+    ),
+    levels,
+  }),
+);
+
+/** A threshold for the whole server, which can depend on its load. */
+const serverThreshold = Schema.Union(
+  level,
+  Schema.Struct({ feature: Schema.Literal("conversation-load"), levels }),
+);
+
+/** One signature in the settings. The members differ in the properties their type and features take. */
 const signatureSetting = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("threshold"),
     feature: Schema.Literal("client-conversation-load"),
-    threshold: level,
+    threshold: clientThreshold,
   }),
   Schema.Struct({
     type: Schema.Literal("threshold"),
     feature: Schema.Literal(
       "client-message-type-load",
       "client-unfinished-instances",
-      "message-type-clients",
-      "message-type-load",
     ),
     messageType: MessageTypeRef,
+    threshold: clientThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("message-type-clients", "message-type-load"),
+    messageType: MessageTypeRef,
+    threshold: serverThreshold,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("cusum"),
+    feature: Schema.Literal("message-type-clients", "message-type-load"),
+    messageType: MessageTypeRef,
     threshold: level,
+    /** The value of the feature below which the signature raises nothing. */
+    baseThreshold: level,
   }),
 );
 
 type SignatureSetting = typeof signatureSetting.Type;
+type ThresholdSetting = Extract<
+  SignatureSetting,
+  { readonly type: "threshold" }
+>;
+type VaryingThreshold = Exclude<ThresholdSetting["threshold"], number>;
+type CusumSetting = Extract<SignatureSetting, { readonly type: "cusum" }>;
 
 const SignatureName = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("SignatureName"),
@@ -105,14 +161,32 @@ interface SignatureFinding extends MonitoringFinding {
  * its features returned.
  */
 export function signatureRunner(settings: SignatureSettings) {
-  // Signatures that name the same feature share it.
-  const builtFeatures = new Map<FeatureName, MonitoringFeature>();
+  // Signatures that read the same feature share it.
+  const builtFeatures = new Map<string, MonitoringFeature>();
+  const shared = (name: string, build: () => MonitoringFeature) => {
+    const feature = builtFeatures.get(name) ?? build();
+    builtFeatures.set(name, feature);
+    return feature;
+  };
   const signatures = new Map<SignatureName, MonitoringSignature>();
   for (const [name, signature] of Records.toEntries(settings)) {
-    const featureName = signature.feature;
-    const feature = builtFeatures.get(featureName) ?? features[featureName]();
-    builtFeatures.set(featureName, feature);
-    signatures.set(name, thresholdSignature(feature, signature));
+    const feature = shared(signature.feature, features[signature.feature]);
+    if (signature.type === "cusum") {
+      signatures.set(name, cusumSignature(feature, signature));
+      continue;
+    }
+    const { threshold } = signature;
+    if (typeof threshold === "number") {
+      signatures.set(name, thresholdSignature(feature, signature));
+      continue;
+    }
+    const followed =
+      threshold.feature === "conversation-load"
+        ? shared(threshold.feature, conversationLoad)
+        : shared(`${threshold.feature} ${threshold.usualAbandonment}`, () =>
+            clientReputation(threshold.usualAbandonment),
+          );
+    signatures.set(name, thresholdSignature(feature, signature, followed));
   }
   const usedFeatures = new Set(builtFeatures.values());
   return (observation: MonitoringObservation) =>
@@ -143,31 +217,99 @@ function findingsAt(
 /**
  * Raises an alert when a value reaches the setting's threshold, and again
  * only after the value has been below it. A setting that names a message type
- * reads only the values about it.
+ * reads only the values about it. A threshold with levels depends on `followed`.
  */
 function thresholdSignature(
   feature: MonitoringFeature,
-  setting: SignatureSetting,
+  setting: ThresholdSetting,
+  followed?: MonitoringFeature,
 ): MonitoringSignature {
+  /** The subjects whose last value was at its threshold. */
+  const reached = new Set<string>();
   return {
-    features: [feature],
+    features: followed === undefined ? [feature] : [feature, followed],
     evaluate: (values) => {
       const changed = values.get(feature) ?? [];
-      return thresholdFindings(setting, changed);
+      const [current] = (followed && values.get(followed)) ?? [];
+      const threshold = thresholdAt(setting.threshold, current?.value ?? 0);
+      return thresholdFindings(setting, threshold, reached, changed);
     },
   };
 }
 
+/** The threshold when the feature it depends on has this value. */
+function thresholdAt(threshold: number | VaryingThreshold, value: number) {
+  if (typeof threshold === "number") {
+    return threshold;
+  }
+  const { levels: steps } = threshold;
+  const current = steps.filter(({ from }) => from <= value).at(-1) ?? steps[0];
+  return current.threshold;
+}
+
 function thresholdFindings(
-  setting: SignatureSetting,
+  setting: ThresholdSetting,
+  threshold: number,
+  reached: Set<string>,
   changed: readonly MonitoringValue[],
 ) {
-  const { threshold } = setting;
   const findings: MonitoringFinding[] = [];
   for (const { subject, previous, value } of changed) {
-    const reachedThreshold = previous < threshold && value >= threshold;
-    if (reachedThreshold && readsSubject(setting, subject)) {
+    if (!readsSubject(setting, subject)) {
+      continue;
+    }
+    const text = subjectText(subject);
+    const wasReached = reached.has(text) && previous >= threshold;
+    if (value < threshold) {
+      reached.delete(text);
+      continue;
+    }
+    reached.add(text);
+    if (!wasReached) {
       const reason = `${value} reached the threshold of ${threshold}.`;
+      findings.push({ ...subject, reason });
+    }
+  }
+  return findings;
+}
+
+/**
+ * Raises an alert when the running sum (CUSUM) of a value's rises reaches the
+ * setting's threshold while the value is at least its base threshold, and again
+ * only after either has been below.
+ */
+function cusumSignature(
+  feature: MonitoringFeature,
+  setting: CusumSetting,
+): MonitoringSignature {
+  const running = newRunningSum();
+  return {
+    features: [feature],
+    evaluate: (values, timestamp) => {
+      const changed = values.get(feature) ?? [];
+      return cusumFindings(running, setting, changed, timestamp);
+    },
+  };
+}
+
+function cusumFindings(
+  running: ReturnType<typeof newRunningSum>,
+  setting: CusumSetting,
+  changed: readonly MonitoringValue[],
+  timestamp: number,
+) {
+  const { threshold, baseThreshold } = setting;
+  const findings: MonitoringFinding[] = [];
+  for (const { subject, previous, value } of changed) {
+    if (!readsSubject(setting, subject)) {
+      continue;
+    }
+    drain(running, timestamp);
+    const wasReached = running.sum >= threshold && previous >= baseThreshold;
+    addRise(running, value - previous);
+    const isReached = running.sum >= threshold && value >= baseThreshold;
+    if (isReached && !wasReached) {
+      const reason = `The running sum reached the threshold of ${threshold}, with ${value} in the last hour.`;
       findings.push({ ...subject, reason });
     }
   }

@@ -219,8 +219,10 @@ A measurement kept up to date from observations.
 
 `observe`
 
-Adds an observation. Returns the values it changed. Monitoring MUST pass
-each observation once, in append order, to each feature a signature reads.
+Adds an observation. Returns the values it changed. A feature that
+thresholds depend on always returns its current value. Monitoring MUST
+pass each observation once, in append order, to each feature a signature
+reads.
 
 </div>
 

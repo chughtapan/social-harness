@@ -255,7 +255,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
 });
 
 /** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */
-const readNorms = Effect.fnUntraced(function* (directory: string) {
+export const readNorms = Effect.fnUntraced(function* (directory: string) {
   const documents = yield* readFiles(directory, ".lisp");
   if (documents === undefined) {
     return undefined;
