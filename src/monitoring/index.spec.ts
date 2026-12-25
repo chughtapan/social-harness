@@ -21,7 +21,7 @@ import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
-import { type AgentCard, ConversationId, type Message } from "../messages.js";
+import { ConversationId, type Message } from "../messages.js";
 import {
   type CompiledNorm,
   compileNorms,
@@ -48,21 +48,14 @@ const submission = fc.record({
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(
-  id: string,
-  client: AgentCard,
-  day: number,
-  message: Message,
-  allowed = true,
-) {
+function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
   const timestamp = Duration.toMillis(Duration.days(day));
   return [
-    { type: "message", conversationId, client, timestamp, message },
+    { type: "message", conversationId, timestamp, message },
     {
       type: allowed ? "allowed" : "blocked",
       conversationId,
-      client,
       timestamp,
       msgId: message.id,
       ...(allowed ? {} : { feedback: [] }),
@@ -105,7 +98,7 @@ const alertsAfter = Effect.fn(function* (
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
   const appended = sql<{ event: { type: string } }>`
-    SELECT payload || jsonb_build_object('conversationId', conversation_id, 'client', client) AS event
+    SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event
     FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-types') ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
@@ -195,7 +188,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         const counted = [
           [starts, "client-conversations", conversations, {}],
           [
@@ -271,7 +264,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message));
+        batches.push(checked(id, day, message));
         if (type === "confirm") {
           active.delete(id);
         }
@@ -490,7 +483,7 @@ it.prop(
           fields,
           `message-${earlier.length % 2}`,
         );
-        batches.push(checked(id, client, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         if (!each.allowed) {
           expected.push({ asked: [], inferred: 0, alerts: [] });
           continue;
@@ -581,12 +574,7 @@ it("stores an alert before it asks about the next message", () =>
       },
     };
     const batches = ["answered", "unanswered"].map((text) =>
-      checked(
-        text,
-        agent("one"),
-        0,
-        messageFrom(agent("one"), say(text), text),
-      ),
+      checked(text, 0, messageFrom(agent("one"), say(text), text)),
     );
     const typeInference = { provider };
     const appended = yield* alertsAfter(

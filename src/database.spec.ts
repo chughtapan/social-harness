@@ -5,7 +5,6 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
-import { agent } from "../tests/support/host.js";
 import { createEventStore } from "./database.js";
 import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
@@ -16,7 +15,6 @@ const conversationId = fc
 const event = fc.record({
   type: fc.constantFrom("message", "another"),
   conversationId,
-  client: fc.constantFrom(agent("one"), agent("two")),
   timestamp: fc.nat(),
   extra: fc.record({ text: fc.string(), list: fc.array(fc.nat()) }),
 });
@@ -41,7 +39,7 @@ it.prop(
       const store = yield* open;
       const saved: BaseEvent[] = [];
       for (const { events, fails } of appended) {
-        const unstorable = { ...last, timestamp: 1e30 };
+        const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
         const result = yield* Effect.exit(
           store.append(fails ? [...events, unstorable] : events),
         );

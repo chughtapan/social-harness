@@ -10,20 +10,11 @@ title: Conversations
 <span className="reference-keyword">interface</span> <span className="reference-name">BaseEvent</span>` {`
 `  readonly type: string;`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`client`](#baseevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`timestamp`](#baseevent-timestamp)`: number;`
 `}`
 </pre>
 
 Shared by every event in the append-only store.
-
-<div className="reference-member" id="baseevent-client">
-
-`client`
-
-The Client Agent of the event's conversation.
-
-</div>
 
 <div className="reference-member" id="baseevent-timestamp">
 
@@ -39,21 +30,12 @@ Unix milliseconds when the event occurred.
 <span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageEvent</span>` {`
 `  readonly type: "message";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`client`](#conversationmessageevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`timestamp`](#conversationmessageevent-timestamp)`: number;`
 `   readonly message:  `[`Message`](/reference/messages#message)`;`
 `}`
 </pre>
 
 A stored message, including one the firewall blocked.
-
-<div className="reference-member" id="conversationmessageevent-client">
-
-`client`
-
-The Client Agent of the event's conversation.
-
-</div>
 
 <div className="reference-member" id="conversationmessageevent-timestamp">
 
@@ -69,19 +51,10 @@ Unix milliseconds when the event occurred.
 <span className="reference-keyword">interface</span> <span className="reference-name">ConversationStateEvent</span>` {`
 `  readonly type: "state";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`client`](#conversationstateevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`timestamp`](#conversationstateevent-timestamp)`: number;`
 `  readonly closed: true;`
 `}`
 </pre>
-
-<div className="reference-member" id="conversationstateevent-client">
-
-`client`
-
-The Client Agent of the event's conversation.
-
-</div>
 
 <div className="reference-member" id="conversationstateevent-timestamp">
 

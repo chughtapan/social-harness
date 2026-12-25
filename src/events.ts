@@ -5,7 +5,6 @@
  */
 import { Schema } from "effect";
 import {
-  AgentCard,
   ConversationId,
   Message,
   MsgId,
@@ -16,8 +15,6 @@ import { say } from "./norms/index.js";
 const BaseEvent = Schema.Struct({
   type: Schema.String,
   conversationId: ConversationId,
-  /** The Client Agent of the event's conversation. */
-  client: AgentCard,
   /** Unix milliseconds when the event occurred. */
   timestamp: Schema.NonNegativeInt,
 });
@@ -125,12 +122,11 @@ export function visibleTo(
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   const position = event.cursor;
   if (isClosure(event)) {
-    const { conversationId, client, timestamp } = event;
+    const { conversationId, timestamp } = event;
     const closure = {
       type: "state",
       closed: true,
       conversationId,
-      client,
       timestamp,
       cursor: position,
     } as const;
@@ -174,7 +170,6 @@ function replyWithFeedback(
     cursor: position,
     type: "message",
     conversationId: decision.conversationId,
-    client: decision.client,
     timestamp: decision.timestamp,
     message: {
       id: MsgId.make(`feedback_${position}`),

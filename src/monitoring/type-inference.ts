@@ -86,7 +86,7 @@ function storedTypes(events: StoredEvents, messageCursor: string) {
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
-  { conversationId, client, msgId, sent }: CheckedMessage,
+  { conversationId, msgId, sent }: CheckedMessage,
   events: StoredEvents,
 ) {
   const messageTypes = yield* askMessageTypes(
@@ -98,7 +98,6 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   const inferred = {
     type: "inferred-types",
     conversationId,
-    client,
     timestamp,
     msgId,
     messageCursor: sent.cursor,

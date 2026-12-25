@@ -258,7 +258,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const sent: ConversationMessageEvent = {
     type: "message",
     conversationId,
-    client,
     timestamp: sentAt,
     message,
   };
@@ -281,7 +280,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
-    client,
     timestamp: decidedAt,
     msgId: message.id,
   };
@@ -381,7 +379,6 @@ const closeConversation = Effect.fn("close")(function* (
       type: "state",
       closed: true,
       conversationId,
-      client,
       timestamp: closedAt,
     };
     yield* context.store.append([closure]);
@@ -411,7 +408,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   do {
     page = yield* store.readPage({ conversationId, after: cursor });
     for (const event of page.entries) {
-      client ??= event.client;
       if (isClosure(event)) {
         closed = true;
         awaitingReply = false;
@@ -422,6 +418,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         continue;
       }
       const { message, timestamp } = checked.sent.event;
+      if (message.sender !== "server") {
+        client ??= message.sender;
+      }
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);

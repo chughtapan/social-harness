@@ -375,11 +375,10 @@ it.prop(
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
-      const common = { conversationId, client: agent("one"), timestamp: 0 };
       yield* store.append(
         sent.flatMap((message) => [
-          { ...common, type: "message", message },
-          { ...common, type: "allowed", msgId: message.id },
+          { type: "message", conversationId, timestamp: 0, message },
+          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
         ]),
       );
       const pages: unknown[][] = [];
