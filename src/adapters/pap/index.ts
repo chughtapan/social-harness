@@ -250,7 +250,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
 );
 
 /** Share the agent metadata and replay caches across requests to this endpoint. */
-export function sessionVerifier(options: SessionOptions) {
+function sessionVerifier(options: SessionOptions) {
   const context: SessionContext = {
     identifier: options.identifier,
     resolveClient: clientResolver(options),

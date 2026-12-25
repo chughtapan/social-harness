@@ -48,7 +48,7 @@ import { decodeEvent, type SignedIn } from "../support/host.js";
 import { issuerFixture, requiredScope } from "../support/issuer.js";
 
 /** The event shared by both participants. */
-export const CONVERSATION_EVENT = "org.social-harness/conversation";
+const CONVERSATION_EVENT = "org.social-harness/conversation";
 
 /** A fixture failure, with the child's output when it has any. */
 export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{

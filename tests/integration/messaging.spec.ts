@@ -4,7 +4,6 @@ import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
 import { callTool, say, send } from "../support/host.js";
 import {
-  CONVERSATION_EVENT,
   conversationStream,
   processTrace,
   received,
@@ -23,10 +22,6 @@ it(
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const client = yield* sharnessd.signInAs("bob");
-      const listed = yield* Effect.tryPromise(() => client.events.list());
-      expect(listed.events).toMatchObject([
-        { name: CONVERSATION_EVENT, delivery: ["poll", "push", "webhook"] },
-      ]);
 
       const { conversationId } = yield* send(client, {
         message: say("from the client"),

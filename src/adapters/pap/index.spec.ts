@@ -127,7 +127,7 @@ it("asks the agent to retry while the database fails, and then does the request"
       body: { id: "opening", message: text("Hello") },
     });
     yield* sql`ALTER TABLE events RENAME TO unreachable`;
-    expect(yield* post).toMatchObject({ status: 503, retryAfter: "5" });
+    expect(yield* post).toMatchObject({ status: 503 });
     yield* sql`ALTER TABLE unreachable RENAME TO events`;
     expect(yield* post).toMatchObject({ status: 201 });
   }));

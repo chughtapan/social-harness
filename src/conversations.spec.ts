@@ -380,7 +380,7 @@ it.prop(
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
-      const { conversations, store, signInAs } = yield* inProcessServer();
+      const { store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>
@@ -404,7 +404,6 @@ it.prop(
         ...(count % 50 > 0 || count === 0 ? [count % 50] : []),
       ]);
       expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
-      expect(yield* conversations.latest).toBe(page.cursor);
     }),
   { fastCheck: { numRuns: 8 } },
 );

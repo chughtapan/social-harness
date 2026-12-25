@@ -170,14 +170,12 @@ interface ConversationsContext {
   readonly store: Store;
   readonly norms: ReadonlyMap<string, Norm>;
   readonly rules: readonly FirewallRule[];
-  readonly serverFirewall: ServerFirewall;
+  readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
   /** The locks of this server's sends in progress. */
   readonly locks: Map<ConversationId, ConversationLock>;
 }
-
-type ServerFirewall = ReturnType<typeof firewall>;
 
 /**
  * A completed check: the conversation's cursor when it was checked, the
@@ -213,8 +211,8 @@ export const openConversations = Effect.fn("openConversations")(function* (
     send: (message, conversationId, receipt) =>
       send(context, message, conversationId, receipt),
     sendWithId: (id, message) => sendWithId(context, id, message),
-    close: (conversationId, reader, receipt) =>
-      closeConversation(context, conversationId, reader, receipt),
+    close: (conversationId, participant, receipt) =>
+      closeConversation(context, conversationId, participant, receipt),
     readEvents: (reader, params, limit) =>
       waitForEvents(store, reader, params, limit),
     latest: Effect.map(store.latest, String),
@@ -368,18 +366,17 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   }
 
   const decidedAt = yield* Clock.currentTimeMillis;
-  const decision: FirewallEvent = {
+  const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
     timestamp: decidedAt,
     msgId: message.id,
   };
-  const decided: Decision = {
+  return {
     cursor: conversation.cursor,
     result,
-    events: [sent, decision],
+    events: [sent, firewallEvent],
   };
-  return decided;
 });
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
@@ -460,13 +457,13 @@ const readEvents = Effect.fn("readEvents")(function* (
 const closeConversation = Effect.fn("close")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
-  reader: Participant,
+  participant: Participant,
   receipt: Receipt = noReceipt,
 ) {
   const closing = Effect.gen(function* () {
     const conversation = yield* loadConversation(context, conversationId);
     const { client, closed } = conversation;
-    if (client === undefined || !isParticipant(reader, client)) {
+    if (client === undefined || !isParticipant(participant, client)) {
       return yield* new ConversationError({ type: "unknown_conversation" });
     }
 
@@ -485,8 +482,8 @@ const closeConversation = Effect.fn("close")(function* (
   yield* context.store.withConversationLock(conversationId, closing);
 });
 
-function isParticipant(reader: Participant, client: AgentCard) {
-  return reader === "server" || isDeepStrictEqual(client, reader);
+function isParticipant(participant: Participant, client: AgentCard) {
+  return participant === "server" || isDeepStrictEqual(client, participant);
 }
 
 /**
