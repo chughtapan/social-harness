@@ -1,4 +1,4 @@
-/** @file PAP endpoints for Client Agents and for servers that already speak PAP. Start at {@link clientAgentEndpoints}. */
+/** @file PAP endpoints for Client Agents and for servers that already speak PAP. */
 import type { SqlError } from "@effect/sql";
 import {
   AgentIdentityClient,

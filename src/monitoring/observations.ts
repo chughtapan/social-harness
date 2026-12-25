@@ -1,7 +1,4 @@
-/**
- * @file Monitoring observes each message together with its firewall result.
- * Start at {@link observationBuilder}.
- */
+/** @file Monitoring observes each message together with its firewall result. */
 
 import { Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";

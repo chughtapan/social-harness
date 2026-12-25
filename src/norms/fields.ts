@@ -1,6 +1,6 @@
 /**
  * @file What a field of a message declares, and the JSON Schema that checks
- * it. Start at {@link Field}.
+ * it.
  */
 
 import type { JSONSchema } from "effect";

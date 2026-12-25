@@ -1,8 +1,4 @@
-/**
- * @file A decision provider's answers, for the tests of the firewall and of what sits on it.
- *
- * Start at {@link answersTo}.
- */
+/** @file A decision provider's answers, for the tests of the firewall and of what sits on it. */
 
 import { Schema } from "effect";
 import type {
