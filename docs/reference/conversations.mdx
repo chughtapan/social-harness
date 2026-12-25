@@ -128,13 +128,30 @@ Some adapters record a receipt in the same transaction as the accepted operation
 `  | ParseResult.ParseError;`
 </pre>
 
+### `SendAllowedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
+`  readonly type: "allowed";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`}`
+</pre>
+
+### `SendBlockedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
+`  readonly type: "blocked";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
+
 ### `SendResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`FirewallResult`](/reference/firewall#firewallresult)`  & { readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)` };`
+<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
 </pre>
-
-The firewall's result for a message, with its conversation.
 
 ### `StoredReceipt`
 

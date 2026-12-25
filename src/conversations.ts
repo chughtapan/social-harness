@@ -59,12 +59,21 @@ type OperationError =
   | SqlError.SqlError
   | ParseResult.ParseError;
 
-/**
- * The firewall's result for a message, with its conversation.
- *
- * @category Conversation operations
- */
-type SendResult = FirewallResult & { readonly conversationId: ConversationId };
+/** @category Conversation operations */
+interface SendAllowedResult {
+  readonly type: "allowed";
+  readonly conversationId: ConversationId;
+}
+
+/** @category Conversation operations */
+interface SendBlockedResult {
+  readonly type: "blocked";
+  readonly conversationId: ConversationId;
+  readonly feedback: readonly string[];
+}
+
+/** @category Conversation operations */
+type SendResult = SendAllowedResult | SendBlockedResult;
 
 /**
  * A receipt as stored, with the conversation it was recorded on.
