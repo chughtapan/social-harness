@@ -8,6 +8,15 @@ import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
 
+const WINDOW = Duration.toMillis("7 days");
+
+/** The features a signature can read, by the name the settings give them. */
+export const features = {
+  "client-conversation-load": clientConversationLoad,
+  "client-message-type-load": clientMessageTypeLoad,
+  "client-unfinished-instances": clientUnfinishedInstances,
+};
+
 /**
  * A measurement kept up to date from observations.
  *
@@ -22,13 +31,6 @@ export interface MonitoringFeature {
     observation: MonitoringObservation,
   ) => readonly MonitoringValue[];
 }
-
-/** The features a signature can read, by the name the settings give them. */
-export const features = {
-  "client-conversation-load": clientConversationLoad,
-  "client-message-type-load": clientMessageTypeLoad,
-  "client-unfinished-instances": clientUnfinishedInstances,
-};
 
 /**
  * One value of a feature.
@@ -207,8 +209,6 @@ function recentTimes(
   times.splice(0, expiredCount);
   return times;
 }
-
-const WINDOW = Duration.toMillis("7 days");
 
 /** A string that is the same for two equal subjects. */
 function subjectText({ client, messageType }: MonitoringSubject): string {

@@ -17,6 +17,12 @@ import { openEvents } from "../../src/database.js";
 import { messageNorms, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
+/** The issuer of every owner a test signs in by name. */
+const issuer = "urn:social-harness:test";
+
+/** The URL the SDK client addresses; no listener answers it. */
+const endpoint = new URL("http://127.0.0.1/mcp");
+
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
   readonly norms?: Norms;
@@ -67,9 +73,6 @@ type Owner =
       readonly agentId?: string;
     };
 
-/** The issuer of every owner a test signs in by name. */
-const issuer = "urn:social-harness:test";
-
 /** An SDK client whose requests `answer` answers. The scope closes it. */
 function connect(answer: (request: Request) => ReturnType<typeof fetch>) {
   return Effect.gen(function* () {
@@ -87,6 +90,3 @@ function connect(answer: (request: Request) => ReturnType<typeof fetch>) {
     return mcp;
   });
 }
-
-/** The URL the SDK client addresses; no listener answers it. */
-const endpoint = new URL("http://127.0.0.1/mcp");

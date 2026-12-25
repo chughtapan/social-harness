@@ -53,6 +53,41 @@ import {
   type TokenClaims,
 } from "../support/issuer.js";
 
+/** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
+export const SERVER_AGENT_OWNER = "server-agent-owner";
+
+/** Disposable children listen only on loopback. */
+const LOOPBACK_HOST = "127.0.0.1";
+
+/** Teardown waits for every scoped child after a test is interrupted. */
+const TEARDOWN_TIMEOUT_MS = 60_000;
+
+/** The longest a test that runs server processes may take. */
+export const PROCESS_TEST_TIMEOUT_MS = 180_000;
+
+/** Decode the payload of an MCP subscription. */
+const decodeEvent = Schema.decodeUnknown(ConversationEvent);
+
+/** The event shared by both participants. */
+const CONVERSATION_EVENT = "org.social-harness/conversation";
+
+const WORKSPACE_ROOT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+
+const SERVER_MAIN = join(WORKSPACE_ROOT, "dist/main.js");
+
+/** Children use the current Node installation and system executables. */
+const CHILD_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
+
+const SHUTDOWN_TIMEOUT = Duration.seconds(5);
+
+const POLL_INTERVAL = Duration.millis(25);
+
+/** A child must become ready within thirty seconds, with its output on failure. */
+const READINESS_TIMEOUT = Duration.seconds(30);
+
 /**
  * Prepares one server whose server agent's owner and clients' owners sign in
  * with tokens from its own test issuer. The scope removes its directory and
@@ -116,14 +151,8 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   };
 });
 
-/** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
-export const SERVER_AGENT_OWNER = "server-agent-owner";
-
 /** The environment variables of a child process. */
 type Environment = Readonly<Record<string, string>>;
-
-/** Disposable children listen only on loopback. */
-const LOOPBACK_HOST = "127.0.0.1";
 
 /**
  * Starts the PAP integration against an empty database on its own loopback
@@ -179,12 +208,6 @@ export function processTrace<E>(
   };
 }
 
-/** Teardown waits for every scoped child after a test is interrupted. */
-const TEARDOWN_TIMEOUT_MS = 60_000;
-
-/** The longest a test that runs server processes may take. */
-export const PROCESS_TEST_TIMEOUT_MS = 180_000;
-
 /** The first `count` messages visible to an agent. */
 export const received = (agent: Pick<Subscriber, "events">, count: number) =>
   conversationStream(agent, "0").pipe(
@@ -216,12 +239,6 @@ export function conversationStream(
     Stream.mapEffect((event) => decodeEvent(event.data).pipe(Effect.orDie)),
   );
 }
-
-/** Decode the payload of an MCP subscription. */
-const decodeEvent = Schema.decodeUnknown(ConversationEvent);
-
-/** The event shared by both participants. */
-const CONVERSATION_EVENT = "org.social-harness/conversation";
 
 const failed =
   (message: string) =>
@@ -291,16 +308,6 @@ interface RunningProcess {
   readonly logs: () => string;
 }
 
-const WORKSPACE_ROOT = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../..",
-);
-
-const SERVER_MAIN = join(WORKSPACE_ROOT, "dist/main.js");
-
-/** Children use the current Node installation and system executables. */
-const CHILD_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
-
 /**
  * Stops a child, killing it after its shutdown grace. A scope runs this
  * release uninterruptibly, and a race does not finish until its loser stops,
@@ -354,8 +361,6 @@ const waitForExit = ({ child }: RunningProcess): Effect.Effect<void> => {
   });
 };
 
-const SHUTDOWN_TIMEOUT = Duration.seconds(5);
-
 /** Waits until the server has printed its listening line, and fails with its output when it exits first or thirty seconds pass. */
 const awaitListening = Effect.fn("awaitListening")(
   (running: RunningProcess, endpoint: URL) =>
@@ -380,8 +385,6 @@ const awaitListening = Effect.fn("awaitListening")(
 const isListening = (running: RunningProcess, endpoint: URL): boolean =>
   running.logs().includes(`sharnessd listening on ${endpoint.href} (`);
 
-const POLL_INTERVAL = Duration.millis(25);
-
 /** Fails with `problem` and the child's output when thirty seconds pass. */
 const withinReadiness = (running: RunningProcess, problem: string) =>
   Effect.timeoutFail({
@@ -389,9 +392,6 @@ const withinReadiness = (running: RunningProcess, problem: string) =>
     onTimeout: () =>
       new ProcessTestError({ message: `${problem}\n${running.logs()}` }),
   });
-
-/** A child must become ready within thirty seconds, with its output on failure. */
-const READINESS_TIMEOUT = Duration.seconds(30);
 
 /** Connects to the server at `endpoint` as the holder of `bearer`. */
 const signIn = Effect.fn("signIn")(

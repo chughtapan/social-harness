@@ -22,6 +22,30 @@ import {
   type Value,
 } from "./message-type.js";
 
+/** The bound attributes each field type accepts. */
+const BOUNDS = {
+  string: [":min-length", ":max-length"],
+  integer: [":minimum", ":maximum"],
+  number: [":minimum", ":maximum"],
+  boolean: [],
+  list: [":min-items", ":max-items"],
+  record: [],
+} as const;
+
+type TypeName = keyof typeof BOUNDS;
+
+/** The kind of child declaration a field type contains. Other types contain none. */
+const CHILD_KINDS: Partial<Record<TypeName, string>> = {
+  record: "field",
+  list: "item",
+};
+
+/** The kinds of declaration that have a name. */
+const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
+
+/** Matches a symbol that is a number, using JSON's number syntax. */
+const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
+
 /** A norm as its document declares it. */
 export interface ParsedNorm {
   readonly name: NormName;
@@ -473,18 +497,6 @@ function readShape(
   });
 }
 
-/** The bound attributes each field type accepts. */
-const BOUNDS = {
-  string: [":min-length", ":max-length"],
-  integer: [":minimum", ":maximum"],
-  number: [":minimum", ":maximum"],
-  boolean: [],
-  list: [":min-items", ":max-items"],
-  record: [],
-} as const;
-
-type TypeName = keyof typeof BOUNDS;
-
 /** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
 function areBounds(type: TypeName, low?: number, high?: number): boolean {
   if (low !== undefined && high !== undefined && low > high) {
@@ -521,12 +533,6 @@ function readChildren(
     return children;
   });
 }
-
-/** The kind of child declaration a field type contains. Other types contain none. */
-const CHILD_KINDS: Partial<Record<TypeName, string>> = {
-  record: "field",
-  list: "item",
-};
 
 /** Reads `:format`, or undefined if the declaration has none. */
 function readFormat(declaration: Declaration): Parsed<Format | undefined> {
@@ -566,9 +572,6 @@ function readDeclaration(node: SExpression): Parsed<Declaration> {
     return { kind, name, attributes, children };
   });
 }
-
-/** The kinds of declaration that have a name. */
-const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
 
 /** Splits the items after a declaration's name into `:attribute value` pairs and child items. */
 function declarationItems(
@@ -650,9 +653,6 @@ function numberAttribute(
   }
   return Either.right(value);
 }
-
-/** Matches a symbol that is a number, using JSON's number syntax. */
-const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
 /** Reads a quoted-string attribute, or undefined if it is missing. */
 function textAttribute(

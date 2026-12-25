@@ -18,6 +18,29 @@ import {
   UserId,
 } from "../../src/messages.js";
 
+const ref = Schema.Struct({ conversationId: ConversationId });
+const results = {
+  read_skill: Schema.Struct({ text: Schema.String }),
+  send_message: ref,
+  read_events: Schema.Struct({
+    events: Schema.Array(
+      Schema.Struct({
+        eventId: Schema.String,
+        timestamp: Schema.String,
+        data: ConversationEvent,
+      }),
+    ),
+    cursor: Schema.String,
+    hasMore: Schema.Boolean,
+  }),
+  close_conversation: ref,
+};
+type ToolName = keyof typeof results;
+
+const fields = Schema.decodeUnknownSync(
+  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+);
+
 /** The connection of a signed-in agent. */
 export interface SignedIn {
   readonly mcp: Client;
@@ -59,29 +82,6 @@ export function callTool(
     return decoded;
   }).pipe(Effect.withSpan("callTool"));
 }
-
-const ref = Schema.Struct({ conversationId: ConversationId });
-const results = {
-  read_skill: Schema.Struct({ text: Schema.String }),
-  send_message: ref,
-  read_events: Schema.Struct({
-    events: Schema.Array(
-      Schema.Struct({
-        eventId: Schema.String,
-        timestamp: Schema.String,
-        data: ConversationEvent,
-      }),
-    ),
-    cursor: Schema.String,
-    hasMore: Schema.Boolean,
-  }),
-  close_conversation: ref,
-};
-type ToolName = keyof typeof results;
-
-const fields = Schema.decodeUnknownSync(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-);
 
 /** Send the message fields through the same tool for both participants. */
 export const send = (
