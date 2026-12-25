@@ -1,18 +1,18 @@
-/** @file Enforce the published norm before the server’s other communication policies. */
-import { Clock, Effect, Predicate } from "effect";
-import type { FirewallResult } from "./events.js";
+/**
+ * @file Enforce the published norm before the server’s other communication policies.
+ *
+ * When a client reads its conversation, `events.ts` turns the feedback on its
+ * blocked message into a `say`.
+ */
+import { Effect, Predicate } from "effect";
+import type { ConversationMessageEvent } from "./events.js";
 import {
   choice,
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import {
-  type AgentCard,
-  type ConversationId,
-  type Message,
-  senderRole,
-} from "./messages.js";
+import { type AgentCard, senderRole } from "./messages.js";
 import {
   checkNorm,
   type Instance,
@@ -26,13 +26,30 @@ interface CheckSettings {
   readonly maximumConcurrentChecks?: number;
 }
 
+/** @category Firewall rules */
+interface FirewallAllowedResult {
+  readonly type: "allowed";
+}
+
+/** @category Firewall rules */
+interface FirewallBlockedResult {
+  readonly type: "blocked";
+  readonly feedback: readonly string[];
+}
+
+/**
+ * A completed check either permits delivery or explains what the sender can correct.
+ *
+ * @category Firewall rules
+ */
+export type FirewallResult = FirewallAllowedResult | FirewallBlockedResult;
+
 /**
  * What Social Harness knows about the message’s conversation.
  *
  * @category Firewall rules
  */
 interface FirewallCtx {
-  readonly conversationId: ConversationId;
   readonly client: AgentCard;
   /** The message’s own norm instance, new or active. */
   readonly instance: Instance;
@@ -48,7 +65,7 @@ interface FirewallCtx {
 export interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
   check(
-    message: Message,
+    sent: ConversationMessageEvent,
     ctx: FirewallCtx,
   ): Effect.Effect<FirewallResult, unknown>;
 }
@@ -56,20 +73,20 @@ export interface FirewallRule {
 /** Check the norm before running the deployment’s remaining rules in order. */
 export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
-    message: Message,
+    sent: ConversationMessageEvent,
     ctx: FirewallCtx,
-    timestamp?: number,
   ) {
+    const { sender, fields } = sent.message;
     const feedback = checkNorm(
       ctx.instance,
-      { sender: senderRole(message.sender), fields: message.fields },
-      timestamp ?? (yield* Clock.currentTimeMillis),
+      { sender: senderRole(sender), fields },
+      sent.timestamp,
     );
     if (feedback.length > 0) {
       return { type: "blocked", feedback } as const;
     }
     for (const rule of rules) {
-      const decision = yield* rule.check(message, ctx);
+      const decision = yield* rule.check(sent, ctx);
       if (decision.type === "blocked") {
         return decision;
       }
@@ -93,7 +110,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
 ) {
   const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks ?? 4);
   const check = Effect.fn("checkTextRules")(function* (
-    message: Message,
+    { message }: ConversationMessageEvent,
     { instance }: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
     const rules = textRulesFor(message.fields);
@@ -118,10 +135,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       provider,
       minimumProbability,
     ).pipe(permits.withPermits(1));
-    // A violated rule blocks the message. Without one, a rule the provider is unsure of does.
-    const violated = answers.filter(({ violates }) => violates);
-    const refusing =
-      violated.length > 0 ? violated : answers.filter(({ unsure }) => unsure);
+    const refusing = outcome(answers);
     return refusing.length === 0
       ? { type: "allowed" }
       : { type: "blocked", feedback: refusing.map(({ rule }) => rule.text) };
@@ -141,6 +155,14 @@ function isJsonValue(value: unknown): value is JsonValue {
     typeof value === "boolean" ||
     typeof value === "number"
   );
+}
+
+/** A violated rule blocks the message. Without one, a rule the provider is unsure of does. */
+function outcome(answers: readonly Judgment[]) {
+  const violated = answers.filter((answer) => answer.violates);
+  return violated.length > 0
+    ? violated
+    : answers.filter((answer) => answer.unsure);
 }
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */

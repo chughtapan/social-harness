@@ -41,12 +41,13 @@ function checked(
   const conversationId = ConversationId.make(id);
   const timestamp = Duration.toMillis(Duration.days(day));
   return [
+    { type: "message", conversationId, timestamp, message },
     {
-      type: "message",
+      type: allowed ? "allowed" : "blocked",
       conversationId,
       timestamp,
-      message,
-      result: allowed ? { type: "allowed" } : { type: "blocked", feedback: [] },
+      msgId: message.id,
+      ...(allowed ? {} : { feedback: [] }),
     },
   ];
 }

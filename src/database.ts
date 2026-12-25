@@ -10,6 +10,7 @@ import {
   sql as expression,
   gt,
   inArray,
+  lt,
   lte,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
@@ -51,10 +52,16 @@ const STORE_LOCK = 1;
  * @category Event store
  */
 export interface EventStore {
-  /** Saves the entire batch in order or saves none of it. */
+  /**
+   * Saves the entire batch in order or saves none of it.
+   * Include each message and its completed check in the same batch.
+   */
   append(events: readonly BaseEvent[]): Effect.Effect<void, SqlError.SqlError>;
 
-  /** Returns events in append order. */
+  /**
+   * Returns events in append order.
+   * An event with a `msgId` also carries the message it names, in `sent`.
+   */
   read(
     params?: ReadEventsParams,
   ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
@@ -128,6 +135,10 @@ export const openEvents = Effect.fn("openEvents")(function* (
         .pipe(Effect.map(([row]) => row)),
     /** Gives a `read` that ends at what is now the last event, however many follow. */
     historyReader: Effect.map(latest, reader),
+    owner: (conversationId: ConversationId) =>
+      firstSender(db, conversationId).pipe(
+        Effect.map(([first]) => first?.sender),
+      ),
     /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
     withConversationLock: transactionFor(sql),
     /** Fails if the conversation has a message or its closure after the cursor. */
@@ -137,21 +148,8 @@ export const openEvents = Effect.fn("openEvents")(function* (
 
 /** Reads a page of events with their cursors. */
 function scanner(db: Database) {
-  // The first message identifies the client, even when blocked or earlier than the cursor.
-  const opening = alias(events, "opening");
-  const owner = db
-    .select({
-      sender: expression`${opening.payload} -> 'message' -> 'sender'`,
-    })
-    .from(opening)
-    .where(
-      and(
-        eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'message'`,
-      ),
-    )
-    .orderBy(opening.position)
-    .limit(1);
+  const owner = firstSender(db, events.conversationId);
+  const sent = namedMessage(db);
   return Effect.fnUntraced(function* (
     { conversationId, cursor }: ReadEventsParams,
     filter: {
@@ -163,7 +161,13 @@ function scanner(db: Database) {
     const after = yield* positionOf(cursor ?? "0");
     const limit = filter.limit ?? PAGE_SIZE;
     const rows = yield* db
-      .select()
+      .select({
+        position: events.position,
+        conversationId: events.conversationId,
+        timestamp: events.timestamp,
+        payload: events.payload,
+        sent: expression<unknown>`(${sent})`,
+      })
       .from(events)
       .where(
         and(
@@ -187,6 +191,7 @@ function scanner(db: Database) {
         ...row.payload,
         conversationId: ConversationId.make(row.conversationId),
         timestamp: row.timestamp,
+        ...(row.sent === null ? {} : { sent: row.sent }),
       },
     }));
     return {
@@ -195,6 +200,54 @@ function scanner(db: Database) {
       hasMore: rows.length > limit,
     };
   });
+}
+
+/** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
+function namedMessage(db: Database) {
+  const named = alias(events, "named");
+  return db
+    .select({
+      sent: expression`jsonb_build_object(
+        'cursor', ${named.position}::text,
+        'event', ${named.payload} || jsonb_build_object(
+          'conversationId', ${named.conversationId},
+          'timestamp', ${named.timestamp}
+        )
+      )`,
+    })
+    .from(named)
+    .where(
+      and(
+        eq(named.conversationId, events.conversationId),
+        lt(named.position, events.position),
+        expression`${events.payload} ->> 'msgId' IS NOT NULL`,
+        expression`${named.payload} ->> 'type' = 'message'`,
+        expression`${named.payload} -> 'message' ->> 'id' = ${events.payload} ->> 'msgId'`,
+      ),
+    )
+    .orderBy(desc(named.position))
+    .limit(1);
+}
+
+/** The first message identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(
+  db: Database,
+  conversationId: ConversationId | typeof events.conversationId,
+) {
+  const opening = alias(events, "opening");
+  return db
+    .select({
+      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
+    })
+    .from(opening)
+    .where(
+      and(
+        eq(opening.conversationId, conversationId),
+        expression`${opening.payload} ->> 'type' = 'message'`,
+      ),
+    )
+    .orderBy(opening.position)
+    .limit(1);
 }
 
 const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(

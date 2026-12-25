@@ -31,8 +31,8 @@ const norms = Either.getOrThrow(
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
-  check: ({ fields }) => {
-    switch (fields.text) {
+  check: (sent) => {
+    switch (sent.message.fields.text) {
       case "failing":
         return Effect.fail("PRIVATE cause");
       case "refused":
@@ -387,13 +387,10 @@ it.prop(
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
       yield* store.append(
-        sent.map((message) => ({
-          type: "message",
-          conversationId,
-          timestamp: 0,
-          message,
-          result: { type: "allowed" },
-        })),
+        sent.flatMap((message) => [
+          { type: "message", conversationId, timestamp: 0, message },
+          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
+        ]),
       );
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");

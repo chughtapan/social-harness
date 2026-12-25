@@ -22,6 +22,15 @@ export {
 const SKILL_NAME = "norms";
 const SKILL_DESCRIPTION =
   "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+`;
 
 /** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
@@ -150,21 +159,11 @@ export function updateInstance(
 
 /** The norms skill both adapters publish: every published norm as its document declares it. */
 export function normsSkill(norms: Norms) {
-  const text = [
-    `---
-name: ${SKILL_NAME}
-description: ${SKILL_DESCRIPTION}
----
-
-# Norms
-
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
-`,
-    ...norms.published.map(
-      ({ name, document }) =>
-        `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
-    ),
-  ].join("\n\n");
+  const normSections = norms.published.map(
+    ({ name, document }) =>
+      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
+  );
+  const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
 }
 

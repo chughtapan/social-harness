@@ -22,6 +22,7 @@ A batch is the unit of persistence. The store accepts any event type.
 `append`
 
 Saves the entire batch in order or saves none of it.
+Include each message and its completed check in the same batch.
 
 </div>
 
@@ -30,5 +31,6 @@ Saves the entire batch in order or saves none of it.
 `read`
 
 Returns events in append order.
+An event with a `msgId` also carries the message it names, in `sent`.
 
 </div>
