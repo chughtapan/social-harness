@@ -1,7 +1,6 @@
 /**
  * @file The built-in `message` norm. Its one message type, `say`, carries
- * plain text. This file declares the norm, so it also gives the fields of a
- * `say` a TypeScript type, which a norm read from a document cannot have.
+ * plain text.
  */
 import { Either, Schema } from "effect";
 import { compileNorms } from "./compiler.js";
