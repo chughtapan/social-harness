@@ -50,75 +50,64 @@ const thresholdLevels = Schema.NonEmptyArray(
   ),
 );
 
-/** A threshold for one client, which can depend on the client's reputation. */
-const clientThreshold = Schema.Union(
-  wholeNumber,
-  Schema.Struct({
-    feature: Schema.Literal("client-reputation"),
-    /** The share of instances legitimate clients abandon. */
-    usualAbandonment: Schema.Number.pipe(
-      Schema.greaterThan(0),
-      Schema.lessThan(ABUSER_ABANDONMENT),
-    ),
-    levels: thresholdLevels,
-  }),
-);
+/** A threshold that depends on the client's reputation. */
+const reputationThreshold = Schema.Struct({
+  /** The share of instances legitimate clients abandon. */
+  usualAbandonment: Schema.Number.pipe(
+    Schema.greaterThan(0),
+    Schema.lessThan(ABUSER_ABANDONMENT),
+  ),
+  levels: thresholdLevels,
+});
 
-/** A threshold for the whole server, which can depend on its load. */
-const serverThreshold = Schema.Union(
-  wholeNumber,
-  Schema.Struct({
-    feature: Schema.Literal("conversation-load"),
-    levels: thresholdLevels,
-  }),
-);
+/** A threshold that depends on the usual number of conversations clients start in an hour. */
+const loadThreshold = Schema.Struct({ levels: thresholdLevels });
 
-/** A signature counts what happened in this many hours before an observation. */
-const windowHours = Schema.Positive;
+/** A threshold for the running sum (CUSUM) of a count's increases. */
+const runningSumThreshold = Schema.Struct({
+  runningSum: wholeNumber,
+  /** The count below which the signature raises nothing. */
+  baseThreshold: wholeNumber,
+});
 
-/** One signature in the settings. The members differ in the properties their type and features take. */
+/** What every signature that counts for each client takes. */
+const clientSetting = {
+  /** The signature counts what happened in this many hours before an observation. */
+  windowHours: Schema.Positive,
+  threshold: Schema.Union(wholeNumber, reputationThreshold),
+};
+
+/** One signature in the settings. */
 const signatureSetting = Schema.Union(
   Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-conversation-load"),
-    windowHours,
-    threshold: clientThreshold,
+    type: Schema.Literal("client-conversation-load"),
+    ...clientSetting,
   }),
   Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-message-type-load"),
+    type: Schema.Literal("client-message-type-load"),
     messageType: MessageTypeRef,
-    windowHours,
-    threshold: clientThreshold,
+    ...clientSetting,
   }),
   Schema.Struct({
-    type: Schema.Literal("unfinished-instances"),
+    type: Schema.Literal("client-unfinished-instances"),
     norm: MessageTypeRef.fields.norm,
-    windowHours,
-    threshold: clientThreshold,
+    ...clientSetting,
   }),
   Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("message-type-clients", "message-type-load"),
+    type: Schema.Literal("message-type-clients", "message-type-load"),
     messageType: MessageTypeRef,
-    windowHours,
-    threshold: serverThreshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("cusum"),
-    feature: Schema.Literal("message-type-clients", "message-type-load"),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold: wholeNumber,
-    /** The count below which the signature raises nothing. */
-    baseThreshold: wholeNumber,
+    windowHours: clientSetting.windowHours,
+    threshold: Schema.Union(wholeNumber, loadThreshold, runningSumThreshold),
   }),
 );
 
 type SignatureSetting = typeof signatureSetting.Type;
-type CusumSetting = Extract<SignatureSetting, { readonly type: "cusum" }>;
-type ThresholdSetting = Exclude<SignatureSetting, CusumSetting>;
-type ThresholdLevels = Exclude<ThresholdSetting["threshold"], number>["levels"];
+type RunningSumThreshold = typeof runningSumThreshold.Type;
+type CountThreshold = Exclude<
+  SignatureSetting["threshold"],
+  RunningSumThreshold
+>;
+type ThresholdLevels = typeof thresholdLevels.Type;
 
 /** Each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
@@ -161,11 +150,7 @@ export function createSignatureRunner(settings: SignatureSettings) {
   };
   const signatures = new Map<SignatureName, MonitoringSignature>();
   for (const [name, setting] of Records.toEntries(settings)) {
-    const signature =
-      setting.type === "cusum"
-        ? createCusumSignature(setting, features)
-        : createThresholdSignature(setting, features);
-    signatures.set(name, signature);
+    signatures.set(name, createSignature(setting, features));
   }
   const usedFeatures = new Set(
     [...signatures.values()].flatMap((signature) => signature.features),
@@ -207,32 +192,16 @@ interface MonitoringSignature {
 
 type FeatureValues = Parameters<MonitoringSignature["evaluate"]>[0];
 
-/**
- * Raises an alert when the count reaches the setting's threshold, and again
- * only after the count has been below it.
- */
-function createThresholdSignature(
-  setting: ThresholdSetting,
+function createSignature(
+  setting: SignatureSetting,
   features: Features,
 ): MonitoringSignature {
+  const { threshold } = setting;
   const count = createWindowCount(setting, features);
-  const threshold = createThreshold(setting, features);
-  /** The subjects whose last count was at its threshold. */
-  const reached = new Set<string>();
-  return {
-    features: [...count.features, ...threshold.features],
-    evaluate: (values, timestamp) => {
-      const counted = count.update(values, timestamp);
-      const current = threshold.update(
-        values,
-        timestamp,
-        counted?.subject.client,
-      );
-      return counted === undefined
-        ? []
-        : thresholdFindings(reached, current, counted);
-    },
-  };
+  if (typeof threshold === "object" && "runningSum" in threshold) {
+    return createRunningSumSignature(count, threshold);
+  }
+  return createThresholdSignature(count, createThreshold(threshold, features));
 }
 
 /**
@@ -280,6 +249,9 @@ function createWindowCount(setting: SignatureSetting, features: Features) {
   };
 }
 
+/** What a signature counts, and the features it reads for that. */
+type SignatureCount = ReturnType<typeof createWindowCount>;
+
 /** A count before and after an observation, without what is no longer in the window. */
 interface WindowCount {
   /** What a finding about the count names. */
@@ -297,7 +269,7 @@ interface TimedIncrease {
 
 /** What a setting counts: the increases of some features less those of others, for each client or for all together. */
 function countedFeatures(setting: SignatureSetting, features: Features) {
-  if (setting.type === "unfinished-instances") {
+  if (setting.type === "client-unfinished-instances") {
     return {
       added: [features.startedInstances],
       subtracted: [features.endedInstances],
@@ -306,16 +278,15 @@ function countedFeatures(setting: SignatureSetting, features: Features) {
       norm: setting.norm,
     };
   }
-  const { feature } = setting;
-  if (feature === "client-conversation-load") {
+  if (setting.type === "client-conversation-load") {
     const added = [features.startedConversations];
     return { added, subtracted: [], isPerClient: true, total: sumOf };
   }
   return {
     added: [features.allowedMessages],
     subtracted: [],
-    isPerClient: feature === "client-message-type-load",
-    total: feature === "message-type-clients" ? clientsOf : sumOf,
+    isPerClient: setting.type === "client-message-type-load",
+    total: setting.type === "message-type-clients" ? clientsOf : sumOf,
     messageType: setting.messageType,
   };
 }
@@ -332,17 +303,39 @@ function clientsOf(increases: readonly TimedIncrease[]) {
   return new Set(increases.map(({ client }) => client)).size;
 }
 
+/** Raises an alert when the count reaches the threshold, and again only after the count has been below it. */
+function createThresholdSignature(
+  count: SignatureCount,
+  threshold: Threshold,
+): MonitoringSignature {
+  /** The subjects whose last count was at its threshold. */
+  const reached = new Set<string>();
+  return {
+    features: [...count.features, ...threshold.features],
+    evaluate: (values, timestamp) => {
+      const counted = count.update(values, timestamp);
+      const current = threshold.update(
+        values,
+        timestamp,
+        counted?.subject.client,
+      );
+      return counted === undefined
+        ? []
+        : thresholdFindings(reached, current, counted);
+    },
+  };
+}
+
 function createThreshold(
-  { threshold }: ThresholdSetting,
+  threshold: CountThreshold,
   features: Features,
 ): Threshold {
   if (typeof threshold === "number") {
     return { features: [], update: () => threshold };
   }
-  const { levels } = threshold;
-  return threshold.feature === "conversation-load"
-    ? createLoadThreshold(levels, features)
-    : createReputationThreshold(levels, threshold.usualAbandonment, features);
+  return "usualAbandonment" in threshold
+    ? createReputationThreshold(threshold, features)
+    : createLoadThreshold(threshold.levels, features);
 }
 
 /** A threshold, and the features it depends on. */
@@ -374,8 +367,7 @@ function createLoadThreshold(
 
 /** The threshold for the client's reputation. */
 function createReputationThreshold(
-  levels: ThresholdLevels,
-  usualAbandonment: number,
+  { usualAbandonment, levels }: typeof reputationThreshold.Type,
   { abandonedInstances: abandoned, completedInstances: completed }: Features,
 ): Threshold {
   const reputation = createReputation(usualAbandonment);
@@ -412,16 +404,14 @@ function thresholdFindings(
 }
 
 /**
- * Raises an alert when the running sum (CUSUM) of a count's increases reaches the
- * setting's threshold while the count is at least its base threshold, and again
- * only after either has been below.
+ * Raises an alert when the running sum of the count's increases reaches its
+ * threshold while the count is at least its base threshold, and again only
+ * after either has been below.
  */
-function createCusumSignature(
-  setting: CusumSetting,
-  features: Features,
+function createRunningSumSignature(
+  count: SignatureCount,
+  { runningSum: threshold, baseThreshold }: RunningSumThreshold,
 ): MonitoringSignature {
-  const { threshold, baseThreshold } = setting;
-  const count = createWindowCount(setting, features);
   const running = createRunningSum();
   return {
     features: count.features,

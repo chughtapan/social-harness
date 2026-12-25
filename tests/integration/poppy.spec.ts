@@ -230,8 +230,7 @@ it(
     Effect.gen(function* () {
       const { endpoint, apiKey, sql } = yield* papServer({
         "busy-client": {
-          type: "threshold",
-          feature: "client-conversation-load",
+          type: "client-conversation-load",
           windowHours: 1,
           threshold: 2,
         },
