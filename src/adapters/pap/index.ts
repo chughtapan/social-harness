@@ -177,18 +177,14 @@ interface EndpointsOptions extends EndpointsSetting {
 /** What requests to one PAP endpoint share. */
 interface EndpointContext {
   readonly conversations: Conversations;
-  readonly session: SessionContext;
+  /** The audience its Session JWTs name. */
+  readonly identifier: string;
+  readonly resolveClient: ResolveClient;
+  readonly replayCache: MemoryReplayCache;
   readonly publishedSkill: PublishedSkill;
   /** The origin that clients address, whatever host the request reached. */
   readonly publicOrigin: string;
   readonly conversationsPath: string;
-}
-
-/** What the checks of one endpoint's Sessions share. */
-interface SessionContext {
-  readonly identifier: string;
-  readonly resolveClient: ResolveClient;
-  readonly replayCache: MemoryReplayCache;
 }
 
 /** The norms skill, its index and the URLs that serve them. */
@@ -221,12 +217,13 @@ export function mountClientAgentEndpoints(
       answer(request, response, request.body),
     );
   }
-  app.use(unreadableBody(paths));
-}
-
-/** Express takes a handler of four parameters for an error handler. */
-function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
-  return (error: unknown, request, response, next) => {
+  // Express takes a handler of four parameters for an error handler.
+  const refuseUnreadableBody: ErrorRequestHandler = (
+    error: unknown,
+    request,
+    response,
+    next,
+  ) => {
     const isUnderPath = paths.some((path) => request.path.startsWith(path));
     const isParseFailure =
       Predicate.hasProperty(error, "type") &&
@@ -240,6 +237,7 @@ function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
       error_description: "The body is not JSON.",
     });
   };
+  app.use(refuseUnreadableBody);
 }
 
 /** A PAP server submits a message from either agent to `POST /pap/messages`. */
@@ -272,14 +270,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
     const publishedSkill = publishSkill(norms, rootUrl);
-    const session: SessionContext = {
+    const context: EndpointContext = {
+      conversations,
       identifier,
       resolveClient: clientResolver(options),
       replayCache: new MemoryReplayCache(),
-    };
-    const context: EndpointContext = {
-      conversations,
-      session,
       publishedSkill,
       publicOrigin: url.origin,
       conversationsPath,
@@ -378,7 +373,7 @@ const answerClient = Effect.fn("papRequest")(function* (
   context: EndpointContext,
   request: Request,
 ) {
-  const { conversations, session, publishedSkill } = context;
+  const { conversations, publishedSkill } = context;
   const requestUrl = new URL(request.url);
   const publicTarget = context.publicOrigin + requestUrl.pathname;
   const skillResponse = answerSkillRequest(
@@ -399,7 +394,7 @@ const answerClient = Effect.fn("papRequest")(function* (
     return yield* new PapError({ status: 400, code: "version_unsupported" });
   }
 
-  const client = yield* verifySession(session, request, publicTarget);
+  const client = yield* verifySession(context, request, publicTarget);
   if (route.action === "start") {
     return yield* answerConversationRequest(context, client, request, route);
   }
@@ -444,12 +439,11 @@ const ownedConversation = Effect.fn("papOwner")(function* (
 
 /** Validate the cursor before accepting a send that can wait for events. */
 const answerConversationRequest = Effect.fn("papConversation")(function* (
-  context: EndpointContext,
+  { conversations }: EndpointContext,
   client: AgentCard,
   request: Request,
   route: Route,
 ) {
-  const { conversations } = context;
   const { id, action, url } = route;
   const { cursor, wait } = yield* readQuery(url.searchParams);
   const returnsEvents = action === "events" || wait > 0;
@@ -464,7 +458,12 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
     return Response.json(page);
   }
 
-  const conversationId = yield* acceptPost(context, client, request, route);
+  const conversationId = yield* acceptPost(
+    conversations,
+    client,
+    request,
+    route,
+  );
   const status = id === undefined ? 201 : 202;
   if (wait === 0) {
     return Response.json({ conversation_id: conversationId }, { status });
@@ -589,12 +588,11 @@ function fieldsOf({ text, data }: MessageContent) {
 
 /** A receipt commits with the operation, including a handoff when no person can join. */
 const acceptPost = Effect.fn("postPapRequest")(function* (
-  context: EndpointContext,
+  conversations: Conversations,
   client: AgentCard,
   request: Request,
   route: Route,
 ) {
-  const { conversations } = context;
   const body = yield* Effect.tryPromise({
     try: () => request.text(),
     catch: () => invalidRequest("The body could not be read."),
@@ -615,28 +613,14 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   const requestIdentity = JSON.stringify([clientId, userId, agentId, post.id]);
   const deduplicationKey = `pap:${hash(requestIdentity)}`;
   const digest = hash(`${route.url.pathname}\n${body}`);
-  const findOriginal = Effect.gen(function* () {
-    const stored = yield* conversations.findReceipt(deduplicationKey);
-    if (stored === undefined) {
-      return undefined;
-    }
-    // The route's own conversation has already passed the owner check.
-    let conversationId = route.id;
-    if (conversationId !== stored.conversationId) {
-      const owned = yield* ownedConversation(
-        conversations,
-        client,
-        stored.conversationId,
-      );
-      conversationId = owned.id;
-    }
-    const receipt = yield* decodeStoredReceipt(stored.payload);
-    if (receipt.digest !== digest) {
-      return yield* new PapError({ status: 409, code: "request_id_conflict" });
-    }
-    return conversationId;
-  });
-  const original = yield* findOriginal;
+  const findingOriginal = originalConversation(
+    conversations,
+    client,
+    deduplicationKey,
+    digest,
+    route.id,
+  );
+  const original = yield* findingOriginal;
   if (original !== undefined) {
     return original;
   }
@@ -651,22 +635,48 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
       digest,
     },
   ];
-  const performing = performPost(context, client, route, post, receipt);
+  const performing = performPost(conversations, client, route, post, receipt);
   // A concurrent retry can win the unique key. Return its receipt instead.
   return yield* Effect.catchAll(performing, (error) =>
-    Effect.gen(function* () {
-      const winner = yield* findOriginal;
-      if (winner === undefined) {
-        return yield* Effect.fail(error);
-      }
-      return winner;
-    }),
+    Effect.filterOrFail(findingOriginal, Predicate.isNotUndefined, () => error),
   );
+});
+
+/**
+ * The conversation of the request that first used the key, or nothing if none
+ * has. Fails if that request was a different one.
+ */
+const originalConversation = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  client: AgentCard,
+  deduplicationKey: string,
+  digest: string,
+  routeId?: ConversationId,
+) {
+  const stored = yield* conversations.findReceipt(deduplicationKey);
+  if (stored === undefined) {
+    return undefined;
+  }
+  // The route's own conversation has already passed the owner check.
+  let conversationId = routeId;
+  if (conversationId !== stored.conversationId) {
+    const owned = yield* ownedConversation(
+      conversations,
+      client,
+      stored.conversationId,
+    );
+    conversationId = owned.id;
+  }
+  const receipt = yield* decodeStoredReceipt(stored.payload);
+  if (receipt.digest !== digest) {
+    return yield* new PapError({ status: 409, code: "request_id_conflict" });
+  }
+  return conversationId;
 });
 
 /** Does what the request asks, and returns the ID of its conversation. */
 const performPost = Effect.fnUntraced(function* (
-  { conversations }: EndpointContext,
+  conversations: Conversations,
   client: AgentCard,
   { action, id }: Route,
   post: ClientPost,
@@ -692,16 +702,13 @@ const performPost = Effect.fnUntraced(function* (
 });
 
 /** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
-function clientResolver({
-  allowLoopbackAgents,
-  ca,
-}: Pick<EndpointsOptions, "allowLoopbackAgents" | "ca">): ResolveClient {
-  const publicAgents = agentKeys();
-  const localAgents = allowLoopbackAgents ? loopbackAgentKeys(ca) : undefined;
+function clientResolver(options: EndpointsOptions): ResolveClient {
+  const { allowLoopbackAgents, ca } = options;
+  const publicAgents = agentKeys({});
+  const testAgents = allowLoopbackAgents ? loopbackAgentKeys(ca) : publicAgents;
   return (clientId, kid) => {
     const { hostname } = new URL(clientId);
-    const isTestAgent = hostname.endsWith(".test");
-    const agents = isTestAgent && localAgents ? localAgents : publicAgents;
+    const agents = hostname.endsWith(".test") ? testAgents : publicAgents;
     const key = kid === undefined ? {} : { kid };
     return agents.resolve(clientId, key);
   };
@@ -716,13 +723,13 @@ function loopbackAgentKeys(ca?: string) {
   });
 }
 
-function agentKeys(options: ResolvingFetchOptions = {}) {
+function agentKeys(options: ResolvingFetchOptions) {
   const fetch = createResolvingFetch(options);
   return new IdentityClientResolver(new AgentIdentityClient({ fetch }));
 }
 
 const verifySession = Effect.fn("verifySession")(function* (
-  { identifier, resolveClient, replayCache }: SessionContext,
+  { identifier, resolveClient, replayCache }: EndpointContext,
   request: Request,
   addressed: string,
 ) {

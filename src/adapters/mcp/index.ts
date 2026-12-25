@@ -83,10 +83,9 @@ const readOutput = Schema.Struct({
 const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
-class ToolError extends Data.TaggedError("ToolError")<{
-  readonly reason: string;
-  readonly message: string;
-  readonly feedback?: readonly string[];
+/** The firewall blocked the Server Agent's message. */
+class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
+  readonly feedback: readonly string[];
 }> {}
 
 type ReadInput = typeof readInput.Type;
@@ -337,11 +336,7 @@ const sendMessage = Effect.fnUntraced(function* (
   const result = yield* conversations.send(message, conversationId);
   // A Client Agent reads the feedback as a reply in the conversation.
   if (result.type === "blocked" && sender === "server") {
-    return yield* new ToolError({
-      reason: "blocked",
-      message: result.feedback.join("\n"),
-      feedback: result.feedback,
-    });
+    return yield* new MessageBlocked({ feedback: result.feedback });
   }
   return { conversationId: result.conversationId };
 });
@@ -355,11 +350,11 @@ const closeConversation = Effect.fnUntraced(function* (
   return { conversationId };
 });
 
-function registerTool<A, I, B extends object, J extends object, E>(
+function registerTool<A, I, B extends object, J extends object>(
   { mcp, run }: ToolContext,
   name: string,
   tool: ToolDefinition<A, I, B, J>,
-  execute: (input: A) => Effect.Effect<B, E>,
+  execute: (input: A) => Effect.Effect<B, unknown>,
 ) {
   const outputSchema: StandardSchemaWithJSON<object, object> =
     tool.outputSchema;
@@ -370,7 +365,7 @@ function registerTool<A, I, B extends object, J extends object, E>(
 }
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
-function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
+function toolResult(execution: Effect.Effect<object, unknown>) {
   const succeeding = Effect.map(execution, (structuredContent) => ({
     structuredContent,
   }));
@@ -381,9 +376,15 @@ function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
 }
 
 function failedResult(error: unknown) {
-  const { reason, feedback, message } = toolError(error);
-  const structuredContent = feedback ? { reason, feedback } : { reason };
-  return { ...errorResult(message), structuredContent };
+  if (error instanceof MessageBlocked) {
+    const { feedback } = error;
+    const structuredContent = { reason: "blocked", feedback };
+    return { ...errorResult(feedback.join("\n")), structuredContent };
+  }
+  const reason =
+    error instanceof ConversationError ? error.type : "unavailable";
+  const structuredContent = { reason };
+  return { ...errorResult(CONVERSATION_ERRORS[reason]), structuredContent };
 }
 
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
@@ -405,15 +406,6 @@ const CONVERSATION_ERRORS = {
   unknown_conversation: "Unknown conversation. Check the conversation ID.",
   unavailable: "Service temporarily unavailable. Try again.",
 };
-
-function toolError(error: unknown) {
-  if (error instanceof ToolError) {
-    return error;
-  }
-  const reason =
-    error instanceof ConversationError ? error.type : "unavailable";
-  return new ToolError({ reason, message: CONVERSATION_ERRORS[reason] });
-}
 
 /**
  * Converts an Effect schema to the Standard Schema form the MCP SDK takes.

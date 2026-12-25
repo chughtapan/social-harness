@@ -138,20 +138,18 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   );
   const adapters = yield* withApiKey(file);
 
-  let directory: DirectoryContents = { norms: messageNorms };
-  if (file.directory !== undefined) {
-    directory = yield* readDirectory(resolve(dirname(path), file.directory));
-  }
+  const directory: DirectoryContents =
+    file.directory === undefined
+      ? { norms: messageNorms }
+      : yield* readDirectory(resolve(dirname(path), file.directory));
   const provider = file.decisionProvider;
   if (directory.norms.hasTextRules && provider === undefined) {
     return yield* settingsError(
       "The norms describe message fields. Configure a decisionProvider to judge them.",
     );
   }
-  let decisionProvider;
-  if (provider !== undefined) {
-    decisionProvider = yield* withProviderKey(provider);
-  }
+  const decisionProvider =
+    provider === undefined ? undefined : yield* withProviderKey(provider);
   return { ...adapters, ...directory, databaseUrl, decisionProvider };
 });
 
