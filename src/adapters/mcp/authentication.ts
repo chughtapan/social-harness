@@ -132,7 +132,7 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
 ) {
   if (host !== "127.0.0.1" && host !== "::1") {
     return yield* Effect.fail(
-      "Local authentication requires a loopback host: 127.0.0.1 or ::1",
+      "Set SHARNESS_HOST to 127.0.0.1 or ::1: SHARNESS_MCP_LOCAL_TOKENS is served only on a loopback address.",
     );
   }
   const subjectByToken = yield* readLocalTokens(tokens);
@@ -172,7 +172,9 @@ function readLocalTokens(tokens: Redacted.Redacted) {
       );
     }
     if (subjectByToken.has(token)) {
-      return Either.left(`Give ${subject} a distinct local bearer token`);
+      return Either.left(
+        `Give ${subject} a distinct token in SHARNESS_MCP_LOCAL_TOKENS`,
+      );
     }
     subjectByToken.set(token, subject);
   }

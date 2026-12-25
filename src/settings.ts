@@ -143,9 +143,10 @@ export class Settings extends Context.Tag("Settings")<
 /** Reads the settings. Fails with a `SettingsError` if any is missing or invalid. */
 export const settingsLayer = Layer.effect(Settings, loadSettings());
 
-/** A startup failure that says which variables to set or correct. */
-export function environmentError(error: ConfigError.ConfigError) {
-  return settingsError(problemsIn(error).join(" "));
+/** A startup failure: the problem an adapter describes, or the variables to set or correct. */
+export function startupError(error: string | ConfigError.ConfigError) {
+  const isProblem = Predicate.isString(error);
+  return settingsError(isProblem ? error : problemsIn(error).join(" "));
 }
 
 /** The decision provider's settings, if its model is set. */
@@ -172,7 +173,7 @@ const readDecisionProvider = Effect.fnUntraced(function* () {
 
 /** Reads the variables, and fails with the ones that are missing or invalid. */
 function read<A>(variables: Config.Config<A>) {
-  return Effect.mapError(variables, environmentError);
+  return Effect.mapError(variables, startupError);
 }
 
 /** What to fix in the environment, one sentence for each variable. */
@@ -286,7 +287,9 @@ const readFiles = Effect.fnUntraced(function* (
 function invalidDirectory(name: string) {
   return (reason: string | { readonly message: string }) => {
     const message = Predicate.isString(reason) ? reason : reason.message;
-    return settingsError(`The ${name} directory is invalid: ${message}`);
+    return settingsError(
+      `The ${name} directory in SHARNESS_DIRECTORY is invalid: ${message}`,
+    );
   };
 }
 

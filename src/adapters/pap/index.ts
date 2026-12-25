@@ -276,12 +276,11 @@ export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
   { send }: Conversations,
 ) {
   const pap: PapVariables = yield* papEnvironment;
-  const apiKey = pap.SHARNESS_PAP_API_KEY;
   const runtime = yield* Effect.runtime();
   const run = Runtime.runPromise(runtime);
   app.post(
     "/pap/messages",
-    requireApiKey(apiKey),
+    requireApiKey(pap.SHARNESS_PAP_API_KEY),
     express.text({ type: "application/json" }),
     (request, response) => run(respondToServer(send, request, response)),
   );

@@ -13,15 +13,7 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import {
-  Config,
-  type ConfigError,
-  Console,
-  Effect,
-  Layer,
-  Option,
-  Predicate,
-} from "effect";
+import { Config, Console, Effect, Layer, Option } from "effect";
 import express, { type Express } from "express";
 import { mcpApp, packageVersion } from "./adapters/mcp/index.js";
 import {
@@ -36,11 +28,11 @@ import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor } from "./monitoring/index.js";
 import {
-  environmentError,
   Settings,
   type SettingsError,
   settingsError,
   settingsLayer,
+  startupError,
 } from "./settings.js";
 
 /** The usage text, which lists the environment variables the server reads. */
@@ -212,13 +204,6 @@ const mcpAdapter = Effect.fnUntraced(function* (conversations: Conversations) {
   return app;
 });
 
-/** What an adapter could not start with: a problem it describes, or variables that are missing or invalid. */
-function startupError(error: string | ConfigError.ConfigError) {
-  return Predicate.isString(error)
-    ? settingsError(error)
-    : environmentError(error);
-}
-
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,
   host: string,
@@ -231,7 +216,7 @@ const bind = Effect.fn("bind")(function* (
         return;
       }
       const failure = settingsError(
-        `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set another port.`,
+        `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set SHARNESS_PORT to another port.`,
       );
       resume(failure);
     });
