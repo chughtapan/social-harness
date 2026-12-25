@@ -15,10 +15,6 @@ import {
 /** A request body that starts a conversation. */
 const opening = { id: "opening", message: text("Hello") };
 
-/** The seconds since the epoch, `offset` from now. */
-const secondsFromNow = (offset: number) =>
-  Math.floor(Date.now() / 1000) + offset;
-
 /** Each way in which a request's Session can be wrong when everything else about it is right. */
 const defects = (origin: string): Readonly<Record<string, Signing>> => ({
   "no agent ID": { sessionClaims: { agent_id: undefined } },
@@ -71,6 +67,10 @@ const defects = (origin: string): Readonly<Record<string, Signing>> => ({
     sessionClaims: { ath: "other" },
   },
 });
+
+/** The seconds since the epoch, `offset` from now. */
+const secondsFromNow = (offset: number) =>
+  Math.floor(Date.now() / 1000) + offset;
 
 it("refuses a request whose Session has any one defect, is missing or was already used, and sends nothing for it", () =>
   Effect.gen(function* () {

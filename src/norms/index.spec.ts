@@ -15,33 +15,7 @@ import {
   updateInstance,
 } from "./index.js";
 
-type Role = "client" | "server";
-type Fields = Readonly<Record<string, unknown>>;
-
-const compiles = (...documents: readonly string[]) =>
-  Either.match(compileNorms(documents), {
-    onLeft: () => false,
-    onRight: () => true,
-  });
-
-/** Sends messages of the document's norm in turn, and says whether each was allowed. */
-function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileNorms([document]));
-  if (norm === undefined) {
-    return expect.unreachable("A compiled document has a norm");
-  }
-  let instance: Instance | undefined;
-  return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
-    const message = Either.getOrUndefined(parseMessage([norm], sent));
-    const timestamp = seconds * 1000;
-    if (!message || checkNorm(message, timestamp, instance).length > 0) {
-      return false;
-    }
-    instance = updateInstance(message, timestamp, instance);
-    return true;
-  };
-}
+const facts = ["a", "b", "c"];
 
 /** A condition on which facts are set. */
 type Condition =
@@ -49,18 +23,6 @@ type Condition =
   | readonly ["not", Condition]
   | readonly ["and" | "or", Condition, Condition];
 
-/** A message type without fields, as a norm might declare it. */
-interface Step {
-  readonly sender: Role | "either";
-  readonly start: boolean;
-  readonly end: boolean;
-  readonly limit?: number;
-  readonly condition?: Condition;
-  readonly clear: readonly string[];
-  readonly set: readonly string[];
-}
-
-const facts = ["a", "b", "c"];
 const { condition } = fc.letrec<{ condition: Condition }>((tie) => ({
   condition: fc.oneof(
     { maxDepth: 2 },
@@ -73,6 +35,20 @@ const { condition } = fc.letrec<{ condition: Condition }>((tie) => ({
     ),
   ),
 }));
+
+type Role = "client" | "server";
+
+/** A message type without fields, as a norm might declare it. */
+interface Step {
+  readonly sender: Role | "either";
+  readonly start: boolean;
+  readonly end: boolean;
+  readonly limit?: number;
+  readonly condition?: Condition;
+  readonly clear: readonly string[];
+  readonly set: readonly string[];
+}
+
 const declared: fc.Arbitrary<Step> = fc.record(
   {
     sender: fc.constantFrom<Step["sender"]>("client", "server", "either"),
@@ -97,6 +73,33 @@ const permitted = declared.map((step): Step => {
     set,
   };
 });
+
+const compiles = (...documents: readonly string[]) =>
+  Either.match(compileNorms(documents), {
+    onLeft: () => false,
+    onRight: () => true,
+  });
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** Sends messages of the document's norm in turn, and says whether each was allowed. */
+function conversation(document: string) {
+  const [norm] = Either.getOrThrow(compileNorms([document]));
+  if (norm === undefined) {
+    return expect.unreachable("A compiled document has a norm");
+  }
+  let instance: Instance | undefined;
+  return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
+    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
+    const message = Either.getOrUndefined(parseMessage([norm], sent));
+    const timestamp = seconds * 1000;
+    if (!message || checkNorm(message, timestamp, instance).length > 0) {
+      return false;
+    }
+    instance = updateInstance(message, timestamp, instance);
+    return true;
+  };
+}
 
 /** Whether a message type includes only what the table of instances lets it include, and does not set and clear one fact. */
 const isPermitted = (step: Step) => {
@@ -429,13 +432,6 @@ it("publishes a condition only on required fields and values its operator can co
   );
 });
 
-/** A field's declaration, with values that fit it and values that do not. */
-interface Shape {
-  readonly declaration: string;
-  readonly fits: fc.Arbitrary<unknown>;
-  readonly breaks: fc.Arbitrary<unknown>;
-}
-
 const text = (length: number) =>
   fc
     .array(fc.constantFrom("a", " ", "\u{1F600}"), {
@@ -484,6 +480,13 @@ const formats: Readonly<
     ["30M", "P", "PT", "P1DT", "PT1D"],
   ],
 };
+
+/** A field's declaration, with values that fit it and values that do not. */
+interface Shape {
+  readonly declaration: string;
+  readonly fits: fc.Arbitrary<unknown>;
+  readonly breaks: fc.Arbitrary<unknown>;
+}
 
 const scalar: fc.Arbitrary<Shape> = fc.oneof(
   bounds.map(({ minimum, maximum, within, outside }) => ({

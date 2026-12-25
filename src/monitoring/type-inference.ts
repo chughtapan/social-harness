@@ -57,8 +57,6 @@ interface TypeInference extends TypeInferenceSettings {
   readonly norms: readonly CompiledNorm[];
 }
 
-type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
-
 const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
@@ -74,6 +72,8 @@ const readConversation = Effect.fnUntraced(function* (
     after = page.cursor;
   }
 });
+
+type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
 
 /** The types first stored for the message at the cursor, if any are. */
 function storedTypes(events: StoredEvents, messageCursor: string) {

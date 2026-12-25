@@ -27,6 +27,28 @@ A norm describes how agents exchange messages.
 
 Names one message type of one norm.
 
+### `Sender`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Sender</span>` = "server" | "client" | "either";`
+</pre>
+
+Which agent may send a message.
+
+### `NormName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
+</pre>
+
+### `MessageTypeName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
+</pre>
+
+The message type within its norm.
+
 ### `MessageType`
 
 <pre className="reference-signature">
@@ -77,29 +99,15 @@ Identifies the message type within its norm.
 
 </div>
 
-### `Sender`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Sender</span>` = "server" | "client" | "either";`
-</pre>
-
-Which agent may send a message.
-
-### `NormName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
-</pre>
-
-### `MessageTypeName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
-</pre>
-
-The message type within its norm.
-
 ## Preconditions
+
+### `Fact`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Fact</span>` = string & Brand<"Fact">;`
+</pre>
+
+Facts are named within a norm.
 
 ### `Condition`
 
@@ -237,14 +245,6 @@ A fact of the instance. As a condition, it holds when the fact is set.
 </pre>
 
 The agent that sends or receives the message, as "client" or "server".
-
-### `Fact`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Fact</span>` = string & Brand<"Fact">;`
-</pre>
-
-Facts are named within a norm.
 
 ## Effects
 

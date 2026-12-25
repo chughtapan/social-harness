@@ -37,6 +37,12 @@ const published = Either.getOrThrow(
   ]),
 );
 
+const verdict = fc.record({
+  choice: fc.constantFrom("compliant", "violation"),
+  /** In whole percents, so that two of them compare exactly. */
+  percent: fc.integer({ min: 50, max: 100 }),
+});
+
 /** How a test's provider answers. The test's firewall gives it its limits. */
 type Answering = Pick<DecisionClient, "answer">;
 
@@ -75,11 +81,6 @@ const check = Effect.fnUntraced(function* (
   return yield* firewall([rule]).check(sent, context).pipe(Effect.merge);
 });
 
-const verdict = fc.record({
-  choice: fc.constantFrom("compliant", "violation"),
-  /** In whole percents, so that two of them compare exactly. */
-  percent: fc.integer({ min: 50, max: 100 }),
-});
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>
   ({
     choice,
