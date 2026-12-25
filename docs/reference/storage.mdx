@@ -8,29 +8,79 @@ title: Storage
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">EventStore</span>` {`
-`  `[`append`](#eventstore-append)`(events: readonly `[`BaseEvent`](/reference/conversations#baseevent)`[]): Effect.Effect<void, SqlError.SqlError>;`
-`  `[`read`](#eventstore-read)`(`
-`     params?:  `[`StoreReadEventsParams`](/reference/conversations#storereadeventsparams)`,`
-`  ): Effect.Effect<`[`Page`](/reference/conversations#page)`<`[`BaseEvent`](/reference/conversations#baseevent)`>, SqlError.SqlError | ParseResult.ParseError>;`
+`   readonly  `[`append`](#eventstore-append)`: (`
+`     events: readonly  `[`BaseEvent`](/reference/conversations#baseevent)`[],`
+`  ) => Effect.Effect<void, SqlError.SqlError>;`
+`   readonly  `[`readPage`](#eventstore-readpage)`: (`
+`     params?:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`,`
+`  ) => Effect.Effect<`
+`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>,`
+`    SqlError.SqlError | ParseResult.ParseError`
+`  >;`
+`   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
 `}`
 </pre>
 
-A batch is the unit of persistence. The store accepts any event type.
+Keeps events of every type in one ordered list.
 
 <div className="reference-member" id="eventstore-append">
 
 `append`
 
-Saves the entire batch in order or saves none of it.
-Include each message and its completed check in the same batch.
+Saves all the events, in order, or none of them.
+Pass a message and its completed check together.
 
 </div>
 
-<div className="reference-member" id="eventstore-read">
+<div className="reference-member" id="eventstore-readpage">
 
-`read`
+`readPage`
 
-Returns events in append order.
+Returns a page of up to 50 events in order, each with its cursor.
 An event with a `msgId` also carries the message it names, in `sent`.
+
+</div>
+
+<div className="reference-member" id="eventstore-lastcursor">
+
+`lastCursor`
+
+The cursor of the last event, or "0" in an empty store.
+
+</div>
+
+### `StoreReadEventsParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
+`   readonly  `[`conversationId`](#storereadeventsparams-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`client`](#storereadeventsparams-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly  `[`after`](#storereadeventsparams-after)`?: string;`
+`}`
+</pre>
+
+Which events a read returns.
+
+<div className="reference-member" id="storereadeventsparams-conversationid">
+
+`conversationId`
+
+Returns only events whose `conversationId` is this.
+
+</div>
+
+<div className="reference-member" id="storereadeventsparams-client">
+
+`client`
+
+Returns only events whose `client` is this.
+
+</div>
+
+<div className="reference-member" id="storereadeventsparams-after">
+
+`after`
+
+Returns only events after this cursor. Omit to start at the beginning.
 
 </div>

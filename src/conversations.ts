@@ -12,7 +12,7 @@ import {
   RcMap,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { Store } from "./database.js";
+import type { EventStore } from "./database.js";
 import type {
   AgentCard,
   ConversationId,
@@ -20,7 +20,6 @@ import type {
   Participant,
 } from "./messages.js";
 import {
-  type BaseEvent,
   checkedMessage,
   type ConversationEvent,
   type ConversationMessageEvent,
@@ -28,7 +27,6 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
-  type StoreReadEventsParams,
   visibleTo,
   type WithCursor,
 } from "./events.js";
@@ -69,7 +67,6 @@ export interface Conversations {
   readonly send: (
     conversationId: ConversationId,
     message: Message,
-    receipt?: Receipt,
   ) => Effect.Effect<SendResult, OperationError>;
   /**
    * The adapter supplies the reader’s verified identity.
@@ -87,17 +84,7 @@ export interface Conversations {
   readonly close: (
     conversationId: ConversationId,
     participant: Participant,
-    receipt?: Receipt,
   ) => Effect.Effect<void, OperationError>;
-  /** Records a receipt on an open conversation, with no other event. */
-  readonly record: (
-    conversationId: ConversationId,
-    receipt: Receipt,
-  ) => Effect.Effect<void, OperationError>;
-  /** The receipt stored under a deduplication key, if there is one. */
-  readonly findReceipt: (
-    deduplicationKey: string,
-  ) => Effect.Effect<StoredReceipt | undefined, SqlError.SqlError>;
   /** The cursor of the last event in the store. */
   readonly latest: Effect.Effect<string, SqlError.SqlError>;
   readonly state: (
@@ -109,8 +96,8 @@ export interface Conversations {
 }
 
 /** The shared conversation operations used by both adapters. */
-export const openConversations = Effect.fn("openConversations")(function* (
-  store: Store,
+export const createConversations = Effect.fn("createConversations")(function* (
+  store: EventStore,
   published: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
@@ -131,28 +118,15 @@ export const openConversations = Effect.fn("openConversations")(function* (
     locks,
   };
   return {
-    send: (conversationId, message, receipt = noReceipt) =>
-      send(context, conversationId, message, receipt),
-    record: (conversationId, receipt) =>
-      recordReceipt(context, conversationId, receipt),
-    findReceipt: store.lookup,
-    close: (conversationId, participant, receipt) =>
-      closeConversation(context, conversationId, participant, receipt),
+    send: (conversationId, message) => send(context, conversationId, message),
+    close: (conversationId, participant) =>
+      closeConversation(context, conversationId, participant),
     readEvents: (reader, params, limit) =>
       waitForEvents(context, reader, params, limit),
-    latest: Effect.map(store.latest, String),
+    latest: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
 });
-
-/**
- * Some adapters record a receipt in the same transaction as the accepted operation.
- *
- * @category Conversation operations
- */
-export type Receipt = (id: ConversationId) => readonly BaseEvent[];
-
-const noReceipt: Receipt = () => [];
 
 /** @category Conversation operations */
 type SendResult = SendAllowedResult | SendBlockedResult;
@@ -189,19 +163,12 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
  *
  * @category Conversation operations
  */
-interface ConversationReadEventsParams extends StoreReadEventsParams {
+interface ConversationReadEventsParams {
+  readonly conversationId?: ConversationId;
+  /** Omit to start at the beginning. */
+  readonly cursor?: string;
   /** The seconds to wait for a first visible event. Omit to return at once. */
   readonly wait?: number;
-}
-
-/**
- * A receipt as stored, with the conversation it was recorded on.
- *
- * @category Conversation operations
- */
-interface StoredReceipt {
-  readonly conversationId: ConversationId;
-  readonly payload: unknown;
 }
 
 /** @category Conversation operations */
@@ -215,16 +182,16 @@ interface ConversationState {
 
 /** What one server's conversation operations share. */
 interface ConversationsContext {
-  readonly store: Store;
+  readonly store: EventStore;
   readonly norms: readonly Norm[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
-  /** The locks of this server's sends in progress. */
+  /** The locks of the sends and closures in progress. */
   readonly locks: ConversationLocks;
 }
 
-/** One lock for each conversation, kept only while a send holds it or waits for it. */
+/** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
 interface Conversation extends ConversationState {
@@ -235,41 +202,32 @@ interface Conversation extends ConversationState {
 /**
  * Checks the message and stores it with its result, allowed or blocked. The
  * result holds for the conversation as it is when both are stored. The next
- * load applies the message to its norm instance. This server's sends to one
- * conversation run one at a time.
+ * load applies the message to its norm instance.
  */
 function send(
   context: ConversationsContext,
   id: ConversationId,
   message: Message,
-  receipt: Receipt,
 ) {
-  const { store, locks } = context;
-
-  // A rule can take seconds, so the check runs before the database lock.
-  // If another server changed the conversation in the meantime, check once
-  // more, and after a second change ask the sender to retry.
-  const decideThenSave = Effect.gen(function* () {
+  const checkThenStore = Effect.gen(function* () {
     const decision = yield* decideMessage(context, id, message);
-    const saveIfUnchanged = Effect.gen(function* () {
-      yield* store.unchangedSince(id, decision.cursor);
-      yield* store.append([...decision.events, ...receipt(id)]);
-      return decision.result;
-    });
-    return yield* store.withConversationLock(id, saveIfUnchanged);
+    yield* context.store.append(decision.events);
+    return decision.result;
   });
-  const attempt = decideThenSave.pipe(
-    Effect.retry({
-      times: 1,
-      while: (error) => error._tag === "ConversationChanged",
-    }),
-    Effect.catchTag("ConversationChanged", unavailable),
-  );
-  const sendInTurn = Effect.gen(function* () {
+  return inTurn(context.locks, id, checkThenStore);
+}
+
+/** Runs the operation while no other runs on the conversation. Sends and closures on one conversation run one at a time. */
+function inTurn<A, E, R>(
+  locks: ConversationLocks,
+  id: ConversationId,
+  operation: Effect.Effect<A, E, R>,
+) {
+  const waitThenRun = Effect.gen(function* () {
     const lock = yield* RcMap.get(locks, id);
-    return yield* lock.withPermits(1)(attempt);
+    return yield* lock.withPermits(1)(operation);
   });
-  return Effect.scoped(sendInTurn);
+  return Effect.scoped(waitThenRun);
 }
 
 function blocked(feedback: string): FirewallResult {
@@ -300,6 +258,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const sent: ConversationMessageEvent = {
     type: "message",
     conversationId,
+    client,
     timestamp: sentAt,
     message,
   };
@@ -322,22 +281,15 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
+    client,
     timestamp: decidedAt,
     msgId: message.id,
   };
-  return {
-    cursor: conversation.cursor,
-    result,
-    events: [sent, firewallEvent],
-  };
+  return { result, events: [sent, firewallEvent] };
 });
 
-/**
- * A completed check: the conversation's cursor when it was checked, the
- * result, and the two events that record the message and the result.
- */
+/** A completed check: the result, and the two events that record the message and the result. */
 interface Decision {
-  readonly cursor: string;
   readonly result: FirewallResult;
   readonly events: readonly [ConversationMessageEvent, FirewallEvent];
 }
@@ -369,37 +321,25 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
 const readEvents = Effect.fn("readEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
-  { conversationId, cursor = "0" }: StoreReadEventsParams,
+  { conversationId, cursor = "0" }: ConversationReadEventsParams,
   limit: number,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
 
   const { store } = context;
-  const through = yield* store.latest;
-  if (cursor === String(through)) {
+  const last = yield* store.lastCursor;
+  if (cursor === last) {
     return nothingNew;
   }
-  if (conversationId !== undefined && reader !== "server") {
-    const { client: owner } = yield* loadConversation(context, conversationId);
-    if (!isDeepStrictEqual(reader, owner)) {
-      return nothingNew;
-    }
-  }
 
-  // A client that names no conversation reads only the ones it started.
-  const readsOnlyItsOwn = reader !== "server" && conversationId === undefined;
-  const client = readsOnlyItsOwn ? reader : undefined;
-  // Each message takes two stored events.
-  const scanLimit = Math.min(PAGE_SIZE, limit * 2 + 2);
+  // A client reads only its own conversations, and learns nothing of another's.
+  const client = reader === "server" ? undefined : reader;
   let after = cursor;
   for (;;) {
-    const page = yield* store.scan(
-      { conversationId, cursor: after },
-      { through, client, limit: scanLimit },
-    );
-    for (const row of page.entries) {
-      const events = visibleTo(reader, row.event, row.cursor);
+    const page = yield* store.readPage({ conversationId, client, after });
+    for (const stored of page.entries) {
+      const events = visibleTo(reader, stored);
       // A page can end between a client's blocked message and the reply.
       const unread = events.filter((event) => event.cursor !== cursor);
       entries.push(...unread);
@@ -410,17 +350,22 @@ const readEvents = Effect.fn("readEvents")(function* (
       }
     }
     if (!page.hasMore) {
-      return { entries, cursor: String(through), hasMore: false };
+      // The reader has passed every event up to `last`, including the ones it cannot see.
+      return { entries, cursor: laterOf(page.cursor, last), hasMore: false };
     }
     after = page.cursor;
   }
 });
 
+/** The later of two cursors. Cursors compare as numbers. */
+function laterOf(one: string, other: string) {
+  return BigInt(one) > BigInt(other) ? one : other;
+}
+
 const closeConversation = Effect.fn("close")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   participant: Participant,
-  receipt: Receipt = noReceipt,
 ) {
   const closing = Effect.gen(function* () {
     const conversation = yield* loadConversation(context, conversationId);
@@ -428,38 +373,20 @@ const closeConversation = Effect.fn("close")(function* (
     if (client === undefined || !isParticipant(participant, client)) {
       return yield* new ConversationError({ type: "unknown_conversation" });
     }
-
-    const events: ConversationEvent[] = [];
-    if (!closed) {
-      const closedAt = yield* Clock.currentTimeMillis;
-      events.push({
-        type: "state",
-        closed: true,
-        conversationId,
-        timestamp: closedAt,
-      });
+    if (closed) {
+      return;
     }
-    yield* context.store.append([...events, ...receipt(conversationId)]);
+    const closedAt = yield* Clock.currentTimeMillis;
+    const closure: ConversationEvent = {
+      type: "state",
+      closed: true,
+      conversationId,
+      client,
+      timestamp: closedAt,
+    };
+    yield* context.store.append([closure]);
   });
-  yield* context.store.withConversationLock(conversationId, closing);
-});
-
-const recordReceipt = Effect.fn("record")(function* (
-  context: ConversationsContext,
-  conversationId: ConversationId,
-  receipt: Receipt,
-) {
-  const recording = Effect.gen(function* () {
-    const conversation = yield* loadConversation(context, conversationId);
-    if (conversation.client === undefined) {
-      return yield* new ConversationError({ type: "unknown_conversation" });
-    }
-    if (conversation.closed) {
-      return yield* new ConversationError({ type: "closed" });
-    }
-    yield* context.store.append(receipt(conversationId));
-  });
-  yield* context.store.withConversationLock(conversationId, recording);
+  yield* inTurn(context.locks, conversationId, closing);
 });
 
 function isParticipant(participant: Participant, client: AgentCard) {
@@ -482,8 +409,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let { cursor, client, closed, awaitingReply } = snapshot;
   let page;
   do {
-    page = yield* store.read({ conversationId, cursor });
+    page = yield* store.readPage({ conversationId, after: cursor });
     for (const event of page.entries) {
+      client ??= event.client;
       if (isClosure(event)) {
         closed = true;
         awaitingReply = false;
@@ -494,9 +422,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         continue;
       }
       const { message, timestamp } = checked.sent.event;
-      if (message.sender !== "server") {
-        client ??= message.sender;
-      }
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);
