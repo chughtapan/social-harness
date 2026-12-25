@@ -89,6 +89,11 @@ export const messageNorms = Either.getOrThrow(
   compileNorms([MESSAGE_NORM_DOCUMENT]),
 );
 
+/** Whether the message fields are a `say` of the built-in `message` norm. */
+export function isSay({ norm, type }: Readonly<Record<string, unknown>>) {
+  return norm === "message" && type === "say";
+}
+
 /** The facts of an instance that has not started. */
 const NO_FACTS: Facts = new Map();
 
@@ -121,7 +126,7 @@ export function checkNorm(
   }
 
   const { sender } = message;
-  if (definition.sender !== "either" && definition.sender !== sender) {
+  if (!maySend(definition, sender)) {
     return [`The ${sender} may not send this message type.`];
   }
 
@@ -136,6 +141,14 @@ export function checkNorm(
   }
   const context = contextOf(instance, message, timestamp);
   return instanceErrors(instance, published, context);
+}
+
+/** Whether this side of the conversation may send the message type. */
+export function maySend(
+  { sender }: Pick<MessageType, "sender">,
+  side: Context["sender"],
+): boolean {
+  return sender === "either" || sender === side;
 }
 
 /**
