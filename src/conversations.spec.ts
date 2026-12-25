@@ -375,6 +375,26 @@ it.prop(
   { fastCheck: { numRuns: 15 } },
 );
 
+it("reports the cursor of the last event in the store", () =>
+  Effect.gen(function* () {
+    const { conversations, store } = yield* inProcessServer();
+    const conversationId = ConversationId.make("latest");
+    const message = messageFrom(agent("one"), say("hello"), "hello");
+    yield* store.append([
+      { type: "message", conversationId, timestamp: 0, message },
+    ]);
+    const first = yield* store.read();
+    expect(yield* conversations.latest).toBe(first.cursor);
+
+    yield* store.append([
+      { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
+    ]);
+    const last = yield* store.read();
+    expect(last.cursor).not.toBe(first.cursor);
+    expect(yield* conversations.latest).toBe(last.cursor);
+  }),
+);
+
 it.prop(
   "returns up to fifty events a page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
