@@ -1,14 +1,14 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
-import { Clock, Effect, Record as Records } from "effect";
-import type { EventStore } from "../database.js";
+import { Clock, Effect, Record as Records, Schema } from "effect";
+import type { EventStore, Store } from "../database.js";
 import type {
   DecisionProvider,
   DecisionProviderError,
 } from "../decision-provider.js";
-import type { MessageTypeRef, Norms } from "../norms/index.js";
-import { checkedMessage, type ConversationMessageEvent } from "../events.js";
-import { type Message, senderRole } from "../messages.js";
+import { type CheckedMessage, checkedMessage } from "../events.js";
+import { type ConversationId, type Message, senderRole } from "../messages.js";
+import { MessageTypeRef, type Norms } from "../norms/index.js";
 
 /** What monitoring needs to infer message types. */
 export interface TypeInferenceSettings {
@@ -20,32 +20,73 @@ export interface TypeInferenceSettings {
 }
 
 /** Whether the message is a `say` of the built-in `message` norm. */
-export function isSay({ fields }: Message): boolean {
+function isSay({ fields }: Message): boolean {
   return fields.norm === "message" && fields.type === "say";
 }
 
+const decodeInferredTypes = Schema.decodeUnknownSync(
+  Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
+);
+
 /**
- * Asks which types a stored `say` has, and stores an event for each. Without
- * a usable answer it logs the failure and stores nothing.
+ * The types inferred for an allowed `say`, and nothing for any other message.
+ * A `say` without stored types has none, unless `settings` are given to infer
+ * them. When two servers infer the types of one `say`, the key lets one store
+ * them, and the other reads them when it tries again.
  */
-export const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
+export const inferredTypesOf = Effect.fnUntraced(function* (
+  store: Store,
+  checked: CheckedMessage,
+  settings?: TypeInferenceSettings,
+) {
+  if (checked.type === "blocked" || !isSay(checked.sent.event.message)) {
+    return undefined;
+  }
+  const deduplicationKey = `inferred-types:${checked.sent.cursor}`;
+  const stored = yield* store.lookup(deduplicationKey);
+  if (stored !== undefined) {
+    return decodeInferredTypes(stored.payload).messageTypes;
+  }
+  if (settings === undefined) {
+    return [];
+  }
+  const inferring = inferMessageTypes(
+    store,
+    settings,
+    checked,
+    deduplicationKey,
+  );
+  return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
+});
+
+/** Asks which types a stored `say` has, and stores them in one event. */
+const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   settings: TypeInferenceSettings,
-  sent: ConversationMessageEvent,
+  { conversationId, msgId, sent }: CheckedMessage,
+  deduplicationKey: string,
 ) {
-  const { conversationId, message } = sent;
-  const conversation = yield* conversationThrough(store, sent);
-  const asking = askMessageTypes(settings, message, conversation);
-  const messageTypes = yield* Effect.catchAll(asking, logFailure);
+  const conversation = yield* conversationThrough(
+    store,
+    conversationId,
+    sent.cursor,
+  );
+  const messageTypes = yield* askMessageTypes(
+    settings,
+    sent.event.message,
+    conversation,
+  );
   const timestamp = yield* Clock.currentTimeMillis;
-  const inferred = messageTypes.map((messageType) => ({
-    type: "inferred-type",
+  const inferred = {
+    type: "inferred-types",
     conversationId,
     timestamp,
-    msgId: message.id,
-    messageType,
-  }));
-  yield* store.append(inferred);
+    msgId,
+    messageTypes,
+    deduplicationKey,
+  };
+  yield* store.append([inferred]);
+  return messageTypes;
 });
 
 const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
@@ -56,10 +97,11 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 /** One message as the provider reads it. */
 type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
 
-/** The allowed messages of the conversation, up to and including this one. */
+/** The allowed messages of the conversation, up to and including the one at `last`. */
 const conversationThrough = Effect.fnUntraced(function* (
   store: EventStore,
-  { conversationId, message }: ConversationMessageEvent,
+  conversationId: ConversationId,
+  last: string,
 ) {
   const entries: ConversationEntry[] = [];
   let cursor: string | undefined;
@@ -70,9 +112,8 @@ const conversationThrough = Effect.fnUntraced(function* (
       if (checked?.type !== "allowed") {
         continue;
       }
-      const allowed = checked.sent.event.message;
-      entries.push(entryOf(allowed));
-      if (allowed.id === message.id) {
+      entries.push(entryOf(checked.sent.event.message));
+      if (checked.sent.cursor === last) {
         return entries;
       }
     }
