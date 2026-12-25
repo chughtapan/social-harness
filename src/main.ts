@@ -444,7 +444,7 @@ const serveMcp = Effect.fnUntraced(function* (
     subject: serverAgent.subject,
   };
   const mcp = yield* mcpHandler(conversations, server, norms).pipe(
-    Effect.mapError(({ message }) => settingsError(message)),
+    Effect.mapError(settingsError),
   );
   yield* listen(settings, authentication, { mcp, pap });
   yield* Console.log(
