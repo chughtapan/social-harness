@@ -34,11 +34,12 @@
     "arch:check": "nx run-many -t arch:check",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "nx run-many -t build && nx run-many -t typecheck",
+    "typecheck": "nx run-many -t typecheck",
     "check": "pnpm lint && pnpm format:check",
+    "docs:reference": "node scripts/reference.ts",
     "docs:dev": "cd docs && mint dev --no-open",
     "docs:open": "cd docs && mint dev",
-    "docs:check": "cd docs && mint broken-links",
+    "docs:check": "node scripts/reference.ts --check && cd docs && mint broken-links",
     "prepare": "husky",
     "test:affected": "nx affected -t test"
   },
@@ -75,7 +76,7 @@
         ]
       },
       "test": {
-        "command": "vitest run --project social-harness",
+        "command": "vitest run",
         "inputs": [
           "sources",
           "^production",
@@ -86,10 +87,7 @@
         ]
       },
       "typecheck": {
-        "command": "tsc -p tsconfig.check.json",
-        "dependsOn": [
-          "build"
-        ]
+        "command": "tsc -p tsconfig.check.json"
       },
       "test:pack": {
         "command": "node scripts/test-social-harness-package.ts",
@@ -119,10 +117,12 @@
     }
   },
   "dependencies": {
+    "@datalayer/personal-agent-protocol": "catalog:",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/sql": "catalog:",
+    "@effect/sql-drizzle": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
     "@modelcontextprotocol/express": "catalog:",
@@ -136,6 +136,8 @@
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@opentelemetry/sdk-trace-node": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
+    "ajv": "catalog:",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "express": "catalog:",
     "jose": "catalog:"

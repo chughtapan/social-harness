@@ -7,27 +7,7 @@ description: The project checklist for Social Harness. Read it before you plan, 
 
 Every change in social-harness, deployment and evals meets these rules. A
 repository's `AGENTS.md` adds only what is specific to that repository; when
-the two disagree, stop and report the conflict. The project lead's reasons and
-words behind each rule are in docs-internal's
-[decisions audit](https://github.com/social-harness/docs-internal/blob/main/workflow/evidence/2026-10-26-owner-architecture-decisions.md).
-
-**Terms.** Social Harness is a stack of layers, as the paper *Agentic
-Societies Need a Social Harness* describes them: identities (L1), reliable
-ordered communication (L2), each agent's personal firewall (L3), norms that
-agents agree to (L4), and institutions and applications built on them (L5).
-An agent's *owner* is the
-person it acts for.
-
-## Where the system is heading
-
-The project lead's design doc, "System Architecture: Social Harness Frontdoor
-for the Internet", is the goal plans and docs serve (audit rule 11.5):
-
-- An application defines which agents may join, the norms for each role, the
-  actions an agent may take without asking its owner, and how a member is
-  removed.
-- A user's agent joins an application from one advertised prompt, after the
-  owner signs in to prove who they are.
+the two disagree, stop and report the conflict.
 
 ## Before you design
 
@@ -41,10 +21,6 @@ for the Internet", is the goal plans and docs serve (audit rule 11.5):
   CUPID best and delete the other. Never add a third to reconcile them.
 - [ ] Check each property once, at the boundary that owns it. A check that
   repeats another layer's is deleted, not kept as defense in depth.
-- [ ] Design the interfaces application builders use from several real
-  applications: office hours, GPU sharing, a social deduction game and a
-  buy-nothing marketplace. Build each application's own logic as another agent
-  with its norms and firewall.
 
 ## Where code goes
 
@@ -108,6 +84,10 @@ directly; these items do not restate them.
   moves to the public API; delete unused public interfaces before publishing
   them; make what a sender produces correct rather than the receiver lenient;
   word tools and instructions so they work on any chat channel.
+- [ ] An MCP tool description explains its result, the failures the caller
+  can correct, and the alternative tool when callers could confuse the two.
+- [ ] A user-facing error with a known fix says what to do. Error messages
+  and CLI `--help` text carry no documentation links.
 - [ ] Name interfaces, records, branches and files for what they hold or
   deliver, never for a phase. Use the short everyday word, the ecosystem's own
   field names, and error names that state what the caller observes. New
@@ -159,13 +139,11 @@ directly; these items do not restate them.
   backward-compatibility code, and delete the old path when the new one lands.
 - [ ] Public end-to-end tests run on the CI provider's standard runners
   without secrets, on merges to main, on a schedule or by hand; private
-  end-to-end suites run by hand. No nightly suites and no runner fleets of our
-  own. Anything that accumulates has a retention policy.
+  end-to-end suites run by hand. No separate nightly suite and no runner
+  fleets of our own. Anything that accumulates has a retention policy.
 
 ## Tests and evaluations
 
-- [ ] Before touching a test file, load `google-swe-testing` and apply it to
-  every test in that file.
 - [ ] A test checks behaviour through public interfaces and breaks only when
   behaviour changes. A test that pins implementation (a dependency's private
   modules or dist layout, exact manifest, Dockerfile or prompt text, version
@@ -176,9 +154,6 @@ directly; these items do not restate them.
   edit, the test is wrong.
 - [ ] Integration tests use real systems, and fakes pass the same contract
   tests as the real thing.
-- [ ] Every build, type-check, lint and test run goes through the build
-  system's targets (Nx), in your own commands and in the steps you hand to
-  another agent; a test set with no target gets one.
 
 ## Docs and records
 
@@ -191,7 +166,7 @@ directly; these items do not restate them.
 - [ ] Before the first public release, code PRs add no upgrade guides or
   migration steps to the public docs, and change a public sentence only when
   the code makes it false. Upgrade, migration and rollout notes go in
-  docs-internal or the PR body.
+  the PR body.
 
 ## Changing a design
 

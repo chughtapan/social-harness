@@ -1,0 +1,423 @@
+/** @file MCP tools, skill discovery and event subscriptions for either participant. */
+import {
+  type AuthInfo,
+  createMcpHandler,
+  McpServer,
+  type StandardSchemaWithJSON,
+} from "@modelcontextprotocol/server";
+import {
+  type EventResult,
+  EventsExtension,
+} from "@modelcontextprotocol/server/ext/events";
+import { nodeWebhookSender } from "@modelcontextprotocol/server/ext/events/node";
+import {
+  memorySkillFiles,
+  SkillCatalog,
+} from "@modelcontextprotocol/server/ext/skills";
+import { Data, Effect, JSONSchema, Runtime, Schema } from "effect";
+import type { Norms } from "../../norms.js";
+import packageJson from "../../../package.json" with { type: "json" };
+import {
+  ConversationError,
+  type Conversations,
+  MAXIMUM_WAIT_SECONDS,
+} from "../../conversations.js";
+import { ConversationEvent, cursorSchema, PAGE_SIZE } from "../../events.js";
+import {
+  AgentCard,
+  ConversationId,
+  MessageFields,
+  newMsgId,
+  Participant,
+} from "../../messages.js";
+import { normsSkill } from "../norms-skill.js";
+import { waitForEvents } from "../wait-for-events.js";
+
+/** This package's version, reported to MCP clients and in telemetry. */
+export const packageVersion: string = packageJson.version;
+
+const SKILL_URI = "skill://norms/SKILL.md";
+const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+const conversationReference = Schema.Struct({ conversationId: ConversationId });
+const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
+const skillOutput = Schema.Struct({ text: Schema.String });
+const sendInput = Schema.Struct({
+  ...conversationFilter,
+  message: MessageFields.annotations({
+    description: "The fields of the Message.",
+  }),
+});
+const readInput = Schema.Struct({
+  ...conversationFilter,
+  cursor: Schema.optional(cursorSchema).annotations({
+    description: "Omitting the cursor starts at the beginning.",
+  }),
+  wait: Schema.optional(
+    Schema.Number.pipe(
+      Schema.positive(),
+      Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
+    ),
+  ).annotations({
+    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
+  }),
+});
+const readOutput = Schema.Struct({
+  events: Schema.Array(
+    Schema.Struct({
+      eventId: Schema.NonEmptyString,
+      timestamp: Schema.String,
+      data: ConversationEvent,
+    }),
+  ).pipe(Schema.maxItems(PAGE_SIZE)),
+  cursor: cursorSchema,
+  hasMore: Schema.Boolean,
+});
+const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
+const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
+
+class ToolError extends Data.TaggedError("ToolError")<{
+  readonly reason: string;
+  readonly message: string;
+  readonly feedback?: readonly string[];
+}> {}
+
+type ReadInput = typeof readInput.Type;
+type SendInput = typeof sendInput.Type;
+type RunPromise = ReturnType<typeof Runtime.runPromise<never>>;
+
+/** The issuer and subject that identify the Server Agent's connections. */
+interface ServerAgent {
+  readonly issuer: string;
+  readonly subject: string;
+}
+
+/** What the tools of one caller's connection share. */
+interface ToolContext {
+  readonly mcp: McpServer;
+  readonly conversations: Conversations;
+  readonly run: RunPromise;
+  readonly caller: Participant;
+  readonly skillText: string;
+}
+
+/** A tool's description and the schemas of its input and output. */
+interface ToolDefinition<A, I, B, J> {
+  readonly description: string;
+  readonly input: Schema.Schema<A, I>;
+  readonly output: Schema.Schema<B, J>;
+  readonly readOnly?: true;
+}
+
+/** Identify each caller from the verified connection. The two agents use the same tools. */
+export const mcpHandler: (
+  conversations: Conversations,
+  serverAgent: ServerAgent,
+  norms: Norms,
+) => Effect.Effect<McpHandler, Error> = Effect.fn("mcpHandler")(
+  function* (conversations, serverAgent, norms) {
+    const runtime = yield* Effect.runtime();
+    const run = Runtime.runPromise(runtime);
+    const { text: skillText } = normsSkill(norms);
+    const skills = yield* loadSkillCatalog(skillText);
+    const events = conversationEvents(conversations, serverAgent, run);
+    return createMcpHandler(({ authInfo }) => {
+      const mcp = new McpServer(
+        { name: "sharnessd", version: packageVersion },
+        { extensions: [events], instructions: INSTRUCTIONS },
+      );
+      skills.attach(mcp);
+      const caller = callerOf(serverAgent, authInfo);
+      registerTools({ mcp, conversations, run, caller, skillText });
+      return mcp;
+    });
+  },
+);
+
+/** The handler that answers MCP requests. */
+export type McpHandler = ReturnType<typeof createMcpHandler>;
+
+function loadSkillCatalog(skillText: string) {
+  return Effect.tryPromise({
+    try: () => {
+      const skillFiles = memorySkillFiles({ "norms/SKILL.md": skillText });
+      return SkillCatalog.load(skillFiles, { strict: true });
+    },
+    catch: () => new Error("Could not load the norms skill."),
+  });
+}
+
+/** The event subscriptions, shared by every connection. */
+function conversationEvents(
+  conversations: Conversations,
+  serverAgent: ServerAgent,
+  run: RunPromise,
+) {
+  const events = new EventsExtension({
+    getPrincipal: ({ http }) => {
+      const caller = callerOf(serverAgent, http?.authInfo);
+      return JSON.stringify(caller);
+    },
+    checkIntervalMs: 1000,
+    webhookTtlMs: 30 * 60_000,
+    webhookSender: nodeWebhookSender(),
+  });
+  events.registerEvent("org.social-harness/conversation", {
+    description: "Conversation messages and closures visible to this agent.",
+    inputSchema: standardSchema(Schema.Struct(conversationFilter)),
+    payloadSchema: standardSchema(ConversationEvent),
+    check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
+      const checking = Effect.gen(function* () {
+        const subscriber = yield* decodePrincipal(principal);
+        return yield* checkSubscription(
+          conversations,
+          subscriber,
+          cursor,
+          maxEvents ?? PAGE_SIZE,
+          conversationId,
+        );
+      });
+      return run(checking, { signal });
+    },
+  });
+  return events;
+}
+
+function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
+  const issuer = authInfo?.extra?.issuer;
+  const subject = authInfo?.extra?.subject;
+  if (issuer === serverAgent.issuer && subject === serverAgent.subject) {
+    return "server";
+  }
+  return decodeAgentCard({
+    clientId: authInfo?.clientId,
+    userId: subject,
+    agentId: authInfo?.extra?.agentId,
+  });
+}
+
+/** A subscription without a cursor starts after the last event in the store. */
+const checkSubscription = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  subscriber: Participant,
+  cursor: string | null,
+  maxEvents: number,
+  conversationId?: ConversationId,
+) {
+  if (cursor === null) {
+    const latest = yield* conversations.latest;
+    return { events: [], cursor: latest, hasMore: false };
+  }
+  return yield* readEventResult(
+    conversations,
+    subscriber,
+    { conversationId, cursor },
+    maxEvents,
+  );
+});
+
+/** A subscription and a tool read return the same events and stable IDs. */
+const readEventResult = Effect.fn("readMcpEvents")(function* (
+  conversations: Conversations,
+  reader: Participant,
+  input: ReadInput,
+  maxEvents: number,
+) {
+  const limit = Math.min(maxEvents, PAGE_SIZE);
+  const page = yield* waitForEvents(conversations, reader, { ...input, limit });
+  const events = page.entries.map((entry) => {
+    const { cursor: eventId, ...data } = entry;
+    const timestamp = new Date(data.timestamp).toISOString();
+    return { eventId, timestamp, data };
+  });
+  return {
+    events,
+    cursor: page.cursor,
+    hasMore: page.hasMore,
+  } satisfies EventResult<ConversationEvent>;
+});
+
+function registerTools(context: ToolContext) {
+  const { conversations, caller, skillText } = context;
+  registerTool(
+    context,
+    "read_skill",
+    {
+      description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
+      input: skillInput,
+      output: skillOutput,
+      readOnly: true,
+    },
+    () => Effect.succeed({ text: skillText }),
+  );
+  registerTool(
+    context,
+    "send_message",
+    {
+      description:
+        "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+      input: sendInput,
+      output: conversationReference,
+    },
+    (input) => sendMessage(conversations, caller, input),
+  );
+  registerTool(
+    context,
+    "read_events",
+    {
+      description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+      input: readInput,
+      output: readOutput,
+      readOnly: true,
+    },
+    (input) => readEventResult(conversations, caller, input, PAGE_SIZE),
+  );
+  registerTool(
+    context,
+    "close_conversation",
+    {
+      description: "Close a conversation. Its history stays readable.",
+      input: conversationReference,
+      output: conversationReference,
+    },
+    ({ conversationId }) =>
+      closeConversation(conversations, caller, conversationId),
+  );
+}
+
+const sendMessage = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  sender: Participant,
+  input: SendInput,
+) {
+  const { conversationId, message: fields } = input;
+  const id = yield* newMsgId;
+  const message = { id, sender, fields };
+  const result = yield* conversations.send(message, conversationId);
+  if (result.type === "unavailable") {
+    return yield* unavailable();
+  }
+  // A Client Agent reads the feedback as a reply in the conversation.
+  if (result.type === "blocked" && sender === "server") {
+    return yield* new ToolError({
+      reason: "blocked",
+      message: result.feedback.join("\n"),
+      feedback: result.feedback,
+    });
+  }
+  return { conversationId: result.conversationId };
+});
+
+const closeConversation = Effect.fnUntraced(function* (
+  conversations: Conversations,
+  reader: Participant,
+  conversationId: ConversationId,
+) {
+  yield* conversations.close(conversationId, reader);
+  return { conversationId };
+});
+
+function registerTool<A, I, B extends object, J extends object, E>(
+  { mcp, run }: ToolContext,
+  name: string,
+  tool: ToolDefinition<A, I, B, J>,
+  execute: (input: A) => Effect.Effect<B, E>,
+) {
+  const inputSchema = standardSchema(tool.input);
+  const outputSchema: StandardSchemaWithJSON<object, object> = standardSchema(
+    tool.output,
+  );
+  const annotations = tool.readOnly && {
+    readOnlyHint: true,
+    openWorldHint: false,
+  };
+  mcp.registerTool(
+    name,
+    { description: tool.description, inputSchema, outputSchema, annotations },
+    (input, { mcpReq }) => {
+      const answering = toolResult(execute(input));
+      return run(answering, { signal: mcpReq.signal });
+    },
+  );
+}
+
+/** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
+function toolResult<B extends object, E>(execution: Effect.Effect<B, E>) {
+  const succeeding = Effect.gen(function* () {
+    const structuredContent = yield* execution;
+    return { structuredContent };
+  });
+  return succeeding.pipe(
+    Effect.catchAll((error) => Effect.succeed(failedResult(error))),
+    Effect.catchAllDefect(defectResult),
+  );
+}
+
+function failedResult(error: unknown) {
+  const { reason, feedback, message } = toolError(error);
+  const structuredContent = feedback ? { reason, feedback } : { reason };
+  return { ...errorResult(message), structuredContent };
+}
+
+const defectResult = Effect.fnUntraced(function* (defect: unknown) {
+  yield* Effect.logError("A tool call ended unexpectedly", defect);
+  return errorResult(
+    "The server could not complete this call. Try again; if it keeps failing, check the server's log.",
+  );
+});
+
+function errorResult(text: string) {
+  return {
+    isError: true as const,
+    content: [{ type: "text" as const, text }],
+  };
+}
+
+function toolError(error: unknown) {
+  if (error instanceof ToolError) {
+    return error;
+  }
+  if (error instanceof ConversationError) {
+    const message =
+      error.type === "closed"
+        ? "This conversation is closed."
+        : "Unknown conversation. Check the conversation ID.";
+    return new ToolError({ reason: error.type, message });
+  }
+  return unavailable();
+}
+
+function unavailable() {
+  return new ToolError({
+    reason: "unavailable",
+    message: "Service temporarily unavailable. Try again.",
+  });
+}
+
+/**
+ * Converts an Effect schema to the Standard Schema form the MCP SDK takes.
+ * The SDK needs a JSON Schema alongside the validator, which Effect's own
+ * conversion does not include. Unknown fields are rejected.
+ */
+function standardSchema<A, I>(
+  schema: Schema.Schema<A, I>,
+): StandardSchemaWithJSON<I, A> {
+  const definitions: Record<string, JSONSchema.JsonSchema7> = {};
+  const root = JSONSchema.fromAST(schema.ast, {
+    definitions,
+    target: "jsonSchema2020-12",
+    topLevelReferenceStrategy: "skip",
+  });
+  const hasDefinitions = Object.keys(definitions).length > 0;
+  const jsonSchema = () =>
+    hasDefinitions ? { ...root, $defs: definitions } : { ...root };
+  const validator = Schema.standardSchemaV1(schema, {
+    onExcessProperty: "error",
+  });
+  return {
+    "~standard": {
+      ...validator["~standard"],
+      jsonSchema: { input: jsonSchema, output: jsonSchema },
+    },
+  };
+}

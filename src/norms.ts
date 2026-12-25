@@ -1,0 +1,209 @@
+/** @file Published norms, the instances of a norm and the messages each instance allows. */
+import { Either, Schema } from "effect";
+import { type Message, senderRole } from "./messages.js";
+import {
+  compileNorms,
+  type Context,
+  type Facts,
+  fieldErrors,
+  type MessageType,
+  MessageTypeName,
+  nextFacts,
+  type Norm,
+  NormName,
+  unmet,
+} from "./norms/index.js";
+
+/** A server compiles its norm documents once, at startup. */
+export {
+  compileNorms,
+  type Norm,
+  type Norms,
+  type TextRule,
+} from "./norms/index.js";
+
+/** Names one message type of one norm. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+export const MessageTypeRef = Schema.Struct({
+  norm: NormName,
+  type: MessageTypeName,
+});
+/**
+ * Names one message type of one norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeRef = typeof MessageTypeRef.Type;
+
+const isMessageTypeName = Schema.is(MessageTypeName);
+
+interface PublishedMessageType {
+  readonly name: MessageTypeName;
+  readonly definition: MessageType;
+}
+
+/**
+ * The norm has no active instance, so only a starting message is allowed.
+ *
+ * @category Instances
+ */
+interface NewInstance {
+  readonly state: "new";
+  readonly norm: Norm;
+}
+
+/** @category Instances */
+interface ActiveInstance {
+  readonly state: "active";
+  readonly norm: Norm;
+  readonly facts: Facts;
+  /** How many messages of each type the instance has accepted. */
+  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
+}
+
+/**
+ * One execution of a norm.
+ *
+ * @category Instances
+ */
+export type Instance = NewInstance | ActiveInstance;
+
+const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
+(message say :sender either
+  (field text :type string)
+  (effect (start-instance) (end-instance)))`;
+
+/** The built-in `message` norm, which a server publishes when its settings name no `normsDirectory`. */
+export const messageNorm = Either.getOrThrow(
+  compileNorms([MESSAGE_NORM_DOCUMENT]),
+);
+
+/** The facts of an instance that has not started. */
+const NO_FACTS: Facts = new Map();
+
+/**
+ * Checks a message against the instance of the norm it names.
+ * The timestamp is when the message is checked, in Unix milliseconds.
+ * A starting message requires a new instance.
+ * Returns feedback explaining what the norm requires, or nothing if it permits the message.
+ *
+ * @category Instances
+ */
+export function checkNorm(
+  instance: Instance,
+  message: Message,
+  timestamp: number,
+): readonly string[] {
+  const { norm, type, ...fields } = message.fields;
+  if (norm !== instance.norm.name) {
+    return [`Use the ${instance.norm.name} norm.`];
+  }
+  const published = messageTypeOf(instance.norm, type);
+  if (!published) {
+    return [`Use a published message type for ${instance.norm.name}.`];
+  }
+
+  const { definition } = published;
+  const feedback = fieldErrors(definition, fields);
+  if (feedback.length > 0) {
+    return feedback;
+  }
+
+  const context = contextOf(instance, message, timestamp);
+  const { sender } = context;
+  if (definition.sender !== "either" && definition.sender !== sender) {
+    return [`The ${sender} may not send this message type.`];
+  }
+
+  const starts = definition.effect?.startInstance === true;
+  if (starts && instance.state !== "new") {
+    return [
+      `The conversation already has an active ${instance.norm.name} instance.`,
+    ];
+  }
+  if (!starts && instance.state !== "active") {
+    return [`Start a ${instance.norm.name} instance first.`];
+  }
+  return instanceErrors(instance, published, context);
+}
+
+/**
+ * Starts, updates or ends the instance with an allowed message.
+ * The timestamp is when the message was checked, in Unix milliseconds.
+ * Returns the active instance, or nothing if the message ended it.
+ *
+ * @category Instances
+ */
+export function updateInstance(
+  instance: Instance,
+  message: Message,
+  timestamp: number,
+): ActiveInstance | undefined {
+  const { norm } = instance;
+  const published = messageTypeOf(norm, message.fields.type);
+  // Only a stored message can name a type its norm no longer publishes.
+  if (!published) {
+    return instance.state === "active" ? instance : undefined;
+  }
+  const { name, definition } = published;
+  if (definition.effect?.endInstance) {
+    return undefined;
+  }
+
+  const context = contextOf(instance, message, timestamp);
+  const facts = nextFacts(context, definition.effect);
+  const earlierCounts =
+    instance.state === "active" ? instance.messageCounts : [];
+  const messageCounts = new Map(earlierCounts);
+  const earlierCount = messageCounts.get(name) ?? 0;
+  messageCounts.set(name, earlierCount + 1);
+  return { norm, state: "active", facts, messageCounts };
+}
+
+/** Only published message types can be used in a conversation. */
+function messageTypeOf(
+  norm: Norm,
+  name: unknown,
+): PublishedMessageType | undefined {
+  if (!isMessageTypeName(name) || !Object.hasOwn(norm.messageTypes, name)) {
+    return undefined;
+  }
+  const definition = norm.messageTypes[name];
+  if (definition === undefined) {
+    return undefined;
+  }
+  return { name, definition };
+}
+
+/** The limit and the parts of the precondition that the message does not meet. */
+function instanceErrors(
+  instance: Instance,
+  { name, definition }: PublishedMessageType,
+  context: Context,
+): readonly string[] {
+  if (instance.state !== "active") {
+    return [];
+  }
+  const { maxPerInstance, precondition } = definition;
+  const count = instance.messageCounts.get(name) ?? 0;
+  if (maxPerInstance !== undefined && count >= maxPerInstance) {
+    return [
+      `This instance allows at most ${maxPerInstance} messages of this type.`,
+    ];
+  }
+  if (precondition === undefined) {
+    return [];
+  }
+  return unmet(precondition, context);
+}
+
+/** What a precondition or effect reads. Only an active instance has facts. */
+function contextOf(
+  instance: Instance,
+  { sender, fields }: Message,
+  timestamp: number,
+): Context {
+  const role = senderRole(sender);
+  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
+  return { sender: role, fields, facts, timestamp };
+}

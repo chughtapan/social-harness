@@ -2,13 +2,13 @@
 
 import { Schema } from "effect";
 import type {
-  DecisionProvider,
+  DecisionClient,
   DecisionRequest,
   DecisionResponse,
 } from "../../src/decision-provider.js";
 
 /** How a test's provider answers. The test's firewall gives it its limits. */
-export type Answering = Pick<DecisionProvider, "answer">;
+export type Answering = Pick<DecisionClient, "answer">;
 
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];
@@ -24,35 +24,35 @@ export function answersTo(
   otherwise = "compliant",
 ): DecisionResponse {
   const ruleIds = ruleIdsOf(request);
-  return {
-    answers: Object.fromEntries(
-      Object.entries(request.questions).map(([id, question], index) => {
-        const selected = choices[ruleIds[index] ?? ""] ?? otherwise;
-        return [
-          id,
-          typeof selected === "string"
-            ? {
-                choice: selected,
-                probabilities: Object.fromEntries(
-                  Object.keys(question.criteria).map((choice) => [
-                    choice,
-                    Number(choice === selected),
-                  ]),
-                ),
-              }
-            : selected,
-        ];
-      }),
-    ),
-  };
+  const answers: Record<string, Answer> = {};
+  const questions = Object.entries(request.questions);
+  for (const [index, [id, question]] of questions.entries()) {
+    const selected = choices[ruleIds[index] ?? ""] ?? otherwise;
+    answers[id] =
+      typeof selected === "string"
+        ? certainAnswer(selected, Object.keys(question.criteria))
+        : selected;
+  }
+  return { answers };
+}
+
+/** The answer that picks `selected` among `choices` with certainty. */
+function certainAnswer(selected: string, choices: readonly string[]): Answer {
+  const probabilities: Record<string, number> = {};
+  for (const choice of choices) {
+    probabilities[choice] = Number(choice === selected);
+  }
+  return { choice: selected, probabilities };
 }
 
 /** The id of the rule each question of `request` asks about, in question order. */
-export function ruleIdsOf(request: DecisionRequest): readonly string[] {
+function ruleIdsOf(request: DecisionRequest): readonly string[] {
   const state: unknown = JSON.parse(request.state);
-  return Schema.decodeUnknownSync(
-    Schema.Struct({
-      rules: Schema.Array(Schema.Struct({ id: Schema.String })),
-    }),
-  )(state).rules.map((rule) => rule.id);
+  const { rules } = Schema.decodeUnknownSync(StateRules)(state);
+  return rules.map((rule) => rule.id);
 }
+
+/** The part of a request's state that names its rules. */
+const StateRules = Schema.Struct({
+  rules: Schema.Array(Schema.Struct({ id: Schema.String })),
+});

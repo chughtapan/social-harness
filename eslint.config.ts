@@ -1,13 +1,9 @@
 /**
- * @file The repository's one ESLint flat configuration. Each section names
- * the paths it covers: the root package's `src/` and test fixtures, the root
- * modules with `scripts/`, and the integration tests.
+ * @file The repository's one ESLint flat configuration: the strict preset on
+ * every TypeScript file, then the presets for barrels and integration tests.
  */
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import { plugin as guard } from "eslint-plugin-agent-code-guard";
-
-type StrictRules = ReturnType<typeof makeStrictRules>;
-type GuardPreset = typeof guard.configs.documentation;
 
 /** Build outputs, dependencies and agent state are not linted. */
 const globalIgnores = {
@@ -16,41 +12,24 @@ const globalIgnores = {
 
 /** ESLint and Vitest load a configuration module through its default export. */
 const configModuleRules = {
-  files: ["*.config.ts", "**/*.config.ts"],
+  files: ["**/*.config.ts"],
   rules: { "import-x/no-default-export": "off" },
 };
 
 /** Per-file line ceiling, counting neither blanks nor comments. */
 const DEFAULT_MAX_LINES = 1050;
 
-const PACKAGE_SOURCE_FILES = ["src/**/*.ts", "tests/support/**/*.ts", "*.ts"];
-
 /** Signatures describe parameters and returns; prose adds caller obligations. */
 const documentationRules = {
   "jsdoc/require-param": "off",
   "jsdoc/require-returns": "off",
+  // A category is the Reference section that shows the declaration.
+  "jsdoc/informative-docs": ["error", { excludedTags: ["category"] }],
 };
 
 /** One TypeScript project covers every linted file. */
 const languageOptions = {
   ...guard.configs.strict.languageOptions,
-  globals: {
-    AbortController: "readonly",
-    AbortSignal: "readonly",
-    Buffer: "readonly",
-    Response: "readonly",
-    TextDecoder: "readonly",
-    TextEncoder: "readonly",
-    URL: "readonly",
-    clearInterval: "readonly",
-    clearTimeout: "readonly",
-    console: "readonly",
-    crypto: "readonly",
-    fetch: "readonly",
-    process: "readonly",
-    setInterval: "readonly",
-    setTimeout: "readonly",
-  },
   parserOptions: {
     project: ["./tsconfig.check.json"],
     tsconfigRootDir: import.meta.dirname,
@@ -60,46 +39,11 @@ const languageOptions = {
 /** Rules for `// eslint-disable` comments in every TypeScript file. */
 const disableCommentRules = {
   files: ["**/*.ts"],
-  languageOptions,
   plugins: { "eslint-comments": comments },
   rules: {
     "eslint-comments/require-description": ["error", { ignore: [] }],
   },
 };
-
-/**
- * A package's sections, with paths relative to the package: the strict preset
- * on its sources and root modules, plus the barrel-documentation preset.
- */
-function packageSections() {
-  return [
-    makeStrictBlock(PACKAGE_SOURCE_FILES, makeStrictRules()),
-    {
-      ...makePresetBlock(["src/**/index.ts"], guard.configs.documentation),
-      rules: { ...guard.configs.documentation.rules, ...documentationRules },
-    },
-  ];
-}
-
-/**
- * The strict preset on the root modules and the Node-run scripts under
- * `scripts/`.
- */
-function rootSection() {
-  return makeStrictBlock(["*.ts", "scripts/**/*.ts"], makeStrictRules());
-}
-
-/** Sections for process suites: the strict preset on every TypeScript file plus the integration-test preset on specs. */
-function integrationSections() {
-  return [
-    makeStrictBlock(["**/*.ts"], makeStrictRules()),
-    makePresetBlock(["**/*.spec.ts"], guard.configs.integrationTests),
-    {
-      files: ["**/*.spec.ts"],
-      rules: { "agent-code-guard/no-example-only-tests": "off" },
-    },
-  ];
-}
 
 function makeStrictRules() {
   return {
@@ -110,10 +54,20 @@ function makeStrictRules() {
     ],
     "sonarjs/max-lines-per-function": "off",
     "max-statements": "off",
+    "max-params": ["error", 6],
+    "@typescript-eslint/no-use-before-define": "off",
     complexity: ["error", { max: 16 }],
     "sonarjs/cyclomatic-complexity": "off",
     "sonarjs/cognitive-complexity": ["error", 20],
-    "max-nested-callbacks": ["error", 5],
+    // A guard clause that continues or returns early reads flatter than a nested branch.
+    "sonarjs/too-many-break-or-continue-in-loop": "off",
+    // A generator's parameter with a default needs its annotation, or it is `any`.
+    "@typescript-eslint/no-inferrable-types": [
+      "error",
+      { ignoreParameters: true },
+    ],
+    // The rule reports every local reassigned after a `yield*`, which is how a generator loop reads.
+    "require-atomic-updates": "off",
     "agent-code-guard/no-vacuous-jsdoc": "error",
     ...documentationRules,
     "agent-code-guard/prefer-stepdown-function-order": "error",
@@ -177,6 +131,23 @@ function makeStrictRules() {
   };
 }
 
+/** Steps that run one after another are `yield*` statements in a generator. */
+const sequencingRules = {
+  files: ["**/*.ts"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      ...presetEntryOptions("no-restricted-syntax"),
+      {
+        selector:
+          "CallExpression[callee.object.name='Effect'][callee.property.name=/^(flatMap|andThen|zipRight|zipLeft|tap|as)$/]",
+        message:
+          "Write sequential steps as `yield*` statements in `Effect.gen` or `Effect.fn`, one per line.",
+      },
+    ],
+  },
+};
+
 /**
  * The options a strict preset rule entry carries after its severity, so a
  * workspace override can extend the preset instead of replacing it.
@@ -186,62 +157,42 @@ function presetEntryOptions(rule: string): readonly unknown[] {
   return Array.isArray(entry) ? entry.slice(1) : [];
 }
 
-function makeStrictBlock(files: readonly string[], rules: StrictRules) {
-  return {
-    files: [...files],
-    languageOptions,
-    plugins: guard.configs.strict.plugins,
-    settings: guard.configs.strict.settings,
-    rules,
-  };
-}
-
-function makePresetBlock(files: readonly string[], preset: GuardPreset) {
-  return {
-    files: [...files],
-    languageOptions,
-    plugins: preset.plugins,
-    rules: preset.rules,
-  };
-}
-
 /** A spec asserts the literal reasons, codes and names that are the contract under test. */
 const specAssertionRules = {
   files: ["**/*.spec.ts"],
-  rules: { "agent-code-guard/no-hardcoded-assertion-literals": "off" },
+  rules: {
+    "agent-code-guard/no-hardcoded-assertion-literals": "off",
+    // SonarJS does not count `it.prop`. Vitest fails a file without tests.
+    "sonarjs/no-empty-test-file": "off",
+    // `describe`, `it` and a property's callback already nest three deep.
+    "max-nested-callbacks": ["error", 5],
+  },
 };
-
-/**
- * Places a project's sections at its folder: every `files` and `ignores`
- * pattern is read relative to `folder`.
- */
-function at<Section extends object>(
-  folder: string,
-  sections: readonly Section[],
-): Section[] {
-  const within = (patterns: readonly string[]) =>
-    patterns.map((pattern) => `${folder}/${pattern}`);
-  return sections.map((section) => ({
-    ...section,
-    ...("files" in section && isPatterns(section.files)
-      ? { files: within(section.files) }
-      : {}),
-    ...("ignores" in section && isPatterns(section.ignores)
-      ? { ignores: within(section.ignores) }
-      : {}),
-  }));
-}
-
-function isPatterns(value: unknown): value is readonly string[] {
-  return Array.isArray(value);
-}
 
 export default [
   globalIgnores,
-  rootSection(),
+  {
+    files: ["**/*.ts"],
+    languageOptions,
+    plugins: guard.configs.strict.plugins,
+    settings: guard.configs.strict.settings,
+    rules: makeStrictRules(),
+  },
   disableCommentRules,
-  ...packageSections(),
-  ...at("tests/integration", integrationSections()),
+  {
+    files: ["src/**/index.ts"],
+    plugins: guard.configs.documentation.plugins,
+    rules: { ...guard.configs.documentation.rules, ...documentationRules },
+  },
+  {
+    files: ["tests/integration/**/*.spec.ts"],
+    plugins: guard.configs.integrationTests.plugins,
+    rules: {
+      ...guard.configs.integrationTests.rules,
+      "agent-code-guard/no-example-only-tests": "off",
+    },
+  },
   configModuleRules,
+  sequencingRules,
   specAssertionRules,
 ];

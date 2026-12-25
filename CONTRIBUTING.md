@@ -37,9 +37,24 @@ Branch from `main` and keep one coherent change in the pull request, including
 its tests and documentation. Follow the repository's
 [conventions](AGENTS.md).
 
-The [specification](docs/spec.md) and the [norm language](docs/norms.md)
+The [specification](docs/architecture.md) and the [norm language](docs/concepts/norms.md)
 define the public contracts. Reconcile
 an interface change with its specification before implementation.
+
+## Dependency versions
+
+Each dependency version or digest is set in one source for its kind. A copy
+exists only where a tool needs a literal value, such as a lockfile, a
+Dockerfile `FROM`, or the manifest of something built outside the workspace.
+
+| Kind | Source |
+| --- | --- |
+| npm dependency range | `catalog` in `pnpm-workspace.yaml` |
+| Forced npm resolution | `overrides` in `pnpm-workspace.yaml` |
+| Supported Node.js range | `engines.node` in the root `package.json` |
+| Node.js for development and CI | `.node-version` |
+| pnpm | `packageManager` in the root `package.json` |
+| GitHub Action | its one `uses:` ref; pnpm and Node setup live in `.github/actions/setup-toolchain` |
 
 ## Before submitting a PR
 
@@ -91,8 +106,9 @@ Mintlify site locally.
 
 ## Open the pull request
 
-Open against `main`. Explain the problem, the resulting behavior, and which
-checks ran. Link the issue when one exists.
+Open against `main`, with a title that says what changed for a user. Explain
+the problem, the resulting behavior, and which checks ran. Link the issue when
+one exists.
 
 For a vulnerability, use the
 [security reporting procedure](SECURITY.md).

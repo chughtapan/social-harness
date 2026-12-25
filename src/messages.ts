@@ -1,100 +1,146 @@
-/** @file Agent names, message ids and messages, with the rules each must satisfy. */
-
-import { Data, Effect, Schema } from "effect";
+/** @file Authenticated participants and the messages they exchange. */
+import { Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
 
-/** An agent's name. The server agent's name comes from the settings. A client's name is derived from its owner. */
-export const AgentName = Schema.String.pipe(
-  Schema.minLength(3),
-  Schema.maxLength(32),
-  Schema.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-  Schema.brand("AgentName"),
-  Schema.annotations({
-    identifier: "AgentName",
-    description:
-      "an agent name: 3 to 32 lowercase letters, digits or single hyphens, starting and ending with a letter or digit",
-  }),
-);
-/** A string that passed {@link AgentName}. */
-export type AgentName = typeof AgentName.Type;
-
-/** A message could not be created, usually because its text is not valid Unicode or is too long. */
-class CommunicationError extends Data.TaggedError("CommunicationError")<{
-  readonly reason: "content-invalid";
-}> {
-  override get message(): string {
-    return "send failed: the message content is invalid";
-  }
-}
-
+/** The application the Client Agent uses. */
+export const ClientId = Schema.NonEmptyString.pipe(Schema.brand("ClientId"));
 /**
- * A message id: `msg_` followed by 32 random bytes in base64url, which is 43
- * characters. The last character encodes only four bits, which limits which
- * characters it can be.
+ * The application the Client Agent uses.
+ *
+ * @category Agent identity
  */
-export const MsgId = Schema.String.pipe(
-  Schema.pattern(/^msg_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
-  Schema.brand("MsgId"),
-  Schema.annotations({
-    identifier: "MsgId",
-    description: "MsgId: msg_ then 43 base64url characters",
-  }),
-);
+export type ClientId = typeof ClientId.Type;
+
+/** Identifies a user of the application. */
+export const UserId = Schema.NonEmptyString.pipe(Schema.brand("UserId"));
 /**
- * A string that passed {@link MsgId}.
- * @useDeclaredType
+ * Identifies a user of the application.
+ *
+ * @category Agent identity
+ */
+export type UserId = typeof UserId.Type;
+
+/** Distinguishes agents acting for the same user. */
+export const AgentId = Schema.NonEmptyString.pipe(Schema.brand("AgentId"));
+/**
+ * Distinguishes agents acting for the same user.
+ *
+ * @category Agent identity
+ */
+export type AgentId = typeof AgentId.Type;
+
+/** The verified identity of one Client Agent. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- This schema is shared by message and adapter boundaries.
+export const AgentCard = Schema.Struct({
+  clientId: ClientId,
+  userId: UserId,
+  agentId: AgentId,
+});
+/**
+ * The three IDs together identify one Client Agent.
+ *
+ * @category Agent identity
+ */
+export type AgentCard = typeof AgentCard.Type;
+
+/** Identifies a message. */
+export const MsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
+/**
+ * Identifies a message. Over MCP, Social Harness makes it. Over PAP, it is the
+ * ID of the request or reply, as the caller gives it.
+ *
+ * @category Messages
  */
 export type MsgId = typeof MsgId.Type;
 
+/** Identifies a conversation. */
+export const ConversationId = Schema.NonEmptyString.pipe(
+  Schema.brand("ConversationId"),
+);
+/**
+ * Identifies a conversation. Social Harness makes it, except for a PAP server
+ * that uses `POST /pap/messages`, which supplies its own.
+ *
+ * @category Conversation events
+ */
+export type ConversationId = typeof ConversationId.Type;
+
+/**
+ * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
+ * is 43 characters. The last character encodes only four bits, which limits which
+ * characters it can be.
+ */
+export const IssuedConversationId = ConversationId.pipe(
+  Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
+  Schema.annotations({
+    identifier: "ConversationId",
+    description: "ConversationId: cnv_ then 43 base64url characters",
+  }),
+);
+
+/** Either agent in a conversation. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP decodes the caller of an event subscription.
+export const Participant = Schema.Union(AgentCard, Schema.Literal("server"));
+/**
+ * Either agent in a conversation.
+ *
+ * @category Messages
+ */
+export type Participant = typeof Participant.Type;
+
+/** The sender role that a message type permits. */
+export function senderRole(sender: Participant) {
+  return sender === "server" ? "server" : "client";
+}
+
+/** The fields of a message before a norm checks them. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The MCP and PAP adapters accept message fields.
+export const MessageFields = Schema.Record({
+  key: Schema.String,
+  value: Schema.Unknown,
+});
+
+/** A message from either participant. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Stored events and MCP results carry whole messages.
+export const Message = Schema.Struct({
+  id: MsgId,
+  /** Use "server" for messages sent by or on behalf of the Server Agent. */
+  sender: Participant,
+  /** The fields MUST conform to the message type's schema. */
+  fields: MessageFields,
+});
+/**
+ * A message from either participant.
+ *
+ * @category Messages
+ */
+export type Message = typeof Message.Type;
+
+/** Makes the id of a new conversation. */
+export const newConversationId = Effect.sync(() => {
+  const randomPart = randomBytes(32).toString("base64url");
+  return Schema.decodeSync(IssuedConversationId)(`cnv_${randomPart}`);
+});
+
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
-const maximumTextBytes = 32_768;
+const MAXIMUM_TEXT_BYTES = 32_768;
 
 /** A string with no unpaired surrogates, which UTF-8 cannot encode. */
-export const wellFormedString = Schema.String.pipe(
+const wellFormedString = Schema.String.pipe(
   Schema.filter((value) => !/\p{Surrogate}/u.test(value), {
     identifier: "WellFormedUnicodeString",
   }),
 );
 
-/**
- * One message from its author to its recipient. A message never changes
- * after it is created. `replyToMsgId` is the id of the message it replies to,
- * if the sender gave one.
- */
-const messageSchema = Schema.Struct({
-  author: AgentName,
-  recipient: AgentName,
-  msgId: MsgId,
-  replyToMsgId: Schema.optional(MsgId),
-  text: wellFormedString.pipe(
-    Schema.filter(
-      (text) => Buffer.byteLength(JSON.stringify(text)) <= maximumTextBytes,
-    ),
+/** Text must fit its JSON representation before the adapter maps it to a message. */
+export const messageText = wellFormedString.pipe(
+  Schema.filter(
+    (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
   ),
-}).pipe(
-  Schema.filter(({ author, recipient }) => recipient !== author),
-  Schema.annotations({ identifier: "Message" }),
 );
-/**
- * A value that passed the message schema.
- * @useDeclaredType
- */
-export type Message = typeof messageSchema.Type;
 
-/** The message schema, with `create` to make a new message. */
-export const Message = Object.assign(messageSchema, {
-  /** Makes a message with a new id. Fails if the message is not valid, for example when its text is too long. */
-  create: (input: Omit<Message, "msgId">) =>
-    Effect.suspend(() =>
-      Schema.decode(messageSchema)({
-        ...input,
-        msgId: `msg_${randomBytes(32).toString("base64url")}`,
-      }),
-    ).pipe(
-      Effect.catchTag(
-        "ParseError",
-        () => new CommunicationError({ reason: "content-invalid" }),
-      ),
-      Effect.withSpan("Message.create"),
-    ),
+/** Allocate a message ID when the sender’s protocol supplies none. */
+export const newMsgId = Effect.sync(() => {
+  const randomPart = randomBytes(32).toString("base64url");
+  return MsgId.make(`msg_${randomPart}`);
 });

@@ -10,13 +10,12 @@
  * - `startupFailure()`: runs a process that must exit before it listens, and
  *   returns its exit code and output.
  * - `configure(changes)`: changes the settings the next start reads.
- * - `signInAs(owner)`: an MCP connection as the owner's agent, and the agent
- *   `status` reports for it. The owner `SERVER_AGENT_OWNER` is the server
+ * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
  *   agent's, and any other is a client's.
  *
  * A suite drives the signed-in agents as their hosts do, through the official
  * MCP client and the tool helpers of `tests/support/host.ts`. `received`
- * reads what the inbox event delivers to an agent. `processTrace` makes a
+ * reads what the conversation event delivers to an agent. `processTrace` makes a
  * trace a vitest test whose children stop with it.
  */
 
@@ -43,13 +42,13 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareTables } from "../../src/database.js";
+import { openEvents } from "../../src/database.js";
 import { openTestDatabase, restrictedLogin } from "../support/database.js";
-import { callTool, decodeEntry, type SignedIn } from "../support/host.js";
+import { decodeEvent, type SignedIn } from "../support/host.js";
 import { issuerFixture, requiredScope } from "../support/issuer.js";
 
-/** The name of the event whose occurrences are an agent's inbox entries. */
-export const INBOX_EVENT = "org.social-harness/inbox.pending";
+/** The event shared by both participants. */
+export const CONVERSATION_EVENT = "org.social-harness/conversation";
 
 /** A fixture failure, with the child's output when it has any. */
 export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
@@ -59,9 +58,6 @@ export class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
 
 /** The owner whose token signs the server agent in, as the `serverAgent` setting names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
-
-/** The name of the server agent of a server whose settings name no other. */
-export const SERVER_AGENT_NAME = "server-agent";
 
 /** A child process and everything it has printed. */
 export interface RunningProcess {
@@ -153,9 +149,17 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
     return;
   }
   running.child.kill("SIGTERM");
+  const exited = Effect.gen(function* () {
+    yield* waitForExit(running);
+    return true;
+  });
+  const graceEnded = Effect.gen(function* () {
+    yield* Effect.sleep(SHUTDOWN_TIMEOUT);
+    return false;
+  });
   const stopped = yield* Effect.raceFirst(
-    waitForExit(running).pipe(Effect.as(true), Effect.interruptible),
-    Effect.sleep(SHUTDOWN_TIMEOUT).pipe(Effect.as(false), Effect.interruptible),
+    Effect.interruptible(exited),
+    Effect.interruptible(graceEnded),
   );
   if (!stopped) {
     running.child.kill("SIGKILL");
@@ -186,11 +190,14 @@ const managedProcess = Effect.fn("managedProcess")(function* (
   child.stderr.setEncoding("utf8").on("data", collect);
   const running: RunningProcess = { child, logs: () => output };
   yield* Effect.addFinalizer((exit) =>
-    Exit.isFailure(exit)
-      ? Console.error(
+    Effect.gen(function* () {
+      if (Exit.isFailure(exit)) {
+        yield* Console.error(
           `${basename(executable)} (pid ${child.pid}) output when the trace failed:\n${output}`,
-        ).pipe(Effect.zipRight(stopProcess(running)))
-      : stopProcess(running),
+        );
+      }
+      yield* stopProcess(running);
+    }),
   );
   return running;
 }, Effect.uninterruptible);
@@ -267,7 +274,7 @@ const settingsDocument = (
     return configure;
   });
 
-/** Connects to the server at `endpoint` as the holder of `bearer` and reads its agent from `status`. */
+/** Connects to the server at `endpoint` as the holder of `bearer`. */
 const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
   Effect.gen(function* () {
     const events = new EventsClientExtension();
@@ -287,20 +294,47 @@ const signIn = (endpoint: URL, bearer: Redacted.Redacted) =>
       ),
       () => Effect.tryPromise(() => mcp.close()).pipe(Effect.ignore),
     );
-    const { agentName } = yield* callTool({ mcp }, "status");
-    const subscriber: Subscriber = { name: agentName, mcp, events };
+    const subscriber: Subscriber = { mcp, events };
     return subscriber;
   }).pipe(
     Effect.mapError(failed("could not sign in to the server")),
     Effect.withSpan("signIn"),
   );
 
+/** Starts the PAP integration against an empty database on its own loopback port. */
+export const papServer = Effect.fn("papServer")(function* (
+  settings: object = {},
+) {
+  const filesystem = yield* FileSystem.FileSystem;
+  const directory = yield* filesystem.makeTempDirectoryScoped();
+  const file = join(directory, "settings.json");
+  const port = yield* reservePort;
+  const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/pap/messages`);
+  const database = yield* openTestDatabase();
+  const apiKey = "pap-integration-test";
+  yield* settingsDocument(file, {
+    port,
+    host: LOOPBACK_HOST,
+    adapters: { pap: {} },
+    ...settings,
+  });
+  const running = yield* managedProcess(...SERVER_COMMAND, {
+    SHARNESS_CONFIG_FILE: file,
+    SHARNESS_DATABASE_URL: Redacted.value(database.url),
+    SHARNESS_API_KEY: apiKey,
+  });
+  yield* awaitListening(running, endpoint);
+  return { endpoint, apiKey, sql: database.sql };
+});
+
 /**
  * Prepares one server whose server agent's owner and clients' owners sign in
  * with tokens from its own test issuer. The scope removes its directory and
  * stops its issuer and every process and connection it started.
  */
-export const sharedServer = Effect.fn("sharedServer")(function* () {
+export const sharedServer = Effect.fn("sharedServer")(function* (
+  extraCa?: string,
+) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem
     .makeTempDirectoryScoped({ prefix: "sharness-server-" })
@@ -312,11 +346,12 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  yield* prepareTables(database.sql).pipe(
+  const store = yield* openEvents(database.url).pipe(
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);
   const environment = {
+    ...(extraCa === undefined ? {} : { NODE_EXTRA_CA_CERTS: extraCa }),
     SHARNESS_TEST_SERVER_TOKEN: "test-server",
     SHARNESS_TEST_CLIENT_TOKEN: "test-client",
     SHARNESS_TEST_ROTATED_TOKEN: "rotated-client",
@@ -332,7 +367,7 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
       issuer: issuer.issuer,
       scope: requiredScope,
     },
-    serverAgent: { name: SERVER_AGENT_NAME, subject: SERVER_AGENT_OWNER },
+    serverAgent: { subject: SERVER_AGENT_OWNER },
   });
   const spawned = managedProcess(...SERVER_COMMAND, environment);
   const bearer = (
@@ -345,22 +380,28 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
         Effect.map(Redacted.make),
         Effect.mapError(failed(`could not issue a token for ${owner}`)),
       );
+  const start = Effect.fn("start")(function* () {
+    const running = yield* spawned;
+    yield* awaitListening(running, endpoint);
+    return running;
+  });
+  const signInAs = (owner: string) =>
+    Effect.gen(function* () {
+      const presented = yield* bearer(owner);
+      return yield* signIn(endpoint, presented);
+    });
   return {
     directory,
+    store,
     endpoint,
     resource,
     host: `${LOOPBACK_HOST}:${port}`,
     bearer,
-    start: () =>
-      spawned.pipe(
-        Effect.tap((running) => awaitListening(running, endpoint)),
-        Effect.withSpan("start"),
-      ),
+    start,
     startupFailure: () => startupFailure(spawned),
     configure,
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
-    signInAs: (owner: string) =>
-      Effect.flatMap(bearer(owner), (presented) => signIn(endpoint, presented)),
+    signInAs,
   };
 }, Effect.provide(NodeFileSystem.layer));
 
@@ -384,25 +425,22 @@ export function processTrace<E>(
       Effect.scoped(trace).pipe(Effect.provide(NodeContext.layer)),
     );
     context.onTestFinished(
-      () => Effect.runPromise(Fiber.interrupt(fiber).pipe(Effect.asVoid)),
+      () => Effect.runPromise(Effect.asVoid(Fiber.interrupt(fiber))),
       TEARDOWN_TIMEOUT_MS,
     );
     return Effect.runPromise(Fiber.join(fiber));
   };
 }
 
-/**
- * The agent's inbox entries after `cursor`, as its subscription to the inbox
- * event delivers them in `delivery` mode, or in the mode the client prefers.
- */
-export function inboxStream(
+/** Subscribe after a cursor with the selected delivery method. */
+export function conversationStream(
   { events }: Pick<Subscriber, "events">,
   cursor: string,
   delivery?: "poll" | "push",
 ) {
   return Stream.unwrap(
     Effect.tryPromise(() =>
-      events.subscribe({ name: INBOX_EVENT, cursor, delivery }),
+      events.subscribe({ name: CONVERSATION_EVENT, cursor, delivery }),
     ).pipe(
       Effect.map((subscription) =>
         Stream.fromAsyncIterable(subscription, (cause) => cause),
@@ -410,14 +448,15 @@ export function inboxStream(
     ),
   ).pipe(
     Stream.orDie,
-    Stream.mapEffect((event) => decodeEntry(event.data).pipe(Effect.orDie)),
+    Stream.mapEffect((event) => decodeEvent(event.data).pipe(Effect.orDie)),
   );
 }
 
-/** The first `count` messages the inbox event delivers to the agent, from its first entry. */
+/** The first `count` messages visible to an agent. */
 export const received = (agent: Pick<Subscriber, "events">, count: number) =>
-  inboxStream(agent, "0").pipe(
+  conversationStream(agent, "0").pipe(
+    Stream.filter((event) => event.type === "message"),
     Stream.take(count),
     Stream.runCollect,
-    Effect.map((entries) => [...entries].map((entry) => entry.message)),
+    Effect.map((entries) => [...entries]),
   );

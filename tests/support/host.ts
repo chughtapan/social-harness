@@ -6,12 +6,37 @@
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
-import { checkRecordSchema } from "../../src/firewall.js";
-import { AgentName, Message, MsgId } from "../../src/messages.js";
+import { ConversationEvent } from "../../src/events.js";
+import {
+  type AgentCard,
+  AgentId,
+  ClientId,
+  ConversationId,
+  type Message,
+  MsgId,
+  type Participant,
+  UserId,
+} from "../../src/messages.js";
 
-/** A signed-in owner: its agent's name and an MCP connection as it. */
+/** The Client Agent `agentId` of one user of one application, unless told otherwise. */
+export const agent = (
+  agentId: string,
+  { clientId = "app", userId = "user" } = {},
+): AgentCard => ({
+  clientId: ClientId.make(clientId),
+  userId: UserId.make(userId),
+  agentId: AgentId.make(agentId),
+});
+
+/** A message as an adapter constructs it. */
+export const messageFrom = (
+  sender: Participant,
+  fields: Message["fields"],
+  id = "message",
+): Message => ({ id: MsgId.make(id), sender, fields });
+
+/** The connection of a signed-in agent. */
 export interface SignedIn {
-  readonly name: AgentName;
   readonly mcp: Client;
 }
 
@@ -19,30 +44,24 @@ const fields = Schema.decodeUnknownSync(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
 );
 
-/** An entry as a host reads it. */
-const entry = Schema.Struct({
-  message: Message,
-});
-
-/** Reads an entry from what the inbox event delivers. */
-export const decodeEntry = Schema.decodeUnknown(entry);
-
-/** What tests read of the result of each tool they call. */
+/** Decode the same payload from an MCP subscription or a tool result. */
+export const decodeEvent = Schema.decodeUnknown(ConversationEvent);
+const ref = Schema.Struct({ conversationId: ConversationId });
 const results = {
-  status: Schema.Struct({ agentName: AgentName }),
-  send_message: Schema.Struct({ msgId: MsgId }),
-  receive_messages: Schema.Struct({
-    entries: Schema.Array(entry),
-    nextCursor: Schema.String,
+  read_skill: Schema.Struct({ text: Schema.String }),
+  send_message: ref,
+  read_events: Schema.Struct({
+    events: Schema.Array(
+      Schema.Struct({
+        eventId: Schema.String,
+        timestamp: Schema.String,
+        data: ConversationEvent,
+      }),
+    ),
+    cursor: Schema.String,
+    hasMore: Schema.Boolean,
   }),
-  list_conversations: Schema.Struct({ clients: Schema.Array(Schema.String) }),
-  read_conversation: Schema.Struct({
-    entries: Schema.Array(entry),
-    nextCursor: Schema.optional(Schema.String),
-  }),
-  read_firewall_decisions: Schema.Struct({
-    decisions: Schema.Array(checkRecordSchema),
-  }),
+  close_conversation: ref,
 };
 type ToolName = keyof typeof results;
 
@@ -65,38 +84,65 @@ export function callTool(
   input: object = {},
 ): Effect.Effect<unknown, Readonly<Record<string, unknown>>> {
   const output: Schema.Schema.AnyNoContext = results[name];
-  return Effect.tryPromise((signal) =>
-    agent.mcp.callTool({ name, arguments: { ...input } }, { signal }),
-  ).pipe(
-    Effect.orDie,
-    Effect.flatMap((result) =>
-      result.isError === true
-        ? Effect.fail({
-            ...fields(result.structuredContent ?? {}),
-            message: result.content
-              .flatMap((part) => (part.type === "text" ? [part.text] : []))
-              .join("\n"),
-          })
-        : Schema.decodeUnknown(output)(result.structuredContent).pipe(
-            Effect.map((decoded): unknown => decoded),
-            Effect.orDie,
-          ),
-    ),
-  );
+  return Effect.gen(function* () {
+    const call = Effect.tryPromise((signal) =>
+      agent.mcp.callTool({ name, arguments: { ...input } }, { signal }),
+    );
+    const result = yield* Effect.orDie(call);
+    if (result.isError === true) {
+      const message = result.content
+        .flatMap((part) => (part.type === "text" ? [part.text] : []))
+        .join("\n");
+      const failure = { ...fields(result.structuredContent ?? {}), message };
+      return yield* Effect.fail(failure);
+    }
+    const decoding = Schema.decodeUnknown(output)(result.structuredContent);
+    const decoded: unknown = yield* Effect.orDie(decoding);
+    return decoded;
+  }).pipe(Effect.withSpan("callTool"));
 }
 
-/** Sends a message as `sender`. The server agent names its recipient in `to`; a client names none. */
+/** Send the message fields through the same tool for both participants. */
 export const send = (
-  sender: Pick<SignedIn, "mcp">,
+  sender: SignedIn,
   input: {
-    readonly to?: string;
-    readonly text: string;
-    readonly replyToMsgId?: MsgId;
+    readonly conversationId?: string;
+    readonly message: Readonly<Record<string, unknown>>;
   },
 ) => callTool(sender, "send_message", input);
 
-/** The messages of the first page of the agent's inbox, from its first entry. */
-export const inboxOf = (agent: Pick<SignedIn, "mcp">) =>
-  Effect.map(callTool(agent, "receive_messages", { cursor: "0" }), (page) =>
-    page.entries.map(({ message }) => message),
-  );
+/** The fields of a built-in text message. */
+export const say = (text: string) => ({ norm: "message", type: "say", text });
+
+/** Follow the cursor through all remaining pages, including closures. */
+export const readEvents = Effect.fn("readEvents")(function* (
+  agent: SignedIn,
+  params: { conversationId?: string; cursor?: string } = {},
+) {
+  let page = yield* callTool(agent, "read_events", params);
+  const events = [...page.events];
+  while (page.hasMore) {
+    page = yield* callTool(agent, "read_events", {
+      ...params,
+      cursor: page.cursor,
+    });
+    events.push(...page.events);
+  }
+  return { events, cursor: page.cursor };
+});
+
+/** Read all remaining messages from a conversation or across conversations. */
+export const readMessages = Effect.fn("readMessages")(function* (
+  agent: SignedIn,
+  params: { conversationId?: string; cursor?: string } = {},
+) {
+  const { events, cursor } = yield* readEvents(agent, params);
+  const entries = events
+    .map(({ data }) => data)
+    .filter((event) => event.type === "message");
+  return { entries, cursor };
+});
+
+/** Messages in append order as received by the agent. */
+export const messagesOf = (agent: SignedIn, conversationId?: string) =>
+  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * @file The `sharnessd` executable. It reads the settings file, compiles the
- * norms, opens the server with its firewall, and serves the MCP tools over
- * HTTP to authenticated owners.
+ * norms, opens the conversations with their firewall, serves the configured
+ * adapters over HTTP, and runs monitoring.
  *
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
  */
+import type { ErrorRequestHandler } from "express";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { FileSystem } from "@effect/platform";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
@@ -27,65 +28,88 @@ import {
   Layer,
   Option,
   Order,
+  Predicate,
   Schema,
-  Struct,
 } from "effect";
 import { dirname, join, resolve } from "node:path";
-import { authenticate, authenticationSetting } from "./authentication.js";
 import {
-  decisionProviderSetting,
-  jevDecisionProvider,
+  authenticationSetting,
+  mcpAuthentication,
+} from "./adapters/mcp-authentication.js";
+import {
+  type McpHandler,
+  mcpHandler,
+  packageVersion,
+} from "./adapters/mcp/index.js";
+import {
+  type ClientAgentEndpoints,
+  clientAgentEndpoints,
+  clientAgentEndpointsSetting,
+  serverEndpoint,
+} from "./adapters/pap/index.js";
+import { type Conversations, openConversations } from "./conversations.js";
+import { openEvents, type Store } from "./database.js";
+import {
+  type DecisionProvider,
+  jevClient,
+  makeDecisionProvider,
 } from "./decision-provider.js";
-import { makeFirewall } from "./firewall.js";
-import { type McpHandler, mcpHandler, packageVersion } from "./mcp.js";
-import { AgentName } from "./messages.js";
-import { compileNorms } from "./norms/index.js";
-import { openServer } from "./server.js";
+import { type FirewallRule, textRuleCheck } from "./firewall.js";
+import { monitor, monitoringSetting } from "./monitoring/index.js";
+import { compileNorms, messageNorm, type Norms } from "./norms.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-const settingsError = (message: string) => new SettingsError({ message });
+/** Fails with `message`, which says what to set, if the value is missing or invalid. */
+const required = <A>(value: Config.Config<A>, message: string) =>
+  Effect.mapError(value, () => settingsError(message));
 
-/** The contents of the settings file. */
-const settingsFile = Schema.Struct({
+const decisionProviderSetting = Schema.Struct({
+  model: Schema.NonEmptyTrimmedString,
+  minimumProbability: Schema.optional(
+    Schema.Number.pipe(Schema.between(0.5, 1)),
+  ),
+  timeoutMilliseconds: Schema.optionalWith(Schema.Positive.pipe(Schema.int()), {
+    default: () => 15_000,
+  }),
+  maximumConcurrentChecks: Schema.optional(
+    Schema.Int.pipe(Schema.between(1, 32)),
+  ),
+});
+
+const common = {
   port: Schema.Int.pipe(Schema.between(1, 65535)),
   host: Schema.NonEmptyString,
-  authentication: authenticationSetting,
-  serverAgent: Schema.Struct({
-    name: AgentName,
-    subject: Schema.NonEmptyString,
-  }),
   normsDirectory: Schema.optional(Schema.NonEmptyString),
   decisionProvider: Schema.optional(decisionProviderSetting),
-  historyLimit: Schema.optional(Schema.Int.pipe(Schema.between(1, 1024))),
+  monitoring: Schema.optional(monitoringSetting),
+};
+
+/** The settings that serve `POST /pap/messages` alone. */
+const papServerSettings = Schema.Struct({
+  ...common,
+  adapters: Schema.Struct({ pap: Schema.Struct({}) }),
 });
 
-/**
- * Compiles the `.lisp` files in `directory`, in file name order.
- * Subdirectories are not read. Fails if the directory cannot be read, holds
- * no `.lisp` file, holds one that does not compile, or holds two with the
- * same norm name.
- */
-const normsIn = Effect.fn("normsIn")(function* (directory: string) {
-  const filesystem = yield* FileSystem.FileSystem;
-  return yield* filesystem.readDirectory(directory).pipe(
-    Effect.flatMap((files) =>
-      Effect.forEach(
-        files.filter((file) => file.endsWith(".lisp")).sort(Order.string),
-        (file) => filesystem.readFileString(join(directory, file)),
-        { concurrency: 1 },
-      ),
-    ),
-    Effect.mapError(({ message }) => message),
-    Effect.flatMap(compileNorms),
-    Effect.mapError((reason) =>
-      settingsError(`The norms directory is invalid: ${reason}`),
-    ),
-  );
+/** The settings that serve MCP, and the PAP endpoints for Client Agents if `poppy` is set. */
+const mcpSettings = Schema.Struct({
+  ...common,
+  authentication: authenticationSetting,
+  serverAgent: Schema.Struct({
+    subject: Schema.NonEmptyString,
+  }),
+  poppy: Schema.optional(clientAgentEndpointsSetting),
 });
+
+type McpSettings = typeof mcpSettings.Type;
+
+const decodeSettings = Schema.decodeUnknown(
+  Schema.parseJson(Schema.Union(papServerSettings, mcpSettings)),
+  { onExcessProperty: "error" },
+);
 
 /**
  * Reads the settings file and returns the settings with the norms compiled
@@ -96,95 +120,181 @@ const normsIn = Effect.fn("normsIn")(function* (directory: string) {
  * `SHARNESS_DECISION_PROVIDER_KEY`.
  */
 const loadSettings = Effect.fn("loadSettings")(function* () {
-  const settingsPath = yield* Config.string("SHARNESS_CONFIG_FILE").pipe(
-    Effect.mapError(() =>
-      settingsError("Set SHARNESS_CONFIG_FILE to the server settings file"),
-    ),
+  const settingsPath = yield* required(
+    Config.string("SHARNESS_CONFIG_FILE"),
+    "Set SHARNESS_CONFIG_FILE to the server settings file",
   );
   const filesystem = yield* FileSystem.FileSystem;
-  const file = yield* filesystem.readFileString(settingsPath).pipe(
-    Effect.flatMap(
-      Schema.decodeUnknown(Schema.parseJson(settingsFile), {
-        onExcessProperty: "error",
-      }),
-    ),
-    Effect.mapError(() =>
-      settingsError("The server settings file is unreadable or invalid"),
-    ),
+  const text = yield* Effect.mapError(
+    filesystem.readFileString(settingsPath),
+    invalidSettingsFile,
   );
-  const settingsDirectory = dirname(resolve(settingsPath));
-  const norms =
-    file.normsDirectory === undefined
-      ? undefined
-      : yield* normsIn(resolve(settingsDirectory, file.normsDirectory));
-  if (norms?.hasTextRules === true && file.decisionProvider === undefined) {
+  const file = yield* Effect.mapError(
+    decodeSettings(text),
+    invalidSettingsFile,
+  );
+  const { normsDirectory, decisionProvider: setting, ...options } = file;
+
+  let norms = messageNorm;
+  if (normsDirectory !== undefined) {
+    const settingsDirectory = dirname(settingsPath);
+    norms = yield* normsIn(resolve(settingsDirectory, normsDirectory));
+  }
+  if (norms.hasTextRules && setting === undefined) {
     return yield* settingsError(
-      "The norms describe string or list fields, which need a decisionProvider to judge them",
+      "The norms describe message fields. Configure a decisionProvider to judge them.",
     );
   }
-  const setting = file.decisionProvider;
-  const provider =
-    setting === undefined
-      ? undefined
-      : jevDecisionProvider(
-          yield* Config.redacted(
-            Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
-          ).pipe(
-            Effect.mapError(() =>
-              settingsError(
-                "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
-              ),
-            ),
-          ),
-          setting,
-        );
+
+  let provider: DecisionProvider | undefined;
+  if (setting !== undefined) {
+    const key = yield* required(
+      Config.redacted(Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY")),
+      "The settings name a decisionProvider: set SHARNESS_DECISION_PROVIDER_KEY to its key",
+    );
+    const client = jevClient(key, setting);
+    provider = makeDecisionProvider(client);
+  }
   return {
-    ...Struct.omit(file, "normsDirectory", "decisionProvider"),
+    ...options,
     norms,
     provider,
+    minimumProbability: setting?.minimumProbability,
+    maximumConcurrentChecks: setting?.maximumConcurrentChecks,
   };
 });
 
-/** Serves MCP behind the configured verifier and publishes issuer metadata when available. */
-const listen = Effect.fn("listen")(function* (
-  { host, port }: typeof settingsFile.Type,
-  {
-    resource,
-    bearerAuth,
-    metadataRouter,
-  }: Effect.Effect.Success<ReturnType<typeof authenticate>>,
-  handler: McpHandler,
+function invalidSettingsFile() {
+  return settingsError("The server settings file is unreadable or invalid");
+}
+
+/** Reads and compiles the directory’s `.lisp` files in file name order. */
+const normsIn = Effect.fn("normsIn")(function* (directory: string) {
+  const documents = yield* Effect.mapError(
+    readNormDocuments(directory),
+    ({ message }) => invalidNormsDirectory(message),
+  );
+  return yield* Effect.mapError(compileNorms(documents), invalidNormsDirectory);
+});
+
+const readNormDocuments = Effect.fnUntraced(function* (directory: string) {
+  const filesystem = yield* FileSystem.FileSystem;
+  const files = yield* filesystem.readDirectory(directory);
+  const normFiles = files.filter((file) => file.endsWith(".lisp"));
+  normFiles.sort(Order.string);
+  const documents: string[] = [];
+  for (const file of normFiles) {
+    const path = join(directory, file);
+    const document = yield* filesystem.readFileString(path);
+    documents.push(document);
+  }
+  return documents;
+});
+
+function invalidNormsDirectory(reason: string) {
+  return settingsError(`The norms directory is invalid: ${reason}`);
+}
+
+type ExpressApp = ReturnType<typeof createMcpExpressApp>;
+
+const bind = Effect.fn("bind")(function* (
+  app: ExpressApp,
+  host: string,
+  port: number,
 ) {
+  yield* Effect.async<undefined, SettingsError>((resume) => {
+    app.listen(port, host, (error) => {
+      if (error === undefined) {
+        resume(Effect.succeed(undefined));
+        return;
+      }
+      const failure = settingsError(
+        `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set another port.`,
+      );
+      resume(failure);
+    });
+  });
+});
+
+type McpAuthentication = Effect.Effect.Success<
+  ReturnType<typeof mcpAuthentication>
+>;
+
+/** What answers the requests at each adapter's paths. */
+interface AdapterHandlers {
+  readonly mcp: McpHandler;
+  readonly pap?: ClientAgentEndpoints;
+}
+
+/**
+ * Serves MCP behind the configured verifier, and publishes issuer metadata
+ * when available. Serves the PAP endpoint too when the settings have one:
+ * the requests at its paths, which its own public host may address.
+ */
+const listen = Effect.fn("listen")(function* (
+  { host, port, poppy }: McpSettings,
+  { resource, bearerAuth, metadataRouter }: McpAuthentication,
+  { mcp, pap }: AdapterHandlers,
+) {
+  const allowedHosts = [resource.hostname];
+  if (poppy !== undefined) {
+    allowedHosts.push(poppy.url.hostname);
+  }
   const app = createMcpExpressApp({
     host,
-    allowedHosts: [resource.hostname],
+    allowedHosts,
     allowedOrigins: [resource.hostname],
   });
   if (metadataRouter !== undefined) {
     app.use(metadataRouter);
   }
-  const node = toNodeHandler(handler);
-  app.all("/mcp", requireBearerAuth(bearerAuth), (request, response) =>
-    node(request, response, request.body),
+
+  const authenticate = requireBearerAuth(bearerAuth);
+  const answerMcp = toNodeHandler(mcp);
+  app.all("/mcp", authenticate, (request, response) =>
+    answerMcp(request, response, request.body),
   );
-  yield* Effect.async<undefined, SettingsError>((resume) => {
-    app.listen(port, host, (failed) => {
-      resume(
-        failed === undefined
-          ? Effect.succeed(undefined)
-          : settingsError(
-              `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set another port.`,
-            ),
+
+  if (pap !== undefined) {
+    const answerPap = toNodeHandler(pap);
+    for (const path of pap.paths) {
+      app.all(`${path}{/*rest}`, (request, response) =>
+        answerPap(request, response, request.body),
       );
-    });
-  });
+    }
+    app.use(unreadableBody(pap.paths));
+  }
+  yield* bind(app, host, port);
 });
+
+/**
+ * Answers a request under one of `paths` whose body the JSON parser refused
+ * with PAP's `invalid_request`, instead of the framework's HTML page.
+ * Express takes a handler of four parameters for an error handler.
+ */
+function unreadableBody(paths: readonly string[]): ErrorRequestHandler {
+  return (error: unknown, request, response, next) => {
+    const isUnderPath = paths.some((path) => request.path.startsWith(path));
+    const isParseFailure =
+      Predicate.hasProperty(error, "type") &&
+      error.type === "entity.parse.failed";
+    if (!isUnderPath || !isParseFailure) {
+      next(error);
+      return;
+    }
+    response.status(400).json({
+      error: "invalid_request",
+      error_description: "The body is not JSON.",
+    });
+  };
+}
 
 /** The usage text, which lists the environment variables the server reads. */
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
   "SHARNESS_CONFIG_FILE: JSON server settings file",
+  "SHARNESS_API_KEY: bearer key for the PAP server integration",
   "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
   "SHARNESS_DECISION_PROVIDER_KEY: API key of the decision provider the settings name",
   "Standard OTEL_* variables configure telemetry.",
@@ -195,14 +305,10 @@ const UNEXPLAINED_FAILURE =
   "The server could not start. Check SHARNESS_CONFIG_FILE and SHARNESS_DATABASE_URL; run sharnessd --help for what each names.";
 
 /** Prints `line` to standard error and sets the exit status to 1. */
-const exitUnsuccessfully = (line: string) =>
-  Console.error(line).pipe(
-    Effect.andThen(
-      Effect.sync(() => {
-        process.exitCode = 1;
-      }),
-    ),
-  );
+const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
+  yield* Console.error(line);
+  process.exitCode = 1;
+});
 
 /**
  * Sends OpenTelemetry's own warnings and errors to standard error. The
@@ -234,71 +340,155 @@ const spanExport = Layer.unwrapEffect(
     const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
       Config.withDefault("sharnessd"),
     );
-    return NodeSdk.layer(() => ({
-      resource: { serviceName, serviceVersion: packageVersion },
-      spanProcessor: new BatchSpanProcessor(new OTLPTraceExporter()),
-    })).pipe(Layer.discard, Layer.provide(exportDiagnostics));
+    const tracing = NodeSdk.layer(() => {
+      const exporter = new OTLPTraceExporter();
+      return {
+        resource: { serviceName, serviceVersion: packageVersion },
+        spanProcessor: new BatchSpanProcessor(exporter),
+      };
+    });
+    return tracing.pipe(Layer.discard, Layer.provide(exportDiagnostics));
   }).pipe(Effect.orDie),
 );
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 const serve = Effect.gen(function* () {
-  const url = yield* Config.redacted("SHARNESS_DATABASE_URL").pipe(
-    Effect.mapError(() =>
-      settingsError(
-        "Set SHARNESS_DATABASE_URL to the database the server uses",
-      ),
-    ),
+  const url = yield* required(
+    Config.redacted("SHARNESS_DATABASE_URL"),
+    "Set SHARNESS_DATABASE_URL to the database the server uses",
   );
   const settings = yield* loadSettings();
-  const { serverAgent, norms } = settings;
-  const authentication = yield* authenticate(
-    settings.authentication,
-    settings.host,
-    settings.port,
-    serverAgent.subject,
-  ).pipe(Effect.mapError(settingsError));
-  const server = yield* openServer(
-    url,
-    serverAgent.name,
-    makeFirewall({
-      norms,
-      provider: settings.provider,
-      historyLimit: settings.historyLimit,
-    }),
-  );
-  const handler = yield* mcpHandler(
-    server,
-    { issuer: authentication.issuer, subject: serverAgent.subject },
+  const { norms } = settings;
+  const store = yield* Effect.mapError(openEvents(url), databaseUnavailable);
+
+  const rules: FirewallRule[] = [];
+  if (norms.hasTextRules) {
+    const textRules = yield* textRuleCheck(norms.textRulesFor, settings);
+    rules.push(textRules);
+  }
+  const conversations = yield* openConversations(store, norms.published, rules);
+  const monitoring = yield* prepareMonitoring(
+    store,
     norms,
+    settings.monitoring,
   );
-  yield* listen(settings, authentication, handler);
-  yield* Console.log(
-    `sharnessd listening on http://${settings.host}:${settings.port}/mcp (package ${packageVersion})`,
-  );
-  return yield* Effect.never;
+
+  // HTTP is served in the background, and monitoring keeps the process running.
+  if ("adapters" in settings) {
+    yield* servePapServer(settings.host, settings.port, conversations);
+  } else {
+    yield* serveMcp(settings, store, conversations, norms);
+  }
+  return yield* monitoring;
 }).pipe(
   Effect.scoped,
   Effect.withSpan("serve"),
   Effect.provide(Layer.merge(NodeFileSystem.layer, spanExport)),
 );
 
+function databaseUnavailable() {
+  return settingsError(
+    "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
+  );
+}
+
+function settingsError(message: string) {
+  return new SettingsError({ message });
+}
+
+/**
+ * Returns the monitoring to run once the server is listening. Its history
+ * ends at the last event stored now. With no setting it only waits.
+ */
+const prepareMonitoring = Effect.fnUntraced(function* (
+  store: Store,
+  norms: Norms,
+  setting?: typeof monitoringSetting.Type,
+) {
+  if (setting === undefined) {
+    return Effect.never;
+  }
+  const readHistory = yield* Effect.mapError(
+    store.historyReader,
+    databaseUnavailable,
+  );
+  return monitor(store, readHistory, setting, norms.published);
+});
+
+/** Serves `POST /pap/messages` alone. */
+const servePapServer = Effect.fnUntraced(function* (
+  host: string,
+  port: number,
+  conversations: Conversations,
+) {
+  const key = yield* required(
+    Config.redacted(Config.nonEmptyString("SHARNESS_API_KEY")),
+    "Set SHARNESS_API_KEY for the PAP server",
+  );
+  const app = serverEndpoint(conversations.sendWithId, key);
+  yield* bind(app, host, port);
+  yield* Console.log(
+    `sharnessd listening on http://${host}:${port}/pap/messages (package ${packageVersion})`,
+  );
+});
+
+/** Serves MCP, and the PAP endpoints for Client Agents if `poppy` is set. */
+const serveMcp = Effect.fnUntraced(function* (
+  settings: McpSettings,
+  store: Store,
+  conversations: Conversations,
+  norms: Norms,
+) {
+  const { host, port, serverAgent, poppy } = settings;
+  const authentication = yield* mcpAuthentication(
+    settings.authentication,
+    host,
+    port,
+    serverAgent.subject,
+  ).pipe(Effect.mapError(settingsError));
+
+  let pap: ClientAgentEndpoints | undefined;
+  if (poppy !== undefined) {
+    const openingEndpoints = clientAgentEndpoints({
+      conversations,
+      store,
+      norms,
+      ...poppy,
+    });
+    pap = yield* Effect.mapError(openingEndpoints, settingsError);
+  }
+
+  const server = {
+    issuer: authentication.issuer,
+    subject: serverAgent.subject,
+  };
+  const mcp = yield* mcpHandler(conversations, server, norms).pipe(
+    Effect.mapError(({ message }) => settingsError(message)),
+  );
+  yield* listen(settings, authentication, { mcp, pap });
+  yield* Console.log(
+    `sharnessd listening on http://${host}:${port}/mcp (package ${packageVersion})`,
+  );
+});
+
+/** Runs what the command line asks for. */
+function runCommand(
+  args: readonly string[],
+): Effect.Effect<void, SettingsError> {
+  if (args.length === 1 && args[0] === "--help") {
+    return Console.log(HELP_MESSAGE);
+  }
+  if (args.length === 0) {
+    return serve;
+  }
+  return exitUnsuccessfully(HELP_MESSAGE);
+}
+
 const args = process.argv.slice(2);
-NodeRuntime.runMain(
-  Effect.suspend(() => {
-    if (args.length === 1 && args[0] === "--help") {
-      return Console.log(HELP_MESSAGE);
-    }
-    if (args.length === 0) {
-      return serve;
-    }
-    return exitUnsuccessfully(HELP_MESSAGE);
-  }).pipe(
-    Effect.catchTag(
-      "SettingsError",
-      "DatabasePreparationError",
-      ({ message }) => exitUnsuccessfully(message),
-    ),
-    Effect.catchAll(() => exitUnsuccessfully(UNEXPLAINED_FAILURE)),
+const command = runCommand(args).pipe(
+  Effect.catchTag("SettingsError", ({ message }) =>
+    exitUnsuccessfully(message),
   ),
+  Effect.catchAll(() => exitUnsuccessfully(UNEXPLAINED_FAILURE)),
 );
+NodeRuntime.runMain(command);
