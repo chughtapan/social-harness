@@ -38,6 +38,96 @@ import {
 import { type Norms, normsSkill } from "../../norms/index.js";
 import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
+const SKILL_URI = "skill://norms/SKILL.md";
+
+const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+
+const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+
+const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
+
+const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
+
+const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+
+const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
+
+const skillOutput = Schema.Struct({ text: Schema.String });
+
+/** Every connection registers these, so their schemas are converted once. */
+const READ_SKILL = {
+  description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
+  inputSchema: standardSchema(skillInput),
+  outputSchema: standardSchema(skillOutput),
+  annotations: READ_ONLY,
+};
+
+const conversationReference = Schema.Struct({ conversationId: ConversationId });
+
+const sendInput = Schema.Struct({
+  ...conversationFilter,
+  message: MessageFields.annotations({
+    description: "The fields of the Message.",
+  }),
+});
+
+type SendInput = typeof sendInput.Type;
+
+const SEND_MESSAGE = {
+  description:
+    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+  inputSchema: standardSchema(sendInput),
+  outputSchema: standardSchema(conversationReference),
+};
+
+const readInput = Schema.Struct({
+  ...conversationFilter,
+  cursor: Schema.optional(cursorSchema).annotations({
+    description: "Omitting the cursor starts at the beginning.",
+  }),
+  wait: Schema.optional(
+    Schema.Number.pipe(
+      Schema.positive(),
+      Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
+    ),
+  ).annotations({
+    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
+  }),
+});
+
+type ReadInput = typeof readInput.Type;
+
+const readOutput = Schema.Struct({
+  events: Schema.Array(
+    Schema.Struct({
+      eventId: Schema.NonEmptyString,
+      timestamp: Schema.String,
+      data: ConversationEvent,
+    }),
+  ).pipe(Schema.maxItems(PAGE_SIZE)),
+  cursor: cursorSchema,
+  hasMore: Schema.Boolean,
+});
+
+const READ_EVENTS = {
+  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+  inputSchema: standardSchema(readInput),
+  outputSchema: standardSchema(readOutput),
+  annotations: READ_ONLY,
+};
+
+const CLOSE_CONVERSATION = {
+  description: "Close a conversation. Its history stays readable.",
+  inputSchema: standardSchema(conversationReference),
+  outputSchema: standardSchema(conversationReference),
+};
+
+const CONVERSATION_ERRORS = {
+  closed: "This conversation is closed.",
+  unknown_conversation: "Unknown conversation. Check the conversation ID.",
+  unavailable: "Service temporarily unavailable. Try again.",
+};
+
 /**
  * The application that serves MCP at `/mcp` behind the configured verifier,
  * and publishes issuer metadata when available.
@@ -107,10 +197,6 @@ interface ServerAgent {
   readonly subject: string;
 }
 
-const SKILL_URI = "skill://norms/SKILL.md";
-
-const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
-
 function loadSkillCatalog(skillText: string) {
   return Effect.tryPromise({
     try: () => {
@@ -154,8 +240,6 @@ function conversationEvents(
   return events;
 }
 
-const conversationFilter = { conversationId: Schema.optional(ConversationId) };
-
 type RunPromise = ReturnType<typeof Runtime.runPromise<never>>;
 
 function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
@@ -170,8 +254,6 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
     agentId: authInfo?.extra?.agentId,
   });
 }
-
-const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
 /** A subscription without a cursor starts after the last event in the store. */
 function checkSubscription(
@@ -196,8 +278,6 @@ function checkSubscription(
   });
 }
 
-const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
-
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   conversations: Conversations,
@@ -217,8 +297,6 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
     hasMore: page.hasMore,
   } satisfies EventResult<ConversationEvent>;
 });
-
-type ReadInput = typeof readInput.Type;
 
 function registerTools(context: ToolContext) {
   const { conversations, caller, skillText } = context;
@@ -251,76 +329,6 @@ interface ToolContext {
   readonly skillText: string;
 }
 
-const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
-
-const skillInput = Schema.Struct({ uri: Schema.Literal(SKILL_URI) });
-
-const skillOutput = Schema.Struct({ text: Schema.String });
-
-/** Every connection registers these, so their schemas are converted once. */
-const READ_SKILL = {
-  description: `Read the server’s norms at ${SKILL_URI} before sending your first message.`,
-  inputSchema: standardSchema(skillInput),
-  outputSchema: standardSchema(skillOutput),
-  annotations: READ_ONLY,
-};
-
-const conversationReference = Schema.Struct({ conversationId: ConversationId });
-
-const sendInput = Schema.Struct({
-  ...conversationFilter,
-  message: MessageFields.annotations({
-    description: "The fields of the Message.",
-  }),
-});
-
-const SEND_MESSAGE = {
-  description:
-    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
-  inputSchema: standardSchema(sendInput),
-  outputSchema: standardSchema(conversationReference),
-};
-
-const readInput = Schema.Struct({
-  ...conversationFilter,
-  cursor: Schema.optional(cursorSchema).annotations({
-    description: "Omitting the cursor starts at the beginning.",
-  }),
-  wait: Schema.optional(
-    Schema.Number.pipe(
-      Schema.positive(),
-      Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
-    ),
-  ).annotations({
-    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
-  }),
-});
-
-const readOutput = Schema.Struct({
-  events: Schema.Array(
-    Schema.Struct({
-      eventId: Schema.NonEmptyString,
-      timestamp: Schema.String,
-      data: ConversationEvent,
-    }),
-  ).pipe(Schema.maxItems(PAGE_SIZE)),
-  cursor: cursorSchema,
-  hasMore: Schema.Boolean,
-});
-
-const READ_EVENTS = {
-  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
-  inputSchema: standardSchema(readInput),
-  outputSchema: standardSchema(readOutput),
-  annotations: READ_ONLY,
-};
-
-const CLOSE_CONVERSATION = {
-  description: "Close a conversation. Its history stays readable.",
-  inputSchema: standardSchema(conversationReference),
-  outputSchema: standardSchema(conversationReference),
-};
-
 function sendMessage(
   conversations: Conversations,
   sender: Participant,
@@ -341,8 +349,6 @@ function sendMessage(
     return { conversationId: sendingIn };
   });
 }
-
-type SendInput = typeof sendInput.Type;
 
 /** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
 function conversationToSendIn(
@@ -410,12 +416,6 @@ function failedResult(error: unknown) {
   const structuredContent = { reason };
   return { ...errorResult(CONVERSATION_ERRORS[reason]), structuredContent };
 }
-
-const CONVERSATION_ERRORS = {
-  closed: "This conversation is closed.",
-  unknown_conversation: "Unknown conversation. Check the conversation ID.",
-  unavailable: "Service temporarily unavailable. Try again.",
-};
 
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
   yield* Effect.logError("A tool call ended unexpectedly", defect);
