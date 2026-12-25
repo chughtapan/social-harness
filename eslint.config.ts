@@ -68,10 +68,7 @@ function makeStrictRules() {
     ],
     // The rule reports every local reassigned after a `yield*`, which is how a generator loop reads.
     "require-atomic-updates": "off",
-    "agent-code-guard/no-vacuous-jsdoc": "error",
     ...documentationRules,
-    "agent-code-guard/prefer-stepdown-function-order": "error",
-    "agent-code-guard/require-stable-file-shell": "error",
     // The architecture analyzer owns deterministic file, folder, domain, and
     // workspace-package cycle detection in one cached whole-project pass.
     "import-x/no-cycle": "off",

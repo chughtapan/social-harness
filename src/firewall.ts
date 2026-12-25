@@ -136,10 +136,9 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
 
 const checkTextRules = Effect.fn("checkTextRules")(function* (
   context: TextRuleContext,
-  message: Message,
+  { fields, sender }: Message,
   instance: Instance,
 ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-  const { fields, sender } = message;
   const rules = context.textRulesFor(fields);
   if (rules.length === 0) {
     return { type: "allowed" };
