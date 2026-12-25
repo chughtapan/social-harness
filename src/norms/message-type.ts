@@ -397,8 +397,10 @@ function testPassesOnFacts(test: Test, context: Context): boolean | undefined {
   if ("subset" in test && isEqual(...test.subset)) {
     return true;
   }
-  const operands = valuesIn(test).map((item) => valueOf(item, context));
-  if (operands.includes(undefined)) {
+  const missing = valuesIn(test).some(
+    (item) => valueOf(item, context) === undefined,
+  );
+  if (missing) {
     return undefined;
   }
   return testPasses(test, context);
