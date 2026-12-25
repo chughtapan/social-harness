@@ -114,10 +114,7 @@ export function signatureRunner(setting: MonitoringSetting) {
     builtFeatures.set(featureName, feature);
     signatures.set(name, thresholdSignature(feature, signature));
   }
-  const built = [...signatures.values()];
-  const usedFeatures = new Set(
-    built.flatMap((signature) => signature.features),
-  );
+  const usedFeatures = new Set(builtFeatures.values());
   return (observation: MonitoringObservation) =>
     findingsAt(signatures, usedFeatures, observation);
 }

@@ -380,20 +380,15 @@ it("reports the cursor of the last event in the store", () =>
     const { conversations, store } = yield* inProcessServer();
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
-    yield* store.append([
-      { type: "message", conversationId, timestamp: 0, message },
-    ]);
+    yield* conversations.sendWithId(conversationId, message);
     const first = yield* store.read();
     expect(yield* conversations.latest).toBe(first.cursor);
 
-    yield* store.append([
-      { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
-    ]);
+    yield* conversations.close(conversationId, message.sender, undefined);
     const last = yield* store.read();
     expect(last.cursor).not.toBe(first.cursor);
     expect(yield* conversations.latest).toBe(last.cursor);
-  }),
-);
+  }));
 
 it.prop(
   "returns up to fifty events a page, and the page after a cursor continues where it ended",
