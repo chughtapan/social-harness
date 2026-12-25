@@ -81,19 +81,18 @@ it.prop(
       const reader = yield* openEvents(url);
       const other = yield* openEvents(url);
       const total = appended.flat().length;
-      const follow = (
-        cursor?: string,
-        read: readonly BaseEvent[] = [],
-      ): ReturnType<typeof reader.read> =>
-        Effect.flatMap(reader.read({ cursor }), (page) => {
-          const entries = [...read, ...page.entries];
-          return entries.length < total
-            ? follow(page.cursor, entries)
-            : Effect.succeed({ ...page, entries });
-        });
+      const followToEnd = Effect.gen(function* () {
+        let page = yield* reader.read({ cursor: undefined });
+        let entries = [...page.entries];
+        while (entries.length < total) {
+          page = yield* reader.read({ cursor: page.cursor });
+          entries = [...entries, ...page.entries];
+        }
+        return { ...page, entries };
+      });
       const [{ entries: read }] = yield* Effect.all(
         [
-          follow().pipe(Effect.timeout("20 seconds")),
+          followToEnd.pipe(Effect.timeout("20 seconds")),
           Effect.forEach(
             appended,
             (batch, index) => (index % 2 === 0 ? reader : other).append(batch),

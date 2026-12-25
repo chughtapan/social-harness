@@ -567,20 +567,20 @@ function declarationItems(
     if (item === undefined) {
       continue;
     }
-    if (isAttributeKey(item)) {
-      const key = item.value;
-      const value = items[index + 1];
-      if (value === undefined || isAttributeKey(value) || attributes.has(key)) {
-        return Either.left(
-          "Each attribute needs one value and must appear once.",
-        );
-      }
-      attributes.set(key, value);
-      // The next item is this attribute's value.
-      index += 1;
-    } else {
+    if (!isAttributeKey(item)) {
       children.push(item);
+      continue;
     }
+    const key = item.value;
+    const value = items[index + 1];
+    if (value === undefined || isAttributeKey(value) || attributes.has(key)) {
+      return Either.left(
+        "Each attribute needs one value and must appear once.",
+      );
+    }
+    attributes.set(key, value);
+    // The next item is this attribute's value.
+    index += 1;
   }
   return Either.right({ attributes, children });
 }

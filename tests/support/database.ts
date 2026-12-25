@@ -20,16 +20,15 @@ const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
  */
 export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
   const schema = `test_${randomBytes(8).toString("hex")}`;
-  const located = new URL(Redacted.value(yield* serverUrl));
+  const serverLogin = yield* serverUrl;
+  const located = new URL(Redacted.value(serverLogin));
   located.searchParams.set(
     "options",
     `-c search_path=${schema} -c synchronous_commit=off`,
   );
   const url = Redacted.make(located.href);
-  const sql = Context.get(
-    yield* Layer.build(PgClient.layer({ url })),
-    SqlClient.SqlClient,
-  );
+  const connection = yield* Layer.build(PgClient.layer({ url }));
+  const sql = Context.get(connection, SqlClient.SqlClient);
   yield* sql`CREATE SCHEMA ${sql(schema)}`;
   yield* Effect.addFinalizer(() =>
     sql`DROP SCHEMA ${sql(schema)} CASCADE`.pipe(Effect.orDie),
@@ -56,12 +55,11 @@ export const restrictedLogin = Effect.fn("restrictedLogin")(function* ({
   const role = `runtime_${schema}`;
   const password = randomBytes(24).toString("hex");
   yield* sql`CREATE ROLE ${sql(role)} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD ${sql.literal("'" + password + "'")}`;
-  yield* Effect.addFinalizer(() =>
-    sql`DROP OWNED BY ${sql(role)}`.pipe(
-      Effect.zipRight(sql`DROP ROLE ${sql(role)}`),
-      Effect.orDie,
-    ),
-  );
+  const dropLogin = Effect.gen(function* () {
+    yield* sql`DROP OWNED BY ${sql(role)}`;
+    yield* sql`DROP ROLE ${sql(role)}`;
+  });
+  yield* Effect.addFinalizer(() => Effect.orDie(dropLogin));
   yield* sql`GRANT USAGE ON SCHEMA ${sql(schema)} TO ${sql(role)}`;
   yield* sql`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${sql(schema)} TO ${sql(role)}`;
   yield* sql`GRANT USAGE ON ALL SEQUENCES IN SCHEMA ${sql(schema)} TO ${sql(role)}`;

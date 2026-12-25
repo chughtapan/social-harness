@@ -23,14 +23,26 @@ const issuer = "urn:social-harness:test";
 /** The URL the SDK client addresses; no listener answers it. */
 const endpoint = new URL("http://127.0.0.1/mcp");
 
+/** What a test replaces in the server it opens. */
+export interface InProcessServerOptions {
+  readonly norms?: Norms;
+  readonly firewall?: FirewallRule;
+  /** The database of another server, to serve the same conversations. */
+  readonly database?: TestDatabase;
+}
+
+/** An owner by subject under the test issuer, or by its full identity. */
+type Owner =
+  | string
+  | {
+      readonly issuer: string;
+      readonly subject: string;
+      readonly agentId?: string;
+    };
+
 /** A shared event store and two adapter connections in the same process. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
-  options: {
-    readonly norms?: Norms;
-    readonly firewall?: FirewallRule;
-    /** The database of another server, to serve the same conversations. */
-    readonly database?: TestDatabase;
-  } = {},
+  options: InProcessServerOptions = {},
 ) {
   const database = options.database ?? (yield* openTestDatabase());
   const store = yield* openEvents(database.url);
@@ -42,36 +54,23 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     { issuer, subject: "alice" },
     norms,
   );
-  return {
-    conversations,
-    store,
-    norms,
-    database,
-    signInAs: (
-      owner:
-        | string
-        | {
-            readonly issuer: string;
-            readonly subject: string;
-            readonly agentId?: string;
-          },
-    ) =>
-      Effect.gen(function* () {
-        const identity =
-          typeof owner === "string" ? { issuer, subject: owner } : owner;
-        const authInfo = {
-          token: "",
-          clientId: identity.issuer,
-          scopes: [],
-          extra: { agentId: identity.subject, ...identity },
-        };
-        const mcp = yield* connect((request) =>
-          handler.fetch(request, { authInfo }),
-        );
-        const signedIn: SignedIn = { mcp };
-        return signedIn;
-      }),
-  };
+  const signInAs = (owner: Owner) =>
+    Effect.gen(function* () {
+      const identity =
+        typeof owner === "string" ? { issuer, subject: owner } : owner;
+      const authInfo = {
+        token: "",
+        clientId: identity.issuer,
+        scopes: [],
+        extra: { agentId: identity.subject, ...identity },
+      };
+      const mcp = yield* connect((request) =>
+        handler.fetch(request, { authInfo }),
+      );
+      const signedIn: SignedIn = { mcp };
+      return signedIn;
+    });
+  return { conversations, store, norms, database, signInAs };
 });
 
 /** An SDK client whose requests `answer` answers. The scope closes it. */

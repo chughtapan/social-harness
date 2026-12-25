@@ -84,24 +84,22 @@ export function callTool(
   input: object = {},
 ): Effect.Effect<unknown, Readonly<Record<string, unknown>>> {
   const output: Schema.Schema.AnyNoContext = results[name];
-  return Effect.tryPromise((signal) =>
-    agent.mcp.callTool({ name, arguments: { ...input } }, { signal }),
-  ).pipe(
-    Effect.orDie,
-    Effect.flatMap((result) =>
-      result.isError === true
-        ? Effect.fail({
-            ...fields(result.structuredContent ?? {}),
-            message: result.content
-              .flatMap((part) => (part.type === "text" ? [part.text] : []))
-              .join("\n"),
-          })
-        : Schema.decodeUnknown(output)(result.structuredContent).pipe(
-            Effect.map((decoded): unknown => decoded),
-            Effect.orDie,
-          ),
-    ),
-  );
+  return Effect.gen(function* () {
+    const call = Effect.tryPromise((signal) =>
+      agent.mcp.callTool({ name, arguments: { ...input } }, { signal }),
+    );
+    const result = yield* Effect.orDie(call);
+    if (result.isError === true) {
+      const message = result.content
+        .flatMap((part) => (part.type === "text" ? [part.text] : []))
+        .join("\n");
+      const failure = { ...fields(result.structuredContent ?? {}), message };
+      return yield* Effect.fail(failure);
+    }
+    const decoding = Schema.decodeUnknown(output)(result.structuredContent);
+    const decoded: unknown = yield* Effect.orDie(decoding);
+    return decoded;
+  }).pipe(Effect.withSpan("callTool"));
 }
 
 /** Send the message fields through the same tool for both participants. */

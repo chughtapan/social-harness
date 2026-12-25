@@ -26,24 +26,17 @@ export const waitForEvents = Effect.fn("waitForEvents")(function* (
       { conversationId, cursor: position },
       limit,
     );
-  const firstPage = yield* readAfter(cursor);
-  if (firstPage.entries.length > 0 || !wait) {
-    return firstPage;
+  let page = yield* readAfter(cursor);
+  if (page.entries.length > 0 || !wait) {
+    return page;
   }
 
-  let lastEmptyPage = firstPage;
   const pollUntilEvents = Effect.gen(function* () {
-    let page = firstPage;
     while (page.entries.length === 0) {
-      lastEmptyPage = page;
       yield* Effect.sleep("250 millis");
       page = yield* readAfter(page.cursor);
     }
-    return page;
   });
-  return yield* Effect.timeoutTo(pollUntilEvents, {
-    duration: wait * 1000,
-    onTimeout: () => lastEmptyPage,
-    onSuccess: (page) => page,
-  });
+  yield* Effect.timeoutOption(pollUntilEvents, wait * 1000);
+  return page;
 });

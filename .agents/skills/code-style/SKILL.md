@@ -1,0 +1,90 @@
+---
+name: code-style
+description: Write and review TypeScript and Effect code in this repository so that it reads from top to bottom as plain statements. Use when writing, simplifying or reviewing code.
+---
+
+# Code style
+
+A function body reads from top to bottom as plain statements, the way good
+Python reads, and keeps every compile-time check.
+[`src/conversations.ts`](../../../src/conversations.ts) is the reference.
+
+## One step per line
+
+Give each intermediate value a local whose name says what it is.
+
+```ts
+const urlHost = host === "::1" ? "[::1]" : host;
+const resource = new URL(`http://${urlHost}:${port}/mcp`);
+const loadedAt = yield* Clock.currentTimeMillis;
+const expiresAt = Math.floor(loadedAt / 1000) + LOCAL_TOKEN_LIFETIME_SECONDS;
+```
+
+## Sequence with `yield*`
+
+Steps that run one after another are `yield*` statements in `Effect.gen` or
+`Effect.fn`. A combinator states a policy on one effect: `retry`, `timeout`,
+`catchTag`, `orDie`, `withSpan`. `Effect.map` changes a value.
+
+```ts
+const send = Effect.fn("send")(function* (
+  context: ConversationsContext,
+  message: Message,
+  conversationId?: ConversationId,
+  receipt: Receipt = noReceipt,
+) {
+  const canStart = conversationId === undefined;
+  const id = canStart ? yield* newConversationId : conversationId;
+  return yield* checkAndStore(context, id, message, canStart, receipt);
+});
+```
+
+## Leave early
+
+Handle the case that ends the work first, with `return` or `continue`, and
+write the main path at the function's own indentation.
+
+```ts
+for (const event of events) {
+  const observation = yield* observationOf(event);
+  if (observation === undefined) {
+    continue;
+  }
+  const findings = findingsAt(observation);
+  if (replaying || findings.length === 0) {
+    continue;
+  }
+  const timestamp = yield* Clock.currentTimeMillis;
+  for (const finding of findings) {
+    alerts.push({ type: "alert", timestamp, ...finding });
+  }
+}
+```
+
+## Name each type once
+
+Declare a type where its values are made, give it a name, and use the name
+everywhere else: in parameters, returns and other types.
+
+## Functions take what they need
+
+A function lives at module level and receives what it uses as arguments. A
+traced function is an `Effect.fn("name")` constant. State that several
+functions share travels in one named context value, passed first.
+
+## Names stand alone
+
+A name says what the thing is to a reader who has not seen the rest of the
+file: `firstPage`, `subjectByToken`, `closeConversation`.
+
+## What stays as strong as it is
+
+Schemas, branded types, closed unions, exhaustive checks, typed errors and
+span names. Longer code is fine when it reads better.
+
+## Checks
+
+`pnpm lint` enforces the parts a tool can check: sequencing combinators,
+nesting depth, callback depth, function length and complexity. A weekly
+routine brings merged code to this style, so a contribution lands first and is
+tidied afterwards.

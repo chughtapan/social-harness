@@ -37,6 +37,13 @@ export interface Signing {
   readonly accessToken?: string;
 }
 
+/** Whose request it is, what it carries and how it is signed. */
+interface RequestOptions {
+  readonly userId: string;
+  readonly body?: object;
+  readonly signing?: Signing;
+}
+
 /** An ES256 key pair, its public JWK and its thumbprint as `kid`. */
 const namedKey = Effect.fn("namedKey")(function* () {
   const pair = yield* Effect.tryPromise(() => generateKeyPair("ES256"));
@@ -158,37 +165,29 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
   }
   const origin = `https://agent.test:${server.address.port}`;
   const clientId = `${origin}/agent.json`;
+  const keySet = { keys: [signingKey.jwk] };
+  const metadata = {
+    client_id: clientId,
+    client_name: "Test agent",
+    jwks_uri: `${origin}/jwks.json`,
+    token_endpoint_auth_method: "private_key_jwt",
+  };
   yield* server.serve(
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
-      return yield* HttpServerResponse.json(
-        request.url === "/jwks.json"
-          ? { keys: [signingKey.jwk] }
-          : {
-              client_id: clientId,
-              client_name: "Test agent",
-              jwks_uri: `${origin}/jwks.json`,
-              token_endpoint_auth_method: "private_key_jwt",
-            },
-      );
+      const document = request.url === "/jwks.json" ? keySet : metadata;
+      return yield* HttpServerResponse.json(document);
     }).pipe(Effect.orDie),
   );
 
   const request = (
     method: string,
     url: string,
-    {
-      userId,
-      body,
-      signing = {},
-    }: {
-      readonly userId: string;
-      readonly body?: object;
-      readonly signing?: Signing;
-    },
+    { userId, body, signing = {} }: RequestOptions,
   ) =>
     Effect.gen(function* () {
-      const session = yield* sessionJwt(signingKey, signing, {
+      const { accessToken } = signing;
+      const claims: JWTPayload = {
         iss: clientId,
         aud: options.audience,
         sid: randomBytes(16).toString("base64url"),
@@ -196,26 +195,20 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (options: {
         agent_id: "test-agent",
         htm: method,
         htu: url.split("?")[0],
-        ...(signing.accessToken === undefined
-          ? {}
-          : {
-              ath: createHash("sha256")
-                .update(signing.accessToken)
-                .digest("base64url"),
-            }),
-      });
-      return new Request(url, {
-        method,
-        headers: {
-          "content-type": "application/json",
-          "poppy-session": session,
-          "poppy-version": "1.0",
-          ...(signing.accessToken === undefined
-            ? {}
-            : { authorization: `Bearer ${signing.accessToken}` }),
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
+      };
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        "poppy-version": "1.0",
+      };
+      if (accessToken !== undefined) {
+        claims.ath = createHash("sha256")
+          .update(accessToken)
+          .digest("base64url");
+        headers.authorization = `Bearer ${accessToken}`;
+      }
+      headers["poppy-session"] = yield* sessionJwt(signingKey, signing, claims);
+      const content = body === undefined ? undefined : JSON.stringify(body);
+      return new Request(url, { method, headers, body: content });
     });
 
   return { origin, request, cert, file };

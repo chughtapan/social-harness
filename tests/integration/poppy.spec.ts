@@ -57,10 +57,13 @@ it(
       yield* sharnessd.start();
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const call = (method: string, path: string, body?: object) =>
-        Effect.flatMap(
-          agent.request(method, `${url}${path}`, { userId: "user-one", body }),
-          (request) => fetched(new Request(`${local}${path}`, request)),
-        );
+        Effect.gen(function* () {
+          const request = yield* agent.request(method, `${url}${path}`, {
+            userId: "user-one",
+            body,
+          });
+          return yield* fetched(new Request(`${local}${path}`, request));
+        });
 
       const started = yield* call("POST", "/conversations", {
         id: "opening",
@@ -95,12 +98,13 @@ it(
       const { body: tasks } = yield* fetched(new Request(`${local}/tasks`));
       const skillUrl = `${url}/skills/norms/SKILL.md`;
       expect(JSON.stringify(tasks)).toContain(skillUrl);
-      const skill = yield* HttpClient.get(
-        `${local}/skills/norms/SKILL.md`,
-      ).pipe(
-        Effect.flatMap((response) => response.text),
-        Effect.provide(FetchHttpClient.layer),
-      );
+      const readSkill = Effect.gen(function* () {
+        const response = yield* HttpClient.get(
+          `${local}/skills/norms/SKILL.md`,
+        );
+        return yield* response.text;
+      });
+      const skill = yield* Effect.provide(readSkill, FetchHttpClient.layer);
       expect(skill).toContain("(norm message");
     }),
   ),
