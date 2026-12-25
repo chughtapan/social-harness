@@ -86,10 +86,19 @@ A completed check either permits delivery or explains what the sender can correc
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
 `  readonly type: "allowed";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`client`](#firewallallowedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `}`
 </pre>
+
+<div className="reference-member" id="firewallallowedevent-client">
+
+`client`
+
+The Client Agent of the event's conversation.
+
+</div>
 
 <div className="reference-member" id="firewallallowedevent-timestamp">
 
@@ -105,11 +114,20 @@ Unix milliseconds when the event occurred.
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
 `  readonly type: "blocked";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`client`](#firewallblockedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`
 `}`
 </pre>
+
+<div className="reference-member" id="firewallblockedevent-client">
+
+`client`
+
+The Client Agent of the event's conversation.
+
+</div>
 
 <div className="reference-member" id="firewallblockedevent-timestamp">
 

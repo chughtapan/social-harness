@@ -10,28 +10,19 @@ import {
   sql as expression,
   gt,
   lt,
-  lte,
   type SQL,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
-import {
-  Context,
-  Effect,
-  Layer,
-  type ParseResult,
-  type Redacted,
-  Schema,
-} from "effect";
+import { Effect, type ParseResult, type Redacted, Schema } from "effect";
 import {
   type BaseEvent,
   cursorSchema,
   type Page,
   PAGE_SIZE,
-  type StoreReadEventsParams,
   type WithCursor,
 } from "./events.js";
-import { ConversationId } from "./messages.js";
+import { type AgentCard, ConversationId } from "./messages.js";
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -40,6 +31,7 @@ const STORE_LOCK = 1;
 const events = pgTable("events", {
   position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
   conversationId: text("conversation_id").$type<ConversationId>().notNull(),
+  client: jsonb().$type<AgentCard>().notNull(),
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
@@ -59,10 +51,10 @@ export interface EventStore {
   ) => Effect.Effect<void, SqlError.SqlError>;
 
   /**
-   * Returns events in order, each with its cursor.
+   * Returns a page of up to 50 events in order, each with its cursor.
    * An event with a `msgId` also carries the message it names, in `sent`.
    */
-  readonly read: (
+  readonly readPage: (
     params?: StoreReadEventsParams,
   ) => Effect.Effect<
     Page<WithCursor<BaseEvent>>,
@@ -70,39 +62,41 @@ export interface EventStore {
   >;
 
   /** The cursor of the last event, or "0" in an empty store. */
-  readonly head: Effect.Effect<string, SqlError.SqlError>;
-
-  /**
-   * Returns the event stored with this key, if there is one.
-   * At most one event carries a given key.
-   */
-  readonly lookupKey: (
-    key: string,
-  ) => Effect.Effect<BaseEvent | undefined, SqlError.SqlError>;
+  readonly lastCursor: Effect.Effect<string, SqlError.SqlError>;
 }
 
-/** Opens the event store for this deployment. */
-export const openEventStore = Effect.fn("openEventStore")(function* (
-  url: Redacted.Redacted,
-) {
-  const clientLayer = PgClient.layer({ url });
-  const services = yield* Layer.build(clientLayer);
-  const sql = Context.get(services, SqlClient.SqlClient);
-  const db = yield* Effect.provideService(
-    PgDrizzle.make(),
-    SqlClient.SqlClient,
-    sql,
-  );
+/** The PostgreSQL connections that the event store and the adapters share. */
+export function databaseConnections(url: Redacted.Redacted) {
+  return PgClient.layer({ url });
+}
+
+/** Opens the event store on the deployment's database, and creates its table if the database lacks it. */
+export const openEventStore = Effect.fn("openEventStore")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const db = yield* PgDrizzle.make();
   yield* createMissingTable(sql);
 
   const store: EventStore = {
     append: (batch) => appendBatch(sql, db, batch),
-    read: (params) => readPage(db, params),
-    head: lastCursor(db),
-    lookupKey: (key) => lookupKey(db, key),
+    readPage: (params) => readPage(db, params),
+    lastCursor: lastCursor(db),
   };
   return store;
 });
+
+/**
+ * Which events a read returns.
+ *
+ * @category Event store
+ */
+interface StoreReadEventsParams {
+  /** Returns only events whose `conversationId` is this. */
+  readonly conversationId?: ConversationId;
+  /** Returns only events whose `client` is this. */
+  readonly client?: AgentCard;
+  /** Returns only events after this cursor. Omit to start at the beginning. */
+  readonly after?: string;
+}
 
 function createMissingTable(sql: SqlClient.SqlClient) {
   return Effect.gen(function* () {
@@ -110,21 +104,21 @@ function createMissingTable(sql: SqlClient.SqlClient) {
     const [schema] = yield* sql<{
       ready: boolean;
     }>`SELECT to_regclass('events') IS NOT NULL
-    AND to_regclass('events_deduplication') IS NOT NULL
-    AND to_regclass('events_by_type') IS NOT NULL AS ready`;
+    AND to_regclass('events_client') IS NOT NULL AS ready`;
     if (schema?.ready) {
       return;
     }
     yield* sql`CREATE TABLE IF NOT EXISTS events (
     position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     conversation_id text NOT NULL,
+    client jsonb NOT NULL,
     occurred_at_ms bigint NOT NULL,
     payload jsonb NOT NULL
   )`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
+    yield* sql`CREATE INDEX IF NOT EXISTS events_client ON events (client, position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
-    yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
   });
 }
 
@@ -137,11 +131,14 @@ function appendBatch(
     if (batch.length === 0) {
       return;
     }
-    const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
-      conversationId,
-      timestamp,
-      payload,
-    }));
+    const rows = batch.map(
+      ({ conversationId, client, timestamp, ...payload }) => ({
+        conversationId,
+        client,
+        timestamp,
+        payload,
+      }),
+    );
     // A cursor must never advance past a batch that has yet to commit.
     const lockAndInsert = Effect.gen(function* () {
       yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
@@ -153,31 +150,20 @@ function appendBatch(
 
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
-/** Reads a page of events with their cursors. */
+/** Reads the page of events that follows a cursor. */
 function readPage(
   db: Database,
-  {
-    conversationId,
-    cursor = "0",
-    through,
-    client,
-    limit = PAGE_SIZE,
-  }: StoreReadEventsParams = {},
+  { conversationId, client, after = "0" }: StoreReadEventsParams = {},
 ) {
   return Effect.gen(function* () {
-    const after = yield* positionOf(cursor);
-    const conditions: SQL[] = [gt(events.position, after)];
-    if (through !== undefined) {
-      const last = yield* positionOf(through);
-      conditions.push(lte(events.position, last));
-    }
+    const position = yield* positionOf(after);
+    const conditions: SQL[] = [gt(events.position, position)];
     if (conversationId !== undefined) {
       conditions.push(eq(events.conversationId, conversationId));
     }
     if (client !== undefined) {
-      const owner = firstSender(db);
       const clientJson = JSON.stringify(client);
-      conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
+      conditions.push(expression`${events.client} = ${clientJson}::jsonb`);
     }
 
     // One row more than the page holds shows whether another page follows.
@@ -185,6 +171,7 @@ function readPage(
       .select({
         position: events.position,
         conversationId: events.conversationId,
+        client: events.client,
         timestamp: events.timestamp,
         payload: events.payload,
         sent: expression<unknown>`(${namedMessage(db)})`,
@@ -192,51 +179,23 @@ function readPage(
       .from(events)
       .where(and(...conditions))
       .orderBy(events.position)
-      .limit(limit + 1);
-    const entries = rows.slice(0, limit).map((row) => ({
-      ...eventOf(row),
+      .limit(PAGE_SIZE + 1);
+    const entries = rows.slice(0, PAGE_SIZE).map((row) => ({
+      ...row.payload,
+      conversationId: ConversationId.make(row.conversationId),
+      client: row.client,
+      timestamp: row.timestamp,
       ...(row.sent === null ? {} : { sent: row.sent }),
       cursor: String(row.position),
     }));
-    const lastCursor = entries.at(-1)?.cursor ?? String(after);
-    return { entries, cursor: lastCursor, hasMore: rows.length > limit };
+    const cursor = entries.at(-1)?.cursor ?? String(position);
+    return { entries, cursor, hasMore: rows.length > PAGE_SIZE };
   });
 }
 
 const positionOf = Schema.decode(
   cursorSchema.pipe(Schema.compose(Schema.BigInt)),
 );
-
-/** The event that a row holds. */
-function eventOf(row: {
-  readonly conversationId: string;
-  readonly timestamp: number;
-  readonly payload: { readonly type: string };
-}): BaseEvent {
-  return {
-    ...row.payload,
-    conversationId: ConversationId.make(row.conversationId),
-    timestamp: row.timestamp,
-  };
-}
-
-/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
-function firstSender(db: Database) {
-  const opening = alias(events, "opening");
-  return db
-    .select({
-      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
-    })
-    .from(opening)
-    .where(
-      and(
-        eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'message'`,
-      ),
-    )
-    .orderBy(opening.position)
-    .limit(1);
-}
 
 /** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
 function namedMessage(db: Database) {
@@ -247,6 +206,7 @@ function namedMessage(db: Database) {
         'cursor', ${named.position}::text,
         'event', ${named.payload} || jsonb_build_object(
           'conversationId', ${named.conversationId},
+          'client', ${named.client},
           'timestamp', ${named.timestamp}
         )
       )`,
@@ -273,17 +233,4 @@ const lastCursor = Effect.fnUntraced(function* (db: Database) {
     .orderBy(desc(events.position))
     .limit(1);
   return String(last?.position ?? 0n);
-});
-
-const lookupKey = Effect.fnUntraced(function* (db: Database, key: string) {
-  const [row] = yield* db
-    .select({
-      conversationId: events.conversationId,
-      timestamp: events.timestamp,
-      payload: events.payload,
-    })
-    .from(events)
-    .where(expression`${events.payload} ->> 'deduplicationKey' = ${key}`)
-    .limit(1);
-  return row === undefined ? undefined : eventOf(row);
 });

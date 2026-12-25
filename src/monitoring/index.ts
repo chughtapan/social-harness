@@ -6,8 +6,8 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
-import type { BaseEvent } from "../events.js";
-import type { MsgId } from "../messages.js";
+import type { BaseEvent, WithCursor } from "../events.js";
+import type { AgentCard, MsgId } from "../messages.js";
 import type { Norm } from "../norms/index.js";
 import { observationBuilder } from "./observations.js";
 import {
@@ -38,22 +38,15 @@ export const monitor = Effect.fn("monitor")(function* (
     observationOf: observationBuilder(norms),
     findingsAt: signatureRunner(signatures),
   };
-  let cursor: string | undefined;
-  let replaying = true;
+  let after: string | undefined;
   for (;;) {
-    const through = replaying ? historyEnd : undefined;
-    const page = yield* retried(store.read({ cursor, through }));
-    const alerts = yield* processPage(context, page.entries, replaying);
+    const page = yield* retried(store.readPage({ after }));
+    const alerts = yield* processPage(context, page.entries, historyEnd);
     if (alerts.length > 0) {
       yield* retried(store.append(alerts));
     }
-    cursor = page.cursor;
-    if (page.hasMore) {
-      continue;
-    }
-    if (replaying) {
-      replaying = false;
-    } else {
+    after = page.cursor;
+    if (page.entries.length === 0) {
       yield* Effect.sleep(PAUSE);
     }
   }
@@ -81,11 +74,11 @@ function retried<A, E extends { readonly _tag: string }>(
   );
 }
 
-/** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
+/** Updates the features with each event, and returns the alerts to store. The events of the history raise none. */
 function processPage(
   { observationOf, findingsAt }: MonitorContext,
-  events: readonly BaseEvent[],
-  replaying: boolean,
+  events: ReadonlyArray<WithCursor<BaseEvent>>,
+  historyEnd: string,
 ) {
   return Effect.gen(function* () {
     const alerts: MonitoringEvent[] = [];
@@ -95,23 +88,29 @@ function processPage(
         continue;
       }
       const findings = findingsAt(observation);
-      if (replaying || findings.length === 0) {
+      if (isHistory(event, historyEnd) || findings.length === 0) {
         continue;
       }
-      const { conversationId, message } = observation;
+      const { conversationId, client, message } = observation;
       const timestamp = yield* Clock.currentTimeMillis;
       for (const finding of findings) {
         alerts.push({
+          ...finding,
           type: "alert",
           conversationId,
+          client,
           timestamp,
           msgId: message.id,
-          ...finding,
         });
       }
     }
     return alerts;
   });
+}
+
+/** Whether the event was stored at or before the end of the history. Cursors compare as numbers. */
+function isHistory({ cursor }: WithCursor<BaseEvent>, historyEnd: string) {
+  return BigInt(cursor) <= BigInt(historyEnd);
 }
 
 /**
@@ -121,6 +120,8 @@ function processPage(
  */
 interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
+  /** The Client Agent of the conversation the alert was raised in. */
+  readonly client: AgentCard;
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
   /** The message at which it raised the alert. */

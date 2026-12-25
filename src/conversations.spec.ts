@@ -360,59 +360,13 @@ it("reports the cursor of the last event in the store", () =>
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
-    const first = yield* store.read();
+    const first = yield* store.readPage();
     expect(yield* conversations.latest).toBe(first.cursor);
 
-    yield* conversations.close(conversationId, message.sender, undefined);
-    const last = yield* store.read();
+    yield* conversations.close(conversationId, message.sender);
+    const last = yield* store.readPage();
     expect(last.cursor).not.toBe(first.cursor);
     expect(yield* conversations.latest).toBe(last.cursor);
-  }));
-
-it("records receipts only on open conversations", () =>
-  Effect.gen(function* () {
-    const { conversations } = yield* inProcessServer();
-    const conversationId = ConversationId.make("receipt");
-    const receipt = (deduplicationKey: string) => (id: ConversationId) => [
-      {
-        type: "pap.request",
-        conversationId: id,
-        timestamp: 0,
-        deduplicationKey,
-        digest: "digest",
-      },
-    ];
-
-    const before = yield* conversations.latest;
-    const unknown = yield* Effect.either(
-      conversations.record(conversationId, receipt("unknown")),
-    );
-    expect(unknown).toMatchObject({
-      _tag: "Left",
-      left: { _tag: "ConversationError", type: "unknown_conversation" },
-    });
-    expect(yield* conversations.latest).toBe(before);
-    expect(yield* conversations.findReceipt("unknown")).toBeUndefined();
-
-    yield* conversations.send(
-      conversationId,
-      messageFrom(agent("one"), say("hello"), "opening"),
-    );
-    yield* conversations.record(conversationId, receipt("open"));
-    expect(yield* conversations.findReceipt("open")).toMatchObject({
-      conversationId,
-      deduplicationKey: "open",
-    });
-
-    yield* conversations.close(conversationId, "server", () => []);
-    const closed = yield* Effect.either(
-      conversations.record(conversationId, receipt("closed")),
-    );
-    expect(closed).toMatchObject({
-      _tag: "Left",
-      left: { _tag: "ConversationError", type: "closed" },
-    });
-    expect(yield* conversations.findReceipt("closed")).toBeUndefined();
   }));
 
 it.prop(
@@ -426,10 +380,11 @@ it.prop(
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
+      const common = { conversationId, client: agent("one"), timestamp: 0 };
       yield* store.append(
         sent.flatMap((message) => [
-          { type: "message", conversationId, timestamp: 0, message },
-          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
+          { ...common, type: "message", message },
+          { ...common, type: "allowed", msgId: message.id },
         ]),
       );
       const pages: unknown[][] = [];

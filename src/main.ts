@@ -24,7 +24,11 @@ import {
   papDirectSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, openConversations } from "./conversations.js";
-import { type EventStore, openEventStore } from "./database.js";
+import {
+  databaseConnections,
+  type EventStore,
+  openEventStore,
+} from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { monitor } from "./monitoring/index.js";
@@ -64,11 +68,8 @@ function main() {
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
 function serve() {
   return Effect.gen(function* () {
-    const { databaseUrl, norms } = yield* Settings;
-    const store = yield* Effect.mapError(
-      openEventStore(databaseUrl),
-      databaseUnavailable,
-    );
+    const { norms } = yield* Settings;
+    const store = yield* Effect.mapError(openEventStore(), databaseUnavailable);
     const rules = yield* firewallRules();
     const conversations = yield* openConversations(
       store,
@@ -83,10 +84,16 @@ function serve() {
   }).pipe(
     Effect.scoped,
     Effect.withSpan("serve"),
+    Effect.provide(database),
     Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
     Effect.provide(spanExport),
   );
 }
+
+/** Connects to the database the settings name. The event store and the adapters share the connections. */
+const database = Layer.unwrapEffect(
+  Effect.map(Settings, ({ databaseUrl }) => databaseConnections(databaseUrl)),
+).pipe(Layer.mapError(databaseUnavailable));
 
 function databaseUnavailable() {
   return settingsError(
@@ -118,7 +125,10 @@ function prepareMonitoring(store: EventStore) {
     if (signatures === undefined) {
       return Effect.never;
     }
-    const historyEnd = yield* Effect.mapError(store.head, databaseUnavailable);
+    const historyEnd = yield* Effect.mapError(
+      store.lastCursor,
+      databaseUnavailable,
+    );
     return monitor(store, historyEnd, signatures, norms.published);
   });
 }

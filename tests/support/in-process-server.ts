@@ -4,6 +4,7 @@
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
+import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -34,7 +35,9 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
   const database = yield* openTestDatabase();
-  const store = yield* openEventStore(database.url);
+  const store = yield* openEventStore().pipe(
+    Effect.provideService(SqlClient.SqlClient, database.sql),
+  );
   const norms = options.norms ?? messageNorms;
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* openConversations(store, norms.published, rules);

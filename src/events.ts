@@ -5,7 +5,7 @@
  */
 import { Schema } from "effect";
 import {
-  type AgentCard,
+  AgentCard,
   ConversationId,
   Message,
   MsgId,
@@ -15,6 +15,8 @@ import {
 const BaseEvent = Schema.Struct({
   type: Schema.String,
   conversationId: ConversationId,
+  /** The Client Agent of the event's conversation. */
+  client: AgentCard,
   /** Unix milliseconds when the event occurred. */
   timestamp: Schema.NonNegativeInt,
 });
@@ -122,11 +124,12 @@ export function visibleTo(
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   const position = event.cursor;
   if (isClosure(event)) {
-    const { conversationId, timestamp } = event;
+    const { conversationId, client, timestamp } = event;
     const closure = {
       type: "state",
       closed: true,
       conversationId,
+      client,
       timestamp,
       cursor: position,
     } as const;
@@ -170,6 +173,7 @@ function replyWithFeedback(
     cursor: position,
     type: "message",
     conversationId: decision.conversationId,
+    client: decision.client,
     timestamp: decision.timestamp,
     message: {
       id: MsgId.make(`feedback_${position}`),
@@ -189,21 +193,4 @@ export interface Page<T> {
   /** Pass to the next read to continue after these entries. */
   cursor: string;
   hasMore: boolean;
-}
-
-/**
- * Which events a read returns.
- *
- * @category Event store
- */
-export interface StoreReadEventsParams {
-  readonly conversationId?: ConversationId;
-  /** Omit to start at the beginning. */
-  readonly cursor?: string;
-  /** Returns no event after this cursor. */
-  readonly through?: string;
-  /** Returns only the conversations this Client Agent started. */
-  readonly client?: AgentCard;
-  /** The most events to return. Omit for a full page. */
-  readonly limit?: number;
 }

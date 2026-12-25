@@ -22,6 +22,7 @@
 import type { TestContext } from "vitest";
 import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
+import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -44,6 +45,7 @@ import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SignedIn } from "../support/host.js";
+import { prepareRequestTable } from "../../src/adapters/pap/index.js";
 import { openEventStore } from "../../src/database.js";
 import { ConversationEvent } from "../../src/events.js";
 import { openTestDatabase, restrictedLogin } from "../support/database.js";
@@ -105,7 +107,9 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  yield* openEventStore(database.url).pipe(
+  const preparing = Effect.all([openEventStore(), prepareRequestTable()]);
+  yield* preparing.pipe(
+    Effect.provideService(SqlClient.SqlClient, database.sql),
     Effect.mapError(failed("could not prepare the server's database")),
   );
   const restrictedUrl = yield* restrictedLogin(database);

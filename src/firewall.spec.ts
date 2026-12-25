@@ -60,6 +60,7 @@ const check = Effect.fnUntraced(function* (
       {
         type: "message",
         conversationId: ConversationId.make("conversation"),
+        client,
         timestamp: 0,
         message: messageFrom(client, {
           norm: "asked",

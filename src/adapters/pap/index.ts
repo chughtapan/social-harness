@@ -1,5 +1,4 @@
 /** @file PAP endpoints for Client Agents and for servers that already speak PAP. */
-import type { SqlError } from "@effect/sql";
 import {
   AgentIdentityClient,
   chooseProtocolVersion,
@@ -19,6 +18,7 @@ import {
   type ResolvingFetchOptions,
   verifySessionJwt,
 } from "@datalayer/personal-agent-protocol/server";
+import { SqlClient, type SqlError } from "@effect/sql";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import {
   type Cause,
@@ -28,6 +28,7 @@ import {
   Effect,
   Option,
   Predicate,
+  RcMap,
   Redacted,
   Runtime,
   Schema,
@@ -44,7 +45,6 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type Conversations,
   MAXIMUM_WAIT_SECONDS,
-  type Receipt,
 } from "../../conversations.js";
 import {
   type ConversationEvent,
@@ -167,10 +167,6 @@ type ClientPost = typeof clientPost.Type;
 
 const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
 
-const storedReceipt = Schema.Struct({ digest: Schema.String });
-
-const decodeStoredReceipt = Schema.decodeUnknown(storedReceipt);
-
 const SKILL_CACHING = { "cache-control": "max-age=300" };
 
 const clientClaims = Schema.Struct({
@@ -213,6 +209,14 @@ interface ClientAgentEndpoints {
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
     const { conversations, norms, url, identifier } = options;
+    const sql = yield* SqlClient.SqlClient;
+    yield* Effect.mapError(
+      prepareRequestTable(),
+      () => "Could not create the pap_requests table in PostgreSQL.",
+    );
+    const requestLocks: RequestLocks = yield* RcMap.make({
+      lookup: () => Effect.makeSemaphore(1),
+    });
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () =>
@@ -225,6 +229,8 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const publishedSkill = publishSkill(norms, rootUrl);
     const context: EndpointContext = {
       conversations,
+      sql,
+      requestLocks,
       identifier,
       resolveClient: clientResolver(options),
       replayCache: new MemoryReplayCache(),
@@ -298,6 +304,31 @@ export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
   );
 });
 
+/**
+ * Creates the table of accepted requests if the database lacks it. A row
+ * holds a request's key, the digest of its path and body, and its conversation.
+ */
+export const prepareRequestTable = Effect.fn("prepareRequestTable")(
+  function* () {
+    const sql = yield* SqlClient.SqlClient;
+    // A pre-provisioned runtime login needs only access to existing rows.
+    const [table] = yield* sql<{
+      ready: boolean;
+    }>`SELECT to_regclass('pap_requests') IS NOT NULL AS ready`;
+    if (table?.ready) {
+      return;
+    }
+    yield* sql`CREATE TABLE IF NOT EXISTS pap_requests (
+    key text PRIMARY KEY,
+    digest text NOT NULL,
+    conversation_id text NOT NULL
+  )`;
+  },
+);
+
+/** One lock for each request key, kept only while a post holds it or waits for it. */
+type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
+
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
 interface EndpointsOptions extends EndpointsSetting {
   readonly conversations: Conversations;
@@ -308,6 +339,10 @@ interface EndpointsOptions extends EndpointsSetting {
 /** What requests to one PAP endpoint share. */
 interface EndpointContext {
   readonly conversations: Conversations;
+  /** The database that holds the accepted requests. */
+  readonly sql: SqlClient.SqlClient;
+  /** The locks of the posts in progress. */
+  readonly requestLocks: RequestLocks;
   /** The audience its Session JWTs name. */
   readonly identifier: string;
   readonly resolveClient: ResolveClient;
@@ -447,11 +482,12 @@ const ownedConversation = Effect.fn("papOwner")(function* (
 
 /** Validate the cursor before accepting a send that can wait for events. */
 const answerConversationRequest = Effect.fn("papConversation")(function* (
-  { conversations }: EndpointContext,
+  context: EndpointContext,
   client: AgentCard,
   request: Request,
   route: Route,
 ) {
+  const { conversations } = context;
   const { id, action, url } = route;
   const { cursor, wait } = yield* readQuery(url.searchParams);
   const returnsEvents = action === "events" || wait > 0;
@@ -466,12 +502,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
     return Response.json(page);
   }
 
-  const conversationId = yield* acceptPost(
-    conversations,
-    client,
-    request,
-    route,
-  );
+  const conversationId = yield* acceptPost(context, client, request, route);
   const status = id === undefined ? 201 : 202;
   if (wait === 0) {
     return Response.json({ conversation_id: conversationId }, { status });
@@ -605,13 +636,18 @@ function contentOf(fields: Message["fields"]) {
   return { data: fields };
 }
 
-/** A receipt commits with the operation, including a handoff when no person can join. */
+/**
+ * Does a request once, and returns the ID of its conversation. A repeated
+ * request gets the conversation of the first. Copies of one request run one at
+ * a time, so each later copy finds the first.
+ */
 const acceptPost = Effect.fn("postPapRequest")(function* (
-  conversations: Conversations,
+  context: EndpointContext,
   client: AgentCard,
   request: Request,
   route: Route,
 ) {
+  const { conversations, sql, requestLocks } = context;
   const body = yield* Effect.tryPromise({
     try: () => request.text(),
     catch: () => invalidRequest("The body could not be read."),
@@ -632,33 +668,32 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   const requestIdentity = JSON.stringify([clientId, userId, agentId, post.id]);
   const deduplicationKey = `pap:${hash(requestIdentity)}`;
   const digest = hash(`${route.url.pathname}\n${body}`);
-  const findingOriginal = originalConversation(
-    conversations,
-    client,
-    deduplicationKey,
-    digest,
-    route.id,
-  );
-  const original = yield* findingOriginal;
-  if (original !== undefined) {
-    return original;
-  }
-
-  const timestamp = yield* Clock.currentTimeMillis;
-  const receipt: Receipt = (conversationId) => [
-    {
-      type: "pap.request",
-      conversationId,
-      timestamp,
+  const acceptOnce = Effect.gen(function* () {
+    const original = yield* originalConversation(
+      context,
+      client,
       deduplicationKey,
       digest,
-    },
-  ];
-  const performing = performPost(conversations, client, route, post, receipt);
-  // A concurrent retry can win the unique key. Return its receipt instead.
-  return yield* Effect.catchAll(performing, (error) =>
-    Effect.filterOrFail(findingOriginal, Predicate.isNotUndefined, () => error),
-  );
+      route.id,
+    );
+    if (original !== undefined) {
+      return original;
+    }
+    const conversationId = yield* performPost(
+      conversations,
+      client,
+      route,
+      post,
+    );
+    yield* sql`INSERT INTO pap_requests (key, digest, conversation_id)
+      VALUES (${deduplicationKey}, ${digest}, ${conversationId})`;
+    return conversationId;
+  });
+  const waitThenAccept = Effect.gen(function* () {
+    const lock = yield* RcMap.get(requestLocks, deduplicationKey);
+    return yield* lock.withPermits(1)(acceptOnce);
+  });
+  return yield* Effect.scoped(waitThenAccept);
 });
 
 /**
@@ -666,26 +701,33 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
  * has. Fails if that request was a different one.
  */
 function originalConversation(
-  conversations: Conversations,
+  { conversations, sql }: EndpointContext,
   client: AgentCard,
   deduplicationKey: string,
   digest: string,
   routeId?: ConversationId,
 ) {
   return Effect.gen(function* () {
-    const stored = yield* conversations.findReceipt(deduplicationKey);
+    const [stored] = yield* sql<{
+      digest: string;
+      conversationId: string;
+    }>`SELECT digest, conversation_id AS "conversationId" FROM pap_requests WHERE key = ${deduplicationKey}`;
     if (stored === undefined) {
       return undefined;
     }
     // The route's own conversation has already passed the owner check.
-    if (stored.conversationId !== routeId) {
-      yield* ownedConversation(conversations, client, stored.conversationId);
-    }
-    const receipt = yield* decodeStoredReceipt(stored);
-    if (receipt.digest !== digest) {
+    const original =
+      routeId !== undefined && stored.conversationId === routeId
+        ? routeId
+        : (yield* ownedConversation(
+            conversations,
+            client,
+            stored.conversationId,
+          )).id;
+    if (stored.digest !== digest) {
       return yield* new PapError({ status: 409, code: "request_id_conflict" });
     }
-    return stored.conversationId;
+    return original;
   });
 }
 
@@ -695,15 +737,18 @@ function performPost(
   client: AgentCard,
   { action, id }: Route,
   post: ClientPost,
-  receipt: Receipt,
 ) {
   return Effect.gen(function* () {
     if (action === "close") {
-      yield* conversations.close(id, client, receipt);
+      yield* conversations.close(id, client);
       return id;
     }
     if (action === "handoff") {
-      yield* conversations.record(id, receipt);
+      // No person can join, so a handoff changes nothing in an open conversation.
+      const { closed } = yield* conversations.state(id);
+      if (closed) {
+        return yield* conversationClosed();
+      }
       return id;
     }
     const fields = post.message && fieldsOf(post.message);
@@ -715,7 +760,7 @@ function performPost(
     const message = { id: post.id, sender: client, fields };
     // An owned conversation has its ID. A start gets a new one.
     const conversationId = id ?? (yield* newConversationId);
-    yield* conversations.send(conversationId, message, receipt);
+    yield* conversations.send(conversationId, message);
     return conversationId;
   });
 }

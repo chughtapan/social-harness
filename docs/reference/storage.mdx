@@ -11,16 +11,13 @@ title: Storage
 `   readonly  `[`append`](#eventstore-append)`: (`
 `     events: readonly  `[`BaseEvent`](/reference/conversations#baseevent)`[],`
 `  ) => Effect.Effect<void, SqlError.SqlError>;`
-`   readonly  `[`read`](#eventstore-read)`: (`
+`   readonly  `[`readPage`](#eventstore-readpage)`: (`
 `     params?:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
-`   readonly  `[`head`](#eventstore-head)`: Effect.Effect<string, SqlError.SqlError>;`
-`   readonly  `[`lookupKey`](#eventstore-lookupkey)`: (`
-`    key: string,`
-`  ) => Effect.Effect<`[`BaseEvent`](/reference/conversations#baseevent)` | undefined, SqlError.SqlError>;`
+`   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
 `}`
 </pre>
 
@@ -35,29 +32,20 @@ Pass a message and its completed check together.
 
 </div>
 
-<div className="reference-member" id="eventstore-read">
+<div className="reference-member" id="eventstore-readpage">
 
-`read`
+`readPage`
 
-Returns events in order, each with its cursor.
+Returns a page of up to 50 events in order, each with its cursor.
 An event with a `msgId` also carries the message it names, in `sent`.
 
 </div>
 
-<div className="reference-member" id="eventstore-head">
+<div className="reference-member" id="eventstore-lastcursor">
 
-`head`
+`lastCursor`
 
 The cursor of the last event, or "0" in an empty store.
-
-</div>
-
-<div className="reference-member" id="eventstore-lookupkey">
-
-`lookupKey`
-
-Returns the event stored with this key, if there is one.
-At most one event carries a given key.
 
 </div>
 
@@ -65,29 +53,19 @@ At most one event carries a given key.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
-`   readonly  `[`through`](#storereadeventsparams-through)`?: string;`
+`   readonly  `[`conversationId`](#storereadeventsparams-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`client`](#storereadeventsparams-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`limit`](#storereadeventsparams-limit)`?: number;`
+`   readonly  `[`after`](#storereadeventsparams-after)`?: string;`
 `}`
 </pre>
 
 Which events a read returns.
 
-<div className="reference-member" id="storereadeventsparams-cursor">
+<div className="reference-member" id="storereadeventsparams-conversationid">
 
-`cursor`
+`conversationId`
 
-Omit to start at the beginning.
-
-</div>
-
-<div className="reference-member" id="storereadeventsparams-through">
-
-`through`
-
-Returns no event after this cursor.
+Returns only events whose `conversationId` is this.
 
 </div>
 
@@ -95,14 +73,14 @@ Returns no event after this cursor.
 
 `client`
 
-Returns only the conversations this Client Agent started.
+Returns only events whose `client` is this.
 
 </div>
 
-<div className="reference-member" id="storereadeventsparams-limit">
+<div className="reference-member" id="storereadeventsparams-after">
 
-`limit`
+`after`
 
-The most events to return. Omit for a full page.
+Returns only events after this cursor. Omit to start at the beginning.
 
 </div>
