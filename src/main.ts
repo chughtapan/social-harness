@@ -90,12 +90,12 @@ function databaseUnavailable() {
   );
 }
 
-/** The rule that has the decision provider judge the fields the norms describe, if a decision provider is set. */
+/** The rule that has the decision provider judge the fields the norms describe. */
 function firewallRules() {
   return Effect.gen(function* () {
     const { decisionProvider } = yield* Settings;
     if (decisionProvider === undefined) {
-      return [];
+      return [yield* textRuleCheck({})];
     }
     const client = jevClient(decisionProvider.key, decisionProvider);
     const provider = makeDecisionProvider(client);

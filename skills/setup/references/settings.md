@@ -31,8 +31,7 @@ variable:
 The standard `OTEL_*` variables configure tracing.
 
 The daemon refuses to start when a variable is missing or invalid, when the
-norms or signatures are invalid or the norms need a decision provider that is
-not configured, when a configured OAuth issuer or the database cannot be
+norms or signatures are invalid, when a configured OAuth issuer or the database cannot be
 reached, or when the port is in use. It says which variable to fix. Restart
 the daemon to apply a change to a variable or the directory.
 
@@ -69,6 +68,9 @@ The `pap-direct` adapter serves Client Agents over the
 while the Server Agent uses MCP.
 
 ## Decision provider
+
+Without a decision provider, the server blocks a message that includes a
+described string, list or record field.
 
 A check retries twice after a failure that may be temporary, such as a rate
 limit.

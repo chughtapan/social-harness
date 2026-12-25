@@ -62,7 +62,6 @@ it(
           },
           "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
         ],
-        [directory("nested"), "norms describe"],
         [directory("broken"), "norms directory"],
         [directory("empty"), "no norm document"],
         [directory("unsigned"), "signatures directory"],

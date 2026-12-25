@@ -181,15 +181,6 @@ export function textRulesFor({ header, content }: ParsedMessage) {
   return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
 }
 
-/** Whether any message type of the norms has a text rule. */
-export function hasTextRules(norms: readonly Norm[]): boolean {
-  return norms.some(({ name, messageTypes }) =>
-    messageTypes.some(
-      (messageType) => textRulesOf(name, messageType).length > 0,
-    ),
-  );
-}
-
 /** The norms skill both adapters publish: each norm's document under its name. `documents` are the ones `norms` were compiled from, in the same order. */
 export function normsSkill(
   norms: readonly Norm[],

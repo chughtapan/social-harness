@@ -20,7 +20,6 @@ import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
 import {
   compileNorms,
-  hasTextRules,
   MESSAGE_NORM_DOCUMENT,
   type Norm,
   normsSkill,
@@ -104,8 +103,8 @@ const decisionProviderEnvironment = Config.all({
 });
 
 /**
- * The provider that judges the fields a norm describes. Required when a norm
- * gives a string, list or record field a description.
+ * The provider that judges the fields a norm describes. Without it, the
+ * server blocks a message that includes a described string, list or record field.
  *
  * @category Decision provider variables
  */
@@ -128,11 +127,6 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       ? yield* compileDocuments([MESSAGE_NORM_DOCUMENT])
       : yield* readDirectory(resolve(path));
   const decisionProvider = yield* readDecisionProvider();
-  if (hasTextRules(directory.norms) && decisionProvider === undefined) {
-    return yield* settingsError(
-      "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
-    );
-  }
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,

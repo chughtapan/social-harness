@@ -43,13 +43,15 @@ type Answering = Pick<DecisionClient, "answer">;
 /** Checks a message with these described fields. An unavailable check gives the provider's error. */
 const check = Effect.fnUntraced(function* (
   fields: readonly FieldName[],
-  provider: Answering & { readonly timeoutMilliseconds?: number },
+  provider?: Answering & { readonly timeoutMilliseconds?: number },
   minimumProbability?: number,
 ) {
   const client = agent("client");
   const rule = yield* textRuleCheck({
     minimumProbability,
-    provider: makeDecisionProvider({ timeoutMilliseconds: 5000, ...provider }),
+    provider:
+      provider &&
+      makeDecisionProvider({ timeoutMilliseconds: 5000, ...provider }),
   });
   const message = messageFrom(client, {
     norm: "asked",
@@ -87,6 +89,15 @@ const answer = ({ choice, percent }: { choice: string; percent: number }) =>
       [choice]: percent / 100,
     },
   }) satisfies Answer;
+
+it("blocks a message that includes a described field when the server has no decision provider, and allows one that includes none", () =>
+  Effect.gen(function* () {
+    expect(yield* check(["topic"])).toEqual({
+      type: "blocked",
+      feedback: [expect.stringContaining("decision provider")],
+    });
+    expect(yield* check([])).toEqual({ type: "allowed" });
+  }));
 
 it.prop(
   "allows a message when the provider finds with enough probability that each described field contains only what its description says, and otherwise tells the sender the descriptions it breaks, or those it might break",
