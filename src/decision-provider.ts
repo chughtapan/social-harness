@@ -1,8 +1,4 @@
-/**
- * @file Typed questions and answers, with transport and response validation for Jev.
- *
- * Start at {@link makeDecisionProvider}.
- */
+/** @file Typed questions and answers, with transport and response validation for Jev. */
 
 import {
   FetchHttpClient,

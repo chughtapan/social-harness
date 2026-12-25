@@ -3,8 +3,6 @@
  *
  * When a client reads its conversation, `events.ts` turns the feedback on its
  * blocked message into a `say`.
- *
- * Start at {@link firewall}.
  */
 import { Effect, Predicate } from "effect";
 import type { ConversationMessageEvent } from "./events.js";

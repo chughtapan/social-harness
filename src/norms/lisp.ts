@@ -1,4 +1,4 @@
-/** @file Parses norm declarations without evaluating them. Start at {@link readNorm}. */
+/** @file Parses norm declarations without evaluating them. */
 
 import { Either, Schema } from "effect";
 import {

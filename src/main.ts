@@ -7,8 +7,6 @@
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
- *
- * Start at {@link main}.
  */
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
@@ -41,38 +39,26 @@ import {
 /** Runs the command line, and prints an expected startup failure as one line. */
 function main() {
   const args = process.argv.slice(2);
-  const command = runCommand(args).pipe(
-    Effect.catchTag("SettingsError", ({ message }) =>
-      exitUnsuccessfully(message),
-    ),
-  );
-  NodeRuntime.runMain(command);
-}
-
-/** Runs what the command line asks for. */
-function runCommand(
-  args: readonly string[],
-): Effect.Effect<void, SettingsError> {
-  if (args.length === 1 && args[0] === "--help") {
-    return Console.log(HELP_MESSAGE);
-  }
   if (args.length === 0) {
-    return serve();
+    const serving = serve().pipe(
+      Effect.catchTag("SettingsError", ({ message }) =>
+        exitUnsuccessfully(message),
+      ),
+    );
+    NodeRuntime.runMain(serving);
+  } else if (args.length === 1 && args[0] === "--help") {
+    NodeRuntime.runMain(Console.log(HELP_MESSAGE));
+  } else {
+    NodeRuntime.runMain(exitUnsuccessfully(HELP_MESSAGE));
   }
-  return exitUnsuccessfully(HELP_MESSAGE);
 }
 
-/** The usage text, which lists the environment variables the server reads. */
+/** The usage text, which says where the settings are described. */
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
-  "SHARNESS_HOST, SHARNESS_PORT: address and port to listen on",
-  "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
-  "SHARNESS_ADAPTERS: mcp, pap and pap-direct, separated by commas",
-  "SHARNESS_DIRECTORY: directory of norms and signatures",
-  "SHARNESS_MCP_*, SHARNESS_PAP_*, SHARNESS_PAP_DIRECT_*: what each adapter reads",
-  "SHARNESS_DECISION_PROVIDER_*: the provider that judges described fields",
-  "Standard OTEL_* variables configure telemetry.",
+  "The server reads its settings from SHARNESS_* environment variables.",
+  "skills/setup/references/settings.md in this package describes them.",
 ].join("\n");
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */

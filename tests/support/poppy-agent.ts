@@ -2,8 +2,6 @@
  * @file A personal agent on this machine, as the Poppy endpoint sees one: a
  * client metadata document and key set it serves, and the Session JWTs and
  * delegations it signs. A test can sign them wrongly to see them refused.
- *
- * Start at {@link poppyAgent}.
  */
 
 import {

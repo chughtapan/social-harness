@@ -6,8 +6,6 @@
  * guarantee that every fact and field a message type names exists, that every
  * precondition can be evaluated, and that some sequence of messages starts and
  * ends an instance.
- *
- * Start at {@link compileNorms}.
  */
 
 import { Either, Record as Records } from "effect";

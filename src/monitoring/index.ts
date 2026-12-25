@@ -1,7 +1,7 @@
 /**
  * @file Monitoring, which reads the messages the firewall checked and appends
  * an alert for each finding of the signatures the settings name. It never
- * blocks a message. Start at {@link monitor}.
+ * blocks a message.
  */
 
 import { Clock, Effect, Schedule } from "effect";

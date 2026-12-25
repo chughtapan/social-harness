@@ -1,8 +1,4 @@
-/**
- * @file Shared operations on conversations between a Client Agent and the Server Agent.
- *
- * Start at {@link openConversations}.
- */
+/** @file Shared operations on conversations between a Client Agent and the Server Agent. */
 import type { SqlError } from "@effect/sql";
 import {
   Cache,

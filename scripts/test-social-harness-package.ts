@@ -1,8 +1,4 @@
-/**
- * @file Packs the package, installs the tarball in a scratch project, and checks that the installed `sharnessd` prints its usage and that a shipped example norm is the repository's.
- *
- * Start at {@link checkPackedPackage}.
- */
+/** @file Packs the package, installs the tarball in a scratch project, and checks that the installed `sharnessd` prints its usage and that a shipped example norm is the repository's. */
 import { Command, FileSystem } from "@effect/platform";
 import { NodeContext, NodeRuntime } from "@effect/platform-node";
 import { Console, Data, Effect, Schema } from "effect";
