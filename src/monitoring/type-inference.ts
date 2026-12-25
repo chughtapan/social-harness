@@ -1,4 +1,7 @@
-/** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
+/**
+ * @file Inferring the message types of a `say` from its text, by asking the
+ * decision provider. Start at {@link inferredTypesOf}.
+ */
 
 import { Clock, Effect, Record as Records, Schema } from "effect";
 import type { EventStore, Store } from "../database.js";
@@ -9,19 +12,6 @@ import type {
 import { type CheckedMessage, checkedMessage } from "../events.js";
 import { type ConversationId, type Message, senderRole } from "../messages.js";
 import { isSay, maySend, MessageTypeRef, type Norms } from "../norms/index.js";
-
-/** What monitoring needs to infer message types. */
-export interface TypeInferenceSettings {
-  readonly provider: DecisionProvider;
-  /** The norms whose message types a text can have. */
-  readonly norms: Norms["published"];
-  /** A text has the types that the provider gives at least this probability. */
-  readonly minimumProbability?: number;
-}
-
-const decodeInferredTypes = Schema.decodeUnknownSync(
-  Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
-);
 
 /**
  * The types inferred for an allowed `say`, and nothing for any other message.
@@ -53,6 +43,19 @@ export const inferredTypesOf = Effect.fnUntraced(function* (
   );
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
+
+/** What monitoring needs to infer message types. */
+export interface TypeInferenceSettings {
+  readonly provider: DecisionProvider;
+  /** The norms whose message types a text can have. */
+  readonly norms: Norms["published"];
+  /** A text has the types that the provider gives at least this probability. */
+  readonly minimumProbability?: number;
+}
+
+const decodeInferredTypes = Schema.decodeUnknownSync(
+  Schema.Struct({ messageTypes: Schema.Array(MessageTypeRef) }),
+);
 
 /** Asks which types a stored `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
@@ -89,9 +92,6 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
   return [];
 });
 
-/** One message as the provider reads it. */
-type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
-
 /** The allowed messages of the conversation, up to and including the one at `last`. */
 const conversationThrough = Effect.fnUntraced(function* (
   store: EventStore,
@@ -115,6 +115,9 @@ const conversationThrough = Effect.fnUntraced(function* (
     cursor = page.cursor;
   }
 });
+
+/** One message as the provider reads it. */
+type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
 
 /** A typed message is shown as the JSON of its fields. */
 function entryOf(message: Message): ConversationEntry {

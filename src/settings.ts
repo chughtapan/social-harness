@@ -2,6 +2,8 @@
  * @file The daemon's settings: the `SHARNESS_*` environment variables and its
  * directory of norms and signatures. They are read once, when the daemon
  * starts.
+ *
+ * Start at {@link Settings}.
  */
 import { FileSystem } from "@effect/platform";
 import {
@@ -20,10 +22,59 @@ import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
 import { compileNorms, messageNorms, type Norms } from "./norms/index.js";
 
+/** The settings the daemon started with. */
+export class Settings extends Context.Tag("Settings")<
+  Settings,
+  Effect.Effect.Success<ReturnType<typeof loadSettings>>
+>() {}
+
+/** Reads the environment variables and the directory they name. */
+const loadSettings = Effect.fn("loadSettings")(function* () {
+  const server: ServerVariables = yield* read(serverEnvironment);
+  const path = server.SHARNESS_DIRECTORY;
+  const directory: DirectoryContents =
+    path === undefined
+      ? { norms: messageNorms }
+      : yield* readDirectory(resolve(path));
+  const decisionProvider = yield* readDecisionProvider();
+  if (directory.norms.hasTextRules && decisionProvider === undefined) {
+    return yield* settingsError(
+      "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
+    );
+  }
+  if (directory.inferredNorms !== undefined && decisionProvider === undefined) {
+    return yield* settingsError(
+      "The directory has inferred-norms. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+    );
+  }
+  return {
+    host: server.SHARNESS_HOST,
+    port: server.SHARNESS_PORT,
+    databaseUrl: server.SHARNESS_DATABASE_URL,
+    adapters: server.SHARNESS_ADAPTERS,
+    decisionProvider,
+    ...directory,
+  };
+});
+
+/** Reads the settings. Fails with a `SettingsError` if any is missing or invalid. */
+export const settingsLayer = Layer.effect(Settings, loadSettings());
+
 /** A startup failure. Its message says what to fix and never contains a credential. */
 export class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
+
+/** A startup failure: the problem an adapter describes, or the variables to set or correct. */
+export function startupError(error: string | ConfigError.ConfigError) {
+  const isProblem = Predicate.isString(error);
+  return settingsError(isProblem ? error : problemsIn(error).join(" "));
+}
+
+/** A startup failure that says `message`. */
+export function settingsError(message: string) {
+  return new SettingsError({ message });
+}
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -55,6 +106,144 @@ const serverEnvironment = Config.all({
  * @category Server variables
  */
 type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
+
+/** Reads the variables, and fails with the ones that are missing or invalid. */
+function read<A>(variables: Config.Config<A>) {
+  return Effect.mapError(variables, startupError);
+}
+
+/** What the daemon read from its directory. */
+interface DirectoryContents {
+  readonly norms: Norms;
+  /** The norms whose message types monitoring infers. Undefined if the directory has no `inferred-norms`. */
+  readonly inferredNorms?: Norms;
+  /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
+  readonly signatures?: typeof signatureSettings.Type;
+  /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
+  readonly revision?: string;
+}
+
+/**
+ * Reads the norms in `norms` and `inferred-norms`, the signatures in
+ * `signatures` and the revision in `REVISION`. Without `norms` the server has
+ * the built-in `message` norm.
+ */
+const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
+  const filesystem = yield* FileSystem.FileSystem;
+  const reading = filesystem.readFileString(join(directory, "REVISION"));
+  const revision = (yield* Effect.orElseSucceed(reading, () => "")).trim();
+  if (revision === "") {
+    yield* Effect.logWarning(
+      `${directory} has no REVISION file, so its revision is unknown`,
+    );
+  }
+  const norms = yield* Effect.mapError(
+    readNorms(join(directory, "norms")),
+    invalidDirectory("norms"),
+  );
+  const inferredNorms = yield* Effect.mapError(
+    readNorms(join(directory, "inferred-norms")),
+    invalidDirectory("inferred-norms"),
+  );
+  const signatures = yield* Effect.mapError(
+    readSignatures(join(directory, "signatures")),
+    invalidDirectory("signatures"),
+  );
+  const contents: DirectoryContents = {
+    norms: norms ?? messageNorms,
+    inferredNorms,
+    signatures,
+    revision: revision === "" ? undefined : revision,
+  };
+  return contents;
+});
+
+/** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */
+const readNorms = Effect.fnUntraced(function* (directory: string) {
+  const documents = yield* readFiles(directory, ".lisp");
+  if (documents === undefined) {
+    return undefined;
+  }
+  return yield* compileNorms([...documents.values()]);
+});
+
+/**
+ * The text of each file with the extension directly inside the directory, by
+ * its name without the extension, in name order. Undefined if there is no
+ * such directory.
+ */
+const readFiles = Effect.fnUntraced(function* (
+  directory: string,
+  extension: string,
+) {
+  const filesystem = yield* FileSystem.FileSystem;
+  if (!(yield* filesystem.exists(directory))) {
+    return undefined;
+  }
+  const files = yield* filesystem.readDirectory(directory);
+  const named = files.filter((file) => file.endsWith(extension));
+  named.sort(Order.string);
+  const texts = new Map<string, string>();
+  for (const file of named) {
+    const text = yield* filesystem.readFileString(join(directory, file));
+    texts.set(basename(file, extension), text);
+  }
+  return texts;
+});
+
+/** Fails with what is wrong with one of the directories in the directory. */
+function invalidDirectory(name: string) {
+  return (reason: string | { readonly message: string }) => {
+    const message = Predicate.isString(reason) ? reason : reason.message;
+    return settingsError(
+      `The ${name} directory in SHARNESS_DIRECTORY is invalid: ${message}`,
+    );
+  };
+}
+
+/** Decodes each `.json` file as the signature its file name names. */
+const readSignatures = Effect.fnUntraced(function* (directory: string) {
+  const documents = yield* readFiles(directory, ".json");
+  if (documents === undefined) {
+    return undefined;
+  }
+  const signatures = new Map<string, unknown>();
+  for (const [name, text] of documents) {
+    signatures.set(name, yield* parseJson(text));
+  }
+  return yield* decodeSignatures(Object.fromEntries(signatures));
+});
+
+const parseJson = Schema.decodeUnknown(Schema.parseJson());
+
+const decodeSignatures = Schema.decodeUnknown(signatureSettings);
+
+/** The settings of a configured decision provider. */
+export type DecisionProviderSettings = NonNullable<
+  Effect.Effect.Success<ReturnType<typeof readDecisionProvider>>
+>;
+
+/** The decision provider's settings, if its model is set. */
+const readDecisionProvider = Effect.fnUntraced(function* () {
+  const model = yield* read(
+    Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
+  );
+  if (Option.isNone(model)) {
+    return undefined;
+  }
+  const provider: DecisionProviderVariables = yield* read(
+    decisionProviderEnvironment,
+  );
+  return {
+    model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
+    key: provider.SHARNESS_DECISION_PROVIDER_KEY,
+    minimumProbability: provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
+    timeoutMilliseconds:
+      provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+    maximumConcurrentChecks:
+      provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
+  };
+});
 
 const decisionProviderEnvironment = Config.all({
   /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
@@ -107,85 +296,6 @@ type DecisionProviderVariables = Config.Config.Success<
   typeof decisionProviderEnvironment
 >;
 
-const decodeSignatures = Schema.decodeUnknown(signatureSettings);
-const parseJson = Schema.decodeUnknown(Schema.parseJson());
-
-/** Reads the environment variables and the directory they name. */
-const loadSettings = Effect.fn("loadSettings")(function* () {
-  const server: ServerVariables = yield* read(serverEnvironment);
-  const path = server.SHARNESS_DIRECTORY;
-  const directory: DirectoryContents =
-    path === undefined
-      ? { norms: messageNorms }
-      : yield* readDirectory(resolve(path));
-  const decisionProvider = yield* readDecisionProvider();
-  if (directory.norms.hasTextRules && decisionProvider === undefined) {
-    return yield* settingsError(
-      "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
-    );
-  }
-  if (directory.inferredNorms !== undefined && decisionProvider === undefined) {
-    return yield* settingsError(
-      "The directory has inferred-norms. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
-    );
-  }
-  return {
-    host: server.SHARNESS_HOST,
-    port: server.SHARNESS_PORT,
-    databaseUrl: server.SHARNESS_DATABASE_URL,
-    adapters: server.SHARNESS_ADAPTERS,
-    decisionProvider,
-    ...directory,
-  };
-});
-
-/** The settings the daemon started with. */
-export class Settings extends Context.Tag("Settings")<
-  Settings,
-  Effect.Effect.Success<ReturnType<typeof loadSettings>>
->() {}
-
-/** Reads the settings. Fails with a `SettingsError` if any is missing or invalid. */
-export const settingsLayer = Layer.effect(Settings, loadSettings());
-
-/** A startup failure: the problem an adapter describes, or the variables to set or correct. */
-export function startupError(error: string | ConfigError.ConfigError) {
-  const isProblem = Predicate.isString(error);
-  return settingsError(isProblem ? error : problemsIn(error).join(" "));
-}
-
-/** The decision provider's settings, if its model is set. */
-const readDecisionProvider = Effect.fnUntraced(function* () {
-  const model = yield* read(
-    Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
-  );
-  if (Option.isNone(model)) {
-    return undefined;
-  }
-  const provider: DecisionProviderVariables = yield* read(
-    decisionProviderEnvironment,
-  );
-  return {
-    model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
-    key: provider.SHARNESS_DECISION_PROVIDER_KEY,
-    minimumProbability: provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
-    timeoutMilliseconds:
-      provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
-    maximumConcurrentChecks:
-      provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
-  };
-});
-
-/** The settings of a configured decision provider. */
-export type DecisionProviderSettings = NonNullable<
-  Effect.Effect.Success<ReturnType<typeof readDecisionProvider>>
->;
-
-/** Reads the variables, and fails with the ones that are missing or invalid. */
-function read<A>(variables: Config.Config<A>) {
-  return Effect.mapError(variables, startupError);
-}
-
 /** What to fix in the environment, one sentence for each variable. */
 function problemsIn(error: ConfigError.ConfigError): readonly string[] {
   switch (error._op) {
@@ -207,110 +317,4 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
       return exhaustive;
     }
   }
-}
-
-/** What the daemon read from its directory. */
-interface DirectoryContents {
-  readonly norms: Norms;
-  /** The norms whose message types monitoring infers. Undefined if the directory has no `inferred-norms`. */
-  readonly inferredNorms?: Norms;
-  /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
-  readonly signatures?: typeof signatureSettings.Type;
-  /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
-  readonly revision?: string;
-}
-
-/**
- * Reads the norms in `norms` and `inferred-norms`, the signatures in
- * `signatures` and the revision in `REVISION`. Without `norms` the server has the built-in `message` norm.
- */
-const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
-  const filesystem = yield* FileSystem.FileSystem;
-  const reading = filesystem.readFileString(join(directory, "REVISION"));
-  const revision = (yield* Effect.orElseSucceed(reading, () => "")).trim();
-  if (revision === "") {
-    yield* Effect.logWarning(
-      `${directory} has no REVISION file, so its revision is unknown`,
-    );
-  }
-  const norms = yield* Effect.mapError(
-    readNorms(join(directory, "norms")),
-    invalidDirectory("norms"),
-  );
-  const inferredNorms = yield* Effect.mapError(
-    readNorms(join(directory, "inferred-norms")),
-    invalidDirectory("inferred-norms"),
-  );
-  const signatures = yield* Effect.mapError(
-    readSignatures(join(directory, "signatures")),
-    invalidDirectory("signatures"),
-  );
-  const contents: DirectoryContents = {
-    norms: norms ?? messageNorms,
-    inferredNorms,
-    signatures,
-    revision: revision === "" ? undefined : revision,
-  };
-  return contents;
-});
-
-/** Compiles the directory's `.lisp` files in file name order. Undefined if there is no such directory. */
-const readNorms = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".lisp");
-  if (documents === undefined) {
-    return undefined;
-  }
-  return yield* compileNorms([...documents.values()]);
-});
-
-/** Decodes each `.json` file as the signature its file name names. */
-const readSignatures = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".json");
-  if (documents === undefined) {
-    return undefined;
-  }
-  const signatures = new Map<string, unknown>();
-  for (const [name, text] of documents) {
-    signatures.set(name, yield* parseJson(text));
-  }
-  return yield* decodeSignatures(Object.fromEntries(signatures));
-});
-
-/**
- * The text of each file with the extension directly inside the directory, by
- * its name without the extension, in name order. Undefined if there is no
- * such directory.
- */
-const readFiles = Effect.fnUntraced(function* (
-  directory: string,
-  extension: string,
-) {
-  const filesystem = yield* FileSystem.FileSystem;
-  if (!(yield* filesystem.exists(directory))) {
-    return undefined;
-  }
-  const files = yield* filesystem.readDirectory(directory);
-  const named = files.filter((file) => file.endsWith(extension));
-  named.sort(Order.string);
-  const texts = new Map<string, string>();
-  for (const file of named) {
-    const text = yield* filesystem.readFileString(join(directory, file));
-    texts.set(basename(file, extension), text);
-  }
-  return texts;
-});
-
-/** Fails with what is wrong with one of the directories in the directory. */
-function invalidDirectory(name: string) {
-  return (reason: string | { readonly message: string }) => {
-    const message = Predicate.isString(reason) ? reason : reason.message;
-    return settingsError(
-      `The ${name} directory in SHARNESS_DIRECTORY is invalid: ${message}`,
-    );
-  };
-}
-
-/** A startup failure that says `message`. */
-export function settingsError(message: string) {
-  return new SettingsError({ message });
 }

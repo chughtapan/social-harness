@@ -1,32 +1,12 @@
-/** @file The features a signature can read. Each measures the conversations of a Client Agent. */
+/**
+ * @file The features a signature can read. Each measures the conversations of
+ * a Client Agent. Start at {@link features}.
+ */
 
 import { Duration, Order } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
-
-/**
- * What a feature’s value is about: one Client Agent, or its use of one message type.
- *
- * @category Features and signatures
- */
-export interface MonitoringSubject {
-  readonly client: AgentCard;
-  readonly messageType?: MessageTypeRef;
-}
-
-/**
- * One value of a feature.
- *
- * @category Features and signatures
- */
-export interface MonitoringValue {
-  /** What the value is about. */
-  readonly subject: MonitoringSubject;
-  /** The value just before this observation, after older entries expired. */
-  readonly previous: number;
-  readonly value: number;
-}
 
 /**
  * A measurement kept up to date from observations.
@@ -43,8 +23,6 @@ export interface MonitoringFeature {
   ) => readonly MonitoringValue[];
 }
 
-const WINDOW = Duration.toMillis("7 days");
-
 /** The features a signature can read, by the name the settings give them. */
 export const features = {
   "client-conversation-load": clientConversationLoad,
@@ -53,22 +31,26 @@ export const features = {
 };
 
 /**
- * When each subject was counted, by the subject's text. The times of a subject
- * are in order, oldest first.
+ * One value of a feature.
+ *
+ * @category Features and signatures
  */
-type CountedTimes = Map<string, number[]>;
-
-/** An instance that no message has ended. */
-interface UnfinishedInstance {
+export interface MonitoringValue {
+  /** What the value is about. */
   readonly subject: MonitoringSubject;
-  readonly startedAt: number;
+  /** The value just before this observation, after older entries expired. */
+  readonly previous: number;
+  readonly value: number;
 }
 
-/** What `clientUnfinishedInstances` keeps between observations. */
-interface UnfinishedInstancesContext {
-  readonly countedTimes: CountedTimes;
-  /** The unfinished instances, by the text of their conversation and norm. */
-  readonly unfinished: Map<string, UnfinishedInstance>;
+/**
+ * What a feature’s value is about: one Client Agent, or its use of one message type.
+ *
+ * @category Features and signatures
+ */
+export interface MonitoringSubject {
+  readonly client: AgentCard;
+  readonly messageType?: MessageTypeRef;
 }
 
 /**
@@ -87,6 +69,12 @@ function clientConversationLoad(): MonitoringFeature {
     },
   };
 }
+
+/**
+ * When each subject was counted, by the subject's text. The times of a subject
+ * are in order, oldest first.
+ */
+type CountedTimes = Map<string, number[]>;
 
 /**
  * The number of allowed messages of each type in a client's conversations in
@@ -121,6 +109,19 @@ function clientUnfinishedInstances(): MonitoringFeature {
   return {
     observe: (observation) => countUnfinishedInstances(context, observation),
   };
+}
+
+/** What `clientUnfinishedInstances` keeps between observations. */
+interface UnfinishedInstancesContext {
+  readonly countedTimes: CountedTimes;
+  /** The unfinished instances, by the text of their conversation and norm. */
+  readonly unfinished: Map<string, UnfinishedInstance>;
+}
+
+/** An instance that no message has ended. */
+interface UnfinishedInstance {
+  readonly subject: MonitoringSubject;
+  readonly startedAt: number;
 }
 
 function countUnfinishedInstances(
@@ -206,6 +207,8 @@ function recentTimes(
   times.splice(0, expiredCount);
   return times;
 }
+
+const WINDOW = Duration.toMillis("7 days");
 
 /** A string that is the same for two equal subjects. */
 function subjectText({ client, messageType }: MonitoringSubject): string {

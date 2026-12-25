@@ -2,6 +2,8 @@
  * @file The PAP endpoint of a server in a test's own process, with the
  * server agent signed in over MCP and a personal agent that sends the
  * endpoint requests as Poppy defines them.
+ *
+ * Start at {@link inProcessPoppy}.
  */
 
 import { Effect, Schema } from "effect";
@@ -12,29 +14,6 @@ import {
   type InProcessServerOptions,
 } from "./in-process-server.js";
 import { poppyAgent, type RequestOptions } from "./poppy-agent.js";
-
-/** The PAP conversation ID in an accepted response. */
-export const conversationIdOf = (body: unknown) =>
-  Schema.decodeUnknownSync(Schema.Struct({ conversation_id: ConversationId }))(
-    body,
-  ).conversation_id;
-
-/** A PAP agent's plain text input. */
-export const text = (words: string) => ({
-  author: { type: "agent" },
-  text: words,
-});
-
-/** The public URL the endpoint is served under. No listener answers it. */
-export const POPPY_URL = "https://company.test/poppy";
-
-/** The company's identifier, which Session JWTs name as their audience. */
-export const COMPANY = "https://company.test";
-
-/** A JSON object a response carries. */
-export const JsonBody = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-);
 
 /**
  * A server, as `inProcessServer` makes it with `options`, its server agent
@@ -82,3 +61,26 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     });
   return { ...opened, alice, agent, endpoint, call, send };
 });
+
+/** The company's identifier, which Session JWTs name as their audience. */
+export const COMPANY = "https://company.test";
+
+/** The public URL the endpoint is served under. No listener answers it. */
+export const POPPY_URL = "https://company.test/poppy";
+
+/** A JSON object a response carries. */
+export const JsonBody = Schema.parseJson(
+  Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+);
+
+/** A PAP agent's plain text input. */
+export const text = (words: string) => ({
+  author: { type: "agent" },
+  text: words,
+});
+
+/** The PAP conversation ID in an accepted response. */
+export const conversationIdOf = (body: unknown) =>
+  Schema.decodeUnknownSync(Schema.Struct({ conversation_id: ConversationId }))(
+    body,
+  ).conversation_id;

@@ -23,29 +23,6 @@ export { signatureSettings } from "./signatures.js";
 /** What monitoring needs to infer message types. */
 export type { TypeInferenceSettings } from "./type-inference.js";
 
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
-const PAUSE = "1 second";
-
-/**
- * An alert in the event store.
- *
- * @category Alert event
- */
-interface MonitoringEvent extends BaseEvent, MonitoringFinding {
-  readonly type: "alert";
-  /** The signature that raised the alert. */
-  readonly signature: SignatureName;
-  /** The message at which it raised the alert. */
-  readonly msgId: MsgId;
-}
-
-/** What `monitor` keeps between pages of events. */
-interface MonitorContext {
-  readonly store: Store;
-  readonly observationsOf: ReturnType<typeof observationReader>;
-  readonly findingsAt: ReturnType<typeof signatureRunner>;
-}
-
 /**
  * Returns the monitoring to run once the server is listening. Its history
  * ends at the last event stored now. With `typeInference`, monitoring infers
@@ -65,6 +42,13 @@ export const openMonitoring = Effect.fn("openMonitoring")(function* (
   };
   return monitor(context, readHistory);
 });
+
+/** What `monitor` keeps between pages of events. */
+interface MonitorContext {
+  readonly store: Store;
+  readonly observationsOf: ReturnType<typeof observationReader>;
+  readonly findingsAt: ReturnType<typeof signatureRunner>;
+}
 
 /**
  * Runs the signatures on every event in the store. The events of the history
@@ -97,6 +81,25 @@ const monitor = Effect.fn("monitor")(function* (
   }
 });
 
+/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+const PAUSE = "1 second";
+
+/** Tries again until the database answers, and logs each failure. */
+function retried<A, E extends { readonly _tag: string }>(
+  query: Effect.Effect<A, E>,
+) {
+  const logged = Effect.tapError(query, (error) =>
+    Effect.logWarning("Monitoring could not use its database", error),
+  );
+  return logged.pipe(
+    Effect.retry({
+      schedule: Schedule.spaced(PAUSE),
+      while: (error) => error._tag === "SqlError",
+    }),
+    Effect.orDie,
+  );
+}
+
 /** Updates the features with an event, and stores an alert for each finding. A replayed event raises none. */
 const processEvent = Effect.fnUntraced(function* (
   { store, observationsOf, findingsAt }: MonitorContext,
@@ -121,18 +124,15 @@ const processEvent = Effect.fnUntraced(function* (
   }
 });
 
-/** Tries again until the database answers, and logs each failure. */
-function retried<A, E extends { readonly _tag: string }>(
-  query: Effect.Effect<A, E>,
-) {
-  const logged = Effect.tapError(query, (error) =>
-    Effect.logWarning("Monitoring could not use its database", error),
-  );
-  return logged.pipe(
-    Effect.retry({
-      schedule: Schedule.spaced(PAUSE),
-      while: (error) => error._tag === "SqlError",
-    }),
-    Effect.orDie,
-  );
+/**
+ * An alert in the event store.
+ *
+ * @category Alert event
+ */
+interface MonitoringEvent extends BaseEvent, MonitoringFinding {
+  readonly type: "alert";
+  /** The signature that raised the alert. */
+  readonly signature: SignatureName;
+  /** The message at which it raised the alert. */
+  readonly msgId: MsgId;
 }
