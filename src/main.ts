@@ -53,17 +53,12 @@ function main() {
   }
 }
 
-/** The usage text, which lists the environment variables the server reads. */
+/** The usage text, which says where the settings are described. */
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
-  "SHARNESS_HOST, SHARNESS_PORT: address and port to listen on",
-  "SHARNESS_DATABASE_URL: PostgreSQL connection URL",
-  "SHARNESS_ADAPTERS: mcp, pap and pap-direct, separated by commas",
-  "SHARNESS_DIRECTORY: directory of norms and signatures",
-  "SHARNESS_MCP_*, SHARNESS_PAP_*, SHARNESS_PAP_DIRECT_*: what each adapter reads",
-  "SHARNESS_DECISION_PROVIDER_*: the provider that judges described fields",
-  "Standard OTEL_* variables configure telemetry.",
+  "The server reads its settings from SHARNESS_* environment variables.",
+  "skills/setup/references/settings.md in this package describes them.",
 ].join("\n");
 
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
