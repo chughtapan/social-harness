@@ -174,25 +174,27 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
 /** A subscription without a cursor starts after the last event in the store. */
-const checkSubscription = Effect.fnUntraced(function* (
+function checkSubscription(
   conversations: Conversations,
   principal: string | null,
   cursor: string | null,
   maxEvents: number,
   conversationId?: ConversationId,
 ) {
-  const subscriber = yield* decodePrincipal(principal);
-  if (cursor === null) {
-    const latest = yield* conversations.latest;
-    return { events: [], cursor: latest, hasMore: false };
-  }
-  return yield* readEventResult(
-    conversations,
-    subscriber,
-    { conversationId, cursor },
-    maxEvents,
-  );
-});
+  return Effect.gen(function* () {
+    const subscriber = yield* decodePrincipal(principal);
+    if (cursor === null) {
+      const latest = yield* conversations.latest;
+      return { events: [], cursor: latest, hasMore: false };
+    }
+    return yield* readEventResult(
+      conversations,
+      subscriber,
+      { conversationId, cursor },
+      maxEvents,
+    );
+  });
+}
 
 const decodePrincipal = Schema.decodeUnknown(Schema.parseJson(Participant));
 
@@ -319,38 +321,45 @@ const CLOSE_CONVERSATION = {
   outputSchema: standardSchema(conversationReference),
 };
 
-const sendMessage = Effect.fnUntraced(function* (
+function sendMessage(
   conversations: Conversations,
   sender: Participant,
   { conversationId, message: fields }: SendInput,
 ) {
-  const id = yield* newMsgId;
-  const message = { id, sender, fields };
-  const sendingIn = yield* conversationToSendIn(conversations, conversationId);
-  const result = yield* conversations.send(sendingIn, message);
-  // A Client Agent reads the feedback as a reply in the conversation.
-  if (result.type === "blocked" && sender === "server") {
-    return yield* new MessageBlocked({ feedback: result.feedback });
-  }
-  return { conversationId: sendingIn };
-});
+  return Effect.gen(function* () {
+    const id = yield* newMsgId;
+    const message = { id, sender, fields };
+    const sendingIn = yield* conversationToSendIn(
+      conversations,
+      conversationId,
+    );
+    const result = yield* conversations.send(sendingIn, message);
+    // A Client Agent reads the feedback as a reply in the conversation.
+    if (result.type === "blocked" && sender === "server") {
+      return yield* new MessageBlocked({ feedback: result.feedback });
+    }
+    return { conversationId: sendingIn };
+  });
+}
 
 type SendInput = typeof sendInput.Type;
 
 /** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
-const conversationToSendIn = Effect.fnUntraced(function* (
+function conversationToSendIn(
   conversations: Conversations,
   conversationId?: ConversationId,
 ) {
-  if (conversationId === undefined) {
-    return yield* newConversationId;
-  }
-  const { client } = yield* conversations.state(conversationId);
-  if (client === undefined) {
-    return yield* new ConversationError({ type: "unknown_conversation" });
-  }
-  return conversationId;
-});
+  return Effect.gen(function* () {
+    if (conversationId === undefined) {
+      return yield* newConversationId;
+    }
+    const { client } = yield* conversations.state(conversationId);
+    if (client === undefined) {
+      return yield* new ConversationError({ type: "unknown_conversation" });
+    }
+    return conversationId;
+  });
+}
 
 /** The firewall blocked the Server Agent's message. */
 class MessageBlocked extends Data.TaggedError("MessageBlocked")<{

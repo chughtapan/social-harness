@@ -144,37 +144,38 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
 });
 
 /** Compiles the directory's `.lisp` files in file name order. */
-const readNorms = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".lisp");
-  if (documents === undefined) {
-    return messageNorms;
-  }
-  return yield* compileNorms([...documents.values()]);
-});
+function readNorms(directory: string) {
+  return Effect.gen(function* () {
+    const documents = yield* readFiles(directory, ".lisp");
+    if (documents === undefined) {
+      return messageNorms;
+    }
+    return yield* compileNorms([...documents.values()]);
+  });
+}
 
 /**
  * The text of each file with the extension directly inside the directory, by
  * its name without the extension, in name order. Undefined if there is no
  * such directory.
  */
-const readFiles = Effect.fnUntraced(function* (
-  directory: string,
-  extension: string,
-) {
-  const filesystem = yield* FileSystem.FileSystem;
-  if (!(yield* filesystem.exists(directory))) {
-    return undefined;
-  }
-  const files = yield* filesystem.readDirectory(directory);
-  const named = files.filter((file) => file.endsWith(extension));
-  named.sort(Order.string);
-  const texts = new Map<string, string>();
-  for (const file of named) {
-    const text = yield* filesystem.readFileString(join(directory, file));
-    texts.set(basename(file, extension), text);
-  }
-  return texts;
-});
+function readFiles(directory: string, extension: string) {
+  return Effect.gen(function* () {
+    const filesystem = yield* FileSystem.FileSystem;
+    if (!(yield* filesystem.exists(directory))) {
+      return undefined;
+    }
+    const files = yield* filesystem.readDirectory(directory);
+    const named = files.filter((file) => file.endsWith(extension));
+    named.sort(Order.string);
+    const texts = new Map<string, string>();
+    for (const file of named) {
+      const text = yield* filesystem.readFileString(join(directory, file));
+      texts.set(basename(file, extension), text);
+    }
+    return texts;
+  });
+}
 
 /** Fails with what is wrong with the `norms` or `signatures` directory. */
 function invalidDirectory(name: string) {
@@ -187,43 +188,48 @@ function invalidDirectory(name: string) {
 }
 
 /** Decodes each `.json` file as the signature its file name names. */
-const readSignatures = Effect.fnUntraced(function* (directory: string) {
-  const documents = yield* readFiles(directory, ".json");
-  if (documents === undefined) {
-    return undefined;
-  }
-  const signatures = new Map<string, unknown>();
-  for (const [name, text] of documents) {
-    signatures.set(name, yield* parseJson(text));
-  }
-  return yield* decodeSignatures(Object.fromEntries(signatures));
-});
+function readSignatures(directory: string) {
+  return Effect.gen(function* () {
+    const documents = yield* readFiles(directory, ".json");
+    if (documents === undefined) {
+      return undefined;
+    }
+    const signatures = new Map<string, unknown>();
+    for (const [name, text] of documents) {
+      signatures.set(name, yield* parseJson(text));
+    }
+    return yield* decodeSignatures(Object.fromEntries(signatures));
+  });
+}
 
 const parseJson = Schema.decodeUnknown(Schema.parseJson());
 
 const decodeSignatures = Schema.decodeUnknown(signatureSettings);
 
 /** The decision provider's settings, if its model is set. */
-const readDecisionProvider = Effect.fnUntraced(function* () {
-  const model = yield* read(
-    Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
-  );
-  if (Option.isNone(model)) {
-    return undefined;
-  }
-  const provider: DecisionProviderVariables = yield* read(
-    decisionProviderEnvironment,
-  );
-  return {
-    model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
-    key: provider.SHARNESS_DECISION_PROVIDER_KEY,
-    minimumProbability: provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
-    timeoutMilliseconds:
-      provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
-    maximumConcurrentChecks:
-      provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
-  };
-});
+function readDecisionProvider() {
+  return Effect.gen(function* () {
+    const model = yield* read(
+      Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
+    );
+    if (Option.isNone(model)) {
+      return undefined;
+    }
+    const provider: DecisionProviderVariables = yield* read(
+      decisionProviderEnvironment,
+    );
+    return {
+      model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
+      key: provider.SHARNESS_DECISION_PROVIDER_KEY,
+      minimumProbability:
+        provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
+      timeoutMilliseconds:
+        provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+      maximumConcurrentChecks:
+        provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
+    };
+  });
+}
 
 const decisionProviderEnvironment = Config.all({
   /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */

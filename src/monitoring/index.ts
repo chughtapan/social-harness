@@ -84,35 +84,37 @@ function retried<A, E extends { readonly _tag: string }>(
 }
 
 /** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
-const processPage = Effect.fnUntraced(function* (
+function processPage(
   { observationOf, findingsAt }: MonitorContext,
   events: readonly BaseEvent[],
   replaying: boolean,
 ) {
-  const alerts: MonitoringEvent[] = [];
-  for (const event of events) {
-    const observation = observationOf(event);
-    if (observation === undefined) {
-      continue;
+  return Effect.gen(function* () {
+    const alerts: MonitoringEvent[] = [];
+    for (const event of events) {
+      const observation = observationOf(event);
+      if (observation === undefined) {
+        continue;
+      }
+      const findings = findingsAt(observation);
+      if (replaying || findings.length === 0) {
+        continue;
+      }
+      const { conversationId, message } = observation;
+      const timestamp = yield* Clock.currentTimeMillis;
+      for (const finding of findings) {
+        alerts.push({
+          type: "alert",
+          conversationId,
+          timestamp,
+          msgId: message.id,
+          ...finding,
+        });
+      }
     }
-    const findings = findingsAt(observation);
-    if (replaying || findings.length === 0) {
-      continue;
-    }
-    const { conversationId, message } = observation;
-    const timestamp = yield* Clock.currentTimeMillis;
-    for (const finding of findings) {
-      alerts.push({
-        type: "alert",
-        conversationId,
-        timestamp,
-        msgId: message.id,
-        ...finding,
-      });
-    }
-  }
-  return alerts;
-});
+    return alerts;
+  });
+}
 
 /**
  * An alert in the event store.

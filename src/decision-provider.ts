@@ -136,32 +136,36 @@ interface RequestQuestion {
   readonly criteria: Readonly<Record<string, string>>;
 }
 
-const answerQuestions = Effect.fnUntraced(function* <
-  Q extends Record<string, ChoiceQuestion>,
->(client: DecisionClient, state: Record<string, JsonValue>, questions: Q) {
-  const request: DecisionRequest = {
-    state: JSON.stringify(state),
-    questions: Records.map(questions, requestQuestion),
-  };
-  const response = yield* Effect.suspend(() => client.answer(request)).pipe(
-    Effect.retry({
-      times: 2,
-      schedule: Schedule.exponential("250 millis"),
-      while: (error) => error.transient,
-    }),
-    Effect.timeoutFail({
-      duration: client.timeoutMilliseconds,
-      onTimeout: () => new DecisionProviderError({ transient: false }),
-    }),
-  );
-  const answers = Records.map(questions, ({ options }: ChoiceQuestion, id) =>
-    choiceAnswer(options, response.answers[id]),
-  );
-  if (!isComplete(questions, answers)) {
-    return yield* new DecisionProviderError({ transient: false });
-  }
-  return answers;
-});
+function answerQuestions<Q extends Record<string, ChoiceQuestion>>(
+  client: DecisionClient,
+  state: Record<string, JsonValue>,
+  questions: Q,
+) {
+  return Effect.gen(function* () {
+    const request: DecisionRequest = {
+      state: JSON.stringify(state),
+      questions: Records.map(questions, requestQuestion),
+    };
+    const response = yield* Effect.suspend(() => client.answer(request)).pipe(
+      Effect.retry({
+        times: 2,
+        schedule: Schedule.exponential("250 millis"),
+        while: (error) => error.transient,
+      }),
+      Effect.timeoutFail({
+        duration: client.timeoutMilliseconds,
+        onTimeout: () => new DecisionProviderError({ transient: false }),
+      }),
+    );
+    const answers = Records.map(questions, ({ options }: ChoiceQuestion, id) =>
+      choiceAnswer(options, response.answers[id]),
+    );
+    if (!isComplete(questions, answers)) {
+      return yield* new DecisionProviderError({ transient: false });
+    }
+    return answers;
+  });
+}
 
 function requestQuestion(question: ChoiceQuestion): RequestQuestion {
   const { type, instructions, options } = question;
@@ -264,27 +268,29 @@ export type DecisionResponse = typeof decisionResponse.Type;
 const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
 
 /** Reads the body as text, and fails once it passes the largest size. */
-const readBody = Effect.fnUntraced(function* (
-  response: HttpClientResponse.HttpClientResponse,
-) {
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let text = "";
-  const readChunk = Effect.fnUntraced(function* (chunk: Uint8Array) {
-    bytes += chunk.byteLength;
-    if (bytes > MAXIMUM_RESPONSE_BYTES) {
-      return yield* new DecisionProviderError({ transient: false });
+function readBody(response: HttpClientResponse.HttpClientResponse) {
+  return Effect.gen(function* () {
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    let text = "";
+    function readChunk(chunk: Uint8Array) {
+      return Effect.gen(function* () {
+        bytes += chunk.byteLength;
+        if (bytes > MAXIMUM_RESPONSE_BYTES) {
+          return yield* new DecisionProviderError({ transient: false });
+        }
+        text += decoder.decode(chunk, { stream: true });
+      });
     }
-    text += decoder.decode(chunk, { stream: true });
+    const reading = Stream.runForEach(response.stream, readChunk);
+    yield* Effect.catchTag(reading, "ResponseError", (error) =>
+      error.reason === "EmptyBody"
+        ? Effect.void
+        : new DecisionProviderError({ transient: true }),
+    );
+    return text + decoder.decode();
   });
-  const reading = Stream.runForEach(response.stream, readChunk);
-  yield* Effect.catchTag(reading, "ResponseError", (error) =>
-    error.reason === "EmptyBody"
-      ? Effect.void
-      : new DecisionProviderError({ transient: true }),
-  );
-  return text + decoder.decode();
-});
+}
 
 /** The largest response body that is read, in bytes. */
 const MAXIMUM_RESPONSE_BYTES = 1_048_576;
