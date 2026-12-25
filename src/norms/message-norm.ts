@@ -4,7 +4,7 @@
  */
 import { Schema } from "effect";
 
-/** The document of the built-in `message` norm. A server publishes it when its directory has no `norms`. */
+/** The document of the built-in `message` norm. */
 export const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
 (message say :sender either
   (field text :type string)

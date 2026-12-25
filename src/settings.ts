@@ -21,9 +21,7 @@ import { signatureSettings } from "./monitoring/index.js";
 import {
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
-  type Norm,
   normsSkill,
-  type NormsSkill,
 } from "./norms/index.js";
 
 const serverEnvironment = Config.all({
@@ -41,12 +39,17 @@ const serverEnvironment = Config.all({
     Config.literal("mcp", "pap", "pap-direct")(),
     "SHARNESS_ADAPTERS",
   ),
-  /**
-   * Optional. The directory of norms and signatures. Without it, the server
-   * has the built-in `message` norm and no signatures.
-   */
+  /** Optional. The directory of norms and signatures. */
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
+  ),
+  /** Default false. Whether monitoring infers the message types of a `say`. */
+  SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
+    "SHARNESS_INFER_MESSAGE_TYPES",
+  ).pipe(Config.withDefault(false)),
+  /** Default true. Whether the server publishes the built-in `message` norm. */
+  SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
+    Config.withDefault(true),
   ),
 });
 
@@ -122,17 +125,30 @@ export class Settings extends Context.Tag("Settings")<
 const loadSettings = Effect.fn("loadSettings")(function* () {
   const server: ServerVariables = yield* read(serverEnvironment);
   const path = server.SHARNESS_DIRECTORY;
-  const directory: DirectoryContents =
+  const { normDocuments, ...directory }: DirectoryContents =
     path === undefined
-      ? yield* compileDocuments([MESSAGE_NORM_DOCUMENT])
+      ? { normDocuments: [] }
       : yield* readDirectory(resolve(path));
+  const builtIn = server.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM_DOCUMENT] : [];
+  const norms = yield* Effect.mapError(
+    compileNorms([...builtIn, ...normDocuments]),
+    (reason) => settingsError(`The norms are invalid: ${reason}`),
+  );
   const decisionProvider = yield* readDecisionProvider();
+  if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
+    return yield* settingsError(
+      "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+    );
+  }
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
     databaseUrl: server.SHARNESS_DATABASE_URL,
     adapters: server.SHARNESS_ADAPTERS,
     decisionProvider,
+    inferMessageTypes: server.SHARNESS_INFER_MESSAGE_TYPES,
+    norms,
+    skill: normsSkill(norms),
     ...directory,
   };
 });
@@ -163,9 +179,8 @@ function read<A>(variables: Config.Config<A>) {
 
 /** What the daemon read from its directory. */
 interface DirectoryContents {
-  readonly norms: readonly Norm[];
-  /** The skill that publishes the norm documents. */
-  readonly skill: NormsSkill;
+  /** The texts of the `.lisp` files in `norms`, in file name order. */
+  readonly normDocuments: readonly string[];
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
   readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
@@ -173,8 +188,8 @@ interface DirectoryContents {
 }
 
 /**
- * Reads the norms in `norms`, the signatures in `signatures` and the revision
- * in `REVISION`. Without `norms` the server has the built-in `message` norm.
+ * Reads the norm documents in `norms`, the signatures in `signatures` and the
+ * revision in `REVISION`.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -185,38 +200,21 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const norms = yield* readNorms(join(directory, "norms"));
+  const documents = yield* Effect.mapError(
+    readFiles(join(directory, "norms"), ".lisp"),
+    invalidDirectory("norms"),
+  );
   const signatures = yield* Effect.mapError(
     readSignatures(join(directory, "signatures")),
     invalidDirectory("signatures"),
   );
   const contents: DirectoryContents = {
-    ...norms,
+    normDocuments: [...(documents?.values() ?? [])],
     signatures,
     revision: revision === "" ? undefined : revision,
   };
   return contents;
 });
-
-/** Compiles the directory's `.lisp` files in file name order. Without the directory, compiles the built-in `message` norm. */
-function readNorms(directory: string) {
-  return Effect.gen(function* () {
-    const files = yield* Effect.mapError(
-      readFiles(directory, ".lisp"),
-      invalidDirectory("norms"),
-    );
-    const documents = files ? [...files.values()] : [MESSAGE_NORM_DOCUMENT];
-    return yield* compileDocuments(documents);
-  });
-}
-
-/** The norms the documents compile to, and the skill that publishes the documents. */
-function compileDocuments(documents: readonly string[]) {
-  return Effect.gen(function* () {
-    const norms = yield* compileNorms(documents);
-    return { norms, skill: normsSkill(norms, documents) };
-  }).pipe(Effect.mapError(invalidDirectory("norms")));
-}
 
 /**
  * The text of each file with the extension directly inside the directory, by
