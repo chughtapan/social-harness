@@ -1,4 +1,4 @@
-/** @file Authentication of MCP callers, by a local token or an OAuth issuer. */
+/** @file Authentication of MCP callers, by a local token or an OAuth issuer. Start at {@link mcpAuthentication}. */
 import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/client";
 import {
   type BearerAuthMiddlewareOptions,
@@ -10,25 +10,24 @@ import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { Clock, Config, Effect, Either, Redacted, Schema } from "effect";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
-const localEnvironment = Config.all({
-  /**
-   * Each subject and its bearer token, as `subject=token` pairs separated by
-   * commas. It includes the Server Agent's subject. Each token is nonempty
-   * and distinct.
-   */
-  SHARNESS_MCP_LOCAL_TOKENS: Config.redacted(
-    Config.nonEmptyString("SHARNESS_MCP_LOCAL_TOKENS"),
-  ),
+/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
+export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
+  authentication: AuthenticationSetting,
+  host: string,
+  port: number,
+  serverSubject: string,
+) {
+  if ("mode" in authentication) {
+    const { tokens } = authentication;
+    return yield* localAuthentication(tokens, host, port, serverSubject);
+  }
+  return yield* oauthAuthentication(authentication);
 });
 
-const oauthEnvironment = Config.all({
-  /** The OAuth issuer's URL. */
-  SHARNESS_MCP_OAUTH_ISSUER: Config.nonEmptyString("SHARNESS_MCP_OAUTH_ISSUER"),
-  /** The URL of the daemon's `/mcp` endpoint. */
-  SHARNESS_MCP_OAUTH_RESOURCE: Config.url("SHARNESS_MCP_OAUTH_RESOURCE"),
-  /** The scope an access token must carry. */
-  SHARNESS_MCP_OAUTH_SCOPE: Config.nonEmptyString("SHARNESS_MCP_OAUTH_SCOPE"),
-});
+/** How MCP callers prove who they are. */
+type AuthenticationSetting = Config.Config.Success<
+  typeof authenticationSetting
+>;
 
 const serverAgentEnvironment = Config.all({
   /** The subject of the Server Agent's access token. Every other subject is a Client Agent's user. */
@@ -45,6 +44,17 @@ const serverAgentEnvironment = Config.all({
  */
 type McpVariables = Config.Config.Success<typeof serverAgentEnvironment>;
 
+const localEnvironment = Config.all({
+  /**
+   * Each subject and its bearer token, as `subject=token` pairs separated by
+   * commas. It includes the Server Agent's subject. Each token is nonempty
+   * and distinct.
+   */
+  SHARNESS_MCP_LOCAL_TOKENS: Config.redacted(
+    Config.nonEmptyString("SHARNESS_MCP_LOCAL_TOKENS"),
+  ),
+});
+
 /**
  * Tokens from the environment, for a local experiment. The host is
  * `127.0.0.1` or `::1`, and the tokens expire one hour after startup. When
@@ -54,14 +64,6 @@ type McpVariables = Config.Config.Success<typeof serverAgentEnvironment>;
  */
 type McpLocalVariables = Config.Config.Success<typeof localEnvironment>;
 
-/**
- * Access tokens the issuer signed with RS256 for the resource, with the
- * claims `sub`, `client_id` and `agent_id`.
- *
- * @category MCP variables
- */
-type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
-
 const localSetting = Config.map(
   localEnvironment,
   (local: McpLocalVariables) => ({
@@ -69,6 +71,23 @@ const localSetting = Config.map(
     tokens: local.SHARNESS_MCP_LOCAL_TOKENS,
   }),
 );
+
+const oauthEnvironment = Config.all({
+  /** The OAuth issuer's URL. */
+  SHARNESS_MCP_OAUTH_ISSUER: Config.nonEmptyString("SHARNESS_MCP_OAUTH_ISSUER"),
+  /** The URL of the daemon's `/mcp` endpoint. */
+  SHARNESS_MCP_OAUTH_RESOURCE: Config.url("SHARNESS_MCP_OAUTH_RESOURCE"),
+  /** The scope an access token must carry. */
+  SHARNESS_MCP_OAUTH_SCOPE: Config.nonEmptyString("SHARNESS_MCP_OAUTH_SCOPE"),
+});
+
+/**
+ * Access tokens the issuer signed with RS256 for the resource, with the
+ * claims `sub`, `client_id` and `agent_id`.
+ *
+ * @category MCP variables
+ */
+type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
 
 const oauthSetting = Config.map(
   oauthEnvironment,
@@ -81,11 +100,6 @@ const oauthSetting = Config.map(
 
 const authenticationSetting = Config.orElse(localSetting, () => oauthSetting);
 
-/** How MCP callers prove who they are. */
-type AuthenticationSetting = Config.Config.Success<
-  typeof authenticationSetting
->;
-
 /** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
 export const mcpSetting = Config.zipWith(
   serverAgentEnvironment,
@@ -95,33 +109,6 @@ export const mcpSetting = Config.zipWith(
     authentication,
   }),
 );
-
-const LOCAL_ISSUER = "urn:social-harness:local";
-const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
-
-const isVerifiedClaims = Schema.is(
-  Schema.Struct({
-    sub: Schema.NonEmptyString,
-    client_id: Schema.NonEmptyString,
-    agent_id: Schema.NonEmptyString,
-    exp: Schema.optional(Schema.Number),
-    scope: Schema.optional(Schema.String),
-  }),
-);
-
-/** Supplies the MCP bearer check and the issuer used to derive agent identities. */
-export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
-  authentication: AuthenticationSetting,
-  host: string,
-  port: number,
-  serverSubject: string,
-) {
-  if ("mode" in authentication) {
-    const { tokens } = authentication;
-    return yield* localAuthentication(tokens, host, port, serverSubject);
-  }
-  return yield* oauthAuthentication(authentication);
-});
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
@@ -158,6 +145,10 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
     metadataRouter: undefined,
   };
 });
+
+const LOCAL_ISSUER = "urn:social-harness:local";
+
+const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
 
 /** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
 function readLocalTokens(tokens: Redacted.Redacted) {
@@ -262,6 +253,16 @@ async function verifyOAuthToken(
     extra: { issuer, subject: claims.sub, agentId: claims.agent_id },
   };
 }
+
+const isVerifiedClaims = Schema.is(
+  Schema.Struct({
+    sub: Schema.NonEmptyString,
+    client_id: Schema.NonEmptyString,
+    agent_id: Schema.NonEmptyString,
+    exp: Schema.optional(Schema.Number),
+    scope: Schema.optional(Schema.String),
+  }),
+);
 
 function invalidToken() {
   return new OAuthError(OAuthErrorCode.InvalidToken, "Invalid token");

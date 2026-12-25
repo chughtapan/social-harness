@@ -4,30 +4,26 @@ title: Firewall
 
 ## Firewall rules
 
-### `FirewallAllowedResult`
+### `FirewallRule`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedResult</span>` {`
-`  readonly type: "allowed";`
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
+`  `[`check`](#firewallrule-check)`(`
+`     sent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
+`     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
+`  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
 `}`
 </pre>
 
-### `FirewallBlockedResult`
+The firewall is itself a rule. It runs its rules in order until one blocks.
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
+<div className="reference-member" id="firewallrule-check">
 
-### `FirewallResult`
+`check`
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FirewallResult</span>`  =  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
-</pre>
+Allows or blocks a message before it reaches its recipient.
 
-A completed check either permits delivery or explains what the sender can correct.
+</div>
 
 ### `FirewallCtx`
 
@@ -57,26 +53,30 @@ All active instances in the conversation.
 
 </div>
 
-### `FirewallRule`
+### `FirewallResult`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
-`  `[`check`](#firewallrule-check)`(`
-`     sent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
-`     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
-`  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
+<span className="reference-keyword">type</span> <span className="reference-name">FirewallResult</span>`  =  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
+</pre>
+
+A completed check either permits delivery or explains what the sender can correct.
+
+### `FirewallAllowedResult`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedResult</span>` {`
+`  readonly type: "allowed";`
 `}`
 </pre>
 
-The firewall is itself a rule. It runs its rules in order until one blocks.
+### `FirewallBlockedResult`
 
-<div className="reference-member" id="firewallrule-check">
-
-`check`
-
-Allows or blocks a message before it reaches its recipient.
-
-</div>
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedResult</span>` {`
+`  readonly type: "blocked";`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
 
 ## Firewall events
 
