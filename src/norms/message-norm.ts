@@ -2,18 +2,13 @@
  * @file The built-in `message` norm. Its one message type, `say`, carries
  * plain text.
  */
-import { Either, Schema } from "effect";
-import { compileNorms } from "./compiler.js";
+import { Schema } from "effect";
 
-const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
+/** The document of the built-in `message` norm. */
+export const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
 (message say :sender either
   (field text :type string)
   (effect (start-instance) (end-instance)))`;
-
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
-export const messageNorms = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-);
 
 const Say = Schema.Struct({
   norm: Schema.Literal("message"),

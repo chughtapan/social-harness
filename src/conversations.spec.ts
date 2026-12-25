@@ -16,7 +16,7 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, messageNorms } from "./norms/index.js";
+import { compileNorms, MESSAGE_NORM_DOCUMENT } from "./norms/index.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
@@ -24,10 +24,7 @@ const twoNorms = ["left", "right"].map(
 (message close :sender server (effect (end-instance)))`,
 );
 const norms = Either.getOrThrow(
-  compileNorms([
-    ...messageNorms.published.map(({ document }) => document),
-    ...twoNorms,
-  ]),
+  compileNorms([MESSAGE_NORM_DOCUMENT, ...twoNorms]),
 );
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */

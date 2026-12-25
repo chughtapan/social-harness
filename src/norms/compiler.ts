@@ -65,8 +65,9 @@ export function compileNorms(
       return yield* Either.left("there is no norm document");
     }
     const names = norms.map((norm) => norm.name);
-    if (hasDuplicates(names)) {
-      return yield* Either.left("two documents name the same norm");
+    const repeated = names.find((name, index) => names.indexOf(name) !== index);
+    if (repeated !== undefined) {
+      return yield* Either.left(`two documents name the norm ${repeated}`);
     }
     return publishNorms(norms);
   });
