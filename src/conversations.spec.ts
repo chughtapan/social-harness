@@ -312,11 +312,11 @@ it.prop(
           })),
         );
       const send = (author: SignedIn, text: string) =>
-        callTool(author, "send_message", {
-          conversationId,
-          message: say(text),
+        Effect.gen(function* () {
+          const message = say(text);
+          yield* callTool(author, "send_message", { conversationId, message });
+          return [text];
         }).pipe(
-          Effect.as([text]),
           Effect.catchIf(
             ({ reason }) => reason === "unavailable",
             () => Effect.succeed([]),

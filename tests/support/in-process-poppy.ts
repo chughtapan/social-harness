@@ -7,7 +7,10 @@
 import { Effect, Schema } from "effect";
 import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
 import { ConversationId } from "../../src/messages.js";
-import { inProcessServer } from "./in-process-server.js";
+import {
+  inProcessServer,
+  type InProcessServerOptions,
+} from "./in-process-server.js";
 import { poppyAgent, type Signing } from "./poppy-agent.js";
 
 /** The PAP conversation ID in an accepted response. */
@@ -35,6 +38,13 @@ export interface Answered {
   readonly body: Readonly<Record<string, unknown>> | null;
 }
 
+/** Who sends a request, what it carries and how it is signed. */
+interface CallOptions {
+  readonly userId?: string;
+  readonly body?: object;
+  readonly signing?: Signing;
+}
+
 /** A JSON object a response carries. */
 export const JsonBody = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
@@ -47,7 +57,7 @@ export const JsonBody = Schema.parseJson(
  * signed as `signing` says.
  */
 export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
-  options: Parameters<typeof inProcessServer>[0] = {},
+  options: InProcessServerOptions = {},
 ) {
   const opened = yield* inProcessServer(options);
   const alice = yield* opened.signInAs("alice");
@@ -64,31 +74,31 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));
-      const result = yield* Effect.tryPromise(() => response.text());
+      const received = yield* Effect.tryPromise(() => response.text());
+      const body =
+        received === ""
+          ? null
+          : yield* Schema.decodeUnknown(JsonBody)(received);
       const answered: Answered = {
         status: response.status,
         retryAfter: response.headers.get("retry-after"),
-        body:
-          result === "" ? null : yield* Schema.decodeUnknown(JsonBody)(result),
+        body,
       };
       return answered;
     }).pipe(Effect.orDie);
   const call = (
     method: string,
     path: string,
-    {
-      userId = "user-one",
-      body,
-      signing,
-    }: {
-      readonly userId?: string;
-      readonly body?: object;
-      readonly signing?: Signing;
-    } = {},
+    { userId = "user-one", body, signing }: CallOptions = {},
   ) =>
-    Effect.flatMap(
-      agent.request(method, `${POPPY_URL}${path}`, { userId, body, signing }),
-      send,
-    );
+    Effect.gen(function* () {
+      const url = `${POPPY_URL}${path}`;
+      const request = yield* agent.request(method, url, {
+        userId,
+        body,
+        signing,
+      });
+      return yield* send(request);
+    });
   return { ...opened, alice, agent, endpoint, call, send };
 });

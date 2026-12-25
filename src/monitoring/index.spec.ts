@@ -81,15 +81,15 @@ const expectAlerts = Effect.fn(function* ({
   const appended = sql<{ alert: object }>`
     SELECT payload || jsonb_build_object('conversationId', conversation_id) AS alert
     FROM events WHERE payload ->> 'type' = 'alert' ORDER BY position`;
-  const rows = yield* appended.pipe(
-    Effect.repeat({
+  const settled = Effect.gen(function* () {
+    yield* Effect.repeat(appended, {
       until: (found) => found.length >= alerts.length,
       schedule: Schedule.spaced("50 millis"),
-    }),
-    Effect.zipRight(Effect.sleep("100 millis")),
-    Effect.zipRight(appended),
-    Effect.timeout("10 seconds"),
-  );
+    });
+    yield* Effect.sleep("100 millis");
+    return yield* appended;
+  });
+  const rows = yield* Effect.timeout(settled, "10 seconds");
   expect(rows.map(({ alert }) => alert)).toEqual(alerts);
 });
 

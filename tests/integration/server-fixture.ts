@@ -149,9 +149,17 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
     return;
   }
   running.child.kill("SIGTERM");
+  const exited = Effect.gen(function* () {
+    yield* waitForExit(running);
+    return true;
+  });
+  const graceEnded = Effect.gen(function* () {
+    yield* Effect.sleep(SHUTDOWN_TIMEOUT);
+    return false;
+  });
   const stopped = yield* Effect.raceFirst(
-    waitForExit(running).pipe(Effect.as(true), Effect.interruptible),
-    Effect.sleep(SHUTDOWN_TIMEOUT).pipe(Effect.as(false), Effect.interruptible),
+    Effect.interruptible(exited),
+    Effect.interruptible(graceEnded),
   );
   if (!stopped) {
     running.child.kill("SIGKILL");
@@ -182,11 +190,14 @@ const managedProcess = Effect.fn("managedProcess")(function* (
   child.stderr.setEncoding("utf8").on("data", collect);
   const running: RunningProcess = { child, logs: () => output };
   yield* Effect.addFinalizer((exit) =>
-    Exit.isFailure(exit)
-      ? Console.error(
+    Effect.gen(function* () {
+      if (Exit.isFailure(exit)) {
+        yield* Console.error(
           `${basename(executable)} (pid ${child.pid}) output when the trace failed:\n${output}`,
-        ).pipe(Effect.zipRight(stopProcess(running)))
-      : stopProcess(running),
+        );
+      }
+      yield* stopProcess(running);
+    }),
   );
   return running;
 }, Effect.uninterruptible);
@@ -369,22 +380,27 @@ export const sharedServer = Effect.fn("sharedServer")(function* (
         Effect.map(Redacted.make),
         Effect.mapError(failed(`could not issue a token for ${owner}`)),
       );
+  const start = Effect.fn("start")(function* () {
+    const running = yield* spawned;
+    yield* awaitListening(running, endpoint);
+    return running;
+  });
+  const signInAs = (owner: string) =>
+    Effect.gen(function* () {
+      const presented = yield* bearer(owner);
+      return yield* signIn(endpoint, presented);
+    });
   return {
     directory,
     endpoint,
     resource,
     host: `${LOOPBACK_HOST}:${port}`,
     bearer,
-    start: () =>
-      spawned.pipe(
-        Effect.tap((running) => awaitListening(running, endpoint)),
-        Effect.withSpan("start"),
-      ),
+    start,
     startupFailure: () => startupFailure(spawned),
     configure,
     connectWith: (token: string) => signIn(endpoint, Redacted.make(token)),
-    signInAs: (owner: string) =>
-      Effect.flatMap(bearer(owner), (presented) => signIn(endpoint, presented)),
+    signInAs,
   };
 }, Effect.provide(NodeFileSystem.layer));
 
@@ -408,7 +424,7 @@ export function processTrace<E>(
       Effect.scoped(trace).pipe(Effect.provide(NodeContext.layer)),
     );
     context.onTestFinished(
-      () => Effect.runPromise(Fiber.interrupt(fiber).pipe(Effect.asVoid)),
+      () => Effect.runPromise(Effect.asVoid(Fiber.interrupt(fiber))),
       TEARDOWN_TIMEOUT_MS,
     );
     return Effect.runPromise(Fiber.join(fiber));

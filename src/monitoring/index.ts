@@ -93,18 +93,19 @@ const processPage = Effect.fnUntraced(function* (
       continue;
     }
     const findings = findingsAt(observation);
-    if (!replaying && findings.length > 0) {
-      const { conversationId, message } = observation;
-      const timestamp = yield* Clock.currentTimeMillis;
-      for (const finding of findings) {
-        alerts.push({
-          type: "alert",
-          conversationId,
-          timestamp,
-          msgId: message.id,
-          ...finding,
-        });
-      }
+    if (replaying || findings.length === 0) {
+      continue;
+    }
+    const { conversationId, message } = observation;
+    const timestamp = yield* Clock.currentTimeMillis;
+    for (const finding of findings) {
+      alerts.push({
+        type: "alert",
+        conversationId,
+        timestamp,
+        msgId: message.id,
+        ...finding,
+      });
     }
   }
   return alerts;
