@@ -20,6 +20,10 @@ import {
   textRulesFor,
 } from "./norms/index.js";
 
+/** What a sender reads when a message has described fields and the server has no decision provider. */
+const NO_DECISION_PROVIDER =
+  "This server cannot judge the described fields of this message, because it has no decision provider.";
+
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
 const TEXT_QUESTION_EDITION = "firewall-text-v12";
 
@@ -110,7 +114,7 @@ interface FirewallBlockedResult {
   readonly feedback: readonly string[];
 }
 
-/** The firewall rule that has the decision provider judge a message by its text rules, all in one request. */
+/** The firewall rule that has the decision provider judge a message by its text rules, all in one request. Without a provider it blocks a message that has text rules. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   settings: CheckSettings,
 ) {
@@ -132,14 +136,14 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
 });
 
 interface CheckSettings {
-  readonly provider: DecisionProvider;
+  readonly provider?: DecisionProvider;
   readonly minimumProbability?: number;
   readonly maximumConcurrentChecks?: number;
 }
 
 /** What the text rule checks of one server share. */
 interface TextRuleContext {
-  readonly provider: DecisionProvider;
+  readonly provider?: DecisionProvider;
   readonly minimumProbability: number;
   /** One permit for each check that may run at once. */
   readonly permits: Effect.Semaphore;
@@ -154,6 +158,10 @@ const checkTextRules = Effect.fn("checkTextRules")(function* (
   if (rules.length === 0) {
     return { type: "allowed" };
   }
+  const { provider } = context;
+  if (provider === undefined) {
+    return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
+  }
   const candidate = sent.message.fields;
   if (!isJsonValue(candidate)) {
     return yield* new DecisionProviderError({ transient: false });
@@ -166,7 +174,7 @@ const checkTextRules = Effect.fn("checkTextRules")(function* (
     candidate,
     instance: { norm: name, description, facts },
   };
-  const asking = askProvider(context, rules, state);
+  const asking = askProvider({ ...context, provider }, rules, state);
   const judgments = yield* context.permits.withPermits(1)(asking);
 
   const blocking = blockingJudgments(judgments);
@@ -193,7 +201,10 @@ function isJsonValue(value: unknown): value is JsonValue {
 
 /** Applies the firewall's confidence threshold to the provider's answers. */
 function askProvider(
-  { provider, minimumProbability }: TextRuleContext,
+  {
+    provider,
+    minimumProbability,
+  }: TextRuleContext & { readonly provider: DecisionProvider },
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {

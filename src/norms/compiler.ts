@@ -10,12 +10,7 @@
 
 import { Either, Record as Records } from "effect";
 import type { Shape } from "./fields.js";
-import {
-  hasDuplicates,
-  type MessageDeclaration,
-  type ParsedNorm,
-  readNorm,
-} from "./lisp.js";
+import { hasDuplicates, type MessageDeclaration, readNorm } from "./lisp.js";
 import {
   canHold,
   type Condition,
@@ -29,20 +24,12 @@ import {
   nextFacts,
   type NormName,
   type Test,
-  textRulesOf,
   type Value,
   valuesIn,
 } from "./message-type.js";
 
 /** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
 const RESERVED = ["type", "sender", "recipient"];
-
-/** The norms a server compiled from its documents. */
-export interface Norms {
-  readonly published: ReadonlyArray<Norm & { readonly document: string }>;
-  /** Whether the decision provider judges a field of any message type. */
-  readonly hasTextRules: boolean;
-}
 
 /**
  * A norm describes how agents exchange messages.
@@ -55,10 +42,15 @@ export interface Norm {
   readonly messageTypes: readonly MessageType[];
 }
 
-/** Compiles the documents of one server, and fails with the reason if any is not well formed. */
+/** A norm with the document it was compiled from. */
+export interface CompiledNorm extends Norm {
+  readonly document: string;
+}
+
+/** Compiles the documents of one server into its norms, in document order. Fails with the reason if any is not well formed. */
 export function compileNorms(
   documents: readonly string[],
-): Either.Either<Norms, string> {
+): Either.Either<readonly CompiledNorm[], string> {
   return Either.gen(function* () {
     const norms = yield* Either.all(documents.map(compileNorm));
     if (norms.length === 0) {
@@ -69,35 +61,20 @@ export function compileNorms(
     if (repeated !== undefined) {
       return yield* Either.left(`two documents name the norm ${repeated}`);
     }
-    return publishNorms(norms);
+    return norms;
   });
-}
-
-/** Builds the published norms from the compiled documents. */
-function publishNorms(norms: readonly ParsedNorm[]): Norms {
-  let hasTextRules = false;
-  const published = norms.map(({ messages, ...norm }) => {
-    const messageTypes: MessageType[] = [];
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `fields` is left out of the published message type.
-    for (const { fields, ...messageType } of messages) {
-      const textRules = textRulesOf(norm.name, messageType);
-      hasTextRules ||= textRules.length > 0;
-      messageTypes.push(messageType);
-    }
-    return { ...norm, messageTypes };
-  });
-  return { published, hasTextRules };
 }
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
-function compileNorm(document: string): Either.Either<ParsedNorm, string> {
+function compileNorm(document: string): Either.Either<CompiledNorm, string> {
   return Either.gen(function* () {
-    const norm = yield* readNorm(document);
-    const error = normError(norm) ?? sequenceError(norm.messages);
+    const { name, description, messages } = yield* readNorm(document);
+    const messageTypes = messages.map(({ messageType }) => messageType);
+    const error = normError(messages) ?? sequenceError(messageTypes);
     if (error !== undefined) {
       return yield* Either.left(error);
     }
-    return norm;
+    return { name, description, messageTypes, document };
   });
 }
 
@@ -107,15 +84,18 @@ function compileNorm(document: string): Either.Either<ParsedNorm, string> {
  * every one is well formed, and all that set a fact give it the same type of
  * value. The text of a rule never quotes the document.
  */
-function normError({ messages }: ParsedNorm): string | undefined {
-  const names = messages.map((message) => message.name);
+function normError(
+  messages: readonly MessageDeclaration[],
+): string | undefined {
+  const messageTypes = messages.map(({ messageType }) => messageType);
+  const names = messageTypes.map(({ name }) => name);
   if (hasDuplicates(names)) {
     return "Declare each message type once.";
   }
-  if (!messages.some((message) => message.effect?.startInstance)) {
+  if (!messageTypes.some(({ effect }) => effect?.startInstance)) {
     return "Declare at least one message with (start-instance).";
   }
-  if (!messages.some((message) => message.effect?.endInstance)) {
+  if (!messageTypes.some(({ effect }) => effect?.endInstance)) {
     return "Declare at least one message with (end-instance).";
   }
 
@@ -138,7 +118,9 @@ type FactTypes = ReadonlyMap<Fact, string | undefined>;
 
 /** Each fact a message type sets, with the type of the value it gives. */
 function setFactTypes(message: MessageDeclaration) {
-  const setFacts = Records.toEntries(message.effect?.setFacts ?? {});
+  const setFacts = Records.toEntries(
+    message.messageType.effect?.setFacts ?? {},
+  );
   return setFacts.map(([fact, content]) => {
     const type = contentType(message, content);
     return [fact, type] as const;
@@ -189,7 +171,8 @@ function messageError(
   message: MessageDeclaration,
   factTypes: FactTypes,
 ): string | undefined {
-  const { fields, maxPerInstance, effect } = message;
+  const { fields, messageType } = message;
+  const { maxPerInstance, effect } = messageType;
   const fieldNames = fields.map((field) => field.name);
   if (fieldNames.some((name) => RESERVED.includes(name))) {
     return "A top-level field cannot be named type, sender or recipient.";
@@ -201,12 +184,12 @@ function messageError(
     return ":max-per-instance takes a positive integer.";
   }
 
-  const namedFacts = factsNeeded(message);
+  const namedFacts = factsNeeded(messageType);
   if (!namedFacts.every((fact) => factTypes.has(fact))) {
     return "Use only facts that a message sets.";
   }
 
-  const tests = preconditionTests(message);
+  const tests = preconditionTests(messageType);
   const contents = Object.values(effect?.setFacts ?? {});
   const setValues = contents.filter((content) => content !== true);
   const values: readonly Value[] = [...tests.flatMap(valuesIn), ...setValues];
@@ -226,13 +209,13 @@ function isPositiveInteger(value: number): boolean {
 }
 
 /** The facts that an earlier message must set: those the precondition reads and the effect clears. */
-function factsNeeded(message: MessageDeclaration): readonly Fact[] {
+function factsNeeded(message: MessageType): readonly Fact[] {
   const factsRead = preconditionTests(message).flatMap(factsIn);
   const factsCleared = message.effect?.clearFacts ?? [];
   return [...factsRead, ...factsCleared];
 }
 
-function preconditionTests({ precondition }: MessageDeclaration) {
+function preconditionTests({ precondition }: MessageType) {
   return precondition === undefined ? [] : testsIn(precondition);
 }
 
@@ -282,9 +265,7 @@ function isWellTyped(
  * message that names the fact. Field values and time are unknown, so a test
  * that needs them can go either way.
  */
-function sequenceError(
-  messages: readonly MessageDeclaration[],
-): string | undefined {
+function sequenceError(messages: readonly MessageType[]): string | undefined {
   const namedFacts = messages.flatMap(factsNeeded);
   const unreached = new Set(namedFacts);
   // The search removes facts from `unreached`, and tells paths apart by them all.
@@ -330,7 +311,7 @@ interface Path {
 /** How many messages of each limited type a sequence used. */
 type MessageCounts = ReadonlyMap<MessageTypeName, number>;
 
-function stepsOf(message: MessageDeclaration): readonly Step[] {
+function stepsOf(message: MessageType): readonly Step[] {
   const senders =
     message.sender === "either"
       ? (["client", "server"] as const)
@@ -339,7 +320,7 @@ function stepsOf(message: MessageDeclaration): readonly Step[] {
 }
 
 /** One message that a sequence can take next: its type, and the agent that sends it. */
-type Step = MessageDeclaration & { readonly sender: Context["sender"] };
+type Step = MessageType & { readonly sender: Context["sender"] };
 
 /** The path after one more message, `end` if the message ends the instance, or nothing if the norm does not permit the message. */
 function takeStep(

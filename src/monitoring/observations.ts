@@ -8,7 +8,7 @@ import {
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { MessageTypeRef, type Norms } from "../norms/index.js";
+import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -39,7 +39,7 @@ export function createObservationReader(
     norms,
     typeInference,
   }: {
-    readonly norms: Norms["published"];
+    readonly norms: readonly CompiledNorm[];
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
@@ -64,7 +64,7 @@ export function createObservationReader(
 
 /** What `createObservationReader` keeps between events. */
 interface ObservationState {
-  readonly norms: Norms["published"];
+  readonly norms: readonly CompiledNorm[];
   /** The conversations observed so far. */
   readonly conversations: Set<ConversationId>;
   /** The active instances, by their key. */

@@ -74,11 +74,7 @@ function serve() {
       databaseUnavailable,
     );
     const rules = yield* firewallRules();
-    const conversations = yield* createConversations(
-      store,
-      norms.published,
-      rules,
-    );
+    const conversations = yield* createConversations(store, norms, rules);
     const monitoring = yield* monitorEvents(store);
 
     // HTTP is served in the background, and monitoring keeps the process running.
@@ -104,15 +100,11 @@ function databaseUnavailable() {
   );
 }
 
-/** The rule that has the decision provider judge the fields the norms describe, if any does. */
+/** The rule that has the decision provider judge the fields the norms describe. */
 function firewallRules() {
   return Effect.gen(function* () {
-    const { norms } = yield* Settings;
     const settings = yield* decisionProvider();
-    if (settings === undefined || !norms.hasTextRules) {
-      return [];
-    }
-    return [yield* textRuleCheck(settings)];
+    return [yield* textRuleCheck(settings ?? {})];
   });
 }
 
@@ -127,7 +119,7 @@ function monitorEvents(store: EventStore) {
       ? yield* decisionProvider()
       : undefined;
     const monitoring = yield* Effect.mapError(
-      startMonitoring(store, norms.published, signatures, typeInference),
+      startMonitoring(store, norms, signatures, typeInference),
       databaseUnavailable,
     );
     return Fiber.join(monitoring);
@@ -165,7 +157,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
  */
 function adaptersApp(conversations: Conversations) {
   return Effect.gen(function* () {
-    const { host, port, norms, adapters } = yield* Settings;
+    const { host, port, skill, adapters } = yield* Settings;
     const app = express();
     if (adapters.includes("pap")) {
       yield* mountServerEndpoint(app, conversations);
@@ -174,7 +166,7 @@ function adaptersApp(conversations: Conversations) {
       yield* mountDirectEndpoints(app, conversations);
     }
     if (adapters.includes("mcp")) {
-      app.use(yield* mcpApp({ host, port, norms }, conversations));
+      app.use(yield* mcpApp({ host, port, skill }, conversations));
     }
     return app;
   }).pipe(Effect.mapError(startupError));
@@ -183,14 +175,14 @@ function adaptersApp(conversations: Conversations) {
 /** Serves the PAP endpoints for the Client Agents of an MCP Server Agent. */
 function mountDirectEndpoints(app: Express, conversations: Conversations) {
   return Effect.gen(function* () {
-    const { norms, adapters } = yield* Settings;
+    const { skill, adapters } = yield* Settings;
     if (!adapters.includes("mcp")) {
       return yield* Effect.fail(
         "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
       );
     }
     const direct = yield* papDirectSetting;
-    const options = { conversations, norms, ...direct };
+    const options = { conversations, skill, ...direct };
     mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
   });
 }

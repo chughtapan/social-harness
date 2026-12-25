@@ -18,7 +18,7 @@ import { createEventStore } from "../../src/database.js";
 import {
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
-  type Norms,
+  normsSkill,
 } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
@@ -30,7 +30,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
-  readonly norms?: Norms;
+  /** The norm documents of the server. The built-in `message` norm without them. */
+  readonly documents?: readonly string[];
   readonly firewall?: FirewallRule;
 }
 
@@ -42,18 +43,15 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
-  const norms =
-    options.norms ?? Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
+  const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
+  const norms = Either.getOrThrow(compileNorms(documents));
+  const skill = normsSkill(norms);
   const rules = options.firewall ? [options.firewall] : [];
-  const conversations = yield* createConversations(
-    store,
-    norms.published,
-    rules,
-  );
+  const conversations = yield* createConversations(store, norms, rules);
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },
-    norms,
+    skill,
   );
   const signInAs = (owner: Owner) =>
     Effect.gen(function* () {
@@ -71,7 +69,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
       const signedIn: SignedIn = { mcp };
       return signedIn;
     });
-  return { conversations, store, norms, database, signInAs };
+  return { conversations, store, skill, database, signInAs };
 });
 
 /** An owner by subject under the test issuer, or by its full identity. */

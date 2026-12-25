@@ -26,7 +26,7 @@ const compiles = (...documents: readonly string[]) =>
 
 /** Sends messages of the document's norm in turn, and says whether each was allowed. */
 function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileNorms([document])).published;
+  const [norm] = Either.getOrThrow(compileNorms([document]));
   if (norm === undefined) {
     return expect.unreachable("A compiled document has a norm");
   }
@@ -597,18 +597,13 @@ it("publishes each document of a server as written with its name and description
       const documents = norms.map(({ name, description }) =>
         named(name, description),
       );
-      const published = Either.map(
-        compileNorms(documents),
-        (compiled) => compiled.published,
-      );
+      const published = compileNorms(documents);
       const unique =
         norms.length > 0 &&
         new Set(norms.map(({ name }) => name)).size === norms.length;
       expect(Either.getOrUndefined(published)).toEqual(
         unique
-          ? norms.map((each, index): unknown =>
-              expect.objectContaining({ ...each, document: documents[index] }),
-            )
+          ? norms.map((each): unknown => expect.objectContaining(each))
           : undefined,
       );
     }),

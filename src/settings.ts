@@ -18,7 +18,11 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import { compileNorms, MESSAGE_NORM_DOCUMENT } from "./norms/index.js";
+import {
+  compileNorms,
+  MESSAGE_NORM_DOCUMENT,
+  normsSkill,
+} from "./norms/index.js";
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -102,8 +106,8 @@ const decisionProviderEnvironment = Config.all({
 });
 
 /**
- * The provider that judges the fields a norm describes. Required when a norm
- * gives a string, list or record field a description.
+ * The provider that judges the fields a norm describes. Without it, the
+ * server blocks a message that includes a described string, list or record field.
  *
  * @category Decision provider variables
  */
@@ -131,11 +135,6 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     (reason) => settingsError(`The norms are invalid: ${reason}`),
   );
   const decisionProvider = yield* readDecisionProvider();
-  if (norms.hasTextRules && decisionProvider === undefined) {
-    return yield* settingsError(
-      "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
-    );
-  }
   if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
     return yield* settingsError(
       "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
@@ -149,6 +148,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     decisionProvider,
     inferMessageTypes: server.SHARNESS_INFER_MESSAGE_TYPES,
     norms,
+    skill: normsSkill(norms),
     ...directory,
   };
 });
