@@ -56,7 +56,7 @@ import {
 } from "./decision-provider.js";
 import { type FirewallRule, textRuleCheck } from "./firewall.js";
 import { monitor, monitoringSetting } from "./monitoring/index.js";
-import { compileNorms, messageNorm, type Norms } from "./norms/index.js";
+import { compileNorms, messageNorms, type Norms } from "./norms/index.js";
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
 class SettingsError extends Data.TaggedError("SettingsError")<{
@@ -135,7 +135,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   );
   const { normsDirectory, decisionProvider: setting, ...options } = file;
 
-  let norms = messageNorm;
+  let norms = messageNorms;
   if (normsDirectory !== undefined) {
     const settingsDirectory = dirname(settingsPath);
     norms = yield* normsIn(resolve(settingsDirectory, normsDirectory));

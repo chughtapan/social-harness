@@ -14,7 +14,7 @@ import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
-import { messageNorm, type Norms } from "../../src/norms/index.js";
+import { messageNorms, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -46,7 +46,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const database = options.database ?? (yield* openTestDatabase());
   const store = yield* openEvents(database.url);
-  const norms = options.norms ?? messageNorm;
+  const norms = options.norms ?? messageNorms;
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* openConversations(store, norms.published, rules);
   const handler = yield* mcpHandler(

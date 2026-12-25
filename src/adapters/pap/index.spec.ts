@@ -16,11 +16,11 @@ import {
   POPPY_URL,
   text,
 } from "../../../tests/support/in-process-poppy.js";
-import { compileNorms, messageNorm } from "../../norms/index.js";
+import { compileNorms, messageNorms } from "../../norms/index.js";
 
 const norms = Either.getOrThrow(
   compileNorms([
-    ...messageNorm.published.map(({ document }) => document),
+    ...messageNorms.published.map(({ document }) => document),
     `(norm booking :description "Ask for a day.")
 (message ask :sender either
   (field day :type string)
