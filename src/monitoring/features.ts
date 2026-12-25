@@ -5,6 +5,20 @@ import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
 
+const WEEK = Duration.toMillis("7 days");
+const HOUR = Duration.toMillis("1 hour");
+
+/** The features a signature can read, by the name the settings give them. */
+export const features = {
+  "client-conversation-load": clientConversationLoad,
+  "client-message-type-load": () =>
+    messageTypeLoad(WEEK, (messageType, client) => ({ client, messageType })),
+  "client-unfinished-instances": clientUnfinishedInstances,
+  "message-type-clients": messageTypeClients,
+  "message-type-load": () =>
+    messageTypeLoad(HOUR, (messageType) => ({ messageType })),
+};
+
 /**
  * A measurement kept up to date from observations.
  *
@@ -19,17 +33,6 @@ export interface MonitoringFeature {
     observation: MonitoringObservation,
   ) => readonly MonitoringValue[];
 }
-
-/** The features a signature can read, by the name the settings give them. */
-export const features = {
-  "client-conversation-load": clientConversationLoad,
-  "client-message-type-load": () =>
-    messageTypeLoad(WEEK, (messageType, client) => ({ client, messageType })),
-  "client-unfinished-instances": clientUnfinishedInstances,
-  "message-type-clients": messageTypeClients,
-  "message-type-load": () =>
-    messageTypeLoad(HOUR, (messageType) => ({ messageType })),
-};
 
 /**
  * One value of a feature.
@@ -244,9 +247,6 @@ function recentTimes(
   times.splice(0, expiredCount);
   return times;
 }
-
-const WEEK = Duration.toMillis("7 days");
-const HOUR = Duration.toMillis("1 hour");
 
 /** A string that is the same for two equal subjects. */
 function subjectText({ client, messageType }: MonitoringSubject): string {

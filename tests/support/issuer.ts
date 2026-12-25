@@ -8,6 +8,9 @@ import { SignJWT } from "jose";
 import { createServer } from "node:http";
 import { namedKey } from "./poppy-agent.js";
 
+/** The scope a token carries unless told otherwise, for the server to require. */
+export const requiredScope = "use:mcp";
+
 /**
  * An OpenID issuer on a free port of `127.0.0.1`, with a key of its
  * own, and a signer of access tokens for its subjects. A token selects its
@@ -63,6 +66,3 @@ export interface TokenClaims {
   readonly scope?: string;
   readonly secondsLeft?: number;
 }
-
-/** The scope a token carries unless told otherwise, for the server to require. */
-export const requiredScope = "use:mcp";

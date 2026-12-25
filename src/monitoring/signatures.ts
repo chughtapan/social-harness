@@ -15,6 +15,51 @@ import {
   type MonitoringValue,
 } from "./features.js";
 
+const SignatureName = Schema.NonEmptyTrimmedString.pipe(
+  Schema.brand("SignatureName"),
+);
+
+/**
+ * The name a deployment assigns to a signature.
+ *
+ * @category Alert event
+ */
+export type SignatureName = typeof SignatureName.Type;
+
+const level = Schema.Int.pipe(Schema.positive());
+
+/** One signature in the settings. Each feature has a member, because each takes its own properties. */
+const signatureSetting = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-conversation-load"),
+    threshold: level,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal(
+      "client-message-type-load",
+      "client-unfinished-instances",
+      "message-type-clients",
+      "message-type-load",
+    ),
+    messageType: MessageTypeRef,
+    threshold: level,
+  }),
+);
+
+type SignatureSetting = typeof signatureSetting.Type;
+
+/** Each signature under the name its alerts carry. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
+export const signatureSettings = Schema.Record({
+  key: SignatureName,
+  value: signatureSetting,
+});
+
+/** The decoded signatures of a deployment. */
+export type SignatureSettings = typeof signatureSettings.Type;
+
 /**
  * The part of an alert a signature decides.
  *
@@ -144,48 +189,3 @@ function findingsAt(
 interface SignatureFinding extends MonitoringFinding {
   readonly signature: SignatureName;
 }
-
-const SignatureName = Schema.NonEmptyTrimmedString.pipe(
-  Schema.brand("SignatureName"),
-);
-
-/**
- * The name a deployment assigns to a signature.
- *
- * @category Alert event
- */
-export type SignatureName = typeof SignatureName.Type;
-
-const level = Schema.Int.pipe(Schema.positive());
-
-/** One signature in the settings. Each feature has a member, because each takes its own properties. */
-const signatureSetting = Schema.Union(
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-conversation-load"),
-    threshold: level,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal(
-      "client-message-type-load",
-      "client-unfinished-instances",
-      "message-type-clients",
-      "message-type-load",
-    ),
-    messageType: MessageTypeRef,
-    threshold: level,
-  }),
-);
-
-type SignatureSetting = typeof signatureSetting.Type;
-
-/** Each signature under the name its alerts carry. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
-export const signatureSettings = Schema.Record({
-  key: SignatureName,
-  value: signatureSetting,
-});
-
-/** The decoded signatures of a deployment. */
-export type SignatureSettings = typeof signatureSettings.Type;

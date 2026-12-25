@@ -9,6 +9,15 @@ import { type JSONSchema, Record as Records, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { formats } from "./fields.js";
 
+const validator = new Ajv({
+  allErrors: true,
+  ownProperties: true,
+  addUsedSchema: false,
+});
+for (const [name, isWritten] of Records.toEntries(formats)) {
+  validator.addFormat(name, isWritten);
+}
+
 /** What is wrong with the fields of a message besides its norm and type, in words. */
 export function fieldErrors(
   { fieldsSchema }: MessageType,
@@ -20,15 +29,6 @@ export function fieldErrors(
   }
   const errors = validate.errors ?? [];
   return errors.map(describeFieldError);
-}
-
-const validator = new Ajv({
-  allErrors: true,
-  ownProperties: true,
-  addUsedSchema: false,
-});
-for (const [name, isWritten] of Records.toEntries(formats)) {
-  validator.addFormat(name, isWritten);
 }
 
 /** A message and the instance it is checked against. */

@@ -31,6 +31,9 @@ export { signatureSettings } from "./signatures.js";
 /** What monitoring needs to infer message types. */
 export type { TypeInferenceSettings } from "./type-inference.js";
 
+/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+const PAUSE = "1 second";
+
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
  * at the last event stored now. The events of the history update features, and
@@ -81,9 +84,6 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   });
   return yield* Effect.forkScoped(monitoring);
 });
-
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
-const PAUSE = "1 second";
 
 /** Tries again until the database answers, and logs each failure. */
 function retried<A, E extends { readonly _tag: string }>(

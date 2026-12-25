@@ -34,6 +34,25 @@ import {
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
 
+/** Serialize appends so positions follow commit order. */
+const STORE_LOCK = 1;
+
+/** The payload contains the rest of each event, including its type. */
+const events = pgTable("events", {
+  position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
+  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
+  timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
+  payload: jsonb().$type<{ readonly type: string }>().notNull(),
+});
+
+const positionOf = Schema.decode(
+  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
+);
+
+const conversationChanged = Data.tagged<{
+  readonly _tag: "ConversationChanged";
+}>("ConversationChanged");
+
 /**
  * A batch is the unit of persistence. The store accepts any event type.
  *
@@ -141,17 +160,6 @@ function appendBatch(
   });
 }
 
-/** Serialize appends so positions follow commit order. */
-const STORE_LOCK = 1;
-
-/** The payload contains the rest of each event, including its type. */
-const events = pgTable("events", {
-  position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
-  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
-  timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
-  payload: jsonb().$type<{ readonly type: string }>().notNull(),
-});
-
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
 /** Reads a page of events, none after `through`. */
@@ -223,10 +231,6 @@ function scanPage(
     return { entries, cursor: lastCursor, hasMore: rows.length > limit };
   });
 }
-
-const positionOf = Schema.decode(
-  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
-);
 
 /** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
 function firstSender(db: Database) {
@@ -332,7 +336,3 @@ function failIfChanged(db: Database, id: ConversationId, cursor: string) {
     }
   });
 }
-
-const conversationChanged = Data.tagged<{
-  readonly _tag: "ConversationChanged";
-}>("ConversationChanged");
