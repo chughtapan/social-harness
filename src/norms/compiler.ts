@@ -6,6 +6,8 @@
  * guarantee that every fact and field a message type names exists, that every
  * precondition can be evaluated, and that some sequence of messages starts and
  * ends an instance.
+ *
+ * Start at {@link compileNorms}.
  */
 
 import { Either, Record as Records } from "effect";
@@ -18,6 +20,7 @@ import {
 } from "./lisp.js";
 import {
   canHold,
+  type Condition,
   type Context,
   type Fact,
   type FactContent,
@@ -28,10 +31,19 @@ import {
   nextFacts,
   type NormName,
   type Test,
-  testsIn,
   type Value,
   valuesIn,
 } from "./message-type.js";
+
+/** The server’s published norms and their text rules. */
+export interface Norms {
+  readonly published: ReadonlyArray<Norm & { readonly document: string }>;
+  readonly hasTextRules: boolean;
+  /** The text rules of a message’s fields, without those of the optional fields it omits. */
+  readonly textRulesFor: (
+    fields: Readonly<Record<string, unknown>>,
+  ) => readonly TextRule[];
+}
 
 /**
  * A norm describes how agents exchange messages.
@@ -44,31 +56,12 @@ export interface Norm {
   readonly messageTypes: Readonly<Record<MessageTypeName, MessageType>>;
 }
 
-/** The server’s published norms and their text rules. */
-export interface Norms {
-  readonly published: ReadonlyArray<Norm & { readonly document: string }>;
-  readonly hasTextRules: boolean;
-  /** The text rules of a message’s fields, without those of the optional fields it omits. */
-  readonly textRulesFor: (
-    fields: Readonly<Record<string, unknown>>,
-  ) => readonly TextRule[];
-}
-
 /** What one field may contain, from its description. The decision provider judges it. */
 export interface TextRule {
   readonly field: string;
   readonly id: string;
   readonly text: string;
 }
-
-/** The type of each fact's value, such as `integer` or `list of string`. */
-type FactTypes = ReadonlyMap<Fact, string | undefined>;
-
-/** The text rules of each message type that has any, by the type's norm and name. */
-type TextRulesByMessageType = ReadonlyMap<string, readonly TextRule[]>;
-
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
-const RESERVED = ["type", "sender", "recipient"];
 
 /** Compiles the documents of one server, and fails with the reason if any is not well formed. */
 export function compileNorms(
@@ -109,18 +102,6 @@ function publishNorms(norms: readonly ParsedNorm[]): Norms {
   };
 }
 
-function textRulesFor(
-  textRules: TextRulesByMessageType,
-  fields: Readonly<Record<string, unknown>>,
-): readonly TextRule[] {
-  const id = `${String(fields.norm)}.${String(fields.type)}`;
-  const typeRules = textRules.get(id) ?? [];
-  return typeRules.filter((rule) => Object.hasOwn(fields, rule.field));
-}
-
-/** The field types whose text the decision provider can judge. */
-const JUDGED: readonly string[] = ["string", "list", "record"];
-
 /** The decision provider judges each described string, list or record of the message type. */
 function textRulesOf(
   messageType: string,
@@ -140,6 +121,21 @@ function textRulesOf(
   }
   return rules;
 }
+
+/** The field types whose text the decision provider can judge. */
+const JUDGED: readonly string[] = ["string", "list", "record"];
+
+function textRulesFor(
+  textRules: TextRulesByMessageType,
+  fields: Readonly<Record<string, unknown>>,
+): readonly TextRule[] {
+  const id = `${String(fields.norm)}.${String(fields.type)}`;
+  const typeRules = textRules.get(id) ?? [];
+  return typeRules.filter((rule) => Object.hasOwn(fields, rule.field));
+}
+
+/** The text rules of each message type that has any, by the type's norm and name. */
+type TextRulesByMessageType = ReadonlyMap<string, readonly TextRule[]>;
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
 function compileNorm(document: string): Either.Either<ParsedNorm, string> {
@@ -185,6 +181,9 @@ function normError({ messages }: ParsedNorm): string | undefined {
   return undefined;
 }
 
+/** The type of each fact's value, such as `integer` or `list of string`. */
+type FactTypes = ReadonlyMap<Fact, string | undefined>;
+
 /** Each fact a message type sets, with the type of the value it gives. */
 function setFactTypes(message: MessageDeclaration) {
   const setFacts = Records.toEntries(message.effect?.setFacts ?? {});
@@ -192,6 +191,38 @@ function setFactTypes(message: MessageDeclaration) {
     const type = contentType(message, content);
     return [fact, type] as const;
   });
+}
+
+/** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
+function contentType(
+  message: MessageDeclaration,
+  content: FactContent,
+): string | undefined {
+  if (content === true) {
+    return "boolean";
+  }
+  if ("participant" in content) {
+    return "string";
+  }
+  const field = fieldOf(message, content.field);
+  if (field === undefined) {
+    return undefined;
+  }
+  return typeName(field);
+}
+
+/** Finds a message type's field by name, or returns undefined. */
+function fieldOf(message: MessageDeclaration, name: string) {
+  return message.fields.find((field) => field.name === name);
+}
+
+/** A shape’s type. A list’s type includes the type of its items, which are strings when it declares no item. */
+function typeName(shape: Shape): string {
+  if (shape.type !== "list") {
+    return shape.type;
+  }
+  const itemType = shape.item === undefined ? "string" : typeName(shape.item);
+  return `list of ${itemType}`;
 }
 
 /**
@@ -238,6 +269,38 @@ function messageError(
   return undefined;
 }
 
+/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. The parser refuses `norm` for any field. */
+const RESERVED = ["type", "sender", "recipient"];
+
+function isPositiveInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
+/** The facts that an earlier message must set: those the precondition reads and the effect clears. */
+function factsNeeded(message: MessageDeclaration): readonly Fact[] {
+  const factsRead = preconditionTests(message).flatMap(factsIn);
+  const factsCleared = message.effect?.clearFacts ?? [];
+  return [...factsRead, ...factsCleared];
+}
+
+function preconditionTests({ precondition }: MessageDeclaration) {
+  return precondition === undefined ? [] : testsIn(precondition);
+}
+
+/** Every test in a condition, at any depth. */
+function testsIn(required: Condition): readonly Test[] {
+  if ("and" in required) {
+    return required.and.flatMap(testsIn);
+  }
+  if ("or" in required) {
+    return required.or.flatMap(testsIn);
+  }
+  if ("not" in required) {
+    return testsIn(required.not);
+  }
+  return [required];
+}
+
 /** Whether a test’s values have the types its operator needs. */
 function isWellTyped(
   test: Test,
@@ -262,55 +325,6 @@ function isWellTyped(
   const isList = left?.startsWith("list of ") ?? false;
   return isList && left === right;
 }
-
-/** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
-function contentType(
-  message: MessageDeclaration,
-  content: FactContent,
-): string | undefined {
-  if (content === true) {
-    return "boolean";
-  }
-  if ("participant" in content) {
-    return "string";
-  }
-  const field = fieldOf(message, content.field);
-  if (field === undefined) {
-    return undefined;
-  }
-  return typeName(field);
-}
-
-/** Finds a message type's field by name, or returns undefined. */
-function fieldOf(message: MessageDeclaration, name: string) {
-  return message.fields.find((field) => field.name === name);
-}
-
-/** A shape’s type. A list’s type includes the type of its items, which are strings when it declares no item. */
-function typeName(shape: Shape): string {
-  if (shape.type !== "list") {
-    return shape.type;
-  }
-  const itemType = shape.item === undefined ? "string" : typeName(shape.item);
-  return `list of ${itemType}`;
-}
-
-/** How many messages of each limited type a sequence used. */
-type MessageCounts = ReadonlyMap<MessageTypeName, number>;
-
-/** What a sequence of messages leads to: the facts that are set, none before it starts an instance, and how many messages of each limited type it used. */
-interface Path {
-  readonly facts?: Facts;
-  readonly counts: MessageCounts;
-}
-
-/** A path that has started an instance. */
-interface ActivePath extends Path {
-  readonly facts: Facts;
-}
-
-/** One message that a sequence can take next: its type, and the agent that sends it. */
-type Step = MessageDeclaration & { readonly sender: Context["sender"] };
 
 /**
  * Searches the sequences of messages the norm permits. Fails unless one of
@@ -358,16 +372,14 @@ function sequenceError(
   return "A norm needs a sequence that starts and ends an instance.";
 }
 
-/** The facts that an earlier message must set: those the precondition reads and the effect clears. */
-function factsNeeded(message: MessageDeclaration): readonly Fact[] {
-  const factsRead = preconditionTests(message).flatMap(factsIn);
-  const factsCleared = message.effect?.clearFacts ?? [];
-  return [...factsRead, ...factsCleared];
+/** What a sequence of messages leads to: the facts that are set, none before it starts an instance, and how many messages of each limited type it used. */
+interface Path {
+  readonly facts?: Facts;
+  readonly counts: MessageCounts;
 }
 
-function preconditionTests({ precondition }: MessageDeclaration) {
-  return precondition === undefined ? [] : testsIn(precondition);
-}
+/** How many messages of each limited type a sequence used. */
+type MessageCounts = ReadonlyMap<MessageTypeName, number>;
 
 function stepsOf(message: MessageDeclaration): readonly Step[] {
   const senders =
@@ -377,11 +389,8 @@ function stepsOf(message: MessageDeclaration): readonly Step[] {
   return senders.map((sender) => ({ ...message, sender }));
 }
 
-function markReachable(unreached: Set<Fact>, facts: Facts) {
-  for (const name of facts.keys()) {
-    unreached.delete(name);
-  }
-}
+/** One message that a sequence can take next: its type, and the agent that sends it. */
+type Step = MessageDeclaration & { readonly sender: Context["sender"] };
 
 /** The path after one more message, `end` if the message ends the instance, or nothing if the norm does not permit the message. */
 function takeStep(
@@ -421,6 +430,11 @@ function takeStep(
   return { facts: factsAfter, counts: countsAfter };
 }
 
+/** A path that has started an instance. */
+interface ActivePath extends Path {
+  readonly facts: Facts;
+}
+
 /** Records a path, unless an earlier one reached the same facts with as many or more messages left of each limited type. Such a path can do everything this one can. Returns whether the path was recorded. */
 function recordPath(
   visited: Map<string, readonly MessageCounts[]>,
@@ -453,6 +467,8 @@ function usesNoMore(left: MessageCounts, right: MessageCounts): boolean {
   return true;
 }
 
-function isPositiveInteger(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0;
+function markReachable(unreached: Set<Fact>, facts: Facts) {
+  for (const name of facts.keys()) {
+    unreached.delete(name);
+  }
 }

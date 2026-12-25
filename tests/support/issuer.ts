@@ -1,4 +1,8 @@
-/** @file An OAuth issuer on this machine, whose tokens sign a test's owners in to a server. */
+/**
+ * @file An OAuth issuer on this machine, whose tokens sign a test's owners in to a server.
+ *
+ * Start at {@link issuerFixture}.
+ */
 
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";
@@ -7,15 +11,6 @@ import { SignJWT } from "jose";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- NodeHttpServer owns the issuer listener's lifetime.
 import { createServer } from "node:http";
 import { namedKey } from "./poppy-agent.js";
-
-/** The scope a token carries unless told otherwise, for the server to require. */
-export const requiredScope = "use:mcp";
-
-/** What a token carries in place of `requiredScope` and an hour of validity. */
-export interface TokenClaims {
-  readonly scope?: string;
-  readonly secondsLeft?: number;
-}
 
 /**
  * An OpenID issuer on a free port of `127.0.0.1`, with a key of its
@@ -66,3 +61,12 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
     });
   return { issuer, token };
 });
+
+/** What a token carries in place of `requiredScope` and an hour of validity. */
+export interface TokenClaims {
+  readonly scope?: string;
+  readonly secondsLeft?: number;
+}
+
+/** The scope a token carries unless told otherwise, for the server to require. */
+export const requiredScope = "use:mcp";

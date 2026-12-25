@@ -1,4 +1,8 @@
-/** @file Shared operations on conversations between a Client Agent and the Server Agent. */
+/**
+ * @file Shared operations on conversations between a Client Agent and the Server Agent.
+ *
+ * Start at {@link openConversations}.
+ */
 import type { SqlError } from "@effect/sql";
 import {
   Cache,
@@ -38,91 +42,6 @@ import {
   senderRole,
 } from "./messages.js";
 import { type Instance, type Norm, updateInstance } from "./norms/index.js";
-
-/**
- * The longest a read may wait for something new. Clients and proxies commonly
- * give up on a request after about a minute, so this stays below that.
- */
-export const MAXIMUM_WAIT_SECONDS = 50;
-
-/**
- * Some adapters record a receipt in the same transaction as the accepted operation.
- *
- * @category Conversation operations
- */
-export type Receipt = (id: ConversationId) => readonly BaseEvent[];
-
-/** @category Conversation operations */
-type OperationError =
-  | ConversationError
-  | SqlError.SqlError
-  | ParseResult.ParseError;
-
-/** @category Conversation operations */
-interface SendAllowedResult {
-  readonly type: "allowed";
-}
-
-/** @category Conversation operations */
-interface SendBlockedResult {
-  readonly type: "blocked";
-  readonly feedback: readonly string[];
-}
-
-/** @category Conversation operations */
-type SendResult = SendAllowedResult | SendBlockedResult;
-
-/**
- * A receipt as stored, with the conversation it was recorded on.
- *
- * @category Conversation operations
- */
-interface StoredReceipt {
-  readonly conversationId: ConversationId;
-  readonly payload: unknown;
-}
-
-/** @category Conversation operations */
-interface ConversationState {
-  /** The Client Agent that started the conversation. */
-  readonly client?: AgentCard;
-  /** Whether the last allowed message is the Client Agent’s. */
-  readonly awaitingReply: boolean;
-  readonly closed: boolean;
-}
-
-interface Conversation extends ConversationState {
-  readonly active: ReadonlyMap<string, Instance>;
-  readonly cursor?: string;
-}
-
-/**
- * Reject an operation on an unknown or closed conversation, or one whose
- * check could not be completed. The sender can retry an unavailable check.
- *
- * @category Conversation operations
- */
-export class ConversationError extends Data.TaggedError("ConversationError")<{
-  readonly type: "unknown_conversation" | "closed" | "unavailable";
-}> {}
-
-const noReceipt: Receipt = () => [];
-
-const EMPTY_CONVERSATION: Conversation = {
-  awaitingReply: false,
-  closed: false,
-  active: new Map(),
-};
-
-/**
- * What a participant reads, and how long the read may wait.
- *
- * @category Conversation operations
- */
-export interface ConversationReadEventsParams extends StoreReadEventsParams {
-  /** The seconds to wait for a first visible event. Omit to return at once. */
-  readonly wait?: number;
-}
 
 /**
  * The shared conversation operations used by both adapters.
@@ -176,30 +95,6 @@ export interface Conversations {
   >;
 }
 
-/** What one server's conversation operations share. */
-interface ConversationsContext {
-  readonly store: Store;
-  readonly norms: ReadonlyMap<string, Norm>;
-  readonly serverFirewall: FirewallRule;
-  /** Each conversation as of the last load. */
-  readonly cache: Cache.Cache<ConversationId, Conversation>;
-  /** The locks of this server's sends in progress. */
-  readonly locks: ConversationLocks;
-}
-
-/** One lock for each conversation, kept only while a send holds it or waits for it. */
-type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
-
-/**
- * A completed check: the conversation's cursor when it was checked, the
- * result, and the two events that record the message and the result.
- */
-interface Decision {
-  readonly cursor: string;
-  readonly result: FirewallResult;
-  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
-}
-
 /** The shared conversation operations used by both adapters. */
 export const openConversations = Effect.fn("openConversations")(function* (
   store: Store,
@@ -236,6 +131,105 @@ export const openConversations = Effect.fn("openConversations")(function* (
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
 });
+
+/**
+ * Some adapters record a receipt in the same transaction as the accepted operation.
+ *
+ * @category Conversation operations
+ */
+export type Receipt = (id: ConversationId) => readonly BaseEvent[];
+
+const noReceipt: Receipt = () => [];
+
+/** @category Conversation operations */
+type SendResult = SendAllowedResult | SendBlockedResult;
+
+/** @category Conversation operations */
+interface SendAllowedResult {
+  readonly type: "allowed";
+}
+
+/** @category Conversation operations */
+interface SendBlockedResult {
+  readonly type: "blocked";
+  readonly feedback: readonly string[];
+}
+
+/** @category Conversation operations */
+type OperationError =
+  | ConversationError
+  | SqlError.SqlError
+  | ParseResult.ParseError;
+
+/**
+ * Reject an operation on an unknown or closed conversation, or one whose
+ * check could not be completed. The sender can retry an unavailable check.
+ *
+ * @category Conversation operations
+ */
+export class ConversationError extends Data.TaggedError("ConversationError")<{
+  readonly type: "unknown_conversation" | "closed" | "unavailable";
+}> {}
+
+/**
+ * What a participant reads, and how long the read may wait.
+ *
+ * @category Conversation operations
+ */
+interface ConversationReadEventsParams extends StoreReadEventsParams {
+  /** The seconds to wait for a first visible event. Omit to return at once. */
+  readonly wait?: number;
+}
+
+/**
+ * The longest a read may wait for something new. Clients and proxies commonly
+ * give up on a request after about a minute, so this stays below that.
+ */
+export const MAXIMUM_WAIT_SECONDS = 50;
+
+/**
+ * A receipt as stored, with the conversation it was recorded on.
+ *
+ * @category Conversation operations
+ */
+interface StoredReceipt {
+  readonly conversationId: ConversationId;
+  readonly payload: unknown;
+}
+
+/** @category Conversation operations */
+interface ConversationState {
+  /** The Client Agent that started the conversation. */
+  readonly client?: AgentCard;
+  /** Whether the last allowed message is the Client Agent’s. */
+  readonly awaitingReply: boolean;
+  readonly closed: boolean;
+}
+
+/** What one server's conversation operations share. */
+interface ConversationsContext {
+  readonly store: Store;
+  readonly norms: ReadonlyMap<string, Norm>;
+  readonly serverFirewall: FirewallRule;
+  /** Each conversation as of the last load. */
+  readonly cache: Cache.Cache<ConversationId, Conversation>;
+  /** The locks of this server's sends in progress. */
+  readonly locks: ConversationLocks;
+}
+
+/** One lock for each conversation, kept only while a send holds it or waits for it. */
+type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
+
+interface Conversation extends ConversationState {
+  readonly active: ReadonlyMap<string, Instance>;
+  readonly cursor?: string;
+}
+
+const EMPTY_CONVERSATION: Conversation = {
+  awaitingReply: false,
+  closed: false,
+  active: new Map(),
+};
 
 /**
  * Checks the message and stores it with its result, allowed or blocked. The
@@ -332,6 +326,16 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     events: [sent, firewallEvent],
   };
 });
+
+/**
+ * A completed check: the conversation's cursor when it was checked, the
+ * result, and the two events that record the message and the result.
+ */
+interface Decision {
+  readonly cursor: string;
+  readonly result: FirewallResult;
+  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
+}
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
 const waitForEvents = Effect.fn("waitForEvents")(function* (

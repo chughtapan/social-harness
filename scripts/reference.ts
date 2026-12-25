@@ -3,67 +3,13 @@
  * a `@category` tag. The tag names the section that shows the declaration.
  *
  * With `--check`, write nothing and fail if a page is out of date.
+ *
+ * Start at {@link main}; {@link PAGES} below it lists each page's sections.
  */
 import { Order } from "effect";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
-
-/** Each page's sections, in order. */
-const PAGES = {
-  Identity: ["Agent identity"],
-  Messages: ["Messages"],
-  Conversations: ["Conversation events", "Conversation operations"],
-  Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
-  Firewall: ["Firewall rules", "Firewall events"],
-  Monitoring: ["Alert event", "Observations", "Features and signatures"],
-  "Decision provider": ["Questions and answers"],
-  Storage: ["Event store"],
-  Settings: [
-    "Server variables",
-    "MCP variables",
-    "PAP variables",
-    "Decision provider variables",
-  ],
-};
-
-/** A declaration in `src/` that carries a `@category` tag. */
-interface TaggedDeclaration {
-  readonly node: ts.Statement;
-  readonly category: string;
-}
-
-/** A type that a schema declares. */
-interface SchemaName {
-  readonly name: string;
-  /** The text TypeScript prints for the type. */
-  readonly expanded: string;
-}
-
-/** What rendering any declaration needs to know of the whole project. */
-interface ProjectContext {
-  readonly checker: ts.TypeChecker;
-  /** The types that schemas declare, longest expanded text first. */
-  readonly schemaNames: readonly SchemaName[];
-  /** The address of each tagged declaration in the Reference. */
-  readonly links: ReadonlyMap<ts.Symbol, string>;
-}
-
-/** The address of a type in the Reference, if a page shows it. */
-type FindLink = (typeName: string) => string | undefined;
-
-/** One declaration on its way from its source to a page. */
-interface SignatureRendering {
-  readonly declarationName: string;
-  readonly source: string;
-  readonly findLink: FindLink;
-  /** The descriptions of the documented fields so far. */
-  readonly notes: string[];
-  /** The signature so far, as Markdown. */
-  signature: string;
-  /** Where the source not yet in the signature starts. */
-  position: number;
-}
 
 function main() {
   const isCheck = process.argv.includes("--check");
@@ -86,6 +32,24 @@ function main() {
     writeFileSync(path, text);
   }
 }
+
+/** Each page's sections, in order. */
+const PAGES = {
+  Identity: ["Agent identity"],
+  Messages: ["Messages"],
+  Conversations: ["Conversation events", "Conversation operations"],
+  Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
+  Firewall: ["Firewall rules", "Firewall events"],
+  Monitoring: ["Alert event", "Observations", "Features and signatures"],
+  "Decision provider": ["Questions and answers"],
+  Storage: ["Event store"],
+  Settings: [
+    "Server variables",
+    "MCP variables",
+    "PAP variables",
+    "Decision provider variables",
+  ],
+};
 
 function renderPage(
   title: string,
@@ -134,6 +98,25 @@ function readSections() {
   return sections;
 }
 
+/** What rendering any declaration needs to know of the whole project. */
+interface ProjectContext {
+  readonly checker: ts.TypeChecker;
+  /** The types that schemas declare, longest expanded text first. */
+  readonly schemaNames: readonly SchemaName[];
+  /** The address of each tagged declaration in the Reference. */
+  readonly links: ReadonlyMap<ts.Symbol, string>;
+}
+
+/** A type that a schema declares. */
+interface SchemaName {
+  readonly name: string;
+  /** The text TypeScript prints for the type. */
+  readonly expanded: string;
+}
+
+/** The address of a type in the Reference, if a page shows it. */
+type FindLink = (typeName: string) => string | undefined;
+
 function readProject() {
   const host: ts.ParseConfigFileHost = {
     ...ts.sys,
@@ -164,6 +147,12 @@ function taggedDeclarations(program: ts.Program, fileNames: readonly string[]) {
     }
   }
   return declarations;
+}
+
+/** A declaration in `src/` that carries a `@category` tag. */
+interface TaggedDeclaration {
+  readonly node: ts.Statement;
+  readonly category: string;
 }
 
 /** The types that schemas declare, longest expanded text first. */
@@ -349,6 +338,19 @@ function renderDeclaration(
     ...rendering.notes,
   ];
   return blocks.filter(Boolean).join("\n\n");
+}
+
+/** One declaration on its way from its source to a page. */
+interface SignatureRendering {
+  readonly declarationName: string;
+  readonly source: string;
+  readonly findLink: FindLink;
+  /** The descriptions of the documented fields so far. */
+  readonly notes: string[];
+  /** The signature so far, as Markdown. */
+  signature: string;
+  /** Where the source not yet in the signature starts. */
+  position: number;
 }
 
 /** Adds the links and notes of a node and of everything in it, in source order. */

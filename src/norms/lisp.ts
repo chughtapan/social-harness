@@ -1,4 +1,4 @@
-/** @file Parse norm declarations without evaluating them. */
+/** @file Parses norm declarations without evaluating them. Start at {@link readNorm}. */
 
 import { Either, Schema } from "effect";
 import {
@@ -36,56 +36,6 @@ export type MessageDeclaration = MessageType & {
   readonly fields: readonly Field[];
 };
 
-/** A parse result: the value, or an error message. */
-type Parsed<A> = Either.Either<A, string>;
-
-interface SymbolExpression {
-  readonly kind: "symbol";
-  readonly value: string;
-}
-
-/** A parsed value: a symbol, a quoted string or a list. */
-type SExpression =
-  | SymbolExpression
-  | { readonly kind: "string"; readonly value: string }
-  | { readonly kind: "list"; readonly values: readonly SExpression[] };
-
-/**
- * One declaration of a document, such as `(message offer :sender server ...)`: its
- * keyword, its name (empty if its kind takes none), its `:attribute value` pairs
- * and its remaining items.
- */
-interface Declaration {
-  readonly kind: string;
-  readonly name: string;
-  readonly attributes: ReadonlyMap<string, SExpression>;
-  readonly children: readonly SExpression[];
-}
-
-/** Matches a symbol that is a number, using JSON's number syntax. */
-const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
-
-/** The bound attributes each field type accepts. */
-const BOUNDS = {
-  string: [":min-length", ":max-length"],
-  integer: [":minimum", ":maximum"],
-  number: [":minimum", ":maximum"],
-  boolean: [],
-  list: [":min-items", ":max-items"],
-  record: [],
-} as const;
-
-type TypeName = keyof typeof BOUNDS;
-
-/** The kind of child declaration a field type contains. Other types contain none. */
-const CHILD_KINDS: Partial<Record<TypeName, string>> = {
-  record: "field",
-  list: "item",
-};
-
-/** The kinds of declaration that have a name. */
-const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
-
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per message type. */
 export function readNorm(document: string): Parsed<ParsedNorm> {
   return Either.gen(function* () {
@@ -110,6 +60,9 @@ export function readNorm(document: string): Parsed<ParsedNorm> {
     return { name, description: description ?? "", messages, document };
   });
 }
+
+/** A parse result: the value, or an error message. */
+type Parsed<A> = Either.Either<A, string>;
 
 /** Parses a `message` declaration: its sender and limit, its fields, and at most one precondition and one effect. */
 function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
@@ -160,6 +113,29 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
     }
     return { ...common, effect };
   });
+}
+
+/**
+ * One declaration of a document, such as `(message offer :sender server ...)`: its
+ * keyword, its name (empty if its kind takes none), its `:attribute value` pairs
+ * and its remaining items.
+ */
+interface Declaration {
+  readonly kind: string;
+  readonly name: string;
+  readonly attributes: ReadonlyMap<string, SExpression>;
+  readonly children: readonly SExpression[];
+}
+
+/** A parsed value: a symbol, a quoted string or a list. */
+type SExpression =
+  | SymbolExpression
+  | { readonly kind: "string"; readonly value: string }
+  | { readonly kind: "list"; readonly values: readonly SExpression[] };
+
+interface SymbolExpression {
+  readonly kind: "symbol";
+  readonly value: string;
 }
 
 function childrenOfKind(children: readonly Declaration[], wanted: string) {
@@ -497,6 +473,18 @@ function readShape(
   });
 }
 
+/** The bound attributes each field type accepts. */
+const BOUNDS = {
+  string: [":min-length", ":max-length"],
+  integer: [":minimum", ":maximum"],
+  number: [":minimum", ":maximum"],
+  boolean: [],
+  list: [":min-items", ":max-items"],
+  record: [],
+} as const;
+
+type TypeName = keyof typeof BOUNDS;
+
 /** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
 function areBounds(type: TypeName, low?: number, high?: number): boolean {
   if (low !== undefined && high !== undefined && low > high) {
@@ -533,6 +521,12 @@ function readChildren(
     return children;
   });
 }
+
+/** The kind of child declaration a field type contains. Other types contain none. */
+const CHILD_KINDS: Partial<Record<TypeName, string>> = {
+  record: "field",
+  list: "item",
+};
 
 /** Reads `:format`, or undefined if the declaration has none. */
 function readFormat(declaration: Declaration): Parsed<Format | undefined> {
@@ -572,6 +566,9 @@ function readDeclaration(node: SExpression): Parsed<Declaration> {
     return { kind, name, attributes, children };
   });
 }
+
+/** The kinds of declaration that have a name. */
+const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
 
 /** Splits the items after a declaration's name into `:attribute value` pairs and child items. */
 function declarationItems(
@@ -653,6 +650,9 @@ function numberAttribute(
   }
   return Either.right(value);
 }
+
+/** Matches a symbol that is a number, using JSON's number syntax. */
+const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
 /** Reads a quoted-string attribute, or undefined if it is missing. */
 function textAttribute(

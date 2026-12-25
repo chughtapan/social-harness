@@ -1,17 +1,13 @@
-/** @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names. */
+/**
+ * @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names.
+ *
+ * Start at {@link openTestDatabase}.
+ */
 
 import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Context, Effect, Layer, Redacted } from "effect";
 import { randomBytes } from "node:crypto";
-
-const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
-  Effect.catchTag("ConfigError", () =>
-    Effect.dieMessage(
-      "Tests that use a database need a PostgreSQL server: start one, for example with `docker run --detach --publish 127.0.0.1:5432:5432 --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17`, and set SHARNESS_PG_TEST_URL to a login on it that can create schemas and roles, for example postgres://postgres@127.0.0.1:5432/postgres.",
-    ),
-  ),
-);
 
 /**
  * Creates an empty schema that only the caller's scope uses and connects to
@@ -40,6 +36,14 @@ export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
 export type TestDatabase = Effect.Effect.Success<
   ReturnType<typeof openTestDatabase>
 >;
+
+const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
+  Effect.catchTag("ConfigError", () =>
+    Effect.dieMessage(
+      "Tests that use a database need a PostgreSQL server: start one, for example with `docker run --detach --publish 127.0.0.1:5432:5432 --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17`, and set SHARNESS_PG_TEST_URL to a login on it that can create schemas and roles, for example postgres://postgres@127.0.0.1:5432/postgres.",
+    ),
+  ),
+);
 
 /**
  * Creates a login of `database`'s tables that can read and write rows but can

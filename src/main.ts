@@ -7,6 +7,8 @@
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
+ *
+ * Start at {@link main}.
  */
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
@@ -15,7 +17,8 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { Config, Console, Effect, Layer, Option } from "effect";
 import express, { type Express } from "express";
-import { mcpApp, packageVersion } from "./adapters/mcp/index.js";
+import packageJson from "../package.json" with { type: "json" };
+import { mcpApp } from "./adapters/mcp/index.js";
 import {
   clientAgentEndpoints,
   mountClientAgentEndpoints,
@@ -35,6 +38,30 @@ import {
   startupError,
 } from "./settings.js";
 
+/** Runs the command line, and prints an expected startup failure as one line. */
+function main() {
+  const args = process.argv.slice(2);
+  const command = runCommand(args).pipe(
+    Effect.catchTag("SettingsError", ({ message }) =>
+      exitUnsuccessfully(message),
+    ),
+  );
+  NodeRuntime.runMain(command);
+}
+
+/** Runs what the command line asks for. */
+function runCommand(
+  args: readonly string[],
+): Effect.Effect<void, SettingsError> {
+  if (args.length === 1 && args[0] === "--help") {
+    return Console.log(HELP_MESSAGE);
+  }
+  if (args.length === 0) {
+    return serve();
+  }
+  return exitUnsuccessfully(HELP_MESSAGE);
+}
+
 /** The usage text, which lists the environment variables the server reads. */
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
@@ -48,73 +75,32 @@ const HELP_MESSAGE = [
   "Standard OTEL_* variables configure telemetry.",
 ].join("\n");
 
-/** Prints `line` to standard error and sets the exit status to 1. */
-const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
-  yield* Console.error(line);
-  process.exitCode = 1;
-});
-
-/**
- * Sends OpenTelemetry's own warnings and errors to standard error. The
- * logger is global to the process and stays installed after export stops.
- */
-const exportDiagnostics = Layer.effectDiscard(
-  Effect.sync(() =>
-    diag.setLogger(new DiagConsoleLogger(), {
-      logLevel: DiagLogLevel.WARN,
-      suppressOverrideMessage: true,
-    }),
-  ),
-);
-
-/**
- * Exports spans over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set,
- * and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`, or
- * `sharnessd` if that is unset. OpenTelemetry reads its other settings from
- * the standard `OTEL_*` variables.
- */
-const spanExport = Layer.unwrapEffect(
-  Effect.gen(function* () {
-    const endpoint = yield* Config.option(
-      Config.nonEmptyString("OTEL_EXPORTER_OTLP_ENDPOINT"),
-    );
-    if (Option.isNone(endpoint)) {
-      return Layer.empty;
-    }
-    const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
-      Config.withDefault("sharnessd"),
-    );
-    const tracing = NodeSdk.layer(() => {
-      const exporter = new OTLPTraceExporter();
-      return {
-        resource: { serviceName, serviceVersion: packageVersion },
-        spanProcessor: new BatchSpanProcessor(exporter),
-      };
-    });
-    return tracing.pipe(Layer.discard, Layer.provide(exportDiagnostics));
-  }).pipe(Effect.orDie),
-);
-
 /** Starts the server and runs until the process is stopped. Fails if startup fails. */
-const serve = Effect.gen(function* () {
-  const { databaseUrl, norms } = yield* Settings;
-  const store = yield* Effect.mapError(
-    openEvents(databaseUrl),
-    databaseUnavailable,
-  );
-  const rules = yield* firewallRules();
-  const conversations = yield* openConversations(store, norms.published, rules);
-  const monitoring = yield* prepareMonitoring(store);
+function serve() {
+  return Effect.gen(function* () {
+    const { databaseUrl, norms } = yield* Settings;
+    const store = yield* Effect.mapError(
+      openEvents(databaseUrl),
+      databaseUnavailable,
+    );
+    const rules = yield* firewallRules();
+    const conversations = yield* openConversations(
+      store,
+      norms.published,
+      rules,
+    );
+    const monitoring = yield* prepareMonitoring(store);
 
-  // HTTP is served in the background, and monitoring keeps the process running.
-  yield* serveAdapters(conversations);
-  return yield* monitoring;
-}).pipe(
-  Effect.scoped,
-  Effect.withSpan("serve"),
-  Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
-  Effect.provide(spanExport),
-);
+    // HTTP is served in the background, and monitoring keeps the process running.
+    yield* serveAdapters(conversations);
+    return yield* monitoring;
+  }).pipe(
+    Effect.scoped,
+    Effect.withSpan("serve"),
+    Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
+    Effect.provide(spanExport),
+  );
+}
 
 function databaseUnavailable() {
   return settingsError(
@@ -159,7 +145,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
   const app = yield* adaptersApp(conversations);
   yield* bind(app, host, port);
   yield* Console.log(
-    `sharnessd listening on http://${host}:${port}${path} (package ${packageVersion}, directory revision ${revision})`,
+    `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
   );
 });
 
@@ -223,23 +209,51 @@ const bind = Effect.fn("bind")(function* (
   });
 });
 
-/** Runs what the command line asks for. */
-function runCommand(
-  args: readonly string[],
-): Effect.Effect<void, SettingsError> {
-  if (args.length === 1 && args[0] === "--help") {
-    return Console.log(HELP_MESSAGE);
-  }
-  if (args.length === 0) {
-    return serve;
-  }
-  return exitUnsuccessfully(HELP_MESSAGE);
-}
+/**
+ * Exports spans over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set,
+ * and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`, or
+ * `sharnessd` if that is unset. OpenTelemetry reads its other settings from
+ * the standard `OTEL_*` variables.
+ */
+const spanExport = Layer.unwrapEffect(
+  Effect.gen(function* () {
+    const endpoint = yield* Config.option(
+      Config.nonEmptyString("OTEL_EXPORTER_OTLP_ENDPOINT"),
+    );
+    if (Option.isNone(endpoint)) {
+      return Layer.empty;
+    }
+    const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
+      Config.withDefault("sharnessd"),
+    );
+    const tracing = NodeSdk.layer(() => {
+      const exporter = new OTLPTraceExporter();
+      return {
+        resource: { serviceName, serviceVersion: packageJson.version },
+        spanProcessor: new BatchSpanProcessor(exporter),
+      };
+    });
+    return tracing.pipe(Layer.discard, Layer.provide(exportDiagnostics));
+  }).pipe(Effect.orDie),
+);
 
-const args = process.argv.slice(2);
-const command = runCommand(args).pipe(
-  Effect.catchTag("SettingsError", ({ message }) =>
-    exitUnsuccessfully(message),
+/**
+ * Sends OpenTelemetry's own warnings and errors to standard error. The
+ * logger is global to the process and stays installed after export stops.
+ */
+const exportDiagnostics = Layer.effectDiscard(
+  Effect.sync(() =>
+    diag.setLogger(new DiagConsoleLogger(), {
+      logLevel: DiagLogLevel.WARN,
+      suppressOverrideMessage: true,
+    }),
   ),
 );
-NodeRuntime.runMain(command);
+
+/** Prints `line` to standard error and sets the exit status to 1. */
+const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
+  yield* Console.error(line);
+  process.exitCode = 1;
+});
+
+main();

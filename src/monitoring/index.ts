@@ -1,7 +1,7 @@
 /**
  * @file Monitoring, which reads the messages the firewall checked and appends
  * an alert for each finding of the signatures the settings name. It never
- * blocks a message.
+ * blocks a message. Start at {@link monitor}.
  */
 
 import { Clock, Effect, Schedule } from "effect";
@@ -19,28 +19,6 @@ import {
 
 /** The schema of a deployment's signatures. */
 export { signatureSettings } from "./signatures.js";
-
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
-const PAUSE = "1 second";
-
-/**
- * An alert in the event store.
- *
- * @category Alert event
- */
-interface MonitoringEvent extends BaseEvent, MonitoringFinding {
-  readonly type: "alert";
-  /** The signature that raised the alert. */
-  readonly signature: SignatureName;
-  /** The message at which it raised the alert. */
-  readonly msgId: MsgId;
-}
-
-/** What `monitor` keeps between pages of events. */
-interface MonitorContext {
-  readonly observationOf: ReturnType<typeof observationBuilder>;
-  readonly findingsAt: ReturnType<typeof signatureRunner>;
-}
 
 /**
  * Runs the signatures on every event in the store. `readHistory` reads only the
@@ -80,6 +58,31 @@ export const monitor = Effect.fn("monitor")(function* (
   }
 });
 
+/** What `monitor` keeps between pages of events. */
+interface MonitorContext {
+  readonly observationOf: ReturnType<typeof observationBuilder>;
+  readonly findingsAt: ReturnType<typeof signatureRunner>;
+}
+
+/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+const PAUSE = "1 second";
+
+/** Tries again until the database answers, and logs each failure. */
+function retried<A, E extends { readonly _tag: string }>(
+  query: Effect.Effect<A, E>,
+) {
+  const logged = Effect.tapError(query, (error) =>
+    Effect.logWarning("Monitoring could not use its database", error),
+  );
+  return logged.pipe(
+    Effect.retry({
+      schedule: Schedule.spaced(PAUSE),
+      while: (error) => error._tag === "SqlError",
+    }),
+    Effect.orDie,
+  );
+}
+
 /** Updates the features with each event, and returns the alerts to store. Replayed events raise none. */
 const processPage = Effect.fnUntraced(function* (
   { observationOf, findingsAt }: MonitorContext,
@@ -111,18 +114,15 @@ const processPage = Effect.fnUntraced(function* (
   return alerts;
 });
 
-/** Tries again until the database answers, and logs each failure. */
-function retried<A, E extends { readonly _tag: string }>(
-  query: Effect.Effect<A, E>,
-) {
-  const logged = Effect.tapError(query, (error) =>
-    Effect.logWarning("Monitoring could not use its database", error),
-  );
-  return logged.pipe(
-    Effect.retry({
-      schedule: Schedule.spaced(PAUSE),
-      while: (error) => error._tag === "SqlError",
-    }),
-    Effect.orDie,
-  );
+/**
+ * An alert in the event store.
+ *
+ * @category Alert event
+ */
+interface MonitoringEvent extends BaseEvent, MonitoringFinding {
+  readonly type: "alert";
+  /** The signature that raised the alert. */
+  readonly signature: SignatureName;
+  /** The message at which it raised the alert. */
+  readonly msgId: MsgId;
 }

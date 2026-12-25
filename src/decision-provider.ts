@@ -1,4 +1,8 @@
-/** @file Typed questions and answers, with transport and response validation for Jev. */
+/**
+ * @file Typed questions and answers, with transport and response validation for Jev.
+ *
+ * Start at {@link makeDecisionProvider}.
+ */
 
 import {
   FetchHttpClient,
@@ -16,98 +20,6 @@ import {
   Stream,
 } from "effect";
 import { SK as takeSecond } from "effect/Function";
-
-/** @category Questions and answers */
-interface ChoiceQuestion<Key extends string = string> {
-  readonly type: "choice";
-  readonly instructions: string;
-
-  /** Maps each option’s key to its text. */
-  readonly options: Record<Key, string>;
-}
-
-/** @category Questions and answers */
-interface ChoiceAnswer<Key extends string = string> {
-  /** The key of the chosen option. */
-  readonly value: Key;
-
-  /** Maps each option’s key to its probability. */
-  readonly probabilities: Record<Key, number>;
-}
-
-/**
- * The answer to a question, whose keys are those of the question’s options.
- *
- * @category Questions and answers
- */
-type Answer<Q extends ChoiceQuestion> =
-  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : never;
-
-/**
- * A provider assesses JSON data supplied by its caller.
- *
- * @category Questions and answers
- */
-export type JsonValue =
-  | string
-  | number
-  | boolean
-  | readonly JsonValue[]
-  | { readonly [name: string]: JsonValue };
-
-/** A question as Jev receives it, with its options as criteria. */
-interface RequestQuestion {
-  readonly type: "choice";
-  readonly instructions: string;
-  readonly criteria: Readonly<Record<string, string>>;
-}
-
-/** Jev receives JSON state and one set of criteria per question. */
-export interface DecisionRequest {
-  readonly state: string;
-  readonly questions: Readonly<Record<string, RequestQuestion>>;
-}
-
-/**
- * The provider's response: for each question, the choice it made and the
- * probability it gave each choice. Other fields in the response are ignored.
- */
-const decisionResponse = Schema.Struct({
-  answers: Schema.Record({
-    key: Schema.NonEmptyTrimmedString,
-    value: Schema.Struct({
-      choice: Schema.NonEmptyTrimmedString,
-      probabilities: Schema.Record({
-        key: Schema.NonEmptyTrimmedString,
-        value: Schema.Number.pipe(Schema.between(0, 1)),
-      }),
-    }),
-  }),
-});
-/**
- * A decoded provider response.
- */
-export type DecisionResponse = typeof decisionResponse.Type;
-
-/** The provider's answer to one question, before it is checked against the options. */
-type ResponseAnswer = DecisionResponse["answers"][string];
-
-/**
- * The provider gave no usable answer. `transient` is true when sending the request again might succeed.
- *
- * @category Questions and answers
- */
-export class DecisionProviderError extends Data.TaggedError(
-  "DecisionProviderError",
-)<{ readonly transient: boolean }> {}
-
-/** The transport returns one response for all questions in the request. */
-export interface DecisionClient {
-  readonly timeoutMilliseconds: number;
-  readonly answer: (
-    request: DecisionRequest,
-  ) => Effect.Effect<DecisionResponse, DecisionProviderError>;
-}
 
 /**
  * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
@@ -129,10 +41,12 @@ export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   };
 }
 
-/** The model that answers, and how long one answer may take with its retries. */
-interface JevSetting {
-  readonly model: string;
-  readonly timeoutMilliseconds?: number;
+/** The transport returns one response for all questions in the request. */
+export interface DecisionClient {
+  readonly timeoutMilliseconds: number;
+  readonly answer: (
+    request: DecisionRequest,
+  ) => Effect.Effect<DecisionResponse, DecisionProviderError>;
 }
 
 /**
@@ -158,6 +72,72 @@ export function jevClient(
         }),
       ),
   };
+}
+
+/** The model that answers, and how long one answer may take with its retries. */
+interface JevSetting {
+  readonly model: string;
+  readonly timeoutMilliseconds?: number;
+}
+
+/** @category Questions and answers */
+interface ChoiceQuestion<Key extends string = string> {
+  readonly type: "choice";
+  readonly instructions: string;
+
+  /** Maps each option’s key to its text. */
+  readonly options: Record<Key, string>;
+}
+
+/**
+ * The answer to a question, whose keys are those of the question’s options.
+ *
+ * @category Questions and answers
+ */
+type Answer<Q extends ChoiceQuestion> =
+  Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : never;
+
+/** @category Questions and answers */
+interface ChoiceAnswer<Key extends string = string> {
+  /** The key of the chosen option. */
+  readonly value: Key;
+
+  /** Maps each option’s key to its probability. */
+  readonly probabilities: Record<Key, number>;
+}
+
+/**
+ * A provider assesses JSON data supplied by its caller.
+ *
+ * @category Questions and answers
+ */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | readonly JsonValue[]
+  | { readonly [name: string]: JsonValue };
+
+/**
+ * The provider gave no usable answer. `transient` is true when sending the request again might succeed.
+ *
+ * @category Questions and answers
+ */
+export class DecisionProviderError extends Data.TaggedError(
+  "DecisionProviderError",
+)<{ readonly transient: boolean }> {}
+
+/** Jev receives JSON state and one set of criteria per question. */
+export interface DecisionRequest {
+  readonly state: string;
+  readonly questions: Readonly<Record<string, RequestQuestion>>;
+}
+
+/** A question as Jev receives it, with its options as criteria. */
+interface RequestQuestion {
+  readonly type: "choice";
+  readonly instructions: string;
+  readonly criteria: Readonly<Record<string, string>>;
 }
 
 const answerQuestions = Effect.fnUntraced(function* <
@@ -208,6 +188,9 @@ function choiceAnswer(
   return { value: answer.choice, probabilities };
 }
 
+/** The provider's answer to one question, before it is checked against the options. */
+type ResponseAnswer = DecisionResponse["answers"][string];
+
 /** A missing answer or probability invalidates the whole batch. */
 function isComplete<Q extends Record<string, ChoiceQuestion>>(
   questions: Q,
@@ -228,12 +211,6 @@ function isComplete<Q extends Record<string, ChoiceQuestion>>(
   }
   return true;
 }
-
-const JEV_URL = "https://api.typesafe.ai/v1/systemone";
-/** The largest response body that is read, in bytes. */
-const MAXIMUM_RESPONSE_BYTES = 1_048_576;
-
-const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
 
 const askJev = Effect.fn("Jev.answer")(function* (
   apiKey: Redacted.Redacted,
@@ -265,6 +242,31 @@ const askJev = Effect.fn("Jev.answer")(function* (
   );
 });
 
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
+
+/**
+ * The provider's response: for each question, the choice it made and the
+ * probability it gave each choice. Other fields in the response are ignored.
+ */
+const decisionResponse = Schema.Struct({
+  answers: Schema.Record({
+    key: Schema.NonEmptyTrimmedString,
+    value: Schema.Struct({
+      choice: Schema.NonEmptyTrimmedString,
+      probabilities: Schema.Record({
+        key: Schema.NonEmptyTrimmedString,
+        value: Schema.Number.pipe(Schema.between(0, 1)),
+      }),
+    }),
+  }),
+});
+/**
+ * A decoded provider response.
+ */
+export type DecisionResponse = typeof decisionResponse.Type;
+
+const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
+
 /** Reads the body as text, and fails once it passes the largest size. */
 const readBody = Effect.fnUntraced(function* (
   response: HttpClientResponse.HttpClientResponse,
@@ -287,3 +289,6 @@ const readBody = Effect.fnUntraced(function* (
   );
   return text + decoder.decode();
 });
+
+/** The largest response body that is read, in bytes. */
+const MAXIMUM_RESPONSE_BYTES = 1_048_576;

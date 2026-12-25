@@ -1,4 +1,4 @@
-/** @file One append-only PostgreSQL stream for all event types. */
+/** @file One append-only PostgreSQL stream for all event types. Start at {@link openEvents}. */
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
@@ -34,19 +34,6 @@ import {
 } from "./events.js";
 import { type AgentCard, ConversationId } from "./messages.js";
 
-/** The payload contains the rest of each event, including its type. */
-const events = pgTable("events", {
-  position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
-  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
-  timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
-  payload: jsonb().$type<{ readonly type: string }>().notNull(),
-});
-
-type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
-
-/** Serialize appends so positions follow commit order. */
-const STORE_LOCK = 1;
-
 /**
  * A batch is the unit of persistence. The store accepts any event type.
  *
@@ -67,10 +54,6 @@ export interface EventStore {
     params?: StoreReadEventsParams,
   ): Effect.Effect<Page<BaseEvent>, SqlError.SqlError | ParseResult.ParseError>;
 }
-
-const positionOf = Schema.decode(
-  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
-);
 
 /** The operations of an open PostgreSQL event store. */
 export type Store = Effect.Effect.Success<ReturnType<typeof openEvents>>;
@@ -156,6 +139,19 @@ const appendBatch = Effect.fnUntraced(function* (
   yield* sql.withTransaction(lockAndInsert);
 });
 
+/** Serialize appends so positions follow commit order. */
+const STORE_LOCK = 1;
+
+/** The payload contains the rest of each event, including its type. */
+const events = pgTable("events", {
+  position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
+  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
+  timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
+  payload: jsonb().$type<{ readonly type: string }>().notNull(),
+});
+
+type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
+
 /** Reads a page of events, none after `through`. */
 const readPage = Effect.fnUntraced(function* (
   db: Database,
@@ -222,6 +218,28 @@ const scanPage = Effect.fnUntraced(function* (
   return { entries, cursor: lastCursor, hasMore: rows.length > limit };
 });
 
+const positionOf = Schema.decode(
+  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
+);
+
+/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
+function firstSender(db: Database) {
+  const opening = alias(events, "opening");
+  return db
+    .select({
+      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
+    })
+    .from(opening)
+    .where(
+      and(
+        eq(opening.conversationId, events.conversationId),
+        expression`${opening.payload} ->> 'type' = 'message'`,
+      ),
+    )
+    .orderBy(opening.position)
+    .limit(1);
+}
+
 /** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
 function namedMessage(db: Database) {
   const named = alias(events, "named");
@@ -246,24 +264,6 @@ function namedMessage(db: Database) {
       ),
     )
     .orderBy(desc(named.position))
-    .limit(1);
-}
-
-/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
-function firstSender(db: Database) {
-  const opening = alias(events, "opening");
-  return db
-    .select({
-      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
-    })
-    .from(opening)
-    .where(
-      and(
-        eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'message'`,
-      ),
-    )
-    .orderBy(opening.position)
     .limit(1);
 }
 
@@ -305,10 +305,6 @@ function runWithConversationLock<A, E>(
   return sql.withTransaction(lockAndRun);
 }
 
-const conversationChanged = Data.tagged<{
-  readonly _tag: "ConversationChanged";
-}>("ConversationChanged");
-
 const failIfChanged = Effect.fnUntraced(function* (
   db: Database,
   id: ConversationId,
@@ -330,3 +326,7 @@ const failIfChanged = Effect.fnUntraced(function* (
     yield* Effect.fail(conversationChanged());
   }
 });
+
+const conversationChanged = Data.tagged<{
+  readonly _tag: "ConversationChanged";
+}>("ConversationChanged");

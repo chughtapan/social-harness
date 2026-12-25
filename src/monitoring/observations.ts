@@ -1,4 +1,7 @@
-/** @file Monitoring observes each message together with its firewall result. */
+/**
+ * @file Monitoring observes each message together with its firewall result.
+ * Start at {@link observationBuilder}.
+ */
 
 import { Schema } from "effect";
 import type { AgentCard, ConversationId } from "../messages.js";
@@ -10,42 +13,6 @@ import {
 import { messageTypeOf, MessageTypeRef, type Norm } from "../norms/index.js";
 
 /**
- * A submitted message of a conversation with a Client Agent.
- *
- * @category Observations
- */
-interface ObservedMessage extends ConversationMessageEvent {
-  /** The conversation's Client Agent, which sent its first message. */
-  readonly client: AgentCard;
-  /** Whether this is the conversation's first message. */
-  readonly startsConversation: boolean;
-}
-
-/**
- * A stored message the firewall allowed.
- *
- * @category Observations
- */
-interface MonitoringAllowedObservation extends ObservedMessage {
-  readonly result: "allowed";
-  /** The message type the sender named, alone in the list. */
-  readonly messageTypes: readonly MessageTypeRef[];
-  /** Whether the message started an instance of its norm. */
-  readonly startsInstance: boolean;
-  /** Whether the message ended an instance of its norm. */
-  readonly endsInstance: boolean;
-}
-
-/**
- * A stored message the firewall blocked.
- *
- * @category Observations
- */
-interface MonitoringBlockedObservation extends ObservedMessage {
-  readonly result: "blocked";
-}
-
-/**
  * A stored message with its firewall result.
  *
  * @category Observations
@@ -53,16 +20,6 @@ interface MonitoringBlockedObservation extends ObservedMessage {
 export type MonitoringObservation =
   | MonitoringAllowedObservation
   | MonitoringBlockedObservation;
-
-/** What `observationBuilder` keeps between events. */
-interface ObservationContext {
-  /** The published norms, by name. */
-  readonly norms: ReadonlyMap<string, Norm>;
-  /** The Client Agent of each conversation observed so far. */
-  readonly clients: Map<ConversationId, AgentCard>;
-}
-
-const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
  * Returns a function that takes the events in append order and builds one
@@ -77,6 +34,14 @@ export function observationBuilder(norms: readonly Norm[]) {
     clients: new Map(),
   };
   return (stored: BaseEvent) => observationOf(context, stored);
+}
+
+/** What `observationBuilder` keeps between events. */
+interface ObservationContext {
+  /** The published norms, by name. */
+  readonly norms: ReadonlyMap<string, Norm>;
+  /** The Client Agent of each conversation observed so far. */
+  readonly clients: Map<ConversationId, AgentCard>;
 }
 
 function observationOf(
@@ -114,4 +79,42 @@ function observationOf(
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,
   };
+}
+
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
+
+/**
+ * A stored message the firewall allowed.
+ *
+ * @category Observations
+ */
+interface MonitoringAllowedObservation extends ObservedMessage {
+  readonly result: "allowed";
+  /** The message type the sender named, alone in the list. */
+  readonly messageTypes: readonly MessageTypeRef[];
+  /** Whether the message started an instance of its norm. */
+  readonly startsInstance: boolean;
+  /** Whether the message ended an instance of its norm. */
+  readonly endsInstance: boolean;
+}
+
+/**
+ * A stored message the firewall blocked.
+ *
+ * @category Observations
+ */
+interface MonitoringBlockedObservation extends ObservedMessage {
+  readonly result: "blocked";
+}
+
+/**
+ * A submitted message of a conversation with a Client Agent.
+ *
+ * @category Observations
+ */
+interface ObservedMessage extends ConversationMessageEvent {
+  /** The conversation's Client Agent, which sent its first message. */
+  readonly client: AgentCard;
+  /** Whether this is the conversation's first message. */
+  readonly startsConversation: boolean;
 }
