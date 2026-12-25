@@ -1,4 +1,4 @@
-/** @file What skills/setup/references/settings.md says of local bearer tokens. */
+/** @file What docs/reference/settings.mdx says of local bearer tokens. */
 import { scopedLive as it } from "@effect/vitest";
 import { verifyBearerToken } from "@modelcontextprotocol/server";
 import { Effect, FastCheck as fc, Redacted } from "effect";

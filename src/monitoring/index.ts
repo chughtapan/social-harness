@@ -2,61 +2,82 @@
  * @file Monitoring, which reads the messages the firewall checked and appends
  * an alert for each finding of the signatures the settings name. It never
  * blocks a message.
+ *
+ * Each event gives observations. A feature counts observations. A signature
+ * reads features and returns findings. Each finding is stored as one alert.
+ * In this folder, a function whose name starts with `create` returns something
+ * that keeps state from one observation to the next.
  */
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
-import type { BaseEvent, WithCursor } from "../events.js";
+import type { BaseEvent } from "../events.js";
 import type { AgentCard, MsgId } from "../messages.js";
-import type { Norm } from "../norms/index.js";
-import { observationBuilder } from "./observations.js";
+import type { CompiledNorm } from "../norms/index.js";
+import type { TypeInferenceSettings } from "./type-inference.js";
 import {
+  createObservationReader,
+  type MonitoringObservation,
+} from "./observations.js";
+import {
+  createSignatureRunner,
   type MonitoringFinding,
+  type SignatureFinding,
   type SignatureName,
-  signatureRunner,
   type SignatureSettings,
 } from "./signatures.js";
 
 /** The schema of a deployment's signatures. */
 export { signatureSettings } from "./signatures.js";
+/** What monitoring needs to infer message types. */
+export type { TypeInferenceSettings } from "./type-inference.js";
 
 /** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
 
 /**
- * Runs the signatures on every event in the store. `historyEnd` is the cursor
- * of the last event stored before the service accepted traffic. The events up
- * to it update features, and what the signatures find in them is dropped.
+ * Starts monitoring in the background, and returns its fiber. Its history ends
+ * at the last event stored now. The events of the history update features, and
+ * what the signatures find in them is dropped. With `typeInference`,
+ * monitoring infers and stores the message types of each new `say`, and counts
+ * it under them.
  */
-export const monitor = Effect.fn("monitor")(function* (
+export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
-  historyEnd: string,
+  norms: readonly CompiledNorm[],
   signatures: SignatureSettings,
-  norms: readonly Norm[],
+  typeInference?: TypeInferenceSettings,
 ) {
-  const context: MonitorContext = {
-    observationOf: observationBuilder(norms),
-    findingsAt: signatureRunner(signatures),
-  };
-  let after: string | undefined;
-  for (;;) {
-    const page = yield* retried(store.readPage({ after }));
-    const alerts = yield* processPage(context, page.entries, historyEnd);
-    if (alerts.length > 0) {
-      yield* retried(store.append(alerts));
-    }
-    after = page.cursor;
-    if (page.entries.length === 0) {
-      yield* Effect.sleep(PAUSE);
-    }
-  }
-});
+  const historyEnd = BigInt(yield* store.lastCursor);
+  const readObservations = createObservationReader(store, {
+    norms,
+    typeInference,
+  });
+  const runSignatures = createSignatureRunner(signatures);
 
-/** What `monitor` keeps between pages of events. */
-interface MonitorContext {
-  readonly observationOf: ReturnType<typeof observationBuilder>;
-  readonly findingsAt: ReturnType<typeof signatureRunner>;
-}
+  const monitoring = Effect.gen(function* () {
+    let after: string | undefined;
+    for (;;) {
+      const page = yield* retried(store.readPage({ after }));
+      for (const event of page.entries) {
+        const isNew = BigInt(event.cursor) > historyEnd;
+        const observations = yield* retried(readObservations(event, isNew));
+        const timestamp = yield* Clock.currentTimeMillis;
+        const alerts = observations.flatMap((observation) =>
+          alertsFrom(observation, runSignatures(observation), timestamp),
+        );
+        if (isNew) {
+          yield* retried(store.append(alerts));
+        }
+      }
+      after = page.cursor;
+      if (page.entries.length === 0) {
+        yield* Effect.sleep(PAUSE);
+      }
+    }
+  });
+  return yield* Effect.forkScoped(monitoring);
+});
 
 /** Tries again until the database answers, and logs each failure. */
 function retried<A, E extends { readonly _tag: string }>(
@@ -74,43 +95,22 @@ function retried<A, E extends { readonly _tag: string }>(
   );
 }
 
-/** Updates the features with each event, and returns the alerts to store. The events of the history raise none. */
-function processPage(
-  { observationOf, findingsAt }: MonitorContext,
-  events: ReadonlyArray<WithCursor<BaseEvent>>,
-  historyEnd: string,
+/** The alerts for what the signatures found at an observation. */
+function alertsFrom(
+  { conversationId, client, message }: MonitoringObservation,
+  findings: readonly SignatureFinding[],
+  timestamp: number,
 ) {
-  return Effect.gen(function* () {
-    const alerts: MonitoringEvent[] = [];
-    for (const event of events) {
-      const observation = observationOf(event);
-      if (observation === undefined) {
-        continue;
-      }
-      const findings = findingsAt(observation);
-      if (isHistory(event, historyEnd) || findings.length === 0) {
-        continue;
-      }
-      const { conversationId, client, message } = observation;
-      const timestamp = yield* Clock.currentTimeMillis;
-      for (const finding of findings) {
-        alerts.push({
-          ...finding,
-          type: "alert",
-          conversationId,
-          client,
-          timestamp,
-          msgId: message.id,
-        });
-      }
-    }
-    return alerts;
-  });
-}
-
-/** Whether the event was stored at or before the end of the history. Cursors compare as numbers. */
-function isHistory({ cursor }: WithCursor<BaseEvent>, historyEnd: string) {
-  return BigInt(cursor) <= BigInt(historyEnd);
+  return findings.map(
+    (finding): MonitoringEvent => ({
+      ...finding,
+      type: "alert",
+      conversationId,
+      client,
+      timestamp,
+      msgId: message.id,
+    }),
+  );
 }
 
 /**

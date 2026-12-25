@@ -45,7 +45,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   );
   const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
   const norms = Either.getOrThrow(compileNorms(documents));
-  const skill = normsSkill(norms, documents);
+  const skill = normsSkill(norms);
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* createConversations(store, norms, rules);
   const handler = yield* mcpHandler(

@@ -2,7 +2,8 @@
  * @file Published norms, the instances of a norm and the messages each
  * instance allows.
  */
-import { Array as Arrays, Either, Record as Records, Schema } from "effect";
+import { Either, Record as Records, Schema } from "effect";
+import type { CompiledNorm } from "./compiler.js";
 import { fieldErrors } from "./fields.js";
 import {
   type Context,
@@ -19,7 +20,7 @@ import {
 export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
-export { compileNorms } from "./compiler.js";
+export { type CompiledNorm, compileNorms } from "./compiler.js";
 
 /** What a norm document compiles into. */
 export type { Norm } from "./message-type.js";
@@ -189,15 +190,10 @@ export function textRulesFor({
   return rules;
 }
 
-/** The norms skill both adapters publish: each norm's document under its name. `documents` are the ones `norms` were compiled from, in the same order. */
-export function normsSkill(
-  norms: readonly Norm[],
-  documents: readonly string[],
-): NormsSkill {
-  const normSections = Arrays.zipWith(
-    norms,
-    documents,
-    ({ name }, document) =>
+/** The norms skill both adapters publish: each norm's document under its name. */
+export function normsSkill(norms: readonly CompiledNorm[]): NormsSkill {
+  const normSections = norms.map(
+    ({ name, document }) =>
       `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
   );
   const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");

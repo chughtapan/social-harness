@@ -25,32 +25,38 @@ import {
   valuesIn,
 } from "./message-type.js";
 
+/** A norm with the document it was compiled from. */
+export interface CompiledNorm extends Norm {
+  readonly document: string;
+}
+
 /** Compiles the documents of one server into its norms, in document order. Fails with the reason if any is not well formed. */
 export function compileNorms(
   documents: readonly string[],
-): Either.Either<readonly Norm[], string> {
+): Either.Either<readonly CompiledNorm[], string> {
   return Either.gen(function* () {
     const norms = yield* Either.all(documents.map(compileNorm));
     if (norms.length === 0) {
       return yield* Either.left("there is no norm document");
     }
     const names = norms.map((norm) => norm.name);
-    if (hasDuplicates(names)) {
-      return yield* Either.left("two documents name the same norm");
+    const repeated = names.find((name, index) => names.indexOf(name) !== index);
+    if (repeated !== undefined) {
+      return yield* Either.left(`two documents name the norm ${repeated}`);
     }
     return norms;
   });
 }
 
 /** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
-function compileNorm(document: string): Either.Either<Norm, string> {
+function compileNorm(document: string): Either.Either<CompiledNorm, string> {
   return Either.gen(function* () {
     const norm = yield* readNorm(document);
     const error = normError(norm.messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
       return yield* Either.left(error);
     }
-    return norm;
+    return { ...norm, document };
   });
 }
 
