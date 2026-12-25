@@ -13,7 +13,7 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, Effect, Layer, Option } from "effect";
+import { Config, Console, Effect, Fiber, Layer, Option } from "effect";
 import express, { type Express } from "express";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
@@ -27,7 +27,7 @@ import { type Conversations, openConversations } from "./conversations.js";
 import { openEvents, type Store } from "./database.js";
 import { jevClient, makeDecisionProvider } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { openMonitoring } from "./monitoring/index.js";
+import { startMonitoring } from "./monitoring/index.js";
 import {
   Settings,
   type SettingsError,
@@ -75,7 +75,7 @@ function serve() {
       norms.published,
       rules,
     );
-    const monitoring = yield* prepareMonitoring(store);
+    const monitoring = yield* monitorEvents(store);
 
     // HTTP is served in the background, and monitoring keeps the process running.
     yield* serveAdapters(conversations);
@@ -108,8 +108,8 @@ function firewallRules() {
   });
 }
 
-/** Returns the monitoring to run once the server is listening. With no signatures it only waits. */
-function prepareMonitoring(store: Store) {
+/** Starts monitoring, and returns an effect that waits for it. Without signatures the effect only waits. */
+function monitorEvents(store: Store) {
   return Effect.gen(function* () {
     const { norms, signatures, inferMessageTypes, decisionProvider } =
       yield* Settings;
@@ -125,10 +125,11 @@ function prepareMonitoring(store: Store) {
             ),
           }
         : undefined;
-    return yield* Effect.mapError(
-      openMonitoring(store, norms.published, signatures, typeInference),
+    const monitoring = yield* Effect.mapError(
+      startMonitoring(store, norms.published, signatures, typeInference),
       databaseUnavailable,
     );
+    return Fiber.join(monitoring);
   });
 }
 
