@@ -2,8 +2,8 @@
  * @file Published norms, the instances of a norm and the messages each
  * instance allows.
  */
-import { Either, Schema } from "effect";
-import { compileNorms, type Norm, type Norms } from "./compiler.js";
+import { Schema } from "effect";
+import type { Norm, Norms } from "./compiler.js";
 import {
   type Context,
   type Facts,
@@ -14,6 +14,9 @@ import {
   NormName,
   unmet,
 } from "./message-type.js";
+
+/** The built-in `message` norm and its `say`. */
+export { isSay, messageNorms, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
 export {
@@ -37,16 +40,6 @@ description: ${SKILL_DESCRIPTION}
 
 For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
 `;
-
-const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
-
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
-export const messageNorms = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-);
 
 /** Names one message type of one norm. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
