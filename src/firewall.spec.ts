@@ -14,7 +14,7 @@ import {
 } from "./decision-provider.js";
 import { firewall, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, typed } from "./norms/index.js";
+import { compileNorms, parseMessage } from "./norms/index.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -71,7 +71,7 @@ const check = Effect.fnUntraced(function* (
   };
   const context = {
     client,
-    message: Either.getOrThrow(typed(published, message)),
+    message: Either.getOrThrow(parseMessage(published, message)),
     instance: { state: "new" as const, norm },
     activeInstances: [],
   };

@@ -30,7 +30,7 @@ Allows or blocks a message before it reaches its recipient.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
 `   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`message`](#firewallctx-message)`: `[`TypedMessage`](/reference/norms#typedmessage)`<`[`Message`](/reference/messages#message)`>;`
+`   readonly  `[`message`](#firewallctx-message)`: `[`ParsedMessage`](/reference/norms#parsedmessage)`;`
 `   readonly  `[`instance`](#firewallctx-instance)`: `[`Instance`](/reference/norms#instance)`;`
 `   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
 `}`
@@ -42,7 +42,7 @@ What Social Harness knows about the message’s conversation.
 
 `message`
 
-The message being checked, with its norm, message type and sender’s role.
+The message being checked, with its norm, message type and sending side.
 
 </div>
 

@@ -15,9 +15,9 @@ import {
 import {
   checkNorm,
   type Instance,
+  type ParsedMessage,
   type TextRule,
   textRulesFor,
-  type TypedMessage,
 } from "./norms/index.js";
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
@@ -84,8 +84,8 @@ export function firewall(rules: readonly FirewallRule[]) {
  */
 interface FirewallCtx {
   readonly client: AgentCard;
-  /** The message being checked, with its norm, message type and sender’s role. */
-  readonly message: TypedMessage<Message>;
+  /** The message being checked, with its norm, message type and sending side. */
+  readonly message: ParsedMessage;
   /** The message’s own norm instance, new or active. */
   readonly instance: Instance;
   /** All active instances in the conversation. */
@@ -126,8 +126,8 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     permits,
   };
   return {
-    check: (...[, { message, instance }]: Parameters<FirewallRule["check"]>) =>
-      checkTextRules(context, message, instance),
+    check: (sent: ConversationMessageEvent, firewallContext: FirewallCtx) =>
+      checkTextRules(context, sent.message, firewallContext),
   } satisfies FirewallRule;
 });
 
@@ -147,14 +147,13 @@ interface TextRuleContext {
 
 const checkTextRules = Effect.fn("checkTextRules")(function* (
   context: TextRuleContext,
-  message: TypedMessage<Message>,
-  instance: Instance,
+  { fields }: Message,
+  { message, instance }: FirewallCtx,
 ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
   const rules = textRulesFor(message);
   if (rules.length === 0) {
     return { type: "allowed" };
   }
-  const { fields } = message.message;
   if (!isJsonValue(fields)) {
     return yield* new DecisionProviderError({ transient: false });
   }
@@ -162,7 +161,7 @@ const checkTextRules = Effect.fn("checkTextRules")(function* (
   const { name, description } = instance.norm;
   const facts = instance.state === "active" ? [...instance.facts.keys()] : [];
   const state = {
-    sender: message.senderRole,
+    sender: message.header.sender,
     candidate: fields,
     instance: { norm: name, description, facts },
   };

@@ -357,29 +357,32 @@ How many messages of each type the instance has accepted.
 
 </div>
 
-### `TypedMessage`
+### `MessageHeader`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">TypedMessage</span>`<M> {`
-`   readonly  `[`message`](#typedmessage-message)`: M;`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageHeader</span>` {`
 `   readonly norm:  `[`Norm`](/reference/norms#norm)`;`
 `   readonly messageType:  `[`MessageType`](/reference/norms#messagetype)`;`
-`   readonly  `[`content`](#typedmessage-content)`: Readonly<Record<string, unknown>>;`
-`  readonly senderRole: "client" | "server";`
+`  readonly sender: "client" | "server";`
 `}`
 </pre>
 
-A message with its norm, its message type and its sender’s role.
+What a message says about itself: its norm, its message type and which
+side sent it.
 
-<div className="reference-member" id="typedmessage-message">
+### `ParsedMessage`
 
-`message`
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ParsedMessage</span>` {`
+`   readonly header:  `[`MessageHeader`](/reference/norms#messageheader)`;`
+`   readonly  `[`content`](#parsedmessage-content)`: Readonly<Record<string, unknown>>;`
+`}`
+</pre>
 
-The message as sent, which Social Harness stores and delivers.
+A message whose norm and message type are published. Its content is not
+yet checked against the message type.
 
-</div>
-
-<div className="reference-member" id="typedmessage-content">
+<div className="reference-member" id="parsedmessage-content">
 
 `content`
 
@@ -387,18 +390,18 @@ The message’s fields other than `norm` and `type`. The message type’s `field
 
 </div>
 
-### `typed`
+### `parseMessage`
 
 <pre className="reference-signature">
-<span className="reference-keyword">declare function</span> <span className="reference-name">typed</span>`<M extends `[`Sent`](/reference/norms#sent)`>(`
+<span className="reference-keyword">declare function</span> <span className="reference-name">parseMessage</span>`(`
 `   norms: readonly  `[`Norm`](/reference/norms#norm)`[],`
-`  message: M,`
-`): Either.Either<`[`TypedMessage`](/reference/norms#typedmessage)`<M>, string>;`
+`   message:  `[`Sent`](/reference/norms#sent)`,`
+`): Either.Either<`[`ParsedMessage`](/reference/norms#parsedmessage)`, string>;`
 </pre>
 
 Finds the norm and message type that a message names. Returns feedback for
 the sender if no published norm or message type has those names. Does not
-check the message’s other fields, which `checkNorm` does.
+check the content, which `checkNorm` does.
 
 ### `Sent`
 
@@ -409,7 +412,7 @@ check the message’s other fields, which `checkNorm` does.
 `}`
 </pre>
 
-The parts of a message that `typed` reads. A `sender` of "server" is the
+The parts of a message that `parseMessage` reads. A `sender` of "server" is the
 Server Agent, and any other sender is a client.
 
 ### `checkNorm`
@@ -417,7 +420,7 @@ Server Agent, and any other sender is a client.
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">checkNorm</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`   message:  `[`TypedMessage`](/reference/norms#typedmessage)`<unknown>,`
+`   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
 `  timestamp: number,`
 `): readonly string[];`
 </pre>
@@ -432,7 +435,7 @@ Returns feedback explaining what the norm requires, or nothing if it permits the
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
 `   instance:  `[`Instance`](/reference/norms#instance)`,`
-`   message:  `[`TypedMessage`](/reference/norms#typedmessage)`<unknown>,`
+`   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
 `  timestamp: number,`
 `): `[`ActiveInstance`](/reference/norms#activeinstance)` | undefined;`
 </pre>

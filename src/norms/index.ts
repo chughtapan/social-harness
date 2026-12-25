@@ -83,31 +83,40 @@ interface ActiveInstance {
 }
 
 /**
- * A message with its norm, its message type and its sender’s role.
+ * What a message says about itself: its norm, its message type and which
+ * side sent it.
  *
  * @category Instances
  */
-export interface TypedMessage<M> {
-  /** The message as sent, which Social Harness stores and delivers. */
-  readonly message: M;
+export interface MessageHeader {
   readonly norm: Norm;
   readonly messageType: MessageType;
+  readonly sender: "client" | "server";
+}
+
+/**
+ * A message whose norm and message type are published. Its content is not
+ * yet checked against the message type.
+ *
+ * @category Instances
+ */
+export interface ParsedMessage {
+  readonly header: MessageHeader;
   /** The message’s fields other than `norm` and `type`. The message type’s `fieldsSchema` defines them. */
   readonly content: Readonly<Record<string, unknown>>;
-  readonly senderRole: "client" | "server";
 }
 
 /**
  * Finds the norm and message type that a message names. Returns feedback for
  * the sender if no published norm or message type has those names. Does not
- * check the message’s other fields, which `checkNorm` does.
+ * check the content, which `checkNorm` does.
  *
  * @category Instances
  */
-export function typed<M extends Sent>(
+export function parseMessage(
   norms: readonly Norm[],
-  message: M,
-): Either.Either<TypedMessage<M>, string> {
+  message: Sent,
+): Either.Either<ParsedMessage, string> {
   const { norm: normName, type, ...content } = message.fields;
   const norm = norms.find(({ name }) => name === normName);
   if (norm === undefined) {
@@ -120,12 +129,12 @@ export function typed<M extends Sent>(
   if (messageType === undefined) {
     return Either.left(`Use a published message type for ${norm.name}.`);
   }
-  const senderRole = message.sender === "server" ? "server" : "client";
-  return Either.right({ message, norm, messageType, content, senderRole });
+  const sender = message.sender === "server" ? "server" : "client";
+  return Either.right({ header: { norm, messageType, sender }, content });
 }
 
 /**
- * The parts of a message that `typed` reads. A `sender` of "server" is the
+ * The parts of a message that `parseMessage` reads. A `sender` of "server" is the
  * Server Agent, and any other sender is a client.
  *
  * @category Instances
@@ -145,17 +154,17 @@ interface Sent {
  */
 export function checkNorm(
   instance: Instance,
-  message: TypedMessage<unknown>,
+  message: ParsedMessage,
   timestamp: number,
 ): readonly string[] {
-  const { messageType, content, senderRole } = message;
-  const feedback = fieldErrors(messageType, content);
+  const { messageType, sender } = message.header;
+  const feedback = fieldErrors(messageType, message.content);
   if (feedback.length > 0) {
     return feedback;
   }
 
-  if (messageType.sender !== "either" && messageType.sender !== senderRole) {
-    return [`The ${senderRole} may not send this message type.`];
+  if (messageType.sender !== "either" && messageType.sender !== sender) {
+    return [`The ${sender} may not send this message type.`];
   }
 
   const starts = messageType.effect?.startInstance === true;
@@ -180,11 +189,11 @@ export function checkNorm(
  */
 export function updateInstance(
   instance: Instance,
-  message: TypedMessage<unknown>,
+  message: ParsedMessage,
   timestamp: number,
 ): ActiveInstance | undefined {
   const { norm } = instance;
-  const { name, effect } = message.messageType;
+  const { name, effect } = message.header.messageType;
   if (effect?.endInstance) {
     return undefined;
   }
@@ -200,8 +209,8 @@ export function updateInstance(
 }
 
 /** The text rules of the fields the message includes. */
-export function textRulesFor({ messageType, content }: TypedMessage<unknown>) {
-  const typeRules = textRulesOf(messageType);
+export function textRulesFor({ header, content }: ParsedMessage) {
+  const typeRules = textRulesOf(header.messageType);
   return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
 }
 
@@ -218,11 +227,11 @@ export function normsSkill(norms: Norms) {
 /** What a precondition or effect reads. Only an active instance has facts. */
 function contextOf(
   instance: Instance,
-  { senderRole, content }: TypedMessage<unknown>,
+  { header, content }: ParsedMessage,
   timestamp: number,
 ): Context {
   const facts = instance.state === "active" ? instance.facts : NO_FACTS;
-  return { sender: senderRole, fields: content, facts, timestamp };
+  return { sender: header.sender, fields: content, facts, timestamp };
 }
 
 /** The limit and the parts of the precondition that the message does not meet. */

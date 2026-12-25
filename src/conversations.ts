@@ -39,9 +39,9 @@ import {
 } from "./firewall.js";
 import {
   type Instance,
+  type MessageHeader,
   type Norm,
-  typed,
-  type TypedMessage,
+  parseMessage,
   updateInstance,
 } from "./norms/index.js";
 
@@ -281,7 +281,7 @@ function unavailable() {
   return new ConversationError({ type: "unavailable" });
 }
 
-/** Decides whether a message is allowed, given its conversation as stored. Blocks a message that names no published norm or message type without asking the firewall, which checks only typed messages. Returns the result and the two events that record it. */
+/** Decides whether a message is allowed, given its conversation as stored. Blocks a message that names no published norm or message type without asking the firewall, which checks only parsed messages. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -305,13 +305,13 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     message,
   };
 
-  const result = yield* Either.match(typed(context.norms, message), {
+  const result = yield* Either.match(parseMessage(context.norms, message), {
     onLeft: (feedback) => Effect.succeed(blocked(feedback)),
-    onRight: (typedMessage) => {
+    onRight: (parsed) => {
       const firewallContext = {
         client,
-        message: typedMessage,
-        instance: instanceOf(conversation.active, typedMessage),
+        message: parsed,
+        instance: instanceOf(conversation.active, parsed.header),
         activeInstances: [...conversation.active.values()],
       };
       const checking = context.serverFirewall.check(sent, firewallContext);
@@ -519,12 +519,12 @@ function applyMessage(
   message: Message,
   timestamp: number,
 ) {
-  const typedMessage = Either.getOrUndefined(typed(norms, message));
-  if (typedMessage === undefined) {
+  const parsed = Either.getOrUndefined(parseMessage(norms, message));
+  if (parsed === undefined) {
     return;
   }
-  const instance = instanceOf(active, typedMessage);
-  const updated = updateInstance(instance, typedMessage, timestamp);
+  const instance = instanceOf(active, parsed.header);
+  const updated = updateInstance(instance, parsed, timestamp);
   if (updated === undefined) {
     active.delete(instance.norm.name);
   } else {
@@ -535,7 +535,7 @@ function applyMessage(
 /** The active instance of the message's norm, or a new one. */
 function instanceOf(
   active: Conversation["active"],
-  { norm }: TypedMessage<Message>,
+  { norm }: MessageHeader,
 ): Instance {
   return active.get(norm.name) ?? { state: "new", norm };
 }
