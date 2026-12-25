@@ -19,7 +19,7 @@ import { isSay, maySend, MessageTypeRef, type Norms } from "../norms/index.js";
 export const inferredTypesOf = Effect.fnUntraced(function* (
   store: Store,
   checked: CheckedMessage,
-  settings?: TypeInferenceSettings,
+  settings?: TypeInference,
 ) {
   if (checked.type === "blocked" || !isSay(checked.sent.event.message.fields)) {
     return undefined;
@@ -44,10 +44,13 @@ export const inferredTypesOf = Effect.fnUntraced(function* (
 /** What monitoring needs to infer message types. */
 export interface TypeInferenceSettings {
   readonly provider: DecisionProvider;
-  /** The norms whose message types a text can have. */
-  readonly norms: Norms["published"];
   /** A text has the types that the provider gives at least this probability. */
   readonly minimumProbability?: number;
+}
+
+/** The settings with the norms whose message types a text can have. */
+interface TypeInference extends TypeInferenceSettings {
+  readonly norms: Norms["published"];
 }
 
 const decodeInferredTypes = Schema.decodeUnknownSync(
@@ -57,7 +60,7 @@ const decodeInferredTypes = Schema.decodeUnknownSync(
 /** Asks which types a stored `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
-  settings: TypeInferenceSettings,
+  settings: TypeInference,
   { conversationId, msgId, sent }: CheckedMessage,
   deduplicationKey: string,
 ) {
@@ -90,28 +93,30 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 });
 
 /** The allowed messages of the conversation, up to and including the one at `last`. */
-const conversationThrough = Effect.fnUntraced(function* (
+function conversationThrough(
   store: EventStore,
   conversationId: ConversationId,
   last: string,
 ) {
-  const entries: ConversationEntry[] = [];
-  let cursor: string | undefined;
-  for (;;) {
-    const page = yield* store.read({ conversationId, cursor });
-    for (const event of page.entries) {
-      const checked = checkedMessage(event);
-      if (checked?.type !== "allowed") {
-        continue;
+  return Effect.gen(function* () {
+    const entries: ConversationEntry[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page = yield* store.read({ conversationId, cursor });
+      for (const event of page.entries) {
+        const checked = checkedMessage(event);
+        if (checked?.type !== "allowed") {
+          continue;
+        }
+        entries.push(entryOf(checked.sent.event.message));
+        if (checked.sent.cursor === last) {
+          return entries;
+        }
       }
-      entries.push(entryOf(checked.sent.event.message));
-      if (checked.sent.cursor === last) {
-        return entries;
-      }
+      cursor = page.cursor;
     }
-    cursor = page.cursor;
-  }
-});
+  });
+}
 
 /** One message as the provider reads it. */
 type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
@@ -124,36 +129,38 @@ function entryOf(message: Message): ConversationEntry {
 }
 
 /** Asks one question for each message type the sender may use, all in one request. */
-const askMessageTypes = Effect.fnUntraced(function* (
-  settings: TypeInferenceSettings,
+function askMessageTypes(
+  settings: TypeInference,
   message: Message,
   conversation: readonly ConversationEntry[],
 ) {
-  const { provider, norms, minimumProbability = 0.8 } = settings;
-  const sender = senderRole(message.sender);
-  const candidates = messageTypesOf(norms, sender);
-  if (candidates.length === 0) {
-    return [];
-  }
-  const state = {
-    instructions: instructionsFor(sender),
-    norms: Object.fromEntries(
-      norms.map(({ name, document }) => [name, document]),
-    ),
-    conversation,
-  };
-  const questions = Object.fromEntries(
-    candidates.map((candidate, index) => [
-      `q${index}`,
-      typeQuestion(candidate, sender),
-    ]),
-  );
-  const answers = yield* provider.answer({ state, questions });
-  return candidates.filter((...[, index]) => {
-    const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
-    return probability >= minimumProbability;
+  return Effect.gen(function* () {
+    const { provider, norms, minimumProbability = 0.8 } = settings;
+    const sender = senderRole(message.sender);
+    const candidates = messageTypesOf(norms, sender);
+    if (candidates.length === 0) {
+      return [];
+    }
+    const state = {
+      instructions: instructionsFor(sender),
+      norms: Object.fromEntries(
+        norms.map(({ name, document }) => [name, document]),
+      ),
+      conversation,
+    };
+    const questions = Object.fromEntries(
+      candidates.map((candidate, index) => [
+        `q${index}`,
+        typeQuestion(candidate, sender),
+      ]),
+    );
+    const answers = yield* provider.answer({ state, questions });
+    return candidates.filter((...[, index]) => {
+      const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
+      return probability >= minimumProbability;
+    });
   });
-});
+}
 
 type Sender = ReturnType<typeof senderRole>;
 
