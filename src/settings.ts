@@ -221,11 +221,6 @@ const parseJson = Schema.decodeUnknown(Schema.parseJson());
 
 const decodeSignatures = Schema.decodeUnknown(signatureSettings);
 
-/** The settings of a configured decision provider. */
-export type DecisionProviderSettings = NonNullable<
-  Effect.Effect.Success<ReturnType<typeof readDecisionProvider>>
->;
-
 /** The decision provider's settings, if its model is set. */
 function readDecisionProvider() {
   return Effect.gen(function* () {

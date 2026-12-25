@@ -5,7 +5,7 @@
  */
 
 import type { Client } from "@modelcontextprotocol/client";
-import { Duration, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { ConversationEvent } from "../../src/events.js";
 import {
   type AgentCard,
@@ -150,24 +150,3 @@ export const messageFrom = (
   fields: Message["fields"],
   id = "message",
 ): Message => ({ id: MsgId.make(id), sender, fields });
-
-/** One submitted message and the firewall's result, as the store holds them. */
-export function checkedEvents(
-  id: string,
-  day: number,
-  message: Message,
-  allowed = true,
-) {
-  const conversationId = ConversationId.make(id);
-  const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
-  return [
-    { type: "message", conversationId, timestamp, message },
-    {
-      type: allowed ? "allowed" : "blocked",
-      conversationId,
-      timestamp,
-      msgId: message.id,
-      ...(allowed ? {} : { feedback: [] }),
-    },
-  ];
-}
