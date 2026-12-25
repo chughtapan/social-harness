@@ -8,13 +8,17 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect } from "effect";
+import { Effect, Either } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { openConversations } from "../../src/conversations.js";
 import { openEvents } from "../../src/database.js";
-import { messageNorms, type Norms } from "../../src/norms/index.js";
+import {
+  compileNorms,
+  MESSAGE_NORM_DOCUMENT,
+  normsSkill,
+} from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -25,7 +29,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
-  readonly norms?: Norms;
+  /** The norm documents of the server. The built-in `message` norm without them. */
+  readonly documents?: readonly string[];
   readonly firewall?: FirewallRule;
   /** The database of another server, to serve the same conversations. */
   readonly database?: TestDatabase;
@@ -37,13 +42,15 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const database = options.database ?? (yield* openTestDatabase());
   const store = yield* openEvents(database.url);
-  const norms = options.norms ?? messageNorms;
+  const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
+  const norms = Either.getOrThrow(compileNorms(documents));
+  const skill = normsSkill(norms, documents);
   const rules = options.firewall ? [options.firewall] : [];
-  const conversations = yield* openConversations(store, norms.published, rules);
+  const conversations = yield* openConversations(store, norms, rules);
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },
-    norms,
+    skill,
   );
   const signInAs = (owner: Owner) =>
     Effect.gen(function* () {
@@ -61,7 +68,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
       const signedIn: SignedIn = { mcp };
       return signedIn;
     });
-  return { conversations, store, norms, database, signInAs };
+  return { conversations, store, skill, database, signInAs };
 });
 
 /** An owner by subject under the test issuer, or by its full identity. */

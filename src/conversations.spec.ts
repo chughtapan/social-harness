@@ -1,7 +1,7 @@
 /** @file What docs/architecture.md says of conversations, observed through the agents' MCP connections. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Either, FastCheck as fc, Record } from "effect";
+import { Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "./firewall.js";
 import {
@@ -16,19 +16,14 @@ import {
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, messageNorms } from "./norms/index.js";
+import { MESSAGE_NORM_DOCUMENT } from "./norms/index.js";
 
 const twoNorms = ["left", "right"].map(
   (name) => `(norm ${name})
 (message open :sender either (effect (start-instance)))
 (message close :sender server (effect (end-instance)))`,
 );
-const norms = Either.getOrThrow(
-  compileNorms([
-    ...messageNorms.published.map(({ document }) => document),
-    ...twoNorms,
-  ]),
-);
+const documents = [MESSAGE_NORM_DOCUMENT, ...twoNorms];
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
@@ -66,9 +61,9 @@ const participantOf = (name: Name) => {
 
 /** Two servers of one deployment. */
 const deployment = Effect.fnUntraced(function* (firewall?: FirewallRule) {
-  const one = yield* inProcessServer({ norms, firewall });
+  const one = yield* inProcessServer({ documents, firewall });
   const two = yield* inProcessServer({
-    norms,
+    documents,
     firewall,
     database: one.database,
   });

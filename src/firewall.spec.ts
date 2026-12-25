@@ -28,7 +28,7 @@ const describedFields = {
 type FieldName = keyof typeof describedFields;
 const names = ["topic", "slots", "place"] as const;
 
-const { published } = Either.getOrThrow(
+const published = Either.getOrThrow(
   compileNorms([
     `(norm asked)
 (message ask :sender either (field seats :type integer :description "Seats.")

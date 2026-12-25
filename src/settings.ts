@@ -18,7 +18,14 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import { compileNorms, messageNorms } from "./norms/index.js";
+import {
+  compileNorms,
+  hasTextRules,
+  MESSAGE_NORM_DOCUMENT,
+  type Norm,
+  normsSkill,
+  type NormsSkill,
+} from "./norms/index.js";
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -118,10 +125,10 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
   const path = server.SHARNESS_DIRECTORY;
   const directory: DirectoryContents =
     path === undefined
-      ? { norms: messageNorms }
+      ? yield* compileDocuments([MESSAGE_NORM_DOCUMENT])
       : yield* readDirectory(resolve(path));
   const decisionProvider = yield* readDecisionProvider();
-  if (directory.norms.hasTextRules && decisionProvider === undefined) {
+  if (hasTextRules(directory.norms) && decisionProvider === undefined) {
     return yield* settingsError(
       "The norms describe message fields. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that judges them.",
     );
@@ -162,7 +169,9 @@ function read<A>(variables: Config.Config<A>) {
 
 /** What the daemon read from its directory. */
 interface DirectoryContents {
-  readonly norms: typeof messageNorms;
+  readonly norms: readonly Norm[];
+  /** The skill that publishes the norm documents. */
+  readonly skill: NormsSkill;
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
   readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
@@ -182,31 +191,37 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const norms = yield* Effect.mapError(
-    readNorms(join(directory, "norms")),
-    invalidDirectory("norms"),
-  );
+  const norms = yield* readNorms(join(directory, "norms"));
   const signatures = yield* Effect.mapError(
     readSignatures(join(directory, "signatures")),
     invalidDirectory("signatures"),
   );
   const contents: DirectoryContents = {
-    norms,
+    ...norms,
     signatures,
     revision: revision === "" ? undefined : revision,
   };
   return contents;
 });
 
-/** Compiles the directory's `.lisp` files in file name order. */
+/** Compiles the directory's `.lisp` files in file name order. Without the directory, compiles the built-in `message` norm. */
 function readNorms(directory: string) {
   return Effect.gen(function* () {
-    const documents = yield* readFiles(directory, ".lisp");
-    if (documents === undefined) {
-      return messageNorms;
-    }
-    return yield* compileNorms([...documents.values()]);
+    const files = yield* Effect.mapError(
+      readFiles(directory, ".lisp"),
+      invalidDirectory("norms"),
+    );
+    const documents = files ? [...files.values()] : [MESSAGE_NORM_DOCUMENT];
+    return yield* compileDocuments(documents);
   });
+}
+
+/** The norms the documents compile to, and the skill that publishes the documents. */
+function compileDocuments(documents: readonly string[]) {
+  return Effect.gen(function* () {
+    const norms = yield* compileNorms(documents);
+    return { norms, skill: normsSkill(norms, documents) };
+  }).pipe(Effect.mapError(invalidDirectory("norms")));
 }
 
 /**

@@ -2,8 +2,8 @@
  * @file Published norms, the instances of a norm and the messages each
  * instance allows.
  */
-import { Either, Schema } from "effect";
-import type { Norm, Norms } from "./compiler.js";
+import { Array as Arrays, Either, Schema } from "effect";
+import type { Norm } from "./compiler.js";
 import {
   type Context,
   type Facts,
@@ -17,10 +17,10 @@ import {
 } from "./message-type.js";
 
 /** The built-in `message` norm and its `say`. */
-export { isSay, messageNorms, say } from "./message-norm.js";
+export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
-export { compileNorms, type Norm, type Norms } from "./compiler.js";
+export { compileNorms, type Norm } from "./compiler.js";
 
 /** The firewall asks the decision provider about each text rule of a message. */
 export type { TextRule } from "./message-type.js";
@@ -181,14 +181,35 @@ export function textRulesFor({ header, content }: ParsedMessage) {
   return typeRules.filter((rule) => Object.hasOwn(content, rule.field));
 }
 
-/** The norms skill both adapters publish: every published norm as its document declares it. */
-export function normsSkill(norms: Norms) {
-  const normSections = norms.published.map(
-    ({ name, document }) =>
+/** Whether any message type of the norms has a text rule. */
+export function hasTextRules(norms: readonly Norm[]): boolean {
+  return norms.some(({ name, messageTypes }) =>
+    messageTypes.some(
+      (messageType) => textRulesOf(name, messageType).length > 0,
+    ),
+  );
+}
+
+/** The norms skill both adapters publish: each norm's document under its name. `documents` are the ones `norms` were compiled from, in the same order. */
+export function normsSkill(
+  norms: readonly Norm[],
+  documents: readonly string[],
+): NormsSkill {
+  const normSections = Arrays.zipWith(
+    norms,
+    documents,
+    ({ name }, document) =>
       `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
   );
   const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
+}
+
+/** A skill as SKILL.md text, with the name and description from its front matter. */
+export interface NormsSkill {
+  readonly name: string;
+  readonly description: string;
+  readonly text: string;
 }
 
 /** What a precondition or effect reads. Only an active instance has facts. */

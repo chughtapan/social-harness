@@ -175,7 +175,7 @@ const booking = Either.getOrThrow(
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`,
   ]),
-).published;
+);
 
 it.prop(
   "appends one alert each time the instances a client's requests started in 7 days, and nothing has ended, reach a signature's threshold",

@@ -38,7 +38,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const agent = yield* poppyAgent(COMPANY);
   const endpoint = yield* clientAgentEndpoints({
     conversations: opened.conversations,
-    norms: opened.norms,
+    skill: opened.skill,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLoopbackAgents: true,
