@@ -66,7 +66,7 @@ const results = {
 type ToolName = keyof typeof results;
 
 export function callTool<Name extends ToolName>(
-  agent: Pick<SignedIn, "mcp">,
+  agent: SignedIn,
   name: Name,
   input?: object,
 ): Effect.Effect<
@@ -79,7 +79,7 @@ export function callTool<Name extends ToolName>(
  * text a model reads. Interrupting the call aborts its request.
  */
 export function callTool(
-  agent: Pick<SignedIn, "mcp">,
+  agent: SignedIn,
   name: ToolName,
   input: object = {},
 ): Effect.Effect<unknown, Readonly<Record<string, unknown>>> {
@@ -114,10 +114,16 @@ export const send = (
 /** The fields of a built-in text message. */
 export const say = (text: string) => ({ norm: "message", type: "say", text });
 
+/** Where a read starts: one conversation or all, after a cursor or from the start. */
+interface ReadParams {
+  readonly conversationId?: string;
+  readonly cursor?: string;
+}
+
 /** Follow the cursor through all remaining pages, including closures. */
 export const readEvents = Effect.fn("readEvents")(function* (
   agent: SignedIn,
-  params: { conversationId?: string; cursor?: string } = {},
+  params: ReadParams = {},
 ) {
   let page = yield* callTool(agent, "read_events", params);
   const events = [...page.events];
@@ -134,7 +140,7 @@ export const readEvents = Effect.fn("readEvents")(function* (
 /** Read all remaining messages from a conversation or across conversations. */
 export const readMessages = Effect.fn("readMessages")(function* (
   agent: SignedIn,
-  params: { conversationId?: string; cursor?: string } = {},
+  params: ReadParams = {},
 ) {
   const { events, cursor } = yield* readEvents(agent, params);
   const entries = events

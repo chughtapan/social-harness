@@ -194,8 +194,7 @@ async function verifyOAuthToken(
     throw invalidToken();
   }
   const claims = verified.payload;
-  const scopes =
-    typeof claims.scope === "string" ? claims.scope.split(" ") : [];
+  const scopes = claims.scope?.split(" ") ?? [];
   return {
     token,
     clientId: claims.client_id,

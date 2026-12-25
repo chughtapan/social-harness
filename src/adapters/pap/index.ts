@@ -438,13 +438,14 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   }
 
   // A waited send includes the submission as well as the reply.
-  const submissionPage = yield* readEventPage(
+  const readingPage = readEventPage(
     conversations,
     client,
     conversationId,
     cursor,
     0,
   );
+  const submissionPage = yield* readingPage;
   if (!submissionPage.working || submissionPage.has_more) {
     return Response.json(submissionPage, { status });
   }
@@ -453,13 +454,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
     cursor: submissionPage.cursor,
     wait,
   });
-  const replyPage = yield* readEventPage(
-    conversations,
-    client,
-    conversationId,
-    cursor,
-    0,
-  );
+  const replyPage = yield* readingPage;
   return Response.json(replyPage, { status });
 });
 
