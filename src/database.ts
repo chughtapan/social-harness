@@ -35,6 +35,10 @@ const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
+const positionOf = Schema.decode(
+  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
+);
+
 /**
  * Keeps events of every type in one ordered list.
  *
@@ -177,10 +181,6 @@ function readPage(
     return { entries, cursor, hasMore: rows.length > PAGE_SIZE };
   });
 }
-
-const positionOf = Schema.decode(
-  cursorSchema.pipe(Schema.compose(Schema.BigInt)),
-);
 
 /** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
 function firstSender(db: Database) {

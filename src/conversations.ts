@@ -230,14 +230,6 @@ function inTurn<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-function blocked(feedback: string): FirewallResult {
-  return { type: "blocked", feedback: [feedback] };
-}
-
-function unavailable() {
-  return new ConversationError({ type: "unavailable" });
-}
-
 /** Decides whether a message is allowed, given its conversation as stored. A message that does not parse is blocked without asking the firewall. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
@@ -290,6 +282,14 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 interface Decision {
   readonly result: FirewallResult;
   readonly events: readonly [ConversationMessageEvent, FirewallEvent];
+}
+
+function blocked(feedback: string): FirewallResult {
+  return { type: "blocked", feedback: [feedback] };
+}
+
+function unavailable() {
+  return new ConversationError({ type: "unavailable" });
 }
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
