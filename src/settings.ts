@@ -284,7 +284,7 @@ function checkSignatures(
     Records.toEntries(signatures),
     ([signature, setting]) => {
       let named: string | undefined;
-      if (setting.type === "unfinished-instances") {
+      if ("norm" in setting) {
         named = setting.norm;
       } else if ("messageType" in setting) {
         named = `${setting.messageType.norm}.${setting.messageType.type}`;
