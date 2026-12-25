@@ -1,13 +1,14 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
 import { Effect, Schema } from "effect";
-import type { EventStore } from "../database.js";
-import type { AgentCard, ConversationId } from "../messages.js";
-import {
-  type BaseEvent,
-  checkedMessage,
-  type ConversationMessageEvent,
-} from "../events.js";
+import type {
+  BaseEvent,
+  ConversationMessageEvent,
+  EventStore,
+} from "../database.js";
+import type { AgentCard } from "../identity.js";
+import type { ConversationId } from "../messages.js";
+import { checkedMessage } from "../firewall.js";
 import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
 import {
   type CheckedMessage,

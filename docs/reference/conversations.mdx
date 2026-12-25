@@ -4,6 +4,33 @@ title: Conversations
 
 ## Conversation events
 
+### `ConversationStateEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStateEvent</span>` {`
+`  readonly type: "state";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationstateevent-timestamp)`: number;`
+`  readonly closed: true;`
+`}`
+</pre>
+
+<div className="reference-member" id="conversationstateevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `ConversationEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationStateEvent`](/reference/conversations#conversationstateevent)`  |  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`;`
+</pre>
+
+A message in a conversation or its closure.
+
 ### `BaseEvent`
 
 <pre className="reference-signature">
@@ -44,33 +71,6 @@ A stored message, including one the firewall blocked.
 Unix milliseconds when the event occurred.
 
 </div>
-
-### `ConversationStateEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStateEvent</span>` {`
-`  readonly type: "state";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationstateevent-timestamp)`: number;`
-`  readonly closed: true;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationstateevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-### `ConversationEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`  |  `[`ConversationStateEvent`](/reference/conversations#conversationstateevent)`;`
-</pre>
-
-A message in a conversation or its closure.
 
 ### `WithCursor`
 

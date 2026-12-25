@@ -1,13 +1,13 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
 import { Clock, Effect, Schema } from "effect";
-import type { EventStore } from "../database.js";
+import type { BaseEvent, EventStore, WithCursor } from "../database.js";
 import type {
   DecisionProvider,
   DecisionProviderError,
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
-import { type BaseEvent, checkedMessage, type WithCursor } from "../events.js";
+import { checkedMessage } from "../firewall.js";
 import { type CompiledNorm, isSay, MessageTypeRef } from "../norms/index.js";
 
 const isInferredTypes = Schema.is(

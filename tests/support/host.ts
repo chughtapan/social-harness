@@ -6,16 +6,18 @@
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
-import { ConversationEvent } from "../../src/events.js";
+import { ConversationEvent } from "../../src/conversations.js";
 import {
   type AgentCard,
   AgentId,
   ClientId,
+  UserId,
+} from "../../src/identity.js";
+import {
   ConversationId,
   type Message,
   MsgId,
   type Participant,
-  UserId,
 } from "../../src/messages.js";
 
 const ref = Schema.Struct({ conversationId: ConversationId });

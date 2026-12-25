@@ -1,17 +1,19 @@
 /**
- * @file Enforce the published norm before the server’s other communication policies.
+ * @file Enforce the published norm before the server’s other communication
+ * policies, and the events that record each result.
  *
- * When a client reads its conversation, `events.ts` turns the feedback on its
- * blocked message into a `say`.
+ * When a client reads its conversation, `conversations.ts` turns the feedback
+ * on its blocked message into a `say`.
  */
-import { Effect, Predicate } from "effect";
-import type { ConversationMessageEvent } from "./events.js";
-import type { AgentCard } from "./messages.js";
+import { Effect, Predicate, Schema } from "effect";
+import type { AgentCard } from "./identity.js";
+import { BaseEvent, ConversationMessageEvent } from "./database.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
+import { MsgId } from "./messages.js";
 import {
   checkNorm,
   type Instance,
@@ -45,6 +47,41 @@ const COMPLIANCE_QUESTION = {
   instructions:
     "Does this exact candidate break the rule? Judge the candidate as its sender wrote it. Do not add scheduling, approval, or tool-receipt requirements absent from the rule. Missing tool logs do not prove a tool action did not happen.",
 };
+
+const FirewallAllowedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("allowed"),
+  msgId: MsgId,
+});
+/** @category Firewall events */
+type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
+
+const FirewallBlockedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("blocked"),
+  msgId: MsgId,
+  feedback: Schema.Array(Schema.String),
+});
+/** @category Firewall events */
+export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
+
+/**
+ * The result of checking the message identified by `msgId`.
+ *
+ * @category Firewall events
+ */
+export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
+
+/** The message that a firewall event names, as the store returns it with that event. */
+const Sent = Schema.Struct({
+  cursor: Schema.String,
+  event: ConversationMessageEvent,
+});
+const CheckedMessage = Schema.Union(
+  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
+  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
+);
+const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
 /**
  * The firewall is itself a rule. It runs its rules in order until one blocks.
@@ -134,6 +171,14 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       checkTextRules(context, sent, firewallContext),
   } satisfies FirewallRule;
 });
+
+/** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
+export function checkedMessage(event: BaseEvent) {
+  if (event.type !== "allowed" && event.type !== "blocked") {
+    return undefined;
+  }
+  return decodeCheckedMessage(event);
+}
 
 interface CheckSettings {
   readonly provider?: DecisionProvider;

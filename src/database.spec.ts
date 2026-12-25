@@ -5,8 +5,7 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
-import { createEventStore } from "./database.js";
-import { type BaseEvent, PAGE_SIZE } from "./events.js";
+import { type BaseEvent, createEventStore, PAGE_SIZE } from "./database.js";
 import { ConversationId } from "./messages.js";
 
 const conversationId = fc

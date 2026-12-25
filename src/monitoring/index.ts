@@ -10,8 +10,7 @@
  */
 
 import { Clock, Effect, Schedule } from "effect";
-import type { EventStore } from "../database.js";
-import type { BaseEvent } from "../events.js";
+import type { BaseEvent, EventStore } from "../database.js";
 import type { MsgId } from "../messages.js";
 import type { CompiledNorm } from "../norms/index.js";
 import type { TypeInferenceSettings } from "./type-inference.js";

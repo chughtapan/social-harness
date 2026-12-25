@@ -43,25 +43,20 @@ import express, {
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
-  type Conversations,
-  MAXIMUM_WAIT_SECONDS,
-} from "../../conversations.js";
-import {
   type ConversationEvent,
+  type Conversations,
   cursorSchema,
+  MAXIMUM_WAIT_SECONDS,
   type WithCursor,
-} from "../../events.js";
+} from "../../conversations.js";
+import { AgentCard, AgentId, ClientId, UserId } from "../../identity.js";
 import {
-  AgentCard,
-  AgentId,
-  ClientId,
   ConversationId,
   IssuedConversationId,
   type Message,
   MessageFields,
   MsgId,
   newConversationId,
-  UserId,
 } from "../../messages.js";
 import { isSay, type NormsSkill, say } from "../../norms/index.js";
 

@@ -1,4 +1,7 @@
-/** @file One append-only PostgreSQL stream for all event types. */
+/**
+ * @file One append-only PostgreSQL stream for all event types, and the fields,
+ * cursor and page that every reader of it shares.
+ */
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
@@ -15,14 +18,8 @@ import {
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
 import { Effect, type ParseResult, type Redacted, Schema } from "effect";
-import {
-  type BaseEvent,
-  cursorSchema,
-  type Page,
-  PAGE_SIZE,
-  type WithCursor,
-} from "./events.js";
-import { type AgentCard, ConversationId } from "./messages.js";
+import type { AgentCard } from "./identity.js";
+import { ConversationId, Message } from "./messages.js";
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -34,6 +31,47 @@ const events = pgTable("events", {
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
+
+/** Shared by every event in the append-only store. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversation and firewall events extend these fields.
+export const BaseEvent = Schema.Struct({
+  type: Schema.String,
+  conversationId: ConversationId,
+  /** Unix milliseconds when the event occurred. */
+  timestamp: Schema.NonNegativeInt,
+});
+/**
+ * Shared by every event in the append-only store.
+ *
+ * @category Conversation events
+ */
+export type BaseEvent = typeof BaseEvent.Type;
+
+/** A stored message, including one the firewall blocked. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The firewall decodes the message a firewall event names, and conversations list it among their events.
+export const ConversationMessageEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("message"),
+  message: Message,
+});
+/**
+ * A stored message, including one the firewall blocked.
+ *
+ * @category Conversation events
+ */
+export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
+
+/** The largest number of entries in a page. */
+export const PAGE_SIZE = 50;
+
+const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
+/** A canonical position in the append-only stream. */
+export const cursorSchema = Schema.String.pipe(
+  Schema.pattern(DECIMAL_POSITION),
+  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
+    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
+  }),
+);
 
 const positionOf = Schema.decode(
   cursorSchema.pipe(Schema.compose(Schema.BigInt)),
@@ -66,6 +104,25 @@ export interface EventStore {
 
   /** The cursor of the last event, or "0" in an empty store. */
   readonly lastCursor: Effect.Effect<string, SqlError.SqlError>;
+}
+
+/**
+ * An event with the cursor that resumes after it.
+ *
+ * @category Conversation events
+ */
+export type WithCursor<T> = T & { readonly cursor: string };
+
+/**
+ * The cursor resumes after the last entry, including at the end of the stream.
+ *
+ * @category Conversation events
+ */
+export interface Page<T> {
+  entries: readonly T[];
+  /** Pass to the next read to continue after these entries. */
+  cursor: string;
+  hasMore: boolean;
 }
 
 /** The PostgreSQL connections that the event store and the adapters share. */

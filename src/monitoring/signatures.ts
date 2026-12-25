@@ -5,7 +5,7 @@
  */
 
 import { Record as Records, Schema } from "effect";
-import type { AgentCard } from "../messages.js";
+import type { AgentCard } from "../identity.js";
 import type { MonitoringObservation } from "./observations.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {

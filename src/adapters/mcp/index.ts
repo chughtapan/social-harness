@@ -24,12 +24,14 @@ import type { NormsSkill } from "../../norms/index.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
+  ConversationEvent,
   type Conversations,
+  cursorSchema,
   MAXIMUM_WAIT_SECONDS,
+  PAGE_SIZE,
 } from "../../conversations.js";
-import { ConversationEvent, cursorSchema, PAGE_SIZE } from "../../events.js";
+import { AgentCard } from "../../identity.js";
 import {
-  AgentCard,
   ConversationId,
   MessageFields,
   newConversationId,

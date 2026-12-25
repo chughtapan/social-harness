@@ -1,4 +1,7 @@
-/** @file Shared operations on conversations between a Client Agent and the Server Agent. */
+/**
+ * @file Shared operations on conversations between a Client Agent and the
+ * Server Agent, and the events of a conversation that each participant sees.
+ */
 import type { SqlError } from "@effect/sql";
 import {
   Cache,
@@ -10,37 +13,42 @@ import {
   Option,
   type ParseResult,
   RcMap,
+  Schema,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { EventStore } from "./database.js";
-import type {
-  AgentCard,
-  ConversationId,
-  Message,
-  Participant,
-} from "./messages.js";
+import type { AgentCard } from "./identity.js";
 import {
-  checkedMessage,
-  type ConversationEvent,
-  type ConversationMessageEvent,
-  type FirewallEvent,
-  isClosure,
+  BaseEvent,
+  ConversationMessageEvent,
+  type EventStore,
   type Page,
   PAGE_SIZE,
-  visibleTo,
   type WithCursor,
-} from "./events.js";
+} from "./database.js";
 import {
+  checkedMessage,
   firewall,
+  type FirewallBlockedEvent,
+  type FirewallEvent,
   type FirewallResult,
   type FirewallRule,
 } from "./firewall.js";
 import {
+  type ConversationId,
+  type Message,
+  MsgId,
+  type Participant,
+} from "./messages.js";
+import {
   type Instance,
   type Norm,
   parseMessage,
+  say,
   updateInstance,
 } from "./norms/index.js";
+
+/** The parts of the read contract: a cursor, a page of entries and its size. */
+export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -53,6 +61,30 @@ const EMPTY_CONVERSATION: Conversation = {
   closed: false,
   active: new Map(),
 };
+
+const ConversationStateEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("state"),
+  closed: Schema.Literal(true),
+});
+/** @category Conversation events */
+type ConversationStateEvent = typeof ConversationStateEvent.Type;
+
+/** The schema of events visible to an agent. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
+export const ConversationEvent = Schema.Union(
+  ConversationMessageEvent,
+  ConversationStateEvent,
+);
+/**
+ * A message in a conversation or its closure.
+ *
+ * @category Conversation events
+ */
+export type ConversationEvent = typeof ConversationEvent.Type;
+
+/** A closure ends the conversation for both participants. */
+const isClosure = Schema.is(ConversationStateEvent);
 
 /**
  * The shared conversation operations used by both adapters.
@@ -358,6 +390,62 @@ const readEvents = Effect.fn("readEvents")(function* (
 /** The later of two cursors. Cursors compare as numbers. */
 function laterOf(one: string, other: string) {
   return BigInt(one) > BigInt(other) ? one : other;
+}
+
+/** What a participant in the conversation sees of an event, at the event's cursor. */
+function visibleTo(
+  reader: Participant,
+  event: WithCursor<BaseEvent>,
+): ReadonlyArray<WithCursor<ConversationEvent>> {
+  const position = event.cursor;
+  if (isClosure(event)) {
+    const { conversationId, timestamp } = event;
+    const closure = {
+      type: "state",
+      closed: true,
+      conversationId,
+      timestamp,
+      cursor: position,
+    } as const;
+    return [closure];
+  }
+
+  const checked = checkedMessage(event);
+  if (checked === undefined) {
+    return [];
+  }
+  const { sent } = checked;
+  if (checked.type === "allowed") {
+    const delivered = { ...sent.event, cursor: position };
+    return [delivered];
+  }
+
+  // Only the client that sent a blocked message sees it, with its feedback.
+  if (reader === "server" || sent.event.message.sender === "server") {
+    return [];
+  }
+  const blocked = { ...sent.event, cursor: sent.cursor };
+  const reply = replyWithFeedback(checked, position);
+  return [blocked, reply];
+}
+
+/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
+function replyWithFeedback(
+  decision: FirewallBlockedEvent,
+  position: string,
+): WithCursor<ConversationMessageEvent> {
+  const text = decision.feedback.join("\n");
+  return {
+    cursor: position,
+    type: "message",
+    conversationId: decision.conversationId,
+    timestamp: decision.timestamp,
+    message: {
+      id: MsgId.make(`feedback_${position}`),
+      sender: "server",
+      fields: say(text),
+    },
+  };
 }
 
 const closeConversation = Effect.fn("close")(function* (
