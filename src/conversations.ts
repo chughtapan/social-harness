@@ -6,12 +6,19 @@ import {
   Data,
   Duration,
   Effect,
+  Either,
   Option,
   type ParseResult,
   RcMap,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { Store } from "./database.js";
+import type {
+  AgentCard,
+  ConversationId,
+  Message,
+  Participant,
+} from "./messages.js";
 import {
   type BaseEvent,
   checkedMessage,
@@ -31,13 +38,11 @@ import {
   type FirewallRule,
 } from "./firewall.js";
 import {
-  type AgentCard,
-  type ConversationId,
-  type Message,
-  type Participant,
-  senderRole,
-} from "./messages.js";
-import { type Instance, type Norm, updateInstance } from "./norms/index.js";
+  type Instance,
+  type Norm,
+  parseMessage,
+  updateInstance,
+} from "./norms/index.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -120,7 +125,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
   });
   const context: ConversationsContext = {
     store,
-    norms: new Map(published.map((norm) => [norm.name, norm])),
+    norms: published,
     serverFirewall: firewall(rules),
     cache,
     locks,
@@ -211,7 +216,7 @@ interface ConversationState {
 /** What one server's conversation operations share. */
 interface ConversationsContext {
   readonly store: Store;
-  readonly norms: ReadonlyMap<string, Norm>;
+  readonly norms: readonly Norm[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, Conversation>;
@@ -267,11 +272,15 @@ function send(
   return Effect.scoped(sendInTurn);
 }
 
+function blocked(feedback: string): FirewallResult {
+  return { type: "blocked", feedback: [feedback] };
+}
+
 function unavailable() {
   return new ConversationError({ type: "unavailable" });
 }
 
-/** Has the firewall decide on a message, given its conversation as stored. A message that names no published norm is blocked here, because the firewall checks a message against an instance. Returns the result and the events that record it. */
+/** Decides whether a message is allowed, given its conversation as stored. A message that does not parse is blocked without asking the firewall. Returns the result and the two events that record it. */
 const decideMessage = Effect.fn("decideMessage")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -287,7 +296,6 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     return yield* new ConversationError({ type: "closed" });
   }
 
-  const instance = instanceOf(context.norms, conversation.active, message);
   const sentAt = yield* Clock.currentTimeMillis;
   const sent: ConversationMessageEvent = {
     type: "message",
@@ -296,18 +304,19 @@ const decideMessage = Effect.fn("decideMessage")(function* (
     message,
   };
 
-  let result: FirewallResult;
-  if (instance === undefined) {
-    result = { type: "blocked", feedback: ["Use a published norm."] };
-  } else {
-    const firewallContext = {
-      client,
-      instance,
-      activeInstances: [...conversation.active.values()],
-    };
-    const checking = context.serverFirewall.check(sent, firewallContext);
-    result = yield* Effect.mapError(checking, unavailable);
-  }
+  const result = yield* Either.match(parseMessage(context.norms, message), {
+    onLeft: (feedback) => Effect.succeed(blocked(feedback)),
+    onRight: (parsed) => {
+      const firewallContext = {
+        client,
+        message: parsed,
+        instance: conversation.active.get(parsed.header.norm.name),
+        activeInstances: [...conversation.active.values()],
+      };
+      const checking = context.serverFirewall.check(sent, firewallContext);
+      return Effect.mapError(checking, unavailable);
+    },
+  });
 
   const decidedAt = yield* Clock.currentTimeMillis;
   const firewallEvent: FirewallEvent = {
@@ -502,38 +511,22 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   return conversation;
 });
 
+/** Updates the norm instance of an allowed message. Skips a message that no longer parses. */
 function applyMessage(
-  norms: ReadonlyMap<string, Norm>,
+  norms: readonly Norm[],
   active: Map<string, Instance>,
   message: Message,
   timestamp: number,
 ) {
-  const instance = instanceOf(norms, active, message);
-  if (instance === undefined) {
+  const parsed = Either.getOrUndefined(parseMessage(norms, message));
+  if (parsed === undefined) {
     return;
   }
-  const sender = senderRole(message.sender);
-  const { fields } = message;
-  const updated = updateInstance(instance, { sender, fields }, timestamp);
+  const { name } = parsed.header.norm;
+  const updated = updateInstance(parsed, timestamp, active.get(name));
   if (updated === undefined) {
-    active.delete(instance.norm.name);
+    active.delete(name);
   } else {
-    active.set(instance.norm.name, updated);
+    active.set(name, updated);
   }
-}
-
-/** The message's own norm instance, active or new, if it names a published norm. */
-function instanceOf(
-  norms: ReadonlyMap<string, Norm>,
-  active: Conversation["active"],
-  { fields }: Message,
-): Instance | undefined {
-  if (typeof fields.norm !== "string") {
-    return undefined;
-  }
-  const norm = norms.get(fields.norm);
-  if (norm === undefined) {
-    return undefined;
-  }
-  return active.get(norm.name) ?? { state: "new", norm };
 }

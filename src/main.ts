@@ -104,7 +104,7 @@ function firewallRules() {
     const client = jevClient(decisionProvider.key, decisionProvider);
     const provider = makeDecisionProvider(client);
     const settings = { ...decisionProvider, provider };
-    return [yield* textRuleCheck(norms.textRulesFor, settings)];
+    return [yield* textRuleCheck(settings)];
   });
 }
 
