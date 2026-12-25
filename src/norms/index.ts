@@ -120,8 +120,7 @@ export function checkNorm(
     return feedback;
   }
 
-  const context = contextOf(instance, message, timestamp);
-  const { sender } = context;
+  const { sender } = message;
   if (definition.sender !== "either" && definition.sender !== sender) {
     return [`The ${sender} may not send this message type.`];
   }
@@ -135,6 +134,7 @@ export function checkNorm(
   if (!starts && instance.state !== "active") {
     return [`Start a ${instance.norm.name} instance first.`];
   }
+  const context = contextOf(instance, message, timestamp);
   return instanceErrors(instance, published, context);
 }
 

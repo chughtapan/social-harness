@@ -659,20 +659,14 @@ const originalConversation = Effect.fnUntraced(function* (
     return undefined;
   }
   // The route's own conversation has already passed the owner check.
-  let conversationId = routeId;
-  if (conversationId !== stored.conversationId) {
-    const owned = yield* ownedConversation(
-      conversations,
-      client,
-      stored.conversationId,
-    );
-    conversationId = owned.id;
+  if (stored.conversationId !== routeId) {
+    yield* ownedConversation(conversations, client, stored.conversationId);
   }
   const receipt = yield* decodeStoredReceipt(stored.payload);
   if (receipt.digest !== digest) {
     return yield* new PapError({ status: 409, code: "request_id_conflict" });
   }
-  return conversationId;
+  return stored.conversationId;
 });
 
 /** Does what the request asks, and returns the ID of its conversation. */

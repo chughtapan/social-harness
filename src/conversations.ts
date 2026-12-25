@@ -80,7 +80,7 @@ type SendResult = SendAllowedResult | SendBlockedResult;
  * @category Conversation operations
  */
 interface StoredReceipt {
-  readonly conversationId: string;
+  readonly conversationId: ConversationId;
   readonly payload: unknown;
 }
 

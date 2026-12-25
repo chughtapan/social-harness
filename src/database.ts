@@ -37,7 +37,7 @@ import { type AgentCard, ConversationId } from "./messages.js";
 /** The payload contains the rest of each event, including its type. */
 const events = pgTable("events", {
   position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
-  conversationId: text("conversation_id").notNull(),
+  conversationId: text("conversation_id").$type<ConversationId>().notNull(),
   timestamp: bigint("occurred_at_ms", { mode: "number" }).notNull(),
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });

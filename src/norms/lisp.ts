@@ -137,9 +137,7 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
       );
     }
 
-    const fields = yield* Either.all(
-      fieldDeclarations.map((child) => readField(child)),
-    );
+    const fields = yield* Either.all(fieldDeclarations.map(readField));
     const fieldsSchema = objectSchema(fields);
     const name = yield* readName(MessageTypeName, declaration);
     const common = { name, sender, fields, fieldsSchema };
@@ -413,15 +411,10 @@ function readFact(node?: SExpression): Parsed<Fact> {
  * description and its shape. A field may not be named `norm`. A field inside
  * a record takes no description, because text rules judge whole fields.
  */
-function readField(declaration: Declaration, nested = false): Parsed<Field> {
+function readField(declaration: Declaration): Parsed<Field> {
   return Either.gen(function* () {
     if (declaration.name === "norm") {
       return yield* Either.left("Give the field a name other than 'norm'.");
-    }
-    if (nested && declaration.attributes.has(":description")) {
-      return yield* Either.left(
-        "Describe the field that holds a record, not the fields inside it.",
-      );
     }
     const name = yield* readName(Name, declaration);
     const optional = yield* booleanAttribute(declaration, ":optional");
@@ -485,9 +478,15 @@ function readShape(
         return { type, minItems: low, maxItems: high, format, item };
       }
       case "record": {
-        const fields = yield* Either.all(
-          children.map((child) => readField(child, true)),
+        const described = children.some((child) =>
+          child.attributes.has(":description"),
         );
+        if (described) {
+          return yield* Either.left(
+            "Describe the field that holds a record, not the fields inside it.",
+          );
+        }
+        const fields = yield* Either.all(children.map(readField));
         return { type, fields };
       }
       default: {

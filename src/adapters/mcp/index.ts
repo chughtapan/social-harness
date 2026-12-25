@@ -322,8 +322,10 @@ function registerTools(context: ToolContext) {
     context,
     "close_conversation",
     CLOSE_CONVERSATION,
-    ({ conversationId }) =>
-      closeConversation(conversations, caller, conversationId),
+    ({ conversationId }) => {
+      const closing = conversations.close(conversationId, caller);
+      return Effect.map(closing, () => ({ conversationId }));
+    },
   );
 }
 
@@ -356,15 +358,6 @@ const conversationToSendIn = Effect.fnUntraced(function* (
     return yield* new ConversationError({ type: "unknown_conversation" });
   }
   return conversationId;
-});
-
-const closeConversation = Effect.fnUntraced(function* (
-  conversations: Conversations,
-  reader: Participant,
-  conversationId: ConversationId,
-) {
-  yield* conversations.close(conversationId, reader);
-  return { conversationId };
 });
 
 function registerTool<A, I, B extends object, J extends object>(
