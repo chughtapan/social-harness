@@ -2,8 +2,8 @@
 
 import { Duration } from "effect";
 import type { AgentCard } from "../messages.js";
-import { counter, type MonitoringValue, subjectText } from "./features.js";
-import { instanceText, type MonitoringObservation } from "./observations.js";
+import { createCounter, type MonitoringValue, subjectKey } from "./features.js";
+import { instanceKey, type MonitoringObservation } from "./observations.js";
 
 /**
  * Each client's score over its whole history: 0 for a clean record, higher
@@ -11,14 +11,14 @@ import { instanceText, type MonitoringObservation } from "./observations.js";
  *
  * `usualAbandonment` is the share of instances legitimate clients abandon.
  */
-export function clientReputation(usualAbandonment: number) {
+export function createReputation(usualAbandonment: number) {
   const abandonedStep = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
   const completedStep = Math.log(
     (1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment),
   );
   const scores: Scores = new Map();
   return {
-    scoreOf: (client: AgentCard) => scores.get(subjectText({ client })) ?? 0,
+    scoreOf: (client: AgentCard) => scores.get(subjectKey({ client })) ?? 0,
     update: (
       abandoned: readonly MonitoringValue[] = [],
       completed: readonly MonitoringValue[] = [],
@@ -35,10 +35,10 @@ export function clientReputation(usualAbandonment: number) {
  * 30 minutes or starts another conversation.
  */
 export function abandonedInstances() {
-  const outcomesOf = outcomeTracker();
-  return counter((observation) => {
-    const { abandoned } = outcomesOf(observation);
-    return { subject: { client: observation.client }, by: abandoned };
+  const countOutcomes = createOutcomeCounter();
+  return createCounter((observation) => {
+    const { abandoned } = countOutcomes(observation);
+    return { subject: { client: observation.client }, amount: abandoned };
   });
 }
 
@@ -47,43 +47,43 @@ export function abandonedInstances() {
  * message that both starts and ends its instance does not count.
  */
 export function completedInstances() {
-  const outcomesOf = outcomeTracker();
-  return counter((observation) => {
-    const { completed } = outcomesOf(observation);
-    return { subject: { client: observation.client }, by: completed };
+  const countOutcomes = createOutcomeCounter();
+  return createCounter((observation) => {
+    const { completed } = countOutcomes(observation);
+    return { subject: { client: observation.client }, amount: completed };
   });
 }
 
-/** Moves the score of each value's client by the step, once for each rise of one. */
+/** Moves the score of each value's client by the step, once for each instance the value counts. */
 function moveScores(
   scores: Scores,
   values: readonly MonitoringValue[],
   step: number,
 ) {
   for (const { subject, previous, value } of values) {
-    const text = subjectText({ client: subject.client });
-    const moved = (scores.get(text) ?? 0) + step * (value - previous);
-    scores.set(text, Math.min(HIGHEST_SCORE, Math.max(0, moved)));
+    const key = subjectKey({ client: subject.client });
+    const moved = (scores.get(key) ?? 0) + step * (value - previous);
+    scores.set(key, Math.min(HIGHEST_SCORE, Math.max(0, moved)));
   }
 }
 
-/** The scores of clients, by the client's text. */
+/** The scores of clients, by the client's key. */
 type Scores = Map<string, number>;
 
 /** Counts the instances each observation shows are abandoned or completed. */
-function outcomeTracker() {
+function createOutcomeCounter() {
   const instancesByClient = new Map<string, OpenInstances>();
   return (observation: MonitoringObservation) => {
-    const text = subjectText({ client: observation.client });
-    const open = instancesByClient.get(text) ?? new Map<string, LastMessage>();
-    instancesByClient.set(text, open);
+    const key = subjectKey({ client: observation.client });
+    const open = instancesByClient.get(key) ?? new Map<string, LastMessage>();
+    instancesByClient.set(key, open);
     const abandoned = abandonInstances(open, observation);
-    const completed = updateInstance(open, observation) ? 1 : 0;
+    const completed = updateOpenInstance(open, observation) ? 1 : 0;
     return { abandoned, completed };
   };
 }
 
-/** A client's instances that are neither ended nor abandoned, by their text. */
+/** A client's instances that are neither ended nor abandoned, by their key. */
 type OpenInstances = Map<string, LastMessage>;
 
 /** The last message of an instance that is neither ended nor abandoned. */
@@ -98,10 +98,10 @@ function abandonInstances(
   { startsConversation, timestamp }: MonitoringObservation,
 ) {
   let abandoned = 0;
-  for (const [text, last] of open) {
+  for (const [key, last] of open) {
     const isSilent = timestamp - last.timestamp > SILENCE;
     if (last.fromServer && (isSilent || startsConversation)) {
-      open.delete(text);
+      open.delete(key);
       abandoned += 1;
     }
   }
@@ -109,7 +109,7 @@ function abandonInstances(
 }
 
 /** Starts, continues or ends the instance of an allowed message. Returns whether it completed one. */
-function updateInstance(
+function updateOpenInstance(
   open: OpenInstances,
   observation: MonitoringObservation,
 ) {
@@ -118,13 +118,13 @@ function updateInstance(
   }
   const { conversationId, messageType, message, timestamp } = observation;
   const { startsInstance, endsInstance } = observation;
-  const text = instanceText(conversationId, messageType.norm);
+  const key = instanceKey(conversationId, messageType.norm);
   if (endsInstance) {
-    return open.delete(text);
+    return open.delete(key);
   }
   // An abandoned instance stays abandoned when its messages resume.
-  if (startsInstance || open.has(text)) {
-    open.set(text, { timestamp, fromServer: message.sender === "server" });
+  if (startsInstance || open.has(key)) {
+    open.set(key, { timestamp, fromServer: message.sender === "server" });
   }
   return false;
 }

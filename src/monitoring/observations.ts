@@ -33,8 +33,9 @@ export type MonitoringObservation =
  * Returns a function that takes the stored events in append order and gives the
  * observations of each. A message starts an instance only when its conversation
  * has no active one of the norm, and ends only an active one. A type its norm
- * does not publish does neither. With `typeInference`, a `say` has its inferred types in place
- * of the one it names, and each is one more observation. Only with `infers` does the function infer the types of a `say` that has none
+ * does not publish does neither. With `typeInference`, a `say` has its inferred
+ * types in place of the one it names, and each is one more observation. Only
+ * with `infers` does the function infer the types of a `say` that has none
  * stored.
  */
 export function createObservationReader(
@@ -74,7 +75,7 @@ interface ObservationState {
   readonly norms: ReadonlyMap<string, Norm>;
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
-  /** The active instances, by their text. */
+  /** The active instances, by their key. */
   readonly activeInstances: Set<string>;
 }
 
@@ -126,21 +127,21 @@ function updateInstance(
 ) {
   const norm = norms.get(name);
   const effect = norm && messageTypeOf(norm, type)?.definition.effect;
-  const text = instanceText(conversationId, name);
-  const isActive = activeInstances.has(text);
+  const key = instanceKey(conversationId, name);
+  const isActive = activeInstances.has(key);
   const startsInstance = effect?.startInstance === true && !isActive;
   const endsInstance =
     effect?.endInstance === true && (isActive || startsInstance);
   if (endsInstance) {
-    activeInstances.delete(text);
+    activeInstances.delete(key);
   } else if (startsInstance) {
-    activeInstances.add(text);
+    activeInstances.add(key);
   }
   return { startsInstance, endsInstance };
 }
 
 /** A string that is the same for two messages of one instance, and for each instance that follows it in the conversation. */
-export function instanceText(conversationId: ConversationId, norm: string) {
+export function instanceKey(conversationId: ConversationId, norm: string) {
   return JSON.stringify([conversationId, norm]);
 }
 
