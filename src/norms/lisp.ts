@@ -47,20 +47,20 @@ const NAMED_KINDS: readonly string[] = ["norm", "message", "field"];
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
 /** A norm as its document declares it. */
-export interface ParsedNorm {
+export interface NormDeclaration {
   readonly name: NormName;
   readonly description: string;
   readonly messages: readonly MessageDeclaration[];
-  readonly document: string;
 }
 
 /** One message declaration: the message type it defines, and its fields as declared. */
-export type MessageDeclaration = MessageType & {
+export interface MessageDeclaration {
+  readonly messageType: MessageType;
   readonly fields: readonly Field[];
-};
+}
 
 /** Parses a norm document: one `norm` declaration followed by one `message` declaration per message type. */
-export function readNorm(document: string): Parsed<ParsedNorm> {
+export function readNorm(document: string): Parsed<NormDeclaration> {
   return Either.gen(function* () {
     const expressions = yield* readSExpressions(document);
     const declarations = yield* Either.all(expressions.map(readDeclaration));
@@ -80,7 +80,7 @@ export function readNorm(document: string): Parsed<ParsedNorm> {
     const name = yield* readName(NormName, header);
     const description = yield* textAttribute(header, ":description");
     const messages = yield* Either.all(body.map(readMessageType));
-    return { name, description: description ?? "", messages, document };
+    return { name, description: description ?? "", messages };
   });
 }
 
@@ -116,7 +116,7 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
     const fields = yield* Either.all(fieldDeclarations.map(readField));
     const fieldsSchema = objectSchema(fields);
     const name = yield* readName(MessageTypeName, declaration);
-    const common = { name, sender, fields, fieldsSchema };
+    const common = { name, sender, fieldsSchema };
     const maxPerInstance = yield* numberAttribute(
       declaration,
       ":max-per-instance",
@@ -127,14 +127,15 @@ function readMessageType(declaration: Declaration): Parsed<MessageDeclaration> {
     const [effectDeclaration] = effects;
     const effect = effectDeclaration && (yield* readEffect(effectDeclaration));
     if (!effect?.startInstance) {
-      return { ...common, maxPerInstance, precondition, effect };
+      const messageType = { ...common, maxPerInstance, precondition, effect };
+      return { messageType, fields };
     }
     if (maxPerInstance !== undefined || precondition !== undefined) {
       return yield* Either.left(
         "A message that starts an instance has no limit or precondition.",
       );
     }
-    return { ...common, effect };
+    return { messageType: { ...common, effect }, fields };
   });
 }
 

@@ -8,7 +8,7 @@ import type {
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
 import { type BaseEvent, checkedMessage, type WithCursor } from "../events.js";
-import { isSay, MessageTypeRef, type Norms } from "../norms/index.js";
+import { type CompiledNorm, isSay, MessageTypeRef } from "../norms/index.js";
 
 const isInferredTypes = Schema.is(
   Schema.Struct({
@@ -54,7 +54,7 @@ export interface TypeInferenceSettings {
 
 interface TypeInference extends TypeInferenceSettings {
   /** The norms whose message types a `say` can have. */
-  readonly norms: Norms["published"];
+  readonly norms: readonly CompiledNorm[];
 }
 
 type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
@@ -86,7 +86,7 @@ function storedTypes(events: StoredEvents, messageCursor: string) {
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
-  { conversationId, client, msgId, sent }: CheckedMessage,
+  { conversationId, msgId, sent }: CheckedMessage,
   events: StoredEvents,
 ) {
   const messageTypes = yield* askMessageTypes(
@@ -98,7 +98,6 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   const inferred = {
     type: "inferred-types",
     conversationId,
-    client,
     timestamp,
     msgId,
     messageCursor: sent.cursor,
@@ -176,7 +175,7 @@ function senderRole({ sender }: Message): Sender {
 }
 
 /** The message types that this sender may use. */
-function messageTypesOf(norms: Norms["published"], sender: Sender) {
+function messageTypesOf(norms: readonly CompiledNorm[], sender: Sender) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
     for (const { name: type, sender: allowed } of messageTypes) {

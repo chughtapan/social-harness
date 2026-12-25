@@ -1,7 +1,7 @@
 /** @file What docs/adapters/pap.md says of messages and norm discovery, as a personal agent and the Server Agent observe it. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Either, FastCheck as fc, Schema } from "effect";
+import { Effect, FastCheck as fc, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import {
@@ -16,18 +16,16 @@ import {
   POPPY_URL,
   text,
 } from "../../../tests/support/in-process-poppy.js";
-import { compileNorms, MESSAGE_NORM_DOCUMENT } from "../../norms/index.js";
+import { MESSAGE_NORM_DOCUMENT } from "../../norms/index.js";
 
-const norms = Either.getOrThrow(
-  compileNorms([
-    MESSAGE_NORM_DOCUMENT,
-    `(norm booking :description "Ask for a day.")
+const documents = [
+  MESSAGE_NORM_DOCUMENT,
+  `(norm booking :description "Ask for a day.")
 (message ask :sender either
   (field day :type string)
   (field seats :type integer :optional true)
   (effect (start-instance) (end-instance)))`,
-  ]),
-);
+];
 
 const words = fc.string({ minLength: 1, maxLength: 40 });
 const data = fc.record(
@@ -57,7 +55,7 @@ it.prop(
   ],
   ([messages]) =>
     Effect.gen(function* () {
-      const { call, alice } = yield* inProcessPoppy({ norms });
+      const { call, alice } = yield* inProcessPoppy({ documents });
       for (const [index, { author, ...content }] of messages.entries()) {
         const { status, body } = yield* call("POST", "/conversations", {
           body: {
@@ -161,7 +159,7 @@ it("ends the events of a conversation that either agent closes, and refuses more
 
 it("lists the norms skill in the tasks response, with the digest of the skill it serves", () =>
   Effect.gen(function* () {
-    const { send, endpoint } = yield* inProcessPoppy({ norms });
+    const { send, endpoint } = yield* inProcessPoppy({ documents });
     const tasks = yield* send(new Request(`${POPPY_URL}/tasks`));
     const {
       skill_index: {
@@ -186,7 +184,7 @@ it("lists the norms skill in the tasks response, with the digest of the skill it
     const served = yield* Effect.tryPromise(() => skill.text());
     const digest = createHash("sha256").update(served).digest("hex");
     expect(entry.digest).toBe(`sha256:${digest}`);
-    for (const { document } of norms.published) {
+    for (const document of documents) {
       expect(served).toContain(document.trim());
     }
   }));

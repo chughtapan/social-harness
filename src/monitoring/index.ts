@@ -12,8 +12,8 @@
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
 import type { BaseEvent } from "../events.js";
-import type { AgentCard, MsgId } from "../messages.js";
-import type { Norms } from "../norms/index.js";
+import type { MsgId } from "../messages.js";
+import type { CompiledNorm } from "../norms/index.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
 import {
   createObservationReader,
@@ -44,7 +44,7 @@ const PAUSE = "1 second";
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
-  norms: Norms["published"],
+  norms: readonly CompiledNorm[],
   signatures: SignatureSettings,
   typeInference?: TypeInferenceSettings,
 ) {
@@ -97,7 +97,7 @@ function retried<A, E extends { readonly _tag: string }>(
 
 /** The alerts for what the signatures found at an observation. */
 function alertsFrom(
-  { conversationId, client, message }: MonitoringObservation,
+  { conversationId, message }: MonitoringObservation,
   findings: readonly SignatureFinding[],
   timestamp: number,
 ) {
@@ -106,7 +106,6 @@ function alertsFrom(
       ...finding,
       type: "alert",
       conversationId,
-      client,
       timestamp,
       msgId: message.id,
     }),
@@ -120,8 +119,6 @@ function alertsFrom(
  */
 interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
-  /** The Client Agent of the conversation the alert was raised in. */
-  readonly client: AgentCard;
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
   /** The message at which it raised the alert. */

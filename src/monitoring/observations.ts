@@ -2,13 +2,13 @@
 
 import { Effect, Schema } from "effect";
 import type { EventStore } from "../database.js";
-import type { ConversationId } from "../messages.js";
+import type { AgentCard, ConversationId } from "../messages.js";
 import {
   type BaseEvent,
   checkedMessage,
   type ConversationMessageEvent,
 } from "../events.js";
-import { MessageTypeRef, type Norms } from "../norms/index.js";
+import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -39,7 +39,7 @@ export function createObservationReader(
     norms,
     typeInference,
   }: {
-    readonly norms: Norms["published"];
+    readonly norms: readonly CompiledNorm[];
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
@@ -47,7 +47,7 @@ export function createObservationReader(
   const inference = typeInference && { ...typeInference, norms: typedNorms };
   const state: ObservationState = {
     norms,
-    conversations: new Set(),
+    clients: new Map(),
     activeInstances: new Set(),
   };
   return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
@@ -64,9 +64,9 @@ export function createObservationReader(
 
 /** What `createObservationReader` keeps between events. */
 interface ObservationState {
-  readonly norms: Norms["published"];
-  /** The conversations observed so far. */
-  readonly conversations: Set<ConversationId>;
+  readonly norms: readonly CompiledNorm[];
+  /** The Client Agent of each conversation observed so far. */
+  readonly clients: Map<ConversationId, AgentCard>;
   /** The active instances, by their key. */
   readonly activeInstances: Set<string>;
 }
@@ -76,12 +76,17 @@ function observationsFrom(
   checked: CheckedMessage,
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
-  const { conversations } = state;
+  const { clients } = state;
   const sent = checked.sent.event;
   const { conversationId, message } = sent;
-  const startsConversation = !conversations.has(conversationId);
-  conversations.add(conversationId);
-  const observed: ObservedMessage = { ...sent, startsConversation };
+  const knownClient = clients.get(conversationId);
+  const client = knownClient ?? message.sender;
+  if (client === "server") {
+    return [];
+  }
+  clients.set(conversationId, client);
+  const startsConversation = knownClient === undefined;
+  const observed: ObservedMessage = { ...sent, client, startsConversation };
   if (checked.type === "blocked") {
     return [{ ...observed, result: checked.type }];
   }
@@ -159,6 +164,8 @@ interface MonitoringBlockedObservation extends ObservedMessage {
  * @category Observations
  */
 interface ObservedMessage extends ConversationMessageEvent {
+  /** The conversation's Client Agent, which sent its first message. */
+  readonly client: AgentCard;
   /** Whether this is the conversation's first message. */
   readonly startsConversation: boolean;
 }

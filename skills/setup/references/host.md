@@ -87,7 +87,7 @@ the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
 Add `pap-direct` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/references/settings.md`, PAP endpoints):
+(`skills/setup/references/settings.md`):
 
 ```text
 SHARNESS_ADAPTERS=mcp,pap-direct

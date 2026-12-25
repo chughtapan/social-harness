@@ -21,11 +21,11 @@ import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
-import { type AgentCard, ConversationId, type Message } from "../messages.js";
+import { ConversationId, type Message } from "../messages.js";
 import {
+  type CompiledNorm,
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
-  type Norms,
 } from "../norms/index.js";
 import {
   signatureSettings,
@@ -48,21 +48,14 @@ const submission = fc.record({
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(
-  id: string,
-  client: AgentCard,
-  day: number,
-  message: Message,
-  allowed = true,
-) {
+function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
   return [
-    { type: "message", conversationId, client, timestamp, message },
+    { type: "message", conversationId, timestamp, message },
     {
       type: allowed ? "allowed" : "blocked",
       conversationId,
-      client,
       timestamp,
       msgId: message.id,
       ...(allowed ? {} : { feedback: [] }),
@@ -89,7 +82,7 @@ const alertsAfter = Effect.fn(function* (
   batches: ReadonlyArray<ReturnType<typeof checked>>,
   settings: {
     signatures: unknown;
-    norms: Norms["published"];
+    norms: readonly CompiledNorm[];
     typeInference?: TypeInferenceSettings;
   },
   written: number,
@@ -105,7 +98,7 @@ const alertsAfter = Effect.fn(function* (
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
   const appended = sql<{ event: { type: string } }>`
-    SELECT payload || jsonb_build_object('conversationId', conversation_id, 'client', client) AS event
+    SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event
     FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-types') ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
@@ -134,7 +127,7 @@ const expectAlerts = Effect.fn(function* ({
   batches: ReadonlyArray<ReturnType<typeof checked>>;
   stored: number;
   signatures: unknown;
-  norms: Norms["published"];
+  norms: readonly CompiledNorm[];
   alerts: readonly object[];
 }) {
   const { sql, store } = yield* openStore();
@@ -243,7 +236,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         const before = valuesAt(counted, each.client, day, windows);
         const isRequest = each.allowed && each.fields === request;
         counted.push({
@@ -254,8 +247,8 @@ it.prop(
         });
         const after = valuesAt(counted, each.client, day, windows);
         const thresholds = [
-          ["client-conversations", conversations, {}],
-          ["client-requests", requests, { messageType: request }],
+          ["client-conversations", conversations, { client }],
+          ["client-requests", requests, { client, messageType: request }],
           ["requests", requests, { messageType: request }],
           ["requesting-clients", clients, { messageType: request }],
         ] as const;
@@ -265,7 +258,6 @@ it.prop(
           if (index >= stored && reached) {
             alerts.push({
               ...about,
-              client,
               conversationId: id,
               msgId: message.id,
               signature,
@@ -337,7 +329,7 @@ it.prop(
         const client = agent(each.client);
         const id = `${each.client}-${index}`;
         const message = messageFrom(client, request, `message-${index}`);
-        batches.push(checked(id, client, day, message));
+        batches.push(checked(id, day, message));
         const before = valuesAt(counted, each.client, day)[value];
         counted.push({
           agentId: each.client,
@@ -352,7 +344,6 @@ it.prop(
         const isReached = sum >= threshold && after >= baseThreshold;
         if (index >= stored && isReached && !wasReached) {
           alerts.push({
-            client,
             conversationId: id,
             msgId: message.id,
             signature: "surge",
@@ -388,9 +379,7 @@ function startedLessEnded(threshold: number) {
   };
 }
 
-const plainText = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-).published;
+const plainText = Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
 
 const booking = Either.getOrThrow(
   compileNorms([
@@ -399,7 +388,7 @@ const booking = Either.getOrThrow(
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`,
   ]),
-).published;
+);
 
 it.prop(
   "appends one alert each time the instances that started in a client's conversations in 7 days, less those that ended, reach a signature's threshold",
@@ -435,7 +424,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message));
+        batches.push(checked(id, day, message));
         if (type === "hold") {
           continue;
         }
@@ -572,7 +561,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, client, minute / (24 * 60), message, allowed));
+        batches.push(checked(id, minute / (24 * 60), message, allowed));
         const standing = standings.get(each.client);
         if (standing === undefined) {
           continue;
@@ -779,7 +768,7 @@ it.prop(
           fields,
           `message-${earlier.length % 2}`,
         );
-        batches.push(checked(id, client, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         if (!each.allowed) {
           expected.push({ asked: [], inferred: 0, alerts: [] });
           continue;
@@ -871,12 +860,7 @@ it("stores an alert before it asks about the next message", () =>
       },
     };
     const batches = ["answered", "unanswered"].map((text) =>
-      checked(
-        text,
-        agent("one"),
-        0,
-        messageFrom(agent("one"), say(text), text),
-      ),
+      checked(text, 0, messageFrom(agent("one"), say(text), text)),
     );
     const typeInference = { provider };
     const appended = yield* alertsAfter(

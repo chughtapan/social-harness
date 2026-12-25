@@ -68,7 +68,6 @@ it(
           "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
-        [directory("nested"), "norms describe"],
         [directory("broken"), "The norms are invalid"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
         [directory("taken"), "two documents name the norm message"],

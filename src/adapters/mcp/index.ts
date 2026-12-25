@@ -20,6 +20,7 @@ import {
   SkillCatalog,
 } from "@modelcontextprotocol/server/ext/skills";
 import { Data, Effect, JSONSchema, Runtime, Schema } from "effect";
+import type { NormsSkill } from "../../norms/index.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
@@ -35,7 +36,6 @@ import {
   newMsgId,
   Participant,
 } from "../../messages.js";
-import { type Norms, normsSkill } from "../../norms/index.js";
 import { mcpAuthentication, mcpSetting } from "./authentication.js";
 
 const SKILL_URI = "skill://norms/SKILL.md";
@@ -133,13 +133,13 @@ const CONVERSATION_ERRORS = {
  * and publishes issuer metadata when available.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, norms }: McpAppSettings,
+  { host, port, skill }: McpAppSettings,
   conversations: Conversations,
 ) {
   const { authentication, serverSubject: subject } = yield* mcpSetting;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
-  const handler = yield* mcpHandler(conversations, { issuer, subject }, norms);
+  const handler = yield* mcpHandler(conversations, { issuer, subject }, skill);
 
   const app = createMcpExpressApp({
     host,
@@ -161,7 +161,7 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
 interface McpAppSettings {
   readonly host: string;
   readonly port: number;
-  readonly norms: Norms;
+  readonly skill: NormsSkill;
 }
 
 /** The handler that answers MCP requests. */
@@ -171,13 +171,12 @@ type McpHandler = ReturnType<typeof createMcpHandler>;
 export const mcpHandler: (
   conversations: Conversations,
   serverAgent: ServerAgent,
-  norms: Norms,
+  skill: NormsSkill,
 ) => Effect.Effect<McpHandler, string> = Effect.fn("mcpHandler")(
-  function* (conversations, serverAgent, norms) {
+  function* (conversations, serverAgent, skill) {
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);
-    const { text: skillText } = normsSkill(norms);
-    const skills = yield* loadSkillCatalog(skillText);
+    const skills = yield* loadSkillCatalog(skill.text);
     const events = conversationEvents(conversations, serverAgent, run);
     return createMcpHandler(({ authInfo }) => {
       const mcp = new McpServer(
@@ -185,7 +184,7 @@ export const mcpHandler: (
         { extensions: [events, skills], instructions: INSTRUCTIONS },
       );
       const caller = callerOf(serverAgent, authInfo);
-      registerTools({ mcp, conversations, run, caller, skillText });
+      registerTools({ mcp, conversations, run, caller, skillText: skill.text });
       return mcp;
     });
   },
