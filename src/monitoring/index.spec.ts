@@ -41,7 +41,7 @@ const submission = fc.record({
   allowed: fc.boolean(),
   fields: fc.constantFrom(request, request, say("Hello")),
   /** How long after the submission before it. */
-  days: fc.constantFrom(0, 0, 0.5, 3, 7),
+  days: fc.constantFrom(0, 0, 1 / 64, 0.5, 3, 7),
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
@@ -136,15 +136,40 @@ const reason: unknown = expect.any(String);
 const reaches = (threshold: number, days: readonly number[]) =>
   days.filter((day) => day > (days.at(-1) ?? 0) - 7).length === threshold;
 
+/** What the signatures count of one submission. */
+interface Counted {
+  readonly agentId: string;
+  readonly day: number;
+  readonly starts: boolean;
+  readonly requests: boolean;
+}
+
+/** The value each signature reads at `day`, for this client or the whole server. */
+function valuesAt(counted: readonly Counted[], agentId: string, day: number) {
+  const own = counted.filter(
+    (each) => each.agentId === agentId && each.day > day - 7,
+  );
+  const lastHour = counted.filter(
+    (each) => each.requests && each.day > day - 1 / 24,
+  );
+  return {
+    "client-conversations": own.filter((each) => each.starts).length,
+    "client-requests": own.filter((each) => each.requests).length,
+    requests: lastHour.length,
+    "requesting-clients": new Set(lastHour.map((each) => each.agentId)).size,
+  };
+}
+
 it.prop(
-  "appends one alert each time a client's conversations or messages of a type in 7 days reach a signature's threshold, and none for what was stored before it started",
+  "appends one alert each time a client's conversations or messages of a type in 7 days, or a type's messages or clients in an hour, reach a signature's threshold, and none for what was stored before it started",
   [
     fc.array(submission, { minLength: 10, maxLength: 60 }),
     fc.integer({ min: 0, max: 10 }),
     fc.integer({ min: 1, max: 4 }),
     fc.integer({ min: 1, max: 4 }),
+    fc.integer({ min: 1, max: 2 }),
   ],
-  ([submissions, stored, conversations, requests]) =>
+  ([submissions, stored, conversations, requests, clients]) =>
     Effect.gen(function* () {
       const signatures = {
         "client-conversations": {
@@ -158,10 +183,22 @@ it.prop(
           messageType: request,
           threshold: requests,
         },
+        requests: {
+          type: "threshold",
+          feature: "message-type-load",
+          messageType: request,
+          threshold: requests,
+        },
+        "requesting-clients": {
+          type: "threshold",
+          feature: "message-type-clients",
+          messageType: request,
+          threshold: clients,
+        },
       };
 
       const started = new Set<string>();
-      const seen = new Map<string, number[]>();
+      const counted: Counted[] = [];
       const alerts: object[] = [];
       const batches = [];
       let day = 0;
@@ -177,27 +214,31 @@ it.prop(
           `message-${index}`,
         );
         batches.push(checked(id, day, message, each.allowed));
-        const counted = [
-          [starts, "client-conversations", conversations, {}],
-          [
-            each.allowed && each.fields === request,
-            "client-requests",
-            requests,
-            { messageType: request },
-          ],
+        const before = valuesAt(counted, each.client, day);
+        const isRequest = each.allowed && each.fields === request;
+        counted.push({
+          agentId: each.client,
+          day,
+          starts,
+          requests: isRequest,
+        });
+        const after = valuesAt(counted, each.client, day);
+        const thresholds = [
+          ["client-conversations", conversations, { client }],
+          ["client-requests", requests, { client, messageType: request }],
+          ["requests", requests, { messageType: request }],
+          ["requesting-clients", clients, { messageType: request }],
         ] as const;
-        for (const [counts, signature, threshold, about] of counted) {
-          const key = `${signature} ${each.client}`;
-          const days = [...(seen.get(key) ?? []), ...(counts ? [day] : [])];
-          seen.set(key, days);
-          if (counts && index >= stored && reaches(threshold, days)) {
+        for (const [signature, threshold, about] of thresholds) {
+          const reached =
+            before[signature] < threshold && after[signature] >= threshold;
+          if (index >= stored && reached) {
             alerts.push({
               ...about,
               type: "alert",
               conversationId: id,
               msgId: message.id,
               signature,
-              client,
               reason,
             });
           }

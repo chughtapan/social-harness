@@ -1,4 +1,4 @@
-/** @file The features a signature can read. Each measures the conversations of a Client Agent. */
+/** @file The features a signature can read. */
 
 import { Duration, Order } from "effect";
 import type { AgentCard } from "../messages.js";
@@ -6,12 +6,12 @@ import type { MessageTypeRef } from "../norms/index.js";
 import type { MonitoringObservation } from "./observations.js";
 
 /**
- * What a feature’s value is about: one Client Agent, or its use of one message type.
+ * What a feature’s value is about.
  *
  * @category Features and signatures
  */
 export interface MonitoringSubject {
-  readonly client: AgentCard;
+  readonly client?: AgentCard;
   readonly messageType?: MessageTypeRef;
 }
 
@@ -43,20 +43,27 @@ export interface MonitoringFeature {
   ) => readonly MonitoringValue[];
 }
 
-const WINDOW = Duration.toMillis("7 days");
+const WEEK = Duration.toMillis("7 days");
+const HOUR = Duration.toMillis("1 hour");
 
 /** The features a signature can read, by the name the settings give them. */
 export const features = {
   "client-conversation-load": clientConversationLoad,
-  "client-message-type-load": clientMessageTypeLoad,
+  "client-message-type-load": () =>
+    messageTypeLoad(WEEK, (messageType, client) => ({ client, messageType })),
   "client-unfinished-instances": clientUnfinishedInstances,
+  "message-type-clients": messageTypeClients,
+  "message-type-load": () =>
+    messageTypeLoad(HOUR, (messageType) => ({ messageType })),
 };
 
-/**
- * When each subject was counted, by the subject's text. The times of a subject
- * are in order, oldest first.
- */
-type CountedTimes = Map<string, number[]>;
+/** When each subject was counted. */
+interface CountedTimes {
+  /** How long a time counts, in milliseconds. */
+  readonly window: number;
+  /** The times by the subject's text, each list in order, oldest first. */
+  readonly times: Map<string, number[]>;
+}
 
 /** An instance that no message has ended. */
 interface UnfinishedInstance {
@@ -76,7 +83,7 @@ interface UnfinishedInstancesContext {
  * or not the firewall allowed their first messages.
  */
 function clientConversationLoad(): MonitoringFeature {
-  const countedTimes: CountedTimes = new Map();
+  const countedTimes: CountedTimes = { window: WEEK, times: new Map() };
   return {
     observe: ({ client, startsConversation, timestamp }) => {
       if (!startsConversation) {
@@ -88,12 +95,15 @@ function clientConversationLoad(): MonitoringFeature {
   };
 }
 
-/**
- * The number of allowed messages of each type in a client's conversations in
- * the past 7 days, whichever side sent them.
- */
-function clientMessageTypeLoad(): MonitoringFeature {
-  const countedTimes: CountedTimes = new Map();
+/** The number of allowed messages about each subject in the window, whichever side sent them. */
+function messageTypeLoad(
+  window: number,
+  subjectOf: (
+    messageType: MessageTypeRef,
+    client: AgentCard,
+  ) => MonitoringSubject,
+): MonitoringFeature {
+  const countedTimes: CountedTimes = { window, times: new Map() };
   return {
     observe: (observation) => {
       if (observation.result === "blocked") {
@@ -101,7 +111,7 @@ function clientMessageTypeLoad(): MonitoringFeature {
       }
       const { client, messageTypes, timestamp } = observation;
       return messageTypes.map((messageType) =>
-        addTime(countedTimes, { client, messageType }, timestamp),
+        addTime(countedTimes, subjectOf(messageType, client), timestamp),
       );
     },
   };
@@ -115,7 +125,7 @@ function clientMessageTypeLoad(): MonitoringFeature {
  */
 function clientUnfinishedInstances(): MonitoringFeature {
   const context: UnfinishedInstancesContext = {
-    countedTimes: new Map(),
+    countedTimes: { window: WEEK, times: new Map() },
     unfinished: new Map(),
   };
   return {
@@ -159,6 +169,37 @@ function countUnfinishedInstances(
   return changed;
 }
 
+/**
+ * The number of clients whose conversations had an allowed message of each
+ * type in the past hour, whichever side sent it.
+ */
+function messageTypeClients(): MonitoringFeature {
+  /** When each client last counted, by the text of the message type. */
+  const clientTimes = new Map<string, Map<string, number>>();
+  return {
+    observe: (observation) => {
+      if (observation.result === "blocked") {
+        return [];
+      }
+      const { client, messageTypes, timestamp } = observation;
+      return messageTypes.map((messageType) => {
+        const subject = { messageType };
+        const typeText = subjectText(subject);
+        const times = clientTimes.get(typeText) ?? new Map<string, number>();
+        clientTimes.set(typeText, times);
+        for (const [clientText, time] of times) {
+          if (timestamp - time >= HOUR) {
+            times.delete(clientText);
+          }
+        }
+        const previous = times.size;
+        times.set(subjectText({ client }), timestamp);
+        return { subject, previous, value: times.size };
+      });
+    },
+  };
+}
+
 /** Counts the subject once more, at `timestamp`. */
 function addTime(
   countedTimes: CountedTimes,
@@ -192,16 +233,16 @@ function removeTime(
   return { subject, previous, value: times.length };
 }
 
-/** The subject's own list of times, after dropping those 7 days or more before `timestamp`. */
+/** The subject's own list of times, after dropping those that no longer count at `timestamp`. */
 function recentTimes(
-  countedTimes: CountedTimes,
+  { window, times: timesByText }: CountedTimes,
   subject: MonitoringSubject,
   timestamp: number,
 ) {
   const text = subjectText(subject);
-  const times = countedTimes.get(text) ?? [];
-  countedTimes.set(text, times);
-  const firstRecent = times.findIndex((time) => timestamp - time < WINDOW);
+  const times = timesByText.get(text) ?? [];
+  timesByText.set(text, times);
+  const firstRecent = times.findIndex((time) => timestamp - time < window);
   const expiredCount = firstRecent === -1 ? times.length : firstRecent;
   times.splice(0, expiredCount);
   return times;
@@ -210,9 +251,9 @@ function recentTimes(
 /** A string that is the same for two equal subjects. */
 function subjectText({ client, messageType }: MonitoringSubject): string {
   return JSON.stringify([
-    client.clientId,
-    client.userId,
-    client.agentId,
+    client?.clientId,
+    client?.userId,
+    client?.agentId,
     messageType?.norm,
     messageType?.type,
   ]);
