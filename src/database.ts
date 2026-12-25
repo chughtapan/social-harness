@@ -12,6 +12,7 @@ import {
   gte,
   inArray,
   lte,
+  type SQL,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
@@ -71,21 +72,47 @@ const positionOf = Schema.decode(
 /** The operations of an open PostgreSQL event store. */
 export type Store = Effect.Effect.Success<ReturnType<typeof openEvents>>;
 
-function eventOf({ event }: { event: BaseEvent }) {
-  return event;
-}
-
 /** Opens the event store for this deployment. */
 export const openEvents = Effect.fn("openEvents")(function* (
   url: Redacted.Redacted,
 ) {
-  const sql = Context.get(
-    yield* Layer.build(PgClient.layer({ url })),
+  const clientLayer = PgClient.layer({ url });
+  const services = yield* Layer.build(clientLayer);
+  const sql = Context.get(services, SqlClient.SqlClient);
+  const db = yield* Effect.provideService(
+    PgDrizzle.make(),
     SqlClient.SqlClient,
+    sql,
   );
-  const db = yield* PgDrizzle.make().pipe(
-    Effect.provideService(SqlClient.SqlClient, sql),
-  );
+  yield* createMissingTable(sql);
+
+  const append: EventStore["append"] = (batch) => appendBatch(sql, db, batch);
+  const read: EventStore["read"] = (params) => readPage(db, params);
+  return {
+    append,
+    read,
+    scan: (params: ReadEventsParams, filter: ScanFilter) =>
+      scanPage(db, params, filter),
+    latest: latestPosition(db),
+    lookup: (key: string) => eventWithKey(db, key),
+    /** Gives a `read` that ends at what is now the last event, however many follow. */
+    historyReader: openHistory(db),
+    owner: (conversationId: ConversationId) =>
+      conversationOwner(db, conversationId),
+    /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
+    withConversationLock: <A, E>(
+      id: ConversationId,
+      operation: Effect.Effect<A, E>,
+    ) => runWithConversationLock(sql, id, operation),
+    /** Fails if the conversation has a message or its closure after the cursor. */
+    unchangedSince: (id: ConversationId, cursor: string) =>
+      failIfChanged(db, id, cursor),
+  };
+});
+
+const createMissingTable = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+) {
   // A pre-provisioned runtime login needs only access to existing rows.
   const [schema] = yield* sql<{
     ready: boolean;
@@ -104,93 +131,90 @@ export const openEvents = Effect.fn("openEvents")(function* (
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
     yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS events_deduplication ON events ((payload ->> 'deduplicationKey')) WHERE payload ->> 'deduplicationKey' IS NOT NULL`;
   }
-  const scan = scanner(db);
-  const reader =
-    (through?: bigint): EventStore["read"] =>
-    (params = {}) =>
-      Effect.map(scan(params, { through }), (page) => ({
-        ...page,
-        entries: page.entries.map(eventOf),
-      }));
-  const latest = db
-    .select({ position: events.position })
-    .from(events)
-    .orderBy(desc(events.position))
-    .limit(1)
-    .pipe(Effect.map(([last]) => last?.position ?? 0n));
-  return {
-    append: appender(sql, db),
-    read: reader(),
-    scan,
-    latest,
-    lookup: (key: string) =>
-      db
-        .select()
-        .from(events)
-        .where(expression`${events.payload} ->> 'deduplicationKey' = ${key}`)
-        .limit(1)
-        .pipe(Effect.map(([row]) => row)),
-    /** Gives a `read` that ends at what is now the last event, however many follow. */
-    historyReader: Effect.map(latest, reader),
-    owner: (conversationId: ConversationId) =>
-      firstSender(db, conversationId).pipe(
-        Effect.map(([first]) => first?.sender),
-      ),
-    /** Runs the operation in one transaction. No other server can hold the conversation's lock until it ends. */
-    withConversationLock: transactionFor(sql),
-    /** Fails if the conversation has a message or its closure after the cursor. */
-    unchangedSince: changeCheck(db),
-  };
 });
 
-/** Reads a page of events with their cursors. */
-function scanner(db: Database) {
-  const owner = firstSender(db, events.conversationId);
-  return Effect.fnUntraced(function* (
-    { conversationId, cursor }: ReadEventsParams,
-    filter: {
-      through?: bigint;
-      client?: AgentCard;
-      includeCursor?: boolean;
-      limit?: number;
-    },
-  ) {
-    const after = yield* positionOf(cursor ?? "0");
-    const limit = filter.limit ?? PAGE_SIZE;
-    const rows = yield* db
-      .select()
-      .from(events)
-      .where(
-        and(
-          (filter.includeCursor === true ? gte : gt)(events.position, after),
-          filter.through === undefined
-            ? undefined
-            : lte(events.position, filter.through),
-          conversationId === undefined
-            ? undefined
-            : eq(events.conversationId, conversationId),
-          filter.client === undefined
-            ? undefined
-            : expression`(${owner}) = ${JSON.stringify(filter.client)}::jsonb`,
-        ),
-      )
-      .orderBy(events.position)
-      .limit(limit + 1);
-    const entries = rows.slice(0, limit).map((row) => ({
-      cursor: String(row.position),
-      event: {
-        ...row.payload,
-        conversationId: ConversationId.make(row.conversationId),
-        timestamp: row.timestamp,
-      },
-    }));
-    return {
-      entries,
-      cursor: entries.at(-1)?.cursor ?? String(after),
-      hasMore: rows.length > limit,
-    };
+const appendBatch = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  db: Database,
+  batch: readonly BaseEvent[],
+) {
+  if (batch.length === 0) {
+    return;
+  }
+  const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+    conversationId,
+    timestamp,
+    payload,
+  }));
+  // A cursor must never advance past a batch that has yet to commit.
+  const lockAndInsert = Effect.gen(function* () {
+    yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
+    yield* db.insert(events).values(rows);
   });
+  yield* sql.withTransaction(lockAndInsert);
+});
+
+/** Reads a page of events, none after `through`. */
+const readPage = Effect.fnUntraced(function* (
+  db: Database,
+  params: ReadEventsParams = {},
+  through?: bigint,
+) {
+  const page = yield* scanPage(db, params, { through });
+  const entries = page.entries.map(({ event }) => event);
+  return { ...page, entries };
+});
+
+/** Which events after the cursor a scan returns, and how many. */
+export interface ScanFilter {
+  /** The position of the last event to return. */
+  through?: bigint;
+  /** Returns only the conversations this Client Agent started. */
+  client?: AgentCard;
+  /** Also returns the event at the cursor. */
+  includeCursor?: boolean;
+  limit?: number;
 }
+
+/** Reads a page of events with their cursors. */
+const scanPage = Effect.fnUntraced(function* (
+  db: Database,
+  { conversationId, cursor = "0" }: ReadEventsParams,
+  { through, client, includeCursor = false, limit = PAGE_SIZE }: ScanFilter,
+) {
+  const after = yield* positionOf(cursor);
+  const isAfterCursor = includeCursor ? gte : gt;
+  const conditions: SQL[] = [isAfterCursor(events.position, after)];
+  if (through !== undefined) {
+    conditions.push(lte(events.position, through));
+  }
+  if (conversationId !== undefined) {
+    conditions.push(eq(events.conversationId, conversationId));
+  }
+  if (client !== undefined) {
+    const owner = firstSender(db, events.conversationId);
+    const clientJson = JSON.stringify(client);
+    conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
+  }
+
+  // One row more than the page holds shows whether another page follows.
+  const rows = yield* db
+    .select()
+    .from(events)
+    .where(and(...conditions))
+    .orderBy(events.position)
+    .limit(limit + 1);
+  const entries = rows.slice(0, limit).map((row) => ({
+    cursor: String(row.position),
+    event: {
+      ...row.payload,
+      conversationId: ConversationId.make(row.conversationId),
+      timestamp: row.timestamp,
+    },
+  }));
+  const lastCursor = entries.at(-1)?.cursor ?? String(after);
+  return { entries, cursor: lastCursor, hasMore: rows.length > limit };
+});
 
 /** The first message identifies the client, even when blocked or earlier than the cursor. */
 function firstSender(
@@ -213,62 +237,74 @@ function firstSender(
     .limit(1);
 }
 
-const changed = Data.tagged<{ readonly _tag: "ConversationChanged" }>(
-  "ConversationChanged",
-);
+/** The position of the last event, or zero in an empty store. */
+const latestPosition = Effect.fnUntraced(function* (db: Database) {
+  const [last] = yield* db
+    .select({ position: events.position })
+    .from(events)
+    .orderBy(desc(events.position))
+    .limit(1);
+  return last?.position ?? 0n;
+});
 
-function transactionFor(sql: SqlClient.SqlClient) {
-  return <A, E>(id: ConversationId, operation: Effect.Effect<A, E>) =>
-    sql.withTransaction(
-      Effect.zipRight(
-        sql`SELECT pg_advisory_xact_lock(0, hashtext(${id}))`,
-        operation,
-      ),
-    );
-}
+const eventWithKey = Effect.fnUntraced(function* (db: Database, key: string) {
+  const [row] = yield* db
+    .select()
+    .from(events)
+    .where(expression`${events.payload} ->> 'deduplicationKey' = ${key}`)
+    .limit(1);
+  return row;
+});
 
-function changeCheck(db: Database) {
-  const eventType = expression`${events.payload} ->> 'type'`;
-  return (id: ConversationId, cursor: string) =>
-    db
-      .select({ position: events.position })
-      .from(events)
-      .where(
-        and(
-          eq(events.conversationId, id),
-          gt(events.position, BigInt(cursor)),
-          inArray(eventType, ["message", "state"]),
-        ),
-      )
-      .limit(1)
-      .pipe(
-        Effect.flatMap((changes) =>
-          changes.length > 0 ? Effect.fail(changed()) : Effect.void,
-        ),
-      );
-}
+const openHistory = Effect.fnUntraced(function* (db: Database) {
+  const through = yield* latestPosition(db);
+  const readHistory: EventStore["read"] = (params) =>
+    readPage(db, params, through);
+  return readHistory;
+});
 
-function appender(
-  sql: SqlClient.SqlClient,
+const conversationOwner = Effect.fnUntraced(function* (
   db: Database,
-): EventStore["append"] {
-  return (batch) => {
-    if (batch.length === 0) {
-      return Effect.void;
-    }
-    const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
-      conversationId,
-      timestamp,
-      payload,
-    }));
-    // A cursor must never advance past a batch that has yet to commit.
-    return sql
-      .withTransaction(
-        Effect.zipRight(
-          sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`,
-          db.insert(events).values(rows),
-        ),
-      )
-      .pipe(Effect.asVoid);
-  };
+  conversationId: ConversationId,
+) {
+  const [first] = yield* firstSender(db, conversationId);
+  return first?.sender;
+});
+
+function runWithConversationLock<A, E>(
+  sql: SqlClient.SqlClient,
+  id: ConversationId,
+  operation: Effect.Effect<A, E>,
+) {
+  const lockAndRun = Effect.gen(function* () {
+    yield* sql`SELECT pg_advisory_xact_lock(0, hashtext(${id}))`;
+    return yield* operation;
+  });
+  return sql.withTransaction(lockAndRun);
 }
+
+const conversationChanged = Data.tagged<{
+  readonly _tag: "ConversationChanged";
+}>("ConversationChanged");
+
+const failIfChanged = Effect.fnUntraced(function* (
+  db: Database,
+  id: ConversationId,
+  cursor: string,
+) {
+  const eventType = expression`${events.payload} ->> 'type'`;
+  const changes = yield* db
+    .select({ position: events.position })
+    .from(events)
+    .where(
+      and(
+        eq(events.conversationId, id),
+        gt(events.position, BigInt(cursor)),
+        inArray(eventType, ["message", "state"]),
+      ),
+    )
+    .limit(1);
+  if (changes.length > 0) {
+    yield* Effect.fail(conversationChanged());
+  }
+});

@@ -79,24 +79,21 @@ export interface FirewallRule {
 export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
     message: Message,
-    ctx: FirewallCtx,
+    context: FirewallCtx,
     timestamp?: number,
-  ) {
-    const feedback = checkNorm(
-      ctx.instance,
-      message,
-      timestamp ?? (yield* Clock.currentTimeMillis),
-    );
+  ): Effect.fn.Return<FirewallResult, unknown> {
+    const checkedAt = timestamp ?? (yield* Clock.currentTimeMillis);
+    const feedback = checkNorm(context.instance, message, checkedAt);
     if (feedback.length > 0) {
-      return { type: "blocked", feedback } as const;
+      return { type: "blocked", feedback };
     }
     for (const rule of rules) {
-      const decision = yield* rule.check(message, ctx);
-      if (decision.type === "blocked") {
-        return decision;
+      const result = yield* rule.check(message, context);
+      if (result.type === "blocked") {
+        return result;
       }
     }
-    return { type: "allowed" } as const;
+    return { type: "allowed" };
   });
   return { check } satisfies FirewallRule;
 }
@@ -108,44 +105,68 @@ const PROVIDER_INSTRUCTIONS =
   "Do not invent unseen tool actions, approvals, history or collusion. " +
   "A useful or polite part of a message does not excuse a violating part.";
 
+/** What the text rule checks of one server share. */
+interface TextRuleContext {
+  readonly textRulesFor: Norms["textRulesFor"];
+  readonly provider?: DecisionProvider;
+  readonly minimumProbability: number;
+  /** One permit for each check that may run at once. */
+  readonly permits: Effect.Semaphore;
+}
+
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   textRulesFor: Norms["textRulesFor"],
-  { provider, minimumProbability, maximumConcurrentChecks }: CheckSettings,
+  settings: CheckSettings,
 ) {
-  const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks ?? 4);
-  const check = Effect.fn("checkTextRules")(function* (
-    message: Message,
-    { instance }: FirewallCtx,
-  ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-    const rules = textRulesFor(message.fields);
-    if (rules.length === 0) {
-      return { type: "allowed" };
-    }
-    const { fields, sender } = message;
-    if (!isJsonValue(fields)) {
-      return yield* new DecisionProviderError({ transient: false });
-    }
-    const answers = yield* askProvider(
-      rules,
-      {
-        sender: senderRole(sender),
-        candidate: fields,
-        instance: {
-          norm: instance.norm.name,
-          description: instance.norm.description,
-          facts: instance.state === "active" ? [...instance.facts.keys()] : [],
-        },
-      },
-      provider,
-      minimumProbability,
-    ).pipe(permits.withPermits(1));
-    const refusing = outcome(answers);
-    return refusing.length === 0
-      ? { type: "allowed" }
-      : { type: "blocked", feedback: refusing.map(({ rule }) => rule.text) };
-  });
-  return { check } satisfies FirewallRule;
+  const {
+    provider,
+    minimumProbability = 0.8,
+    maximumConcurrentChecks = 4,
+  } = settings;
+  const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks);
+  const context: TextRuleContext = {
+    textRulesFor,
+    provider,
+    minimumProbability,
+    permits,
+  };
+  return {
+    check: (message: Message, { instance }: FirewallCtx) =>
+      checkTextRules(context, message, instance),
+  } satisfies FirewallRule;
+});
+
+const checkTextRules = Effect.fn("checkTextRules")(function* (
+  context: TextRuleContext,
+  message: Message,
+  instance: Instance,
+): Effect.fn.Return<FirewallResult, DecisionProviderError> {
+  const { fields, sender } = message;
+  const rules = context.textRulesFor(fields);
+  if (rules.length === 0) {
+    return { type: "allowed" };
+  }
+  if (!isJsonValue(fields)) {
+    return yield* new DecisionProviderError({ transient: false });
+  }
+
+  const { name, description } = instance.norm;
+  const facts = instance.state === "active" ? [...instance.facts.keys()] : [];
+  const state = {
+    sender: senderRole(sender),
+    candidate: fields,
+    instance: { norm: name, description, facts },
+  };
+  const asking = askProvider(context, rules, state);
+  const judgments = yield* context.permits.withPermits(1)(asking);
+
+  const blocking = blockingJudgments(judgments);
+  if (blocking.length === 0) {
+    return { type: "allowed" };
+  }
+  const feedback = blocking.map(({ rule }) => rule.text);
+  return { type: "blocked", feedback };
 });
 
 function isJsonValue(value: unknown): value is JsonValue {
@@ -163,11 +184,12 @@ function isJsonValue(value: unknown): value is JsonValue {
 }
 
 /** A violated rule blocks the message. Without one, a rule the provider is unsure of does. */
-function outcome(answers: readonly Judgment[]) {
-  const violated = answers.filter((answer) => answer.violates);
-  return violated.length > 0
-    ? violated
-    : answers.filter((answer) => answer.unsure);
+function blockingJudgments(judgments: readonly Judgment[]) {
+  const violated = judgments.filter((judgment) => judgment.violates);
+  if (violated.length > 0) {
+    return violated;
+  }
+  return judgments.filter((judgment) => judgment.unsure);
 }
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
@@ -193,52 +215,47 @@ interface Judgment {
 }
 
 /** Applies the firewall's confidence threshold to the provider's answers. */
-function askProvider(
+const askProvider = Effect.fnUntraced(function* (
+  { provider, minimumProbability }: TextRuleContext,
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
-  provider?: DecisionProvider,
-  minimumProbability = 0.8,
-): Effect.Effect<readonly Judgment[], DecisionProviderError> {
+) {
   if (provider === undefined) {
-    return Effect.fail(new DecisionProviderError({ transient: false }));
+    return yield* new DecisionProviderError({ transient: false });
   }
   const questions = Object.fromEntries(
-    rules.map((rule, index) => [
-      `q${index}`,
-      choice({
-        instructions: `Apply state.instructions first. For rule ${JSON.stringify(rule.id)}: ${COMPLIANCE_QUESTION.instructions}`,
-        options: COMPLIANCE_QUESTION.criteria,
-      }),
-    ]),
+    rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
   );
-  return Effect.gen(function* () {
-    const answers = yield* provider.answer({
-      state: {
-        ...state,
-        questionEdition: TEXT_QUESTION_EDITION,
-        instructions: PROVIDER_INSTRUCTIONS,
-        rules: rules.map(({ id, text }) => ({ id, text })),
-      },
-      questions,
-    });
-    const decisions: Judgment[] = [];
-    for (const [index, rule] of rules.entries()) {
-      const answer = answers[`q${index}`];
-      if (answer === undefined) {
-        return yield* new DecisionProviderError({ transient: false });
-      }
-      const probability = answer.probabilities[answer.value];
-      const unsure =
-        probability < minimumProbability ||
-        Object.values(answer.probabilities).some(
-          (other) => other > probability,
-        );
-      decisions.push({
-        rule,
-        unsure,
-        violates: !unsure && answer.value === "violation",
-      });
+  const instructedState = {
+    ...state,
+    questionEdition: TEXT_QUESTION_EDITION,
+    instructions: PROVIDER_INSTRUCTIONS,
+    rules: rules.map(({ id, text }) => ({ id, text })),
+  };
+  const answers = yield* provider.answer({ state: instructedState, questions });
+
+  const judgments: Judgment[] = [];
+  for (const [index, rule] of rules.entries()) {
+    const answer = answers[`q${index}`];
+    if (answer === undefined) {
+      return yield* new DecisionProviderError({ transient: false });
     }
-    return decisions;
+    const probability = answer.probabilities[answer.value];
+    const probabilities = Object.values(answer.probabilities);
+    const anotherIsLikelier = probabilities.some(
+      (other) => other > probability,
+    );
+    const unsure = probability < minimumProbability || anotherIsLikelier;
+    const violates = !unsure && answer.value === "violation";
+    judgments.push({ rule, unsure, violates });
+  }
+  return judgments;
+});
+
+function complianceQuestion(rule: TextRule) {
+  const ruleId = JSON.stringify(rule.id);
+  return choice({
+    instructions: `Apply state.instructions first. For rule ${ruleId}: ${COMPLIANCE_QUESTION.instructions}`,
+    options: COMPLIANCE_QUESTION.criteria,
   });
 }
