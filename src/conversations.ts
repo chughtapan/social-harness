@@ -23,6 +23,7 @@ import {
   PAGE_SIZE,
   type ReadEventsParams,
   visibleTo,
+  type WithCursor,
 } from "./events.js";
 import {
   firewall,
@@ -141,7 +142,7 @@ export interface Conversations {
     params?: ReadEventsParams & { readonly wait?: number },
     limit?: number,
   ) => Effect.Effect<
-    Page<ConversationEvent & { readonly cursor: string }>,
+    Page<WithCursor<ConversationEvent>>,
     SqlError.SqlError | ParseResult.ParseError
   >;
   readonly close: (
@@ -382,7 +383,7 @@ const readEvents = Effect.fn("readEvents")(function* (
   { conversationId, cursor = "0" }: ReadEventsParams,
   limit: number,
 ) {
-  const entries: Array<ConversationEvent & { readonly cursor: string }> = [];
+  const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
 
   const { store } = context;
@@ -459,6 +460,9 @@ const recordReceipt = Effect.fn("record")(function* (
 ) {
   const recording = Effect.gen(function* () {
     const conversation = yield* loadConversation(context, conversationId);
+    if (conversation.client === undefined) {
+      return yield* new ConversationError({ type: "unknown_conversation" });
+    }
     if (conversation.closed) {
       return yield* new ConversationError({ type: "closed" });
     }
@@ -552,7 +556,7 @@ function instanceOf(
   return active.get(norm.name) ?? { state: "new", norm };
 }
 
-function fullPage<T extends { readonly cursor: string }>(
+function fullPage<T extends WithCursor<object>>(
   entries: readonly T[],
   limit: number,
   cursor: string,
