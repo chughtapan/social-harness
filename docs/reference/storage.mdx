@@ -18,7 +18,7 @@ title: Storage
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `   readonly  `[`head`](#eventstore-head)`: Effect.Effect<string, SqlError.SqlError>;`
-`   readonly  `[`eventWithKey`](#eventstore-eventwithkey)`: (`
+`   readonly  `[`lookupKey`](#eventstore-lookupkey)`: (`
 `    key: string,`
 `  ) => Effect.Effect<`[`BaseEvent`](/reference/conversations#baseevent)` | undefined, SqlError.SqlError>;`
 `}`
@@ -52,11 +52,11 @@ The cursor of the last event, or "0" in an empty store.
 
 </div>
 
-<div className="reference-member" id="eventstore-eventwithkey">
+<div className="reference-member" id="eventstore-lookupkey">
 
-`eventWithKey`
+`lookupKey`
 
-The event stored with this key, if there is one.
+Returns the event stored with this key, if there is one.
 At most one event carries a given key.
 
 </div>

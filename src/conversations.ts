@@ -129,7 +129,7 @@ export const openConversations = Effect.fn("openConversations")(function* (
       send(context, conversationId, message, receipt),
     record: (conversationId, receipt) =>
       recordReceipt(context, conversationId, receipt),
-    findReceipt: store.eventWithKey,
+    findReceipt: store.lookupKey,
     close: (conversationId, participant, receipt) =>
       closeConversation(context, conversationId, participant, receipt),
     readEvents: (reader, params, limit) =>

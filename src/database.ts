@@ -73,10 +73,10 @@ export interface EventStore {
   readonly head: Effect.Effect<string, SqlError.SqlError>;
 
   /**
-   * The event stored with this key, if there is one.
+   * Returns the event stored with this key, if there is one.
    * At most one event carries a given key.
    */
-  readonly eventWithKey: (
+  readonly lookupKey: (
     key: string,
   ) => Effect.Effect<BaseEvent | undefined, SqlError.SqlError>;
 }
@@ -99,7 +99,7 @@ export const openEventStore = Effect.fn("openEventStore")(function* (
     append: (batch) => appendBatch(sql, db, batch),
     read: (params) => readPage(db, params),
     head: lastCursor(db),
-    eventWithKey: (key) => eventWithKey(db, key),
+    lookupKey: (key) => lookupKey(db, key),
   };
   return store;
 });
@@ -275,7 +275,7 @@ const lastCursor = Effect.fnUntraced(function* (db: Database) {
   return String(last?.position ?? 0n);
 });
 
-const eventWithKey = Effect.fnUntraced(function* (db: Database, key: string) {
+const lookupKey = Effect.fnUntraced(function* (db: Database, key: string) {
   const [row] = yield* db
     .select({
       conversationId: events.conversationId,
