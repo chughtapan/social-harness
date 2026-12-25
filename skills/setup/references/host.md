@@ -18,9 +18,9 @@ step as you do it, and let the owner choose what to try.
    to try.
 2. **Start a server.** `examples/meetings/local.env` lists the environment
    variables that run one on loopback: fill in a bearer token for the server
-   agent and one for a client, and run `node --env-file=local.env` on
-   `sharnessd`. It reads norms from the `norms` folder beside it, so copy it
-   and the norms you chose to a scratch folder. The server needs a PostgreSQL
+   agent and one for a client. It reads norms from the `norms` folder of the
+   working directory, so copy it and the norms you chose to a scratch folder
+   and run `node --env-file=local.env` on `sharnessd` from there. The server needs a PostgreSQL
    database. A field's `:description` is a rule in prose, judged by Jev,
    which needs the owner's API key. Without a key, remove the
    `SHARNESS_DECISION_PROVIDER_*` lines and the `:description` of each
