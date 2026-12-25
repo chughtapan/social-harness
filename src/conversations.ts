@@ -27,7 +27,6 @@ import {
   isClosure,
   type Page,
   PAGE_SIZE,
-  type Stored,
   visibleTo,
   type WithCursor,
 } from "./events.js";
@@ -256,10 +255,9 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   }
 
   const sentAt = yield* Clock.currentTimeMillis;
-  const sent: Stored<ConversationMessageEvent> = {
+  const sent: ConversationMessageEvent = {
     type: "message",
     conversationId,
-    client,
     timestamp: sentAt,
     message,
   };
@@ -279,10 +277,9 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   });
 
   const decidedAt = yield* Clock.currentTimeMillis;
-  const firewallEvent: Stored<FirewallEvent> = {
+  const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
-    client,
     timestamp: decidedAt,
     msgId: message.id,
   };
@@ -292,10 +289,7 @@ const decideMessage = Effect.fn("decideMessage")(function* (
 /** A completed check: the result, and the two events that record the message and the result. */
 interface Decision {
   readonly result: FirewallResult;
-  readonly events: readonly [
-    Stored<ConversationMessageEvent>,
-    Stored<FirewallEvent>,
-  ];
+  readonly events: readonly [ConversationMessageEvent, FirewallEvent];
 }
 
 /** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
@@ -381,11 +375,10 @@ const closeConversation = Effect.fn("close")(function* (
       return;
     }
     const closedAt = yield* Clock.currentTimeMillis;
-    const closure: Stored<ConversationEvent> = {
+    const closure: ConversationEvent = {
       type: "state",
       closed: true,
       conversationId,
-      client,
       timestamp: closedAt,
     };
     yield* context.store.append([closure]);
@@ -415,7 +408,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   do {
     page = yield* store.readPage({ conversationId, after: cursor });
     for (const event of page.entries) {
-      client ??= event.client;
       if (isClosure(event)) {
         closed = true;
         awaitingReply = false;
@@ -426,6 +418,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         continue;
       }
       const { message, timestamp } = checked.sent.event;
+      if (message.sender !== "server") {
+        client ??= message.sender;
+      }
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
         applyMessage(norms, active, message, timestamp);

@@ -6,7 +6,6 @@ import {
   type BaseEvent,
   checkedMessage,
   type ConversationMessageEvent,
-  type Stored,
 } from "../events.js";
 import { MessageTypeRef, type Norm } from "../norms/index.js";
 
@@ -31,22 +30,22 @@ export type MonitoringObservation =
 export function observationBuilder(norms: readonly Norm[]) {
   const context: ObservationContext = {
     norms: new Map(norms.map((norm) => [norm.name, norm])),
-    observed: new Set(),
+    clients: new Map(),
   };
-  return (stored: Stored<BaseEvent>) => observationOf(context, stored);
+  return (stored: BaseEvent) => observationOf(context, stored);
 }
 
 /** What `observationBuilder` keeps between events. */
 interface ObservationContext {
   /** The published norms, by name. */
   readonly norms: ReadonlyMap<string, Norm>;
-  /** The conversations observed so far. */
-  readonly observed: Set<ConversationId>;
+  /** The Client Agent of each conversation observed so far. */
+  readonly clients: Map<ConversationId, AgentCard>;
 }
 
 function observationOf(
-  { norms, observed: conversations }: ObservationContext,
-  stored: Stored<BaseEvent>,
+  { norms, clients }: ObservationContext,
+  stored: BaseEvent,
 ): MonitoringObservation | undefined {
   const checked = checkedMessage(stored);
   if (!checked) {
@@ -55,9 +54,15 @@ function observationOf(
   const sent = checked.sent.event;
   const { conversationId, message } = sent;
 
-  const startsConversation = !conversations.has(conversationId);
-  conversations.add(conversationId);
-  const observed: ObservedMessage = { ...sent, startsConversation };
+  const knownClient = clients.get(conversationId);
+  const client = knownClient ?? message.sender;
+  if (client === "server") {
+    return undefined;
+  }
+  clients.set(conversationId, client);
+
+  const startsConversation = knownClient === undefined;
+  const observed: ObservedMessage = { ...sent, client, startsConversation };
   if (checked.type === "blocked") {
     return { ...observed, result: checked.type };
   }

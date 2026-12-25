@@ -6,7 +6,7 @@
 
 import { Clock, Effect, Schedule } from "effect";
 import type { EventStore } from "../database.js";
-import type { BaseEvent, Stored, WithCursor } from "../events.js";
+import type { BaseEvent, WithCursor } from "../events.js";
 import type { MsgId } from "../messages.js";
 import type { Norm } from "../norms/index.js";
 import { observationBuilder } from "./observations.js";
@@ -77,11 +77,11 @@ function retried<A, E extends { readonly _tag: string }>(
 /** Updates the features with each event, and returns the alerts to store. The events of the history raise none. */
 function processPage(
   { observationOf, findingsAt }: MonitorContext,
-  events: ReadonlyArray<WithCursor<Stored<BaseEvent>>>,
+  events: ReadonlyArray<WithCursor<BaseEvent>>,
   historyEnd: string,
 ) {
   return Effect.gen(function* () {
-    const alerts: Array<Stored<MonitoringEvent>> = [];
+    const alerts: MonitoringEvent[] = [];
     for (const event of events) {
       const observation = observationOf(event);
       if (observation === undefined) {
@@ -91,16 +91,15 @@ function processPage(
       if (isHistory(event, historyEnd) || findings.length === 0) {
         continue;
       }
-      const { conversationId, client, message } = observation;
+      const { conversationId, message } = observation;
       const timestamp = yield* Clock.currentTimeMillis;
       for (const finding of findings) {
         alerts.push({
-          ...finding,
           type: "alert",
           conversationId,
-          client,
           timestamp,
           msgId: message.id,
+          ...finding,
         });
       }
     }

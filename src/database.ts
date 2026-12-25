@@ -9,21 +9,27 @@ import {
   eq,
   sql as expression,
   gt,
+  inArray,
   lt,
   type SQL,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
-import { Effect, type ParseResult, type Redacted, Schema } from "effect";
+import {
+  Effect,
+  Option,
+  type ParseResult,
+  type Redacted,
+  Schema,
+} from "effect";
 import {
   type BaseEvent,
   cursorSchema,
   type Page,
   PAGE_SIZE,
-  type Stored,
   type WithCursor,
 } from "./events.js";
-import { type AgentCard, ConversationId } from "./messages.js";
+import { AgentCard, ConversationId } from "./messages.js";
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -48,7 +54,7 @@ export interface EventStore {
    * Pass a message and its completed check together.
    */
   readonly append: (
-    events: ReadonlyArray<Stored<BaseEvent>>,
+    events: readonly BaseEvent[],
   ) => Effect.Effect<void, SqlError.SqlError>;
 
   /**
@@ -58,7 +64,7 @@ export interface EventStore {
   readonly readPage: (
     params?: StoreReadEventsParams,
   ) => Effect.Effect<
-    Page<WithCursor<Stored<BaseEvent>>>,
+    Page<WithCursor<BaseEvent>>,
     SqlError.SqlError | ParseResult.ParseError
   >;
 
@@ -93,7 +99,7 @@ export const createEventStore = Effect.fn("createEventStore")(function* () {
 interface StoreReadEventsParams {
   /** Returns only events whose `conversationId` is this. */
   readonly conversationId?: ConversationId;
-  /** Returns only events whose `client` is this. */
+  /** Returns only the events of this Client Agent's conversations. */
   readonly client?: AgentCard;
   /** Returns only events after this cursor. Omit to start at the beginning. */
   readonly after?: string;
@@ -118,28 +124,70 @@ function createMissingTable(sql: SqlClient.SqlClient) {
 function appendBatch(
   sql: SqlClient.SqlClient,
   db: Database,
-  batch: ReadonlyArray<Stored<BaseEvent>>,
+  batch: readonly BaseEvent[],
 ) {
   return Effect.gen(function* () {
     if (batch.length === 0) {
       return;
     }
-    const rows = batch.map(
-      ({ conversationId, client, timestamp, ...payload }) => ({
-        conversationId,
-        client,
-        timestamp,
-        payload,
-      }),
-    );
     // A cursor must never advance past a batch that has yet to commit.
     const lockAndInsert = Effect.gen(function* () {
       yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
+      const clients = yield* clientsOf(db, batch);
+      const rows = [];
+      for (const { conversationId, timestamp, ...payload } of batch) {
+        const client = clients.get(conversationId);
+        if (client === undefined) {
+          return yield* Effect.dieMessage(
+            `The event store has no Client Agent for conversation ${conversationId}: its first event must be a Client Agent's message.`,
+          );
+        }
+        rows.push({ conversationId, client, timestamp, payload });
+      }
       yield* db.insert(events).values(rows);
     });
     yield* sql.withTransaction(lockAndInsert);
   });
 }
+
+/**
+ * The Client Agent of each conversation in a batch. It is the one saved with
+ * the conversation's earlier events, or else the sender of the conversation's
+ * first message in the batch.
+ */
+const clientsOf = Effect.fnUntraced(function* (
+  db: Database,
+  batch: readonly BaseEvent[],
+) {
+  const conversationIds = [
+    ...new Set(batch.map(({ conversationId }) => conversationId)),
+  ];
+  const saved = yield* db
+    .selectDistinct({
+      conversationId: events.conversationId,
+      client: events.client,
+    })
+    .from(events)
+    .where(inArray(events.conversationId, conversationIds));
+  const clients = new Map(
+    saved.map(({ conversationId, client }) => [conversationId, client]),
+  );
+  for (const event of batch) {
+    const starting = startingMessage(event);
+    if (Option.isSome(starting) && !clients.has(event.conversationId)) {
+      clients.set(event.conversationId, starting.value.message.sender);
+    }
+  }
+  return clients;
+});
+
+/** Decodes a message that a Client Agent sent. Only such a message starts a conversation. */
+const startingMessage = Schema.decodeUnknownOption(
+  Schema.Struct({
+    type: Schema.Literal("message"),
+    message: Schema.Struct({ sender: AgentCard }),
+  }),
+);
 
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
@@ -164,7 +212,6 @@ function readPage(
       .select({
         position: events.position,
         conversationId: events.conversationId,
-        client: events.client,
         timestamp: events.timestamp,
         payload: events.payload,
         sent: expression<unknown>`(${namedMessage(db)})`,
@@ -176,7 +223,6 @@ function readPage(
     const entries = rows.slice(0, PAGE_SIZE).map((row) => ({
       ...row.payload,
       conversationId: ConversationId.make(row.conversationId),
-      client: row.client,
       timestamp: row.timestamp,
       ...(row.sent === null ? {} : { sent: row.sent }),
       cursor: String(row.position),
@@ -199,7 +245,6 @@ function namedMessage(db: Database) {
         'cursor', ${named.position}::text,
         'event', ${named.payload} || jsonb_build_object(
           'conversationId', ${named.conversationId},
-          'client', ${named.client},
           'timestamp', ${named.timestamp}
         )
       )`,

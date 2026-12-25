@@ -14,7 +14,7 @@ import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
 import { createEventStore } from "../database.js";
-import { type AgentCard, ConversationId, type Message } from "../messages.js";
+import { ConversationId, type Message } from "../messages.js";
 import { compileNorms, type Norm } from "../norms/index.js";
 import { monitor, signatureSettings } from "./index.js";
 
@@ -33,21 +33,14 @@ const submission = fc.record({
 });
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(
-  id: string,
-  client: AgentCard,
-  day: number,
-  message: Message,
-  allowed = true,
-) {
+function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
   const timestamp = Duration.toMillis(Duration.days(day));
   return [
-    { type: "message", conversationId, client, timestamp, message },
+    { type: "message", conversationId, timestamp, message },
     {
       type: allowed ? "allowed" : "blocked",
       conversationId,
-      client,
       timestamp,
       msgId: message.id,
       ...(allowed ? {} : { feedback: [] }),
@@ -84,7 +77,7 @@ const expectAlerts = Effect.fn(function* ({
     concurrency: 1,
   });
   const appended = sql<{ alert: object }>`
-    SELECT payload || jsonb_build_object('conversationId', conversation_id, 'client', client) AS alert
+    SELECT payload || jsonb_build_object('conversationId', conversation_id) AS alert
     FROM events WHERE payload ->> 'type' = 'alert' ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
@@ -145,7 +138,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message, each.allowed));
+        batches.push(checked(id, day, message, each.allowed));
         const counted = [
           [starts, "client-conversations", conversations, {}],
           [
@@ -219,7 +212,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, client, day, message));
+        batches.push(checked(id, day, message));
         if (type === "confirm") {
           active.delete(id);
         }

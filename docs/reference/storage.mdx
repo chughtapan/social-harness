@@ -9,12 +9,12 @@ title: Storage
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">EventStore</span>` {`
 `   readonly  `[`append`](#eventstore-append)`: (`
-`    events: ReadonlyArray<`[`Stored`](/reference/storage#stored)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>,`
+`     events: readonly  `[`BaseEvent`](/reference/conversations#baseevent)`[],`
 `  ) => Effect.Effect<void, SqlError.SqlError>;`
 `   readonly  `[`readPage`](#eventstore-readpage)`: (`
 `     params?:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`,`
 `  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`Stored`](/reference/storage#stored)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>>,`
+`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
@@ -73,7 +73,7 @@ Returns only events whose `conversationId` is this.
 
 `client`
 
-Returns only events whose `client` is this.
+Returns only the events of this Client Agent's conversations.
 
 </div>
 
@@ -84,12 +84,3 @@ Returns only events whose `client` is this.
 Returns only events after this cursor. Omit to start at the beginning.
 
 </div>
-
-### `Stored`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Stored</span>`<T> = T & { readonly client: `[`AgentCard`](/reference/identity#agentcard)` };`
-</pre>
-
-An event as the store holds it, with the Client Agent of its conversation.
-A participant never sees this field.

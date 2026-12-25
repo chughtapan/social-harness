@@ -5,7 +5,6 @@
  */
 import { Schema } from "effect";
 import {
-  AgentCard,
   ConversationId,
   Message,
   MsgId,
@@ -90,28 +89,17 @@ export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
  */
 export type WithCursor<T> = T & { readonly cursor: string };
 
-/**
- * An event as the store holds it, with the Client Agent of its conversation.
- * A participant never sees this field.
- *
- * @category Event store
- */
-export type Stored<T> = T & { readonly client: AgentCard };
-
-/** The fields the store holds with every event, beside the event's own. */
-const stored = { client: AgentCard };
-
 /** A closure ends the conversation for both participants. */
 export const isClosure = Schema.is(ConversationStateEvent);
 
 /** The message that a firewall event names, as the store returns it with that event. */
 const Sent = Schema.Struct({
   cursor: Schema.String,
-  event: Schema.Struct({ ...ConversationMessageEvent.fields, ...stored }),
+  event: ConversationMessageEvent,
 });
 const CheckedMessage = Schema.Union(
-  Schema.Struct({ ...FirewallAllowedEvent.fields, ...stored, sent: Sent }),
-  Schema.Struct({ ...FirewallBlockedEvent.fields, ...stored, sent: Sent }),
+  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
+  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
 );
 const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
@@ -127,10 +115,10 @@ export const cursorSchema = Schema.String.pipe(
   }),
 );
 
-/** What a participant in the conversation sees of a stored event, at the event's cursor. */
+/** What a participant in the conversation sees of an event, at the event's cursor. */
 export function visibleTo(
   reader: Participant,
-  event: WithCursor<Stored<BaseEvent>>,
+  event: WithCursor<BaseEvent>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   const position = event.cursor;
   if (isClosure(event)) {
@@ -151,28 +139,21 @@ export function visibleTo(
   }
   const { sent } = checked;
   if (checked.type === "allowed") {
-    return [visibleMessage(sent.event, position)];
+    const delivered = { ...sent.event, cursor: position };
+    return [delivered];
   }
 
   // Only the client that sent a blocked message sees it, with its feedback.
   if (reader === "server" || sent.event.message.sender === "server") {
     return [];
   }
-  const blocked = visibleMessage(sent.event, sent.cursor);
+  const blocked = { ...sent.event, cursor: sent.cursor };
   const reply = replyWithFeedback(checked, position);
   return [blocked, reply];
 }
 
-/** A stored message as a participant sees it, at a cursor. */
-function visibleMessage(
-  { conversationId, timestamp, message }: ConversationMessageEvent,
-  cursor: string,
-): WithCursor<ConversationMessageEvent> {
-  return { type: "message", conversationId, timestamp, message, cursor };
-}
-
 /** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
-export function checkedMessage(event: Stored<BaseEvent>) {
+export function checkedMessage(event: BaseEvent) {
   if (event.type !== "allowed" && event.type !== "blocked") {
     return undefined;
   }

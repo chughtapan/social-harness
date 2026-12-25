@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
 import { agent } from "../tests/support/host.js";
 import { createEventStore } from "./database.js";
-import { type BaseEvent, PAGE_SIZE, type Stored } from "./events.js";
+import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
 
 const conversationId = fc
@@ -16,10 +16,16 @@ const conversationId = fc
 const event = fc.record({
   type: fc.constantFrom("message", "another"),
   conversationId,
-  client: fc.constantFrom(agent("one"), agent("two")),
   timestamp: fc.nat(),
   extra: fc.record({ text: fc.string(), list: fc.array(fc.nat()) }),
 });
+/** The message that starts each conversation. The store takes a conversation's Client Agent from it. */
+const openings: BaseEvent[] = ["one", "two"].map((id) => ({
+  type: "message",
+  conversationId: ConversationId.make(id),
+  timestamp: 0,
+  message: { sender: agent("client") },
+}));
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
   fc.record({
@@ -39,9 +45,10 @@ it.prop(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const store = yield* open;
-      const saved: Array<Stored<BaseEvent>> = [];
+      yield* store.append(openings);
+      const saved: BaseEvent[] = [...openings];
       for (const { events, fails } of appended) {
-        const unstorable = { ...last, timestamp: 1e30 };
+        const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
         const result = yield* Effect.exit(
           store.append(fails ? [...events, unstorable] : events),
         );
@@ -59,7 +66,7 @@ it.prop(
         [undefined, saved],
         [id, saved.filter((each) => each.conversationId === id)],
       ] as const) {
-        const read: Array<Stored<BaseEvent>> = [];
+        const read: BaseEvent[] = [];
         let cursor: string | undefined;
         do {
           const page = yield* reopened.readPage({
@@ -90,12 +97,11 @@ it.prop(
       const store = yield* createEventStore().pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
-      const total = appended.flat().length;
+      yield* store.append(openings);
+      const total = openings.length + appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* store.readPage();
-        let entries: Array<Stored<BaseEvent>> = page.entries.map(
-          Struct.omit("cursor"),
-        );
+        let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
           page = yield* store.readPage({ after: page.cursor });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
