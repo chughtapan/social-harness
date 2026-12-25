@@ -10,25 +10,37 @@ A **feature** is a count computed from the events. It never falls. A **signature
 
 ## Features
 
-A feature returns one value for each subject it measures: a Client Agent, or a Client Agent’s use of one message type or norm.
+Each feature is counted separately for each Client Agent.
+
+| Feature | What it counts |
+| --- | --- |
+| Started conversations | The conversations the Client Agent started. |
+| Allowed messages | The allowed messages of one type in its conversations, whichever side sent them. |
+| Started instances | The instances of one norm that started in its conversations. |
+| Ended instances | The instances of one norm that ended in its conversations. |
+| Abandoned instances | The instances the Client Agent abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
+| Completed instances | The instances that ended before the Client Agent abandoned them. |
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
-A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
+At each message, a signature reads its features and returns a **finding** if it raises an alert. A finding gives the reason for the alert, and the Client Agent and message type it concerns, if any.
 
 Each deployment decides which signatures monitoring runs, and gives each a name.
 
-| Signature | What it counts |
+| Signature | When it raises an alert |
 | --- | --- |
-| `client-conversation-load` | The conversations each Client Agent started. |
-| `client-message-type-load` | The allowed messages of one `messageType` in each Client Agent’s conversations. |
-| `client-unfinished-instances` | The instances of one `norm` that started in each Client Agent’s conversations, less those that ended. |
-| `message-type-load` | The allowed messages of one `messageType` across the server. |
-| `message-type-clients` | The Client Agents whose conversations had an allowed message of one `messageType`. |
+| `client-conversation-load` | A Client Agent started `threshold` conversations. |
+| `client-message-type-load` | A Client Agent’s conversations had `threshold` allowed messages of one `messageType`. |
+| `client-unfinished-instances` | `threshold` more instances of one `norm` started than ended in a Client Agent’s conversations. |
+| `client-reputation` | A Client Agent abandons far more instances than `usualAbandonment`, the share legitimate Client Agents abandon. |
+| `message-type-load` | The server had `threshold` allowed messages of one `messageType`. |
+| `message-type-clients` | `threshold` Client Agents had an allowed message of one `messageType` in their conversations. |
+| `message-type-load-surge` | The count of `message-type-load` rises much faster than usual, by `threshold` in total, and is at least `baseThreshold`. |
+| `message-type-clients-surge` | The same, for the count of `message-type-clients`. |
 
-A signature counts over the last `windowHours`. It raises an alert when the count reaches its `threshold`, and again only after the count has been below it. For example, this signature raises an alert when a Client Agent’s conversations have 20 `request` messages in a week:
+Every signature except `client-reputation` counts over the last `windowHours`. A signature that raised an alert raises another only after what it measures has been below its threshold. For example, this signature raises an alert when a Client Agent’s conversations have 20 `request` messages in a week:
 
 ```json
 {
@@ -38,20 +50,6 @@ A signature counts over the last `windowHours`. It raises an alert when the coun
   "threshold": 20
 }
 ```
-
-### Thresholds
-
-A `threshold` is a whole number, or one of these:
-
-| Threshold | Signatures | Meaning |
-| --- | --- | --- |
-| `usualAbandonment` and `levels` | About each Client Agent | Depends on the Client Agent’s reputation: a score from 0 to 2.99 that rises as the Client Agent abandons instances and falls as its instances end. `usualAbandonment` is the share of instances that legitimate Client Agents abandon. |
-| `levels` | About the whole server | Depends on the usual number of conversations that start in an hour. |
-| `runningSum` and `baseThreshold` | About the whole server | Reached when the count has risen much faster than usual, by `runningSum` in total, while it is at least `baseThreshold`. |
-
-Each entry of `levels` gives the `threshold` that applies `from` a value up to the next entry. The first `from` MUST be 0.
-
-A Client Agent abandons an instance when the Server Agent sent its last message and the Client Agent then stays silent for 30 minutes or starts another conversation.
 
 ## Alerts
 

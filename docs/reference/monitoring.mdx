@@ -167,102 +167,21 @@ Whether this is the conversation's first message.
 ### `MonitoringFeature`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFeature</span>` {`
-`   readonly  `[`observe`](#monitoringfeature-observe)`: (`
-`     observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
-`   ) => readonly  `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[];`
-`}`
+<span className="reference-keyword">type</span> <span className="reference-name">MonitoringFeature</span>`  = (observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`) => number;`
 </pre>
 
-A count kept up to date from observations. It never falls.
-
-<div className="reference-member" id="monitoringfeature-observe">
-
-`observe`
-
-Adds an observation. Returns the values it raised. Monitoring MUST pass
-each observation once, in append order, to each feature a signature reads.
-
-</div>
-
-### `MonitoringValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringValue</span>` {`
-`   readonly  `[`subject`](#monitoringvalue-subject)`: `[`MonitoringSubject`](/reference/monitoring#monitoringsubject)`;`
-`   readonly  `[`previous`](#monitoringvalue-previous)`: number;`
-`  readonly value: number;`
-`}`
-</pre>
-
-One value of a feature.
-
-<div className="reference-member" id="monitoringvalue-subject">
-
-`subject`
-
-What the value is about.
-
-</div>
-
-<div className="reference-member" id="monitoringvalue-previous">
-
-`previous`
-
-The value just before this observation.
-
-</div>
-
-### `MonitoringSubject`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`norm`](#monitoringsubject-norm)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
-`}`
-</pre>
-
-What a feature’s value is about.
-
-<div className="reference-member" id="monitoringsubject-norm">
-
-`norm`
-
-The name of a norm.
-
-</div>
+A count for each Client Agent, which never falls. Given an observation, it
+returns how much the observation raises the count of its Client Agent. It
+MUST be given each observation once, in append order.
 
 ### `MonitoringSignature`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSignature</span>` {`
-`   readonly  `[`features`](#monitoringsignature-features)`: readonly `[`MonitoringFeature`](/reference/monitoring#monitoringfeature)`[];`
-`   readonly  `[`evaluate`](#monitoringsignature-evaluate)`: (`
-`    values: ReadonlyMap<`[`MonitoringFeature`](/reference/monitoring#monitoringfeature)`, readonly `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[]>,`
-`    timestamp: number,`
-`   ) => readonly  `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)`[];`
-`}`
+<span className="reference-keyword">type</span> <span className="reference-name">MonitoringSignature</span>` = (`
+`   observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
+`) => `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` | undefined;`
 </pre>
 
-Reads features and decides when to raise an alert.
-
-<div className="reference-member" id="monitoringsignature-features">
-
-`features`
-
-The features it reads.
-
-</div>
-
-<div className="reference-member" id="monitoringsignature-evaluate">
-
-`evaluate`
-
-Returns a finding for each alert it raises, given what each of its features
-returned for one observation. After the features observe an observation,
-monitoring MUST evaluate each signature once, with the observation’s
-timestamp and the values that every feature in use returned for the
-observation. The signature reads those of its own features.
-
-</div>
+Reads features and decides when to raise an alert. Given an observation, it
+returns a finding if the observation raises one. Monitoring MUST give it
+each observation once, in append order.

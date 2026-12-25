@@ -312,8 +312,8 @@ it.prop(
       }),
       { minLength: 20, maxLength: 80 },
     ),
-    fc.constantFrom(["message-type-load", "requests"] as const, [
-      "message-type-clients",
+    fc.constantFrom(["message-type-load-surge", "requests"] as const, [
+      "message-type-clients-surge",
       "requesting-clients",
     ] as const),
     fc.integer({ min: 0, max: 10 }),
@@ -365,104 +365,8 @@ it.prop(
           type,
           messageType: request,
           windowHours: 1,
-          threshold: { runningSum: threshold, baseThreshold },
-        },
-      };
-      yield* expectAlerts({ batches, stored, signatures, norms: [], alerts });
-    }),
-  { fastCheck: { numRuns: 12 } },
-);
-
-/** Generates the levels of a threshold. The second starts at one of these values. */
-const levelsFrom = (...values: readonly number[]) =>
-  fc
-    .record({
-      first: fc.integer({ min: 1, max: 5 }),
-      from: fc.constantFrom(...values),
-      second: fc.integer({ min: 1, max: 5 }),
-    })
-    .map(
-      ({ first, from, second }) =>
-        [
-          { from: 0, threshold: first },
-          { from, threshold: second },
-        ] as const,
-    );
-
-/** Follows one count against a threshold that moves. Returns whether the count newly reaches it. */
-function movingThreshold([first, second]: readonly [
-  { readonly threshold: number },
-  { readonly from: number; readonly threshold: number },
-]) {
-  let wasReached = false;
-  return (at: number, before: number, after: number) => {
-    const { threshold } = at >= second.from ? second : first;
-    const stays = wasReached && before >= threshold;
-    wasReached = after >= threshold;
-    return wasReached && !stays;
-  };
-}
-
-it.prop(
-  "appends one alert each time a type's messages or clients in an hour reach the threshold for the usual number of conversations started in an hour",
-  [
-    fc.array(
-      fc.record({
-        client: fc.constantFrom(...agentIds),
-        days: fc.constantFrom(0, 0, 1 / 64, 1 / 64, 1 / 8, 0.5),
-        /** Whether the firewall allows the message. A blocked one still starts its conversation. */
-        allowed: fc.constantFrom(true, true, true, false),
-      }),
-      { minLength: 20, maxLength: 80 },
-    ),
-    fc.constantFrom(["message-type-load", "requests"] as const, [
-      "message-type-clients",
-      "requesting-clients",
-    ] as const),
-    fc.integer({ min: 0, max: 10 }),
-    levelsFrom(0.1, 0.3, 0.6),
-  ],
-  ([steps, [type, value], stored, levels]) =>
-    Effect.gen(function* () {
-      const counted: Counted[] = [];
-      const starts: Rise[] = [];
-      const newlyReached = movingThreshold(levels);
-      const alerts: object[] = [];
-      const batches = [];
-      let day = 1;
-      for (const [
-        index,
-        { client: agentId, days, allowed },
-      ] of steps.entries()) {
-        day += days;
-        const client = agent(agentId);
-        const id = `${agentId}-${index}`;
-        const message = messageFrom(client, request, `message-${index}`);
-        batches.push(checked(id, client, day, message, allowed));
-        const load = usualRise(starts, day * 24);
-        starts.push([day * 24, 1]);
-        if (!allowed) {
-          continue;
-        }
-        const before = valuesAt(counted, agentId, day)[value];
-        counted.push({ agentId, day, starts: true, requests: true });
-        const after = valuesAt(counted, agentId, day)[value];
-        if (newlyReached(load, before, after) && index >= stored) {
-          alerts.push({
-            client,
-            conversationId: id,
-            msgId: message.id,
-            signature: "busy",
-            messageType: request,
-          });
-        }
-      }
-      const signatures = {
-        busy: {
-          type,
-          messageType: request,
-          windowHours: 1,
-          threshold: { levels },
+          threshold,
+          baseThreshold,
         },
       };
       yield* expectAlerts({ batches, stored, signatures, norms: [], alerts });
@@ -473,15 +377,14 @@ it.prop(
 /** Follows the instances that started in 7 days less those that ended. Returns whether they newly reach the threshold. */
 function startedLessEnded(threshold: number) {
   const changes: Rise[] = [];
-  const newlyReached = movingThreshold([
-    { threshold },
-    { from: Infinity, threshold },
-  ]);
+  let wasReached = false;
   return (day: number, by: number) => {
     const inWindow = changes.filter(([other]) => other > day - 7);
     const before = Num.sumAll(inWindow.map(([, each]) => each));
     changes.push([day, by]);
-    return newlyReached(0, before, before + by);
+    const stays = wasReached && before >= threshold;
+    wasReached = before + by >= threshold;
+    return wasReached && !stays;
   };
 }
 
@@ -570,38 +473,43 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
+/** The score of an abuser, and the highest a score can be. */
+const highestScore = Math.log(0.99 / 0.05);
+
 /** What one client has done with the instances it started. */
 interface Standing {
   score: number;
-  /** The minutes at which it sent its requests. */
-  readonly requests: number[];
   /** The last allowed message of each open instance, by conversation. */
   readonly open: Map<
     string,
     { readonly minute: number; readonly held: boolean }
   >;
-  readonly newlyReached: ReturnType<typeof movingThreshold>;
 }
 
-/** Counts the instances an allowed message shows are abandoned or ended. A request starts its conversation. */
+/** Moves the score for the instances a message shows are abandoned or ended. A request starts its conversation. Returns whether the score newly reached that of an abuser. */
 function updateScore(
   standing: Standing,
   message: {
     readonly id: string;
     readonly minute: number;
     readonly type: "request" | "hold" | "confirm";
+    readonly allowed: boolean;
     readonly usualAbandonment: number;
   },
 ) {
-  const { id, minute, type, usualAbandonment } = message;
+  const { id, minute, type, allowed, usualAbandonment } = message;
+  const wasReached = standing.score === highestScore;
   for (const [other, last] of standing.open) {
     const isLate = minute - last.minute > 30;
     if (last.held && (type === "request" || isLate)) {
       standing.open.delete(other);
       const abandoned = Math.log(0.8 / usualAbandonment);
-      const highest = Math.log(0.99 / 0.05);
-      standing.score = Math.min(highest, standing.score + abandoned);
+      standing.score = Math.min(highestScore, standing.score + abandoned);
     }
+  }
+  const newlyReached = standing.score === highestScore && !wasReached;
+  if (!allowed) {
+    return newlyReached;
   }
   if (type === "confirm" && standing.open.delete(id)) {
     const ended = Math.log(0.2 / (1 - usualAbandonment));
@@ -610,10 +518,11 @@ function updateScore(
   if (type === "request" || (type === "hold" && standing.open.has(id))) {
     standing.open.set(id, { minute, held: type === "hold" });
   }
+  return newlyReached;
 }
 
 it.prop(
-  "holds a client to the threshold for its reputation, which falls with each instance the client abandons and recovers with each that ends",
+  "appends one alert each time a client's score, which rises with each instance it abandons and falls with each that ends, reaches that of an abuser",
   [
     fc.array(
       fc.record({
@@ -634,26 +543,12 @@ it.prop(
       { minLength: 20, maxLength: 80 },
     ),
     fc.integer({ min: 0, max: 10 }),
-    /** The score from which every request reaches the threshold. */
-    fc.constantFrom(0.5, 1, 2, 2.9),
     fc.constantFrom(0.1, 0.3),
   ],
-  ([steps, stored, from, usualAbandonment]) =>
+  ([steps, stored, usualAbandonment]) =>
     Effect.gen(function* () {
-      const levels = [
-        { from: 0, threshold: 1000 },
-        { from, threshold: 1 },
-      ] as const;
       const standings = new Map<string, Standing>(
-        agentIds.map((agentId) => [
-          agentId,
-          {
-            score: 0,
-            requests: [],
-            open: new Map(),
-            newlyReached: movingThreshold(levels),
-          },
-        ]),
+        agentIds.map((agentId) => [agentId, { score: 0, open: new Map() }]),
       );
       const requested: string[] = [];
       const alerts: object[] = [];
@@ -679,37 +574,27 @@ it.prop(
         );
         batches.push(checked(id, client, minute / (24 * 60), message, allowed));
         const standing = standings.get(each.client);
-        if (standing === undefined || !allowed) {
+        if (standing === undefined) {
           continue;
         }
-
-        updateScore(standing, { id, minute, type, usualAbandonment });
-        if (!starts) {
-          continue;
-        }
-        const now = minute;
-        const count = () =>
-          standing.requests.filter((other) => other > now - 7 * 24 * 60).length;
-        const before = count();
-        standing.requests.push(minute);
-        const isNew = standing.newlyReached(standing.score, before, count());
-        if (isNew && index >= stored) {
+        const newlyReached = updateScore(standing, {
+          id,
+          minute,
+          type,
+          allowed,
+          usualAbandonment,
+        });
+        if (newlyReached && index >= stored) {
           alerts.push({
+            client,
             conversationId: id,
             msgId: message.id,
-            signature: "client-requests",
-            client,
-            messageType: request,
+            signature: "abuser",
           });
         }
       }
       const signatures = {
-        "client-requests": {
-          type: "client-message-type-load",
-          messageType: request,
-          windowHours: 7 * 24,
-          threshold: { usualAbandonment, levels },
-        },
+        abuser: { type: "client-reputation", usualAbandonment },
       };
       yield* expectAlerts({
         batches,

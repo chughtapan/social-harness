@@ -1,130 +1,140 @@
-/** @file The features a signature can read. */
+/** @file The features signatures read. */
 
+import { Duration } from "effect";
 import type { AgentCard } from "../messages.js";
 import type { MessageTypeRef } from "../norms/index.js";
-import type { MonitoringObservation } from "./observations.js";
+import { instanceKey, type MonitoringObservation } from "./observations.js";
+
+/** How long a client can leave the server's last message of an instance unanswered. */
+const SILENCE = Duration.toMillis("30 minutes");
 
 /**
- * A count kept up to date from observations. It never falls.
+ * A count for each Client Agent, which never falls. Given an observation, it
+ * returns how much the observation raises the count of its Client Agent. It
+ * MUST be given each observation once, in append order.
  *
  * @category Features and signatures
  */
-export interface MonitoringFeature {
-  /**
-   * Adds an observation. Returns the values it raised. Monitoring MUST pass
-   * each observation once, in append order, to each feature a signature reads.
-   */
-  readonly observe: (
-    observation: MonitoringObservation,
-  ) => readonly MonitoringValue[];
+export type MonitoringFeature = (observation: MonitoringObservation) => number;
+
+/** The conversations a client started, whether or not the firewall allowed their first messages. */
+export function startedConversations(): MonitoringFeature {
+  return ({ startsConversation }) => (startsConversation ? 1 : 0);
 }
 
-/**
- * One value of a feature.
- *
- * @category Features and signatures
- */
-export interface MonitoringValue {
-  /** What the value is about. */
-  readonly subject: MonitoringSubject;
-  /** The value just before this observation. */
-  readonly previous: number;
-  readonly value: number;
-}
-
-/**
- * What a feature’s value is about.
- *
- * @category Features and signatures
- */
-export interface MonitoringSubject {
-  readonly client: AgentCard;
-  readonly messageType?: MessageTypeRef;
-  /** The name of a norm. */
-  readonly norm?: MessageTypeRef["norm"];
-}
-
-/**
- * The conversations each client started, whether or not the firewall allowed
- * their first messages.
- */
-export function startedConversations() {
-  return createCounter(({ client, startsConversation }) =>
-    startsConversation ? { subject: { client }, amount: 1 } : undefined,
-  );
-}
-
-/** The allowed messages of each type in each client's conversations, whichever side sent them. */
-export function allowedMessages() {
-  return createCounter((observation) => {
-    if (observation.result === "blocked" || !observation.messageType) {
-      return undefined;
+/** The allowed messages of one type in a client's conversations, whichever side sent them. */
+export function allowedMessages({
+  norm,
+  type,
+}: MessageTypeRef): MonitoringFeature {
+  return (observation) => {
+    if (observation.result === "blocked") {
+      return 0;
     }
-    const { client, messageType } = observation;
-    return { subject: { client, messageType }, amount: 1 };
-  });
-}
-
-/** The instances of each norm that started in each client's conversations. */
-export function startedInstances() {
-  return instancesThat("startsInstance");
-}
-
-/** The instances of each norm that ended in each client's conversations. */
-export function endedInstances() {
-  return instancesThat("endsInstance");
-}
-
-function instancesThat(change: "startsInstance" | "endsInstance") {
-  return createCounter((observation) => {
-    if (observation.result === "blocked" || !observation[change]) {
-      return undefined;
-    }
-    const { client, messageType } = observation;
-    return { subject: { client, norm: messageType?.norm }, amount: 1 };
-  });
-}
-
-/** A feature that counts what `increaseOf` finds in each observation. */
-export function createCounter(
-  increaseOf: (observation: MonitoringObservation) => Increase | undefined,
-): MonitoringFeature {
-  /** The values, by the key of their subject. */
-  const values = new Map<string, number>();
-  return {
-    observe: (observation) => {
-      const increase = increaseOf(observation);
-      if (increase === undefined || increase.amount === 0) {
-        return [];
-      }
-      const { subject, amount } = increase;
-      const key = subjectKey(subject);
-      const previous = values.get(key) ?? 0;
-      const value = previous + amount;
-      values.set(key, value);
-      return [{ subject, previous, value }];
-    },
+    const { messageType } = observation;
+    return messageType?.norm === norm && messageType.type === type ? 1 : 0;
   };
 }
 
-/** The subject an observation counts for, and by how much. */
-interface Increase {
-  readonly subject: MonitoringSubject;
-  readonly amount: number;
+/** The instances of one norm that started in a client's conversations. */
+export function startedInstances(norm: string): MonitoringFeature {
+  return (observation) => {
+    if (observation.result === "blocked" || !observation.startsInstance) {
+      return 0;
+    }
+    return observation.messageType?.norm === norm ? 1 : 0;
+  };
 }
 
-/** A string that is the same for two equal subjects. */
-export function subjectKey({
-  client,
-  messageType,
-  norm,
-}: Partial<MonitoringSubject>): string {
-  return JSON.stringify([
-    client?.clientId,
-    client?.userId,
-    client?.agentId,
-    messageType?.norm,
-    messageType?.type,
-    norm,
-  ]);
+/** The instances of one norm that ended in a client's conversations. */
+export function endedInstances(norm: string): MonitoringFeature {
+  return (observation) => {
+    if (observation.result === "blocked" || !observation.endsInstance) {
+      return 0;
+    }
+    return observation.messageType?.norm === norm ? 1 : 0;
+  };
+}
+
+/**
+ * The instances a client abandoned. A client abandons an instance when the
+ * server sent the instance's last message and the client then stays silent for
+ * 30 minutes or starts another conversation.
+ */
+export function abandonedInstances(): MonitoringFeature {
+  const settleInstances = createInstanceSettler();
+  return (observation) => settleInstances(observation).abandoned;
+}
+
+/**
+ * The instances that ended before the client abandoned them. A message that
+ * both starts and ends its instance does not count.
+ */
+export function completedInstances(): MonitoringFeature {
+  const settleInstances = createInstanceSettler();
+  return (observation) => settleInstances(observation).completed;
+}
+
+/** Counts the instances that each observation shows are abandoned or completed. */
+function createInstanceSettler() {
+  const openByClient = new Map<string, OpenInstances>();
+  return (observation: MonitoringObservation) => {
+    const key = clientKey(observation.client);
+    const open = openByClient.get(key) ?? new Map<string, LastMessage>();
+    openByClient.set(key, open);
+    const abandoned = abandonInstances(open, observation);
+    const completed = updateOpenInstance(open, observation) ? 1 : 0;
+    return { abandoned, completed };
+  };
+}
+
+/** A string that is the same for two equal clients. */
+export function clientKey({ clientId, userId, agentId }: AgentCard): string {
+  return JSON.stringify([clientId, userId, agentId]);
+}
+
+/** A client's instances that are neither ended nor abandoned, by their key. */
+type OpenInstances = Map<string, LastMessage>;
+
+/** The last message of an instance that is neither ended nor abandoned. */
+interface LastMessage {
+  readonly timestamp: number;
+  readonly fromServer: boolean;
+}
+
+/** Removes the instances that this message shows the client has abandoned, and counts them. */
+function abandonInstances(
+  open: OpenInstances,
+  { startsConversation, timestamp }: MonitoringObservation,
+) {
+  let abandoned = 0;
+  for (const [key, last] of open) {
+    const isSilent = timestamp - last.timestamp > SILENCE;
+    if (last.fromServer && (isSilent || startsConversation)) {
+      open.delete(key);
+      abandoned += 1;
+    }
+  }
+  return abandoned;
+}
+
+/** Starts, continues or ends the instance of an allowed message. Returns whether it completed one. */
+function updateOpenInstance(
+  open: OpenInstances,
+  observation: MonitoringObservation,
+) {
+  if (observation.result === "blocked" || !observation.messageType) {
+    return false;
+  }
+  const { conversationId, messageType, message, timestamp } = observation;
+  const { startsInstance, endsInstance } = observation;
+  const key = instanceKey(conversationId, messageType.norm);
+  if (endsInstance) {
+    return open.delete(key);
+  }
+  // An abandoned instance stays abandoned when its messages resume.
+  if (startsInstance || open.has(key)) {
+    open.set(key, { timestamp, fromServer: message.sender === "server" });
+  }
+  return false;
 }
