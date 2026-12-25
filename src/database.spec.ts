@@ -5,7 +5,6 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
-import { agent } from "../tests/support/host.js";
 import { createEventStore } from "./database.js";
 import { type BaseEvent, PAGE_SIZE } from "./events.js";
 import { ConversationId } from "./messages.js";
@@ -19,13 +18,6 @@ const event = fc.record({
   timestamp: fc.nat(),
   extra: fc.record({ text: fc.string(), list: fc.array(fc.nat()) }),
 });
-/** The message that starts each conversation. The store takes a conversation's Client Agent from it. */
-const openings: BaseEvent[] = ["one", "two"].map((id) => ({
-  type: "message",
-  conversationId: ConversationId.make(id),
-  timestamp: 0,
-  message: { sender: agent("client") },
-}));
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
   fc.record({
@@ -45,8 +37,7 @@ it.prop(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const store = yield* open;
-      yield* store.append(openings);
-      const saved: BaseEvent[] = [...openings];
+      const saved: BaseEvent[] = [];
       for (const { events, fails } of appended) {
         const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
         const result = yield* Effect.exit(
@@ -97,8 +88,7 @@ it.prop(
       const store = yield* createEventStore().pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
-      yield* store.append(openings);
-      const total = openings.length + appended.flat().length;
+      const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* store.readPage();
         let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
