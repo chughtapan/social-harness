@@ -100,14 +100,6 @@ interface StoreReadEventsParams {
 
 function createMissingTable(sql: SqlClient.SqlClient) {
   return Effect.gen(function* () {
-    // A pre-provisioned runtime login needs only access to existing rows.
-    const [schema] = yield* sql<{
-      ready: boolean;
-    }>`SELECT to_regclass('events') IS NOT NULL
-    AND to_regclass('events_client') IS NOT NULL AS ready`;
-    if (schema?.ready) {
-      return;
-    }
     yield* sql`CREATE TABLE IF NOT EXISTS events (
     position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     conversation_id text NOT NULL,

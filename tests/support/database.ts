@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
   Effect.catchTag("ConfigError", () =>
     Effect.dieMessage(
-      "Tests that use a database need a PostgreSQL server: start one, for example with `docker run --detach --publish 127.0.0.1:5432:5432 --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17`, and set SHARNESS_PG_TEST_URL to a login on it that can create schemas and roles, for example postgres://postgres@127.0.0.1:5432/postgres.",
+      "Tests that use a database need a PostgreSQL server: start one, for example with `docker run --detach --publish 127.0.0.1:5432:5432 --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17`, and set SHARNESS_PG_TEST_URL to a login on it that can create schemas, for example postgres://postgres@127.0.0.1:5432/postgres.",
     ),
   ),
 );
@@ -33,38 +33,5 @@ export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
   yield* Effect.addFinalizer(() =>
     sql`DROP SCHEMA ${sql(schema)} CASCADE`.pipe(Effect.orDie),
   );
-  return { schema, url, sql };
-}, Effect.orDie);
-
-/** The database `openTestDatabase` opens. */
-export type TestDatabase = Effect.Effect.Success<
-  ReturnType<typeof openTestDatabase>
->;
-
-/**
- * Creates a login of `database`'s tables that can read and write rows but can
- * not create objects, as the login a server serves
- * through cannot. Returns the URL that reaches the schema as that login;
- * closing the scope drops it.
- */
-export const restrictedLogin = Effect.fn("restrictedLogin")(function* ({
-  schema,
-  url,
-  sql,
-}: TestDatabase) {
-  const role = `runtime_${schema}`;
-  const password = randomBytes(24).toString("hex");
-  yield* sql`CREATE ROLE ${sql(role)} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD ${sql.literal("'" + password + "'")}`;
-  const dropLogin = Effect.gen(function* () {
-    yield* sql`DROP OWNED BY ${sql(role)}`;
-    yield* sql`DROP ROLE ${sql(role)}`;
-  });
-  yield* Effect.addFinalizer(() => Effect.orDie(dropLogin));
-  yield* sql`GRANT USAGE ON SCHEMA ${sql(schema)} TO ${sql(role)}`;
-  yield* sql`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${sql(schema)} TO ${sql(role)}`;
-  yield* sql`GRANT USAGE ON ALL SEQUENCES IN SCHEMA ${sql(schema)} TO ${sql(role)}`;
-  const restricted = new URL(Redacted.value(url));
-  restricted.username = role;
-  restricted.password = password;
-  return Redacted.make(restricted.href);
+  return { url, sql };
 }, Effect.orDie);

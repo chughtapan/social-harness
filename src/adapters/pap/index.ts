@@ -211,7 +211,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const { conversations, norms, url, identifier } = options;
     const sql = yield* SqlClient.SqlClient;
     yield* Effect.mapError(
-      prepareRequestTable(),
+      createMissingRequestTable(sql),
       () => "Could not create the pap_requests table in PostgreSQL.",
     );
     const requestLocks: RequestLocks = yield* RcMap.make({
@@ -308,23 +308,13 @@ export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
  * Creates the table of accepted requests if the database lacks it. A row
  * holds a request's key, the digest of its path and body, and its conversation.
  */
-export const prepareRequestTable = Effect.fn("prepareRequestTable")(
-  function* () {
-    const sql = yield* SqlClient.SqlClient;
-    // A pre-provisioned runtime login needs only access to existing rows.
-    const [table] = yield* sql<{
-      ready: boolean;
-    }>`SELECT to_regclass('pap_requests') IS NOT NULL AS ready`;
-    if (table?.ready) {
-      return;
-    }
-    yield* sql`CREATE TABLE IF NOT EXISTS pap_requests (
+function createMissingRequestTable(sql: SqlClient.SqlClient) {
+  return sql`CREATE TABLE IF NOT EXISTS pap_requests (
     key text PRIMARY KEY,
     digest text NOT NULL,
     conversation_id text NOT NULL
   )`;
-  },
-);
+}
 
 /** One lock for each request key, kept only while a post holds it or waits for it. */
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;

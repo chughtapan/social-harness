@@ -22,7 +22,6 @@
 import type { TestContext } from "vitest";
 import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
-import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -45,10 +44,8 @@ import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SignedIn } from "../support/host.js";
-import { prepareRequestTable } from "../../src/adapters/pap/index.js";
-import { openEventStore } from "../../src/database.js";
 import { ConversationEvent } from "../../src/events.js";
-import { openTestDatabase, restrictedLogin } from "../support/database.js";
+import { openTestDatabase } from "../support/database.js";
 import {
   issuerFixture,
   requiredScope,
@@ -107,17 +104,11 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/mcp`);
   const resource = `https://${LOOPBACK_HOST}:${port}/mcp`;
   const database = yield* openTestDatabase();
-  const preparing = Effect.all([openEventStore(), prepareRequestTable()]);
-  yield* preparing.pipe(
-    Effect.provideService(SqlClient.SqlClient, database.sql),
-    Effect.mapError(failed("could not prepare the server's database")),
-  );
-  const restrictedUrl = yield* restrictedLogin(database);
   const environment: Environment = {
     SHARNESS_HOST: LOOPBACK_HOST,
     SHARNESS_PORT: String(port),
     SHARNESS_ADAPTERS: "mcp",
-    SHARNESS_DATABASE_URL: Redacted.value(restrictedUrl),
+    SHARNESS_DATABASE_URL: Redacted.value(database.url),
     SHARNESS_MCP_OAUTH_ISSUER: issuer.issuer,
     SHARNESS_MCP_OAUTH_RESOURCE: resource,
     SHARNESS_MCP_OAUTH_SCOPE: requiredScope,
