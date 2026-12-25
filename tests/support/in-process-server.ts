@@ -2,6 +2,8 @@
  * @file The server in a test's own process: `conversations.ts` opened on a test
  * database with the server agent's real firewall. A test signs agents in and
  * calls their tools as a host does, through the MCP SDK's handler.
+ *
+ * Start at {@link inProcessServer}.
  */
 
 import {
@@ -17,12 +19,6 @@ import { openEvents } from "../../src/database.js";
 import { messageNorms, type Norms } from "../../src/norms/index.js";
 import { openTestDatabase, type TestDatabase } from "./database.js";
 
-/** The issuer of every owner a test signs in by name. */
-const issuer = "urn:social-harness:test";
-
-/** The URL the SDK client addresses; no listener answers it. */
-const endpoint = new URL("http://127.0.0.1/mcp");
-
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
   readonly norms?: Norms;
@@ -30,15 +26,6 @@ export interface InProcessServerOptions {
   /** The database of another server, to serve the same conversations. */
   readonly database?: TestDatabase;
 }
-
-/** An owner by subject under the test issuer, or by its full identity. */
-type Owner =
-  | string
-  | {
-      readonly issuer: string;
-      readonly subject: string;
-      readonly agentId?: string;
-    };
 
 /** A server's conversations and event store on a test database, and a sign-in for its agents. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
@@ -73,6 +60,18 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   return { conversations, store, norms, database, signInAs };
 });
 
+/** An owner by subject under the test issuer, or by its full identity. */
+type Owner =
+  | string
+  | {
+      readonly issuer: string;
+      readonly subject: string;
+      readonly agentId?: string;
+    };
+
+/** The issuer of every owner a test signs in by name. */
+const issuer = "urn:social-harness:test";
+
 /** An SDK client whose requests `answer` answers. The scope closes it. */
 function connect(answer: (request: Request) => ReturnType<typeof fetch>) {
   return Effect.gen(function* () {
@@ -90,3 +89,6 @@ function connect(answer: (request: Request) => ReturnType<typeof fetch>) {
     return mcp;
   });
 }
+
+/** The URL the SDK client addresses; no listener answers it. */
+const endpoint = new URL("http://127.0.0.1/mcp");

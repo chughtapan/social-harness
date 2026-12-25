@@ -1,14 +1,14 @@
-/** @file A decision provider's answers, for the tests of the firewall and of what sits on it. */
+/**
+ * @file A decision provider's answers, for the tests of the firewall and of what sits on it.
+ *
+ * Start at {@link answersTo}.
+ */
 
 import { Schema } from "effect";
 import type {
-  DecisionClient,
   DecisionRequest,
   DecisionResponse,
 } from "../../src/decision-provider.js";
-
-/** How a test's provider answers. The test's firewall gives it its limits. */
-export type Answering = Pick<DecisionClient, "answer">;
 
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];

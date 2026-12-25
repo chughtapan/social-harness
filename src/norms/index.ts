@@ -1,4 +1,7 @@
-/** @file Published norms, the instances of a norm and the messages each instance allows. */
+/**
+ * @file Published norms, the instances of a norm and the messages each
+ * instance allows. Start at {@link checkNorm}.
+ */
 import { Either, Schema } from "effect";
 import { compileNorms, type Norm, type Norms } from "./compiler.js";
 import {
@@ -20,38 +23,12 @@ export {
   type TextRule,
 } from "./compiler.js";
 
-const SKILL_NAME = "norms";
-const SKILL_DESCRIPTION =
-  "Read the server’s norms before sending your first message.";
-const SKILL_INTRODUCTION = `---
-name: ${SKILL_NAME}
-description: ${SKILL_DESCRIPTION}
----
-
-# Norms
-
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
-`;
-
-/** Names one message type of one norm. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
-export const MessageTypeRef = Schema.Struct({
-  norm: NormName,
-  type: MessageTypeName,
-});
 /**
- * Names one message type of one norm.
+ * One execution of a norm.
  *
- * @category Norm definition
+ * @category Instances
  */
-export type MessageTypeRef = typeof MessageTypeRef.Type;
-
-const isMessageTypeName = Schema.is(MessageTypeName);
-
-interface PublishedMessageType {
-  readonly name: MessageTypeName;
-  readonly definition: MessageType;
-}
+export type Instance = NewInstance | ActiveInstance;
 
 /**
  * The norm has no active instance, so only a starting message is allowed.
@@ -71,31 +48,6 @@ interface ActiveInstance {
   /** How many messages of each type the instance has accepted. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
-
-/**
- * One execution of a norm.
- *
- * @category Instances
- */
-export type Instance = NewInstance | ActiveInstance;
-
-const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
-
-/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
-export const messageNorms = Either.getOrThrow(
-  compileNorms([MESSAGE_NORM_DOCUMENT]),
-);
-
-/** Whether the message fields are a `say` of the built-in `message` norm. */
-export function isSay({ norm, type }: Readonly<Record<string, unknown>>) {
-  return norm === "message" && type === "say";
-}
-
-/** The facts of an instance that has not started. */
-const NO_FACTS: Facts = new Map();
 
 /**
  * Checks a message against the instance of the norm it names.
@@ -184,16 +136,6 @@ export function updateInstance(
   return { norm, state: "active", facts, messageCounts };
 }
 
-/** The norms skill both adapters publish: every published norm as its document declares it. */
-export function normsSkill(norms: Norms) {
-  const normSections = norms.published.map(
-    ({ name, document }) =>
-      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
-  );
-  const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
-  return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
-}
-
 /** Only published message types can be used in a conversation. */
 export function messageTypeOf(
   norm: Norm,
@@ -208,6 +150,77 @@ export function messageTypeOf(
   }
   return { name, definition };
 }
+
+interface PublishedMessageType {
+  readonly name: MessageTypeName;
+  readonly definition: MessageType;
+}
+
+const isMessageTypeName = Schema.is(MessageTypeName);
+
+/** The norms skill both adapters publish: every published norm as its document declares it. */
+export function normsSkill(norms: Norms) {
+  const normSections = norms.published.map(
+    ({ name, document }) =>
+      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
+  );
+  const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
+  return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
+}
+
+const SKILL_NAME = "norms";
+const SKILL_DESCRIPTION =
+  "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+`;
+
+const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
+(message say :sender either
+  (field text :type string)
+  (effect (start-instance) (end-instance)))`;
+
+/** The norms of a server that has only the built-in `message` norm, which it publishes when its directory has no `norms`. */
+export const messageNorms = Either.getOrThrow(
+  compileNorms([MESSAGE_NORM_DOCUMENT]),
+);
+
+/** Whether the message fields are a `say` of the built-in `message` norm. */
+export function isSay({ norm, type }: Readonly<Record<string, unknown>>) {
+  return norm === "message" && type === "say";
+}
+
+/** Names one message type of one norm. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+export const MessageTypeRef = Schema.Struct({
+  norm: NormName,
+  type: MessageTypeName,
+});
+/**
+ * Names one message type of one norm.
+ *
+ * @category Norm definition
+ */
+export type MessageTypeRef = typeof MessageTypeRef.Type;
+
+/** What a precondition or effect reads. Only an active instance has facts. */
+function contextOf(
+  instance: Instance,
+  { sender, fields }: Pick<Context, "sender" | "fields">,
+  timestamp: number,
+): Context {
+  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
+  return { sender, fields, facts, timestamp };
+}
+
+/** The facts of an instance that has not started. */
+const NO_FACTS: Facts = new Map();
 
 /** The limit and the parts of the precondition that the message does not meet. */
 function instanceErrors(
@@ -229,14 +242,4 @@ function instanceErrors(
     return [];
   }
   return unmet(precondition, context);
-}
-
-/** What a precondition or effect reads. Only an active instance has facts. */
-function contextOf(
-  instance: Instance,
-  { sender, fields }: Pick<Context, "sender" | "fields">,
-  timestamp: number,
-): Context {
-  const facts = instance.state === "active" ? instance.facts : NO_FACTS;
-  return { sender, fields, facts, timestamp };
 }

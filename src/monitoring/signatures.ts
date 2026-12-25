@@ -1,4 +1,8 @@
-/** @file The signatures monitoring runs, and the settings that choose them and their features. */
+/**
+ * @file The signatures monitoring runs, and the settings that choose them and
+ * their features. Start at {@link signatureRunner}; {@link signatureSettings}
+ * is the schema of the settings.
+ */
 
 import { Record as Records, Schema } from "effect";
 import type { AgentCard } from "../messages.js";
@@ -25,79 +29,6 @@ export interface MonitoringFinding {
   readonly reason: string;
 }
 
-type FeatureName = keyof typeof features;
-
-/**
- * Reads features and decides when to raise an alert.
- *
- * @category Features and signatures
- */
-interface MonitoringSignature {
-  /** The features it reads. */
-  readonly features: readonly MonitoringFeature[];
-  /**
-   * Returns a finding for each alert it raises, given what each of its features
-   * returned for one observation. After the features observe an observation,
-   * monitoring MUST evaluate each signature once, with the observation’s
-   * timestamp and the values that every feature in use returned for the
-   * observation. The signature reads those of its own features.
-   */
-  readonly evaluate: (
-    values: ReadonlyMap<MonitoringFeature, readonly MonitoringValue[]>,
-    timestamp: number,
-  ) => readonly MonitoringFinding[];
-}
-
-const level = Schema.Int.pipe(Schema.positive());
-
-/** One signature in the settings. Each feature has a member, because each takes its own properties. */
-const signatureSetting = Schema.Union(
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal("client-conversation-load"),
-    threshold: level,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("threshold"),
-    feature: Schema.Literal(
-      "client-message-type-load",
-      "client-unfinished-instances",
-      "message-type-clients",
-      "message-type-load",
-    ),
-    messageType: MessageTypeRef,
-    threshold: level,
-  }),
-);
-
-type SignatureSetting = typeof signatureSetting.Type;
-
-const SignatureName = Schema.NonEmptyTrimmedString.pipe(
-  Schema.brand("SignatureName"),
-);
-
-/**
- * The name a deployment assigns to a signature.
- *
- * @category Alert event
- */
-export type SignatureName = typeof SignatureName.Type;
-
-/** Each signature under the name its alerts carry. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
-export const signatureSettings = Schema.Record({
-  key: SignatureName,
-  value: signatureSetting,
-});
-
-/** The decoded signatures of a deployment. */
-export type SignatureSettings = typeof signatureSettings.Type;
-
-/** A finding with the name of the signature that made it. */
-interface SignatureFinding extends MonitoringFinding {
-  readonly signature: SignatureName;
-}
-
 /**
  * Builds the signatures of the settings. The function it returns takes each
  * observation in append order and returns what each signature found: it passes
@@ -119,25 +50,27 @@ export function signatureRunner(settings: SignatureSettings) {
     findingsAt(signatures, usedFeatures, observation);
 }
 
-function findingsAt(
-  signatures: ReadonlyMap<SignatureName, MonitoringSignature>,
-  usedFeatures: ReadonlySet<MonitoringFeature>,
-  observation: MonitoringObservation,
-) {
-  const values = new Map<MonitoringFeature, readonly MonitoringValue[]>();
-  for (const feature of usedFeatures) {
-    const changed = feature.observe(observation);
-    values.set(feature, changed);
-  }
+type FeatureName = keyof typeof features;
 
-  const found: SignatureFinding[] = [];
-  for (const [name, signature] of signatures) {
-    const findings = signature.evaluate(values, observation.timestamp);
-    for (const finding of findings) {
-      found.push({ signature: name, ...finding });
-    }
-  }
-  return found;
+/**
+ * Reads features and decides when to raise an alert.
+ *
+ * @category Features and signatures
+ */
+interface MonitoringSignature {
+  /** The features it reads. */
+  readonly features: readonly MonitoringFeature[];
+  /**
+   * Returns a finding for each alert it raises, given what each of its features
+   * returned for one observation. After the features observe an observation,
+   * monitoring MUST evaluate each signature once, with the observation’s
+   * timestamp and the values that every feature in use returned for the
+   * observation. The signature reads those of its own features.
+   */
+  readonly evaluate: (
+    values: ReadonlyMap<MonitoringFeature, readonly MonitoringValue[]>,
+    timestamp: number,
+  ) => readonly MonitoringFinding[];
 }
 
 /**
@@ -185,3 +118,74 @@ function readsSubject(
   const { norm, type } = setting.messageType;
   return messageType?.norm === norm && messageType.type === type;
 }
+
+function findingsAt(
+  signatures: ReadonlyMap<SignatureName, MonitoringSignature>,
+  usedFeatures: ReadonlySet<MonitoringFeature>,
+  observation: MonitoringObservation,
+) {
+  const values = new Map<MonitoringFeature, readonly MonitoringValue[]>();
+  for (const feature of usedFeatures) {
+    const changed = feature.observe(observation);
+    values.set(feature, changed);
+  }
+
+  const found: SignatureFinding[] = [];
+  for (const [name, signature] of signatures) {
+    const findings = signature.evaluate(values, observation.timestamp);
+    for (const finding of findings) {
+      found.push({ signature: name, ...finding });
+    }
+  }
+  return found;
+}
+
+/** A finding with the name of the signature that made it. */
+interface SignatureFinding extends MonitoringFinding {
+  readonly signature: SignatureName;
+}
+
+const SignatureName = Schema.NonEmptyTrimmedString.pipe(
+  Schema.brand("SignatureName"),
+);
+
+/**
+ * The name a deployment assigns to a signature.
+ *
+ * @category Alert event
+ */
+export type SignatureName = typeof SignatureName.Type;
+
+const level = Schema.Int.pipe(Schema.positive());
+
+/** One signature in the settings. Each feature has a member, because each takes its own properties. */
+const signatureSetting = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal("client-conversation-load"),
+    threshold: level,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("threshold"),
+    feature: Schema.Literal(
+      "client-message-type-load",
+      "client-unfinished-instances",
+      "message-type-clients",
+      "message-type-load",
+    ),
+    messageType: MessageTypeRef,
+    threshold: level,
+  }),
+);
+
+type SignatureSetting = typeof signatureSetting.Type;
+
+/** Each signature under the name its alerts carry. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
+export const signatureSettings = Schema.Record({
+  key: SignatureName,
+  value: signatureSetting,
+});
+
+/** The decoded signatures of a deployment. */
+export type SignatureSettings = typeof signatureSettings.Type;

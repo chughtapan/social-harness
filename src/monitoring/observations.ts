@@ -1,4 +1,7 @@
-/** @file Monitoring observes each message together with its firewall result. */
+/**
+ * @file Monitoring observes each message together with its firewall result.
+ * Start at {@link observationReader}.
+ */
 
 import { Effect, Schema } from "effect";
 import type { Store } from "../database.js";
@@ -16,42 +19,6 @@ import {
 } from "./type-inference.js";
 
 /**
- * A submitted message of a conversation with a Client Agent.
- *
- * @category Observations
- */
-interface ObservedMessage extends ConversationMessageEvent {
-  /** The conversation's Client Agent, which sent its first message. */
-  readonly client: AgentCard;
-  /** Whether this is the conversation's first message. */
-  readonly startsConversation: boolean;
-}
-
-/**
- * A stored message the firewall allowed.
- *
- * @category Observations
- */
-interface MonitoringAllowedObservation extends ObservedMessage {
-  readonly result: "allowed";
-  /** The message type the sender named, alone in the list. */
-  readonly messageTypes: readonly MessageTypeRef[];
-  /** Whether the message started an instance of its norm. */
-  readonly startsInstance: boolean;
-  /** Whether the message ended an instance of its norm. */
-  readonly endsInstance: boolean;
-}
-
-/**
- * A stored message the firewall blocked.
- *
- * @category Observations
- */
-interface MonitoringBlockedObservation extends ObservedMessage {
-  readonly result: "blocked";
-}
-
-/**
  * A stored message with its firewall result.
  *
  * @category Observations
@@ -59,26 +26,6 @@ interface MonitoringBlockedObservation extends ObservedMessage {
 export type MonitoringObservation =
   | MonitoringAllowedObservation
   | MonitoringBlockedObservation;
-
-/** What says the types of a server's messages and what each does. */
-interface ObservationSettings {
-  /** The published norms. */
-  readonly norms: readonly Norm[];
-  /** Given when a `say` has its inferred types in place of the one it names. */
-  readonly typeInference?: TypeInferenceSettings;
-}
-
-/** What `observationReader` keeps between events. */
-interface ObservationContext {
-  /** The published norms, by name. */
-  readonly norms: ReadonlyMap<string, Norm>;
-  /** The norms whose types monitoring infers, by name. Empty when it infers none. */
-  readonly inferredNorms: ReadonlyMap<string, Norm>;
-  /** The Client Agent of each conversation observed so far. */
-  readonly clients: Map<ConversationId, AgentCard>;
-}
-
-const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
  * Returns a function that takes the stored events in append order and gives the
@@ -107,6 +54,24 @@ export function observationReader(
       typeInference && (yield* inferredTypesOf(store, checked, settings));
     return observationsOf(context, checked, inferredTypes);
   });
+}
+
+/** What says the types of a server's messages and what each does. */
+interface ObservationSettings {
+  /** The published norms. */
+  readonly norms: readonly Norm[];
+  /** Given when a `say` has its inferred types in place of the one it names. */
+  readonly typeInference?: TypeInferenceSettings;
+}
+
+/** What `observationReader` keeps between events. */
+interface ObservationContext {
+  /** The published norms, by name. */
+  readonly norms: ReadonlyMap<string, Norm>;
+  /** The norms whose types monitoring infers, by name. Empty when it infers none. */
+  readonly inferredNorms: ReadonlyMap<string, Norm>;
+  /** The Client Agent of each conversation observed so far. */
+  readonly clients: Map<ConversationId, AgentCard>;
 }
 
 function normsByName(norms: readonly Norm[]): ReadonlyMap<string, Norm> {
@@ -149,6 +114,8 @@ function observationsOf(
   return [untyped, ...typed];
 }
 
+const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
+
 function typeWithEffect(
   norms: ReadonlyMap<string, Norm>,
   messageType: MessageTypeRef,
@@ -161,4 +128,40 @@ function typeWithEffect(
     startsInstance: effect?.startInstance === true,
     endsInstance: effect?.endInstance === true,
   };
+}
+
+/**
+ * A stored message the firewall allowed.
+ *
+ * @category Observations
+ */
+interface MonitoringAllowedObservation extends ObservedMessage {
+  readonly result: "allowed";
+  /** The message type the sender named, alone in the list. */
+  readonly messageTypes: readonly MessageTypeRef[];
+  /** Whether the message started an instance of its norm. */
+  readonly startsInstance: boolean;
+  /** Whether the message ended an instance of its norm. */
+  readonly endsInstance: boolean;
+}
+
+/**
+ * A stored message the firewall blocked.
+ *
+ * @category Observations
+ */
+interface MonitoringBlockedObservation extends ObservedMessage {
+  readonly result: "blocked";
+}
+
+/**
+ * A submitted message of a conversation with a Client Agent.
+ *
+ * @category Observations
+ */
+interface ObservedMessage extends ConversationMessageEvent {
+  /** The conversation's Client Agent, which sent its first message. */
+  readonly client: AgentCard;
+  /** Whether this is the conversation's first message. */
+  readonly startsConversation: boolean;
 }

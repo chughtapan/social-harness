@@ -1,4 +1,8 @@
-/** @file Conversation and firewall events in the shared append-only stream, and what each participant sees of them. */
+/**
+ * @file Conversation and firewall events in the shared append-only stream, and
+ * what each participant sees of them. Start at {@link BaseEvent}, which every
+ * event extends; {@link visibleTo} decides what a participant sees.
+ */
 import { Schema } from "effect";
 import {
   ConversationId,
@@ -19,41 +23,6 @@ const BaseEvent = Schema.Struct({
  * @category Conversation events
  */
 export type BaseEvent = typeof BaseEvent.Type;
-
-/** The largest number of entries in a page. */
-export const PAGE_SIZE = 50;
-
-const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
-/** A canonical position in the append-only stream. */
-export const cursorSchema = Schema.String.pipe(
-  Schema.pattern(DECIMAL_POSITION),
-  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
-    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
-  }),
-);
-
-/**
- * The cursor resumes after the last entry, including at the end of the stream.
- *
- * @category Conversation events
- */
-export interface Page<T> {
-  entries: readonly T[];
-  /** Pass to the next read to continue after these entries. */
-  cursor: string;
-  hasMore: boolean;
-}
-
-/**
- * The conversation and position to read from.
- *
- * @category Conversation operations
- */
-export interface StoreReadEventsParams {
-  readonly conversationId?: ConversationId;
-  /** Omit to start at the beginning. */
-  readonly cursor?: string;
-}
 
 const ConversationMessageEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -88,13 +57,6 @@ export const ConversationEvent = Schema.Union(
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
-/**
- * An event with the cursor that resumes after it.
- *
- * @category Conversation events
- */
-export type WithCursor<T> = T & { readonly cursor: string };
-
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("allowed"),
@@ -119,18 +81,12 @@ type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-/** The message that a firewall event names, as the store returns it with that event. */
-const Sent = Schema.Struct({
-  cursor: Schema.String,
-  event: ConversationMessageEvent,
-});
-const CheckedMessage = Schema.Union(
-  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
-  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
-);
-/** A firewall event with the message it checked. */
-export type CheckedMessage = typeof CheckedMessage.Type;
-const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
+/**
+ * An event with the cursor that resumes after it.
+ *
+ * @category Conversation events
+ */
+export type WithCursor<T> = T & { readonly cursor: string };
 
 /** What a participant in the conversation sees of the event at a position. */
 export function visibleTo(
@@ -169,6 +125,9 @@ export function visibleTo(
   return [blocked, reply];
 }
 
+/** A closure ends the conversation for both participants. */
+export const isClosure = Schema.is(ConversationStateEvent);
+
 /** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
 export function checkedMessage(event: BaseEvent) {
   if (event.type !== "allowed" && event.type !== "blocked") {
@@ -177,8 +136,18 @@ export function checkedMessage(event: BaseEvent) {
   return decodeCheckedMessage(event);
 }
 
-/** A closure ends the conversation for both participants. */
-export const isClosure = Schema.is(ConversationStateEvent);
+/** The message that a firewall event names, as the store returns it with that event. */
+const Sent = Schema.Struct({
+  cursor: Schema.String,
+  event: ConversationMessageEvent,
+});
+const CheckedMessage = Schema.Union(
+  Schema.Struct({ ...FirewallAllowedEvent.fields, sent: Sent }),
+  Schema.Struct({ ...FirewallBlockedEvent.fields, sent: Sent }),
+);
+/** A firewall event with the message it checked. */
+export type CheckedMessage = typeof CheckedMessage.Type;
+const decodeCheckedMessage = Schema.decodeUnknownSync(CheckedMessage);
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
@@ -198,3 +167,38 @@ function replyWithFeedback(
     },
   };
 }
+
+/**
+ * The cursor resumes after the last entry, including at the end of the stream.
+ *
+ * @category Conversation events
+ */
+export interface Page<T> {
+  entries: readonly T[];
+  /** Pass to the next read to continue after these entries. */
+  cursor: string;
+  hasMore: boolean;
+}
+
+/**
+ * The conversation and position to read from.
+ *
+ * @category Conversation operations
+ */
+export interface StoreReadEventsParams {
+  readonly conversationId?: ConversationId;
+  /** Omit to start at the beginning. */
+  readonly cursor?: string;
+}
+
+/** The largest number of entries in a page. */
+export const PAGE_SIZE = 50;
+
+const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
+/** A canonical position in the append-only stream. */
+export const cursorSchema = Schema.String.pipe(
+  Schema.pattern(DECIMAL_POSITION),
+  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
+    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
+  }),
+);
