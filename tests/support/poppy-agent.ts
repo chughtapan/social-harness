@@ -44,12 +44,14 @@ interface RequestOptions {
   readonly signing?: Signing;
 }
 
-/** An ES256 key pair, its public JWK and its thumbprint as `kid`. */
-const namedKey = Effect.fn("namedKey")(function* () {
-  const pair = yield* Effect.tryPromise(() => generateKeyPair("ES256"));
+/** A key pair for `algorithm`, its public JWK and its thumbprint as `kid`. */
+export const namedKey = Effect.fn("namedKey")(function* (
+  algorithm: "ES256" | "RS256" = "ES256",
+) {
+  const pair = yield* Effect.tryPromise(() => generateKeyPair(algorithm));
   const jwk = yield* Effect.tryPromise(() => exportJWK(pair.publicKey));
   const kid = yield* Effect.tryPromise(() => calculateJwkThumbprint(jwk));
-  return { privateKey: pair.privateKey, jwk: { ...jwk, kid, alg: "ES256" } };
+  return { privateKey: pair.privateKey, jwk: { ...jwk, kid, alg: algorithm } };
 }, Effect.orDie);
 
 type NamedKey = Effect.Effect.Success<ReturnType<typeof namedKey>>;

@@ -3,14 +3,10 @@
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Effect } from "effect";
-import {
-  calculateJwkThumbprint,
-  exportJWK,
-  generateKeyPair,
-  SignJWT,
-} from "jose";
+import { SignJWT } from "jose";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- NodeHttpServer owns the issuer listener's lifetime.
 import { createServer } from "node:http";
+import { namedKey } from "./poppy-agent.js";
 
 /** The scope a token carries unless told otherwise, for the server to require. */
 export const requiredScope = "use:mcp";
@@ -23,9 +19,8 @@ export const requiredScope = "use:mcp";
  * listener.
  */
 export const issuerFixture = Effect.fn("issuerFixture")(function* () {
-  const keys = yield* Effect.tryPromise(() => generateKeyPair("RS256"));
-  const publicKey = yield* Effect.tryPromise(() => exportJWK(keys.publicKey));
-  const kid = yield* Effect.tryPromise(() => calculateJwkThumbprint(publicKey));
+  const key = yield* namedKey("RS256");
+  const { kid } = key.jwk;
   const server = yield* NodeHttpServer.make(createServer, {
     host: "127.0.0.1",
     port: 0,
@@ -41,7 +36,7 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
     token_endpoint: `${issuer}token`,
     response_types_supported: ["code"],
   };
-  const keySet = { keys: [{ ...publicKey, kid, alg: "RS256" }] };
+  const keySet = { keys: [key.jwk] };
   yield* server.serve(
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
@@ -65,7 +60,7 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
         .setAudience(audience)
         .setSubject(subject)
         .setExpirationTime(expiresAt)
-        .sign(keys.privateKey);
+        .sign(key.privateKey);
     });
   return { issuer, token };
 });

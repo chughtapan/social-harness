@@ -121,20 +121,22 @@ const hasExited = (child: ChildProcess): boolean =>
   child.exitCode !== null || child.signalCode !== null;
 
 /** Waits for the child and its output streams to close. */
-const waitForExit = (running: RunningProcess): Effect.Effect<void> =>
-  hasExited(running.child) &&
-  running.child.stdout?.closed === true &&
-  running.child.stderr?.closed === true
-    ? Effect.void
-    : Effect.async<undefined>((resume) => {
-        const onClose = (): void => {
-          resume(Effect.succeed(undefined));
-        };
-        running.child.once("close", onClose);
-        return Effect.sync(() => {
-          running.child.removeListener("close", onClose);
-        });
-      });
+const waitForExit = ({ child }: RunningProcess): Effect.Effect<void> => {
+  const isOutputClosed =
+    child.stdout?.closed === true && child.stderr?.closed === true;
+  if (hasExited(child) && isOutputClosed) {
+    return Effect.void;
+  }
+  return Effect.async<undefined>((resume) => {
+    const onClose = (): void => {
+      resume(Effect.succeed(undefined));
+    };
+    child.once("close", onClose);
+    return Effect.sync(() => {
+      child.removeListener("close", onClose);
+    });
+  });
+};
 
 /**
  * Stops a child, killing it after its shutdown grace. A scope runs this
@@ -207,17 +209,15 @@ const managedProcess = Effect.fn("managedProcess")(function* (
  * line only after binding, so another process holding a released port cannot
  * satisfy readiness the way it could answer a connection.
  */
-const serverListening = (running: RunningProcess, endpoint: URL) =>
-  Effect.sync(() =>
-    running.logs().includes(`sharnessd listening on ${endpoint.href} (`),
-  );
+const isListening = (running: RunningProcess, endpoint: URL): boolean =>
+  running.logs().includes(`sharnessd listening on ${endpoint.href} (`);
 
 /** Waits until the server has printed its listening line, and fails with its output when it exits first or thirty seconds pass. */
 const awaitListening = Effect.fn("awaitListening")(
   (running: RunningProcess, endpoint: URL) =>
     Effect.gen(function* () {
       while (!hasExited(running.child)) {
-        if (yield* serverListening(running, endpoint)) {
+        if (isListening(running, endpoint)) {
           return;
         }
         yield* Effect.sleep(POLL_INTERVAL);

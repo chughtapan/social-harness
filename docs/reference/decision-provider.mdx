@@ -69,17 +69,6 @@ The answer to a question, whose keys are those of the question’s options.
 
 A provider assesses JSON data supplied by its caller.
 
-### `choice`
-
-<pre className="reference-signature">
-<span className="reference-keyword">declare function</span> <span className="reference-name">choice</span>`<Key extends string>(input: {`
-`  instructions: string;`
-`  options: Record<Key, string>;`
-`}): `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`<Key>;`
-</pre>
-
-Preserve the option names in both the selected value and the probability map.
-
 ### `DecisionProviderError`
 
 <pre className="reference-signature">

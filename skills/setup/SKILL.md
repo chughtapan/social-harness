@@ -40,5 +40,16 @@ Give the owner the full `POST /pap/messages` URL, the dashboard link and
 the location of `SHARNESS_API_KEY`. Compose reads both credentials from
 `.env`. Railway lists each credential in its service's **Variables** tab.
 
-If the PAP server already sends messages, check the dashboard for activity
-in both directions. Otherwise, report that traffic is still unverified.
+## Connect an existing server
+
+In shadow mode, the server delivers messages without waiting for or applying
+the firewall's decision. A `blocked` decision shows what the firewall would
+have stopped. Neither agent receives firewall feedback.
+
+To enable shadow mode, find where the server records client messages and
+final replies. If it doesn't already forward them, copy them to
+[`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
+in conversation order. See the [meeting request example](references/shadow.md).
+
+Confirm that Grafana shows both directions of a new exchange. If you can't
+connect the server, tell the owner what's missing.

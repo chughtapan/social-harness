@@ -55,18 +55,6 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [name: string]: JsonValue };
 
-/**
- * Preserve the option names in both the selected value and the probability map.
- *
- * @category Questions and answers
- */
-export function choice<Key extends string>(input: {
-  instructions: string;
-  options: Record<Key, string>;
-}): ChoiceQuestion<Key> {
-  return { ...input, type: "choice" };
-}
-
 /** A question as Jev receives it, with its options as criteria. */
 interface RequestQuestion {
   readonly type: "choice";

@@ -88,7 +88,6 @@ function run(cwd: string, command: string, ...args: readonly string[]) {
         message: `${commandLine} exited with ${exitCode}`,
       });
     }
-    return exitCode;
   });
 }
 
