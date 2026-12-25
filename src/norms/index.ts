@@ -53,8 +53,6 @@ interface ActiveInstance {
 
 /**
  * A message with its norm, its message type and its sender’s role.
- * `typed` makes it. Later code uses these values and does not read them
- * from the message again.
  *
  * @category Instances
  */
