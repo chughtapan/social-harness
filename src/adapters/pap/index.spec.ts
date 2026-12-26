@@ -1,7 +1,7 @@
 /** @file What docs/adapters/pap.md says of messages and norm discovery, as a personal agent and the Server Agent observe it. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Either, FastCheck as fc, Schema } from "effect";
+import { Effect, FastCheck as fc, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import {
@@ -16,18 +16,16 @@ import {
   POPPY_URL,
   text,
 } from "../../../tests/support/in-process-poppy.js";
-import { MESSAGE_NORM, parseNorm } from "../../norms/index.js";
-
-const norms = [
-  MESSAGE_NORM,
-  Either.getOrThrow(
-    parseNorm(`(norm booking :description "Ask for a day.")
+const norms = new Map([
+  [
+    "booking",
+    `(norm booking :description "Ask for a day.")
 (message ask :sender either
   (field day :type string)
   (field seats :type integer :optional true)
-  (effect (start-instance) (end-instance)))`),
-  ),
-];
+  (effect (start-instance) (end-instance)))`,
+  ],
+]);
 
 const words = fc.string({ minLength: 1, maxLength: 40 });
 const data = fc.record(
