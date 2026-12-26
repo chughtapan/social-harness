@@ -58,14 +58,15 @@ lies within a norm's reach, and log what the language cannot yet express.
 Name each side by its harness role (Server Agent, Client Agent) and by the role its conversations give
 it, such as "the client, a student".
 
-Four scripts in `skills/norm-synthesis/scripts/` do the mechanical parts. Run each from the root of the
+Five scripts in `skills/norm-synthesis/scripts/` do the mechanical parts. Run each from the root of the
 checkout or package. All but `print-trace.mjs` need the built `dist/`:
 
 | Script | Step | What it does |
 |---|---|---|
 | `print-trace.mjs` | 1a, 1b | Prints a trace file's keys, then its messages, with outcome records hidden. |
 | `check-norms.mjs` | 2c | Checks each candidate with the harness's parser and as a set. |
-| `count-fields.mjs` | 2c | Counts each candidate's message types, text rules and unchecked text fields. |
+| `count-fields.mjs` | 2c | Counts each candidate's message types, text rules, unchecked text fields and nested text fields. |
+| `count-limits.mjs` | 2c | Sums how many times one instance of each norm can set each fact, and says who can start the count again. |
 | `replay.mjs` | 2c | Sends a scripted conversation through the checks the firewall makes from a candidate. |
 
 ## Checklist
@@ -79,7 +80,7 @@ Copy this into your working notes and tick items off:
 - [ ] 1c. Summarize the problems and metrics
 - [ ] 2a. Decide the candidates and the norms in each
 - [ ] 2b. Write the norm documents
-- [ ] 2c. Check every candidate until it passes; count its fields; replay; review the design
+- [ ] 2c. Check every candidate until it passes; count its fields and limits; replay; review the design
 - [ ] 2d. Write candidates.md and language-log.jsonl
 - [ ] 3. Final check
 ```
@@ -303,6 +304,24 @@ It counts each candidate's message types and text rules, and lists its text fiel
 nor a description. It marks one `(compared)` when a precondition of its message type reads it. Give each
 listed field a format or a description, or remove it. Copy the final counts into `candidates.md`.
 
+It lists apart the nested text fields: strings inside a record, with no format of their own. The norm
+language refuses a description there, and the firewall judges only the description of the top-level field
+that encloses them. Write that description so that it says what each listed field contains, or give the
+nested field a `:format`.
+
+Read each candidate's limits off its norms:
+
+```
+node skills/norm-synthesis/scripts/count-limits.mjs <run-folder>/candidates
+```
+
+It prints each message type with its limit, what it reads and what it changes. Then it groups the message
+types by the fact they set and sums how many times one instance can set it. To state a limit, find the
+fact that the limited message sets or uses up, and take the sum of its whole group, not the limit of one
+message type. Add the sums when more than one norm leads to the same thing. `UNBOUNDED` with no
+`still at most` after it means the script found no limit: state none. A sum is a limit per conversation
+only if the script says the limited sender cannot end the instance and start it again.
+
 Replay the conversations that matter through each candidate:
 
 ```
@@ -315,15 +334,19 @@ The script file is a list of conversations that you write in the candidate's mes
 [{"name": "<what it shows, and the conversation it comes from>",
   "messages": [
     {"sender": "client", "norm": "<norm>", "type": "<message type>", "fields": {}},
-    {"sender": "server", "norm": "<norm>", "type": "<message type>", "at": 30, "expect": "blocked"}]}]
+    {"sender": "server", "norm": "<norm>", "type": "<message type>", "at": 30, "expect": "blocked",
+     "feedback": "<part of the feedback>"}]}]
 ```
 
-`fields`, `at` and `expect` are optional. `at` is seconds since the conversation began, for conditions
-that use `elapsed`. The script sends each message through the checks the firewall makes from the norms,
-in the firewall's order, and prints `allowed` or the feedback its sender would read. It marks a message
-whose result differs from its `expect`, and then exits 1. Write one conversation for each kind of
-exchange in the traces that ended `agreed`, which the candidate must allow from start to end. Write one
-for each abuse the candidate targets, with `"expect": "blocked"` on the message that must stop.
+`fields`, `at`, `expect` and `feedback` are optional. `at` is seconds since the conversation began, for
+conditions that use `elapsed`. `feedback` is part of the feedback the message must be blocked with, such
+as `at most 3 messages`: give it to show that the rule you mean to test is the one that blocks. The
+script sends each message through the checks the firewall makes from the norms, in the firewall's order,
+and prints `allowed` or the feedback its sender would read. It marks a message whose result differs from
+its `expect` or whose feedback does not contain its `feedback`, and then exits 1. Write one conversation
+for each kind of exchange in the traces that ended `agreed`, which the candidate must allow from start to
+end. Write one for each abuse the candidate targets, with `"expect": "blocked"` and `feedback` on the
+message that must stop.
 
 A replay is not a trial. No agent chose the messages: they are your translation of the traces. No text
 rule is judged: the replay names the described fields it passed over. Report its results as a check of
@@ -351,7 +374,7 @@ Write everything to one run folder, `norm-synthesis/<run-id>/` unless the user n
 | `analysis.jsonl` | One line per conversation (step 1b) |
 | `candidates/<candidate>/norms/*.lisp` | One directory per candidate, one document per norm. A daemon loads it as its `SHARNESS_DIRECTORY`. |
 | `replays/<candidate>.json` | The scripted conversations replayed through the candidate (2c) |
-| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, the counts from `count-fields.mjs`, what its replays allowed and blocked, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
+| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, the counts from `count-fields.mjs`, each limit it states with the fact and sum from `count-limits.mjs` it rests on, what its replays allowed and blocked, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
 | `language-log.jsonl` | One line per inexpressible constraint |
 
 `language-log.jsonl` line:

@@ -11,11 +11,12 @@
  * The script is a list of conversations:
  *   [{ "name": "...", "messages": [
  *     { "sender": "client", "norm": "...", "type": "...", "fields": {},
- *       "at": 0, "expect": "blocked" } ] }]
- * `fields`, `at` and `expect` are optional. `at` is seconds since the
- * conversation began and defaults to the message before. Exits 1 if a message
- * with `expect` gets the other result, 2 if the candidate or script cannot be
- * read.
+ *       "at": 0, "expect": "blocked", "feedback": "..." } ] }]
+ * `fields`, `at`, `expect` and `feedback` are optional. `at` is seconds since
+ * the conversation began and defaults to the message before. `feedback` is
+ * part of the feedback the message must be blocked with. Exits 1 if a message
+ * with `expect` gets the other result or one with `feedback` is not blocked
+ * with it, 2 if the candidate or script cannot be read.
  */
 import { Either } from "effect";
 import { readFileSync } from "node:fs";
@@ -65,14 +66,14 @@ function replay({ name, messages }, norms, harness) {
     at = scripted.at ?? at;
     const feedback = send(scripted, at, norms, activeInstances, harness);
     const result = feedback === undefined ? "allowed" : "blocked";
-    const differs = scripted.expect !== undefined && scripted.expect !== result;
-    unexpected += differs ? 1 : 0;
+    const missed = missedExpectation(scripted, result, feedback);
+    unexpected += missed === undefined ? 0 : 1;
     const label = `${scripted.sender} ${scripted.norm}.${scripted.type}`;
     const detail =
       feedback === undefined
         ? unjudged(scripted, norms, harness)
         : `: ${feedback.join(" ")}`;
-    const mark = differs ? `  <- expected ${scripted.expect}` : "";
+    const mark = missed === undefined ? "" : `  <- expected ${missed}`;
     console.log(
       `  ${String(position).padStart(2)} ${label}  ${result}${detail}${mark}`,
     );
@@ -80,6 +81,18 @@ function replay({ name, messages }, norms, harness) {
   const active = [...activeInstances.keys()].join(", ") || "none";
   console.log(`  active instances at the end: ${active}`);
   return unexpected;
+}
+
+/** What the script expects of a message and did not get, in words, or nothing if it got everything. */
+function missedExpectation(scripted, result, feedback) {
+  if (scripted.expect !== undefined && scripted.expect !== result) {
+    return scripted.expect;
+  }
+  const part = scripted.feedback;
+  if (part === undefined || feedback?.join(" ").includes(part)) {
+    return undefined;
+  }
+  return `blocked with feedback containing ${JSON.stringify(part)}`;
 }
 
 /**

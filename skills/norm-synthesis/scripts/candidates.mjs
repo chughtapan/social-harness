@@ -2,12 +2,18 @@
  * What the norm-synthesis scripts share: the built harness, the candidates in
  * a folder, and the norms each candidate publishes.
  */
-import { Effect } from "effect";
+import { Effect, Either } from "effect";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const NORMS = resolve(import.meta.dirname, "../../../dist/norms/index.js");
+
+/** Where the harness keeps the functions that take a condition apart. */
+const INSTANCE = resolve(
+  import.meta.dirname,
+  "../../../dist/norms/instance.js",
+);
 
 /** The JSON Schema types of the fields a text rule can cover. */
 const TEXT_RULE_TYPES = ["string", "array", "object"];
@@ -21,7 +27,26 @@ export async function loadHarness() {
     exit(2, `The daemon is not built: ${NORMS} is missing. Run pnpm build.`);
   }
   process.env.SHARNESS_PLAIN_TEXT ??= "false";
-  return import(pathToFileURL(NORMS).href);
+  const { testsIn, valuesIn } = await import(pathToFileURL(INSTANCE).href);
+  return { ...(await import(pathToFileURL(NORMS).href)), testsIn, valuesIn };
+}
+
+/** The name and published norms of each candidate under a folder. Exits if there is no candidate or one does not pass the checker. */
+export async function publishedCandidates(harness, folder) {
+  const candidates = candidatesIn(folder);
+  if (candidates.length === 0) {
+    exit(2, `No candidate in ${folder}: no .lisp file and no subfolder.`);
+  }
+  const published = [];
+  for (const candidate of candidates) {
+    const name = basename(candidate);
+    const set = await publishedNorms(harness, normTexts(candidate));
+    if (Either.isLeft(set)) {
+      exit(2, `${name}: ${set.left} Run check-norms.mjs.`);
+    }
+    published.push({ name, norms: set.right });
+  }
+  return published;
 }
 
 /** The candidates under a folder: the folder when it holds documents, otherwise each of its subfolders. */

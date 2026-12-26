@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * Counts what checks the content of each candidate's messages: its message
- * types, its text rules, and its text fields that nothing checks.
+ * types, its text rules, its text fields that nothing checks, and its nested
+ * text fields. A field inside a record or an inner list is nested. The norm
+ * language gives it no description, so without a format only the text rule of
+ * the top-level field that encloses it covers it.
  *
  * Usage, from the root of the checkout or package:
  *   node skills/norm-synthesis/scripts/count-fields.mjs <folder>
@@ -10,14 +13,10 @@
  * Exits 2 if there is nothing to count or a candidate does not pass the
  * checker.
  */
-import { Either } from "effect";
-import { basename } from "node:path";
 import {
-  candidatesIn,
   exit,
   loadHarness,
-  normTexts,
-  publishedNorms,
+  publishedCandidates,
   textRuleFields,
 } from "./candidates.mjs";
 
@@ -31,17 +30,9 @@ async function main() {
   if (folder === undefined) {
     exit(2, USAGE);
   }
-  const candidates = candidatesIn(folder);
-  if (candidates.length === 0) {
-    exit(2, `No candidate in ${folder}: no .lisp file and no subfolder.`);
-  }
   const harness = await loadHarness();
-  for (const candidate of candidates) {
-    const set = await publishedNorms(harness, normTexts(candidate));
-    if (Either.isLeft(set)) {
-      exit(2, `${basename(candidate)}: ${set.left} Run check-norms.mjs.`);
-    }
-    report(basename(candidate), set.right);
+  for (const { name, norms } of await publishedCandidates(harness, folder)) {
+    report(name, norms);
   }
 }
 
@@ -57,18 +48,39 @@ function report(name, norms) {
   );
   const unchecked = messageTypes.flatMap(uncheckedText);
   const compared = unchecked.filter((text) => text.compared).length;
+  const enclosing = messageTypes.flatMap(enclosingRules);
+  const nested = enclosing.flatMap(({ paths }) => paths);
   console.log(`candidate ${name}`);
   console.log(
     `  ${norms.length} norm(s), ${messageTypes.length} message type(s), ` +
       `${textRules.length} text rule(s), ` +
       `${unchecked.length} unchecked text field(s), ` +
-      `${compared} of them compared in a precondition`,
+      `${compared} of them compared in a precondition, ` +
+      `${nested.length} nested text field(s) covered only by the enclosing field's text rule`,
   );
   console.log(`  text rules: ${textRules.join(", ") || "none"}`);
   const paths = unchecked.map(
     (text) => `${text.path}${text.compared ? " (compared)" : ""}`,
   );
   console.log(`  unchecked text: ${paths.join(", ") || "none"}`);
+  console.log(
+    `  nested text, by the text rule that covers it:${enclosing.length === 0 ? " none" : ""}`,
+  );
+  for (const { rule, paths: covered } of enclosing) {
+    console.log(`    ${rule}: ${covered.join(", ")}`);
+  }
+}
+
+/** Each text rule of a message type that is all that covers some nested strings, with the paths of those strings inside its field. */
+function enclosingRules({ norm, messageType }) {
+  return textRuleFields(messageType)
+    .map((field) => ({
+      rule: `${norm.name}.${messageType.name}.${field}`,
+      paths: plainStrings(messageType.fieldsSchema.properties[field], "")
+        // The rule of a string or of a list of strings judges the text itself.
+        .filter((path) => path !== "" && path !== "[]"),
+    }))
+    .filter(({ paths }) => paths.length > 0);
 }
 
 /**
