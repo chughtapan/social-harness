@@ -1,6 +1,6 @@
 /**
  * @file The server in a test's own process: `conversations.ts` opened on a test
- * database with the server agent's real firewall. A test signs agents in and
+ * database with the server's norms and firewall. A test signs agents in and
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
@@ -10,12 +10,12 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { Effect } from "effect";
-import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { createConversations } from "../../src/conversations.js";
 import { createEventStore } from "../../src/database.js";
-import { MESSAGE_NORM, type Norm, normsSkill } from "../../src/norms/index.js";
+import { type FirewallRule, textRuleCheck } from "../../src/firewall.js";
+import { normsSkill, serverNorms } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -26,8 +26,9 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
-  /** The norms of the server. The built-in `message` norm without them. */
-  readonly norms?: readonly Norm[];
+  /** The text of each norm file by its name. The server also has the built-in `message` norm. */
+  readonly norms?: ReadonlyMap<string, string>;
+  /** The rule that replaces the check of described fields. */
   readonly firewall?: FirewallRule;
 }
 
@@ -39,9 +40,9 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
-  const norms = options.norms ?? [MESSAGE_NORM];
+  const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
   const skill = normsSkill(norms);
-  const rules = options.firewall ? [options.firewall] : [];
+  const rules = [options.firewall ?? (yield* textRuleCheck())];
   const conversations = yield* createConversations(store, norms, rules);
   const handler = yield* mcpHandler(
     conversations,
