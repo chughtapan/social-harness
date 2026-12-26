@@ -60,38 +60,40 @@ import {
 } from "../../messages.js";
 import { isSay, type NormsSkill, say } from "../../norms/index.js";
 
-const papDirectEnvironment = Config.all({
+const papClientAgentsEnvironment = Config.all({
   /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
-  SHARNESS_PAP_DIRECT_URL: Config.url("SHARNESS_PAP_DIRECT_URL"),
+  SHARNESS_PAP_CLIENT_AGENTS_URL: Config.url("SHARNESS_PAP_CLIENT_AGENTS_URL"),
   /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
-  SHARNESS_PAP_DIRECT_IDENTIFIER: Config.nonEmptyString(
-    "SHARNESS_PAP_DIRECT_IDENTIFIER",
+  SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER: Config.nonEmptyString(
+    "SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER",
   ),
   /** Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. */
-  SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: Config.boolean(
-    "SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS",
+  SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS: Config.boolean(
+    "SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS",
   ).pipe(Config.withDefault(false)),
 });
 
 /**
- * What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+ * What the `pap-client-agents` adapter reads. It serves the PAP endpoints to Client
  * Agents itself, while the Server Agent uses MCP.
  *
  * @category PAP variables
  */
-type PapDirectVariables = Config.Config.Success<typeof papDirectEnvironment>;
+type PapClientAgentsVariables = Config.Config.Success<
+  typeof papClientAgentsEnvironment
+>;
 
-/** What the `pap-direct` adapter reads from the environment. */
-export const papDirectSetting = Config.map(
-  papDirectEnvironment,
-  (direct: PapDirectVariables) => ({
-    url: direct.SHARNESS_PAP_DIRECT_URL,
-    identifier: direct.SHARNESS_PAP_DIRECT_IDENTIFIER,
-    allowLoopbackAgents: direct.SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS,
+/** What the `pap-client-agents` adapter reads from the environment. */
+export const papClientAgentsSetting = Config.map(
+  papClientAgentsEnvironment,
+  (direct: PapClientAgentsVariables) => ({
+    url: direct.SHARNESS_PAP_CLIENT_AGENTS_URL,
+    identifier: direct.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
+    allowLocalAgents: direct.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
   }),
 );
 
-type EndpointsSetting = Config.Config.Success<typeof papDirectSetting>;
+type EndpointsSetting = Config.Config.Success<typeof papClientAgentsSetting>;
 
 const papEnvironment = Config.all({
   /** The key the PAP server presents as a bearer token. */
@@ -215,7 +217,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () =>
-        "Set SHARNESS_PAP_DIRECT_URL to the public HTTPS URL of the PAP endpoints.",
+        "Set SHARNESS_PAP_CLIENT_AGENTS_URL to the public HTTPS URL of the PAP endpoints.",
     });
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);
@@ -802,11 +804,11 @@ function answerSkillRequest(
   return new Response(body, { headers });
 }
 
-/** Finds an agent's keys. An agent under `.test` is on this machine when loopback agents are allowed. */
+/** Finds an agent's keys. An agent under `.test` is on this machine when local agents are allowed. */
 function clientResolver(options: EndpointsOptions): ResolveClient {
-  const { allowLoopbackAgents, ca } = options;
+  const { allowLocalAgents, ca } = options;
   const publicAgents = agentKeys({});
-  const testAgents = allowLoopbackAgents ? loopbackAgentKeys(ca) : publicAgents;
+  const testAgents = allowLocalAgents ? loopbackAgentKeys(ca) : publicAgents;
   return (clientId, kid) => {
     const { hostname } = new URL(clientId);
     const agents = hostname.endsWith(".test") ? testAgents : publicAgents;

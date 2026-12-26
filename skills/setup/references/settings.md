@@ -24,9 +24,9 @@ variable:
   [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
   [`PapVariables`](../../../docs/reference/settings.mdx#papvariables).
-- `pap-direct` serves the PAP endpoints to Client Agents itself, and needs
+- `pap-client-agents` serves the PAP endpoints to Client Agents itself, and needs
   `mcp`:
-  [`PapDirectVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
+  [`PapClientAgentsVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
 - [`DecisionProviderVariables`](../../../docs/reference/settings.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 

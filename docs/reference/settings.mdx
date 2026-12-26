@@ -11,7 +11,7 @@ title: Settings
 `   readonly  `[`SHARNESS_HOST`](#servervariables-sharness_host)`: string;`
 `   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
 `   readonly  `[`SHARNESS_DATABASE_URL`](#servervariables-sharness_database_url)`: Redacted<string>;`
-`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-direct")[];`
+`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-client-agents")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
 `   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#servervariables-sharness_infer_message_types)`: boolean;`
 `   readonly  `[`SHARNESS_PLAIN_TEXT`](#servervariables-sharness_plain_text)`: boolean;`
@@ -49,7 +49,7 @@ A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
 `SHARNESS_ADAPTERS`
 
 The adapters to serve, separated by commas: `mcp`, `pap` and
-`pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
+`pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
 
 </div>
 
@@ -159,38 +159,38 @@ The scope an access token must carry.
 
 ## PAP variables
 
-### `PapDirectVariables`
+### `PapClientAgentsVariables`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">PapDirectVariables</span>` {`
-`   readonly  `[`SHARNESS_PAP_DIRECT_URL`](#papdirectvariables-sharness_pap_direct_url)`: URL;`
-`   readonly  `[`SHARNESS_PAP_DIRECT_IDENTIFIER`](#papdirectvariables-sharness_pap_direct_identifier)`: string;`
-`   readonly  `[`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`](#papdirectvariables-sharness_pap_direct_allow_loopback_agents)`: boolean;`
+<span className="reference-keyword">interface</span> <span className="reference-name">PapClientAgentsVariables</span>` {`
+`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_URL`](#papclientagentsvariables-sharness_pap_client_agents_url)`: URL;`
+`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER`](#papclientagentsvariables-sharness_pap_client_agents_identifier)`: string;`
+`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS`](#papclientagentsvariables-sharness_pap_client_agents_allow_local_agents)`: boolean;`
 `}`
 </pre>
 
-What the `pap-direct` adapter reads. It serves the PAP endpoints to Client
+What the `pap-client-agents` adapter reads. It serves the PAP endpoints to Client
 Agents itself, while the Server Agent uses MCP.
 
-<div className="reference-member" id="papdirectvariables-sharness_pap_direct_url">
+<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_url">
 
-`SHARNESS_PAP_DIRECT_URL`
+`SHARNESS_PAP_CLIENT_AGENTS_URL`
 
 The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`.
 
 </div>
 
-<div className="reference-member" id="papdirectvariables-sharness_pap_direct_identifier">
+<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_identifier">
 
-`SHARNESS_PAP_DIRECT_IDENTIFIER`
+`SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER`
 
 The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain.
 
 </div>
 
-<div className="reference-member" id="papdirectvariables-sharness_pap_direct_allow_loopback_agents">
+<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_allow_local_agents">
 
-`SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS`
+`SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS`
 
 Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS.
 

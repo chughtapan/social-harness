@@ -39,10 +39,10 @@ const serverEnvironment = Config.all({
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
   /**
    * The adapters to serve, separated by commas: `mcp`, `pap` and
-   * `pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
+   * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
    */
   SHARNESS_ADAPTERS: Config.array(
-    Config.literal("mcp", "pap", "pap-direct")(),
+    Config.literal("mcp", "pap", "pap-client-agents")(),
     "SHARNESS_ADAPTERS",
   ),
   /** Optional. The directory of norms and signatures. */

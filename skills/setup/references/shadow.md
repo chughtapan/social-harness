@@ -34,4 +34,4 @@ sends Social Harness a copy of each in the background.
 
 The PAP adapter maps both messages to `say` under the `message` norm.
 With the default settings, Grafana counts one incoming message, one outgoing
-message and two allowed decisions.
+message and two allowed results.
