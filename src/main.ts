@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file The `sharnessd` executable. It reads its environment, opens the
+ * @file The `sharnessd` executable. It reads its environment and directory, opens the
  * conversations with their firewall, serves the configured
  * adapters over HTTP, and runs monitoring.
  *
@@ -9,30 +9,35 @@
  * An expected startup failure prints one line and exits with status 1.
  */
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
+import { FileSystem } from "@effect/platform";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, Effect, Fiber, Layer, Option } from "effect";
+import {
+  Config,
+  ConfigError,
+  Console,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Order,
+} from "effect";
 import express, { type Express } from "express";
+import { basename, join, resolve } from "node:path";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
 import {
-  clientAgentEndpoints,
-  mountClientAgentEndpoints,
+  mountClientAgents,
   mountServerEndpoint,
-  papClientAgentsSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
-import {
-  createEventStore,
-  databaseConnections,
-  type EventStore,
-} from "./database.js";
-import { jevClient, makeDecisionProvider } from "./decision-provider.js";
+import { createEventStore, databaseLayer } from "./database.js";
+import { decisionSettings } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { startMonitoring } from "./monitoring/index.js";
-import { Settings, settingsLayer, startupError } from "./settings.js";
+import { monitoringSettings, startMonitoring } from "./monitoring/index.js";
+import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
 
 /** The usage text, which says where the settings are described. */
 const HELP_MESSAGE = [
@@ -42,15 +47,50 @@ const HELP_MESSAGE = [
   "skills/setup/references/settings.md in this package describes them.",
 ].join("\n");
 
+/** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
+interface Directory {
+  readonly norms: ReadonlyMap<string, string>;
+  readonly signatures: ReadonlyMap<string, string>;
+  readonly revision: string;
+}
+
+const NO_DIRECTORY: Directory = {
+  norms: new Map(),
+  signatures: new Map(),
+  revision: "unknown",
+};
+
+const serverEnvironment = Config.all({
+  /** The address to listen on. */
+  SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
+  /** The port to listen on. */
+  SHARNESS_PORT: Config.port("SHARNESS_PORT"),
+  /**
+   * The adapters to serve, separated by commas: `mcp`, `pap` and
+   * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
+   */
+  SHARNESS_ADAPTERS: Config.array(
+    Config.literal("mcp", "pap", "pap-client-agents")(),
+    "SHARNESS_ADAPTERS",
+  ),
+  /** Optional. The directory of norms and signatures. */
+  SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
+    Config.withDefault(undefined),
+  ),
+});
+
+/**
+ * What every daemon reads.
+ *
+ * @category Server variables
+ */
+type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
+
 /** Runs the command line, and prints an expected startup failure as one line. */
 function main() {
   const args = process.argv.slice(2);
   if (args.length === 0) {
-    const serving = serve().pipe(
-      Effect.catchTag("SettingsError", ({ message }) =>
-        exitUnsuccessfully(message),
-      ),
-    );
+    const serving = serve().pipe(Effect.catchAll(exitUnsuccessfully));
     NodeRuntime.runMain(serving);
   } else if (args.length === 1 && args[0] === "--help") {
     NodeRuntime.runMain(Console.log(HELP_MESSAGE));
@@ -59,127 +99,161 @@ function main() {
   }
 }
 
-/** Starts the server and runs until the process is stopped. Fails if startup fails. */
+/** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
 function serve() {
   return Effect.gen(function* () {
-    const { norms } = yield* Settings;
-    const store = yield* Effect.mapError(
-      createEventStore(),
-      databaseUnavailable,
-    );
-    const rules = yield* firewallRules();
-    const conversations = yield* createConversations(store, norms, rules);
-    const monitoring = yield* monitorEvents(store);
-
-    // HTTP is served in the background, and monitoring keeps the process running.
-    yield* serveAdapters(conversations);
-    return yield* monitoring;
-  }).pipe(
-    Effect.scoped,
-    Effect.withSpan("serve"),
-    Effect.provide(database),
-    Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
-    Effect.provide(spanExport),
-  );
-}
-
-/** Connects to the database the settings name. The event store and the adapters share the connections. */
-const database = Layer.unwrapEffect(
-  Effect.map(Settings, ({ databaseUrl }) => databaseConnections(databaseUrl)),
-).pipe(Layer.mapError(databaseUnavailable));
-
-function databaseUnavailable() {
-  return startupError(
-    "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.",
-  );
-}
-
-/** The rule that has the decision provider judge the fields the norms describe. */
-function firewallRules() {
-  return Effect.gen(function* () {
-    const settings = yield* decisionProvider();
-    return [yield* textRuleCheck(settings ?? {})];
-  });
-}
-
-/** Starts monitoring, and returns an effect that waits for it. Without signatures the effect only waits. */
-function monitorEvents(store: EventStore) {
-  return Effect.gen(function* () {
-    const { norms, signatures, inferMessageTypes } = yield* Settings;
-    if (signatures === undefined) {
-      return Effect.never;
-    }
-    const typeInference = inferMessageTypes
-      ? yield* decisionProvider()
-      : undefined;
-    const monitoring = yield* Effect.mapError(
-      startMonitoring(store, norms, signatures, typeInference),
-      databaseUnavailable,
-    );
-    return Fiber.join(monitoring);
-  });
-}
-
-/** The decision provider with its settings, if they are set. */
-function decisionProvider() {
-  return Effect.map(Settings, ({ decisionProvider: settings }) => {
-    if (settings === undefined) {
-      return undefined;
-    }
-    const client = jevClient(settings.key, settings);
-    return { ...settings, provider: makeDecisionProvider(client) };
-  });
-}
-
-/** Listens on the settings' host and port, and logs where. */
-const serveAdapters = Effect.fn("serveAdapters")(function* (
-  conversations: Conversations,
-) {
-  const { host, port, adapters, revision = "unknown" } = yield* Settings;
-  const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
-  const app = yield* adaptersApp(conversations);
-  yield* Effect.mapError(bind(app, host, port), startupError);
-  yield* Console.log(
-    `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
-  );
-});
-
-/**
- * The application that serves each adapter in `SHARNESS_ADAPTERS`. Each
- * adapter reads its own variables. The PAP routes are answered before MCP's
- * checks of the request's host and body.
- */
-function adaptersApp(conversations: Conversations) {
-  return Effect.gen(function* () {
-    const { host, port, skill, adapters } = yield* Settings;
-    const app = express();
-    if (adapters.includes("pap")) {
-      yield* mountServerEndpoint(app, conversations);
-    }
-    if (adapters.includes("pap-client-agents")) {
-      yield* mountDirectEndpoints(app, conversations);
-    }
-    if (adapters.includes("mcp")) {
-      app.use(yield* mcpApp({ host, port, skill }, conversations));
-    }
-    return app;
-  }).pipe(Effect.mapError(startupError));
-}
-
-/** Serves the PAP endpoints for the Client Agents of an MCP Server Agent. */
-function mountDirectEndpoints(app: Express, conversations: Conversations) {
-  return Effect.gen(function* () {
-    const { skill, adapters } = yield* Settings;
-    if (!adapters.includes("mcp")) {
+    const server: ServerVariables = yield* serverEnvironment;
+    const adapters = server.SHARNESS_ADAPTERS;
+    if (adapters.includes("pap-client-agents") && !adapters.includes("mcp")) {
       return yield* Effect.fail(
         "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
       );
     }
-    const direct = yield* papClientAgentsSetting;
-    const options = { conversations, skill, ...direct };
-    mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
-  });
+    const path = server.SHARNESS_DIRECTORY;
+    const directory =
+      path === undefined ? NO_DIRECTORY : yield* readDirectory(resolve(path));
+    const norms = yield* serverNorms(directory.norms);
+    const decisions = yield* decisionSettings;
+    const monitoring = yield* monitoringSettings(
+      norms,
+      directory.signatures,
+      decisions,
+    );
+
+    const database = yield* Layer.build(databaseLayer);
+    const store = yield* Effect.provide(createEventStore(), database);
+    const rules = [yield* textRuleCheck(decisions)];
+    const conversations = yield* createConversations(store, norms, rules);
+    const serving = serveAdapters(server, conversations, {
+      skill: normsSkill(norms),
+      revision: directory.revision,
+    });
+    yield* Effect.provide(serving, database);
+    if (monitoring === undefined) {
+      return yield* Effect.never;
+    }
+    // HTTP is served in the background, and monitoring keeps the process running.
+    return yield* Fiber.join(yield* startMonitoring(store, norms, monitoring));
+  }).pipe(
+    Effect.mapError(startupMessage),
+    Effect.scoped,
+    Effect.withSpan("serve"),
+    Effect.provide(NodeFileSystem.layer),
+    Effect.provide(spanExport),
+  );
 }
+
+/** What to fix: the problem `error` describes, or the variables to set or correct. */
+function startupMessage(error: string | ConfigError.ConfigError) {
+  return ConfigError.isConfigError(error) ? problemsIn(error).join(" ") : error;
+}
+
+/** What to fix in the environment, one sentence for each variable. */
+function problemsIn(error: ConfigError.ConfigError): readonly string[] {
+  switch (error._op) {
+    case "And":
+      return [...problemsIn(error.left), ...problemsIn(error.right)];
+    case "Or": {
+      const either = problemsIn(error.left).join(" ");
+      const or = problemsIn(error.right).join(" ");
+      return [`${either} Or: ${or}`];
+    }
+    case "MissingData":
+      return [`Set ${error.path.join("_")}.`];
+    case "InvalidData":
+    case "SourceUnavailable":
+    case "Unsupported":
+      return [`${error.path.join("_")}: ${error.message}.`];
+    default: {
+      const exhaustive: never = error;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * Reads the text of each norm file in `norms` and each signature file in
+ * `signatures` by its name, and the revision in `REVISION`, which whoever
+ * publishes the directory writes.
+ */
+const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
+  const filesystem = yield* FileSystem.FileSystem;
+  const reading = filesystem.readFileString(join(directory, "REVISION"));
+  const revision = (yield* Effect.orElseSucceed(reading, () => "")).trim();
+  if (revision === "") {
+    yield* Effect.logWarning(
+      `${directory} has no REVISION file, so its revision is unknown`,
+    );
+  }
+  const contents: Directory = {
+    norms: yield* readFiles(directory, "norms", ".lisp"),
+    signatures: yield* readFiles(directory, "signatures", ".json"),
+    revision: revision === "" ? NO_DIRECTORY.revision : revision,
+  };
+  return contents;
+});
+
+/**
+ * The text of each file with the extension directly inside the directory's
+ * folder, by its name without the extension, in name order. Empty if there
+ * is no such folder.
+ */
+function readFiles(directory: string, name: string, extension: string) {
+  const folder = join(directory, name);
+  return Effect.gen(function* () {
+    const filesystem = yield* FileSystem.FileSystem;
+    const texts = new Map<string, string>();
+    if (!(yield* filesystem.exists(folder))) {
+      return texts;
+    }
+    const files = yield* filesystem.readDirectory(folder);
+    const named = files.filter((file) => file.endsWith(extension));
+    named.sort(Order.string);
+    for (const file of named) {
+      const text = yield* filesystem.readFileString(join(folder, file));
+      texts.set(basename(file, extension), text);
+    }
+    return texts;
+  }).pipe(
+    Effect.mapError(
+      ({ message }) =>
+        `The ${name} directory in SHARNESS_DIRECTORY is invalid: ${message}`,
+    ),
+  );
+}
+
+/**
+ * Serves each adapter in `SHARNESS_ADAPTERS` on the server's host and port,
+ * and logs where. Each adapter reads its own variables. The PAP routes are
+ * answered before MCP's checks of the request's host and body.
+ */
+const serveAdapters = Effect.fn("serveAdapters")(function* (
+  server: ServerVariables,
+  conversations: Conversations,
+  {
+    skill,
+    revision,
+  }: { readonly skill: NormsSkill; readonly revision: string },
+) {
+  const host = server.SHARNESS_HOST;
+  const port = server.SHARNESS_PORT;
+  const adapters = server.SHARNESS_ADAPTERS;
+  const app = express();
+  if (adapters.includes("pap")) {
+    yield* mountServerEndpoint(app, conversations);
+  }
+  if (adapters.includes("pap-client-agents")) {
+    yield* mountClientAgents(app, conversations, skill);
+  }
+  if (adapters.includes("mcp")) {
+    app.use(yield* mcpApp({ host, port, skill }, conversations));
+  }
+  yield* bind(app, host, port);
+  const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
+  yield* Console.log(
+    `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
+  );
+});
 
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,

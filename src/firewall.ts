@@ -11,6 +11,7 @@ import { BaseEvent } from "./database.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
+  type DecisionSettings,
   type JsonValue,
 } from "./decision-provider.js";
 import { MsgId } from "./messages.js";
@@ -150,13 +151,20 @@ interface FirewallBlockedResult {
 
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. Without a provider it blocks a message that has text rules. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  settings: TextRuleSettings,
+  settings?: DecisionSettings,
 ) {
-  const {
-    provider,
-    minimumProbability = 0.8,
-    maximumConcurrentChecks = 4,
-  } = settings;
+  if (settings === undefined) {
+    const rule: FirewallRule = {
+      check: (message) =>
+        Effect.succeed(
+          textRulesFor(message).length === 0
+            ? { type: "allowed" }
+            : { type: "blocked", feedback: [NO_DECISION_PROVIDER] },
+        ),
+    };
+    return rule;
+  }
+  const { provider, minimumProbability, maximumConcurrentChecks } = settings;
   const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const check = Effect.fn("checkTextRules")(function* (
     message: ParsedMessage,
@@ -165,9 +173,6 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     const rules = textRulesFor(message);
     if (rules.length === 0) {
       return { type: "allowed" };
-    }
-    if (provider === undefined) {
-      return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
     }
     const candidate = message.content;
     if (!isJsonValue(candidate)) {
@@ -193,12 +198,6 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   });
   return { check } satisfies FirewallRule;
 });
-
-interface TextRuleSettings {
-  readonly provider?: DecisionProvider;
-  readonly minimumProbability?: number;
-  readonly maximumConcurrentChecks?: number;
-}
 
 /** What one field may contain, from its description. The decision provider checks the field against it. */
 interface TextRule {

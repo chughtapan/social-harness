@@ -83,18 +83,6 @@ type PapClientAgentsVariables = Config.Config.Success<
   typeof papClientAgentsEnvironment
 >;
 
-/** What the `pap-client-agents` adapter reads from the environment. */
-export const papClientAgentsSetting = Config.map(
-  papClientAgentsEnvironment,
-  (direct: PapClientAgentsVariables) => ({
-    url: direct.SHARNESS_PAP_CLIENT_AGENTS_URL,
-    identifier: direct.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
-    allowLocalAgents: direct.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
-  }),
-);
-
-type EndpointsSetting = Config.Config.Success<typeof papClientAgentsSetting>;
-
 const papEnvironment = Config.all({
   /** The key the PAP server presents as a bearer token. */
   SHARNESS_PAP_API_KEY: Config.redacted(
@@ -196,6 +184,23 @@ const RESPONSE_STATUS = {
   unavailable: 503,
 };
 
+/** Serves the endpoints for Client Agents that the `SHARNESS_PAP_CLIENT_AGENTS_*` variables describe. */
+export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
+  app: Express,
+  conversations: Conversations,
+  skill: NormsSkill,
+) {
+  const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
+  const endpoints = yield* clientAgentEndpoints({
+    conversations,
+    skill,
+    url: variables.SHARNESS_PAP_CLIENT_AGENTS_URL,
+    identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
+    allowLocalAgents: variables.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
+  });
+  mountClientAgentEndpoints(app, endpoints);
+});
+
 /** Paths and fetch handler mounted on the daemon's listener. */
 interface ClientAgentEndpoints {
   readonly paths: readonly string[];
@@ -246,12 +251,28 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
+/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
+export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
+  app: Express,
+  { send }: Conversations,
+) {
+  const pap: PapVariables = yield* papEnvironment;
+  const runtime = yield* Effect.runtime();
+  const run = Runtime.runPromise(runtime);
+  app.post(
+    "/pap/messages",
+    requireApiKey(pap.SHARNESS_PAP_API_KEY),
+    express.text({ type: "application/json" }),
+    (request, response) => run(respondToServer(send, request, response)),
+  );
+});
+
 /**
  * Serves the endpoints at their paths on the daemon's listener. A request
  * under them whose body the JSON parser refused gets PAP's `invalid_request`,
  * instead of the framework's HTML page.
  */
-export function mountClientAgentEndpoints(
+function mountClientAgentEndpoints(
   app: Express,
   { paths, fetch }: ClientAgentEndpoints,
 ) {
@@ -285,22 +306,6 @@ export function mountClientAgentEndpoints(
   app.use(refuseUnreadableBody);
 }
 
-/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
-export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
-  app: Express,
-  { send }: Conversations,
-) {
-  const pap: PapVariables = yield* papEnvironment;
-  const runtime = yield* Effect.runtime();
-  const run = Runtime.runPromise(runtime);
-  app.post(
-    "/pap/messages",
-    requireApiKey(pap.SHARNESS_PAP_API_KEY),
-    express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(send, request, response)),
-  );
-});
-
 /**
  * Creates the table of accepted requests if the database lacks it. A row
  * holds a request's key, the digest of its path and body, and its conversation.
@@ -317,7 +322,13 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
 /** What the endpoints for Client Agents take: their setting and the shared conversations. */
-interface EndpointsOptions extends EndpointsSetting {
+interface EndpointsOptions {
+  /** The public HTTPS URL the endpoints are served under. */
+  readonly url: URL;
+  /** The company's identifier, which Session JWTs name as their audience. */
+  readonly identifier: string;
+  /** Whether `.test` agent hostnames resolve to `127.0.0.1`. */
+  readonly allowLocalAgents: boolean;
   readonly conversations: Conversations;
   readonly skill: NormsSkill;
   readonly ca?: string;

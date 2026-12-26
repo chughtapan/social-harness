@@ -8,8 +8,8 @@ import type {
   WithCursor,
 } from "../database.js";
 import type {
-  DecisionProvider,
   DecisionProviderError,
+  DecisionSettings,
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
 import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
@@ -53,11 +53,10 @@ export type CheckedMessage = FirewallEvent & {
 };
 
 /** What monitoring needs to infer message types. */
-export interface TypeInferenceSettings {
-  readonly provider: DecisionProvider;
-  /** A text has the types that the provider gives at least this probability. */
-  readonly minimumProbability?: number;
-}
+export type TypeInferenceSettings = Pick<
+  DecisionSettings,
+  "provider" | "minimumProbability"
+>;
 
 interface TypeInference extends TypeInferenceSettings {
   /** The norms whose message types a `say` can have. */
@@ -148,7 +147,7 @@ function askMessageTypes(
   conversation: readonly ConversationEntry[],
 ) {
   return Effect.gen(function* () {
-    const { provider, norms, minimumProbability = 0.8 } = inference;
+    const { provider, norms, minimumProbability } = inference;
     const sender = senderRole(message);
     const candidates = messageTypesOf(norms, sender);
     if (candidates.length === 0) {

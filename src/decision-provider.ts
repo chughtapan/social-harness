@@ -7,8 +7,10 @@ import {
   type HttpClientResponse,
 } from "@effect/platform";
 import {
+  Config,
   Data,
   Effect,
+  Option,
   Record as Records,
   type Redacted,
   Schedule,
@@ -44,6 +46,93 @@ const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
 
 /** The largest response body that is read, in bytes. */
 const MAXIMUM_RESPONSE_BYTES = 1_048_576;
+
+const MODEL = Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_MODEL");
+
+const decisionProviderEnvironment = Config.all({
+  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
+  SHARNESS_DECISION_PROVIDER_MODEL: MODEL,
+  /** The provider's API key. */
+  SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
+  ),
+  /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
+  SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
+    "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
+  ).pipe(
+    Config.validate({
+      message: "Expected a number from 0.5 to 1",
+      validation: (probability) => probability >= 0.5 && probability <= 1,
+    }),
+    Config.withDefault(0.8),
+  ),
+  /** Default 15000. The time all of one check's requests may take together. */
+  SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
+  ).pipe(
+    Config.validate({
+      message: "Expected a positive integer",
+      validation: (milliseconds) => milliseconds > 0,
+    }),
+    Config.withDefault(15_000),
+  ),
+  /** From 1 to 32, default 4. How many checks may ask the provider at once. */
+  SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
+    "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
+  ).pipe(
+    Config.validate({
+      message: "Expected an integer from 1 to 32",
+      validation: (checks) => checks >= 1 && checks <= 32,
+    }),
+    Config.withDefault(4),
+  ),
+});
+
+/**
+ * The provider that judges the fields a norm describes. Without it, the
+ * server blocks a message that includes a described string, list or record field.
+ *
+ * @category Decision provider variables
+ */
+type DecisionProviderVariables = Config.Config.Success<
+  typeof decisionProviderEnvironment
+>;
+
+/** A decision provider with the limits on its use. */
+export interface DecisionSettings {
+  readonly provider: DecisionProvider;
+  /** An answer below this probability is not relied on. */
+  readonly minimumProbability: number;
+  /** How many checks may ask the provider at once. */
+  readonly maximumConcurrentChecks: number;
+}
+
+/**
+ * Reads the decision provider variables and makes the provider they name.
+ * Returns nothing if no model is set. Fails with the variables that are
+ * missing or invalid.
+ */
+export const decisionSettings = Effect.gen(function* () {
+  const model = yield* Config.option(MODEL);
+  if (Option.isNone(model)) {
+    return undefined;
+  }
+  const variables: DecisionProviderVariables =
+    yield* decisionProviderEnvironment;
+  const client = jevClient(variables.SHARNESS_DECISION_PROVIDER_KEY, {
+    model: variables.SHARNESS_DECISION_PROVIDER_MODEL,
+    timeoutMilliseconds:
+      variables.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+  });
+  const settings: DecisionSettings = {
+    provider: makeDecisionProvider(client),
+    minimumProbability:
+      variables.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
+    maximumConcurrentChecks:
+      variables.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
+  };
+  return settings;
+}).pipe(Effect.withSpan("decisionSettings"));
 
 /**
  * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
@@ -84,7 +173,7 @@ export interface DecisionClient {
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
-  { model, timeoutMilliseconds = 15_000 }: JevSetting,
+  { model, timeoutMilliseconds }: JevSetting,
 ): DecisionClient {
   return {
     timeoutMilliseconds,
@@ -101,7 +190,7 @@ export function jevClient(
 /** The model that answers, and how long one answer may take with its retries. */
 interface JevSetting {
   readonly model: string;
-  readonly timeoutMilliseconds?: number;
+  readonly timeoutMilliseconds: number;
 }
 
 /** @category Questions and answers */
