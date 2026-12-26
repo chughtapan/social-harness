@@ -30,7 +30,6 @@ import {
   firewall,
   type FirewallBlockedEvent,
   type FirewallEvent,
-  type FirewallResult,
   type FirewallRule,
   isFirewallEvent,
 } from "./firewall.js";
@@ -256,7 +255,7 @@ const send = Effect.fn("send")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
-): Effect.fn.Return<FirewallResult, OperationError> {
+): Effect.fn.Return<SendResult, OperationError> {
   const conversation = yield* loadConversation(context, conversationId);
   // The first sender under an ID starts the conversation.
   const client = conversation.client ?? message.sender;
@@ -276,28 +275,26 @@ const send = Effect.fn("send")(function* (
   };
   yield* context.store.append([messageEvent]);
 
-  const result = yield* Either.match(
-    parseMessage(context.norms, messageEvent),
-    {
-      onLeft: (feedback) =>
-        Effect.succeed<FirewallResult>({
-          type: "blocked",
-          feedback: [feedback],
-        }),
-      onRight: (parsed) => {
-        const firewallContext = {
-          client,
-          instance: conversation.activeInstances.get(parsed.header.norm.name),
-          activeInstances: [...conversation.activeInstances.values()],
-        };
-        const checking = context.serverFirewall.check(parsed, firewallContext);
-        return Effect.mapError(
-          checking,
-          () => new ConversationError({ type: "unavailable" }),
-        );
-      },
+  const parsed = parseMessage(context.norms, messageEvent);
+  const result = yield* Either.match(parsed, {
+    onLeft: (feedback) =>
+      Effect.succeed<SendResult>({ type: "blocked", feedback: [feedback] }),
+    onRight: (parsedMessage) => {
+      const firewallContext = {
+        client,
+        instance: conversation.activeInstances.get(
+          parsedMessage.header.norm.name,
+        ),
+        activeInstances: [...conversation.activeInstances.values()],
+      };
+      const checking: Effect.Effect<SendResult, unknown> =
+        context.serverFirewall.check(parsedMessage, firewallContext);
+      return Effect.mapError(
+        checking,
+        () => new ConversationError({ type: "unavailable" }),
+      );
     },
-  );
+  });
 
   const checkedAt = yield* Clock.currentTimeMillis;
   const firewallEvent: FirewallEvent = {
