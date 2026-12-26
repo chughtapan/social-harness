@@ -92,7 +92,7 @@ const alertsAfter = Effect.fn(function* (
     settings.signatures,
   );
   yield* Effect.withClock(
-    startMonitoring(store, norms, signatures, typeInference),
+    startMonitoring(store, norms, { signatures, typeInference }),
     quickClock,
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });

@@ -60,6 +60,13 @@ const decodeSignatures = Schema.decodeUnknown(
   }),
 );
 
+/** What monitoring runs. */
+export interface MonitoringSettings {
+  readonly signatures: SignatureSettings;
+  /** Set if monitoring infers the message types of each new `say`. */
+  readonly typeInference?: TypeInferenceSettings;
+}
+
 /**
  * What monitoring runs: the signatures in `signatureTexts`, the text of each
  * signature file under the signature's name, and type inference if
@@ -70,17 +77,17 @@ const decodeSignatures = Schema.decodeUnknown(
  */
 export const monitoringSettings = Effect.fn("monitoringSettings")(function* (
   norms: readonly Norm[],
-  signatureTexts?: ReadonlyMap<string, string>,
-  provider?: DecisionSettings,
+  signatureTexts: ReadonlyMap<string, string>,
+  decisions?: DecisionSettings,
 ) {
   const variables: MonitoringVariables = yield* monitoringEnvironment;
   const infers = variables.SHARNESS_INFER_MESSAGE_TYPES;
-  if (infers && provider === undefined) {
+  if (infers && decisions === undefined) {
     return yield* Effect.fail(
-      "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+      "SHARNESS_INFER_MESSAGE_TYPES is on, but no decision provider infers message types. Set the decision provider variables or turn it off.",
     );
   }
-  if (signatureTexts === undefined) {
+  if (signatureTexts.size === 0) {
     return undefined;
   }
   const signatures = yield* Effect.mapError(
@@ -88,24 +95,24 @@ export const monitoringSettings = Effect.fn("monitoringSettings")(function* (
     ({ message }) => `The signatures are invalid: ${message}`,
   );
   yield* checkSignatures(norms, signatures);
-  const typeInference: TypeInferenceSettings | undefined = infers
-    ? provider
-    : undefined;
-  return { signatures, typeInference };
+  const settings: MonitoringSettings = {
+    signatures,
+    typeInference: infers ? decisions : undefined,
+  };
+  return settings;
 });
 
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
  * at the last event stored now. The events of the history are observed too, and
- * what the signatures find in them is dropped. With `typeInference`,
+ * what the signatures find in them is dropped. With `settings.typeInference`,
  * monitoring infers and stores the message types of each new `say`, and counts
  * it under them.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
   norms: readonly Norm[],
-  signatures: SignatureSettings,
-  typeInference?: TypeInferenceSettings,
+  { signatures, typeInference }: MonitoringSettings,
 ) {
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(store, {

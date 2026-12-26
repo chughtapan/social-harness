@@ -47,6 +47,19 @@ const HELP_MESSAGE = [
   "skills/setup/references/settings.md in this package describes them.",
 ].join("\n");
 
+/** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
+interface Directory {
+  readonly norms: ReadonlyMap<string, string>;
+  readonly signatures: ReadonlyMap<string, string>;
+  readonly revision: string;
+}
+
+const NO_DIRECTORY: Directory = {
+  norms: new Map(),
+  signatures: new Map(),
+  revision: "unknown",
+};
+
 const serverEnvironment = Config.all({
   /** The address to listen on. */
   SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
@@ -90,37 +103,37 @@ function main() {
 function serve() {
   return Effect.gen(function* () {
     const server: ServerVariables = yield* serverEnvironment;
+    const adapters = server.SHARNESS_ADAPTERS;
+    if (adapters.includes("pap-client-agents") && !adapters.includes("mcp")) {
+      return yield* Effect.fail(
+        "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
+      );
+    }
     const path = server.SHARNESS_DIRECTORY;
     const directory =
-      path === undefined ? undefined : yield* readDirectory(resolve(path));
-    const norms = yield* serverNorms(directory?.norms ?? []);
-    const provider = yield* decisionSettings;
+      path === undefined ? NO_DIRECTORY : yield* readDirectory(resolve(path));
+    const norms = yield* serverNorms(directory.norms);
+    const decisions = yield* decisionSettings;
     const monitoring = yield* monitoringSettings(
       norms,
-      directory?.signatures,
-      provider,
+      directory.signatures,
+      decisions,
     );
-    const revision = directory?.revision ?? "unknown";
 
-    const serving = Effect.gen(function* () {
-      const store = yield* createEventStore();
-      const rules = [yield* textRuleCheck(provider)];
-      const conversations = yield* createConversations(store, norms, rules);
-      const monitor =
-        monitoring === undefined
-          ? undefined
-          : yield* startMonitoring(
-              store,
-              norms,
-              monitoring.signatures,
-              monitoring.typeInference,
-            );
-      yield* serveAdapters(server, conversations, normsSkill(norms), revision);
-
-      // HTTP is served in the background, and monitoring keeps the process running.
-      return yield* monitor === undefined ? Effect.never : Fiber.join(monitor);
+    const database = yield* Layer.build(databaseLayer);
+    const store = yield* Effect.provide(createEventStore(), database);
+    const rules = [yield* textRuleCheck(decisions)];
+    const conversations = yield* createConversations(store, norms, rules);
+    const serving = serveAdapters(server, conversations, {
+      skill: normsSkill(norms),
+      revision: directory.revision,
     });
-    return yield* Effect.provide(serving, databaseLayer);
+    yield* Effect.provide(serving, database);
+    if (monitoring === undefined) {
+      return yield* Effect.never;
+    }
+    // HTTP is served in the background, and monitoring keeps the process running.
+    return yield* Fiber.join(yield* startMonitoring(store, norms, monitoring));
   }).pipe(
     Effect.mapError(startupMessage),
     Effect.scoped,
@@ -159,9 +172,9 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
 }
 
 /**
- * Reads the texts of the norm files in `norms` in file name order, the text
- * of each signature file in `signatures` by its name, and the revision in
- * `REVISION`, which whoever publishes the directory writes.
+ * Reads the text of each norm file in `norms` and each signature file in
+ * `signatures` by its name, and the revision in `REVISION`, which whoever
+ * publishes the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -172,30 +185,30 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const norms = yield* readFiles(directory, "norms", ".lisp");
-  return {
-    norms: [...(norms?.values() ?? [])],
+  const contents: Directory = {
+    norms: yield* readFiles(directory, "norms", ".lisp"),
     signatures: yield* readFiles(directory, "signatures", ".json"),
-    revision: revision === "" ? undefined : revision,
+    revision: revision === "" ? NO_DIRECTORY.revision : revision,
   };
+  return contents;
 });
 
 /**
  * The text of each file with the extension directly inside the directory's
- * folder, by its name without the extension, in name order. Undefined if
- * there is no such folder.
+ * folder, by its name without the extension, in name order. Empty if there
+ * is no such folder.
  */
 function readFiles(directory: string, name: string, extension: string) {
   const folder = join(directory, name);
   return Effect.gen(function* () {
     const filesystem = yield* FileSystem.FileSystem;
+    const texts = new Map<string, string>();
     if (!(yield* filesystem.exists(folder))) {
-      return undefined;
+      return texts;
     }
     const files = yield* filesystem.readDirectory(folder);
     const named = files.filter((file) => file.endsWith(extension));
     named.sort(Order.string);
-    const texts = new Map<string, string>();
     for (const file of named) {
       const text = yield* filesystem.readFileString(join(folder, file));
       texts.set(basename(file, extension), text);
@@ -217,8 +230,10 @@ function readFiles(directory: string, name: string, extension: string) {
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   server: ServerVariables,
   conversations: Conversations,
-  skill: NormsSkill,
-  revision: string,
+  {
+    skill,
+    revision,
+  }: { readonly skill: NormsSkill; readonly revision: string },
 ) {
   const host = server.SHARNESS_HOST;
   const port = server.SHARNESS_PORT;
@@ -228,11 +243,6 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
     yield* mountServerEndpoint(app, conversations);
   }
   if (adapters.includes("pap-client-agents")) {
-    if (!adapters.includes("mcp")) {
-      return yield* Effect.fail(
-        "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
-      );
-    }
     yield* mountClientAgents(app, conversations, skill);
   }
   if (adapters.includes("mcp")) {

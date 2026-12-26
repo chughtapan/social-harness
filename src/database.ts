@@ -161,15 +161,14 @@ export interface Page<T> {
 }
 
 /**
- * The PostgreSQL connections that the event store and the adapters share, to
- * the database `SHARNESS_DATABASE_URL` names. Fails with what to fix if the
- * variable is missing or the database cannot be opened.
+ * The PostgreSQL connections to the database `SHARNESS_DATABASE_URL` names.
+ * Fails with what to fix if the variable is missing or the database cannot
+ * be opened.
  */
-export const databaseLayer = Layer.unwrapEffect(
-  Effect.map(
+export const databaseLayer = PgClient.layerConfig(
+  Config.map(
     databaseEnvironment,
-    ({ SHARNESS_DATABASE_URL: url }: DatabaseVariables) =>
-      PgClient.layer({ url }),
+    ({ SHARNESS_DATABASE_URL: url }: DatabaseVariables) => ({ url }),
   ),
 ).pipe(
   Layer.mapError((error) =>

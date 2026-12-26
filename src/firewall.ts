@@ -153,9 +153,19 @@ interface FirewallBlockedResult {
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   settings?: DecisionSettings,
 ) {
-  const concurrencyLimit = yield* Effect.makeSemaphore(
-    settings?.maximumConcurrentChecks ?? 1,
-  );
+  if (settings === undefined) {
+    const rule: FirewallRule = {
+      check: (message) =>
+        Effect.succeed(
+          textRulesFor(message).length === 0
+            ? { type: "allowed" }
+            : { type: "blocked", feedback: [NO_DECISION_PROVIDER] },
+        ),
+    };
+    return rule;
+  }
+  const { provider, minimumProbability, maximumConcurrentChecks } = settings;
+  const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const check = Effect.fn("checkTextRules")(function* (
     message: ParsedMessage,
     { instance }: FirewallCtx,
@@ -164,10 +174,6 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     if (rules.length === 0) {
       return { type: "allowed" };
     }
-    if (settings === undefined) {
-      return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
-    }
-    const { provider, minimumProbability } = settings;
     const candidate = message.content;
     if (!isJsonValue(candidate)) {
       return yield* new DecisionProviderError({ transient: false });
