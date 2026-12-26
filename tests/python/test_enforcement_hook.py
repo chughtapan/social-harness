@@ -6,9 +6,10 @@ observe it.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import sys
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -22,6 +23,7 @@ from personal_agent_protocol import (
     PapSession,
     SessionClient,
     SessionHttpClient,
+    TasksClient,
 )
 from personal_agent_protocol.company import (
     COMPANY_AGENTS,
@@ -54,6 +56,20 @@ CLIENT_USER = "usr_test_000000"
 SENDER = {"iss": CLIENT.client_id, "sub": CLIENT_USER, "agent_id": "agt_1"}
 FEEDBACK = ["Do not share the address.", "Ask for a time instead."]
 BLOCKED = {"type": "blocked", "feedback": FEEDBACK}
+RETURNS = ("returns", "How to return an order.", "# Returns\n")
+NORMS = "---\nname: norms\ndescription: Read the norms.\n---\n\n# Norms\n"
+SKILL_INDEX = {
+    "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    "skills": [
+        {
+            "name": "norms",
+            "description": "Read the norms.",
+            "type": "skill-md",
+            "url": "/pap/skills/norms/SKILL.md",
+            "digest": f"sha256:{hashlib.sha256(NORMS.encode()).hexdigest()}",
+        }
+    ],
+}
 
 #: One body Social Harness received.
 Submission = dict[str, Any]
@@ -182,6 +198,28 @@ def test_answers_with_a_fixed_text_and_keeps_the_message_from_the_agent_when_soc
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("listed", [(RETURNS,), ()])
+def test_lists_the_servers_own_skills_and_then_the_norms_skill_to_a_client_that_follows_the_discovery_document_to_the_tasks_endpoint_and_serves_the_skills_text_at_its_url_whether_or_not_the_server_lists_skills(
+    listed: tuple[tuple[str, str, str], ...],
+) -> None:
+    async def scenario() -> None:
+        shop = await world(listed=listed)
+
+        own = [(name, text) for name, _, text in listed]
+        assert await shop.skills() == [*own, ("norms", NORMS)]
+
+    asyncio.run(scenario())
+
+
+def test_lists_the_servers_own_skills_when_social_harness_cannot_be_reached_for_its_skills() -> None:
+    async def scenario() -> None:
+        shop = await world(listed=(RETURNS,), unlisted=True)
+
+        assert await shop.skills() == [(RETURNS[0], RETURNS[2])]
+
+    asyncio.run(scenario())
+
+
 @dataclass
 class World:
     """A PAP Server with the enforcement hook, a signed PAP client that reaches
@@ -191,6 +229,9 @@ class World:
     conversations: ConversationClient
     session: PapSession
     endpoint: str
+    #: Follows the server's discovery document to its tasks endpoint and returns
+    #: the name of each skill listed there with the text read from its URL.
+    skills: Callable[[], Awaitable[list[tuple[str, str]]]]
     #: The text of each turn the agent answered.
     turns: list[str | None] = field(default_factory=list)
     #: Each body Social Harness received.
@@ -241,17 +282,23 @@ async def world(
     respond: Callable[[Turn], Sequence[Reply]] | None = None,
     result: Callable[[Submission], Submission | Exception | None] | None = None,
     when_unavailable: Literal["refuse", "deliver"] = "refuse",
+    listed: tuple[tuple[str, str, str], ...] = (),
+    unlisted: bool = False,
 ) -> World:
     """A world whose agent answers with `respond`, or repeats the text without
     it, and whose Social Harness answers each message with `result`: a response
     body, the error that keeps the message from reaching it, or allowed
-    without one.
+    without one. The server lists the skills `listed` itself. Social Harness
+    lists the norms skill and serves its text, unless `unlisted` keeps those
+    requests from reaching it.
     """
     turns: list[str | None] = []
     received: list[Submission] = []
     marks: list[str | None] = []
 
     async def sharness(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return skill_response(request)
         if request.method != "POST" or str(request.url) != f"{SHARNESS_URL}/pap/messages":
             return httpx.Response(404)
         if request.headers.get("authorization") != f"Bearer {API_KEY}":
@@ -262,6 +309,17 @@ async def world(
         if isinstance(answer, Exception):
             raise answer
         return httpx.Response(200, json=answer or {"type": "allowed"})
+
+    def skill_response(request: httpx.Request) -> httpx.Response:
+        if unlisted:
+            raise httpx.ConnectError("connection refused")
+        if str(request.url) == f"{SHARNESS_URL}/pap/skills/norms/SKILL.md":
+            return httpx.Response(200, text=NORMS, headers={"content-type": "text/markdown"})
+        if str(request.url) != f"{SHARNESS_URL}/pap/tasks":
+            return httpx.Response(404)
+        if request.headers.get("authorization") != f"Bearer {API_KEY}":
+            return httpx.Response(401)
+        return httpx.Response(200, json={"skill_index": SKILL_INDEX})
 
     class Agent:
         async def respond(self, turn: Turn) -> Sequence[Reply]:
@@ -289,6 +347,7 @@ async def world(
         name="Shop",
         domain=DOMAIN,
         scopes=(),
+        skills=listed,
         agent_description="Answers each message",
         oauth=False,
         operations=False,
@@ -329,7 +388,17 @@ async def world(
         transport=SessionHttpClient(reactor=reactor, http_client=http)
     )
     endpoint = company.document.agent.protocols[0].endpoint
-    return World(conversations, session, endpoint, turns, received, marks)
+
+    async def skills() -> list[tuple[str, str]]:
+        discovery = DiscoveryClient(reactor=reactor, http_client=http)
+        discovered = await discovery.discover(DOMAIN)
+        transport = SessionHttpClient(reactor=reactor, http_client=http)
+        tasks = await TasksClient(transport=transport).get(discovered, session=session)
+        return [
+            (skill.name, (await discovery.fetch_skill(skill)).decode()) for skill in tasks.skills
+        ]
+
+    return World(conversations, session, endpoint, skills, turns, received, marks)
 
 
 def agent_message(words: str, data: dict[str, Any] | None = None) -> Message:

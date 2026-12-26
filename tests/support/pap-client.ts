@@ -9,11 +9,13 @@ import {
   ConversationClient,
   DelegatedSessionSigner,
   discoverCompany,
+  fetchSkill,
   InMemoryDelegatedKeys,
   SessionClient,
   SessionFetchClient,
   SessionSigners,
   Signers,
+  TasksClient,
 } from "@datalayer/personal-agent-protocol";
 import { JoseSigner } from "@datalayer/personal-agent-protocol/server";
 import { Effect } from "effect";
@@ -62,7 +64,9 @@ export function clientNetwork(
 /**
  * A PAP client that discovered the server at `domain` through `network` and
  * holds a Session there, which names `agent.agentId` when given. `endpoint`
- * is the conversations endpoint the server published.
+ * is the conversations endpoint the server published. `skills` follows the
+ * server's discovery document to its tasks endpoint and returns each skill
+ * listed there, with the text read from the skill's URL.
  */
 export const signedClient = Effect.fn("signedClient")(function* (
   network: typeof fetch,
@@ -105,7 +109,24 @@ export const signedClient = Effect.fn("signedClient")(function* (
   );
   const transport = new SessionFetchClient({ reactor, fetch: network });
   const conversations = new ConversationClient({ reactor, transport });
+  const skills = Effect.gen(function* () {
+    const discovered = yield* Effect.tryPromise(() =>
+      discoverCompany(domain, { reactor, ...options, fresh: true }),
+    );
+    const tasks = new TasksClient({ transport });
+    const listed = yield* Effect.tryPromise(() =>
+      tasks.get(discovered, { session, fresh: true }),
+    );
+    const read = [];
+    for (const skill of listed.skills) {
+      const bytes = yield* Effect.tryPromise(() =>
+        fetchSkill(skill, { reactor, ...options }),
+      );
+      read.push({ name: skill.name, text: new TextDecoder().decode(bytes) });
+    }
+    return read;
+  });
   /* eslint-enable @typescript-eslint/no-unsafe-assignment -- The code below uses typed values only. */
   const endpoint = company.document.agent?.protocols[0]?.endpoint ?? "";
-  return { conversations, session, endpoint };
+  return { conversations, session, endpoint, skills };
 });

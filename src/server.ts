@@ -222,7 +222,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 ) {
   const app = express();
   if (adapters.includes("pap")) {
-    yield* mountServerEndpoint(app, conversations);
+    yield* mountServerEndpoint(app, conversations, skill);
   }
   if (adapters.includes("pap-client-agents")) {
     yield* mountClientAgents(app, conversations, skill);

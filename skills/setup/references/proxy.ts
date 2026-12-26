@@ -1,7 +1,8 @@
 /**
  * @file A reverse proxy that runs an existing PAP Server in shadow mode. It
  * forwards every request to the PAP Server unchanged and sends `sharness` a
- * copy of each client message and each reply with `POST /pap/messages`. The
+ * copy of each client message and each reply with `POST /pap/messages`. It
+ * adds the norms skill of `sharness` to the skills the PAP Server lists. The
  * PAP Server needs no change, and no result reaches a Client Agent.
  *
  * This is reference code: run it as it is, or adapt it to the owner's setup
@@ -16,9 +17,11 @@
  * - `PROXY_PORT` is the port the proxy listens on.
  * - `PROXY_PATH` is the path of the conversations endpoint, such as
  *   `/poppy/conversations`. Requests outside it are forwarded and not copied.
+ * - `PROXY_TASKS_PATH` is the path of the tasks endpoint, such as
+ *   `/poppy/tasks`. A PAP Server that has none gets one at this path.
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
- *   `POST /pap/messages`.
+ *   `POST /pap/messages` and `GET /pap/tasks`.
  *
  * The proxy keeps each request's path, query, body and `Host`, so the PAP
  * Server verifies the Session the Client Agent signed. It sends each request
@@ -38,6 +41,19 @@
  * The proxy copies nothing from a marked response or from the request it
  * answers, so no message is sent twice.
  *
+ * A Client Agent discovers the norms of `sharness` through the PAP Server's
+ * own discovery. The proxy adds the skills that `GET /pap/tasks` of `sharness`
+ * lists to the PAP Server's tasks response, after the PAP Server's own
+ * skills, and changes nothing else in it. When the PAP Server has no tasks
+ * endpoint, the proxy answers at `PROXY_TASKS_PATH` with those skills alone,
+ * without verifying the Session, and names that endpoint as `tasks.endpoint`
+ * in the `poppy.json` it returns. It sends each `GET` under `/pap/skills/` to
+ * `sharness`, which serves the skill's text there, so that path must reach
+ * the proxy at the public address. When `sharness` does not answer with its
+ * skills, the Client Agent receives the PAP Server's own tasks response and
+ * one line is logged. A PAP Server with the hook lists the norms skill
+ * itself, so the proxy changes neither document in a marked response.
+ *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.
  */
@@ -56,8 +72,17 @@ const COPIED_LIMIT = 100_000;
 /** How long Social Harness has to answer one copy. */
 const COPY_TIMEOUT_MS = 10_000;
 
+/** How long Social Harness has to list its skills or to return the text of one. */
+const SKILL_TIMEOUT_MS = 3000;
+
 /** The response header of a PAP Server that sends its own messages to `sharness`. */
 const CHECKED_HEADER = "sharness-checked";
+
+/** The path of a PAP Server's discovery document. */
+const DISCOVERY_PATH = "/.well-known/poppy.json";
+
+/** The path under which `sharness` serves the text of its skills, there and at the public address. */
+const SKILLS_PATH = "/pap/skills/";
 
 /** Headers that belong to one connection and are not forwarded. */
 const HOP_BY_HOP = [
@@ -81,15 +106,17 @@ export interface ProxyOptions {
   readonly upstream: string;
   /** The path of the conversations endpoint. */
   readonly conversationsPath: string;
+  /** The path of the tasks endpoint. */
+  readonly tasksPath: string;
   /** The URL of Social Harness. */
   readonly sharnessUrl: string;
-  /** The key for `POST /pap/messages`. */
+  /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
   readonly apiKey: string;
   /** Sends a request to the PAP Server. */
   readonly sendUpstream: Send;
   /** Sends a request to Social Harness. */
   readonly sendSharness: Send;
-  /** Records one line about a copy that failed. */
+  /** Records one line about a request Social Harness did not answer as expected. */
   readonly log: (line: string) => void;
 }
 
@@ -136,24 +163,13 @@ interface Proxy extends ProxyOptions {
 /** Sends `request` to the PAP Server once and copies what it and the response carry. */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const body = await request.arrayBuffer();
-  const headers = endToEnd(request.headers);
   const route = conversationRoute(proxy.conversationsPath, url.pathname);
-  if (route !== undefined) {
-    // Replies can be read only from a response that is not compressed.
-    headers.set("accept-encoding", "identity");
-  }
-  const forwarded = new Request(
-    new URL(url.pathname + url.search, proxy.upstream),
-    {
-      method: request.method,
-      headers,
-      body: body.byteLength === 0 ? null : body,
-    },
-  );
   if (route === undefined) {
-    return await proxy.sendUpstream(forwarded).then(passedBack, unreachable);
+    return await forwardOutside(proxy, request, url);
   }
+  const body = await request.arrayBuffer();
+  // Replies can be read only from a response that is not compressed.
+  const forwarded = upstreamRequest(proxy, request, body, true);
   const { conversationId } = route;
   const message = route.sendsMessage ? clientMessage(request, body) : undefined;
   // A message to a known conversation takes its place in line before the
@@ -193,6 +209,55 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
     ? streamWatcher(copyEvents)
     : pageWatcher(copyEvents);
   return passedBack(response, response.body.pipeThrough(watcher));
+}
+
+/**
+ * Answers a request outside the conversations path. A request for the text
+ * of a skill of `sharness` goes there. Any other goes to the PAP Server once,
+ * and its discovery document and tasks response come back with the norms
+ * skill.
+ */
+async function forwardOutside(
+  proxy: Proxy,
+  request: Request,
+  url: URL,
+): Promise<Response> {
+  const reads = request.method === "GET" || request.method === "HEAD";
+  if (reads && url.pathname.startsWith(SKILLS_PATH)) {
+    return await skillText(proxy, request.method, url.pathname);
+  }
+  const discovers =
+    request.method === "GET" &&
+    [DISCOVERY_PATH, proxy.tasksPath].includes(url.pathname);
+  const body = await request.arrayBuffer();
+  // Skills can be added only to a response that is not compressed.
+  const forwarded = upstreamRequest(proxy, request, body, discovers);
+  const answered = await proxy
+    .sendUpstream(forwarded)
+    .then(passedBack, unreachable);
+  return discovers ? await withNormsSkill(proxy, url, answered) : answered;
+}
+
+/**
+ * `request` as the PAP Server receives it, with `body`. It asks for a
+ * response that is not compressed when `uncompressed` is set.
+ */
+function upstreamRequest(
+  proxy: Proxy,
+  request: Request,
+  body: ArrayBuffer,
+  uncompressed: boolean,
+): Request {
+  const url = new URL(request.url);
+  const headers = endToEnd(request.headers);
+  if (uncompressed) {
+    headers.set("accept-encoding", "identity");
+  }
+  return new Request(new URL(url.pathname + url.search, proxy.upstream), {
+    method: request.method,
+    headers,
+    body: body.byteLength === 0 ? null : body,
+  });
 }
 
 /** `headers` without the headers of a single connection. */
@@ -247,6 +312,110 @@ function passedBack(response: Response, body?: ReadableStream): Response {
 /** The answer to a request the PAP Server did not answer. */
 function unreachable(): Response {
   return new Response(null, { status: 502 });
+}
+
+/** The response of `sharness` to a request for the text of the skill at `pathname`. */
+function skillText(
+  proxy: Proxy,
+  method: string,
+  pathname: string,
+): Promise<Response> {
+  const request = new Request(new URL(pathname, proxy.sharnessUrl), {
+    method,
+    headers: { "accept-encoding": "identity" },
+    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+  });
+  return proxy.sendSharness(request).then(passedBack, unreachable);
+}
+
+/**
+ * The PAP Server's discovery document or tasks response at `url`, with the
+ * norms skill where a Client Agent looks for it: the document names a tasks
+ * endpoint, and the tasks response lists the skills of `sharness` after the
+ * PAP Server's own. A response the hook marked, and one that is not the JSON
+ * expected, is returned as it is.
+ */
+async function withNormsSkill(
+  proxy: Proxy,
+  url: URL,
+  response: Response,
+): Promise<Response> {
+  const missing = response.status === 404 && url.pathname === proxy.tasksPath;
+  if (response.headers.has(CHECKED_HEADER) || !(response.ok || missing)) {
+    return response;
+  }
+  const text = await response.text();
+  const unchanged = new Response(text, response);
+  const own = missing ? {} : parsed(text);
+  if (!isObject(own)) {
+    return unchanged;
+  }
+  if (url.pathname === DISCOVERY_PATH) {
+    const endpoint = new URL(proxy.tasksPath, url).href;
+    return isObject(own.tasks)
+      ? unchanged
+      : json({ ...own, tasks: { endpoint } }, response.headers);
+  }
+  const listed = await sharnessSkills(proxy);
+  if (listed === undefined) {
+    return unchanged;
+  }
+  const index = isObject(own.skill_index) ? own.skill_index : {};
+  const skills: readonly unknown[] = Array.isArray(index.skills)
+    ? index.skills
+    : [];
+  const merged = { ...listed, ...index, skills: [...skills, ...listed.skills] };
+  const headers = missing ? new Headers() : response.headers;
+  return json({ ...own, skill_index: merged }, headers);
+}
+
+/** A response whose body is `body` as JSON, with `headers` except those that describe another body. */
+function json(body: JsonObject, headers: Headers): Response {
+  const kept = new Headers(headers);
+  kept.delete("content-length");
+  kept.delete("etag");
+  return Response.json(body, { headers: kept });
+}
+
+/** The skill index of a tasks response. */
+interface SkillIndex extends JsonObject {
+  readonly skills: readonly unknown[];
+}
+
+/**
+ * The skill index `sharness` returns from `GET /pap/tasks`, or nothing when
+ * it does not answer with one, which is logged in one line.
+ */
+async function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
+  const request = new Request(new URL("/pap/tasks", proxy.sharnessUrl), {
+    headers: { authorization: `Bearer ${proxy.apiKey}` },
+    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+  });
+  const listed = await proxy.sendSharness(request).then(
+    async (response) => {
+      const body = parsed(await response.text());
+      const index = isObject(body) ? skillIndex(body.skill_index) : undefined;
+      return response.ok && index !== undefined
+        ? index
+        : `answered ${response.status}`;
+    },
+    (error: unknown) =>
+      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  if (typeof listed !== "string") {
+    return listed;
+  }
+  proxy.log(`Social Harness ${listed} for the skills it lists`);
+  return undefined;
+}
+
+/** `index` as a skill index, or nothing when it is not one. */
+function skillIndex(index: unknown): SkillIndex | undefined {
+  if (!isObject(index) || !Array.isArray(index.skills)) {
+    return undefined;
+  }
+  const skills: readonly unknown[] = index.skills;
+  return { ...index, skills };
 }
 
 /** The body of one `POST /pap/messages` request. */
@@ -466,6 +635,7 @@ function main(): void {
   const proxy = shadowProxy({
     upstream: setting("PROXY_UPSTREAM"),
     conversationsPath: setting("PROXY_PATH"),
+    tasksPath: setting("PROXY_TASKS_PATH"),
     sharnessUrl: setting("SHARNESS_URL"),
     apiKey: setting("SHARNESS_PAP_API_KEY"),
     sendUpstream: sendOverHttp,

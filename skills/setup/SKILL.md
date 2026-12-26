@@ -45,6 +45,7 @@ you could not find.
 | Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
 | What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and each conversations endpoint. |
 | Which conversations endpoints does the Server Agent answer? | The code behind each endpoint in `poppy.json`. |
+| Does it answer a tasks endpoint, and which skills does it list? | `tasks.endpoint` in `poppy.json`, and its response. |
 | Can a change to the PAP Server be tested and deployed? | Its tests and how a deployment starts. |
 
 For a PAP Server, save the bytes of `/.well-known/poppy.json` and the status
@@ -95,7 +96,7 @@ promises: each request forwarded once and unchanged, a copy of each client
 message and each reply, and no effect on delivery when a copy fails.
 
 1. Through the proxy's own address, confirm `poppy.json` matches the saved
-   bytes.
+   bytes. It gains a `tasks` entry when the PAP Server had none.
 2. Send the public address to the proxy, and keep the `Host` header. With a
    reverse proxy such as nginx in front, that is one upstream change. On a
    platform, move the domain from the PAP Server to the proxy.
@@ -128,6 +129,12 @@ two requests.
 
 To undo: deploy the PAP Server without the calls.
 
+**Norm discovery.** Client Agents find the norms in the tasks response,
+beside the owner's own skills. The proxy and the hooks add them. With calls
+you wrote, add the skills from `GET /pap/tasks` to the PAP Server's tasks
+response. In every case send `GET /pap/skills/` on the public address to
+`sharness`: through the proxy, or through the PAP Server with a hook.
+
 ### 5. Test
 
 Tell the owner before you start: the tests send messages to the live Server
@@ -140,7 +147,10 @@ of these yourself.
 **Messages still flow.**
 
 - The Client Agent receives its reply.
-- `poppy.json` and the `POST` with no Session return what you saved.
+- `poppy.json` and the `POST` with no Session return what you saved, apart
+  from a new `tasks` entry.
+- The tasks endpoint lists the owner's skills and `norms`, and the `norms`
+  entry's URL returns the skill.
 - In shadow mode, the Client Agent still receives its reply with `sharness`
   stopped. Start `sharness` again.
 

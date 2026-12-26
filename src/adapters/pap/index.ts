@@ -91,8 +91,8 @@ const papEnvironment = Config.all({
 });
 
 /**
- * What the `pap` adapter reads. It serves `POST /pap/messages` to an
- * existing PAP server.
+ * What the `pap` adapter reads. It serves `POST /pap/messages` and the norms
+ * skill to an existing PAP server.
  *
  * @category PAP variables
  */
@@ -240,8 +240,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       publicOrigin: url.origin,
       conversationsPath,
     };
+    const skillPaths = [publishedSkill.tasksUrl, publishedSkill.skillsUrl].map(
+      (skillUrl) => new URL(skillUrl).pathname,
+    );
     const endpoints: ClientAgentEndpoints = {
-      paths: [conversationsPath, ...publishedSkill.paths],
+      paths: [conversationsPath, ...skillPaths],
       fetch: (request) => {
         const answering = respondToClient(context, request);
         return run(answering, { signal: request.signal });
@@ -251,20 +254,44 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
-/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
+/**
+ * Serves a PAP server that holds the key: `POST /pap/messages`, where it
+ * submits a message from either agent, and `GET /pap/tasks`, the tasks
+ * response that lists the norms skill. Serves the skill's text to anyone at
+ * `/pap/skills/norms/SKILL.md`, the `url` the tasks response gives it.
+ */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
-  { send }: Conversations,
+  { send }: Pick<Conversations, "send">,
+  skill: NormsSkill,
 ) {
   const pap: PapVariables = yield* papEnvironment;
   const runtime = yield* Effect.runtime();
   const run = Runtime.runPromise(runtime);
+  const requireKey = requireApiKey(pap.SHARNESS_PAP_API_KEY);
   app.post(
     "/pap/messages",
-    requireApiKey(pap.SHARNESS_PAP_API_KEY),
+    requireKey,
     express.text({ type: "application/json" }),
     (request, response) => run(respondToServer(send, request, response)),
   );
+  const publishedSkill = publishSkill(skill, "/pap");
+  const answer = toNodeHandler({
+    fetch: ({ method, url }) => {
+      const { pathname } = new URL(url);
+      const skillResponse = answerSkillRequest(
+        publishedSkill,
+        method,
+        pathname,
+      );
+      const notFound = new Response(null, { status: 404 });
+      return Promise.resolve(skillResponse ?? notFound);
+    },
+  });
+  const answerSkill: RequestHandler = (request, response) =>
+    answer(request, response);
+  app.get(publishedSkill.tasksUrl, requireKey, answerSkill);
+  app.get(publishedSkill.skillUrl, answerSkill);
 });
 
 /**
@@ -770,7 +797,10 @@ function fieldsOf({ text, data }: MessageContent) {
   return say(text);
 }
 
-/** Advertise the same norms skill as MCP. */
+/**
+ * Advertise the same norms skill as MCP. `rootUrl` is a URL, or a path for a
+ * skill whose `url` is relative to the tasks endpoint that lists it.
+ */
 function publishSkill(
   { name, description, text }: NormsSkill,
   rootUrl: string,
@@ -781,8 +811,7 @@ function publishSkill(
   const digest = `sha256:${hash(text, "hex")}`;
   const skill = { name, description, type: "skill-md", url: skillUrl, digest };
   const index = { $schema: SKILL_INDEX_SCHEMA, skills: [skill] };
-  const paths = [new URL(tasksUrl).pathname, new URL(skillsUrl).pathname];
-  return { text, index, tasksUrl, skillUrl, paths };
+  return { text, index, tasksUrl, skillsUrl, skillUrl };
 }
 
 /** The norms skill, its index and the URLs that serve them. */
@@ -790,8 +819,9 @@ interface PublishedSkill {
   readonly text: string;
   readonly index: object;
   readonly tasksUrl: string;
+  /** The URL that every skill is served under. */
+  readonly skillsUrl: string;
   readonly skillUrl: string;
-  readonly paths: readonly string[];
 }
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */

@@ -20,7 +20,8 @@ has: the agent it contributes at `COMPANY_AGENTS`, and the service it serves.
 `enforcement()` reads these environment variables once, when it is called.
 
 - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
-- `SHARNESS_PAP_API_KEY` is the key `sharness` expects on `POST /pap/messages`.
+- `SHARNESS_PAP_API_KEY` is the key `sharness` expects on `POST /pap/messages`
+  and `GET /pap/tasks`.
 - `SHARNESS_UNAVAILABLE` says what happens to a message when `sharness` cannot
   be reached, does not answer in ten seconds or answers with an error.
   `refuse`, the default, keeps the message back and answers with a fixed text.
@@ -43,6 +44,19 @@ itself, feedback included, are not sent.
 The hook marks each response with the `Sharness-Checked` header. The shadow
 proxy, `proxy.ts`, copies nothing from a marked response, so a PAP Server with
 the hook can stay behind the proxy, or the proxy can be removed.
+
+A Client Agent discovers the norms of `sharness` through the PAP Server's own
+discovery. The service lists the skills that `GET /pap/tasks` of `sharness`
+lists in its tasks response, after the PAP Server's own skills. A PAP Server
+that lists nothing in a tasks response gets a tasks endpoint that lists those
+skills alone, without verifying the Session, and names it as `tasks.endpoint`
+in `poppy.json`. The service answers each `GET` under `/pap/skills/` with what
+`sharness` serves there, the skill's text, so that path must reach the PAP
+Server at its public address. When `sharness` does not answer with its skills,
+the Client Agent receives the PAP Server's own tasks response and one line is
+logged. The SDK's `skills` configuration is not used for this: it would fix the
+norms when the PAP Server starts, and would keep the PAP Server from starting
+while `sharness` is away.
 
 The hook does not check a message a person wrote, the opening turn of a Direct
 Conversation, or a message the SDK writes without the agent, such as its answer
@@ -67,7 +81,7 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from personal_agent_protocol.company import (
@@ -81,6 +95,15 @@ from personal_agent_protocol.company import (
 
 #: How long `sharness` has to answer one check.
 CHECK_TIMEOUT_SECONDS = 10.0
+
+#: How long `sharness` has to list its skills or to return the text of one.
+SKILL_TIMEOUT_SECONDS = 3.0
+
+#: The path of a PAP Server's discovery document.
+DISCOVERY_PATH = "/.well-known/poppy.json"
+
+#: The path under which `sharness` serves the text of its skills, there and at the PAP Server's public address.
+SKILLS_PATH = "/pap/skills/"
 
 #: The response header that says the PAP Server sends its own messages to `sharness`.
 CHECKED_HEADER = "sharness-checked"
@@ -101,13 +124,13 @@ class HookOptions:
 
     #: The URL of Social Harness.
     sharness_url: str
-    #: The key for `POST /pap/messages`.
+    #: The key for `POST /pap/messages` and `GET /pap/tasks`.
     api_key: str
     #: What happens to a message that could not be checked.
     when_unavailable: Literal["refuse", "deliver"]
     #: Sends a request to Social Harness.
     send: Send
-    #: Records one line about a check that failed.
+    #: Records one line about a request `sharness` did not answer as expected.
     log: Callable[[str], None]
 
 
@@ -123,8 +146,8 @@ class Hook:
         return _CheckingAgent(self._options, self._lines, inner)
 
     def service(self, service: CompanyService) -> CompanyService:
-        """`service`, with each request's sender and ID kept for the agent while the request is handled."""
-        return cast(CompanyService, _MarkingService(service))
+        """`service`, with each request's sender and ID kept for the agent while the request is handled, and with the norms skill in what it lists."""
+        return cast(CompanyService, _MarkingService(self._options, service))
 
 
 def enforcement(options: HookOptions | None = None) -> Hook:
@@ -149,22 +172,103 @@ _POSTED: ContextVar[_Posted | None] = ContextVar("sharness_posted", default=None
 
 
 class _MarkingService:
-    """A PAP Server's service that marks each response and names each request's sender to the agent."""
+    """A PAP Server's service that marks each response, names each request's
+    sender to the agent and lists the norms skill.
+    """
 
-    def __init__(self, service: CompanyService) -> None:
+    def __init__(self, options: HookOptions, service: CompanyService) -> None:
+        self._options = options
         self._service = service
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._service, name)
 
     async def handle(self, request: CompanyRequest) -> CompanyResponse:
-        """The service's own response to `request`, marked for the shadow proxy."""
+        """The response to `request`, marked for the shadow proxy: the service's
+        own, with the norms skill where a Client Agent looks for it, or the text
+        of a skill of `sharness`.
+        """
+        path = urlsplit(request.url).path
+        reads = request.method == "GET"
+        if reads and path.startswith(SKILLS_PATH):
+            return _marked(await _skill_text(self._options, path))
         token = _POSTED.set(_posted_message(request))
         try:
             response = await self._service.handle(request)
         finally:
             _POSTED.reset(token)
-        return replace(response, headers={**response.headers, CHECKED_HEADER: "1"})
+        if reads:
+            tasks_endpoint = self._service.config.tasks_endpoint
+            response = await _with_norms_skill(self._options, tasks_endpoint, path, response)
+        return _marked(response)
+
+
+def _marked(response: CompanyResponse) -> CompanyResponse:
+    """`response` with the header that tells the shadow proxy to copy nothing from it."""
+    return replace(response, headers={**response.headers, CHECKED_HEADER: "1"})
+
+
+async def _skill_text(options: HookOptions, path: str) -> CompanyResponse:
+    """The response of `sharness` to a request for the text of the skill at `path`."""
+    request = httpx.Request("GET", urljoin(options.sharness_url, path))
+    try:
+        response = await asyncio.wait_for(options.send(request), SKILL_TIMEOUT_SECONDS)
+    except Exception:  # noqa: BLE001 - A skill that cannot be fetched for any reason is a skill `sharness` did not serve.
+        return CompanyResponse(502)
+    content_type = response.headers.get("content-type", "text/plain")
+    return CompanyResponse(response.status_code, response.text, {"content-type": content_type})
+
+
+async def _with_norms_skill(
+    options: HookOptions, tasks_endpoint: str, path: str, response: CompanyResponse
+) -> CompanyResponse:
+    """The service's discovery document or tasks response at `path`, with the
+    norms skill where a Client Agent looks for it: the document names
+    `tasks_endpoint`, and the tasks response lists the skills of `sharness`
+    after the PAP Server's own. Any other response is returned as it is.
+    """
+    lists = path == urlsplit(tasks_endpoint).path
+    missing = lists and response.status == 404
+    own = {} if missing else response.body
+    if not (response.status == 200 or missing) or not isinstance(own, dict):
+        return response
+    if path == DISCOVERY_PATH:
+        if isinstance(own.get("tasks"), dict):
+            return response
+        return replace(response, body={**own, "tasks": {"endpoint": tasks_endpoint}})
+    listed = await _sharness_skills(options) if lists else None
+    if listed is None:
+        return response
+    index = own.get("skill_index")
+    index = index if isinstance(index, dict) else {}
+    skills = index.get("skills")
+    skills = skills if isinstance(skills, list) else []
+    merged = {**listed, **index, "skills": [*skills, *listed["skills"]]}
+    body = {**own, "skill_index": merged}
+    return CompanyResponse(200, body) if missing else replace(response, body=body)
+
+
+async def _sharness_skills(options: HookOptions) -> dict[str, Any] | None:
+    """The skill index `sharness` returns from `GET /pap/tasks`, or nothing when
+    it does not answer with one, which is logged in one line.
+    """
+    request = httpx.Request(
+        "GET",
+        urljoin(options.sharness_url, "/pap/tasks"),
+        headers={"authorization": f"Bearer {options.api_key}"},
+    )
+    try:
+        response = await asyncio.wait_for(options.send(request), SKILL_TIMEOUT_SECONDS)
+    except Exception as error:  # noqa: BLE001 - A list that fails for any reason is a list `sharness` did not send.
+        failure = f"did not answer: {str(error) or type(error).__name__}"
+    else:
+        body = _parsed(response.content)
+        index = body.get("skill_index") if isinstance(body, dict) else None
+        if response.is_success and isinstance(index, dict) and isinstance(index.get("skills"), list):
+            return index
+        failure = f"answered {response.status_code}"
+    options.log(f"Social Harness {failure} for the skills it lists")
+    return None
 
 
 def _posted_message(request: CompanyRequest) -> _Posted | None:

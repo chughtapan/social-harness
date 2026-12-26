@@ -20,6 +20,8 @@ The PAP Adapter MUST verify each request’s **Session** and construct the [`Age
 
 The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
 
+A Server that retains its own PAP endpoints MUST add the skills that [`GET /pap/tasks`](#get-paptasks) lists to the `skill_index` of its own tasks response. It MUST send each `GET` under `/pap/skills/` on its public host to Social Harness.
+
 The Client Agent SHOULD read the skill from its advertised URL before sending its first message.
 
 ## Messages
@@ -59,6 +61,16 @@ Social Harness returns HTTP `200` for either result with `conversationId` and `t
 | `401` | Missing or invalid API key. |
 | `404` | Unknown conversation for this sender. |
 | `503` | Social Harness could not complete the check. |
+
+## `GET /pap/tasks`
+
+Social Harness returns a PAP tasks response whose `skill_index` lists the `norms` skill. The request carries the same `Authorization` header as `POST /pap/messages`.
+
+The skill’s `url` is `/pap/skills/norms/SKILL.md`. A Client Agent resolves it against the tasks endpoint that lists the skill, which is on the Server’s public host.
+
+## `GET /pap/skills/norms/SKILL.md`
+
+Social Harness returns the text of the `norms` skill. The request needs no key.
 
 ## Terminology
 

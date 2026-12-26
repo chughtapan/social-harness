@@ -25,7 +25,7 @@
  *
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
- *   `POST /pap/messages`.
+ *   `POST /pap/messages` and `GET /pap/tasks`.
  * - `SHARNESS_UNAVAILABLE` says what happens to a message when `sharness`
  *   cannot be reached, does not answer in ten seconds or answers with an
  *   error. `refuse`, the default, keeps the message back and answers with a
@@ -50,6 +50,19 @@
  * proxy, `proxy.ts`, copies nothing from a marked response, so a PAP Server
  * with the hook can stay behind the proxy, or the proxy can be removed.
  *
+ * A Client Agent discovers the norms of `sharness` through the PAP Server's
+ * own discovery. The service lists the skills that `GET /pap/tasks` of
+ * `sharness` lists in its tasks response, after the PAP Server's own skills.
+ * A PAP Server that lists nothing in a tasks response gets a tasks endpoint
+ * that lists those skills alone, without verifying the Session, and names it
+ * as `tasks.endpoint` in `poppy.json`. The service answers each `GET` under
+ * `/pap/skills/` with what `sharness` serves there, the skill's text, so that
+ * path must reach the PAP Server at its public address. When `sharness` does
+ * not answer with its skills, the Client Agent receives the PAP Server's own
+ * tasks response and one line is logged. The SDK's `skills` configuration is
+ * not used for this: it would fix the norms when the PAP Server starts, and
+ * would keep the PAP Server from starting while `sharness` is away.
+ *
  * The hook does not check a message a person wrote, the opening turn of a
  * Direct Conversation, or a message the SDK writes without the agent, such as
  * its answer to a handoff request. The SDK records a blocked client message
@@ -71,6 +84,15 @@ import { randomUUID } from "node:crypto";
 /** How long `sharness` has to answer one check. */
 const CHECK_TIMEOUT_MS = 10_000;
 
+/** How long `sharness` has to list its skills or to return the text of one. */
+const SKILL_TIMEOUT_MS = 3000;
+
+/** The path of a PAP Server's discovery document. */
+const DISCOVERY_PATH = "/.well-known/poppy.json";
+
+/** The path under which `sharness` serves the text of its skills, there and at the PAP Server's public address. */
+const SKILLS_PATH = "/pap/skills/";
+
 /** The response header that says the PAP Server sends its own messages to `sharness`. */
 export const CHECKED_HEADER = "sharness-checked";
 
@@ -85,13 +107,13 @@ export const UNCHECKED =
 export interface HookOptions {
   /** The URL of Social Harness. */
   readonly sharnessUrl: string;
-  /** The key for `POST /pap/messages`. */
+  /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
   readonly apiKey: string;
   /** What happens to a message that could not be checked. */
   readonly whenUnavailable: "refuse" | "deliver";
   /** Sends a request to Social Harness. */
   readonly send: (request: Request) => Promise<Response>;
-  /** Records one line about a check that failed. */
+  /** Records one line about a request `sharness` did not answer as expected. */
   readonly log: (line: string) => void;
 }
 
@@ -99,7 +121,7 @@ export interface HookOptions {
 export interface Hook {
   /** An agent that answers with `inner` and checks each message on the way in and out. */
   readonly agent: (inner: CompanyAgent) => CompanyAgent;
-  /** `service`, with each request's sender and ID kept for the agent while the request is handled. */
+  /** `service`, with each request's sender and ID kept for the agent while the request is handled, and with the norms skill in what it lists. */
   readonly service: (service: CompanyService) => CompanyService;
 }
 
@@ -117,11 +139,21 @@ export function enforcement(given?: HookOptions): Hook {
     }),
     service: (service) => {
       const handle = async (request: CompanyRequest) => {
+        const { pathname } = new URL(request.url);
+        const reads = request.method === "GET";
+        if (reads && pathname.startsWith(SKILLS_PATH)) {
+          return marked(await skillText(options, pathname));
+        }
         const message = postedMessage(request);
         const response = await (message === undefined
           ? service.handle(request)
           : posted.run(message, () => service.handle(request)));
-        return marked(response);
+        const { tasksEndpoint } = service.config;
+        return marked(
+          reads
+            ? await withNormsSkill(options, tasksEndpoint, pathname, response)
+            : response,
+        );
       };
       return new Proxy(service, {
         get: (target, name) => {
@@ -183,6 +215,106 @@ function marked(response: CompanyResponse): CompanyResponse {
     ...response,
     headers: { ...response.headers, [CHECKED_HEADER]: "1" },
   };
+}
+
+/** The response of `sharness` to a request for the text of the skill at `pathname`. */
+async function skillText(
+  options: HookOptions,
+  pathname: string,
+): Promise<CompanyResponse> {
+  const request = new Request(new URL(pathname, options.sharnessUrl), {
+    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+  });
+  return await options.send(request).then(
+    async (response) => ({
+      status: response.status,
+      body: await response.text(),
+      headers: {
+        "content-type": response.headers.get("content-type") ?? "text/plain",
+      },
+    }),
+    () => ({ status: 502, headers: {} }),
+  );
+}
+
+/**
+ * The service's discovery document or tasks response at `pathname`, with the
+ * norms skill where a Client Agent looks for it: the document names
+ * `tasksEndpoint`, and the tasks response lists the skills of `sharness`
+ * after the PAP Server's own. Any other response is returned as it is.
+ */
+async function withNormsSkill(
+  options: HookOptions,
+  tasksEndpoint: string,
+  pathname: string,
+  response: CompanyResponse,
+): Promise<CompanyResponse> {
+  const lists = pathname === new URL(tasksEndpoint).pathname;
+  const missing = lists && response.status === 404;
+  const own = missing ? {} : response.body;
+  if (!(response.status === 200 || missing) || !isObject(own)) {
+    return response;
+  }
+  if (pathname === DISCOVERY_PATH) {
+    const tasks = { endpoint: tasksEndpoint };
+    return isObject(own.tasks)
+      ? response
+      : { ...response, body: { ...own, tasks } };
+  }
+  const listed = lists ? await sharnessSkills(options) : undefined;
+  if (listed === undefined) {
+    return response;
+  }
+  const index = isObject(own.skill_index) ? own.skill_index : {};
+  const skills: readonly unknown[] = Array.isArray(index.skills)
+    ? index.skills
+    : [];
+  const merged = { ...listed, ...index, skills: [...skills, ...listed.skills] };
+  const body = { ...own, skill_index: merged };
+  return missing ? { status: 200, headers: {}, body } : { ...response, body };
+}
+
+/** The skill index of a tasks response. */
+interface SkillIndex extends JsonObject {
+  readonly skills: readonly unknown[];
+}
+
+/**
+ * The skill index `sharness` returns from `GET /pap/tasks`, or nothing when
+ * it does not answer with one, which is logged in one line.
+ */
+async function sharnessSkills(
+  options: HookOptions,
+): Promise<SkillIndex | undefined> {
+  const request = new Request(new URL("/pap/tasks", options.sharnessUrl), {
+    headers: { authorization: `Bearer ${options.apiKey}` },
+    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+  });
+  const listed = await options.send(request).then(
+    async (response) => {
+      const body = parsed(await response.text());
+      const index = isObject(body) ? skillIndex(body.skill_index) : undefined;
+      return response.ok && index !== undefined
+        ? index
+        : `answered ${response.status}`;
+    },
+    (error: unknown) =>
+      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  if (typeof listed !== "string") {
+    return listed;
+  }
+  options.log(`Social Harness ${listed} for the skills it lists`);
+  return undefined;
+}
+
+/** `index` as a skill index, or nothing when it is not one. */
+function skillIndex(index: unknown): SkillIndex | undefined {
+  if (!isObject(index) || !Array.isArray(index.skills)) {
+    return undefined;
+  }
+  const skills: readonly unknown[] = index.skills;
+  return { ...index, skills };
 }
 
 /** Runs `task` after every task already waiting for the same conversation, and resolves to its result. */

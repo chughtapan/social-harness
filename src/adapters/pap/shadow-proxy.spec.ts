@@ -19,7 +19,7 @@ import {
 import { Command } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
-import { Chunk, Effect, FastCheck as fc, Stream } from "effect";
+import { Chunk, Effect, FastCheck as fc, Schema, Stream } from "effect";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- The PAP SDK serves a company as a node:http request listener.
 import { createServer, type RequestListener } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -36,6 +36,7 @@ import {
   clientNetwork,
   signedClient,
 } from "../../../tests/support/pap-client.js";
+import { papSharness } from "../../../tests/support/pap-sharness.js";
 
 const PROXY_FILE = fileURLToPath(
   new URL("../../../skills/setup/references/proxy.ts", import.meta.url),
@@ -44,6 +45,9 @@ const DOMAIN = "shop.example";
 const SHOP = `https://${DOMAIN}`;
 const UPSTREAM = "https://shop.internal:8443";
 const CONVERSATIONS = "/poppy/conversations";
+const TASKS = "/poppy/tasks";
+const DISCOVERY = "/.well-known/poppy.json";
+const RETURNS: Skill = ["returns", "How to return an order.", "# Returns\n"];
 const API_KEY = "shared-server-key";
 const AGENT_ID = "agt_1";
 const CLIENT = { iss: CLIENT_ID, sub: CLIENT_USER };
@@ -51,9 +55,12 @@ const SETTINGS = {
   PROXY_UPSTREAM: "https://shop.internal:8443",
   PROXY_PORT: "0",
   PROXY_PATH: CONVERSATIONS,
+  PROXY_TASKS_PATH: TASKS,
   SHARNESS_URL: "https://sharness.example",
   SHARNESS_PAP_API_KEY: API_KEY,
 };
+
+const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
 const words = fc.string({ minLength: 1, maxLength: 20 });
 const content = fc.oneof(
@@ -161,6 +168,7 @@ it("passes each frame of a stream to the client, and copies its reply, before th
     const proxy = shadowProxy({
       upstream: UPSTREAM,
       conversationsPath: CONVERSATIONS,
+      tasksPath: TASKS,
       sharnessUrl: SETTINGS.SHARNESS_URL,
       apiKey: API_KEY,
       sendUpstream: () =>
@@ -333,6 +341,61 @@ it("copies only messages: a request to close and the state event it leaves are f
     });
   }));
 
+it("lists the server's own skills and then the norms skill to a client that follows the discovery document to the tasks endpoint, and serves the skill's text at its URL, whether the server lists skills, only other tasks or has no tasks endpoint", () =>
+  Effect.gen(function* () {
+    const sharness = yield* papSharness(API_KEY);
+    const excluded = { task: "Cancel an order" };
+    const servers: Listed[] = [
+      { skills: [RETURNS] },
+      { excludedTasks: [excluded] },
+      {},
+    ];
+    for (const listed of servers) {
+      const { skills, client, server } = yield* world(
+        AGENT_ID,
+        sharness.send,
+        listed,
+      );
+      const read = yield* skills;
+
+      const own = (listed.skills ?? []).map(([name, , text]) => ({
+        name,
+        text,
+      }));
+      expect(read).toEqual([
+        ...own,
+        { name: "norms", text: sharness.skillText },
+      ]);
+      const tasks = { endpoint: `${SHOP}${TASKS}` };
+      expect(bodyAt(client, DISCOVERY)).toEqual({
+        ...bodyAt(server, DISCOVERY),
+        tasks,
+      });
+      expect(bodyAt(client, TASKS)).toMatchObject(
+        listed.excludedTasks === undefined
+          ? {}
+          : { excluded_tasks: [excluded] },
+      );
+    }
+  }));
+
+it("gives the client the server's own tasks response and logs one line when Social Harness cannot be reached for its skills", () =>
+  Effect.gen(function* () {
+    const unreachable: Send = () =>
+      Promise.reject(new Error("connection refused"));
+    const { skills, logs, client, server } = yield* world(
+      AGENT_ID,
+      unreachable,
+    );
+    const read = yield* skills;
+
+    expect(read).toEqual([{ name: RETURNS[0], text: RETURNS[2] }]);
+    expect(client.responses).toEqual(server.responses);
+    expect(logs).toEqual([
+      "Social Harness did not answer: connection refused for the skills it lists",
+    ]);
+  }));
+
 it("names the environment variable that is not set and stops", () =>
   Effect.gen(function* () {
     for (const name of Object.keys(SETTINGS)) {
@@ -435,19 +498,25 @@ it("runs under Node as its environment configures it, between a client and a ser
  * A PAP server, a signed PAP client and Social Harness in memory. The client
  * reaches the server through the shadow proxy. `client` and `server` hold
  * what crossed each side of the proxy, `copies` what Social Harness received
- * unless `sharness` answers in its place.
+ * unless `sharness` answers in its place. The server lists `listed` at its
+ * tasks endpoint, or the `returns` skill without it.
  */
-const world = Effect.fn("world")(function* (agentId?: string, sharness?: Send) {
+const world = Effect.fn("world")(function* (
+  agentId?: string,
+  sharness?: Send,
+  listed: Listed = { skills: [RETURNS] },
+) {
   const copies: unknown[] = [];
   const logs: string[] = [];
   const client: Traffic = { requests: [], responses: [] };
   const server: Traffic = { requests: [], responses: [] };
   const identity = clientIdentity();
   const network = clientNetwork(identity, (request) => throughProxy(request));
-  const company = companySend(echoCompany(network));
+  const company = companySend(echoCompany(network, listed));
   const proxy = shadowProxy({
     upstream: UPSTREAM,
     conversationsPath: CONVERSATIONS,
+    tasksPath: TASKS,
     sharnessUrl: SETTINGS.SHARNESS_URL,
     apiKey: API_KEY,
     sendUpstream: watched(company, server),
@@ -479,6 +548,15 @@ interface Seen {
   readonly body: string;
 }
 
+/** The JSON object in the body of the last response to a request for `path` among `traffic`. */
+function bodyAt(traffic: Traffic, path: string) {
+  const index = traffic.requests.findLastIndex(
+    (request) => request.target === path,
+  );
+  const body: unknown = JSON.parse(traffic.responses[index]?.body ?? "{}");
+  return Schema.decodeUnknownSync(JsonObject)(body);
+}
+
 /** A send that passes each request to `next` and keeps what went each way. */
 function watched(next: Send, traffic: Traffic): Send {
   return (request) =>
@@ -501,9 +579,12 @@ function watched(next: Send, traffic: Traffic): Send {
     );
 }
 
-/** A request as the proxy forwards it: one under the conversations path asks for an uncompressed response. */
+/** A request as the proxy forwards it: one whose response the proxy reads asks for an uncompressed response. */
 function asForwarded(request: Seen): Seen {
-  if (request.target?.startsWith(CONVERSATIONS) !== true) {
+  const read = [CONVERSATIONS, TASKS, DISCOVERY].some(
+    (path) => request.target?.startsWith(path) === true,
+  );
+  if (!read) {
     return request;
   }
   const headers = { ...request.headers, "accept-encoding": "identity" };
@@ -522,9 +603,22 @@ function recorder(copies: unknown[]): Send {
     );
 }
 
-/** A PAP server built with the SDK that answers each message with its text or its data. */
-function echoCompany(network: typeof fetch): CompanyService {
+/** A skill as the SDK takes it: its name, its description and its text. */
+type Skill = readonly [name: string, description: string, text: string];
+
+/** What a PAP server lists at its tasks endpoint. With nothing to list it has no tasks endpoint. */
+interface Listed {
+  readonly skills?: readonly Skill[];
+  readonly excludedTasks?: ReadonlyArray<Readonly<Record<string, unknown>>>;
+}
+
+/** A PAP server built with the SDK that answers each message with its text or its data, and lists `listed`. */
+function echoCompany(
+  network: typeof fetch,
+  listed: Listed = {},
+): CompanyService {
   const config = new CompanyConfig({
+    ...listed,
     name: "Shop",
     domain: DOMAIN,
     scopes: [],
@@ -568,12 +662,14 @@ function companySend(service: CompanyService): Send {
             body: new Uint8Array(body),
           }),
         );
-        return answer.stream === undefined
-          ? Response.json(answer.body, { status, headers })
-          : new Response(ReadableStream.from(answer.stream), {
-              status,
-              headers,
-            });
+        if (answer.stream !== undefined) {
+          const stream = ReadableStream.from(answer.stream);
+          return new Response(stream, { status, headers });
+        }
+        // A skill's text is a string, served as it is.
+        return typeof answer.body === "string"
+          ? new Response(answer.body, { status, headers })
+          : Response.json(answer.body, { status, headers });
       }),
     );
 }

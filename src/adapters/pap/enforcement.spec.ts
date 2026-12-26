@@ -38,6 +38,7 @@ import {
   clientNetwork,
   signedClient,
 } from "../../../tests/support/pap-client.js";
+import { papSharness } from "../../../tests/support/pap-sharness.js";
 
 const DOMAIN = "shop.example";
 const CONVERSATIONS = "/poppy/conversations";
@@ -46,6 +47,7 @@ const API_KEY = "shared-server-key";
 const SENDER = { iss: CLIENT_ID, sub: CLIENT_USER, agent_id: "agt_1" };
 const FEEDBACK = ["Do not share the address.", "Ask for a time instead."];
 const BLOCKED = Response.json({ type: "blocked", feedback: FEEDBACK });
+const RETURNS: Skill = ["returns", "How to return an order.", "# Returns\n"];
 
 it("answers a blocked client message with the feedback, the same in the POST response, the events page and the stream, and keeps the message from the agent", () =>
   Effect.gen(function* () {
@@ -214,6 +216,34 @@ it("answers with a fixed text and keeps the message from the agent when Social H
     expect(delivering.turns).toEqual(["hello"]);
   }));
 
+it("lists the server's own skills and then the norms skill once to a client that follows the discovery document to the tasks endpoint, and serves the skill's text at its URL, with the shadow proxy in front or without it, whether or not the server lists skills", () =>
+  Effect.gen(function* () {
+    for (const direct of [true, false]) {
+      for (const listed of [[RETURNS], []]) {
+        const { skills, skillText } = yield* world({ direct, listed });
+        const read = yield* skills;
+
+        const own = listed.map(([name, , text]) => ({ name, text }));
+        expect(read).toEqual([...own, { name: "norms", text: skillText }]);
+      }
+    }
+  }));
+
+it("lists the server's own skills when Social Harness cannot be reached for its skills", () =>
+  Effect.gen(function* () {
+    const { skills } = yield* world({
+      direct: true,
+      listed: [RETURNS],
+      unlisted: true,
+    });
+    const read = yield* skills;
+
+    expect(read).toEqual([{ name: RETURNS[0], text: RETURNS[2] }]);
+  }));
+
+/** A skill as the SDK takes it: its name, its description and its text. */
+type Skill = readonly [name: string, description: string, text: string];
+
 /** One body Social Harness received. */
 const Submission = Schema.Struct({
   conversationId: Schema.String,
@@ -237,18 +267,32 @@ interface Behaviour {
   /** The response of Social Harness to a message, or the error that keeps the message from reaching it. Without one the message is allowed. */
   readonly result?: (submission: Submission) => Response | Error | undefined;
   readonly whenUnavailable?: HookOptions["whenUnavailable"];
+  /** The skills the server lists itself. Without any it has no tasks endpoint. */
+  readonly listed?: readonly Skill[];
+  /** Whether the client reaches the server without the shadow proxy. */
+  readonly direct?: boolean;
+  /** Whether Social Harness cannot be reached for its skills. */
+  readonly unlisted?: boolean;
 }
 
 /**
  * A PAP server with the enforcement hook, a signed PAP client that reaches it
  * through the shadow proxy, and Social Harness in memory, which the hook and
  * the proxy both send to. `turns` holds the text of each turn the agent
- * answered, `received` each body Social Harness received.
+ * answered, `received` each body Social Harness received. The `pap` adapter
+ * of `sharness` answers each `GET`, and `skillText` is the norms skill it
+ * serves.
  */
 const world = Effect.fn("world")(function* (behaviour: Behaviour) {
   const turns: Array<string | undefined> = [];
   const received: Submission[] = [];
+  const adapter = yield* papSharness(API_KEY);
+  const listing: Send = behaviour.unlisted
+    ? () => Promise.reject(new Error("connection refused"))
+    : adapter.send;
   const sharness: Send = (request) =>
+    request.method === "GET" ? listing(request) : checking(request);
+  const checking: Send = (request) =>
     Effect.runPromise(
       Effect.gen(function* () {
         const body: unknown = yield* Effect.tryPromise(() => request.json());
@@ -274,26 +318,35 @@ const world = Effect.fn("world")(function* (behaviour: Behaviour) {
     return Promise.resolve(replies);
   };
   const identity = clientIdentity();
-  const network = clientNetwork(identity, (request) => proxy(request));
-  const service = hook.service(company(network, hook.agent({ respond })));
+  const network = clientNetwork(identity, (request) => front(request));
+  const listed = behaviour.listed ?? [];
+  const agent = hook.agent({ respond });
+  const service = hook.service(company(network, agent, listed));
   const proxy = shadowProxy({
     upstream: "https://shop.internal:8443",
     conversationsPath: CONVERSATIONS,
+    tasksPath: "/poppy/tasks",
     sharnessUrl: SHARNESS_URL,
     apiKey: API_KEY,
     sendUpstream: serverSend(service),
     sendSharness: sharness,
     log: () => {},
   });
+  const front = behaviour.direct ? serverSend(service) : proxy;
   const client = yield* signedClient(network, identity.privateKey, DOMAIN, {
     agentId: SENDER.agent_id,
   });
-  return { ...client, turns, received };
+  return { ...client, turns, received, skillText: adapter.skillText };
 });
 
-/** A PAP server built with the SDK that answers with `agent`. */
-function company(network: typeof fetch, agent: CompanyAgent): CompanyService {
+/** A PAP server built with the SDK that answers with `agent` and lists `skills`. */
+function company(
+  network: typeof fetch,
+  agent: CompanyAgent,
+  skills: readonly Skill[],
+): CompanyService {
   const config = new CompanyConfig({
+    skills,
     name: "Shop",
     domain: DOMAIN,
     scopes: [],
@@ -334,12 +387,14 @@ function serverSend(service: CompanyService): Send {
             body: new Uint8Array(body),
           }),
         );
-        return answer.stream === undefined
-          ? Response.json(answer.body, { status, headers })
-          : new Response(ReadableStream.from(answer.stream), {
-              status,
-              headers,
-            });
+        if (answer.stream !== undefined) {
+          const stream = ReadableStream.from(answer.stream);
+          return new Response(stream, { status, headers });
+        }
+        // A skill's text is a string, served as it is.
+        return typeof answer.body === "string"
+          ? new Response(answer.body, { status, headers })
+          : Response.json(answer.body, { status, headers });
       }),
     );
 }
