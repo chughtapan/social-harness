@@ -29,8 +29,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | client | The Client Agent that started a conversation: the sender of its first message event | owner, first sender, initiator |
 | reader | The participant a read is for | viewer, caller |
 | participant | The client or the server | party, peer |
-| `ConversationState` | What an adapter is told about a conversation | status, info, summary |
-| `LoadedConversation` | A conversation's state in memory, with its active instances and the cursor it was loaded up to | snapshot, bare `Conversation` |
+| `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
 | save and check | What a send does: save the message event, check it, save the result event | decide, accept, handle |

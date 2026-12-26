@@ -248,6 +248,8 @@ The seconds to wait for a first visible event. Omit to return at once.
 `   readonly  `[`client`](#conversationstate-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
 `  readonly closed: boolean;`
+`   readonly  `[`activeInstances`](#conversationstate-activeinstances)`: ReadonlyMap<string, `[`Instance`](/reference/norms#instance)`>;`
+`   readonly  `[`cursor`](#conversationstate-cursor)`?: string;`
 `}`
 </pre>
 
@@ -264,5 +266,21 @@ The Client Agent that started the conversation.
 `awaitingReply`
 
 Whether the last allowed message is the Client Agent’s.
+
+</div>
+
+<div className="reference-member" id="conversationstate-activeinstances">
+
+`activeInstances`
+
+The instance under way for each norm, by the norm's name.
+
+</div>
+
+<div className="reference-member" id="conversationstate-cursor">
+
+`cursor`
+
+The last event this state includes.
 
 </div>

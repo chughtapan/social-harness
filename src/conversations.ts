@@ -56,7 +56,7 @@ export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
  */
 export const MAXIMUM_WAIT_SECONDS = 50;
 
-const EMPTY_CONVERSATION: LoadedConversation = {
+const EMPTY_CONVERSATION: ConversationState = {
   awaitingReply: false,
   closed: false,
   activeInstances: new Map(),
@@ -135,7 +135,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
   norms: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
-  const cache = yield* Cache.make<ConversationId, LoadedConversation>({
+  const cache = yield* Cache.make<ConversationId, ConversationState>({
     capacity: 1000,
     timeToLive: Duration.infinity,
     // Unused: a load must not store an unknown conversation.
@@ -212,6 +212,10 @@ interface ConversationState {
   /** Whether the last allowed message is the Client Agent’s. */
   readonly awaitingReply: boolean;
   readonly closed: boolean;
+  /** The instance under way for each norm, by the norm's name. */
+  readonly activeInstances: ReadonlyMap<string, Instance>;
+  /** The last event this state includes. */
+  readonly cursor?: string;
 }
 
 /** What one server's conversation operations share. */
@@ -220,18 +224,13 @@ interface ConversationsContext {
   readonly norms: readonly Norm[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
-  readonly cache: Cache.Cache<ConversationId, LoadedConversation>;
+  readonly cache: Cache.Cache<ConversationId, ConversationState>;
   /** The locks of the sends and closes in progress. */
   readonly locks: ConversationLocks;
 }
 
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
-
-interface LoadedConversation extends ConversationState {
-  readonly activeInstances: ReadonlyMap<string, Instance>;
-  readonly cursor?: string;
-}
 
 /**
  * Saves the message when it arrives, checks it, and saves the result,
