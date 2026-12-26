@@ -48,7 +48,7 @@ it(
       yield* write("unsigned/signatures/busy-client.json", "{}");
       yield* write(
         "unpublished/signatures/busy-client.json",
-        `{"type":"client-message-type-load","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
+        `{"type":"client-messages-delivered","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
       );
       const directory = (name: string) => ({
         SHARNESS_DIRECTORY: join(sharnessd.directory, name),

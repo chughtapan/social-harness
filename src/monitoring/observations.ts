@@ -93,8 +93,7 @@ interface InstancesAbandoned extends InstanceObservation {
 }
 
 /**
- * An instance ended, and the Client Agent had not abandoned it. An instance of a
- * single message does not count.
+ * An instance ended, and the Client Agent had not abandoned it.
  *
  * @category Features
  */
@@ -273,7 +272,7 @@ function applyEffect(
       return [];
     }
     if (ends) {
-      return ["instances-started", "instances-ended"];
+      return ["instances-started", "instances-ended", "instances-completed"];
     }
     instances.set(key, latest);
     return ["instances-started"];

@@ -67,7 +67,7 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
         }
         const timestamp = yield* Clock.currentTimeMillis;
         const alerts = found.map(
-          (finding): MonitoringEvent => ({
+          (finding): AlertEvent => ({
             ...finding,
             type: "alert",
             timestamp,
@@ -105,7 +105,7 @@ function retried<A, E extends { readonly _tag: string }>(
  *
  * @category Alert event
  */
-interface MonitoringEvent extends BaseEvent, MonitoringFinding {
+interface AlertEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
   /** The signature that raised the alert. */
   readonly signature: SignatureName;

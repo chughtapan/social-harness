@@ -22,7 +22,7 @@ Each deployment decides which [signatures](../reference/monitoring/signatures.md
 
 ## Alerts
 
-Monitoring MUST append one [`MonitoringEvent`](../reference/monitoring.mdx#monitoringevent) for each finding. The alert includes:
+Monitoring MUST append one [`AlertEvent`](../reference/monitoring.mdx#alertevent) for each finding. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
 - `conversationId` and `msgId`: The conversation and message.

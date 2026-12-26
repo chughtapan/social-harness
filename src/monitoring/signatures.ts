@@ -65,11 +65,11 @@ class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
  *
  * @category Signatures
  */
-class ClientConversationLoad
-  extends CountSignature.extend<ClientConversationLoad>(
-    "ClientConversationLoad",
+class ClientConversationsStarted
+  extends CountSignature.extend<ClientConversationsStarted>(
+    "ClientConversationsStarted",
   )({
-    type: Schema.Literal("client-conversation-load"),
+    type: Schema.Literal("client-conversations-started"),
   })
   implements MonitoringSignature
 {
@@ -83,13 +83,13 @@ class ClientConversationLoad
  *
  * @category Signatures
  */
-class ClientMessageTypeLoad
-  extends CountSignature.extend<ClientMessageTypeLoad>("ClientMessageTypeLoad")(
-    {
-      type: Schema.Literal("client-message-type-load"),
-      messageType: MessageTypeRef,
-    },
-  )
+class ClientMessagesDelivered
+  extends CountSignature.extend<ClientMessagesDelivered>(
+    "ClientMessagesDelivered",
+  )({
+    type: Schema.Literal("client-messages-delivered"),
+    messageType: MessageTypeRef,
+  })
   implements MonitoringSignature
 {
   readonly features = { "messages-delivered": 1 };
@@ -122,9 +122,9 @@ class ClientUnfinishedInstances
  *
  * @category Signatures
  */
-class ClientReputation
-  extends Schema.Class<ClientReputation>("ClientReputation")({
-    type: Schema.Literal("client-reputation"),
+class ClientAbandonment
+  extends Schema.Class<ClientAbandonment>("ClientAbandonment")({
+    type: Schema.Literal("client-abandonment"),
     /** The share of instances that legitimate Client Agents abandon, above 0 and below 0.8. */
     usualAbandonment: Schema.Number.pipe(
       Schema.greaterThan(0),
@@ -156,9 +156,11 @@ class ClientReputation
  *
  * @category Signatures
  */
-class MessageTypeLoad
-  extends CountSignature.extend<MessageTypeLoad>("MessageTypeLoad")({
-    type: Schema.Literal("message-type-load"),
+class TotalMessagesDelivered
+  extends CountSignature.extend<TotalMessagesDelivered>(
+    "TotalMessagesDelivered",
+  )({
+    type: Schema.Literal("total-messages-delivered"),
     messageType: MessageTypeRef,
   })
   implements MonitoringSignature
@@ -220,15 +222,15 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
 }
 
 /**
- * The count of `message-type-load` increases much faster than usual.
+ * The count of `total-messages-delivered` increases much faster than usual.
  *
  * @category Signatures
  */
-class MessageTypeLoadIncrease
-  extends IncreaseSignature.extend<MessageTypeLoadIncrease>(
-    "MessageTypeLoadIncrease",
+class TotalMessagesDeliveredIncrease
+  extends IncreaseSignature.extend<TotalMessagesDeliveredIncrease>(
+    "TotalMessagesDeliveredIncrease",
   )({
-    type: Schema.Literal("message-type-load-increase"),
+    type: Schema.Literal("total-messages-delivered-increase"),
   })
   implements MonitoringSignature {}
 
@@ -252,13 +254,13 @@ class MessageTypeClientsIncrease
 
 /** The signature types a deployment can use. A signature file's `type` picks one. */
 const SIGNATURE_TYPES = [
-  ClientConversationLoad,
-  ClientMessageTypeLoad,
+  ClientConversationsStarted,
+  ClientMessagesDelivered,
   ClientUnfinishedInstances,
-  ClientReputation,
-  MessageTypeLoad,
+  ClientAbandonment,
+  TotalMessagesDelivered,
   MessageTypeClients,
-  MessageTypeLoadIncrease,
+  TotalMessagesDeliveredIncrease,
   MessageTypeClientsIncrease,
 ] as const;
 

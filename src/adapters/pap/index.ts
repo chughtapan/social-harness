@@ -598,15 +598,15 @@ function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
   const common = {
     id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),
-    type: event.type,
   };
-  if (event.type === "state") {
-    return { ...common, ...RESPONDER, closed: true };
+  if (event.type === "closed") {
+    return { ...common, ...RESPONDER, type: "state", closed: true };
   }
   const { id, sender, fields } = event.message;
   const role = sender === "server" ? "company" : "user";
   return {
     ...common,
+    type: event.type,
     message: { id, role, author: { type: "agent" }, ...contentOf(fields) },
   };
 }

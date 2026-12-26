@@ -29,21 +29,21 @@ A whole number of one or more.
 
 </div>
 
-## `ClientConversationLoad`
+## `ClientConversationsStarted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "client-conversation-load";`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationsStarted</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
+`  readonly type: "client-conversations-started";`
 `}`
 </pre>
 
 A Client Agent started `threshold` conversations.
 
-## `ClientMessageTypeLoad`
+## `ClientMessagesDelivered`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageTypeLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "client-message-type-load";`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessagesDelivered</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
+`  readonly type: "client-messages-delivered";`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
@@ -63,12 +63,12 @@ conversations.
 In a Client Agent’s conversations, `threshold` more instances of the norm
 started than ended.
 
-## `ClientReputation`
+## `ClientAbandonment`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientReputation</span>` {`
-`  readonly type: "client-reputation";`
-`   readonly  `[`usualAbandonment`](#clientreputation-usualabandonment)`: number;`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientAbandonment</span>` {`
+`  readonly type: "client-abandonment";`
+`   readonly  `[`usualAbandonment`](#clientabandonment-usualabandonment)`: number;`
 `}`
 </pre>
 
@@ -76,7 +76,7 @@ A Client Agent abandons far more instances than usual, over all time. Its
 score goes up with each instance it abandons and down with each it completes
 (a threshold random walk).
 
-<div className="reference-member" id="clientreputation-usualabandonment">
+<div className="reference-member" id="clientabandonment-usualabandonment">
 
 `usualAbandonment`
 
@@ -84,11 +84,11 @@ The share of instances that legitimate Client Agents abandon, above 0 and below 
 
 </div>
 
-## `MessageTypeLoad`
+## `TotalMessagesDelivered`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "message-type-load";`
+<span className="reference-keyword">interface</span> <span className="reference-name">TotalMessagesDelivered</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
+`  readonly type: "total-messages-delivered";`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
@@ -130,15 +130,15 @@ A whole number of one or more.
 
 </div>
 
-## `MessageTypeLoadIncrease`
+## `TotalMessagesDeliveredIncrease`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoadIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
-`  readonly type: "message-type-load-increase";`
+<span className="reference-keyword">interface</span> <span className="reference-name">TotalMessagesDeliveredIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
+`  readonly type: "total-messages-delivered-increase";`
 `}`
 </pre>
 
-The count of `message-type-load` increases much faster than usual.
+The count of `total-messages-delivered` increases much faster than usual.
 
 ## `MessageTypeClientsIncrease`
 

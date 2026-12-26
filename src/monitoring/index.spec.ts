@@ -192,18 +192,18 @@ it.prop(
     Effect.gen(function* () {
       const signatures = {
         "client-conversations": {
-          type: "client-conversation-load",
+          type: "client-conversations-started",
           windowHours: windows.client * 24,
           threshold: conversations,
         },
         "client-requests": {
-          type: "client-message-type-load",
+          type: "client-messages-delivered",
           windowHours: windows.client * 24,
           messageType: request,
           threshold: requests,
         },
         requests: {
-          type: "message-type-load",
+          type: "total-messages-delivered",
           windowHours: windows.server * 24,
           messageType: request,
           threshold: requests,
@@ -300,10 +300,10 @@ it.prop(
       }),
       { minLength: 20, maxLength: 80 },
     ),
-    fc.constantFrom(["message-type-load-increase", "requests"] as const, [
-      "message-type-clients-increase",
-      "requesting-clients",
-    ] as const),
+    fc.constantFrom(
+      ["total-messages-delivered-increase", "requests"] as const,
+      ["message-type-clients-increase", "requesting-clients"] as const,
+    ),
     fc.integer({ min: 0, max: 10 }),
     fc.integer({ min: 1, max: 5 }),
     fc.integer({ min: 1, max: 3 }),
@@ -577,7 +577,7 @@ it.prop(
         }
       }
       const signatures = {
-        abuser: { type: "client-reputation", usualAbandonment },
+        abuser: { type: "client-abandonment", usualAbandonment },
       };
       yield* expectAlerts({
         batches,
@@ -804,7 +804,7 @@ it.prop(
       const settings = {
         signatures: {
           "client-requests": {
-            type: "client-message-type-load",
+            type: "client-messages-delivered",
             messageType: request,
             windowHours: 7 * 24,
             threshold: requests,
@@ -854,7 +854,7 @@ it("stores an alert before it asks about the next message", () =>
     });
     const signatures = {
       "client-requests": {
-        type: "client-message-type-load",
+        type: "client-messages-delivered",
         messageType: request,
         windowHours: 1,
         threshold: 1,
