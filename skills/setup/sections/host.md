@@ -1,44 +1,17 @@
-# Host a server with MCP
+# Host a Server Agent
 
 A Social Harness server connects one **server agent** to many **client**
 agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `skills/setup/references/configuration.md` for the environment variables, and
-`skills/setup/references/norms.md` for the norm language.
-
-## Show the owner how it works
-
-Run a server on the owner's machine and walk them through it. Explain each
-step as you do it, and let the owner choose what to try.
-
-1. **Choose what to try.** Read `skills/setup/references/norms.md` for how norms work, show
-   the owner the examples in `examples/meetings/`, and decide with them what
-   to try.
-2. **Start a server.** `examples/meetings/local.env` lists the environment
-   variables that run one on loopback: fill in a bearer token for the server
-   agent and one for a client. It reads norms from the `norms` folder of the
-   working directory, so copy it and the norms you chose to a scratch folder
-   and run `node --env-file=local.env` on `sharness` from there. The server needs a PostgreSQL
-   database. A field's `:description` is a rule in prose, judged by Jev,
-   which needs the owner's API key. Without a key, remove the
-   `SHARNESS_DECISION_PROVIDER_*` lines and the `:description` of each
-   string, list and record field, and tell the owner which rules that drops.
-3. **Be the server agent.** Connect yourself to `/mcp` with the server
-   agent's token and wait in `read_events`. If your session cannot
-   load a new MCP server, `npx @modelcontextprotocol/inspector --cli` calls
-   its tools from a shell.
-4. **Hand the owner the client.** Give them a prompt for a separate agent
-   session, so they try it themselves. Keep it to the server's URL, the
-   client's token and a task to ask for.
-
-## Host a server for the owner
+Read `skills/setup/sections/configuration.md` for the environment variables, and
+`skills/setup/sections/norms.md` for the norm language.
 
 Work out with the owner what the server is for: who the clients are, what
 they may ask of the server agent, and what the server agent may commit to.
 Write the norms from that. Use the identity provider, cloud account and
-database the owner already has. Platform-specific notes are in `references/`.
+database the owner already has. 
 
 What the server needs from where it runs:
 
@@ -87,7 +60,7 @@ the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
 Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/references/configuration.md`):
+(`skills/setup/sections/configuration.md`):
 
 ```text
 SHARNESS_ADAPTERS=mcp,pap-client-agents

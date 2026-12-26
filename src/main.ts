@@ -30,7 +30,7 @@ const HELP_MESSAGE = [
   "Usage: sharness [--help]",
   "",
   "The server reads its configuration from SHARNESS_* environment variables.",
-  "skills/setup/references/configuration.md in this package describes it.",
+  "skills/setup/sections/configuration.md in this package describes it.",
 ].join("\n");
 
 /** Runs the command line, and prints an expected startup failure as one line. */

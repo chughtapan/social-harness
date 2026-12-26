@@ -44,9 +44,9 @@ Content-Type: application/json
 
 | JSON field | Value |
 | --- | --- |
-| `conversationId` | The same PAP conversation ID for both directions. |
-| `id` | The client’s request ID or the server’s reply ID. |
-| `sender` | For a client message, an object with `iss`, `sub` and, when the Session has one, `agent_id` from the verified Session. For a reply, the string `"server"`. |
+| `conversationId` | The conversation’s ID. |
+| `id` | An ID for the message. |
+| `sender` | For a client message, an object with `iss`, `sub` and optionally `agent_id`. For a reply, the string `"server"`. |
 | `message` | The PAP message described above. |
 
 ### Response

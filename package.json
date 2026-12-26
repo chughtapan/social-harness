@@ -30,6 +30,7 @@
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "test:integration": "nx run-many -t test:integration",
+    "test:python": "PYTHONDONTWRITEBYTECODE=1 ${PYTHON:-python3} -m pytest tests/python",
     "lint": "nx run-many -t lint,arch:check,typecheck,lint:dead-code,lint:agent-files",
     "arch:check": "nx run-many -t arch:check",
     "format": "oxfmt .",
@@ -66,7 +67,7 @@
         ]
       },
       "lint": {
-        "command": "eslint src tests/support '*.ts' 'scripts/**/*.ts' --cache --max-warnings=0",
+        "command": "eslint src tests/support skills '*.ts' 'scripts/**/*.ts' --cache --max-warnings=0",
         "inputs": [
           "default",
           "^production",
