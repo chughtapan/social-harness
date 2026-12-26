@@ -17,11 +17,16 @@ import {
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
-import { Effect, type ParseResult, type Redacted, Schema } from "effect";
+import { Config, Effect, Layer, type ParseResult, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
 import { ConversationId, Message } from "./messages.js";
 
 /** Serialize appends so positions follow commit order. */
+const databaseEnvironment = Config.all({
+  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
+  SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
+});
+
 const STORE_LOCK = 1;
 
 /** The payload contains the rest of each event, including its type. */
@@ -138,10 +143,19 @@ export interface Page<T> {
   hasMore: boolean;
 }
 
-/** The PostgreSQL connections that the event store and the adapters share. */
-export function databaseConnections(url: Redacted.Redacted) {
-  return PgClient.layer({ url });
-}
+/** The PostgreSQL connections that the event store and the adapters share, to the database `SHARNESS_DATABASE_URL` names. */
+export const databaseLayer = Layer.unwrapEffect(
+  Effect.map(databaseEnvironment, (variables: DatabaseVariables) =>
+    PgClient.layer({ url: variables.SHARNESS_DATABASE_URL }),
+  ),
+);
+
+/**
+ * Where the events are stored.
+ *
+ * @category Database variables
+ */
+type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 /** Creates the event store on the database, and its table if the database lacks it. */
 export const createEventStore = Effect.fn("createEventStore")(function* () {

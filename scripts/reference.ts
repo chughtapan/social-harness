@@ -26,6 +26,7 @@ const PAGES = {
   Storage: ["Event store"],
   Settings: [
     "Server variables",
+    "Database variables",
     "MCP variables",
     "PAP variables",
     "Decision provider variables",

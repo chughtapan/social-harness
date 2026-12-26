@@ -10,7 +10,6 @@ title: Settings
 <span className="reference-keyword">interface</span> <span className="reference-name">ServerVariables</span>` {`
 `   readonly  `[`SHARNESS_HOST`](#servervariables-sharness_host)`: string;`
 `   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
-`   readonly  `[`SHARNESS_DATABASE_URL`](#servervariables-sharness_database_url)`: Redacted<string>;`
 `   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-client-agents")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
 `   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#servervariables-sharness_infer_message_types)`: boolean;`
@@ -33,14 +32,6 @@ The address to listen on.
 `SHARNESS_PORT`
 
 The port to listen on.
-
-</div>
-
-<div className="reference-member" id="servervariables-sharness_database_url">
-
-`SHARNESS_DATABASE_URL`
-
-A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
 
 </div>
 
@@ -74,6 +65,26 @@ Default false. Whether monitoring infers the message types of a `say`.
 `SHARNESS_PLAIN_TEXT`
 
 Default true. Whether the server publishes the built-in `message` norm.
+
+</div>
+
+## Database variables
+
+### `DatabaseVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">DatabaseVariables</span>` {`
+`   readonly  `[`SHARNESS_DATABASE_URL`](#databasevariables-sharness_database_url)`: Redacted<string>;`
+`}`
+</pre>
+
+Where the events are stored.
+
+<div className="reference-member" id="databasevariables-sharness_database_url">
+
+`SHARNESS_DATABASE_URL`
+
+A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
 
 </div>
 

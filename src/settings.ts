@@ -12,7 +12,6 @@ import {
   Effect,
   Either,
   Layer,
-  Option,
   Order,
   Predicate,
   Record as Records,
@@ -36,8 +35,6 @@ const serverEnvironment = Config.all({
   SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
   /** The port to listen on. */
   SHARNESS_PORT: Config.port("SHARNESS_PORT"),
-  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
-  SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
   /**
    * The adapters to serve, separated by commas: `mcp`, `pap` and
    * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
@@ -71,57 +68,6 @@ const parseJson = Schema.decodeUnknown(Schema.parseJson());
 
 const decodeSignatures = Schema.decodeUnknown(signatureSettings);
 
-const decisionProviderEnvironment = Config.all({
-  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
-  SHARNESS_DECISION_PROVIDER_MODEL: Config.nonEmptyString(
-    "SHARNESS_DECISION_PROVIDER_MODEL",
-  ),
-  /** The provider's API key. */
-  SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
-    Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
-  ),
-  /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
-  SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
-    "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
-  ).pipe(
-    Config.validate({
-      message: "Expected a number from 0.5 to 1",
-      validation: (probability) => probability >= 0.5 && probability <= 1,
-    }),
-    Config.withDefault(undefined),
-  ),
-  /** Default 15000. The time all of one check's requests may take together. */
-  SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
-    "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
-  ).pipe(
-    Config.validate({
-      message: "Expected a positive integer",
-      validation: (milliseconds) => milliseconds > 0,
-    }),
-    Config.withDefault(undefined),
-  ),
-  /** From 1 to 32, default 4. How many checks may ask the provider at once. */
-  SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
-    "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
-  ).pipe(
-    Config.validate({
-      message: "Expected an integer from 1 to 32",
-      validation: (checks) => checks >= 1 && checks <= 32,
-    }),
-    Config.withDefault(undefined),
-  ),
-});
-
-/**
- * The provider that judges the fields a norm describes. Without it, the
- * server blocks a message that includes a described string, list or record field.
- *
- * @category Decision provider variables
- */
-type DecisionProviderVariables = Config.Config.Success<
-  typeof decisionProviderEnvironment
->;
-
 /** The settings the daemon started with. */
 export class Settings extends Context.Tag("Settings")<
   Settings,
@@ -153,18 +99,10 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
     );
   }
   yield* checkSignatures(norms, directory.signatures);
-  const decisionProvider = yield* readDecisionProvider();
-  if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
-    return yield* settingsError(
-      "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
-    );
-  }
   return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
-    databaseUrl: server.SHARNESS_DATABASE_URL,
     adapters: server.SHARNESS_ADAPTERS,
-    decisionProvider,
     inferMessageTypes: server.SHARNESS_INFER_MESSAGE_TYPES,
     norms,
     skill: normsSkill(norms),
@@ -304,31 +242,6 @@ function checkSignatures(
         );
       }
     }
-  });
-}
-
-/** The decision provider's settings, if its model is set. */
-function readDecisionProvider() {
-  return Effect.gen(function* () {
-    const model = yield* read(
-      Config.option(Config.string("SHARNESS_DECISION_PROVIDER_MODEL")),
-    );
-    if (Option.isNone(model)) {
-      return undefined;
-    }
-    const provider: DecisionProviderVariables = yield* read(
-      decisionProviderEnvironment,
-    );
-    return {
-      model: provider.SHARNESS_DECISION_PROVIDER_MODEL,
-      key: provider.SHARNESS_DECISION_PROVIDER_KEY,
-      minimumProbability:
-        provider.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
-      timeoutMilliseconds:
-        provider.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
-      maximumConcurrentChecks:
-        provider.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
-    };
   });
 }
 

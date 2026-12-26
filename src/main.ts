@@ -13,7 +13,15 @@ import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { Config, Console, Effect, Fiber, Layer, Option } from "effect";
+import {
+  Config,
+  ConfigError,
+  Console,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+} from "effect";
 import express, { type Express } from "express";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
@@ -26,10 +34,13 @@ import {
 import { type Conversations, createConversations } from "./conversations.js";
 import {
   createEventStore,
-  databaseConnections,
+  databaseLayer,
   type EventStore,
 } from "./database.js";
-import { jevClient, makeDecisionProvider } from "./decision-provider.js";
+import {
+  decisionProviderLayer,
+  ServerDecisionProvider,
+} from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
 import { startMonitoring } from "./monitoring/index.js";
 import { Settings, settingsLayer, startupError } from "./settings.js";
@@ -77,16 +88,19 @@ function serve() {
   }).pipe(
     Effect.scoped,
     Effect.withSpan("serve"),
-    Effect.provide(database),
+    Effect.provide(Layer.mapError(databaseLayer, databaseError)),
+    Effect.provide(Layer.mapError(decisionProviderLayer, startupError)),
     Effect.provide(Layer.provide(settingsLayer, NodeFileSystem.layer)),
     Effect.provide(spanExport),
   );
 }
 
-/** Connects to the database the settings name. The event store and the adapters share the connections. */
-const database = Layer.unwrapEffect(
-  Effect.map(Settings, ({ databaseUrl }) => databaseConnections(databaseUrl)),
-).pipe(Layer.mapError(databaseUnavailable));
+/** A startup failure that names the database variable to set, or says the database could not be opened. */
+function databaseError(error: unknown) {
+  return ConfigError.isConfigError(error)
+    ? startupError(error)
+    : databaseUnavailable();
+}
 
 function databaseUnavailable() {
   return startupError(
@@ -97,8 +111,8 @@ function databaseUnavailable() {
 /** The rule that has the decision provider judge the fields the norms describe. */
 function firewallRules() {
   return Effect.gen(function* () {
-    const settings = yield* decisionProvider();
-    return [yield* textRuleCheck(settings ?? {})];
+    const provider = yield* ServerDecisionProvider;
+    return [yield* textRuleCheck(provider ?? {})];
   });
 }
 
@@ -109,25 +123,18 @@ function monitorEvents(store: EventStore) {
     if (signatures === undefined) {
       return Effect.never;
     }
-    const typeInference = inferMessageTypes
-      ? yield* decisionProvider()
-      : undefined;
+    const provider = yield* ServerDecisionProvider;
+    if (inferMessageTypes && provider === undefined) {
+      return yield* startupError(
+        "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
+      );
+    }
+    const typeInference = inferMessageTypes ? provider : undefined;
     const monitoring = yield* Effect.mapError(
       startMonitoring(store, norms, signatures, typeInference),
       databaseUnavailable,
     );
     return Fiber.join(monitoring);
-  });
-}
-
-/** The decision provider with its settings, if they are set. */
-function decisionProvider() {
-  return Effect.map(Settings, ({ decisionProvider: settings }) => {
-    if (settings === undefined) {
-      return undefined;
-    }
-    const client = jevClient(settings.key, settings);
-    return { ...settings, provider: makeDecisionProvider(client) };
   });
 }
 
