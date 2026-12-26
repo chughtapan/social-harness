@@ -22,11 +22,7 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
-import {
-  MESSAGE_NORM_DOCUMENT,
-  type Norm,
-  parseNorms,
-} from "../norms/index.js";
+import { MESSAGE_NORM_DOCUMENT, type Norm, parseNorm } from "../norms/index.js";
 import {
   signatureSettings,
   startMonitoring,
@@ -221,16 +217,18 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-const plainText = Either.getOrThrow(parseNorms([MESSAGE_NORM_DOCUMENT]));
+const plainText = [Either.getOrThrow(parseNorm(MESSAGE_NORM_DOCUMENT))];
 
-const booking = Either.getOrThrow(
-  parseNorms([
-    `(norm booking :description "The client requests and the server holds, then confirms.")
+const booking = [
+  Either.getOrThrow(
+    parseNorm(
+      `(norm booking :description "The client requests and the server holds, then confirms.")
 (message request :sender client (effect (start-instance)))
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`,
-  ]),
-);
+    ),
+  ),
+];
 
 it.prop(
   "appends one alert each time the instances a client's requests started in 7 days, and nothing has ended, reach a signature's threshold",

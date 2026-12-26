@@ -11,7 +11,7 @@ import {
   fieldViolations,
   type Instance,
   parseMessage,
-  parseNorms,
+  parseNorm,
   sequenceViolations,
   updateInstance,
 } from "./index.js";
@@ -75,8 +75,8 @@ const permitted = declared.map((step): Step => {
   };
 });
 
-const parses = (...documents: readonly string[]) =>
-  Either.match(parseNorms(documents), {
+const parses = (document: string) =>
+  Either.match(parseNorm(document), {
     onLeft: () => false,
     onRight: () => true,
   });
@@ -85,10 +85,7 @@ type Fields = Readonly<Record<string, unknown>>;
 
 /** Sends messages of the document's norm in turn, and says whether each was allowed. */
 function conversation(document: string) {
-  const [norm] = Either.getOrThrow(parseNorms([document]));
-  if (norm === undefined) {
-    return expect.unreachable("A parsed document has a norm");
-  }
+  const norm = Either.getOrThrow(parseNorm(document));
   let instance: Instance | undefined;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
     const timestamp = seconds * 1000;
@@ -599,25 +596,18 @@ const named = (name: string, description: string) =>
   `(norm ${name} :description ${JSON.stringify(description)}) ; ${name}
 (message say :sender either (effect (start-instance) (end-instance)))`;
 
-it("publishes each document of a server as written with its name and description, and none when two share a name", () => {
+it("parses a document into a norm with its name and description", () => {
   const norm = fc.record({
     name: fc.constantFrom("first", "second", "third", "fourth"),
     description: fc.string({ unit: "grapheme" }),
   });
   fc.assert(
-    fc.property(fc.array(norm, { maxLength: 4 }), (norms) => {
-      const documents = norms.map(({ name, description }) =>
-        named(name, description),
-      );
-      const published = parseNorms(documents);
-      const unique =
-        norms.length > 0 &&
-        new Set(norms.map(({ name }) => name)).size === norms.length;
-      expect(Either.getOrUndefined(published)).toEqual(
-        unique
-          ? norms.map((each): unknown => expect.objectContaining(each))
-          : undefined,
-      );
+    fc.property(norm, ({ name, description }) => {
+      const parsed = parseNorm(named(name, description));
+      expect(Either.getOrUndefined(parsed)).toMatchObject({
+        name,
+        description,
+      });
     }),
   );
 });

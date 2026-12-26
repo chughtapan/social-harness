@@ -10,6 +10,7 @@ import {
   Context,
   Data,
   Effect,
+  Either,
   Layer,
   Option,
   Order,
@@ -18,11 +19,7 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import {
-  MESSAGE_NORM_DOCUMENT,
-  normsSkill,
-  parseNorms,
-} from "./norms/index.js";
+import { MESSAGE_NORM_DOCUMENT, normsSkill, parseNorm } from "./norms/index.js";
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -131,7 +128,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       : yield* readDirectory(resolve(path));
   const builtIn = server.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM_DOCUMENT] : [];
   const norms = yield* Effect.mapError(
-    parseNorms([...builtIn, ...normDocuments]),
+    parseDocuments([...builtIn, ...normDocuments]),
     (reason) => settingsError(`The norms are invalid: ${reason}`),
   );
   const decisionProvider = yield* readDecisionProvider();
@@ -168,6 +165,22 @@ export function startupError(error: string | ConfigError.ConfigError) {
 }
 
 /** A startup failure that says `message`. */
+/** Parses the norm documents of the server, in order. Fails if one has an error, there is none, or two name the same norm. */
+function parseDocuments(documents: readonly string[]) {
+  return Either.gen(function* () {
+    const norms = yield* Either.all(documents.map(parseNorm));
+    if (norms.length === 0) {
+      return yield* Either.left("there is no norm document");
+    }
+    const names = norms.map((norm) => norm.name);
+    const repeated = names.find((name, index) => names.indexOf(name) !== index);
+    if (repeated !== undefined) {
+      return yield* Either.left(`two documents name the norm ${repeated}`);
+    }
+    return norms;
+  });
+}
+
 function settingsError(message: string) {
   return new SettingsError({ message });
 }

@@ -18,7 +18,7 @@ import { createEventStore } from "../../src/database.js";
 import {
   MESSAGE_NORM_DOCUMENT,
   normsSkill,
-  parseNorms,
+  parseNorm,
 } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
@@ -44,7 +44,9 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
   const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
-  const norms = Either.getOrThrow(parseNorms(documents));
+  const norms = documents.map((document) =>
+    Either.getOrThrow(parseNorm(document)),
+  );
   const skill = normsSkill(norms);
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* createConversations(store, norms, rules);

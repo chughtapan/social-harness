@@ -1,5 +1,5 @@
 /**
- * @file Parses norm documents into norms: reads the text of each document,
+ * @file Parses a norm document into a norm: reads the text of the document,
  * then checks that the norm is well formed.
  *
  * The well-formedness checks work on the norm, not on its text. They guarantee
@@ -98,29 +98,11 @@ const FORMAT = symbolValue(
 const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
-/** Parses the norm documents of one server into its norms, in document order. Fails with the first error. */
-export function parseNorms(
-  documents: readonly string[],
-): Either.Either<readonly Norm[], string> {
-  return Either.gen(function* () {
-    const norms = yield* Either.all(documents.map(parseNorm));
-    if (norms.length === 0) {
-      return yield* Either.left("there is no norm document");
-    }
-    const names = norms.map((norm) => norm.name);
-    const repeated = names.find((name, index) => names.indexOf(name) !== index);
-    if (repeated !== undefined) {
-      return yield* Either.left(`two documents name the norm ${repeated}`);
-    }
-    return norms;
-  });
-}
-
 /**
  * Parses a norm document: one `norm` clause followed by one `message` clause
- * per message type. Fails if the norm is not well formed.
+ * per message type. Fails with the first error in the document or the norm.
  */
-function parseNorm(document: string): OrError<Norm> {
+export function parseNorm(document: string): OrError<Norm> {
   return Either.gen(function* () {
     const expressions = yield* readSExpressions(document);
     const clauses = yield* Either.all(expressions.map(parseClause));

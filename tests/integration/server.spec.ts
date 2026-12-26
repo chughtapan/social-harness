@@ -44,6 +44,8 @@ it(
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("nested/REVISION", "r1\n");
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
+      yield* write("repeated/norms/first.lisp", describedNorm);
+      yield* write("repeated/norms/second.lisp", describedNorm);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       const directory = (name: string) => ({
         SHARNESS_DIRECTORY: join(sharnessd.directory, name),
@@ -62,6 +64,7 @@ it(
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("broken"), "The norms are invalid"],
+        [directory("repeated"), "two documents name the norm ping"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
         [directory("unsigned"), "signatures directory"],
       ];

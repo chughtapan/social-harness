@@ -8,7 +8,7 @@
 export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server parses its norm documents once, at startup. */
-export { parseNorms } from "./parser.js";
+export { parseNorm } from "./parser.js";
 
 /** The norms skill both adapters publish. */
 export { type NormsSkill, normsSkill } from "./skill.js";
