@@ -9,7 +9,6 @@ import {
 import { Effect, identity, Redacted } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
-import { MESSAGE_NORM_DOCUMENT } from "../../src/norms/index.js";
 import { callTool, messagesOf, say, send } from "../support/host.js";
 import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
@@ -88,8 +87,8 @@ it(
       const shown = yield* callTool(server, "read_skill", {
         uri: "skill://norms/SKILL.md",
       });
-      expect(shown.text).toContain(describedNorm.trim());
-      expect(shown.text).toContain(MESSAGE_NORM_DOCUMENT);
+      expect(shown.text).toContain("One polite question.");
+      expect(shown.text).toContain("## message");
 
       const occupied = yield* sharnessd.startupFailure(served);
       expect(occupied.exitCode).toBe(1);

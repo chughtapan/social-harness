@@ -13,7 +13,7 @@
 
 import { Clock, Effect, Record as Records, Schedule } from "effect";
 import type { BaseEvent, EventStore } from "../database.js";
-import type { CompiledNorm } from "../norms/index.js";
+import type { Norm } from "../norms/index.js";
 import type { SignatureName, SignatureSettings } from "./signatures.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
 import { createObservationReader } from "./observations.js";
@@ -36,7 +36,7 @@ const PAUSE = "1 second";
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
-  norms: readonly CompiledNorm[],
+  norms: readonly Norm[],
   signatures: SignatureSettings,
   typeInference?: TypeInferenceSettings,
 ) {

@@ -23,10 +23,10 @@ import {
   signatureSettings,
 } from "./monitoring/index.js";
 import {
-  type CompiledNorm,
   compileNorms,
   findMessageType,
   MESSAGE_NORM_DOCUMENT,
+  type Norm,
   normsSkill,
 } from "./norms/index.js";
 
@@ -273,7 +273,7 @@ function readSignatures(directory: string) {
 
 /** Fails if a signature names a norm or message type that is not published. */
 function checkSignatures(
-  norms: readonly CompiledNorm[],
+  norms: readonly Norm[],
   signatures: SignatureSettings = {},
 ) {
   return Effect.gen(function* () {

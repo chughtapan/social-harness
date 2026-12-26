@@ -6,11 +6,9 @@ import type {
   Condition,
   Fact,
   Facts,
-  FactState,
   MessageType,
   MessageTypeName,
   Norm,
-  NormName,
   Test,
   Value,
 } from "./norm.js";
@@ -89,7 +87,7 @@ export function findMessageType(
 export interface Instance {
   readonly norm: Norm;
   readonly facts: Facts;
-  /** How many messages of each type the instance has accepted. */
+  /** How many messages of each type the instance has permitted. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
@@ -104,51 +102,48 @@ export function updateInstance(
   instance?: Instance,
 ): Instance | undefined {
   const { norm, messageType } = message.header;
-  const context = contextOf(message, instance);
-  const next = nextState(messageType, context);
-  return next && { norm, ...next };
-}
-
-/** A message and the instance it is checked against. */
-export interface Context {
-  readonly sender: "client" | "server";
-  /** The message’s fields other than `norm` and `type`. */
-  readonly content: Readonly<Record<string, unknown>>;
-  /** When the message is checked, in Unix milliseconds. */
-  readonly timestamp: number;
-  /** The active instance of the message’s norm, if there is one. */
-  readonly instance?: InstanceState;
-}
-
-/** The facts and message counts of an active instance. */
-export interface InstanceState {
-  readonly facts: Facts;
-  /** How many messages of each type the instance has accepted. */
-  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
+  const { name, effect } = messageType;
+  if (effect?.endInstance) {
+    return undefined;
+  }
+  const { timestamp } = message;
+  const facts = new Map(instance?.facts);
+  for (const fact of effect?.clearFacts ?? []) {
+    facts.delete(fact);
+  }
+  for (const [fact, source] of Records.toEntries(effect?.setFacts ?? {})) {
+    const value = source === true ? true : valueOf(source, message, facts);
+    facts.set(fact, { value, timestamp });
+  }
+  const messageCounts = new Map(instance?.messageCounts);
+  const earlierCount = messageCounts.get(name) ?? 0;
+  messageCounts.set(name, earlierCount + 1);
+  return { norm, facts, messageCounts };
 }
 
 /**
- * Returns why the instance does not permit the message, apart from its
- * fields: its sender, whether it starts an instance, its limit and the parts
- * of its precondition that are not met. Returns nothing if the message is
- * permitted.
+ * Returns each way the message breaks what its norm permits in the instance,
+ * apart from its fields: its sender, whether it starts an instance, its limit
+ * and the parts of its precondition that do not hold. Returns nothing if the
+ * norm permits the message.
  */
-export function sequenceErrors(
-  norm: NormName,
-  { name, sender, effect, maxPerInstance, precondition }: MessageType,
-  context: Context,
+export function sequenceViolations(
+  message: ParsedMessage,
+  instance?: Instance,
 ): readonly string[] {
-  if (sender !== "either" && sender !== context.sender) {
-    return [`The ${context.sender} may not send this message type.`];
+  const { norm, messageType, sender } = message.header;
+  const { name, effect, maxPerInstance, precondition } = messageType;
+  if (messageType.sender !== "either" && messageType.sender !== sender) {
+    return [`The ${sender} may not send this message type.`];
   }
   const starts = effect?.startInstance === true;
-  if (context.instance === undefined) {
-    return starts ? [] : [`Start a ${norm} instance first.`];
+  if (instance === undefined) {
+    return starts ? [] : [`Start a ${norm.name} instance first.`];
   }
   if (starts) {
-    return [`The conversation already has an active ${norm} instance.`];
+    return [`The conversation already has an active ${norm.name} instance.`];
   }
-  const count = context.instance.messageCounts.get(name) ?? 0;
+  const count = instance.messageCounts.get(name) ?? 0;
   if (maxPerInstance !== undefined && count >= maxPerInstance) {
     return [
       `This instance allows at most ${maxPerInstance} messages of this type.`,
@@ -157,30 +152,7 @@ export function sequenceErrors(
   if (precondition === undefined) {
     return [];
   }
-  return unmet(precondition, context);
-}
-
-/** Returns the instance after a permitted message, or nothing if the message ended it. */
-export function nextState(
-  { name, effect }: MessageType,
-  context: Context,
-): InstanceState | undefined {
-  if (effect?.endInstance) {
-    return undefined;
-  }
-  const { instance, timestamp } = context;
-  const facts = new Map(instance?.facts);
-  for (const fact of effect?.clearFacts ?? []) {
-    facts.delete(fact);
-  }
-  for (const [fact, source] of Records.toEntries(effect?.setFacts ?? {})) {
-    const value = source === true ? true : valueOf(source, context);
-    facts.set(fact, { value, timestamp });
-  }
-  const messageCounts = new Map(instance?.messageCounts);
-  const earlierCount = messageCounts.get(name) ?? 0;
-  messageCounts.set(name, earlierCount + 1);
-  return { facts, messageCounts };
+  return preconditionViolations(precondition, message, instance.facts);
 }
 
 /** The facts a test reads. */
@@ -206,19 +178,15 @@ export function valuesIn(test: Test): readonly Value[] {
   return test.subset;
 }
 
-/** The message beside the instance it is checked against. */
-function contextOf(
-  { header, content, timestamp }: ParsedMessage,
-  instance?: Instance,
-): Context {
-  return { sender: header.sender, content, timestamp, instance };
-}
-
 /** Each requirement of a condition that the message fails, in words. A requirement that reads a missing value could go either way, and is not listed. */
-function unmet(condition: Condition, context: Context): readonly string[] {
+function preconditionViolations(
+  condition: Condition,
+  message: ParsedMessage,
+  facts: Facts,
+): readonly string[] {
   const parts = "and" in condition ? condition.and : [condition];
   const unmetParts = parts.filter(
-    (part) => evaluateCondition(part, context) === false,
+    (part) => evaluateCondition(part, message, facts) === false,
   );
   return unmetParts.map(
     (part) => `This message requires that ${describeCondition(part)}.`,
@@ -228,30 +196,32 @@ function unmet(condition: Condition, context: Context): readonly string[] {
 /** Whether the condition holds, or undefined when it could go either way. */
 function evaluateCondition(
   condition: Condition,
-  context: Context,
+  message: ParsedMessage,
+  facts: Facts,
 ): boolean | undefined {
   if ("and" in condition) {
-    return evaluateParts(condition.and, context, false);
+    return evaluateParts(condition.and, false, message, facts);
   }
   if ("or" in condition) {
-    return evaluateParts(condition.or, context, true);
+    return evaluateParts(condition.or, true, message, facts);
   }
   if ("not" in condition) {
-    const result = evaluateCondition(condition.not, context);
+    const result = evaluateCondition(condition.not, message, facts);
     return result === undefined ? undefined : !result;
   }
-  return testPasses(condition, context);
+  return testHolds(condition, message, facts);
 }
 
 /** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
 function evaluateParts(
   parts: readonly Condition[],
-  context: Context,
   decisive: boolean,
+  message: ParsedMessage,
+  facts: Facts,
 ): boolean | undefined {
   let result: boolean | undefined = !decisive;
   for (const part of parts) {
-    const partResult = evaluateCondition(part, context);
+    const partResult = evaluateCondition(part, message, facts);
     if (partResult === decisive) {
       return decisive;
     }
@@ -263,12 +233,16 @@ function evaluateParts(
 }
 
 /**
- * Whether a test passes. A test fails when a fact it reads is not set. It is
+ * Whether a test holds. A test does not hold when a fact it reads is not set. It is
  * undefined when a value it reads is missing, so that it could go either
  * way, unless both of its operands are the same field or fact.
  */
-function testPasses(test: Test, context: Context): boolean | undefined {
-  const states = factsIn(test).map((fact) => stateOf(fact, context));
+function testHolds(
+  test: Test,
+  message: ParsedMessage,
+  facts: Facts,
+): boolean | undefined {
+  const states = factsIn(test).map((fact) => facts.get(fact));
   if (states.includes(undefined)) {
     return false;
   }
@@ -276,7 +250,7 @@ function testPasses(test: Test, context: Context): boolean | undefined {
     return true;
   }
   if ("elapsed" in test) {
-    return hasElapsed(test.elapsed.fact, context);
+    return hasElapsed(test.elapsed.fact, message, facts);
   }
   if ("equals" in test && isDeepStrictEqual(...test.equals)) {
     return true;
@@ -284,7 +258,9 @@ function testPasses(test: Test, context: Context): boolean | undefined {
   if ("subset" in test && isDeepStrictEqual(...test.subset)) {
     return true;
   }
-  const [left, right] = valuesIn(test).map((item) => valueOf(item, context));
+  const [left, right] = valuesIn(test).map((item) =>
+    valueOf(item, message, facts),
+  );
   if (left === undefined || right === undefined) {
     return undefined;
   }
@@ -298,33 +274,32 @@ function testPasses(test: Test, context: Context): boolean | undefined {
 }
 
 /** Whether the seconds a set fact holds have passed since it was set, or undefined when its value is missing. */
-function hasElapsed(fact: Fact, context: Context): boolean | undefined {
-  const state = stateOf(fact, context);
+function hasElapsed(
+  fact: Fact,
+  message: ParsedMessage,
+  facts: Facts,
+): boolean | undefined {
+  const state = facts.get(fact);
   if (state?.value === undefined) {
     return undefined;
   }
   const { value, timestamp } = state;
   return (
-    typeof value === "number" && context.timestamp >= timestamp + value * 1000
+    typeof value === "number" && message.timestamp >= timestamp + value * 1000
   );
 }
 
-/** The fact in the instance, or nothing if it is not set. */
-function stateOf(fact: Fact, { instance }: Context): FactState | undefined {
-  return instance?.facts.get(fact);
-}
-
 /** The value in the message or instance. A fact that is not set has none. */
-function valueOf(item: Value, context: Context): unknown {
+function valueOf(item: Value, message: ParsedMessage, facts: Facts): unknown {
   if ("field" in item) {
-    return Object.hasOwn(context.content, item.field)
-      ? context.content[item.field]
+    return Object.hasOwn(message.content, item.field)
+      ? message.content[item.field]
       : undefined;
   }
   if ("fact" in item) {
-    return stateOf(item.fact, context)?.value;
+    return facts.get(item.fact)?.value;
   }
-  const { sender } = context;
+  const { sender } = message.header;
   const recipient = sender === "server" ? "client" : "server";
   return item.participant === "sender" ? sender : recipient;
 }

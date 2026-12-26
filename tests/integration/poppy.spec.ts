@@ -122,7 +122,7 @@ it(
         return yield* response.text;
       });
       const skill = yield* Effect.provide(readSkill, FetchHttpClient.layer);
-      expect(skill).toContain("(norm message");
+      expect(skill).toContain("## message");
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

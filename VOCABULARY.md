@@ -50,7 +50,30 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | context | What a function is given about the work in hand | env, state |
 | concurrency limit | How many checks may ask the decision provider at once | permits |
 
-## Still to settle
+## Norms
 
+| Word | Means | Not |
+| --- | --- | --- |
+| norm document | The text a norm is compiled from | source, definition, spec |
+| clause | One bracketed piece of a norm document, such as `(field topic :type string)` | line, declaration, form |
+| node | A clause after its first word: its name, its attributes and the clauses inside it | record, entry |
+| attribute | A `:key value` pair of a clause | pair, option, property |
+| parse | Turn a norm document into a norm, or a message into its header and content | read, decode, load |
+| compile | Parse a norm document and check that the norm is well formed | publish, build |
+| error | What is wrong with a norm document. Never about a message | reason, rule, feedback |
+| message type | One kind of message a norm defines | bare `message`, bare `type` |
+| field type | What a field holds: `string`, `integer`, `number`, `boolean`, `list` or `record` | bare `type` |
+| content | A message's fields other than `norm` and `type` | fields, body, payload |
+| fact | A named value an instance holds | variable, flag, state |
+| condition | What must hold for a norm to permit a message. A condition holds or does not | passes, is met, is true |
+| test | A condition that contains no other condition | atom, check |
+| permit | What a norm does for a message in an instance. The firewall allows; a norm permits | allow, accept |
+| violation | One way a message breaks what its norm permits, as a sentence. The violations of a blocked message are its feedback | error, problem, issue |
+| sequence | The messages of one instance, in order | flow, order, protocol |
+
+The error texts of a norm document say "declaration" for a clause; an
+operator sees them, so they are fixed.
+
+## Still to settle
 
 Nothing at present.

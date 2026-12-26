@@ -28,7 +28,7 @@ const BOUNDS = {
   record: [],
 } as const;
 
-type TypeName = keyof typeof BOUNDS;
+type FieldType = keyof typeof BOUNDS;
 
 /** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. */
 const RESERVED = ["type", "sender", "recipient"];
@@ -69,7 +69,7 @@ const SENDER = symbolValue("client, server or either", isSender);
 
 const TYPE = symbolValue(
   "string, integer, number, boolean, list or record",
-  (text): text is TypeName => Object.hasOwn(BOUNDS, text),
+  (text): text is FieldType => Object.hasOwn(BOUNDS, text),
 );
 
 const FORMAT = symbolValue(
@@ -81,8 +81,8 @@ const FORMAT = symbolValue(
 const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
-/** Parses a norm document: one `norm` line followed by one `message` line per message type. */
-export function parseNorm(document: string): Parsed<Norm> {
+/** Parses a norm document: one `norm` clause followed by one `message` clause per message type. */
+export function parseNorm(document: string): OrError<Norm> {
   return Either.gen(function* () {
     const expressions = yield* readSExpressions(document);
     const clauses = yield* Either.all(expressions.map(parseClause));
@@ -107,15 +107,15 @@ export function parseNorm(document: string): Parsed<Norm> {
   });
 }
 
-/** A parse result: the value, or an error message. */
-type Parsed<A> = Either.Either<A, string>;
+/** A value, or the error that kept the document from giving one. */
+type OrError<A> = Either.Either<A, string>;
 
 /**
- * Parses a `message` line: its name, its sender and limit, its fields, and
- * at most one precondition and one effect. Fails if the line breaks a rule
- * that it alone decides.
+ * Parses a `message` clause: its name, its sender and limit, its fields, and
+ * at most one precondition and one effect. Fails with the first error the
+ * clause shows on its own.
  */
-function parseMessageType(clause: Clause): Parsed<MessageType> {
+function parseMessageType(clause: Clause): OrError<MessageType> {
   return Either.gen(function* () {
     const node = yield* parseNode(clause);
     yield* checkAttributes(node, [":sender", ":max-per-instance"]);
@@ -170,10 +170,10 @@ function parseMessageType(clause: Clause): Parsed<MessageType> {
   });
 }
 
-/** One bracketed clause, such as `(field topic :type string)`: its first word and the items after it. */
+/** One bracketed clause, such as `(field topic :type string)`: its first word and the parts after it. */
 interface Clause {
   readonly firstWord: string;
-  readonly items: readonly SExpression[];
+  readonly parts: readonly SExpression[];
 }
 
 /** A symbol, a quoted string or a list. */
@@ -196,12 +196,12 @@ function clausesOf(
 }
 
 /** Parses `(precondition condition)`. */
-function parsePrecondition({ items }: Clause): Parsed<Condition> {
-  return parseOperand("precondition", items, parseCondition);
+function parsePrecondition({ parts }: Clause): OrError<Condition> {
+  return parseOperand("precondition", parts, parseCondition);
 }
 
 /** Parses a condition: a fact’s name, or an operator applied to conditions or values. */
-function parseCondition(expression: SExpression): Parsed<Condition> {
+function parseCondition(expression: SExpression): OrError<Condition> {
   return Either.gen(function* () {
     if (expression.kind !== "list") {
       const fact = yield* parseFact(expression);
@@ -267,7 +267,7 @@ function parseCondition(expression: SExpression): Parsed<Condition> {
 function parseConditions(
   operator: string,
   operands: readonly SExpression[],
-): Parsed<readonly Condition[]> {
+): OrError<readonly Condition[]> {
   if (operands.length === 0) {
     return Either.left(`${operator} takes at least one condition.`);
   }
@@ -278,8 +278,8 @@ function parseConditions(
 function parseOperand<A>(
   operator: string,
   [operand, ...rest]: readonly SExpression[],
-  parse: (expression: SExpression) => Parsed<A>,
-): Parsed<A> {
+  parse: (expression: SExpression) => OrError<A>,
+): OrError<A> {
   if (operand === undefined || rest.length > 0) {
     return Either.left(`${operator} takes one operand.`);
   }
@@ -290,9 +290,9 @@ function parseOperand<A>(
 function parseOperandPair<A, B>(
   operator: string,
   [left, right, ...rest]: readonly SExpression[],
-  parseLeft: (expression: SExpression) => Parsed<A>,
-  parseRight: (expression: SExpression) => Parsed<B>,
-): Parsed<readonly [A, B]> {
+  parseLeft: (expression: SExpression) => OrError<A>,
+  parseRight: (expression: SExpression) => OrError<B>,
+): OrError<readonly [A, B]> {
   if (left === undefined || right === undefined || rest.length > 0) {
     return Either.left(`${operator} compares two values.`);
   }
@@ -300,7 +300,7 @@ function parseOperandPair<A, B>(
 }
 
 /** Parses a value that can be a list: a field or a fact. */
-function parseList(expression: SExpression): Parsed<ListValue> {
+function parseList(expression: SExpression): OrError<ListValue> {
   return Either.gen(function* () {
     const value = yield* parseValue(expression);
     if ("participant" in value) {
@@ -310,10 +310,10 @@ function parseList(expression: SExpression): Parsed<ListValue> {
   });
 }
 
-/** Parses `(effect ...)`, whose items start or end the instance and set or clear facts. */
-function parseEffect({ items }: Clause): Parsed<Effect> {
+/** Parses `(effect ...)`, whose parts start or end the instance and set or clear facts. */
+function parseEffect({ parts }: Clause): OrError<Effect> {
   return Either.gen(function* () {
-    const changes = yield* Either.all(items.map(parseEffectChange));
+    const changes = yield* Either.all(parts.map(parseEffectChange));
     // Parentheses keep an item without a fact apart from a fact of that name.
     const changed = changes.map(({ fact, kind }) => fact ?? `(${kind})`);
     if (hasDuplicates(changed)) {
@@ -357,10 +357,10 @@ type EffectChange =
     };
 
 /** Parses `(start-instance)`, `(end-instance)`, `(clear fact)`, `(set fact)` or `(set fact ?value)`. */
-function parseEffectChange(expression: SExpression): Parsed<EffectChange> {
+function parseEffectChange(expression: SExpression): OrError<EffectChange> {
   return Either.gen(function* () {
-    const items = expression.kind === "list" ? expression.values : [];
-    const [head, name, value, ...rest] = items;
+    const parts = expression.kind === "list" ? expression.values : [];
+    const [head, name, value, ...rest] = parts;
     const kind = symbolText(head);
     if ((kind === "start-instance" || kind === "end-instance") && !name) {
       return { kind };
@@ -386,7 +386,7 @@ function parseEffectChange(expression: SExpression): Parsed<EffectChange> {
 }
 
 /** Parses a value: `?sender` and `?recipient` are the message’s agents, any other `?name` is a field, and a bare name is a fact. */
-function parseValue(expression: SExpression): Parsed<Value> {
+function parseValue(expression: SExpression): OrError<Value> {
   return Either.gen(function* () {
     const name = symbolText(expression);
     if (name === "?sender") {
@@ -407,7 +407,7 @@ function parseValue(expression: SExpression): Parsed<Value> {
 function parseName<A extends string>(
   schema: Schema.Schema<A, string>,
   name?: string,
-): Parsed<A> {
+): OrError<A> {
   const decoded = Schema.decodeUnknownEither(schema)(name);
   return Either.mapLeft(
     decoded,
@@ -417,7 +417,7 @@ function parseName<A extends string>(
 }
 
 /** Parses a fact's name. */
-function parseFact(expression?: SExpression): Parsed<Fact> {
+function parseFact(expression?: SExpression): OrError<Fact> {
   const name = symbolText(expression);
   if (!isFact(name)) {
     return Either.left("Name a fact here.");
@@ -425,21 +425,22 @@ function parseFact(expression?: SExpression): Parsed<Fact> {
   return Either.right(name);
 }
 
-/** One bracketed line after its first word: its name, its `:key value` pairs and its clauses. */
+/** A clause after its first word: its name, its attributes and the clauses inside it. */
 interface Node {
-  /** A `norm`, `message` or `field` line has a name. An `item` line has none. */
+  /** A `norm`, `message` or `field` clause has a name. An `item` clause has none. */
   readonly name?: string;
+  /** Each `:key value` pair, by key. */
   readonly attributes: ReadonlyMap<string, SExpression>;
-  /** Every item outside the name and the pairs. */
+  /** Every part that is neither the name nor an attribute. */
   readonly clauses: readonly SExpression[];
 }
 
-/** Parses `field` lines into the JSON Schema of an object that has exactly those fields. */
+/** Parses `field` clauses into the JSON Schema of an object that has exactly those fields. */
 function parseFields(
-  lines: readonly Node[],
-): Parsed<JSONSchema.JsonSchema7Object> {
+  nodes: readonly Node[],
+): OrError<JSONSchema.JsonSchema7Object> {
   return Either.gen(function* () {
-    const fields = yield* Either.all(lines.map(parseField));
+    const fields = yield* Either.all(nodes.map(parseField));
     const requiredFields = fields.filter(({ optional }) => !optional);
     const required = requiredFields.map(({ name }) => name);
     const schemas = fields.map(({ name, schema }) => [name, schema] as const);
@@ -454,10 +455,10 @@ function parseFields(
 }
 
 /**
- * Parses a `field` line: its name, whether it is optional, its description
+ * Parses a `field` clause: its name, whether it is optional, its description
  * and its shape. A field may not be named `norm`.
  */
-function parseField(node: Node): Parsed<Field> {
+function parseField(node: Node): OrError<Field> {
   return Either.gen(function* () {
     if (node.name === "norm") {
       return yield* Either.left("Give the field a name other than 'norm'.");
@@ -479,9 +480,9 @@ interface Field {
 }
 
 /**
- * Parses the shape a `field` or `item` line gives into its JSON Schema: its
+ * Parses the shape a `field` or `item` clause gives into its JSON Schema: its
  * type, the bounds and format that type accepts, a record's fields and a
- * list's item. `also` lists the other attributes the line may carry.
+ * list's item. `also` lists the other attributes the clause may carry.
  *
  * All bounds are inclusive. A string's bounds count code points and a list's
  * count items. A record contains fields, a list at most one item, and other
@@ -491,7 +492,7 @@ interface Field {
 function parseShape(
   node: Node,
   also: readonly string[],
-): Parsed<JSONSchema.JsonSchema7> {
+): OrError<JSONSchema.JsonSchema7> {
   return Either.gen(function* () {
     const type = yield* requireAttribute(node, ":type", TYPE);
     const clauses = yield* parseClauses(node);
@@ -543,8 +544,8 @@ function parseShape(
   });
 }
 
-/** Parses an `item` line into the JSON Schema of each item of its list. */
-function parseItem(clause: Clause): Parsed<JSONSchema.JsonSchema7> {
+/** Parses an `item` clause into the JSON Schema of each item of its list. */
+function parseItem(clause: Clause): OrError<JSONSchema.JsonSchema7> {
   return Either.gen(function* () {
     const node = yield* parseNode(clause);
     return yield* parseShape(node, []);
@@ -552,13 +553,13 @@ function parseItem(clause: Clause): Parsed<JSONSchema.JsonSchema7> {
 }
 
 /**
- * Parses the `field` lines inside a record into the record's JSON Schema.
+ * Parses the `field` clauses inside a record into the record's JSON Schema.
  * The fields have distinct names and no descriptions, because a description
  * covers a top-level field as a whole.
  */
 function parseRecord(
   clauses: readonly Clause[],
-): Parsed<JSONSchema.JsonSchema7Object> {
+): OrError<JSONSchema.JsonSchema7Object> {
   return Either.gen(function* () {
     const fields = yield* Either.all(clauses.map(parseNode));
     const names = fields.map(({ name }) => name);
@@ -575,7 +576,7 @@ function parseRecord(
 }
 
 /** Whether a type takes these clauses: fields in a record, at most one item in a list, and none in any other type. */
-function takesClauses(type: TypeName, clauses: readonly Clause[]): boolean {
+function takesClauses(type: FieldType, clauses: readonly Clause[]): boolean {
   if (type === "record") {
     return clauses.every(({ firstWord }) => firstWord === "field");
   }
@@ -585,7 +586,7 @@ function takesClauses(type: TypeName, clauses: readonly Clause[]): boolean {
 }
 
 /** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
-function areBounds(type: TypeName, low?: number, high?: number): boolean {
+function areBounds(type: FieldType, low?: number, high?: number): boolean {
   if (low !== undefined && high !== undefined && low > high) {
     return false;
   }
@@ -601,61 +602,61 @@ function isPositiveInteger(value: number): boolean {
 }
 
 /** Parses the node's clauses. Fails if one is not bracketed or does not start with a word. */
-function parseClauses({ clauses }: Node): Parsed<readonly Clause[]> {
+function parseClauses({ clauses }: Node): OrError<readonly Clause[]> {
   return Either.all(clauses.map(parseClause));
 }
 
-/** Parses a bracketed clause into its first word and the items after it. */
-function parseClause(expression: SExpression): Parsed<Clause> {
+/** Parses a bracketed clause into its first word and the parts after it. */
+function parseClause(expression: SExpression): OrError<Clause> {
   if (expression.kind !== "list") {
     return Either.left("Expected a parenthesized declaration.");
   }
-  const [head, ...items] = expression.values;
+  const [head, ...parts] = expression.values;
   if (head?.kind !== "symbol") {
     return Either.left("A declaration starts with a symbol.");
   }
-  return Either.right({ firstWord: head.value, items });
+  return Either.right({ firstWord: head.value, parts });
 }
 
 /**
  * Parses a clause into its node. The name of a `norm`, `message` or `field`
- * line comes straight after its first word, and the rest of any line is
- * `:key value` pairs and clauses. Fails if such a line has no name.
+ * clause comes straight after its first word, and the rest of any clause is
+ * attributes and clauses. Fails if such a clause has no name.
  */
-function parseNode({ firstWord, items }: Clause): Parsed<Node> {
+function parseNode({ firstWord, parts }: Clause): OrError<Node> {
   const isNamed = firstWord !== "item";
-  const name = isNamed ? symbolText(items[0]) : undefined;
+  const name = isNamed ? symbolText(parts[0]) : undefined;
   if (isNamed && (name === undefined || name.startsWith(":"))) {
     return Either.left("The declaration needs a name.");
   }
   const attributes = new Map<string, SExpression>();
   const clauses: SExpression[] = [];
-  for (let index = isNamed ? 1 : 0; index < items.length; index += 1) {
-    const item = items[index];
-    if (item === undefined) {
+  for (let index = isNamed ? 1 : 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (part === undefined) {
       continue;
     }
-    if (!isAttributeKey(item)) {
-      clauses.push(item);
+    if (!isAttributeKey(part)) {
+      clauses.push(part);
       continue;
     }
-    const key = item.value;
-    const value = items[index + 1];
+    const key = part.value;
+    const value = parts[index + 1];
     if (value === undefined || isAttributeKey(value) || attributes.has(key)) {
       return Either.left(
         "Each attribute needs one value and must appear once.",
       );
     }
     attributes.set(key, value);
-    // The next item is this attribute's value.
+    // The next part is this attribute's value.
     index += 1;
   }
   return Either.right({ name, attributes, clauses });
 }
 
-/** Whether an item is an attribute's key, such as `:type`. */
-function isAttributeKey(item: SExpression): item is SymbolExpression {
-  return item.kind === "symbol" && item.value.startsWith(":");
+/** Whether a part is an attribute's key, such as `:type`. */
+function isAttributeKey(part: SExpression): part is SymbolExpression {
+  return part.kind === "symbol" && part.value.startsWith(":");
 }
 
 /** Fails if the node has an attribute outside `allowed`, which catches a misspelled attribute. */
@@ -676,7 +677,7 @@ function parseAttribute<A>(
   node: Node,
   key: string,
   value: AttributeValue<A>,
-): Parsed<A | undefined> {
+): OrError<A | undefined> {
   if (!node.attributes.has(key)) {
     return Either.right(undefined);
   }
@@ -688,7 +689,7 @@ function requireAttribute<A>(
   node: Node,
   key: string,
   { takes, parse }: AttributeValue<A>,
-): Parsed<A> {
+): OrError<A> {
   const expression = node.attributes.get(key);
   const value = expression && parse(expression);
   if (value === undefined) {
@@ -721,7 +722,7 @@ function symbolText(expression?: SExpression): string | undefined {
  *
  * A `;` starts a comment that runs to the end of the line.
  */
-function readSExpressions(text: string): Parsed<readonly SExpression[]> {
+function readSExpressions(text: string): OrError<readonly SExpression[]> {
   const roots: SExpression[] = [];
   const stack: SExpression[][] = [roots];
   const tokens = /\s+|;[^\r\n]*|[()]|"(?:[^"\\]|\\[\s\S])*"|[^\s();"]+/uy;

@@ -2,7 +2,7 @@
  * @file Compiles a norm document: parses it, then checks that the norm is
  * well formed. Also writes the norms skill from the compiled norms.
  *
- * The well-formedness rules work on the parsed norm, not on its text. They
+ * The well-formedness checks work on the parsed norm, not on its text. They
  * guarantee that every fact and field a message type names exists, that every
  * precondition can be evaluated, and that some sequence of messages starts and
  * ends an instance.
@@ -18,11 +18,11 @@ import type {
   Test,
 } from "./norm.js";
 import {
-  type Context,
   factsIn,
-  type InstanceState,
-  nextState,
-  sequenceErrors,
+  type Instance,
+  type ParsedMessage,
+  sequenceViolations,
+  updateInstance,
   valuesIn,
 } from "./instance.js";
 import { hasDuplicates, parseNorm } from "./parser.js";
@@ -37,18 +37,13 @@ description: ${SKILL_DESCRIPTION}
 
 # Norms
 
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s \`fieldsSchema\` is the JSON Schema of the remaining fields. [Norms](https://github.com/chughtapan/social-harness/blob/main/docs/concepts/norms.md) defines \`precondition\` and \`effect\`.
 `;
 
-/** A norm with the document it was compiled from. */
-export interface CompiledNorm extends Norm {
-  readonly document: string;
-}
-
-/** Compiles the documents of one server into its norms, in document order. Fails with the reason if any is not well formed. */
+/** Compiles the documents of one server into its norms, in document order. Fails with the error if any is not well formed. */
 export function compileNorms(
   documents: readonly string[],
-): Either.Either<readonly CompiledNorm[], string> {
+): Either.Either<readonly Norm[], string> {
   return Either.gen(function* () {
     const norms = yield* Either.all(documents.map(compileNorm));
     if (norms.length === 0) {
@@ -63,12 +58,12 @@ export function compileNorms(
   });
 }
 
-/** The norms skill both adapters publish: each norm's document under its name. */
-export function normsSkill(norms: readonly CompiledNorm[]): NormsSkill {
-  const normSections = norms.map(
-    ({ name, document }) =>
-      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
-  );
+/** The norms skill both adapters publish: each norm as JSON under its name. */
+export function normsSkill(norms: readonly Norm[]): NormsSkill {
+  const normSections = norms.map(({ name, description, messageTypes }) => {
+    const norm = JSON.stringify({ name, description, messageTypes }, null, 2);
+    return `## ${name}\n\n\`\`\`json\n${norm}\n\`\`\``;
+  });
   const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
 }
@@ -80,23 +75,23 @@ export interface NormsSkill {
   readonly text: string;
 }
 
-/** Compiles a document into a norm. Fails with the reason if it does not parse or is not well formed. */
-function compileNorm(document: string): Either.Either<CompiledNorm, string> {
+/** Compiles a document into a norm. Fails with the error if it does not parse or is not well formed. */
+function compileNorm(document: string): Either.Either<Norm, string> {
   return Either.gen(function* () {
     const norm = yield* parseNorm(document);
     const error = normError(norm.messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
       return yield* Either.left(error);
     }
-    return { ...norm, document };
+    return norm;
   });
 }
 
 /**
- * Returns the first rule the norm breaks, if any. The rules: each message
- * type is declared once, at least one starts an instance and one ends it,
- * every one is well formed, and all that set a fact give it the same type of
- * value. The text of a rule never quotes the document.
+ * Returns the first error in the norm, if any. In a well-formed norm each
+ * message type is declared once, at least one starts an instance and one ends
+ * it, every one is well formed, and all that set a fact give it the same type
+ * of value. An error never quotes the document.
  */
 function normError(messageTypes: readonly MessageType[]): string | undefined {
   const names = messageTypes.map(({ name }) => name);
@@ -113,7 +108,7 @@ function normError(messageTypes: readonly MessageType[]): string | undefined {
   const setFacts = messageTypes.flatMap(setFactTypes);
   const factTypes: FactTypes = new Map(setFacts);
   for (const messageType of messageTypes) {
-    const error = messageError(messageType, factTypes);
+    const error = messageTypeError(messageType, factTypes);
     if (error !== undefined) {
       return error;
     }
@@ -171,13 +166,13 @@ function typeOf(schema: JSONSchema.JsonSchema7): string | undefined {
 }
 
 /**
- * Returns the first rule a message type breaks, if any. `factTypes` holds
+ * Returns the first error in a message type, if any. `factTypes` holds
  * the type of every fact that some message type in the norm sets.
  *
  * The precondition and effect name only facts in `factTypes` and required
  * fields, and each test compares values of suitable types.
  */
-function messageError(
+function messageTypeError(
   messageType: MessageType,
   factTypes: FactTypes,
 ): string | undefined {
@@ -268,10 +263,10 @@ function sequenceError(norm: Norm): string | undefined {
   const visited = new Map<string, ReadonlyArray<readonly number[]>>();
   let ends = false;
 
-  const pending: Array<InstanceState | undefined> = [undefined];
+  const pending: Array<Instance | undefined> = [undefined];
   while (pending.length > 0 && !(ends && unreached.size === 0)) {
     const instance = pending.pop();
-    for (const next of nextStates(norm, instance)) {
+    for (const next of nextInstances(norm, instance)) {
       if (next === undefined) {
         ends = true;
         continue;
@@ -316,18 +311,22 @@ function sequenceError(norm: Norm): string | undefined {
  * or nothing for a message that ends the instance. Field values and time are
  * unknown, so a test that needs them can go either way.
  */
-function nextStates(
-  { name, messageTypes }: Norm,
-  instance?: InstanceState,
-): ReadonlyArray<InstanceState | undefined> {
-  const contexts: readonly Context[] = [
-    { sender: "client", content: {}, timestamp: 0, instance },
-    { sender: "server", content: {}, timestamp: 0, instance },
-  ];
-  return messageTypes.flatMap((messageType) => {
-    const permitted = contexts.filter(
-      (context) => sequenceErrors(name, messageType, context).length === 0,
-    );
-    return permitted.map((context) => nextState(messageType, context));
-  });
+function nextInstances(
+  norm: Norm,
+  instance?: Instance,
+): ReadonlyArray<Instance | undefined> {
+  const senders = ["client", "server"] as const;
+  const messages = norm.messageTypes.flatMap((messageType) =>
+    senders.map(
+      (sender): ParsedMessage => ({
+        header: { norm, messageType, sender },
+        content: {},
+        timestamp: 0,
+      }),
+    ),
+  );
+  const permitted = messages.filter(
+    (message) => sequenceViolations(message, instance).length === 0,
+  );
+  return permitted.map((message) => updateInstance(message, instance));
 }

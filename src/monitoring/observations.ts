@@ -6,7 +6,6 @@ import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
 import {
-  type CompiledNorm,
   findMessageType,
   MESSAGE_NORM_NAME,
   MessageTypeRef,
@@ -138,7 +137,7 @@ export function createObservationReader(
     norms,
     typeInference,
   }: {
-    readonly norms: readonly CompiledNorm[];
+    readonly norms: readonly Norm[];
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
@@ -189,7 +188,7 @@ export function clientKey({ clientId, userId, agentId }: AgentCard): string {
 }
 
 function observe(
-  norms: readonly CompiledNorm[],
+  norms: readonly Norm[],
   /** The active instances of every client, by conversation and norm. */
   instances: Map<string, ActiveInstance>,
   {
