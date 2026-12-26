@@ -32,7 +32,7 @@ const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
  */
 export type MonitoringObservation =
   | ConversationsStarted
-  | MessagesAllowed
+  | MessagesDelivered
   | InstancesStarted
   | InstancesEnded
   | InstancesAbandoned
@@ -42,8 +42,8 @@ export type MonitoringObservation =
 export type MonitoringFeature = MonitoringObservation["feature"];
 
 /**
- * A Client Agent started a conversation, whether or not the firewall allowed
- * its first message.
+ * A Client Agent started a conversation, whether or not its first
+ * message was delivered.
  *
  * @category Features
  */
@@ -52,13 +52,13 @@ interface ConversationsStarted extends BaseObservation {
 }
 
 /**
- * The firewall allowed a message from either agent. A `say` with several
+ * A message from either agent was delivered to the other. A `say` with several
  * inferred message types adds one for each.
  *
  * @category Features
  */
-interface MessagesAllowed extends BaseObservation {
-  readonly feature: "messages-allowed";
+interface MessagesDelivered extends BaseObservation {
+  readonly feature: "messages-delivered";
   readonly messageType: MessageTypeRef;
 }
 
@@ -123,7 +123,7 @@ interface BaseObservation {
   readonly conversationId: ConversationId;
   /** The message at which monitoring saw it. */
   readonly msgId: MsgId;
-  /** Unix milliseconds when the message was sent. It can be before that of an earlier observation, because conversations are checked at the same time. */
+  /** Unix milliseconds when the message arrived. It can be before that of an earlier observation, because conversations are checked at the same time. */
   readonly timestamp: number;
 }
 
@@ -178,7 +178,7 @@ interface ActiveInstance {
   /** The {@link clientKey} of its Client Agent. */
   readonly client: string;
   readonly norm: NormName;
-  /** When its last message was sent, and by which side. */
+  /** When its last message arrived, and from which side. */
   readonly timestamp: number;
   readonly fromServer: boolean;
   isAbandoned: boolean;
@@ -224,7 +224,7 @@ function observe(
   const types = inferredTypes ?? [decodeMessageType(message.fields)];
   for (const messageType of types) {
     const { norm } = messageType;
-    observations.push({ ...base, feature: "messages-allowed", messageType });
+    observations.push({ ...base, feature: "messages-delivered", messageType });
     const changes = applyEffect(
       instances,
       JSON.stringify([conversationId, norm]),
@@ -256,7 +256,7 @@ function abandon(
   return left.map(({ norm }) => norm);
 }
 
-/** Adds an allowed message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
+/** Adds a delivered message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
 function applyEffect(
   instances: Map<string, ActiveInstance>,
   key: string,

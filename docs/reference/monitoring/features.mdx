@@ -7,7 +7,7 @@ title: Features
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
 `   |  `[`ConversationsStarted`](/reference/monitoring/features#conversationsstarted)
-`   |  `[`MessagesAllowed`](/reference/monitoring/features#messagesallowed)
+`   |  `[`MessagesDelivered`](/reference/monitoring/features#messagesdelivered)
 `   |  `[`InstancesStarted`](/reference/monitoring/features#instancesstarted)
 `   |  `[`InstancesEnded`](/reference/monitoring/features#instancesended)
 `   |  `[`InstancesAbandoned`](/reference/monitoring/features#instancesabandoned)
@@ -25,19 +25,19 @@ observations so far.
 `}`
 </pre>
 
-A Client Agent started a conversation, whether or not the firewall allowed
-its first message.
+A Client Agent started a conversation, whether or not its first
+message was delivered.
 
-## `MessagesAllowed`
+## `MessagesDelivered`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessagesAllowed</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
-`  readonly feature: "messages-allowed";`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessagesDelivered</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "messages-delivered";`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
 
-The firewall allowed a message from either agent. A `say` with several
+A message from either agent was delivered to the other. A `say` with several
 inferred message types adds one for each.
 
 ## `InstancesStarted`
@@ -135,6 +135,6 @@ The message at which monitoring saw it.
 
 `timestamp`
 
-Unix milliseconds when the message was sent. It can be before that of an earlier observation, because conversations are checked at the same time.
+Unix milliseconds when the message arrived. It can be before that of an earlier observation, because conversations are checked at the same time.
 
 </div>

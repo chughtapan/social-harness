@@ -78,8 +78,8 @@ class ClientConversationLoad
 }
 
 /**
- * A Client Agent’s conversations had `threshold` allowed messages of the
- * message type.
+ * `threshold` messages of the message type were delivered in a Client Agent’s
+ * conversations.
  *
  * @category Signatures
  */
@@ -92,7 +92,7 @@ class ClientMessageTypeLoad
   )
   implements MonitoringSignature
 {
-  readonly features = { "messages-allowed": 1 };
+  readonly features = { "messages-delivered": 1 };
   readonly isPerClient = true;
 }
 
@@ -152,8 +152,7 @@ class ClientReputation
 }
 
 /**
- * All conversations together had `threshold` allowed messages of the message
- * type.
+ * `threshold` messages of the message type were delivered on the whole server.
  *
  * @category Signatures
  */
@@ -164,12 +163,12 @@ class MessageTypeLoad
   })
   implements MonitoringSignature
 {
-  readonly features = { "messages-allowed": 1 };
+  readonly features = { "messages-delivered": 1 };
   readonly isPerClient = false;
 }
 
 /**
- * `threshold` Client Agents had an allowed message of the message type in their
+ * `threshold` Client Agents had a message of the message type delivered in their
  * conversations.
  *
  * @category Signatures
@@ -181,7 +180,7 @@ class MessageTypeClients
   })
   implements MonitoringSignature
 {
-  readonly features = { "messages-allowed": 1 };
+  readonly features = { "messages-delivered": 1 };
   readonly isPerClient = false;
 
   override createCount() {
@@ -205,7 +204,7 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
   /** A whole number of one or more. */
   increaseThreshold: threshold,
 }) {
-  readonly features = { "messages-allowed": 1 };
+  readonly features = { "messages-delivered": 1 };
   readonly isPerClient = false;
 
   override createConditions(): MonitoringConditions {
