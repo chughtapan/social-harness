@@ -5,7 +5,7 @@ agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `skills/setup/references/settings.md` for the environment variables, and
+Read `skills/setup/references/configuration.md` for the environment variables, and
 `skills/setup/references/norms.md` for the norm language.
 
 ## Show the owner how it works
@@ -54,7 +54,7 @@ What the server needs from where it runs:
   signs in with. The owner signs in once before the first start so you can
   read it.
 - The [skill Dockerfile](../Dockerfile) builds an image from the
-  [directory](./settings.md#directory) of norms and signatures. The
+  [directory](./configuration.md#directory) of norms and signatures. The
   environment variables are set where the image runs.
 
 When it works, a request without a token gets `401` and the server agent
@@ -87,7 +87,7 @@ the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
 Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/references/settings.md`):
+(`skills/setup/references/configuration.md`):
 
 ```text
 SHARNESS_ADAPTERS=mcp,pap-client-agents

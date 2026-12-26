@@ -15,7 +15,7 @@ import {
 import {
   type CheckedMessage,
   readInferredTypes,
-  type TypeInferenceSettings,
+  type TypeInferenceConfig,
 } from "./type-inference.js";
 
 /** How long a client can leave the server's last message of an instance unanswered. */
@@ -137,7 +137,7 @@ export function createObservationReader(
     typeInference,
   }: {
     readonly norms: readonly Norm[];
-    readonly typeInference?: TypeInferenceSettings;
+    readonly typeInference?: TypeInferenceConfig;
   },
 ) {
   const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);

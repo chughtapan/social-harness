@@ -34,17 +34,17 @@ import {
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
 import { createEventStore, databaseLayer } from "./database.js";
-import { decisionSettings } from "./decision-provider.js";
+import { decisionConfig } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { monitoringSettings, startMonitoring } from "./monitoring/index.js";
+import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
 
-/** The usage text, which says where the settings are described. */
+/** The usage text, which says where the configuration is described. */
 const HELP_MESSAGE = [
   "Usage: sharnessd [--help]",
   "",
-  "The server reads its settings from SHARNESS_* environment variables.",
-  "skills/setup/references/settings.md in this package describes them.",
+  "The server reads its configuration from SHARNESS_* environment variables.",
+  "skills/setup/references/configuration.md in this package describes it.",
 ].join("\n");
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
@@ -113,8 +113,8 @@ function serve() {
     const directory =
       path === undefined ? NO_DIRECTORY : yield* readDirectory(resolve(path));
     const norms = yield* serverNorms(directory.norms);
-    const decisions = yield* decisionSettings;
-    const monitoring = yield* monitoringSettings(
+    const decisions = yield* decisionConfig;
+    const monitoring = yield* monitoringConfig(
       norms,
       directory.signatures,
       decisions,
@@ -277,7 +277,7 @@ const bind = Effect.fn("bind")(function* (
 /**
  * Exports spans over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set,
  * and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`, or
- * `sharnessd` if that is unset. OpenTelemetry reads its other settings from
+ * `sharnessd` if that is unset. OpenTelemetry reads the rest of its configuration from
  * the standard `OTEL_*` variables.
  */
 const spanExport = Layer.unwrapEffect(

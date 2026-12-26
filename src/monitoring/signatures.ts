@@ -270,13 +270,13 @@ const SIGNATURE_TYPES = [
 ] as const;
 
 /** Each signature under the name its alerts carry. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
-export const signatureSettings = Schema.Record({
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes its signature files with this schema.
+export const signatureConfig = Schema.Record({
   key: SignatureName,
   value: Schema.Union(...SIGNATURE_TYPES),
 });
 
 /** The decoded signatures of a deployment, each under its name. */
-export type SignatureSettings = Readonly<
+export type SignatureConfig = Readonly<
   Record<SignatureName, MonitoringSignature>
 >;

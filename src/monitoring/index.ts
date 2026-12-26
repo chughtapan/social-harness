@@ -1,6 +1,6 @@
 /**
  * @file Monitoring, which reads the messages the firewall checked and appends
- * an alert for each finding of the signatures the settings name. It never
+ * an alert for each finding of the signatures in its configuration. It never
  * blocks a message.
  *
  * Each event gives observations, and each observation adds one to a feature. A
@@ -20,21 +20,21 @@ import {
   Schema,
 } from "effect";
 import type { BaseEvent, EventStore } from "../database.js";
-import type { DecisionSettings } from "../decision-provider.js";
-import type { TypeInferenceSettings } from "./type-inference.js";
+import type { DecisionConfig } from "../decision-provider.js";
+import type { TypeInferenceConfig } from "./type-inference.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
 import { createSignatureRunner, type MonitoringFinding } from "./runner.js";
 import {
+  type SignatureConfig,
+  signatureConfig,
   type SignatureName,
-  type SignatureSettings,
-  signatureSettings,
 } from "./signatures.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
-export { type SignatureSettings, signatureSettings } from "./signatures.js";
+export { type SignatureConfig, signatureConfig } from "./signatures.js";
 /** What monitoring needs to infer message types. */
-export type { TypeInferenceSettings } from "./type-inference.js";
+export type { TypeInferenceConfig } from "./type-inference.js";
 
 /** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
@@ -55,16 +55,16 @@ type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
 const decodeSignatures = Schema.decodeUnknown(
   Schema.Record({
-    key: signatureSettings.key,
-    value: Schema.parseJson(signatureSettings.value),
+    key: signatureConfig.key,
+    value: Schema.parseJson(signatureConfig.value),
   }),
 );
 
 /** What monitoring runs. */
-export interface MonitoringSettings {
-  readonly signatures: SignatureSettings;
+export interface MonitoringConfig {
+  readonly signatures: SignatureConfig;
   /** Set if monitoring infers the message types of each new `say`. */
-  readonly typeInference?: TypeInferenceSettings;
+  readonly typeInference?: TypeInferenceConfig;
 }
 
 /**
@@ -75,10 +75,10 @@ export interface MonitoringSettings {
  * signature names a norm or message type that is not in `norms`, or type
  * inference is on without a decision provider.
  */
-export const monitoringSettings = Effect.fn("monitoringSettings")(function* (
+export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   norms: readonly Norm[],
   signatureTexts: ReadonlyMap<string, string>,
-  decisions?: DecisionSettings,
+  decisions?: DecisionConfig,
 ) {
   const variables: MonitoringVariables = yield* monitoringEnvironment;
   const infers = variables.SHARNESS_INFER_MESSAGE_TYPES;
@@ -95,24 +95,24 @@ export const monitoringSettings = Effect.fn("monitoringSettings")(function* (
     ({ message }) => `The signatures are invalid: ${message}`,
   );
   yield* checkSignatures(norms, signatures);
-  const settings: MonitoringSettings = {
+  const config: MonitoringConfig = {
     signatures,
     typeInference: infers ? decisions : undefined,
   };
-  return settings;
+  return config;
 });
 
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
  * at the last event stored now. The events of the history are observed too, and
- * what the signatures find in them is dropped. With `settings.typeInference`,
+ * what the signatures find in them is dropped. With `config.typeInference`,
  * monitoring infers and stores the message types of each new `say`, and counts
  * it under them.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
   norms: readonly Norm[],
-  { signatures, typeInference }: MonitoringSettings,
+  { signatures, typeInference }: MonitoringConfig,
 ) {
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(store, {
@@ -159,13 +159,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
 });
 
 /** Fails if a signature names a norm or message type that is not published. */
-function checkSignatures(
-  norms: readonly Norm[],
-  signatures: SignatureSettings,
-) {
+function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
   return Effect.gen(function* () {
-    for (const [signature, setting] of Records.toEntries(signatures)) {
-      const { norm, messageType } = setting;
+    for (const [signature, config] of Records.toEntries(signatures)) {
+      const { norm, messageType } = config;
       const isPublished =
         messageType === undefined
           ? norm === undefined || norms.some(({ name }) => name === norm)

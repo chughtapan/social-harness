@@ -22,7 +22,7 @@ export const MessageTypeName = Name.pipe(Schema.brand("MessageTypeName"));
 export type MessageTypeName = typeof MessageTypeName.Type;
 
 /** Names one message type of one norm. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its settings.
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its signatures.
 export const MessageTypeRef = Schema.Struct({
   norm: NormName,
   type: MessageTypeName,
