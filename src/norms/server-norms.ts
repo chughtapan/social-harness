@@ -30,31 +30,22 @@ export const serverNorms = Effect.fn("serverNorms")(function* (
 ) {
   const variables: NormVariables = yield* normEnvironment;
   const builtIn = variables.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM] : [];
-  return yield* checkNorms(builtIn, normTexts);
+  const parsed = yield* Either.all([...normTexts].map(parseFile));
+  return yield* checkNorms([...builtIn, ...parsed]);
 });
 
-/** The built-in norms and the norm of each text, or what to fix so that they can be published together. */
-function checkNorms(
-  builtIn: readonly Norm[],
-  normTexts: ReadonlyMap<string, string>,
-) {
-  return Either.gen(function* () {
-    const parsed = yield* Either.all([...normTexts].map(parseFile));
-    const norms: readonly Norm[] = [...builtIn, ...parsed];
-    if (norms.length === 0) {
-      return yield* Either.left(
-        "The server has no norm. Add a norm file to its directory or turn SHARNESS_PLAIN_TEXT on.",
-      );
-    }
-    const names = norms.map((norm) => norm.name);
-    const repeated = names.find((name, index) => names.indexOf(name) !== index);
-    if (repeated !== undefined) {
-      return yield* Either.left(
-        `Two norms are named ${repeated}. Rename one of them.`,
-      );
-    }
-    return norms;
-  });
+/** The norms, or what to fix so that a server can publish them together. */
+function checkNorms(norms: readonly Norm[]) {
+  if (norms.length === 0) {
+    return Either.left(
+      "The server has no norm. Add a norm file to its directory or turn SHARNESS_PLAIN_TEXT on.",
+    );
+  }
+  const names = norms.map((norm) => norm.name);
+  const repeated = names.find((name, index) => names.indexOf(name) !== index);
+  return repeated === undefined
+    ? Either.right(norms)
+    : Either.left(`Two norms are named ${repeated}. Rename one of them.`);
 }
 
 /** The norm the file's text describes, or what is wrong with the text after the file's name. */

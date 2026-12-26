@@ -1,6 +1,6 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
-import { Clock, Effect, Schema } from "effect";
+import { Array as Arr, Clock, Effect, Schema } from "effect";
 import type {
   ConversationMessageEvent,
   EventStore,
@@ -9,7 +9,6 @@ import type {
 } from "../database.js";
 import type { ConversationId, Message } from "../messages.js";
 import {
-  askEach,
   confidentChoice,
   type DecisionConfig,
   type DecisionProviderError,
@@ -175,10 +174,11 @@ function askMessageTypes(
       ),
       conversation,
     };
-    const answered = yield* askEach(provider, state, candidates, (candidate) =>
-      typeQuestion(candidate, sender),
-    );
-    return answered
+    const answers = yield* provider.answerAll({
+      state,
+      questions: candidates.map((candidate) => typeQuestion(candidate, sender)),
+    });
+    return Arr.zip(candidates, answers)
       .filter(
         ([, answer]) => confidentChoice(answer, minimumProbability) === "yes",
       )
