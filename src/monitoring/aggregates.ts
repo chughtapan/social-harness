@@ -6,7 +6,7 @@ import { Duration, Number as Num } from "effect";
 const HOUR = Duration.toMillis("1 hour");
 /** How much weight an hour keeps in the usual rate an hour later. It halves in a day. */
 const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate the sum of increases drains. */
+/** How many times faster than the usual rate the excess drains. */
 const DRAIN = 2;
 
 /** A value over time, kept up to date from the observations of one group. */
