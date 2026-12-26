@@ -1,6 +1,6 @@
 /**
- * @file The server in a test's own process: `conversations.ts` opened on a test
- * database with the server's norms and firewall. A test signs agents in and
+ * @file The server in a test's own process, on a test database and with no
+ * listener. A test signs agents in and
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
@@ -9,13 +9,11 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { createConversations } from "../../src/conversations.js";
-import { createEventStore } from "../../src/database.js";
-import { type FirewallRule, textRuleCheck } from "../../src/firewall.js";
-import { normsSkill, serverNorms } from "../../src/norms/index.js";
+import { serve } from "../../src/server.js";
 import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -37,13 +35,18 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
   const database = yield* openTestDatabase();
-  const store = yield* createEventStore().pipe(
-    Effect.provideService(SqlClient.SqlClient, database.sql),
+  const directory = {
+    norms: options.norms ?? new Map<string, string>(),
+    signatures: new Map<string, string>(),
+    revision: "test",
+  };
+  const { conversations, store, skill } = yield* Effect.orDie(
+    serve({
+      directory,
+      database: Layer.succeed(SqlClient.SqlClient, database.sql),
+      rules: options.firewall && [options.firewall],
+    }),
   );
-  const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
-  const skill = normsSkill(norms);
-  const rules = [options.firewall ?? (yield* textRuleCheck())];
-  const conversations = yield* createConversations(store, norms, rules);
   const handler = yield* mcpHandler(
     conversations,
     { issuer, subject: "alice" },
