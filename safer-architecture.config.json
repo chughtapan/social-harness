@@ -6,7 +6,11 @@
     },
     {
       "path": "src/main.ts",
-      "reason": "Where the sharnessd process starts: its telemetry and listener around the server"
+      "reason": "Where the sharnessd process starts: its command line and telemetry around the server"
+    },
+    {
+      "path": "src/server.ts",
+      "reason": "Composes the norms, firewall, conversations, monitoring and adapters into one server"
     }
   ],
   "domains": [
