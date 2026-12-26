@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up Social Harness for an owner's Server Agent. Surveys how Client Agents reach it, connects it by the least invasive pattern (a shadow proxy, calls in its PAP server, or hosting with MCP), and shows the activity in the owner's own telemetry. Also use to check a deployment or to show a demo.
+description: Set up Social Harness for an owner's Server Agent, new or already running. Surveys how Client Agents reach it, connects it by the least invasive pattern, and shows the activity in the owner's own telemetry. Also use to check a deployment or to show a demo.
 ---
 
 # Setup
@@ -43,7 +43,7 @@ for what you could not find.
 
 | Question | Where to look |
 | --- | --- |
-| How do Client Agents reach the Server Agent today? | Its entry point and dependencies: a PAP server, or none. The rest of the table is for a PAP server. |
+| How do Client Agents reach the Server Agent today? | Its entry point and dependencies: a PAP server, or nothing yet. The rest of the table is for a PAP server. |
 | Where does the PAP server run, and can you deploy beside it? | The hosting platform's project, services and their sources. |
 | What public address do Client Agents use, and what terminates TLS? | The service's domains, and `/.well-known/poppy.json` at that address: its `organization.domain` and the `endpoint` of its `poppy` protocol entry. |
 | Which conversations endpoints does it serve? | The `protocols` list in `poppy.json`. One PAP server can serve several agents. |
@@ -64,7 +64,7 @@ Choose the first pattern the survey allows.
 | --- | --- | --- | --- |
 | Shadow proxy | None. The proxy takes the PAP server's public address. | Shadow. Sees a reply when a Client Agent reads it. | A service can sit in front of the PAP server at its own address. |
 | Calls in the PAP server | A call where it records client messages and final replies. | Shadow. Sees every message when it is recorded. | The public address cannot move, or unread replies must be seen. |
-| Host with MCP | The Server Agent connects to Social Harness, which serves Client Agents itself. | Enforcing. | There is no PAP server. |
+| New Server Agent | It connects to Social Harness, which serves its Client Agents over MCP, PAP or both. | Enforcing. | Nothing serves the Server Agent yet. |
 
 In shadow mode every message is delivered as before, and Social Harness
 records what the firewall would have decided.
@@ -87,7 +87,7 @@ in conversation order. See the [meeting request example](../references/shadow.md
 Take `iss`, `sub` and, when the Session has one, `agent_id` from the verified
 Session. A failed call must not change what is delivered.
 
-**Host with MCP.** Follow [Host a server with MCP](../references/host.md)
+**New Server Agent.** Follow [Host a Server Agent](../references/host.md)
 for steps 4 and 5.
 
 ### 4. Run Social Harness
@@ -107,40 +107,43 @@ back, and tell the owner when Client Agents will see the switch.
 
 ### 6. Test before you report
 
-The work is not done until you have run these yourself. With Host with MCP,
-run checks 2, 3 and 6.
+The work is done when these three things are true and you have seen each one
+yourself.
 
-1. **Nothing changed for Client Agents.** `/.well-known/poppy.json` is the
-   same bytes as before. A conversations request with no Session gets the
-   same refusal as before.
-2. **Both directions arrive.** After one exchange, the owner's dashboard shows one more
-   incoming message, one more outgoing message and two more results, under
-   the Client Agent's own IDs. Use a signed PAP client. A Session cannot be
-   faked.
-3. **Order holds.** The client message precedes its reply.
-4. **Nothing is counted twice.** Read the conversation's events again and
-   reopen its stream. The counts stay the same.
-5. **Streams still stream.** A Client Agent reading a stream receives the
-   first frame before the stream ends.
-6. **The scope is right.** An exchange on an endpoint the owner left out adds
-   nothing to the dashboard.
-7. **Social Harness can fail.** Stop `sharness` and repeat an exchange. The
-   Client Agent gets its reply, and the failure is one logged line. Start it
-   and confirm the next exchange arrives.
-8. **The way around is closed.** With a proxy, the PAP server's old address
-   no longer answers from outside.
+**Messages still flow.** A Client Agent completes an exchange with the Server
+Agent exactly as it did before.
 
-When a check fails, fix the connection or put the PAP server back.
+- `/.well-known/poppy.json` is the same bytes as before, and a conversations
+  request with no Session gets the same refusal.
+- A Client Agent reading a stream receives the first frame before the stream
+  ends.
+- With `sharness` stopped, the Client Agent still gets its reply. Start it
+  again afterwards.
+
+**The activity arrives where the owner looks.** That exchange appears in the
+owner's telemetry.
+
+- One client message and one reply, in that order, under the Client Agent's
+  own IDs.
+- Reading the conversation again adds nothing.
+- An exchange the owner left out of scope adds nothing.
+
+**The owner understands what changed.** Walk the owner through one exchange
+in their own telemetry. Say what now sits between their Server Agent and its
+Client Agents, what it does not see, and how to remove it.
+
+Use a signed PAP client for the exchanges. A Session cannot be faked. When a
+check fails, fix the connection or put the Server Agent's side back.
 
 ### 7. Report
 
 ```text
-Pattern:        <shadow proxy | calls in the PAP server | host with MCP>
+Pattern:        <shadow proxy | calls in the PAP server | new Server Agent>
 Seen:           <the conversations Social Harness sees>
 Messages URL:   <full POST /pap/messages URL>
 Activity:       <where the owner sees it>
 Credentials:    <where each key and password is kept, never its value>
-Checks:         <each step 6 check: passed, failed or not run, with the reason>
+Checks:         <each of the three in step 6: seen, failed or not run, with the reason>
 Not covered:    <what this pattern does not see>
 To undo:        <the steps that put the PAP server back>
 ```

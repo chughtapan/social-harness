@@ -1,4 +1,4 @@
-# Host a server with MCP
+# Host a Server Agent
 
 A Social Harness server connects one **server agent** to many **client**
 agents. Each client talks only to the server agent. The server publishes
