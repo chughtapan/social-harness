@@ -35,10 +35,10 @@ export type AgentId = typeof AgentId.Type;
 export const AgentCard = Schema.Struct({
   clientId: ClientId,
   userId: UserId,
-  agentId: AgentId,
+  agentId: Schema.optional(AgentId),
 });
 /**
- * The three IDs together identify one Client Agent.
+ * The IDs together identify one Client Agent.
  *
  * @category Agent identity
  */

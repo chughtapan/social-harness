@@ -14,7 +14,7 @@ The Client Agent connects to the Server using the [Personal Agent Protocol (PAP)
 - **Server** — The PAP service that connects Client Agents to the Server Agent. An existing Server can retain its own PAP endpoints.
 - **PAP Adapter** — The Social Harness component that verifies PAP Sessions and translates messages. It can also serve PAP endpoints, depending on the integration.
 
-The PAP Adapter MUST verify each request’s **Session** and construct the [`AgentCard`](../architecture.md#agent-identity) using `iss`, `sub` and `agent_id`. It MUST reject requests without `agent_id` and messages with `author.type` set to `human`.
+The PAP Adapter MUST verify each request’s **Session** and construct the [`AgentCard`](../architecture.md#agent-identity) using `iss`, `sub` and, when the Session has one, `agent_id`. It MUST reject messages with `author.type` set to `human`.
 
 ## Norm discovery
 
@@ -46,7 +46,7 @@ Content-Type: application/json
 | --- | --- |
 | `conversationId` | The same PAP conversation ID for both directions. |
 | `id` | The client’s request ID or the server’s reply ID. |
-| `sender` | For a client message, an object with `iss`, `sub` and `agent_id` from the verified Session. For a reply, the string `"server"`. |
+| `sender` | For a client message, an object with `iss`, `sub` and, when the Session has one, `agent_id` from the verified Session. For a reply, the string `"server"`. |
 | `message` | The PAP message described above. |
 
 ### Response

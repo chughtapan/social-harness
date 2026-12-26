@@ -157,7 +157,7 @@ const SKILL_CACHING = { "cache-control": "max-age=300" };
 const clientClaims = Schema.Struct({
   iss: ClientId,
   sub: UserId,
-  agent_id: AgentId,
+  agent_id: Schema.optional(AgentId),
 }).pipe(Schema.rename({ iss: "clientId", sub: "userId", agent_id: "agentId" }));
 
 const serverSubmission = Schema.Struct({
@@ -453,7 +453,7 @@ function invalidSession(cause: unknown) {
   const description =
     cause instanceof SessionError
       ? cause.message
-      : "Include an agent_id in the Session JWT.";
+      : "The Session JWT has an empty agent_id.";
   return new PapError({
     status: 400,
     code: "invalid_session",
