@@ -40,10 +40,10 @@ the two disagree, stop and report the conflict.
 - [ ] Depend only on what a lower layer's public specification states. If you
   need more, change that specification first. A new layer on top adds its own
   small interface and leaves the ones below it unchanged.
-- [ ] One daemon hosts every owner's agent and is the only process. It holds
+- [ ] One `sharnessd` process hosts every owner's agent and is the only process. It holds
   each agent's messages, policy and secrets, and is trusted for the sender,
-  order, delivery and custody of every message. Agents on different daemons
-  do not exchange messages.
+  order, delivery and custody of every message. Agents on different
+  deployments do not exchange messages.
 
 ## Interfaces
 
@@ -73,7 +73,7 @@ directly; these items do not restate them.
   plain-English text.
 - [ ] One owning module and one parser per wire contract, called by both
   sides; readers reject fields they do not know. Only interfaces designed to
-  grow, such as the results an agent reads from the daemon's tools, take
+  grow, such as the results an agent reads from Social Harness tools, take
   additions at any time. Every other change an existing reader would reject
   waits for the planned breaking release.
   Encode an invariant in a type only the right parser produces. Never parse
@@ -102,7 +102,7 @@ directly; these items do not restate them.
   policy.
 - [ ] The firewall checks a request before the agent acts on it and a reply
   before it leaves. It does not inspect tool calls or change the host.
-- [ ] Who is asking comes from the author the daemon recorded when it
+- [ ] Who is asking comes from the author Social Harness recorded when it
   admitted the sender, never from what the message text claims.
 - [ ] Stop a leak with a policy on the messages that leave. Keep the
   capability legitimate use needs.

@@ -56,7 +56,7 @@ const localConfig = Config.map(
 const oauthEnvironment = Config.all({
   /** The OAuth issuer's URL. */
   SHARNESS_MCP_OAUTH_ISSUER: Config.nonEmptyString("SHARNESS_MCP_OAUTH_ISSUER"),
-  /** The URL of the daemon's `/mcp` endpoint. */
+  /** The URL of the server's `/mcp` endpoint. */
   SHARNESS_MCP_OAUTH_RESOURCE: Config.url("SHARNESS_MCP_OAUTH_RESOURCE"),
   /** The scope an access token must carry. */
   SHARNESS_MCP_OAUTH_SCOPE: Config.nonEmptyString("SHARNESS_MCP_OAUTH_SCOPE"),

@@ -155,21 +155,21 @@ it(
   "maps local bearer tokens to their owners across a restart that rotates one, and keeps their conversation",
   processTrace(
     Effect.gen(function* () {
-      const daemon = yield* sharedServer();
+      const shared = yield* sharedServer();
       const tokens = (client: string) => ({
         SHARNESS_MCP_LOCAL_TOKENS: `${SERVER_AGENT_OWNER}=test-server,client=${client}`,
       });
-      const first = yield* daemon.start(tokens("test-client"));
-      const server = yield* daemon.connectWith("test-server");
-      const client = yield* daemon.connectWith("test-client");
+      const first = yield* shared.start(tokens("test-client"));
+      const server = yield* shared.connectWith("test-server");
+      const client = yield* shared.connectWith("test-client");
       const { conversationId } = yield* send(client, { message: say("Hello") });
       const before = yield* messagesOf(server, conversationId);
       expect(before).toMatchObject([
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
-      yield* daemon.start(tokens("rotated-client"));
-      const rotated = yield* daemon.connectWith("rotated-client");
+      yield* shared.start(tokens("rotated-client"));
+      const rotated = yield* shared.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
     }),
   ),

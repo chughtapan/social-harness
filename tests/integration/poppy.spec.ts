@@ -129,13 +129,13 @@ it(
 );
 
 it(
-  "serves MCP and a PAP server from one daemon, which share its conversations",
+  "serves MCP and a PAP server from one process, which share its conversations",
   processTrace(
     Effect.gen(function* () {
       const sharnessd = yield* sharedServer();
       yield* sharnessd.start({
         SHARNESS_ADAPTERS: "mcp,pap",
-        SHARNESS_PAP_API_KEY: "shared-daemon-key",
+        SHARNESS_PAP_API_KEY: "shared-server-key",
       });
       const endpoint = new URL("/pap/messages", sharnessd.endpoint);
       const input = {
@@ -145,7 +145,7 @@ it(
         message: { text: "Hi" },
       };
       expect(
-        yield* submitTo(endpoint, "shared-daemon-key", input),
+        yield* submitTo(endpoint, "shared-server-key", input),
       ).toMatchObject({
         status: 200,
         body: { conversationId: "shared", type: "allowed" },

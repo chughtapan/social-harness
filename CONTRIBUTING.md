@@ -83,7 +83,7 @@ The result should report no broken internal links.
 ## Integration tests
 
 The tests under `tests/integration` run a real `sharnessd` process and sign
-several owners' agents in to it. Use this workspace only for tests that start a daemon process. Keep
+several owners' agents in to it. Use this workspace only for tests that start a `sharnessd` process. Keep
 every other test beside the code it exercises.
 
 Run commands from the repository root. Nx builds the packages each target
@@ -94,7 +94,7 @@ execution needs permission to bind sockets.
 pnpm nx run @social-harness/integration-tests:test:integration
 ```
 
-Every daemon keeps its agents on the PostgreSQL server that
+Every `sharnessd` process keeps its agents on the PostgreSQL server that
 `SHARNESS_PG_TEST_URL` names.
 
 ## Documentation

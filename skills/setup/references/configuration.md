@@ -1,18 +1,18 @@
 ---
 title: Configuration
-description: The environment variables and directory of the Social Harness daemon.
+description: The environment variables and directory of `sharnessd`, the Social Harness server process.
 read_when:
-  - You are running a daemon
+  - You are running `sharnessd`
 ---
 
-The daemon, `sharnessd`, reads its environment variables and its directory
-when it starts.
+`sharnessd` reads its environment variables and its directory when it
+starts.
 
 The [configuration reference](../../../docs/reference/configuration.mdx) lists every
 variable:
 
 - [`ServerVariables`](../../../docs/reference/configuration.mdx#servervariables),
-  which every daemon reads. `SHARNESS_ADAPTERS` names the adapters to serve,
+  which `sharnessd` always reads. `SHARNESS_ADAPTERS` names the adapters to serve,
   and each adapter reads its own variables.
 - `mcp` serves [MCP](../../../docs/adapters/mcp.md):
   [`McpVariables`](../../../docs/reference/configuration.mdx#mcpvariables). A
@@ -32,10 +32,10 @@ variable:
 
 The standard `OTEL_*` variables configure tracing.
 
-The daemon refuses to start when a variable is missing or invalid, when the
+`sharnessd` refuses to start when a variable is missing or invalid, when the
 norms or signatures are invalid, when a configured OAuth issuer or the
 database cannot be reached, or when the port is in use. It says which variable to fix. Restart
-the daemon to apply a change to a variable or the directory.
+it to apply a change to a variable or the directory.
 
 ## Directory
 
@@ -47,7 +47,7 @@ the daemon to apply a change to a variable or the directory.
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
-The daemon prints the revision when it starts listening. Without `REVISION`
+`sharnessd` prints the revision when it starts listening. Without `REVISION`
 it logs a warning and starts with the revision unknown.
 
 ## Monitoring

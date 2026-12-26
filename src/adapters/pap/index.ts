@@ -201,7 +201,7 @@ export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   mountClientAgentEndpoints(app, endpoints);
 });
 
-/** Paths and fetch handler mounted on the daemon's listener. */
+/** Paths and fetch handler mounted on the server's listener. */
 interface ClientAgentEndpoints {
   readonly paths: readonly string[];
   readonly fetch: (request: Request) => ReturnType<typeof fetch>;
@@ -268,7 +268,7 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
 });
 
 /**
- * Serves the endpoints at their paths on the daemon's listener. A request
+ * Serves the endpoints at their paths on the server's listener. A request
  * under them whose body the JSON parser refused gets PAP's `invalid_request`,
  * instead of the framework's HTML page.
  */

@@ -121,7 +121,7 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
 personal agents read, and the `description` ends: "Read the skill the tasks
 endpoint lists before the first message."
 
-The proxy sends every request under `/poppy` to the daemon, with its path and
+The proxy sends every request under `/poppy` to `sharnessd`, with its path and
 `Host` header unchanged.
 
 To check a deployment, Poppy's company validator (`kit/company/validate` in

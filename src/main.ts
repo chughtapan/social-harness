@@ -80,7 +80,7 @@ const serverEnvironment = Config.all({
 });
 
 /**
- * What every daemon reads.
+ * What every server reads.
  *
  * @category Server variables
  */

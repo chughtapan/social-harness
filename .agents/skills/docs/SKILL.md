@@ -172,7 +172,7 @@ to the implemented system using consistent terms. Explain a necessary
 difference where readers first encounter it. Preserve the distinction between
 the paper's goals and the guarantees the implementation currently provides.
 
-- Name the actor and use an active verb: “The daemon refuses an expired token.”
+- Name the actor and use an active verb: “`sharnessd` refuses an expired token.”
   Address readers as “you” when giving instructions.
 - State the behavior directly. Remove catalogues of rejected designs and
   rhetorical contrasts such as “not X, not Y, but Z.” Retain a precise
