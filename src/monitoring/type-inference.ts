@@ -10,6 +10,7 @@ import type {
 import type { ConversationId, Message } from "../messages.js";
 import {
   askEach,
+  confidentChoice,
   type DecisionConfig,
   type DecisionProviderError,
 } from "../decision-provider.js";
@@ -25,6 +26,12 @@ const isInferredTypes = Schema.is(
   }),
 );
 
+/** How many messages of a conversation the provider reads to judge its latest one. */
+const CONTEXT_MESSAGES = 50;
+
+/** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
+const TYPE_QUESTION_EDITION = "monitoring-types-v1";
+
 /**
  * The types stored for a delivered `say`, and nothing for any other message.
  * With `infers`, a `say` that has none stored has its types inferred and stored.
@@ -39,17 +46,18 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   if (type === "blocked" || !isSay(messageEvent.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, conversationId);
-  const stored = storedTypes(events, messageEvent.cursor);
+  // The types of a message are stored after the result of its check.
+  const later = yield* readConversation(store, conversationId, checked.cursor);
+  const stored = storedTypes(later, messageEvent.cursor);
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, checked, events);
+  const inferring = inferMessageTypes(store, inference, checked);
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
 
-/** A stored message with its firewall result. */
-export type CheckedMessage = FirewallEvent & {
+/** A stored message with its stored firewall result. */
+export type CheckedMessage = WithCursor<FirewallEvent> & {
   readonly messageEvent: WithCursor<ConversationMessageEvent>;
 };
 
@@ -64,12 +72,14 @@ interface TypeInference extends TypeInferenceConfig {
   readonly norms: readonly Norm[];
 }
 
+/** The events of the conversation, all of them or those after a cursor. */
 const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
+  after?: string,
 ) {
   const events: StoredEvent[] = [];
-  let cursor: string | undefined;
+  let cursor = after;
   for (;;) {
     const page = yield* store.readPage({ conversationId, cursor });
     events.push(...page.entries);
@@ -94,8 +104,8 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
   { conversationId, msgId, messageEvent }: CheckedMessage,
-  events: StoredEvents,
 ) {
+  const events = yield* readConversation(store, conversationId);
   const messageTypes = yield* askMessageTypes(
     inference,
     messageEvent.message,
@@ -119,7 +129,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
   return [];
 });
 
-/** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
+/** The latest delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
 function conversationThrough(events: StoredEvents, last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {
@@ -135,7 +145,7 @@ function conversationThrough(events: StoredEvents, last: string) {
       break;
     }
   }
-  return entries;
+  return entries.slice(-CONTEXT_MESSAGES);
 }
 
 /** One message as the provider reads it. */
@@ -155,6 +165,7 @@ function askMessageTypes(
       return [];
     }
     const state = {
+      questionEdition: TYPE_QUESTION_EDITION,
       instructions: instructionsFor(sender),
       norms: Object.fromEntries(
         norms.map(({ name, description, messageTypes }) => [
@@ -168,7 +179,9 @@ function askMessageTypes(
       typeQuestion(candidate, sender),
     );
     return answered
-      .filter(([, answer]) => answer.probabilities.yes >= minimumProbability)
+      .filter(
+        ([, answer]) => confidentChoice(answer, minimumProbability) === "yes",
+      )
       .map(([candidate]) => candidate);
   });
 }

@@ -221,6 +221,23 @@ export const askEach = Effect.fn("askEach")(function* <
   return answered;
 });
 
+/**
+ * The option the provider chose, if its answer can be relied on: the option's
+ * probability is at least `minimumProbability` and no other option is
+ * likelier.
+ */
+export function confidentChoice<Key extends string>(
+  { value, probabilities }: ChoiceAnswer<Key>,
+  minimumProbability: number,
+) {
+  const probability = probabilities[value];
+  const others: readonly number[] = Object.values(probabilities);
+  const anotherIsLikelier = others.some((other) => other > probability);
+  return probability < minimumProbability || anotherIsLikelier
+    ? undefined
+    : value;
+}
+
 function questionName(index: number) {
   return `q${index}`;
 }

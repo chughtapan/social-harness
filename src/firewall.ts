@@ -10,6 +10,7 @@ import type { AgentCard } from "./identity.js";
 import { BaseEvent } from "./database.js";
 import {
   askEach,
+  confidentChoice,
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
@@ -263,14 +264,9 @@ function askProvider(
   const asking = askEach(provider, instructedState, rules, complianceQuestion);
   return Effect.map(asking, (answered) =>
     answered.map(([rule, answer]): Judgment => {
-      const probability = answer.probabilities[answer.value];
-      const probabilities = Object.values(answer.probabilities);
-      const anotherIsLikelier = probabilities.some(
-        (other) => other > probability,
-      );
-      const unsure = probability < minimumProbability || anotherIsLikelier;
-      const violates = !unsure && answer.value === "violation";
-      return { rule, unsure, violates };
+      const choice = confidentChoice(answer, minimumProbability);
+      const unsure = choice === undefined;
+      return { rule, unsure, violates: choice === "violation" };
     }),
   );
 }
