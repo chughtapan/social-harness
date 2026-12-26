@@ -1,6 +1,5 @@
 /** @file What docs/concepts/monitoring.md says of signatures, alerts and inferred message types, over an event store. */
 
-import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import {
   Clock,
@@ -16,13 +15,9 @@ import {
   Struct,
 } from "effect";
 import { expect } from "vitest";
-import { openTestDatabase } from "../../tests/support/database.js";
+import type { EventStore, StoredEvent } from "../database.js";
+import { openTestStore } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import {
-  createEventStore,
-  type EventStore,
-  type StoredEvent,
-} from "../database.js";
 import {
   DecisionProviderError,
   makeDecisionProvider,
@@ -78,14 +73,6 @@ const barrierSignature = {
 const isRaisedByBarrier = Schema.is(
   Schema.Struct({ signature: Schema.Literal(BARRIER) }),
 );
-
-const openStore = Effect.fn(function* () {
-  const { sql } = yield* openTestDatabase();
-  const store = yield* createEventStore().pipe(
-    Effect.provideService(SqlClient.SqlClient, sql),
-  );
-  return { sql, store };
-});
 
 /** One submitted message and the firewall's result. */
 interface Submitted {
@@ -224,7 +211,7 @@ const expectAlerts = Effect.fn(function* ({
   readonly submissions: readonly Submission[];
   readonly stored: number;
 }) {
-  const { store } = yield* openStore();
+  const { store } = yield* openTestStore();
   yield* submit(store, submissions.slice(0, stored));
   const later = submissions.slice(stored);
   const appended = yield* alertsAfter({
@@ -897,7 +884,7 @@ it.prop(
         norms: [...plainText, ...booking],
         typeInference: { provider, minimumProbability: 0.8 },
       };
-      const { store } = yield* openStore();
+      const { store } = yield* openTestStore();
       for (const [from, to] of [
         [0, restart],
         [restart, steps.length],
@@ -917,7 +904,7 @@ it.prop(
 
 it("stores an alert before it asks about the next message", () =>
   Effect.gen(function* () {
-    const { store } = yield* openStore();
+    const { store } = yield* openTestStore();
     const answers = { choice: "yes", probabilities: { yes: 1, no: 0 } };
     const askedNext = yield* Effect.makeLatch();
     const provider = makeDecisionProvider({
@@ -953,7 +940,7 @@ it("stores an alert before it asks about the next message", () =>
 
 it("starts once the database answers again, and then raises the alerts of the messages that follow", () =>
   Effect.gen(function* () {
-    const { sql, store } = yield* openStore();
+    const { sql, store } = yield* openTestStore();
     const signatures = {
       "client-conversations": {
         type: "client-conversations-started",
@@ -1022,7 +1009,7 @@ it("runs nothing without signature files, and refuses a text that is not a signa
 
 it("asks about a say with the edition of its questions and at most the latest fifty messages of its conversation", () =>
   Effect.gen(function* () {
-    const { store } = yield* openStore();
+    const { store } = yield* openTestStore();
     const asked: string[][] = [];
     const answer = { choice: "no", probabilities: { yes: 0, no: 1 } };
     const provider = makeDecisionProvider({
