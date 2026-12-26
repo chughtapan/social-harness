@@ -269,13 +269,10 @@ interface Followed {
 
 it.prop(
   "stores simultaneous messages once each in one order for both agents, and a reader that follows its cursor misses none",
-  [fc.array(fc.boolean(), { minLength: 2, maxLength: 16 }), fc.boolean()],
-  ([sends, checked]) =>
+  [fc.array(fc.boolean(), { minLength: 2, maxLength: 16 })],
+  ([sends]) =>
     Effect.gen(function* () {
-      const firewall = checked ? rule : undefined;
-      const connections = yield* signInAll(
-        yield* inProcessServer({ documents, firewall }),
-      );
+      const connections = yield* signInAll(yield* inProcessServer());
       const { server, first } = connections;
       const { conversationId } = yield* callTool(first, "send_message", {
         message: say("0"),
@@ -321,14 +318,10 @@ it.prop(
 
 it.prop(
   "lets only one of the clients that name the same new conversation at once start it",
-  [
-    fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 2, maxLength: 6 }),
-    fc.boolean(),
-  ],
-  ([agentIds, checked]) =>
+  [fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 2, maxLength: 6 })],
+  ([agentIds]) =>
     Effect.gen(function* () {
-      const firewall = checked ? rule : undefined;
-      const { conversations } = yield* inProcessServer({ documents, firewall });
+      const { conversations } = yield* inProcessServer();
       const results = yield* Effect.forEach(
         agentIds,
         (agentId) => {

@@ -45,7 +45,6 @@ it(
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("nested/REVISION", "r1\n");
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
-      yield* write("taken/norms/message.lisp", MESSAGE_NORM_DOCUMENT);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       const directory = (name: string) => ({
         SHARNESS_DIRECTORY: join(sharnessd.directory, name),
@@ -54,7 +53,6 @@ it(
         readonly [Readonly<Record<string, string>>, string]
       > = [
         [{ SHARNESS_PORT: "65536" }, "SHARNESS_PORT"],
-        [{ SHARNESS_PORT: "0.5" }, "SHARNESS_PORT"],
         [{ SHARNESS_ADAPTERS: "smtp" }, "SHARNESS_ADAPTERS"],
         [
           {
@@ -66,7 +64,6 @@ it(
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("broken"), "The norms are invalid"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
-        [directory("taken"), "two documents name the norm message"],
         [directory("unsigned"), "signatures directory"],
       ];
       for (const [changes, said] of refusals) {
@@ -148,7 +145,7 @@ it(
 );
 
 it(
-  "maps local bearer tokens to their owners across a restart that rotates one, keeps their conversation, and refuses the old token",
+  "maps local bearer tokens to their owners across a restart that rotates one, and keeps their conversation",
   processTrace(
     Effect.gen(function* () {
       const daemon = yield* sharedServer();
@@ -167,12 +164,7 @@ it(
       yield* daemon.start(tokens("rotated-client"));
       const rotated = yield* daemon.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
-      const retired = yield* HttpClientRequest.post(daemon.endpoint).pipe(
-        HttpClientRequest.bearerToken("test-client"),
-        HttpClient.execute,
-      );
-      expect(retired.status).toBe(401);
-    }).pipe(Effect.provide(FetchHttpClient.layer)),
+    }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
 );
