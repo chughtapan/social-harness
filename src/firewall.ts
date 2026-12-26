@@ -145,7 +145,7 @@ interface FirewallCtx {
 }
 
 /**
- * A completed check either concurrencyLimit delivery or explains what the sender can correct.
+ * A completed check either permits delivery or explains what the sender can correct.
  *
  * @category Firewall rules
  */
