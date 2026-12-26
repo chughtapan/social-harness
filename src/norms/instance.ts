@@ -1,4 +1,7 @@
-/** @file Whether an instance of a norm permits a message, and the instance after it. */
+/**
+ * @file Whether an instance of a norm permits a message, the instance after
+ * it, and whether some sequence of messages starts and ends an instance.
+ */
 
 import { Either, Record as Records } from "effect";
 import { isDeepStrictEqual } from "node:util";
@@ -146,8 +149,121 @@ export function sequenceViolations(
   return preconditionViolations(precondition, message, instance.facts);
 }
 
+/**
+ * Searches the sequences of messages the norm permits. Fails unless one of
+ * them starts and ends an instance, and every fact that a precondition reads
+ * or an effect clears is set in some sequence, which need not reach the
+ * message that names the fact.
+ */
+export function sequenceError(norm: Norm): string | undefined {
+  const namedFacts = norm.messageTypes.flatMap(factsNeeded);
+  const unreached = new Set(namedFacts);
+  // The search removes facts from `unreached`, and tells instances apart by them all.
+  const distinguishingFacts = [...unreached];
+  const limitedTypes = norm.messageTypes.filter(
+    ({ maxPerInstance }) => maxPerInstance !== undefined,
+  );
+  // For each set of facts, how many messages of each limited type the sequences that reached it used.
+  const visited = new Map<string, ReadonlyArray<readonly number[]>>();
+  let ends = false;
+
+  const pending: Array<Instance | undefined> = [undefined];
+  while (pending.length > 0 && !(ends && unreached.size === 0)) {
+    const instance = pending.pop();
+    for (const next of nextInstances(norm, instance)) {
+      if (next === undefined) {
+        ends = true;
+        continue;
+      }
+      // A fact that is not set differs from a set fact whose field value is unknown.
+      const values = distinguishingFacts.map((fact) => {
+        const state = next.facts.get(fact);
+        return state && [state.value];
+      });
+      const key = JSON.stringify(values);
+      const counts = limitedTypes.map(
+        ({ name }) => next.messageCounts.get(name) ?? 0,
+      );
+      const earlierCounts = visited.get(key) ?? [];
+      // An earlier sequence that used no more of each limited type can do everything this one can.
+      const isCovered = earlierCounts.some((earlier) =>
+        earlier.every((used, index) => used <= (counts[index] ?? 0)),
+      );
+      if (isCovered) {
+        continue;
+      }
+      visited.set(key, [...earlierCounts, counts]);
+      for (const fact of next.facts.keys()) {
+        unreached.delete(fact);
+      }
+      pending.push(next);
+    }
+  }
+
+  if (unreached.size > 0) {
+    const names = [...unreached].join(", ");
+    return `No earlier message can set ${names}.`;
+  }
+  if (!ends) {
+    return "A norm needs a sequence that starts and ends an instance.";
+  }
+  return undefined;
+}
+
+/**
+ * The instance after each message the norm permits next from either agent,
+ * or nothing for a message that ends the instance. Field values and time are
+ * unknown, so a test that needs them can go either way.
+ */
+function nextInstances(
+  norm: Norm,
+  instance?: Instance,
+): ReadonlyArray<Instance | undefined> {
+  const senders = ["client", "server"] as const;
+  const messages = norm.messageTypes.flatMap((messageType) =>
+    senders.map(
+      (sender): ParsedMessage => ({
+        header: { norm, messageType, sender },
+        content: {},
+        timestamp: 0,
+      }),
+    ),
+  );
+  const permitted = messages.filter(
+    (message) => sequenceViolations(message, instance).length === 0,
+  );
+  return permitted.map((message) => updateInstance(message, instance));
+}
+
+/** The facts that an earlier message must set: those the precondition reads and the effect clears. */
+export function factsNeeded({
+  precondition,
+  effect,
+}: MessageType): readonly Fact[] {
+  const factsRead = testsIn(precondition).flatMap(factsIn);
+  const factsCleared = effect?.clearFacts ?? [];
+  return [...factsRead, ...factsCleared];
+}
+
+/** Every test in a condition, at any depth. No condition has none. */
+export function testsIn(condition?: Condition): readonly Test[] {
+  if (condition === undefined) {
+    return [];
+  }
+  if ("and" in condition) {
+    return condition.and.flatMap(testsIn);
+  }
+  if ("or" in condition) {
+    return condition.or.flatMap(testsIn);
+  }
+  if ("not" in condition) {
+    return testsIn(condition.not);
+  }
+  return [condition];
+}
+
 /** The facts a test reads. */
-export function factsIn(test: Test): readonly Fact[] {
+function factsIn(test: Test): readonly Fact[] {
   const facts = valuesIn(test).filter((item) => "fact" in item);
   return facts.map((item) => item.fact);
 }
