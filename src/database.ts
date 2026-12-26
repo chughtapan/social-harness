@@ -200,6 +200,8 @@ interface StoreReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Returns only the events of this Client Agent's conversations. */
   readonly client?: AgentCard;
+  /** Returns only events of this type. */
+  readonly type?: string;
   /** Returns only events after this cursor. Omit to start at the beginning. */
   readonly cursor?: string;
 }
@@ -246,7 +248,7 @@ type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 /** Reads the page of events that follows a cursor. */
 function readPage(
   db: Database,
-  { conversationId, client, cursor = "0" }: StoreReadEventsParams = {},
+  { conversationId, client, type, cursor = "0" }: StoreReadEventsParams = {},
 ) {
   return Effect.gen(function* () {
     const position = yield* positionOf(cursor);
@@ -258,6 +260,9 @@ function readPage(
       const owner = clientOf(db);
       const clientJson = JSON.stringify(client);
       conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
+    }
+    if (type !== undefined) {
+      conditions.push(expression`${events.payload} ->> 'type' = ${type}`);
     }
 
     // One row more than the page holds shows whether another page follows.

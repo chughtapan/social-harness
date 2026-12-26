@@ -3,7 +3,6 @@
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "./firewall.js";
 import {
   agent,
   callTool,
@@ -15,6 +14,7 @@ import {
   type SignedIn,
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
+import { type FirewallRule, RuleName } from "./firewall.js";
 import { ConversationId } from "./messages.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
@@ -32,7 +32,11 @@ const rule: FirewallRule = {
       case "failing":
         return Effect.fail("PRIVATE cause");
       case "refused":
-        return Effect.succeed({ type: "blocked", feedback: ["Not that."] });
+        return Effect.succeed({
+          type: "blocked",
+          feedback: ["Not that."],
+          rule: RuleName.make("refusing"),
+        });
       default:
         return Effect.succeed({ type: "allowed" });
     }

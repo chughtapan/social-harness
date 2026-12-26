@@ -188,8 +188,17 @@ The cursor of the last event in the store.
 <span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
 `  readonly type: "blocked";`
 `  readonly feedback: readonly string[];`
+`   readonly  `[`rule`](#sendblockedresult-rule)`: `[`RuleName`](/reference/firewall#rulename)`;`
 `}`
 </pre>
+
+<div className="reference-member" id="sendblockedresult-rule">
+
+`rule`
+
+The firewall rule that blocked the message.
+
+</div>
 
 ### `OperationError`
 

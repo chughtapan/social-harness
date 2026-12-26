@@ -43,3 +43,8 @@ export const AgentCard = Schema.Struct({
  * @category Agent identity
  */
 export type AgentCard = typeof AgentCard.Type;
+
+/** A string that is the same for two equal clients. */
+export function clientKey({ clientId, userId, agentId }: AgentCard): string {
+  return JSON.stringify([clientId, userId, agentId]);
+}

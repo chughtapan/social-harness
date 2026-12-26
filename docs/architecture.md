@@ -4,7 +4,7 @@ title: Architecture
 
 A Client Agent starts a [conversation](#conversations) by sending a [message](#messages) to the Server Agent. Each agent connects to Social Harness through an [adapter](#get-started) for its protocol.
 
-A [norm](#norms) defines what each agent may send and when. The [firewall](#firewall) checks messages against the norm and the server’s other rules. If it blocks a message, only the sender receives feedback.
+A [norm](#norms) defines what each agent may send and when. The [firewall](#firewall) checks each message with the server’s rules. If it blocks a message, only the sender receives feedback.
 
 [Monitoring](#monitoring) reviews recorded conversations and raises alerts for suspicious behavior.
 
@@ -57,6 +57,8 @@ Social Harness MAY accept free text from either agent only when the server has c
 ## Firewall
 
 The [firewall](./reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies.
+
+The firewall runs its rules in order until one blocks. Each deployment decides which [rules](./reference/firewall/rules.mdx) run. The last rules check the message against its norm.
 
 ```mermaid
 sequenceDiagram

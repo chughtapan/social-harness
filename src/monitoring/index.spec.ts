@@ -62,7 +62,7 @@ function checked(id: string, day: number, message: Message, allowed = true) {
       conversationId,
       timestamp,
       msgId: message.id,
-      ...(allowed ? {} : { feedback: [] }),
+      ...(allowed ? {} : { feedback: [], rule: "norm" }),
     },
   ];
 }

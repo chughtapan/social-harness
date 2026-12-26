@@ -2,9 +2,9 @@
 
 import { Duration, Effect, Schema } from "effect";
 import type { EventStore, StoredEvent } from "../database.js";
-import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
+import { type AgentCard, clientKey } from "../identity.js";
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -179,11 +179,6 @@ interface ActiveInstance {
   readonly timestamp: number;
   readonly fromServer: boolean;
   isAbandoned: boolean;
-}
-
-/** A string that is the same for two equal clients. */
-export function clientKey({ clientId, userId, agentId }: AgentCard): string {
-  return JSON.stringify([clientId, userId, agentId]);
 }
 
 function observe(

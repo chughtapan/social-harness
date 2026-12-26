@@ -12,7 +12,7 @@ import {
   jevClient,
   makeDecisionProvider,
 } from "./decision-provider.js";
-import { firewall, textRuleCheck } from "./firewall.js";
+import { firewall, normCheck, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
 import { parseMessage, parseNorm } from "./norms/index.js";
 
@@ -81,7 +81,9 @@ const check = Effect.fnUntraced(function* (
   };
   const parsed = Either.getOrThrow(parseMessage(published, sent));
   const context = { client, activeInstances: [] };
-  return yield* firewall([rule]).check(parsed, context).pipe(Effect.merge);
+  return yield* firewall([normCheck, rule])
+    .check(parsed, context)
+    .pipe(Effect.merge);
 });
 
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>
@@ -99,6 +101,7 @@ it("blocks a message that includes a described field when the server has no deci
     expect(yield* check(["topic"])).toEqual({
       type: "blocked",
       feedback: [expect.any(String)],
+      rule: "text",
     });
     expect(yield* check([])).toEqual({ type: "allowed" });
   }));
@@ -144,6 +147,7 @@ it.prop(
               feedback: blocking.map((name): unknown =>
                 expect.stringContaining(describedFields[name].description),
               ),
+              rule: "text",
             },
       );
     }),

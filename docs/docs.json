@@ -38,7 +38,10 @@
           "reference/messages",
           "reference/conversations",
           "reference/norms",
-          "reference/firewall",
+          {
+            "group": "Firewall",
+            "pages": ["reference/firewall", "reference/firewall/rules"]
+          },
           {
             "group": "Monitoring",
             "pages": [

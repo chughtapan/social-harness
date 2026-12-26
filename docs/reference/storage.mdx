@@ -64,6 +64,7 @@ message event it names.
 <span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
 `   readonly  `[`conversationId`](#storereadeventsparams-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`client`](#storereadeventsparams-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly  `[`type`](#storereadeventsparams-type)`?: string;`
 `   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
 `}`
 </pre>
@@ -83,6 +84,14 @@ Returns only events whose `conversationId` is this.
 `client`
 
 Returns only the events of this Client Agent's conversations.
+
+</div>
+
+<div className="reference-member" id="storereadeventsparams-type">
+
+`type`
+
+Returns only events of this type.
 
 </div>
 

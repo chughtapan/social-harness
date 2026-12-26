@@ -5,15 +5,14 @@
 
 import { type Array as Arr, Number as Num } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import type { MessageTypeRef, NormName } from "../norms/index.js";
 import type { MonitoringAggregate } from "./aggregates.js";
-import {
-  clientKey,
-  type MonitoringFeature,
-  type MonitoringObservation,
+import type {
+  MonitoringFeature,
+  MonitoringObservation,
 } from "./observations.js";
+import { type AgentCard, clientKey } from "../identity.js";
 
 /** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
 export interface MonitoringSignature {
