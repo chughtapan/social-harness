@@ -20,8 +20,8 @@ import type {
 import {
   type Context,
   factsIn,
-  type InstanceState,
-  nextState,
+  type Instance,
+  nextInstance,
   sequenceFeedback,
   valuesIn,
 } from "./instance.js";
@@ -268,10 +268,10 @@ function sequenceError(norm: Norm): string | undefined {
   const visited = new Map<string, ReadonlyArray<readonly number[]>>();
   let ends = false;
 
-  const pending: Array<InstanceState | undefined> = [undefined];
+  const pending: Array<Instance | undefined> = [undefined];
   while (pending.length > 0 && !(ends && unreached.size === 0)) {
     const instance = pending.pop();
-    for (const next of nextStates(norm, instance)) {
+    for (const next of nextInstances(norm, instance)) {
       if (next === undefined) {
         ends = true;
         continue;
@@ -316,18 +316,19 @@ function sequenceError(norm: Norm): string | undefined {
  * or nothing for a message that ends the instance. Field values and time are
  * unknown, so a test that needs them can go either way.
  */
-function nextStates(
-  { name, messageTypes }: Norm,
-  instance?: InstanceState,
-): ReadonlyArray<InstanceState | undefined> {
+function nextInstances(
+  norm: Norm,
+  instance?: Instance,
+): ReadonlyArray<Instance | undefined> {
   const contexts: readonly Context[] = [
     { sender: "client", content: {}, timestamp: 0, instance },
     { sender: "server", content: {}, timestamp: 0, instance },
   ];
-  return messageTypes.flatMap((messageType) => {
+  return norm.messageTypes.flatMap((messageType) => {
     const permitted = contexts.filter(
-      (context) => sequenceFeedback(name, messageType, context).length === 0,
+      (context) =>
+        sequenceFeedback(norm.name, messageType, context).length === 0,
     );
-    return permitted.map((context) => nextState(messageType, context));
+    return permitted.map((context) => nextInstance(norm, messageType, context));
   });
 }

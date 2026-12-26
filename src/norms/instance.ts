@@ -90,8 +90,7 @@ export function updateInstance(
 ): Instance | undefined {
   const { norm, messageType } = message.header;
   const context = contextOf(message, timestamp, instance);
-  const next = nextState(messageType, context);
-  return next && { norm, ...next };
+  return nextInstance(norm, messageType, context);
 }
 
 /** A message and the instance it is checked against. */
@@ -102,14 +101,7 @@ export interface Context {
   /** When the message is checked, in Unix milliseconds. */
   readonly timestamp: number;
   /** The active instance of the message’s norm, if there is one. */
-  readonly instance?: InstanceState;
-}
-
-/** The facts and message counts of an active instance. */
-export interface InstanceState {
-  readonly facts: Facts;
-  /** How many messages of each type the instance has permitted. */
-  readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
+  readonly instance?: Instance;
 }
 
 /**
@@ -146,10 +138,11 @@ export function sequenceFeedback(
 }
 
 /** Returns the instance after a permitted message, or nothing if the message ended it. */
-export function nextState(
+export function nextInstance(
+  norm: Norm,
   { name, effect }: MessageType,
   context: Context,
-): InstanceState | undefined {
+): Instance | undefined {
   if (effect?.endInstance) {
     return undefined;
   }
@@ -165,7 +158,7 @@ export function nextState(
   const messageCounts = new Map(instance?.messageCounts);
   const earlierCount = messageCounts.get(name) ?? 0;
   messageCounts.set(name, earlierCount + 1);
-  return { facts, messageCounts };
+  return { norm, facts, messageCounts };
 }
 
 /** The facts a test reads. */

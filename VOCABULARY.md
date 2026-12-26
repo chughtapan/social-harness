@@ -77,7 +77,5 @@ a clause; an operator sees them, so they are fixed.
 
 - `FirewallRule.check` receives the message twice: the message event, and the
   parsed message in its context.
-- `Instance` and `InstanceState` in `src/norms/instance.ts` differ only by the
-  norm. One of them can go if the sequence check is given the instance.
 - `Fact` is the name of a fact, while `FactState` is a fact that is set and
   `FactValue` is a fact a condition reads.
