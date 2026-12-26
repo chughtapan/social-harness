@@ -176,10 +176,8 @@ it(
         status: 400,
         body: { type: "invalid_request" },
       });
-      for (const agentId of [undefined, ""]) {
-        const sender = { ...input.sender, agent_id: agentId };
-        expect((yield* submit({ ...input, sender })).status).toBe(400);
-      }
+      const unnamed = { ...input.sender, agent_id: "" };
+      expect((yield* submit({ ...input, sender: unnamed })).status).toBe(400);
       for (const message of [
         { text: "Hi", data: {} },
         { author: { type: "human" }, text: "Hi" },

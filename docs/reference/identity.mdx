@@ -34,8 +34,9 @@ Distinguishes agents acting for the same user.
 <span className="reference-keyword">interface</span> <span className="reference-name">AgentCard</span>` {`
 `   readonly clientId:  `[`ClientId`](/reference/identity#clientid)`;`
 `   readonly userId:  `[`UserId`](/reference/identity#userid)`;`
-`   readonly agentId:  `[`AgentId`](/reference/identity#agentid)`;`
+`  readonly agentId?: (`[`AgentId`](/reference/identity#agentid)`) | undefined;`
 `}`
 </pre>
 
-The three IDs together identify one Client Agent.
+The IDs together identify one Client Agent. Without an Agent ID, the user
+has one agent in the application.

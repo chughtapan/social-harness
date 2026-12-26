@@ -17,7 +17,6 @@ const opening = { id: "opening", message: text("Hello") };
 
 /** Each way in which a request's Session can be wrong when everything else about it is right. */
 const defects = (origin: string): Readonly<Record<string, Signing>> => ({
-  "no agent ID": { sessionClaims: { agent_id: undefined } },
   "an empty agent ID": { sessionClaims: { agent_id: "" } },
   "an agent whose metadata names another client": {
     sessionClaims: { iss: `${origin}/impostor.json` },
@@ -100,5 +99,16 @@ it("refuses a request whose Session has any one defect, is missing or was alread
         error: "invalid_session",
       });
     }
+    expect(yield* messagesOf(alice)).toHaveLength(1);
+  }));
+
+it("accepts a Session without an agent ID", () =>
+  Effect.gen(function* () {
+    const { alice, call } = yield* inProcessPoppy();
+    const started = yield* call("POST", "/conversations", {
+      body: opening,
+      signing: { sessionClaims: { agent_id: undefined } },
+    });
+    expect(started.status).toBe(201);
     expect(yield* messagesOf(alice)).toHaveLength(1);
   }));
