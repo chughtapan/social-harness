@@ -453,7 +453,7 @@ function invalidSession(cause: unknown) {
   const description =
     cause instanceof SessionError
       ? cause.message
-      : "Give agent_id a value in the Session JWT, or leave it out.";
+      : "The Session JWT has an empty agent_id.";
   return new PapError({
     status: 400,
     code: "invalid_session",
