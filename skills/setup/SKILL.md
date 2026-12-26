@@ -1,45 +1,40 @@
 ---
 name: setup
-description: Set up Social Harness for an owner's Server Agent. Connects the agent's existing PAP server in shadow mode, or hosts the agent with MCP. Also use to check a deployment or to show the owner a demo.
+description: Set up Social Harness for an owner's Server Agent. Surveys how Client Agents reach it, connects it by the least invasive pattern (a shadow proxy, calls in its PAP server, or hosting with MCP), and shows the activity in the owner's own telemetry. Also use to check a deployment or to show a demo.
 ---
 
 # Setup
 
-Give this skill an owner's Server Agent that Client Agents already reach
-through a PAP server. It connects that PAP server to Social Harness in shadow
-mode: every message is delivered as before, and the owner sees in Grafana what
-the firewall would have decided.
+Give this skill an owner's Server Agent. It puts Social Harness between the
+Server Agent and its Client Agents by the least invasive pattern that fits,
+and shows the owner the activity where they already look.
 
-Two other requests start here and continue elsewhere:
-
-- For a demo, follow [Show the owner how it works](references/demo.md).
-- For a Server Agent with no PAP server, which will connect over MCP, follow
-  [Host a server with MCP](references/host.md).
+For a demo, follow [Show the owner how it works](../references/demo.md).
 
 ## Inputs
 
 - From the owner: the Server Agent's repository or folder, and access to
   where it is deployed.
-- From your own survey in step 2: how the Server Agent's PAP server runs and
-  how messages pass through it.
-- The owner's choice: which conversations endpoints Social Harness sees.
+- From your own survey in step 2: how Client Agents reach the Server Agent
+  today, and what the owner uses for telemetry.
+- The owner's choice: which conversations Social Harness sees.
 
 ## Outputs
 
-- Social Harness running where the PAP server can reach it: `sharness`,
-  PostgreSQL and Grafana.
-- One connection from the PAP server to Social Harness, by the least invasive
-  pattern that fits.
+- Social Harness running beside the Server Agent.
+- One connection between them.
+- The owner's telemetry showing the activity.
 - The report in step 7, with the result of every check in step 6.
 
 ## Process
 
 ### 1. Check what exists
 
-Reuse a Social Harness that already runs for this owner: look for `sharness`,
-PostgreSQL and Grafana services beside the PAP server, and for `SHARNESS_*`
-variables on it. Reuse a connection too: a proxy in front of the PAP server,
-or calls to `/pap/messages` in its code. With both in place, go to step 6.
+Reuse a Social Harness that already runs for this owner: look for a
+`sharness` service and for `SHARNESS_*` variables on the owner's services.
+Reuse a connection too: a proxy in front of the PAP server, calls to
+`/pap/messages` in its code, or a Server Agent connected to `/mcp`. With both
+in place, go to step 6.
 
 ### 2. Survey the Server Agent
 
@@ -48,6 +43,7 @@ for what you could not find.
 
 | Question | Where to look |
 | --- | --- |
+| How do Client Agents reach the Server Agent today? | Its entry point and dependencies: a PAP server, or none. The rest of the table is for a PAP server. |
 | Where does the PAP server run, and can you deploy beside it? | The hosting platform's project, services and their sources. |
 | What public address do Client Agents use, and what terminates TLS? | The service's domains, and `/.well-known/poppy.json` at that address: its `organization.domain` and the `endpoint` of its `poppy` protocol entry. |
 | Which conversations endpoints does it serve? | The `protocols` list in `poppy.json`. One PAP server can serve several agents. |
@@ -56,6 +52,7 @@ for what you could not find.
 | How do replies reach Client Agents? | Whether a `POST` returns events, and whether clients page `events` or open a stream. |
 | Where does the PAP server call the Server Agent and record its reply? | The call to the agent's `respond`, and what happens to its result. |
 | Can a change to the PAP server be tested and deployed today? | Its tests, its release checks and how a deployment starts. |
+| What does the owner use for telemetry? | `OTEL_*` variables, a collector, dashboards and log drains in the deployment. |
 
 Tell the owner what you found in a few lines before you change anything.
 
@@ -63,13 +60,17 @@ Tell the owner what you found in a few lines before you change anything.
 
 Choose the first pattern the survey allows.
 
-| Pattern | Change to the PAP server | Sees | Use when |
+| Pattern | Change to the Server Agent's side | Mode | Use when |
 | --- | --- | --- | --- |
-| Shadow proxy | None. The proxy takes its public address. | Client messages when the PAP server accepts them. Replies when a Client Agent reads them. | You can put a service in front of the PAP server at its own address. |
-| Calls in the PAP server | A call where it records client messages and final replies. | Every message, when it is recorded. | The public address cannot move, or unread replies must be seen. |
+| Shadow proxy | None. The proxy takes the PAP server's public address. | Shadow. Sees a reply when a Client Agent reads it. | A service can sit in front of the PAP server at its own address. |
+| Calls in the PAP server | A call where it records client messages and final replies. | Shadow. Sees every message when it is recorded. | The public address cannot move, or unread replies must be seen. |
+| Host with MCP | The Server Agent connects to Social Harness, which serves Client Agents itself. | Enforcing. | There is no PAP server. |
 
-**Shadow proxy.** [`references/proxy.ts`](references/proxy.ts) is the whole
-proxy, for Node 24 with no dependencies. Read its header before you deploy it.
+In shadow mode every message is delivered as before, and Social Harness
+records what the firewall would have decided.
+
+**Shadow proxy.** [`proxy.ts`](../references/proxy.ts) is the whole proxy,
+for Node 24 with no dependencies. Read its header before you deploy it.
 
 - Run it at the PAP server's public address, with TLS terminated in front of
   it. Client Agents require the address in `poppy.json`.
@@ -82,29 +83,22 @@ proxy, for Node 24 with no dependencies. Read its header before you deploy it.
 **Calls in the PAP server.** After it records a client message or a final
 reply, send it to
 [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
-in conversation order. See the [meeting request example](references/shadow.md).
+in conversation order. See the [meeting request example](../references/shadow.md).
 Take `iss`, `sub` and, when the Session has one, `agent_id` from the verified
 Session. A failed call must not change what is delivered.
 
+**Host with MCP.** Follow [Host a server with MCP](../references/host.md)
+for steps 4 and 5.
+
 ### 4. Run Social Harness
 
-- On the PAP server's own machine, use Docker Compose from the repository
-  root. Create `.env` from `.env.example` only if missing. Run
-  `docker compose up -d`. Use the published addresses from `docker compose ps`.
-  The defaults are `http://localhost:4319` for Social Harness and
-  `http://localhost:3000` for Grafana.
-- For Railway, use the [deployment template](https://railway.com/deploy/Ae6BsT)
-  in the owner's workspace, in the PAP server's project when it has one. Use
-  the service URLs for `sharness` and Grafana.
+Follow [Run Social Harness](../references/deploy.md) on the platform the
+owner already uses. The default configuration accepts nonempty text under the
+built-in `message` norm and needs no decision provider.
 
-The default configuration accepts nonempty text under the built-in
-`message` norm. It needs no decision provider.
-
-Confirm that PostgreSQL, `sharness` and Grafana are running. An
-unauthenticated `POST /pap/messages` should return `401`. Grafana can take a
-few minutes to initialize. Wait for its `GET /api/health` to report
-`database: ok`, then sign in as `admin` with `GF_SECURITY_ADMIN_PASSWORD`.
-Verify that the Social Harness dashboard loads and can query PostgreSQL.
+Then follow [Show the owner what happened](../references/observe.md): send
+traces to the owner's collector and chart the events in the owner's own
+dashboards. Add the Grafana in that reference only when the owner has none.
 
 ### 5. Connect
 
@@ -113,12 +107,13 @@ back, and tell the owner when Client Agents will see the switch.
 
 ### 6. Test before you report
 
-The work is not done until you have run these yourself.
+The work is not done until you have run these yourself. With Host with MCP,
+run checks 2, 3 and 6.
 
 1. **Nothing changed for Client Agents.** `/.well-known/poppy.json` is the
    same bytes as before. A conversations request with no Session gets the
    same refusal as before.
-2. **Both directions arrive.** After one exchange, Grafana shows one more
+2. **Both directions arrive.** After one exchange, the owner's dashboard shows one more
    incoming message, one more outgoing message and two more results, under
    the Client Agent's own IDs. Use a signed PAP client. A Session cannot be
    faked.
@@ -128,7 +123,7 @@ The work is not done until you have run these yourself.
 5. **Streams still stream.** A Client Agent reading a stream receives the
    first frame before the stream ends.
 6. **The scope is right.** An exchange on an endpoint the owner left out adds
-   nothing to Grafana.
+   nothing to the dashboard.
 7. **Social Harness can fail.** Stop `sharness` and repeat an exchange. The
    Client Agent gets its reply, and the failure is one logged line. Start it
    and confirm the next exchange arrives.
@@ -140,18 +135,15 @@ When a check fails, fix the connection or put the PAP server back.
 ### 7. Report
 
 ```text
-Pattern:        <shadow proxy | calls in the PAP server>
-Endpoints seen: <conversations endpoints>
+Pattern:        <shadow proxy | calls in the PAP server | host with MCP>
+Seen:           <the conversations Social Harness sees>
 Messages URL:   <full POST /pap/messages URL>
-Dashboard:      <Grafana URL>
-Credentials:    <where SHARNESS_PAP_API_KEY and GF_SECURITY_ADMIN_PASSWORD are kept>
+Activity:       <where the owner sees it>
+Credentials:    <where each key and password is kept, never its value>
 Checks:         <each step 6 check: passed, failed or not run, with the reason>
 Not covered:    <what this pattern does not see>
 To undo:        <the steps that put the PAP server back>
 ```
-
-Compose reads both credentials from `.env`. Railway lists each credential in
-its service's **Variables** tab.
 
 ## Rules
 

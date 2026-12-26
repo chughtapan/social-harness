@@ -39,10 +39,10 @@ import {
   type Send,
   sendOverHttp,
   shadowProxy,
-} from "../../../skills/setup/references/proxy.js";
+} from "../../../skills/references/proxy.js";
 
 const PROXY_FILE = fileURLToPath(
-  new URL("../../../skills/setup/references/proxy.ts", import.meta.url),
+  new URL("../../../skills/references/proxy.ts", import.meta.url),
 );
 const SHOP = "https://shop.example";
 const AGENT = "https://agent.example";

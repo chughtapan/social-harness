@@ -8,26 +8,26 @@ read_when:
 `sharness` reads its environment variables and its directory when it
 starts.
 
-The [configuration reference](../../../docs/reference/configuration.mdx) lists every
+The [configuration reference](../../docs/reference/configuration.mdx) lists every
 variable:
 
-- [`ServerVariables`](../../../docs/reference/configuration.mdx#servervariables),
+- [`ServerVariables`](../../docs/reference/configuration.mdx#servervariables),
   which `sharness` always reads. `SHARNESS_ADAPTERS` names the adapters to serve,
   and each adapter reads its own variables.
-- `mcp` serves [MCP](../../../docs/adapters/mcp.md):
-  [`McpVariables`](../../../docs/reference/configuration.mdx#mcpvariables). A
+- `mcp` serves [MCP](../../docs/adapters/mcp.md):
+  [`McpVariables`](../../docs/reference/configuration.mdx#mcpvariables). A
   hosted server uses OAuth, with
-  [`McpOAuthVariables`](../../../docs/reference/configuration.mdx#mcpoauthvariables).
+  [`McpOAuthVariables`](../../docs/reference/configuration.mdx#mcpoauthvariables).
   A local experiment sets
-  [`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/configuration.mdx#mcplocalvariables).
+  [`SHARNESS_MCP_LOCAL_TOKENS`](../../docs/reference/configuration.mdx#mcplocalvariables).
 - `pap` serves
-  [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
+  [`POST /pap/messages`](../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
-  [`PapVariables`](../../../docs/reference/configuration.mdx#papvariables).
+  [`PapVariables`](../../docs/reference/configuration.mdx#papvariables).
 - `pap-client-agents` serves the PAP endpoints to Client Agents itself, and needs
   `mcp`:
-  [`PapClientAgentsVariables`](../../../docs/reference/configuration.mdx#papclientagentsvariables).
-- [`DecisionProviderVariables`](../../../docs/reference/configuration.mdx#decisionprovidervariables),
+  [`PapClientAgentsVariables`](../../docs/reference/configuration.mdx#papclientagentsvariables).
+- [`DecisionProviderVariables`](../../docs/reference/configuration.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 
 The standard `OTEL_*` variables configure tracing.
@@ -53,6 +53,6 @@ it logs a warning and starts with the revision unknown.
 ## Monitoring
 
 Each `.json` file directly inside `signatures/` is one
-[signature](../../../docs/reference/monitoring/signatures.mdx). Its file
+[signature](../../docs/reference/monitoring/signatures.mdx). Its file
 name without `.json` is the name each
-[alert](../../../docs/concepts/monitoring.md#alerts) carries.
+[alert](../../docs/concepts/monitoring.md#alerts) carries.
