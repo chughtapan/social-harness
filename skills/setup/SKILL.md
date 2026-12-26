@@ -72,7 +72,8 @@ and what it does not do. Read the file before you deploy it.
 ### Calls in the server
 
 Find where the server records client messages and final replies, and send
-each to `POST /pap/messages` in conversation order, after it is recorded. See
+each to [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
+in conversation order, after it is recorded. See
 the [meeting request example](references/shadow.md). Take `iss`, `sub` and,
 when the Session has one, `agent_id` from the Session the server verified. A
 failed call must not change what the server delivers.
