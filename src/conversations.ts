@@ -77,13 +77,13 @@ export const ConversationEvent = Schema.Union(
   ConversationClosedEvent,
 );
 /**
- * A message in a conversation or its closure.
+ * A message in a conversation, or the event that closes it.
  *
  * @category Conversation events
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
-/** A closure ends the conversation for both participants. */
+/** A closed event ends the conversation for both participants. */
 const isClosedEvent = Schema.is(ConversationClosedEvent);
 
 const isMessage = Schema.is(ConversationMessageEvent);
@@ -221,7 +221,7 @@ interface ConversationsContext {
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, LoadedConversation>;
-  /** The locks of the sends and closures in progress. */
+  /** The locks of the sends and closes in progress. */
   readonly locks: ConversationLocks;
 }
 
@@ -234,9 +234,9 @@ interface LoadedConversation extends ConversationState {
 }
 
 /**
- * Stores the message when it arrives, checks it, and stores the result,
+ * Saves the message when it arrives, checks it, and saves the result,
  * allowed or blocked. The result holds for the conversation as it is when the
- * result is stored. The next load applies the message to its norm instance.
+ * result is saved. The next load applies the message to its norm instance.
  */
 function send(
   context: ConversationsContext,
@@ -250,7 +250,7 @@ function send(
   );
 }
 
-/** Runs the operation while no other runs on the conversation. Sends and closures on one conversation run one at a time. */
+/** Runs the operation while no other runs on the conversation. Sends and closes on one conversation run one at a time. */
 function withConversationLock<A, E, R>(
   locks: ConversationLocks,
   id: ConversationId,
@@ -263,7 +263,7 @@ function withConversationLock<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-/** Stores the message, decides whether it is allowed given its conversation as stored, and stores the result. A message that does not parse is blocked without asking the firewall. A message whose check cannot be completed stays stored without a result. */
+/** Saves the message event, checks the message against its conversation as stored, and saves the result event. A message that does not parse is blocked without asking the firewall. A message whose check cannot be completed stays stored without a result. */
 const saveAndCheck = Effect.fn("saveAndCheck")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -327,8 +327,8 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
   { conversationId, cursor, wait }: ConversationReadEventsParams = {},
   limit: number = PAGE_SIZE,
 ) {
-  const readAfter = (position?: string) =>
-    readEvents(context, reader, { conversationId, cursor: position }, limit);
+  const readAfter = (cursor?: string) =>
+    readEvents(context, reader, { conversationId, cursor }, limit);
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
@@ -450,13 +450,13 @@ const closeConversation = Effect.fn("close")(function* (
       return;
     }
     const closedAt = yield* Clock.currentTimeMillis;
-    const closure: ConversationEvent = {
+    const closedEvent: ConversationEvent = {
       type: "state",
       closed: true,
       conversationId,
       timestamp: closedAt,
     };
-    yield* context.store.append([closure]);
+    yield* context.store.append([closedEvent]);
   });
   yield* withConversationLock(context.locks, conversationId, closing);
 });
