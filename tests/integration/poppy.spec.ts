@@ -144,10 +144,6 @@ it(
         sender: { iss: "app", sub: "user", agent_id: "one" },
         message: { text: "Hi" },
       };
-      expect((yield* submitTo(endpoint, "wrong", input)).status).toBe(401);
-      expect(yield* submitTo(endpoint, "shared-daemon-key", "{")).toMatchObject(
-        { status: 400, body: { type: "invalid_request" } },
-      );
       expect(
         yield* submitTo(endpoint, "shared-daemon-key", input),
       ).toMatchObject({

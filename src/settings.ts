@@ -160,18 +160,18 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
 export const settingsLayer = Layer.effect(Settings, loadSettings());
 
 /** A startup failure. Its message says what to fix and never contains a credential. */
-export class SettingsError extends Data.TaggedError("SettingsError")<{
+class SettingsError extends Data.TaggedError("SettingsError")<{
   readonly message: string;
 }> {}
 
-/** A startup failure: the problem an adapter describes, or the variables to set or correct. */
+/** A startup failure: the problem its caller describes, or the variables to set or correct. */
 export function startupError(error: string | ConfigError.ConfigError) {
   const isProblem = Predicate.isString(error);
   return settingsError(isProblem ? error : problemsIn(error).join(" "));
 }
 
 /** A startup failure that says `message`. */
-export function settingsError(message: string) {
+function settingsError(message: string) {
   return new SettingsError({ message });
 }
 

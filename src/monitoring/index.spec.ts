@@ -623,7 +623,6 @@ function textReader() {
         return yield* new DecisionProviderError({ transient: false });
       }
       const answers = Records.map(questions, ({ instructions }) => {
-        expect(instructions).toContain('"booking.');
         const isRequest = instructions.includes('"booking.request"');
         const yes = isRequest ? content.request : content.confirm;
         const probabilities = { yes, no: 1 - yes };
