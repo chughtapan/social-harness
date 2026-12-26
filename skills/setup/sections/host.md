@@ -5,8 +5,8 @@ agents. Each client talks only to the server agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
-Read `skills/setup/references/configuration.md` for the environment variables, and
-`skills/setup/references/norms.md` for the norm language.
+Read `skills/setup/sections/configuration.md` for the environment variables, and
+`skills/setup/sections/norms.md` for the norm language.
 
 Work out with the owner what the server is for: who the clients are, what
 they may ask of the server agent, and what the server agent may commit to.
@@ -60,7 +60,7 @@ the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
 Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/references/configuration.md`):
+(`skills/setup/sections/configuration.md`):
 
 ```text
 SHARNESS_ADAPTERS=mcp,pap-client-agents

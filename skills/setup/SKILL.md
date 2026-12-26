@@ -14,7 +14,7 @@ Personal Agent Protocol (PAP, `poppy` in its paths) and verifies the
 **Session** that signs each request. `sharness` is the process that runs
 Social Harness. An **exchange** is one client message and its reply.
 
-For a demo, follow [Show the owner how it works](references/demo.md) instead.
+For a demo, follow [Show the owner how it works](sections/demo.md) instead.
 To test a deployment that exists, do steps 1 and 5.
 
 ## Inputs
@@ -68,7 +68,7 @@ Choose the first pattern that fits.
 For a new Server Agent:
 
 - **With enforcement**, `sharness` serves its Client Agents over MCP, PAP or
-  both. Follow [Host a Server Agent](references/host.md) in place of steps 3
+  both. Follow [Host a Server Agent](sections/host.md) in place of steps 3
   to 5, then report.
 - **In shadow mode**, the owner runs a PAP Server. Start it as the header of
   [`pap-server.ts`](references/pap-server.ts) says, save its responses as in
@@ -81,8 +81,8 @@ fits, say what is missing and stop.
 
 ### 3. Run `sharness` and connect the telemetry system
 
-Follow [Run Social Harness](references/deploy.md), then
-[Show events in the owner's telemetry system](references/observe.md).
+Follow [Run Social Harness](sections/deploy.md), then
+[Show events in the owner's telemetry system](sections/observe.md).
 
 ### 4. Connect
 
@@ -107,7 +107,7 @@ proxy.
 **Calls in the PAP Server.** After the PAP Server verifies a client message,
 and before it delivers a reply, send the message to
 [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
-in conversation order. The [meeting request](references/shadow.md) shows the
+in conversation order. The [meeting request](sections/shadow.md) shows the
 two requests.
 
 - In shadow mode, deliver without waiting. A failed call changes nothing.
@@ -125,7 +125,7 @@ Tell the owner before you start: the tests send messages to the live Server
 Agent and stop `sharness` once.
 
 Complete one exchange on a chosen endpoint with the owner's own Client
-Agent, or with the [test client](references/test-client.md). Then see each
+Agent, or with the [test client](sections/test-client.md). Then see each
 of these yourself.
 
 **Messages still flow.**
