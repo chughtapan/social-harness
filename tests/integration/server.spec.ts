@@ -60,6 +60,10 @@ it(
         [{ SHARNESS_PORT: "65536" }, "SHARNESS_PORT"],
         [{ SHARNESS_ADAPTERS: "smtp" }, "SHARNESS_ADAPTERS"],
         [
+          { SHARNESS_ADAPTERS: "pap-client-agents" },
+          "Add mcp to SHARNESS_ADAPTERS",
+        ],
+        [
           {
             SHARNESS_DECISION_PROVIDER_MODEL: "configured-model",
             SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: "2",
@@ -67,9 +71,12 @@ it(
           "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
-        [directory("broken"), "The norms are invalid"],
-        [directory("repeated"), "two norms are named ping"],
-        [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
+        [directory("broken"), "The norm file"],
+        [
+          directory("repeated"),
+          "Two norms are named ping. Rename one of them.",
+        ],
+        [{ SHARNESS_PLAIN_TEXT: "false" }, "The server has no norm"],
         [directory("unsigned"), "The signatures are invalid"],
         [directory("unpublished"), "busy-client names ping.ask"],
       ];
