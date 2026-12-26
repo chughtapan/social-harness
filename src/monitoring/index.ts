@@ -84,7 +84,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   const infers = variables.SHARNESS_INFER_MESSAGE_TYPES;
   if (infers && decisions === undefined) {
     return yield* Effect.fail(
-      "SHARNESS_INFER_MESSAGE_TYPES is on, but no decision provider infers message types. Set the decision provider variables or turn it off.",
+      "SHARNESS_INFER_MESSAGE_TYPES is on, but no decision provider infers message types: the decision provider variables are not set.",
     );
   }
   if (signatureTexts.size === 0) {
@@ -172,7 +172,7 @@ function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
           ? `${messageType.norm}.${messageType.type}`
           : norm;
         return yield* Effect.fail(
-          `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
+          `The signature ${signature} names ${named}, which is not published.`,
         );
       }
     }

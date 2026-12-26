@@ -41,7 +41,7 @@ const databaseEnvironment = Config.all({
 type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 const DATABASE_UNAVAILABLE =
-  "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
+  "The server could not open the PostgreSQL database SHARNESS_DATABASE_URL names.";
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -162,7 +162,7 @@ export interface Page<T> {
 
 /**
  * The PostgreSQL connections to the database `SHARNESS_DATABASE_URL` names.
- * Fails with what to fix if the variable is missing or the database cannot
+ * Fails with what is wrong if the variable is missing or the database cannot
  * be opened.
  */
 export const databaseLayer = PgClient.layerConfig(

@@ -62,6 +62,9 @@ changing the docs.
   whole codebase. When a reader who has seen only the names could not say how
   two of them differ, raise the pair for review, and record the word that is
   chosen in the vocabulary.
+- An error message says what is wrong, with the names and values a reader
+  needs to find it. It names a remedy (what to set, add, rename, run or
+  retry) only when the owner has approved that remedy for that error.
 
 ## Working
 
