@@ -61,7 +61,7 @@ Choose the first pattern that fits.
 
 | Pattern | Use when | Sees | Modes |
 | --- | --- | --- | --- |
-| Proxy | A proxy like [`proxy.ts`](references/proxy.ts) can sit in front of the PAP Server, and nothing at its address needs WebSockets. No change to the PAP Server. | Client messages, and replies a Client Agent reads. | Shadow mode. |
+| Proxy | A proxy like [`proxy.ts`](references/proxy.ts) can sit in front of the PAP Server, and nothing at its address needs WebSockets. No change to the PAP Server. | Client messages, and replies a Client Agent reads. | Shadow mode. Enforcement with the hook. |
 | Calls in the PAP Server | The owner wants enforcement, or the Proxy does not fit. You can test and deploy a change to the PAP Server. | Every message. | Either. |
 | New Server Agent | Nothing serves the Server Agent yet. | Every message. | Either, below. |
 
@@ -81,8 +81,8 @@ fits, say what is missing and stop.
 
 ### 3. Run `sharness` and connect the telemetry system
 
-Follow [Run Social Harness](sections/deploy.md), then
-[Show events in the owner's telemetry system](sections/observe.md).
+Follow [Run Social Harness](sections/run-sharness.md), then
+[Show events in the owner's telemetry system](sections/telemetry.md).
 
 ### 4. Connect
 
@@ -104,10 +104,18 @@ message and each reply, and no effect on delivery when a copy fails.
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
 
-**Calls in the PAP Server.** After the PAP Server verifies a client message,
+**Hook.** For enforcement on a PAP Server built on a PAP SDK, add
+[`hook.ts`](references/hook.ts) as its header says: two wraps, around the
+service and around the agent. The hook sends each message to `sharness` and
+applies the result. A proxy in front stops copying what the hook has sent.
+Adapt it for another SDK or language.
+
+To undo: remove the two wraps and deploy.
+
+**Calls in the PAP Server.** Without an SDK to hook, write the calls. After the PAP Server verifies a client message,
 and before it delivers a reply, send the message to
 [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
-in conversation order. The [meeting request](sections/shadow.md) shows the
+in conversation order. The [meeting request](sections/calls-example.md) shows the
 two requests.
 
 - In shadow mode, deliver without waiting. A failed call changes nothing.

@@ -21,11 +21,11 @@ only `sharness` and the owner's telemetry system read the database.
 From the repository root, copy `.env.example` to `.env` unless `.env`
 exists, then run `docker compose up -d postgres sharness`. `sharness` is at
 `http://localhost:4319`. Add `grafana` to the command for the Grafana in
-[Show events in the owner's telemetry system](observe.md).
+[Show events in the owner's telemetry system](telemetry.md).
 
 ## On Railway
 
 The [deployment template](https://railway.com/deploy/Ae6BsT) creates
 `sharness`, PostgreSQL and Grafana in the project you choose. Remove the
-`grafana` service unless [observe.md](observe.md) calls for it. Each credential is
+`grafana` service unless [Show events in the owner's telemetry system](telemetry.md) calls for it. Each credential is
 in its service's **Variables** tab.

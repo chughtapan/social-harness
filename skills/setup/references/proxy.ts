@@ -14,9 +14,8 @@
  * - `PROXY_UPSTREAM` is the PAP Server's new address, such as
  *   `http://127.0.0.1:8080`.
  * - `PROXY_PORT` is the port the proxy listens on.
- * - `PROXY_PATH` is the path of each conversations endpoint to copy, such as
- *   `/poppy/conversations`, separated by commas. Requests outside them are
- *   forwarded and not copied.
+ * - `PROXY_PATH` is the path of the conversations endpoint, such as
+ *   `/poppy/conversations`. Requests outside it are forwarded and not copied.
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
  *   `POST /pap/messages`.
@@ -33,6 +32,11 @@
  * copied after the client messages sent before it was read. A copy that
  * fails is logged. A reply whose copy failed is copied again the next time
  * it is read. A client message is not.
+ *
+ * A PAP Server with the enforcement hook, `hook.ts`, sends its own messages
+ * to `sharness` and marks each response with the `Sharness-Checked` header.
+ * The proxy copies nothing from a marked response or from the request it
+ * answers, so no message is sent twice.
  *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.
@@ -51,6 +55,9 @@ const COPIED_LIMIT = 100_000;
 
 /** How long Social Harness has to answer one copy. */
 const COPY_TIMEOUT_MS = 10_000;
+
+/** The response header of a PAP Server that sends its own messages to `sharness`. */
+const CHECKED_HEADER = "sharness-checked";
 
 /** Headers that belong to one connection and are not forwarded. */
 const HOP_BY_HOP = [
@@ -72,7 +79,7 @@ export type Send = (request: Request) => Promise<Response>;
 export interface ProxyOptions {
   /** The origin of the PAP Server. */
   readonly upstream: string;
-  /** The paths of the conversations endpoints to copy, separated by commas. */
+  /** The path of the conversations endpoint. */
   readonly conversationsPath: string;
   /** The URL of Social Harness. */
   readonly sharnessUrl: string;
@@ -160,11 +167,12 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
     });
   }
   const response = await proxy.sendUpstream(forwarded).catch(() => undefined);
-  accepted.resolve(response?.ok === true);
+  const copied = response?.ok === true && !response.headers.has(CHECKED_HEADER);
+  accepted.resolve(copied);
   if (response === undefined) {
     return unreachable();
   }
-  if (!response.ok || response.body === null) {
+  if (!copied || response.body === null) {
     return passedBack(response);
   }
   const copyEvents: CopyEvents = (events, named) => {
@@ -207,16 +215,13 @@ interface ConversationRoute {
   readonly sendsMessage: boolean;
 }
 
-/** The route of `pathname`, or nothing when it is outside every path in `conversationsPaths`. */
+/** The route of `pathname`, or nothing when it is outside `conversationsPath`. */
 function conversationRoute(
-  conversationsPaths: string,
+  conversationsPath: string,
   pathname: string,
 ): ConversationRoute | undefined {
-  const base = conversationsPaths
-    .split(",")
-    .map((path) => path.trim().replace(/\/$/u, ""))
-    .find((path) => pathname === path || pathname.startsWith(`${path}/`));
-  if (base === undefined) {
+  const base = conversationsPath.replace(/\/$/u, "");
+  if (pathname !== base && !pathname.startsWith(`${base}/`)) {
     return undefined;
   }
   const rest = pathname.slice(base.length).split("/");
