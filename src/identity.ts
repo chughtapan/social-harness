@@ -38,8 +38,7 @@ export const AgentCard = Schema.Struct({
   agentId: Schema.optional(AgentId),
 });
 /**
- * The IDs together identify one Client Agent. Without an Agent ID, the user
- * has one agent in the application.
+ * The IDs together identify one Client Agent.
  *
  * @category Agent identity
  */
