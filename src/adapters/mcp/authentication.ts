@@ -73,7 +73,6 @@ type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
 const oauthConfig = Config.map(
   oauthEnvironment,
   (oauth: McpOAuthVariables) => ({
-    mode: "oauth" as const,
     issuer: oauth.SHARNESS_MCP_OAUTH_ISSUER,
     resource: oauth.SHARNESS_MCP_OAUTH_RESOURCE,
     scope: oauth.SHARNESS_MCP_OAUTH_SCOPE,
@@ -82,7 +81,7 @@ const oauthConfig = Config.map(
 
 const authenticationConfig = Config.orElse(localConfig, () => oauthConfig);
 
-/** How MCP callers prove who they are. Its `mode` names the way. */
+/** How MCP callers prove who they are. */
 type AuthenticationConfig = Config.Config.Success<typeof authenticationConfig>;
 
 /** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
@@ -122,20 +121,16 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   port: number,
   serverSubject: string,
 ) {
-  if (authentication.mode === "local") {
-    return yield* localAuthentication(
-      authentication,
-      host,
-      port,
-      serverSubject,
-    );
+  if ("mode" in authentication) {
+    const { tokens } = authentication;
+    return yield* localAuthentication(tokens, host, port, serverSubject);
   }
   return yield* oauthAuthentication(authentication);
 });
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
-  { tokens }: LocalAuthenticationConfig,
+  tokens: Redacted.Redacted,
   host: string,
   port: number,
   serverSubject: string,
@@ -168,11 +163,6 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
     metadataRouter: undefined,
   };
 });
-
-type LocalAuthenticationConfig = Extract<
-  AuthenticationConfig,
-  { mode: "local" }
->;
 
 /** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
 function readLocalTokens(tokens: Redacted.Redacted) {
@@ -207,27 +197,23 @@ function localTokenVerifier(
       if (subject === undefined) {
         return Promise.reject(invalidToken());
       }
-      return Promise.resolve(
-        verifiedToken(token, {
-          issuer: LOCAL_ISSUER,
-          subject,
-          clientId: subject,
-          agentId: subject,
-          scopes: [],
-          resource,
-          expiresAt,
-        }),
-      );
+      return Promise.resolve({
+        token,
+        clientId: subject,
+        scopes: [],
+        resource,
+        expiresAt,
+        extra: { issuer: LOCAL_ISSUER, subject, agentId: subject },
+      });
     },
   };
 }
 
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
-const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
-  issuer,
-  resource,
-  scope,
-}: OAuthAuthenticationConfig) {
+const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
+  config: Config.Config.Success<typeof oauthConfig>,
+) {
+  const { issuer, resource, scope } = config;
   const discovery = Effect.tryPromise(() =>
     discoverAuthorizationServerMetadata(issuer),
   );
@@ -255,11 +241,6 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
   return { issuer, resource, bearerAuth, metadataRouter };
 });
 
-type OAuthAuthenticationConfig = Extract<
-  AuthenticationConfig,
-  { mode: "oauth" }
->;
-
 // eslint-disable-next-line agent-code-guard/async-keyword -- The MCP SDK's authorization API is promise-based.
 async function verifyOAuthToken(
   token: string,
@@ -278,31 +259,13 @@ async function verifyOAuthToken(
   }
   const claims = verified.payload;
   const scopes = claims.scope?.split(" ") ?? [];
-  return verifiedToken(token, {
-    issuer,
-    subject: claims.sub,
+  return {
+    token,
     clientId: claims.client_id,
-    agentId: claims.agent_id,
     scopes,
     expiresAt: claims.exp,
-  });
-}
-
-/** Who a token was verified to be, however it was verified. */
-interface VerifiedCaller {
-  readonly issuer: string;
-  readonly subject: string;
-  readonly clientId: string;
-  readonly agentId: string;
-  readonly scopes: string[];
-  readonly resource?: URL;
-  readonly expiresAt?: number;
-}
-
-/** What the MCP SDK keeps for a verified token. The adapter reads the caller's identity from `extra`. */
-function verifiedToken(token: string, caller: VerifiedCaller) {
-  const { issuer, subject, agentId, ...claims } = caller;
-  return { token, ...claims, extra: { issuer, subject, agentId } };
+    extra: { issuer, subject: claims.sub, agentId: claims.agent_id },
+  };
 }
 
 function invalidToken() {
