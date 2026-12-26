@@ -1,6 +1,6 @@
 ---
 name: norm-synthesis
-description: Analyzes recorded client-server agent conversations on one task type and writes candidate Social Harness norm sets (folders of .lisp norm documents), checked with the harness's parser, plus a language change log. Use when synthesizing norms or protocols from agent traces, graded or ungraded.
+description: Analyzes recorded client-server agent conversations on one task type and writes candidate Social Harness norm sets. Use when synthesizing norms or protocols from agent traces, graded or ungraded.
 argument-hint: "[trace-folder] [run-id]"
 ---
 
@@ -29,14 +29,14 @@ order, and what each must carry. The firewall blocks any message that breaks the
 norms make the efficient path the only one available.
 
 A **candidate** is a set of one or more norms that a server loads together from its norms directory.
-Three facts about the harness shape every candidate:
+These facts about the harness shape every candidate:
 
-- Every norm in the set is available to every agent. An agent starts an exchange by sending a message
-  type that starts an instance of the norm it names.
+- Every agent can use every norm in the set. An agent starts an exchange by sending a message type that
+  starts an instance of the norm it names.
 - A conversation has at most one active instance of each norm, and different norms can be active at the
   same time. Facts belong to one instance: nothing carries over to another norm or to the next instance.
 - The server runs with plain text off (`SHARNESS_PLAIN_TEXT=false`), so it does not publish the built-in
-  `message` norm and its `say`. What the set has no message type for cannot be said.
+  `message` norm and its `say`. Agents cannot say what the set has no message type for.
 
 This skill judges communication, not outcomes. A conversation that reached a good result can still be slow
 or confused, and one that failed can still be well run, with the failure caused by tools or outside state.
