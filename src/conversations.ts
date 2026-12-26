@@ -154,8 +154,8 @@ export const createConversations = Effect.fn("createConversations")(function* (
   return {
     send: (id, message) =>
       withConversationLock(locks, id, send(context, id, message)),
-    close: (conversationId, participant) =>
-      closeConversation(context, conversationId, participant),
+    close: (id, participant) =>
+      withConversationLock(locks, id, close(context, id, participant)),
     readEvents: (reader, params, limit) =>
       waitForEvents(context, reader, params, limit),
     lastCursor: store.lastCursor,
@@ -268,11 +268,11 @@ const send = Effect.fn("send")(function* (
     return yield* new ConversationError({ type: "closed" });
   }
 
-  const sentAt = yield* Clock.currentTimeMillis;
+  const arrivedAt = yield* Clock.currentTimeMillis;
   const messageEvent: ConversationMessageEvent = {
     type: "message",
     conversationId,
-    timestamp: sentAt,
+    timestamp: arrivedAt,
     message,
   };
   yield* context.store.append([messageEvent]);
@@ -298,14 +298,14 @@ const send = Effect.fn("send")(function* (
     },
   });
 
-  const decidedAt = yield* Clock.currentTimeMillis;
-  const firewallEvent: FirewallEvent = {
+  const checkedAt = yield* Clock.currentTimeMillis;
+  const resultEvent: FirewallEvent = {
     ...result,
     conversationId,
-    timestamp: decidedAt,
+    timestamp: checkedAt,
     msgId: message.id,
   };
-  yield* context.store.append([firewallEvent]);
+  yield* context.store.append([resultEvent]);
   return result;
 });
 
@@ -424,30 +424,26 @@ function replyWithFeedback(
   };
 }
 
-const closeConversation = Effect.fn("close")(function* (
+const close = Effect.fn("close")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   participant: Participant,
 ) {
-  const closing = Effect.gen(function* () {
-    const conversation = yield* loadConversation(context, conversationId);
-    const { client, closed } = conversation;
-    if (client === undefined || !isParticipant(participant, client)) {
-      return yield* new ConversationError({ type: "unknown_conversation" });
-    }
-    if (closed) {
-      return;
-    }
-    const closedAt = yield* Clock.currentTimeMillis;
-    const closedEvent: ConversationEvent = {
-      type: "state",
-      closed: true,
-      conversationId,
-      timestamp: closedAt,
-    };
-    yield* context.store.append([closedEvent]);
-  });
-  yield* withConversationLock(context.locks, conversationId, closing);
+  const { client, closed } = yield* loadConversation(context, conversationId);
+  if (client === undefined || !isParticipant(participant, client)) {
+    return yield* new ConversationError({ type: "unknown_conversation" });
+  }
+  if (closed) {
+    return;
+  }
+  const closedAt = yield* Clock.currentTimeMillis;
+  const closedEvent: ConversationEvent = {
+    type: "state",
+    closed: true,
+    conversationId,
+    timestamp: closedAt,
+  };
+  yield* context.store.append([closedEvent]);
 });
 
 function isParticipant(participant: Participant, client: AgentCard) {
@@ -466,9 +462,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   conversationId: ConversationId,
 ) {
   const cached = yield* cache.getOption(conversationId);
-  const snapshot = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
-  const activeInstances = new Map(snapshot.activeInstances);
-  let { cursor, client, closed, awaitingReply } = snapshot;
+  const previous = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
+  const activeInstances = new Map(previous.activeInstances);
+  let { cursor, client, closed, awaitingReply } = previous;
   let page;
   do {
     page = yield* store.readPage({ conversationId, after: cursor });

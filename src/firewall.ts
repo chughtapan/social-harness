@@ -74,14 +74,15 @@ export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-/** The message that a firewall event names, as the store returns it with that event. */
-const Sent = Schema.Struct({
-  cursor: Schema.String,
-  event: ConversationMessageEvent,
-});
+/** A firewall event with the message event it names, as the store returns the two together. */
 const CheckedMessage = Schema.extend(
   Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
-  Schema.Struct({ sent: Sent }),
+  Schema.Struct({
+    sent: Schema.Struct({
+      cursor: Schema.String,
+      event: ConversationMessageEvent,
+    }),
+  }),
 );
 
 /**
@@ -172,11 +173,6 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     maximumConcurrentChecks = 4,
   } = settings;
   const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
-  const context: TextRuleContext = {
-    provider,
-    minimumProbability,
-    concurrencyLimit,
-  };
   const check = Effect.fn("checkTextRules")(function* (
     messageEvent: ConversationMessageEvent,
     { message, instance }: FirewallCtx,
@@ -200,8 +196,8 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       candidate,
       instance: { norm: name, description, facts },
     };
-    const asking = askProvider({ ...context, provider }, rules, state);
-    const judgments = yield* context.concurrencyLimit.withPermits(1)(asking);
+    const asking = askProvider(provider, minimumProbability, rules, state);
+    const judgments = yield* concurrencyLimit.withPermits(1)(asking);
 
     const blocking = blockingJudgments(judgments);
     if (blocking.length === 0) {
@@ -225,14 +221,6 @@ interface TextRuleSettings {
   readonly provider?: DecisionProvider;
   readonly minimumProbability?: number;
   readonly maximumConcurrentChecks?: number;
-}
-
-/** What the text rule checks of one server share. */
-interface TextRuleContext {
-  readonly provider?: DecisionProvider;
-  readonly minimumProbability: number;
-  /** One permit for each check that may run at once. */
-  readonly concurrencyLimit: Effect.Semaphore;
 }
 
 /** What one field may contain, from its description. The decision provider checks the field against it. */
@@ -284,10 +272,8 @@ function isJsonValue(value: unknown): value is JsonValue {
 
 /** Applies the firewall's confidence threshold to the provider's answers. */
 function askProvider(
-  {
-    provider,
-    minimumProbability,
-  }: TextRuleContext & { readonly provider: DecisionProvider },
+  provider: DecisionProvider,
+  minimumProbability: number,
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {

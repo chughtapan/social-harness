@@ -1,5 +1,5 @@
 /**
- * @file One append-only PostgreSQL stream for all event types, and the fields,
+ * @file One append-only PostgreSQL list for all event types, and the fields,
  * cursor and page that every reader of it shares.
  */
 import { SqlClient, type SqlError } from "@effect/sql";
@@ -65,7 +65,7 @@ export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
 export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
-/** A canonical position in the append-only stream. */
+/** A cursor: the position of an event in the list, as decimal digits. */
 export const cursorSchema = Schema.String.pipe(
   Schema.pattern(DECIMAL_POSITION),
   Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
@@ -111,7 +111,7 @@ export interface EventStore {
 export type WithCursor<T> = T & { readonly cursor: string };
 
 /**
- * The cursor resumes after the last entry, including at the end of the stream.
+ * The cursor resumes after the last entry, including at the end of the list.
  *
  * @category Conversation events
  */
@@ -134,7 +134,7 @@ export const createEventStore = Effect.fn("createEventStore")(function* () {
   yield* createMissingTable(sql);
 
   const store: EventStore = {
-    append: (batch) => appendBatch(sql, db, batch),
+    append: (events) => append(sql, db, events),
     readPage: (params) => readPage(db, params),
     lastCursor: lastCursor(db),
   };
@@ -169,21 +169,21 @@ function createMissingTable(sql: SqlClient.SqlClient) {
   });
 }
 
-function appendBatch(
+function append(
   sql: SqlClient.SqlClient,
   db: Database,
-  batch: readonly BaseEvent[],
+  newEvents: readonly BaseEvent[],
 ) {
   return Effect.gen(function* () {
-    if (batch.length === 0) {
+    if (newEvents.length === 0) {
       return;
     }
-    const rows = batch.map(({ conversationId, timestamp, ...payload }) => ({
+    const rows = newEvents.map(({ conversationId, timestamp, ...payload }) => ({
       conversationId,
       timestamp,
       payload,
     }));
-    // A cursor must never advance past a batch that has yet to commit.
+    // A cursor must never advance past events that have yet to commit.
     const lockAndInsert = Effect.gen(function* () {
       yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
       yield* db.insert(events).values(rows);

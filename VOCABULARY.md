@@ -53,9 +53,9 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 ## Still to settle
 
-- `checkedMessage`, `CheckedMessage` and `Sent` in `src/firewall.ts` decode a
-  result event with its message event. They go when the store decodes each
-  event once as it reads.
+- `checkedMessage` and `CheckedMessage` in `src/firewall.ts` decode a result
+  event with its message event, which the store returns in a field named
+  `sent`. They go when the store decodes each event once as it reads.
 - `Conversations.readEvents` takes `cursor` where `EventStore.readPage` takes
   `after`.
 - `FirewallRule.check` receives the message twice: the message event, and the
