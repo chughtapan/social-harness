@@ -198,7 +198,8 @@ function referenceLinks(
 
 /**
  * The address of a type that a declaration names. Two modules can declare the
- * same name, so it is resolved in the module that uses it.
+ * same name, so it is resolved in the module that uses it. A name that module
+ * does not have in scope is linked only if one documented type has it.
  */
 function linkFrom(
   { checker, links }: ProjectContext,
@@ -207,7 +208,9 @@ function linkFrom(
 ) {
   const symbol = checker.resolveName(typeName, node, ts.SymbolFlags.Type, true);
   if (!symbol) {
-    return undefined;
+    // A schema that spreads another's fields shows types its module never names.
+    const sameName = [...links].filter(([{ name }]) => name === typeName);
+    return sameName.length === 1 ? sameName[0]?.[1] : undefined;
   }
   const isAlias = (symbol.flags & ts.SymbolFlags.Alias) !== 0;
   const declared = isAlias ? checker.getAliasedSymbol(symbol) : symbol;
