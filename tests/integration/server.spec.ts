@@ -21,7 +21,7 @@ import {
 
 /** Each trace starts one server, and some of them start it more than once. */
 
-/** A norm document with a described string field, which needs a decision provider. */
+/** A norm with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
 (message ask :sender client
   (field question :type string :description "One polite question.")
@@ -44,6 +44,8 @@ it(
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("nested/REVISION", "r1\n");
       yield* write("broken/norms/ping.lisp", "(norm ping :unheard x)");
+      yield* write("repeated/norms/first.lisp", describedNorm);
+      yield* write("repeated/norms/second.lisp", describedNorm);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       yield* write(
         "unpublished/signatures/busy-client.json",
@@ -66,7 +68,8 @@ it(
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("broken"), "The norms are invalid"],
-        [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
+        [directory("repeated"), "two norms are named ping"],
+        [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
         [directory("unsigned"), "signatures directory"],
         [directory("unpublished"), "busy-client names ping.ask"],
       ];

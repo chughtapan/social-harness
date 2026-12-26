@@ -8,10 +8,10 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 import {
-  compileNorms,
   fieldViolations,
   type Instance,
   parseMessage,
+  parseNorm,
   sequenceViolations,
   updateInstance,
 } from "./index.js";
@@ -75,20 +75,17 @@ const permitted = declared.map((step): Step => {
   };
 });
 
-const compiles = (...documents: readonly string[]) =>
-  Either.match(compileNorms(documents), {
+const parses = (text: string) =>
+  Either.match(parseNorm(text), {
     onLeft: () => false,
     onRight: () => true,
   });
 
 type Fields = Readonly<Record<string, unknown>>;
 
-/** Sends messages of the document's norm in turn, and says whether each was allowed. */
-function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileNorms([document]));
-  if (norm === undefined) {
-    return expect.unreachable("A compiled document has a norm");
-  }
+/** Sends messages of the norm in turn, and says whether each was allowed. */
+function conversation(text: string) {
+  const norm = Either.getOrThrow(parseNorm(text));
   let instance: Instance | undefined;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
     const timestamp = seconds * 1000;
@@ -129,8 +126,8 @@ const written = (needed: Condition): string =>
     ? needed
     : `(${needed[0]} ${needed.slice(1).map(written).join(" ")})`;
 
-/** The document that declares each step as the message type `m` and its index. */
-const documentOf = (steps: readonly Step[]) =>
+/** The norm that declares each step as the message type `m` and its index. */
+const normTextOf = (steps: readonly Step[]) =>
   [
     "(norm sample)",
     ...steps.flatMap((step, index) => [
@@ -235,7 +232,7 @@ it("publishes a norm exactly when each message type includes only what it may, e
         fc.array(declared, { minLength: 1, maxLength: 2 }),
       ),
       (steps) => {
-        expect(compiles(documentOf(steps))).toBe(
+        expect(parses(normTextOf(steps))).toBe(
           steps.every(isPermitted) && isReachable(steps),
         );
       },
@@ -262,7 +259,7 @@ it("allows exactly the messages whose sender, instance, limit and precondition p
     );
   fc.assert(
     fc.property(sequence, ([steps, sent]) => {
-      const send = conversation(documentOf(steps));
+      const send = conversation(normTextOf(steps));
       let active: Active | undefined;
       for (const [index, sender] of sent) {
         const step = steps[index] ?? expect.unreachable();
@@ -278,7 +275,7 @@ it("allows exactly the messages whose sender, instance, limit and precondition p
 });
 
 it("replaces a fact's value each time it is set, and holds elapsed once that many seconds have passed since", () => {
-  const document = `(norm timed)
+  const text = `(norm timed)
 (message begin :sender client (field wait :type number)
   (effect (start-instance) (set wait-seconds ?wait)))
 (message extend :sender client (field wait :type number)
@@ -293,7 +290,7 @@ it("replaces a fact's value each time it is set, and holds elapsed once that man
         maxLength: 12,
       }),
       (first, steps) => {
-        const send = conversation(document);
+        const send = conversation(text);
         send("client", "begin", { wait: first });
         let now = 0;
         let due = first;
@@ -344,7 +341,7 @@ it("compares the fields of a message, the values of facts and its two agents, an
     readonly booking: object;
   }
   const fields = `(field slot :type string) (field slots :type list) (field booking ${record})`;
-  const document = [
+  const text = [
     "(norm compared)",
     `(message begin :sender client ${fields}
   (effect (start-instance) (set offered ?slots) (set booked ?booking) (set turn ?recipient)))`,
@@ -362,7 +359,7 @@ it("compares the fields of a message, the values of facts and its two agents, an
       content,
       fc.constantFrom<Role>("client", "server"),
       (kept, sent, sender) => {
-        const send = conversation(document);
+        const send = conversation(text);
         send("client", "begin", { ...kept });
         for (const [index, expected] of Object.values(comparisons).entries()) {
           const holding = expected(sent, kept, sender);
@@ -423,7 +420,7 @@ it("publishes a condition only on required fields and values its operator can co
     fc.property(norm, ({ value, kept, other, optional, needed }) => {
       const reset = other ?? kept;
       expect(
-        compiles(`(norm typed)
+        parses(`(norm typed)
 (message begin :sender client (field value ${types[kept]})
   (effect (start-instance) (set kept ?value)))
 (message again :sender client (field value ${types[reset]})
@@ -441,7 +438,7 @@ it("publishes a condition only on required fields and values its operator can co
   );
 });
 
-const text = (length: number) =>
+const textOfLength = (length: number) =>
   fc
     .array(fc.constantFrom("a", " ", "\u{1F600}"), {
       minLength: length,
@@ -500,8 +497,11 @@ interface Shape {
 const scalar: fc.Arbitrary<Shape> = fc.oneof(
   bounds.map(({ minimum, maximum, within, outside }) => ({
     declaration: `:type string :min-length ${minimum} :max-length ${maximum}`,
-    fits: within.chain(text),
-    breaks: fc.oneof(outside.chain(text), fc.constantFrom(1, true, ["a"])),
+    fits: within.chain(textOfLength),
+    breaks: fc.oneof(
+      outside.chain(textOfLength),
+      fc.constantFrom(1, true, ["a"]),
+    ),
   })),
   fc
     .constantFrom(...Object.entries(formats))
@@ -599,25 +599,18 @@ const named = (name: string, description: string) =>
   `(norm ${name} :description ${JSON.stringify(description)}) ; ${name}
 (message say :sender either (effect (start-instance) (end-instance)))`;
 
-it("publishes each document of a server as written with its name and description, and none when two share a name", () => {
+it("parses the text of a norm into a norm with its name and description", () => {
   const norm = fc.record({
     name: fc.constantFrom("first", "second", "third", "fourth"),
     description: fc.string({ unit: "grapheme" }),
   });
   fc.assert(
-    fc.property(fc.array(norm, { maxLength: 4 }), (norms) => {
-      const documents = norms.map(({ name, description }) =>
-        named(name, description),
-      );
-      const published = compileNorms(documents);
-      const unique =
-        norms.length > 0 &&
-        new Set(norms.map(({ name }) => name)).size === norms.length;
-      expect(Either.getOrUndefined(published)).toEqual(
-        unique
-          ? norms.map((each): unknown => expect.objectContaining(each))
-          : undefined,
-      );
+    fc.property(norm, ({ name, description }) => {
+      const parsed = parseNorm(named(name, description));
+      expect(Either.getOrUndefined(parsed)).toMatchObject({
+        name,
+        description,
+      });
     }),
   );
 });
@@ -635,19 +628,17 @@ effect(
       );
       expect(files).not.toEqual([]);
       for (const file of files) {
-        const document = yield* fs.readFileString(directory + file);
+        const text = yield* fs.readFileString(directory + file);
         const declarations = [
-          ...document.matchAll(/\((?:norm|message|field) [a-z-]+/gu),
+          ...text.matchAll(/\((?:norm|message|field) [a-z-]+/gu),
         ];
-        expect(compiles(document)).toBe(true);
-        expect(compiles(document.trimEnd().replace(/\)$/u, ""))).toBe(false);
+        expect(parses(text)).toBe(true);
+        expect(parses(text.trimEnd().replace(/\)$/u, ""))).toBe(false);
         fc.assert(
           fc.property(fc.constantFrom(...declarations), (declaration) => {
             const at = declaration.index + declaration[0].length;
             expect(
-              compiles(
-                `${document.slice(0, at)} :unheard 1${document.slice(at)}`,
-              ),
+              parses(`${text.slice(0, at)} :unheard 1${text.slice(at)}`),
             ).toBe(false);
           }),
         );

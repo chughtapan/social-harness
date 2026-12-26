@@ -22,11 +22,7 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
-import {
-  compileNorms,
-  MESSAGE_NORM_DOCUMENT,
-  type Norm,
-} from "../norms/index.js";
+import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import {
   signatureSettings,
   startMonitoring,
@@ -375,16 +371,18 @@ function startedLessEnded(threshold: number) {
   };
 }
 
-const plainText = Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
+const plainText = [MESSAGE_NORM];
 
-const booking = Either.getOrThrow(
-  compileNorms([
-    `(norm booking :description "The client requests and the server holds, then confirms.")
+const booking = [
+  Either.getOrThrow(
+    parseNorm(
+      `(norm booking :description "The client requests and the server holds, then confirms.")
 (message request :sender client (effect (start-instance)))
 (message hold :sender server)
 (message confirm :sender server (effect (end-instance)))`,
-  ]),
-);
+    ),
+  ),
+];
 
 it.prop(
   "appends one alert each time the instances that started in a client's conversations in 7 days, less those that ended, reach a signature's threshold",

@@ -7,7 +7,7 @@ import type { ConversationId, MsgId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
 import {
   findMessageType,
-  MESSAGE_NORM_NAME,
+  MESSAGE_NORM,
   MessageTypeRef,
   type Norm,
   type NormName,
@@ -140,7 +140,7 @@ export function createObservationReader(
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
-  const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM_NAME);
+  const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
   const clients = new Map<ConversationId, AgentCard>();
   const instances = new Map<string, ActiveInstance>();

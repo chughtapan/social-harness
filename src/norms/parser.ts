@@ -1,7 +1,15 @@
-/** @file Parses the text of a norm document into a norm, without evaluating it. */
+/**
+ * @file Parses the text of a norm into a norm: reads the text, then checks
+ * that the norm is well formed.
+ *
+ * The well-formedness checks work on the norm, not on its text. They guarantee
+ * that every fact and field a message type names exists and that every
+ * precondition can be evaluated.
+ */
 
-import { Either, type JSONSchema, Schema } from "effect";
+import { Either, type JSONSchema, Record as Records, Schema } from "effect";
 import { formats } from "./fields.js";
+import { factsNeeded, sequenceError, testsIn, valuesIn } from "./instance.js";
 import {
   type Condition,
   type Effect,
@@ -15,6 +23,7 @@ import {
   Name,
   type Norm,
   NormName,
+  type Test,
   type Value,
 } from "./norm.js";
 
@@ -81,10 +90,13 @@ const FORMAT = symbolValue(
 const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
-/** Parses a norm document: one `norm` clause followed by one `message` clause per message type. */
-export function parseNorm(document: string): OrError<Norm> {
+/**
+ * Parses the text of a norm: one `norm` clause followed by one `message`
+ * clause per message type. Fails with the first error in the text or the norm.
+ */
+export function parseNorm(text: string): OrError<Norm> {
   return Either.gen(function* () {
-    const expressions = yield* readSExpressions(document);
+    const expressions = yield* readSExpressions(text);
     const clauses = yield* Either.all(expressions.map(parseClause));
     const [header, ...body] = clauses;
     if (
@@ -92,7 +104,7 @@ export function parseNorm(document: string): OrError<Norm> {
       body.some(({ firstWord }) => firstWord !== "message")
     ) {
       return yield* Either.left(
-        "A document starts with one norm declaration followed by message declarations.",
+        "A norm starts with one norm declaration followed by message declarations.",
       );
     }
     const node = yield* parseNode(header);
@@ -103,11 +115,16 @@ export function parseNorm(document: string): OrError<Norm> {
     const name = yield* parseName(NormName, node.name);
     const description = yield* parseAttribute(node, ":description", TEXT);
     const messageTypes = yield* Either.all(body.map(parseMessageType));
-    return { name, description: description ?? "", messageTypes };
+    const norm = { name, description: description ?? "", messageTypes };
+    const error = normError(messageTypes) ?? sequenceError(norm);
+    if (error !== undefined) {
+      return yield* Either.left(error);
+    }
+    return norm;
   });
 }
 
-/** A value, or the error that kept the document from giving one. */
+/** A value, or the error that kept the text from giving one. */
 type OrError<A> = Either.Either<A, string>;
 
 /**
@@ -785,10 +802,142 @@ function acceptToken(
   return undefined;
 }
 
-/** Whether a name appears more than once. */
-export function hasDuplicates(
-  names: ReadonlyArray<string | undefined>,
+/**
+ * Returns the first error in the norm, if any. In a well-formed norm each
+ * message type is declared once, at least one starts an instance and one ends
+ * it, every one is well formed, and all that set a fact give it the same type
+ * of value. An error never quotes the text.
+ */
+function normError(messageTypes: readonly MessageType[]): string | undefined {
+  const names = messageTypes.map(({ name }) => name);
+  if (hasDuplicates(names)) {
+    return "Declare each message type once.";
+  }
+  if (!messageTypes.some(({ effect }) => effect?.startInstance)) {
+    return "Declare at least one message with (start-instance).";
+  }
+  if (!messageTypes.some(({ effect }) => effect?.endInstance)) {
+    return "Declare at least one message with (end-instance).";
+  }
+
+  const setFacts = messageTypes.flatMap(setFactTypes);
+  const factTypes: FactTypes = new Map(setFacts);
+  for (const messageType of messageTypes) {
+    const error = messageTypeError(messageType, factTypes);
+    if (error !== undefined) {
+      return error;
+    }
+  }
+  if (setFacts.some(([fact, type]) => factTypes.get(fact) !== type)) {
+    return "Every message that sets a fact gives it the same type of value.";
+  }
+  return undefined;
+}
+
+/** The type of each fact's value, such as `integer` or `list of string`. */
+type FactTypes = ReadonlyMap<Fact, string | undefined>;
+
+/** Each fact a message type sets, with the type of the value it gives. */
+function setFactTypes(messageType: MessageType) {
+  const setFacts = Records.toEntries(messageType.effect?.setFacts ?? {});
+  return setFacts.map(([fact, content]) => {
+    const type = valueType(messageType, content);
+    return [fact, type] as const;
+  });
+}
+
+/** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
+function valueType(
+  { fieldsSchema }: MessageType,
+  content: FactContent,
+): string | undefined {
+  if (content === true) {
+    return "boolean";
+  }
+  if ("participant" in content) {
+    return "string";
+  }
+  const { properties } = fieldsSchema;
+  if (!Object.hasOwn(properties, content.field)) {
+    return undefined;
+  }
+  const schema = properties[content.field];
+  return schema && typeOf(schema);
+}
+
+/** A schema’s type. A list’s type includes the type of its items. */
+function typeOf(schema: JSONSchema.JsonSchema7): string | undefined {
+  if (!("type" in schema)) {
+    return undefined;
+  }
+  if (schema.type !== "array") {
+    return schema.type;
+  }
+  const { items } = schema;
+  if (items === undefined || items === false || Array.isArray(items)) {
+    return undefined;
+  }
+  return `list of ${typeOf(items)}`;
+}
+
+/**
+ * Returns the first error in a message type, if any. `factTypes` holds
+ * the type of every fact that some message type in the norm sets.
+ *
+ * The precondition and effect name only facts in `factTypes` and required
+ * fields, and each test compares values of suitable types.
+ */
+function messageTypeError(
+  messageType: MessageType,
+  factTypes: FactTypes,
+): string | undefined {
+  const namedFacts = factsNeeded(messageType);
+  if (!namedFacts.every((fact) => factTypes.has(fact))) {
+    return "Use only facts that a message sets.";
+  }
+
+  const tests = testsIn(messageType.precondition);
+  const contents = Object.values(messageType.effect?.setFacts ?? {});
+  const setValues = contents.filter((content) => content !== true);
+  const values = [...tests.flatMap(valuesIn), ...setValues];
+  const fieldValues = values.filter((value) => "field" in value);
+  const { required } = messageType.fieldsSchema;
+  if (!fieldValues.every((value) => required.includes(value.field))) {
+    return "A precondition or effect names only required fields of its message.";
+  }
+  if (!tests.every((test) => isWellTyped(test, messageType, factTypes))) {
+    return "equals compares two values of one type, member a value with a list of items of its type, subset two lists with items of one type, and elapsed takes a fact that holds a number.";
+  }
+  return undefined;
+}
+
+/** Whether a test’s values have the types its operator needs. */
+function isWellTyped(
+  test: Test,
+  messageType: MessageType,
+  factTypes: FactTypes,
 ): boolean {
+  if ("fact" in test) {
+    return true;
+  }
+  const [left, right] = valuesIn(test).map((value) =>
+    "fact" in value ? factTypes.get(value.fact) : valueType(messageType, value),
+  );
+  if ("elapsed" in test) {
+    return left === "integer" || left === "number";
+  }
+  if ("member" in test) {
+    return right === `list of ${left}`;
+  }
+  if ("equals" in test) {
+    return left === right;
+  }
+  const isList = left?.startsWith("list of ") ?? false;
+  return isList && left === right;
+}
+
+/** Whether a name appears more than once. */
+function hasDuplicates(names: ReadonlyArray<string | undefined>): boolean {
   const distinctNames = new Set(names);
   return distinctNames.size !== names.length;
 }

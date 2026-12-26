@@ -3,18 +3,29 @@
  * plain text.
  */
 import { Schema } from "effect";
+import { MessageTypeName, type Norm, NormName } from "./norm.js";
 
-/** The name of the built-in norm. */
-export const MESSAGE_NORM_NAME = "message";
-
-/** The document of the built-in `message` norm. */
-export const MESSAGE_NORM_DOCUMENT = `(norm ${MESSAGE_NORM_NAME} :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
+/** The built-in `message` norm. */
+export const MESSAGE_NORM: Norm = {
+  name: NormName.make("message"),
+  description: "Either agent can send a text message.",
+  messageTypes: [
+    {
+      name: MessageTypeName.make("say"),
+      sender: "either",
+      fieldsSchema: {
+        type: "object",
+        properties: { text: { type: "string" } },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      effect: { startInstance: true, endInstance: true },
+    },
+  ],
+};
 
 const Say = Schema.Struct({
-  norm: Schema.Literal(MESSAGE_NORM_NAME),
+  norm: Schema.Literal("message"),
   type: Schema.Literal("say"),
   text: Schema.String,
 });
@@ -26,5 +37,5 @@ export const isSay = Schema.is(Say, { onExcessProperty: "error" });
 
 /** The fields of a `say` with this text. */
 export function say(text: string): Say {
-  return { norm: MESSAGE_NORM_NAME, type: "say", text };
+  return { norm: "message", type: "say", text };
 }
