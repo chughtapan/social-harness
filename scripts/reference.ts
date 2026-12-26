@@ -1,8 +1,10 @@
 /**
  * @file Generate the Reference pages from the declarations in `src/` that carry
- * a `@category` tag. The tag names the section that shows the declaration.
+ * a `@category` tag. The tag names the section that shows the declaration. The
+ * Reference group of the site's navigation lists the same pages.
  *
- * With `--check`, write nothing and fail if a page is out of date.
+ * With `--check`, write nothing and fail if a page or the navigation is out
+ * of date.
  *
  * Start at {@link main}; {@link PAGES} above it lists each page's sections.
  */
@@ -35,26 +37,75 @@ const PAGES = {
   ],
 };
 
+const NAVIGATION_PATH = "docs/docs.json";
+
+const REFERENCE_GROUP = "Reference";
+
 function main() {
   const isCheck = process.argv.includes("--check");
   const sections = readSections();
-  const stalePages = new Map<string, string>();
+  const generated = new Map<string, string>();
   for (const [title, categories] of Object.entries(PAGES)) {
-    const path = `docs/reference/${slug(title)}.mdx`;
-    const text = renderPage(title, categories, sections);
-    const isCurrent = existsSync(path) && readFileSync(path, "utf8") === text;
-    if (!isCurrent) {
-      stalePages.set(path, text);
-    }
+    const path = `docs/${pagePath(title)}.mdx`;
+    generated.set(path, renderPage(title, categories, sections));
   }
-  const stalePaths = [...stalePages.keys()].join(", ");
+  generated.set(NAVIGATION_PATH, renderNavigation(Object.keys(PAGES)));
+
+  const stale = [...generated].filter(
+    ([path, text]) => !existsSync(path) || readFileSync(path, "utf8") !== text,
+  );
+  const stalePaths = stale.map(([path]) => path).join(", ");
   assert(
-    !isCheck || stalePages.size === 0,
+    !isCheck || stale.length === 0,
     `Run pnpm docs:reference to update ${stalePaths}.`,
   );
-  for (const [path, text] of stalePages) {
+  for (const [path, text] of stale) {
     writeFileSync(path, text);
   }
+}
+
+/** The site's configuration, with the Reference group of its navigation listing these pages. */
+function renderNavigation(titles: readonly string[]) {
+  const pages = referencePages(titles);
+  let groupsFound = 0;
+  const site: unknown = JSON.parse(
+    readFileSync(NAVIGATION_PATH, "utf8"),
+    (...[, value]: [string, unknown]) => {
+      if (!isReferenceGroup(value)) {
+        return value;
+      }
+      groupsFound += 1;
+      return { ...value, pages };
+    },
+  );
+  assert.equal(groupsFound, 1, `${NAVIGATION_PATH} has one Reference group.`);
+  return `${JSON.stringify(site, undefined, 2)}\n`;
+}
+
+function isReferenceGroup(value: unknown): value is { group: string } {
+  const isObject = typeof value === "object" && value !== null;
+  return isObject && "group" in value && value.group === REFERENCE_GROUP;
+}
+
+/** Each page in order. A page with pages in its folder becomes a group that starts with it. */
+function referencePages(titles: readonly string[]) {
+  const pages: NavigationEntry[] = [];
+  for (const title of titles.filter((each) => !each.includes("/"))) {
+    const inFolder = titles.filter((each) => each.startsWith(`${title}/`));
+    const paths = [title, ...inFolder].map(pagePath);
+    pages.push(
+      inFolder.length === 0 ? pagePath(title) : { group: title, pages: paths },
+    );
+  }
+  return pages;
+}
+
+/** A page, or a group of pages under one heading. */
+type NavigationEntry = string | { group: string; pages: NavigationEntry[] };
+
+/** The page's path in the site, which is also its file's path in `docs/` without the extension. */
+function pagePath(title: string) {
+  return `reference/${slug(title)}`;
 }
 
 function renderPage(
