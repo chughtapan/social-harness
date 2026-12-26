@@ -24,29 +24,28 @@ const SILENCE = Duration.toMillis("30 minutes");
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
- * What monitoring saw at one message. A feature is the number of its
- * observations so far.
+ * What monitoring saw at one message. Its `feature` says what kind.
  *
- * @category Features
+ * @category Observations
  */
 export type MonitoringObservation =
-  | ConversationsStarted
-  | MessagesDelivered
-  | InstancesStarted
-  | InstancesEnded
-  | InstancesAbandoned
-  | InstancesCompleted;
+  | ConversationStarted
+  | MessageDelivered
+  | InstanceStarted
+  | InstanceEnded
+  | InstanceAbandoned
+  | InstanceCompleted;
 
-/** What {@link MonitoringObservation} observations count. */
+/** The kinds of observation. */
 export type MonitoringFeature = MonitoringObservation["feature"];
 
 /**
  * A Client Agent started a conversation, whether or not its first
  * message was delivered.
  *
- * @category Features
+ * @category Observations
  */
-interface ConversationsStarted extends BaseObservation {
+interface ConversationStarted extends BaseObservation {
   readonly feature: "conversations-started";
 }
 
@@ -54,9 +53,9 @@ interface ConversationsStarted extends BaseObservation {
  * A message from either agent was delivered to the other. A `say` with several
  * inferred message types adds one for each.
  *
- * @category Features
+ * @category Observations
  */
-interface MessagesDelivered extends BaseObservation {
+interface MessageDelivered extends BaseObservation {
   readonly feature: "messages-delivered";
   readonly messageType: MessageTypeRef;
 }
@@ -64,18 +63,18 @@ interface MessagesDelivered extends BaseObservation {
 /**
  * A message started an instance.
  *
- * @category Features
+ * @category Observations
  */
-interface InstancesStarted extends InstanceObservation {
+interface InstanceStarted extends InstanceObservation {
   readonly feature: "instances-started";
 }
 
 /**
  * A message ended an instance.
  *
- * @category Features
+ * @category Observations
  */
-interface InstancesEnded extends InstanceObservation {
+interface InstanceEnded extends InstanceObservation {
   readonly feature: "instances-ended";
 }
 
@@ -85,25 +84,25 @@ interface InstancesEnded extends InstanceObservation {
  * this at the next message in any of the Client Agent’s conversations, and never
  * if none comes.
  *
- * @category Features
+ * @category Observations
  */
-interface InstancesAbandoned extends InstanceObservation {
+interface InstanceAbandoned extends InstanceObservation {
   readonly feature: "instances-abandoned";
 }
 
 /**
  * An instance ended, and the Client Agent had not abandoned it.
  *
- * @category Features
+ * @category Observations
  */
-interface InstancesCompleted extends InstanceObservation {
+interface InstanceCompleted extends InstanceObservation {
   readonly feature: "instances-completed";
 }
 
 /**
  * What an observation of an instance has.
  *
- * @category Features
+ * @category Observations
  */
 interface InstanceObservation extends BaseObservation {
   /** The norm of the instance. */
@@ -113,7 +112,7 @@ interface InstanceObservation extends BaseObservation {
 /**
  * What every observation has.
  *
- * @category Features
+ * @category Observations
  */
 interface BaseObservation {
   /** The Client Agent of the conversation. */

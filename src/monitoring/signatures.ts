@@ -9,9 +9,9 @@ import type { MonitoringConditions, MonitoringSignature } from "./runner.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
   createClientCount,
+  createCount,
   createIncrease,
   createScore,
-  createSum,
   type MonitoringAggregate,
 } from "./aggregates.js";
 
@@ -41,27 +41,27 @@ const threshold = Schema.Int.pipe(Schema.positive());
 class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
   /** How many hours before each message the count covers. */
   windowHours: Schema.Positive,
-  /** A whole number of one or more. */
+  /** The count at which the signature raises an alert. */
   threshold,
 }) {
   createConditions(): MonitoringConditions {
     return [
       {
         name: "count",
-        aggregate: this.createCount(),
+        aggregate: this.createAggregate(),
         threshold: this.threshold,
       },
     ];
   }
 
   /** Creates the aggregate that counts one group. */
-  createCount(): MonitoringAggregate {
-    return createSum(this.windowHours);
+  createAggregate(): MonitoringAggregate {
+    return createCount(this.windowHours);
   }
 }
 
 /**
- * A Client Agent started `threshold` conversations.
+ * A Client Agent started at least `threshold` conversations.
  *
  * @category Signatures
  */
@@ -73,12 +73,13 @@ class ClientConversationsStarted
   })
   implements MonitoringSignature
 {
-  readonly features = { "conversations-started": 1 };
+  readonly weights = { "conversations-started": 1 };
   readonly isPerClient = true;
 }
 
 /**
- * `threshold` messages of the message type were delivered in a Client Agent’s
+ * At least `threshold` messages of the message type were delivered in a Client
+ * Agent’s
  * conversations.
  *
  * @category Signatures
@@ -92,13 +93,13 @@ class ClientMessagesDelivered
   })
   implements MonitoringSignature
 {
-  readonly features = { "messages-delivered": 1 };
+  readonly weights = { "messages-delivered": 1 };
   readonly isPerClient = true;
 }
 
 /**
- * In a Client Agent’s conversations, `threshold` more instances of the norm
- * started than ended.
+ * In a Client Agent’s conversations, at least `threshold` more instances of the
+ * norm started than ended.
  *
  * @category Signatures
  */
@@ -111,7 +112,7 @@ class ClientUnfinishedInstances
   })
   implements MonitoringSignature
 {
-  readonly features = { "instances-started": 1, "instances-ended": -1 };
+  readonly weights = { "instances-started": 1, "instances-ended": -1 };
   readonly isPerClient = true;
 }
 
@@ -142,7 +143,7 @@ class ClientAbandonment
     },
   ];
 
-  get features() {
+  get weights() {
     const usual = this.usualAbandonment;
     return {
       "instances-abandoned": Math.log(ABUSER_ABANDONMENT / usual),
@@ -152,7 +153,8 @@ class ClientAbandonment
 }
 
 /**
- * `threshold` messages of the message type were delivered on the whole server.
+ * At least `threshold` messages of the message type were delivered on the whole
+ * server.
  *
  * @category Signatures
  */
@@ -165,12 +167,13 @@ class TotalMessagesDelivered
   })
   implements MonitoringSignature
 {
-  readonly features = { "messages-delivered": 1 };
+  readonly weights = { "messages-delivered": 1 };
   readonly isPerClient = false;
 }
 
 /**
- * `threshold` Client Agents had a message of the message type delivered in their
+ * At least `threshold` Client Agents had a message of the message type delivered
+ * in their
  * conversations.
  *
  * @category Signatures
@@ -182,20 +185,21 @@ class MessageTypeClients
   })
   implements MonitoringSignature
 {
-  readonly features = { "messages-delivered": 1 };
+  readonly weights = { "messages-delivered": 1 };
   readonly isPerClient = false;
 
-  override createCount() {
+  override createAggregate() {
     return createClientCount(this.windowHours);
   }
 }
 
 /**
  * A signature that raises an alert when a count of one message type increases
- * much faster than usual: a sum that gains each increase of the count, and
- * drains toward zero at twice the usual hourly rate, reaches
- * `increaseThreshold` (CUSUM), while the count is at least `threshold`. The
- * usual rate is an average of past hours, and is zero on a new server.
+ * much faster than usual. The excess gains each increase of the count and
+ * drains at twice the usual hourly rate (CUSUM). The signature raises an alert
+ * when the excess reaches `increaseThreshold` and the count is at least
+ * `threshold`. The usual rate is an average of past hours, and is zero on a new
+ * server.
  *
  * @category Signatures
  */
@@ -203,17 +207,17 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
   "IncreaseSignature",
 )({
   messageType: MessageTypeRef,
-  /** A whole number of one or more. */
+  /** The excess at which the signature raises an alert. */
   increaseThreshold: threshold,
 }) {
-  readonly features = { "messages-delivered": 1 };
+  readonly weights = { "messages-delivered": 1 };
   readonly isPerClient = false;
 
   override createConditions(): MonitoringConditions {
     return [
       {
         name: "increase above the usual rate",
-        aggregate: createIncrease(this.createCount()),
+        aggregate: createIncrease(this.createAggregate()),
         threshold: this.increaseThreshold,
       },
       ...super.createConditions(),
@@ -247,7 +251,7 @@ class MessageTypeClientsIncrease
   })
   implements MonitoringSignature
 {
-  override createCount() {
+  override createAggregate() {
     return createClientCount(this.windowHours);
   }
 }

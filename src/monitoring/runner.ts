@@ -17,8 +17,8 @@ import {
 
 /** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
 export interface MonitoringSignature {
-  /** The features it reads, and what an observation of each adds. */
-  readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
+  /** What an observation of each feature adds. */
+  readonly weights: Readonly<Partial<Record<MonitoringFeature, number>>>;
   /** Reads only the observations of this message type, if it names one. */
   readonly messageType?: MessageTypeRef;
   /** Reads only the observations of this norm, if it names one. */
@@ -68,13 +68,13 @@ export interface MonitoringFinding {
  * order and returns the signature's finding, if it makes one.
  */
 export function createSignatureRunner(signature: MonitoringSignature) {
-  const { features, messageType, norm, isPerClient } = signature;
+  const { weights, messageType, norm, isPerClient } = signature;
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
   ): MonitoringFinding | undefined => {
     const read = observations.filter(
-      (each) => each.feature in features && isAbout(each, signature),
+      (each) => each.feature in weights && isAbout(each, signature),
     );
     const [first] = read;
     if (first === undefined) {
@@ -93,7 +93,7 @@ export function createSignatureRunner(signature: MonitoringSignature) {
     const holds = () => conditions.every((each) => holdsAt(each, timestamp));
     const wasRaised = group.isRaised && holds();
     for (const { feature } of read) {
-      const point = { client, timestamp, weight: features[feature] ?? 0 };
+      const point = { client, timestamp, weight: weights[feature] ?? 0 };
       conditions.forEach(({ aggregate }) => {
         aggregate.add(point);
       });

@@ -20,7 +20,7 @@ const PAGES = {
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
   Firewall: ["Firewall rules", "Firewall events"],
   Monitoring: ["Alert event"],
-  "Monitoring/Features": ["Features"],
+  "Monitoring/Observations": ["Observations"],
   "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],

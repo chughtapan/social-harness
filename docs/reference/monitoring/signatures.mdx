@@ -25,7 +25,7 @@ How many hours before each message the count covers.
 
 `threshold`
 
-A whole number of one or more.
+The count at which the signature raises an alert.
 
 </div>
 
@@ -37,7 +37,7 @@ A whole number of one or more.
 `}`
 </pre>
 
-A Client Agent started `threshold` conversations.
+A Client Agent started at least `threshold` conversations.
 
 ## `ClientMessagesDelivered`
 
@@ -48,7 +48,8 @@ A Client Agent started `threshold` conversations.
 `}`
 </pre>
 
-`threshold` messages of the message type were delivered in a Client Agent’s
+At least `threshold` messages of the message type were delivered in a Client
+Agent’s
 conversations.
 
 ## `ClientUnfinishedInstances`
@@ -60,8 +61,8 @@ conversations.
 `}`
 </pre>
 
-In a Client Agent’s conversations, `threshold` more instances of the norm
-started than ended.
+In a Client Agent’s conversations, at least `threshold` more instances of the
+norm started than ended.
 
 ## `ClientAbandonment`
 
@@ -93,7 +94,8 @@ The share of instances that legitimate Client Agents abandon, above 0 and below 
 `}`
 </pre>
 
-`threshold` messages of the message type were delivered on the whole server.
+At least `threshold` messages of the message type were delivered on the whole
+server.
 
 ## `MessageTypeClients`
 
@@ -104,7 +106,8 @@ The share of instances that legitimate Client Agents abandon, above 0 and below 
 `}`
 </pre>
 
-`threshold` Client Agents had a message of the message type delivered in their
+At least `threshold` Client Agents had a message of the message type delivered
+in their
 conversations.
 
 ## `IncreaseSignature`
@@ -117,16 +120,17 @@ conversations.
 </pre>
 
 A signature that raises an alert when a count of one message type increases
-much faster than usual: a sum that gains each increase of the count, and
-drains toward zero at twice the usual hourly rate, reaches
-`increaseThreshold` (CUSUM), while the count is at least `threshold`. The
-usual rate is an average of past hours, and is zero on a new server.
+much faster than usual. The excess gains each increase of the count and
+drains at twice the usual hourly rate (CUSUM). The signature raises an alert
+when the excess reaches `increaseThreshold` and the count is at least
+`threshold`. The usual rate is an average of past hours, and is zero on a new
+server.
 
 <div className="reference-member" id="increasesignature-increasethreshold">
 
 `increaseThreshold`
 
-A whole number of one or more.
+The excess at which the signature raises an alert.
 
 </div>
 

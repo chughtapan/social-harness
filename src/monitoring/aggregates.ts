@@ -27,7 +27,7 @@ interface MonitoringPoint {
 }
 
 /** The weights of the last hours, added up. */
-export function createSum(hours: number): MonitoringAggregate {
+export function createCount(hours: number): MonitoringAggregate {
   return createWindow(hours, (points) =>
     Num.sumAll(points.map(({ weight }) => weight)),
   );
@@ -53,14 +53,14 @@ export function createScore(highest: number): MonitoringAggregate {
 }
 
 /**
- * How far a count has gone above its usual rate (CUSUM): a sum that increases
- * with the count and drains at twice the count's usual rate.
+ * How far a count has gone above its usual rate (CUSUM): an excess that
+ * increases with the count and drains at twice the count's usual rate.
  */
 export function createIncrease(
   count: MonitoringAggregate,
 ): MonitoringAggregate {
   const state: IncreaseState = {
-    sum: 0,
+    excess: 0,
     drainedTo: 0,
     usual: 0,
     recent: [0, 0, 0],
@@ -68,7 +68,7 @@ export function createIncrease(
   return {
     valueAt: (timestamp) => {
       drain(state, timestamp);
-      return state.sum;
+      return state.excess;
     },
     add: (point) => {
       const { timestamp } = point;
@@ -76,7 +76,7 @@ export function createIncrease(
       count.add(point);
       const increase = count.valueAt(timestamp) - before;
       drain(state, timestamp);
-      state.sum += increase;
+      state.excess += increase;
       state.recent[2] += increase;
     },
   };
@@ -98,8 +98,8 @@ function createWindow(
 }
 
 interface IncreaseState {
-  sum: number;
-  /** The time up to which the sum has drained. */
+  excess: number;
+  /** The time up to which the excess has drained. */
   drainedTo: number;
   /** The usual increase in an hour: a moving average that leaves out the hours in `recent`. */
   usual: number;
@@ -107,13 +107,13 @@ interface IncreaseState {
   recent: [number, number, number];
 }
 
-/** Drains the sum up to `timestamp`, hour by hour, because the usual increase changes with each hour. */
+/** Drains the excess up to `timestamp`, hour by hour, because the usual increase changes with each hour. */
 function drain(state: IncreaseState, timestamp: number) {
   while (state.drainedTo < timestamp) {
     const hourEnd = (Math.floor(state.drainedTo / HOUR) + 1) * HOUR;
     const until = Math.min(hourEnd, timestamp);
     const hours = (until - state.drainedTo) / HOUR;
-    state.sum = Math.max(0, state.sum - DRAIN * state.usual * hours);
+    state.excess = Math.max(0, state.excess - DRAIN * state.usual * hours);
     state.drainedTo = until;
     if (until === hourEnd) {
       const [oldest, middle, latest] = state.recent;

@@ -1,26 +1,25 @@
 ---
-title: Features
+title: Observations
 ---
 
 ## `MonitoringObservation`
 
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
-`   |  `[`ConversationsStarted`](/reference/monitoring/features#conversationsstarted)
-`   |  `[`MessagesDelivered`](/reference/monitoring/features#messagesdelivered)
-`   |  `[`InstancesStarted`](/reference/monitoring/features#instancesstarted)
-`   |  `[`InstancesEnded`](/reference/monitoring/features#instancesended)
-`   |  `[`InstancesAbandoned`](/reference/monitoring/features#instancesabandoned)
-`   |  `[`InstancesCompleted`](/reference/monitoring/features#instancescompleted)`;`
+`   |  `[`ConversationStarted`](/reference/monitoring/observations#conversationstarted)
+`   |  `[`MessageDelivered`](/reference/monitoring/observations#messagedelivered)
+`   |  `[`InstanceStarted`](/reference/monitoring/observations#instancestarted)
+`   |  `[`InstanceEnded`](/reference/monitoring/observations#instanceended)
+`   |  `[`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned)
+`   |  `[`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)`;`
 </pre>
 
-What monitoring saw at one message. A feature is the number of its
-observations so far.
+What monitoring saw at one message. Its `feature` says what kind.
 
-## `ConversationsStarted`
+## `ConversationStarted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationsStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
 `  readonly feature: "conversations-started";`
 `}`
 </pre>
@@ -28,10 +27,10 @@ observations so far.
 A Client Agent started a conversation, whether or not its first
 message was delivered.
 
-## `MessagesDelivered`
+## `MessageDelivered`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessagesDelivered</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageDelivered</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
 `  readonly feature: "messages-delivered";`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
@@ -40,30 +39,30 @@ message was delivered.
 A message from either agent was delivered to the other. A `say` with several
 inferred message types adds one for each.
 
-## `InstancesStarted`
+## `InstanceStarted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesStarted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceStarted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
 `  readonly feature: "instances-started";`
 `}`
 </pre>
 
 A message started an instance.
 
-## `InstancesEnded`
+## `InstanceEnded`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesEnded</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceEnded</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
 `  readonly feature: "instances-ended";`
 `}`
 </pre>
 
 A message ended an instance.
 
-## `InstancesAbandoned`
+## `InstanceAbandoned`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesAbandoned</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceAbandoned</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
 `  readonly feature: "instances-abandoned";`
 `}`
 </pre>
@@ -73,10 +72,10 @@ stayed silent for 30 minutes or started another conversation. Monitoring sees
 this at the next message in any of the Client Agent’s conversations, and never
 if none comes.
 
-## `InstancesCompleted`
+## `InstanceCompleted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesCompleted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceCompleted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
 `  readonly feature: "instances-completed";`
 `}`
 </pre>
@@ -86,7 +85,7 @@ An instance ended, and the Client Agent had not abandoned it.
 ## `InstanceObservation`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
 `   readonly  `[`norm`](#instanceobservation-norm)`: `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>

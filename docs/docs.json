@@ -43,7 +43,7 @@
             "group": "Monitoring",
             "pages": [
               "reference/monitoring",
-              "reference/monitoring/features",
+              "reference/monitoring/observations",
               "reference/monitoring/signatures"
             ]
           },
