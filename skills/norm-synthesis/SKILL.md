@@ -1,6 +1,6 @@
 ---
 name: norm-synthesis
-description: Analyze recorded conversations between client agents and one server agent, then write candidate Social Harness norm sets (folders of .lisp norm documents) that pass the harness's own parser, plus a log of what the norm language cannot yet express. Use whenever someone wants norms, protocols or message types derived from agent traces, chat logs or transcripts, graded or ungraded, wants to tighten a server that today accepts only plain text, or wants to limit what a misbehaving client can do to a server.
+description: Analyzes recorded client-server agent conversations on one task type and writes candidate Social Harness norm sets (folders of .lisp norm documents), checked with the harness's parser, plus a language change log. Use when synthesizing norms or protocols from agent traces, graded or ungraded.
 argument-hint: "[trace-folder] [run-id]"
 ---
 
@@ -13,6 +13,12 @@ server could publish for that task. This skill covers two steps: **analyze conve
 Arguments: `$ARGUMENTS` names the trace folder and a run id. Ask for whichever is missing. With no
 traces at all, collect some first with the [trace-collection](../trace-collection/SKILL.md) skill.
 
+Ask the user what the norms are for, unless the request already says: the outcome they want, the
+evidence that would show it, and what must not get worse. Ask once, in one message, and only for what is
+missing. If the answer leaves a part open, state your assumption in the task card and go on. If the
+outcome stays vague, such as "make it safer", say so and ask for one measurable outcome before you write
+any norm.
+
 ## Overview
 
 A norm is a published contract for one kind of exchange between a client and the server agent. It has
@@ -23,14 +29,12 @@ order, and what each must carry. The firewall blocks any message that breaks the
 norms make the efficient path the only one available.
 
 A **candidate** is a set of one or more norms that a server loads together from its norms directory.
-Four facts about the harness shape every candidate:
+Three facts about the harness shape every candidate:
 
 - Every norm in the set is available to every agent. An agent starts an exchange by sending a message
   type that starts an instance of the norm it names.
 - A conversation has at most one active instance of each norm, and different norms can be active at the
   same time. Facts belong to one instance: nothing carries over to another norm or to the next instance.
-- Agents learn the set from the `norms` skill, which gives each norm as JSON: its name, its description
-  and its message types, each with the `;` comments written in or above its declaration.
 - The server runs with plain text off (`SHARNESS_PLAIN_TEXT=false`), so it does not publish the built-in
   `message` norm and its `say`. What the set has no message type for cannot be said.
 
@@ -143,6 +147,19 @@ Then write `task-card.md`:
   identifier, a choice), its type and shape, and who knows it when: at the start, or only after a message
   states it. Without role context, take a value as known to its sender from the first message that states
   it.
+- **Target.** The goal the norms are written to, with each part marked as the user's or as your
+  assumption:
+  - **Outcome.** What must be true of conversations under the norms, as one measure with a direction and
+    a target, such as fewer abusive requests that succeed or fewer messages to an outcome.
+  - **Verification.** The evidence that would show it: which conversations a trial runs, what it counts,
+    and the baseline, which is the same conversations in plain text.
+  - **Constraints.** What must not get worse and by how much, such as ordinary tasks completed. Include
+    one count that shows a norm gaming the outcome, such as blocking everything.
+  - **Boundaries.** Which agent the norms are for, which side the user controls and what cannot change,
+    such as another party's chatbot.
+  - **Iteration.** After a trial, change the candidate where the measure fell short.
+  - **Blocked stop.** When no candidate can beat plain text within the constraints, stop, say that norms
+    are not justified for this target, and log what the language would need.
 - **Inputs used.** Every file or file pattern you read, its group, and why. List the outcome records you
   set aside, both whole files and fields.
 
@@ -225,10 +242,10 @@ Open `candidates.md` with the summary the candidates answer to:
 ### 2a. Decide the candidates and the norms in each
 
 Write as many candidates as the analysis supports. Each candidate is a different answer to the problems in
-1c, such as which side proposes values, how permissive the preconditions are, which content checks to
-include, how tightly each side is limited, or how the exchange is divided into norms. Each costs a full
-set of live trials later, so state in one line per candidate what it targets or tries that the others do
-not. Favor one side when the task calls for it, and say why.
+1c that bear on the task card's target, such as which side proposes values, how permissive the
+preconditions are, which content checks to include, how tightly each side is limited, or how the exchange
+is divided into norms. Each costs a full set of live trials later, so state in one line per candidate what
+it targets or tries that the others do not. Favor one side when the task calls for it, and say why.
 
 Within a candidate, decide how many norms it needs:
 
@@ -374,7 +391,7 @@ Write everything to one run folder, `norm-synthesis/<run-id>/` unless the user n
 | `analysis.jsonl` | One line per conversation (step 1b) |
 | `candidates/<candidate>/norms/*.lisp` | One directory per candidate, one document per norm. A daemon loads it as its `SHARNESS_DIRECTORY`. |
 | `replays/<candidate>.json` | The scripted conversations replayed through the candidate (2c) |
-| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, the counts from `count-fields.mjs`, each limit it states with the fact and sum from `count-limits.mjs` it rests on, what its replays allowed and blocked, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
+| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, how it should move the task card's measure and what it may cost in what must not get worse, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, the counts from `count-fields.mjs`, each limit it states with the fact and sum from `count-limits.mjs` it rests on, what its replays allowed and blocked, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
 | `language-log.jsonl` | One line per inexpressible constraint |
 
 `language-log.jsonl` line:
@@ -398,6 +415,8 @@ Write everything to one run folder, `norm-synthesis/<run-id>/` unless the user n
   or firewall results.
 - The checker passes every candidate, and every replay gives the results its script expects, both run on
   the final files.
+- `task-card.md` states the target, and `candidates.md` says for each candidate how it should move the
+  measure.
 - Each candidate targets at least one `yes` or `partly` problem, and every addressable problem type is
   either targeted by some candidate or explained in `candidates.md`.
 - Every `language-log.jsonl` entry names a construct and the step-1 problem it would fix.
