@@ -1,20 +1,21 @@
 ---
 name: setup
-description: Connect an owner's existing PAP server to Social Harness, in shadow mode first, and show the owner agent activity in Grafana. Surveys the server, picks the least invasive way to connect it, runs Social Harness, and tests the result before reporting. Also use to check an existing deployment, host a server with MCP, or try the meeting demo.
+description: Set up Social Harness for an owner's agent. Connects an existing PAP server in shadow mode, or hosts a server with MCP. Also use to check a deployment or to show the owner a demo.
 ---
 
 # Set up Social Harness
 
-In **shadow mode** the server delivers messages without waiting for or
-applying the result. A `blocked` result shows what the firewall would have
-stopped, and neither agent receives feedback. Start there.
+Two questions decide what to do. Settle them in this order.
 
-If the owner wants to host a server with MCP or try the meeting demo, follow
-[Host a server with MCP](references/host.md) instead.
+1. **A demo or the owner's own agent?** For a demo, follow
+   [Show the owner how it works](references/demo.md) and stop.
+2. **How do clients reach the owner's agent?** If it has a PAP server, follow
+   the steps below. If it has no server and will connect over MCP, follow
+   [Host a server with MCP](references/host.md).
 
-Work through the steps in order. The owner's server is in use, so change as
-little of it as the chosen pattern needs, and finish Step 6 before you say
-the work is done.
+The steps connect an existing PAP server in **shadow mode**: the server
+delivers every message as before, and Social Harness records what the
+firewall would have decided.
 
 ## Step 1: Check what exists
 
@@ -25,9 +26,8 @@ server, or calls to `/pap/messages` in its code. If both exist, go to Step 6.
 
 ## Step 2: Survey the server
 
-Find these out yourself from the server's code, its deployment configuration,
-its variables, its domains and its logs. Ask the owner only for what you could
-not find, and for the choices marked as theirs.
+Answer these yourself. Ask the owner only for what you could not find and for
+the choice marked as theirs.
 
 | Question | Where to look |
 | --- | --- |
@@ -53,9 +53,8 @@ Choose the first pattern the survey allows.
 
 ### Shadow proxy
 
-[`references/proxy.ts`](references/proxy.ts) is the whole proxy: one file for
-Node 24 with no dependencies. Its header lists the five variables it reads
-and what it does not do. Read the file before you deploy it.
+[`references/proxy.ts`](references/proxy.ts) is the whole proxy, for Node 24
+with no dependencies. Read its header before you deploy it.
 
 - Run it at the server's public address, with TLS terminated in front of it.
   PAP clients require the address in `poppy.json`, so the proxy cannot live
@@ -105,8 +104,7 @@ see the switch.
 
 ## Step 6: Test before you report
 
-Run each check yourself and note its result. A check you could not run is
-reported as not run, with the reason.
+The work is not done until you have run these yourself.
 
 1. **Nothing changed for clients.** `/.well-known/poppy.json` is the same
    bytes as before the change. A conversations request with no Session gets
@@ -129,8 +127,7 @@ reported as not run, with the reason.
 8. **The way around is closed.** With a proxy, the server's old address no
    longer answers from outside.
 
-When a check fails, fix the connection or put the server back. Do not report
-a partial connection as done.
+When a check fails, fix the connection or put the server back.
 
 ## Step 7: Report
 
@@ -154,7 +151,7 @@ its service's **Variables** tab.
 
 - Never print a key, a password or a Session. Pass credentials by reference
   or from the environment.
-- Change the server only as the chosen pattern needs. When a pattern does not
-  fit, say what is missing; do not invent a third one in the owner's server.
+- The server is in use. Change only what the chosen pattern needs, and say
+  what is missing when neither pattern fits.
 - Send test messages only through a real client, and tell the owner about any
   you leave in the data.
