@@ -152,7 +152,8 @@ export const createConversations = Effect.fn("createConversations")(function* (
     locks,
   };
   return {
-    send: (conversationId, message) => send(context, conversationId, message),
+    send: (id, message) =>
+      withConversationLock(locks, id, send(context, id, message)),
     close: (conversationId, participant) =>
       closeConversation(context, conversationId, participant),
     readEvents: (reader, params, limit) =>
@@ -232,23 +233,6 @@ interface ConversationsContext {
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
-/**
- * Saves the message when it arrives, checks it, and saves the result,
- * allowed or blocked. The result holds for the conversation as it is when the
- * result is saved. The next load applies the message to its norm instance.
- */
-function send(
-  context: ConversationsContext,
-  id: ConversationId,
-  message: Message,
-) {
-  return withConversationLock(
-    context.locks,
-    id,
-    saveAndCheck(context, id, message),
-  );
-}
-
 /** Runs the operation while no other runs on the conversation. Sends and closes on one conversation run one at a time. */
 function withConversationLock<A, E, R>(
   locks: ConversationLocks,
@@ -262,8 +246,14 @@ function withConversationLock<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-/** Saves the message event, checks the message against its conversation as stored, and saves the result event. A message that does not parse is blocked without asking the firewall. A message whose check cannot be completed stays stored without a result. */
-const saveAndCheck = Effect.fn("saveAndCheck")(function* (
+/**
+ * Saves the message event when the message arrives, checks the message
+ * against its conversation as stored, and saves the result event. A message
+ * that does not parse is blocked without asking the firewall. A message whose
+ * check cannot be completed stays stored without a result. The next load
+ * applies an allowed message to its norm instance.
+ */
+const send = Effect.fn("send")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,

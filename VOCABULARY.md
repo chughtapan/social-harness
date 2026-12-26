@@ -32,7 +32,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
-| save and check | What a send does: save the message event, check it, save the result event | decide, accept, handle |
+| send | Save the message event, check the message, save the result event | decide, accept, handle |
 
 ## Firewall
 
