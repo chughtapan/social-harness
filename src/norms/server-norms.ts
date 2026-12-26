@@ -22,7 +22,7 @@ type NormVariables = Config.Config.Success<typeof normEnvironment>;
 /**
  * The norms a server publishes: each text parsed as a norm, and the built-in
  * norm if `SHARNESS_PLAIN_TEXT` is on. `normTexts` has the text of each norm
- * file under the file's name. Fails with what to fix if a text is not a
+ * file under the file's name. Fails with what is wrong if a text is not a
  * well-formed norm, two norms have one name or there is no norm.
  */
 export const serverNorms = Effect.fn("serverNorms")(function* (
@@ -34,18 +34,16 @@ export const serverNorms = Effect.fn("serverNorms")(function* (
   return yield* checkNorms([...builtIn, ...parsed]);
 });
 
-/** The norms, or what to fix so that a server can publish them together. */
+/** The norms, or why a server cannot publish them together. */
 function checkNorms(norms: readonly Norm[]) {
   if (norms.length === 0) {
-    return Either.left(
-      "The server has no norm. Add a norm file to its directory or turn SHARNESS_PLAIN_TEXT on.",
-    );
+    return Either.left("The server has no norm.");
   }
   const names = norms.map((norm) => norm.name);
   const repeated = names.find((name, index) => names.indexOf(name) !== index);
   return repeated === undefined
     ? Either.right(norms)
-    : Either.left(`Two norms are named ${repeated}. Rename one of them.`);
+    : Either.left(`Two norms are named ${repeated}.`);
 }
 
 /** The norm the file's text describes, or what is wrong with the text after the file's name. */

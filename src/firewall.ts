@@ -266,7 +266,7 @@ function askProvider(
     instructions: PROVIDER_INSTRUCTIONS,
     rules: rules.map(({ id, text }) => ({ id, text })),
   };
-  const asking = provider.answerAll({
+  const asking = provider.answer({
     state: instructedState,
     questions: rules.map(complianceQuestion),
   });

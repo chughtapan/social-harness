@@ -140,31 +140,19 @@ export const decisionConfig = Effect.gen(function* () {
  * @category Questions and answers
  */
 export interface DecisionProvider {
-  /** Returns each question’s answer under the question’s name. */
-  answer<Q extends Record<string, ChoiceQuestion>>(input: {
+  /** Returns each question’s answer: under the question’s name, or for a list of questions, in the list’s order. */
+  answer<
+    Q extends Record<string, ChoiceQuestion> | readonly ChoiceQuestion[],
+  >(input: {
     state: Record<string, JsonValue>;
     questions: Q;
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
-
-  /** Returns the answer to each question of a list, in the list's order. */
-  answerAll<Key extends string>(input: {
-    state: Record<string, JsonValue>;
-    questions: ReadonlyArray<ChoiceQuestion<Key>>;
-  }): Effect.Effect<Array<ChoiceAnswer<Key>>, DecisionProviderError>;
 }
 
 /** Batches independent questions about the same state into one request. Sends the request up to twice more after a transient failure. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
     answer: ({ state, questions }) => answerQuestions(client, state, questions),
-    answerAll: ({ state, questions }) => {
-      // The request names each question, so a list goes under its positions.
-      const named = Object.fromEntries(
-        questions.map((question, index) => [`q${index}`, question]),
-      );
-      const answering = answerQuestions(client, state, named);
-      return Effect.map(answering, Records.values);
-    },
   };
 }
 
@@ -238,7 +226,7 @@ interface ChoiceQuestion<Key extends string = string> {
  *
  * @category Questions and answers
  */
-type Answer<Q extends ChoiceQuestion> =
+type Answer<Q> =
   Q extends ChoiceQuestion<infer Key> ? ChoiceAnswer<Key> : never;
 
 /** @category Questions and answers */
@@ -284,15 +272,26 @@ interface RequestQuestion {
   readonly criteria: Readonly<Record<string, string>>;
 }
 
-function answerQuestions<Q extends Record<string, ChoiceQuestion>>(
+/** The questions of one request, under their names or as a list. */
+type Questions =
+  | Readonly<Record<string, ChoiceQuestion>>
+  | readonly ChoiceQuestion[];
+
+function answerQuestions<Q extends Questions>(
   client: DecisionClient,
   state: Record<string, JsonValue>,
   questions: Q,
 ) {
   return Effect.gen(function* () {
+    // A request names each question, so those of a list go under their positions.
+    const named: Readonly<Record<string, ChoiceQuestion>> = isList(questions)
+      ? Object.fromEntries(
+          questions.map((question, index) => [`q${index}`, question]),
+        )
+      : questions;
     const request: DecisionRequest = {
       state: JSON.stringify(state),
-      questions: Records.map(questions, requestQuestion),
+      questions: Records.map(named, requestQuestion),
     };
     const response = yield* Effect.suspend(() => client.answer(request)).pipe(
       Effect.retry({
@@ -305,14 +304,19 @@ function answerQuestions<Q extends Record<string, ChoiceQuestion>>(
         onTimeout: () => new DecisionProviderError({ transient: false }),
       }),
     );
-    const answers = Records.map(questions, ({ options }: ChoiceQuestion, id) =>
+    const byName = Records.map(named, ({ options }: ChoiceQuestion, id) =>
       choiceAnswer(options, response.answers[id]),
     );
+    const answers = isList(questions) ? Records.values(byName) : byName;
     if (!isComplete(questions, answers)) {
       return yield* new DecisionProviderError({ transient: false });
     }
     return answers;
   });
+}
+
+function isList(questions: Questions): questions is readonly ChoiceQuestion[] {
+  return Array.isArray(questions);
 }
 
 function requestQuestion(question: ChoiceQuestion): RequestQuestion {
@@ -340,12 +344,15 @@ function choiceAnswer(
 type ResponseAnswer = DecisionResponse["answers"][string];
 
 /** A missing answer or probability invalidates the whole batch. */
-function isComplete<Q extends Record<string, ChoiceQuestion>>(
+function isComplete<Q extends Questions>(
   questions: Q,
-  answers: Record<string, ChoiceAnswer | undefined>,
+  answers:
+    | Readonly<Record<string, ChoiceAnswer | undefined>>
+    | ReadonlyArray<ChoiceAnswer | undefined>,
 ): answers is { [K in keyof Q]: Answer<Q[K]> } {
-  for (const [id, question] of Object.entries(questions)) {
-    const answer = answers[id];
+  const given = new Map(Object.entries(answers));
+  for (const [id, question] of Object.entries<ChoiceQuestion>(questions)) {
+    const answer = given.get(id);
     if (answer === undefined) {
       return false;
     }
