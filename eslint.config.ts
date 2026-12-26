@@ -97,23 +97,6 @@ const monitoringStoreRules = {
   },
 };
 
-/** A class that extends a schema class with `extend` is a schema class too, which the rule does not see. */
-const signatureClassRules = {
-  files: ["src/monitoring/signatures.ts"],
-  rules: {
-    "agent-code-guard/max-non-trivial-classes-per-file": [
-      "error",
-      {
-        factories: [
-          "Schema.Class",
-          "CountSignature.extend",
-          "IncreaseSignature.extend",
-        ],
-      },
-    ],
-  },
-};
-
 function makeStrictRules() {
   return {
     ...guard.configs.strict.rules,
@@ -233,5 +216,4 @@ export default [
   specAssertionRules,
   adapterStoreRules,
   monitoringStoreRules,
-  signatureClassRules,
 ];
