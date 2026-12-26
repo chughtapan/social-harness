@@ -53,6 +53,6 @@ it logs a warning and starts with the revision unknown.
 ## Monitoring
 
 Each `.json` file directly inside `signatures/` is one
-[signature](../../../docs/concepts/monitoring.md#signatures). Its file
+[signature](../../../docs/reference/monitoring/signatures.mdx). Its file
 name without `.json` is the name each
 [alert](../../../docs/concepts/monitoring.md#alerts) carries.

@@ -17,63 +17,97 @@ const SILENCE = Duration.toMillis("30 minutes");
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
- * One thing that happened at a message. It adds one to its feature.
+ * What monitoring saw at one message. A feature is the number of its
+ * observations so far.
  *
- * @category Observations
+ * @category Features
  */
 export type MonitoringObservation =
-  | ConversationObservation
-  | MessageObservation
-  | InstanceObservation;
+  | ConversationsStarted
+  | MessagesAllowed
+  | InstancesStarted
+  | InstancesEnded
+  | InstancesAbandoned
+  | InstancesCompleted;
 
-/** What {@link MonitoringObservation} observations count. A feature never falls. */
+/** What {@link MonitoringObservation} observations count. */
 export type MonitoringFeature = MonitoringObservation["feature"];
 
 /**
  * A Client Agent started a conversation, whether or not the firewall allowed
  * its first message.
  *
- * @category Observations
+ * @category Features
  */
-interface ConversationObservation extends BaseObservation {
+interface ConversationsStarted extends BaseObservation {
   readonly feature: "conversations-started";
 }
 
 /**
- * The firewall allowed a message of a message type, from either side. A `say`
- * with several inferred types gives one observation for each.
+ * The firewall allowed a message from either agent. A `say` with several
+ * inferred message types adds one for each.
  *
- * @category Observations
+ * @category Features
  */
-interface MessageObservation extends BaseObservation {
+interface MessagesAllowed extends BaseObservation {
   readonly feature: "messages-allowed";
   readonly messageType: MessageTypeRef;
 }
 
 /**
- * An instance of a norm started or ended, or the Client Agent abandoned it: the
- * Server Agent sent its last message, and the Client Agent then stayed silent
- * for 30 minutes or started another conversation. An instance is completed when
- * it ends before the Client Agent abandons it. A message that both starts and
- * ends its instance does not complete one.
+ * A message started an instance.
  *
- * @category Observations
+ * @category Features
  */
-interface InstanceObservation extends BaseObservation {
-  readonly feature:
-    | "instances-started"
-    | "instances-ended"
-    | "instances-abandoned"
-    | "instances-completed";
+interface InstancesStarted extends BaseObservation {
+  readonly feature: "instances-started";
   readonly norm: MessageTypeRef["norm"];
 }
 
-/** @category Observations */
+/**
+ * A message ended an instance.
+ *
+ * @category Features
+ */
+interface InstancesEnded extends BaseObservation {
+  readonly feature: "instances-ended";
+  readonly norm: MessageTypeRef["norm"];
+}
+
+/**
+ * The Server Agent sent the last message of an instance, and the Client Agent
+ * stayed silent for 30 minutes or started another conversation. Monitoring sees
+ * this at the next message in any of the Client Agent’s conversations, and never
+ * if none comes.
+ *
+ * @category Features
+ */
+interface InstancesAbandoned extends BaseObservation {
+  readonly feature: "instances-abandoned";
+  readonly norm: MessageTypeRef["norm"];
+}
+
+/**
+ * An instance ended, and the Client Agent had not abandoned it. An instance of a
+ * single message does not count.
+ *
+ * @category Features
+ */
+interface InstancesCompleted extends BaseObservation {
+  readonly feature: "instances-completed";
+  readonly norm: MessageTypeRef["norm"];
+}
+
+/**
+ * What every observation has.
+ *
+ * @category Features
+ */
 interface BaseObservation {
   /** The Client Agent of the conversation. */
   readonly client: AgentCard;
   readonly conversationId: ConversationId;
-  /** The message at which it happened. */
+  /** The message at which monitoring saw it. */
   readonly msgId: MsgId;
   /** Unix milliseconds when the message was sent. */
   readonly timestamp: number;
@@ -232,7 +266,9 @@ function applyEffect(
     readonly effect: ReturnType<typeof effectOf>;
     readonly last: Pick<Instance, "timestamp" | "fromServer">;
   },
-): ReadonlyArray<InstanceObservation["feature"]> {
+): ReadonlyArray<
+  Extract<MonitoringObservation, { readonly norm: string }>["feature"]
+> {
   const active = instances.get(key);
   const ends = effect?.endInstance === true;
   if (active === undefined) {

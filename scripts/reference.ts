@@ -9,16 +9,19 @@
 import { Order } from "effect";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import ts from "typescript";
 
-/** Each page's sections, in order. */
+/** Each page's sections, in order. A slash in a title puts the page in a folder. */
 const PAGES = {
   Identity: ["Agent identity"],
   Messages: ["Messages"],
   Conversations: ["Conversation events", "Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
   Firewall: ["Firewall rules", "Firewall events"],
-  Monitoring: ["Alert event", "Observations"],
+  Monitoring: ["Alert event"],
+  "Monitoring/Features": ["Features"],
+  "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],
   Settings: [
@@ -52,10 +55,11 @@ function main() {
 }
 
 function renderPage(
-  title: string,
+  path: string,
   categories: readonly string[],
   sections: ReadonlyMap<string, readonly string[]>,
 ) {
+  const title = basename(path);
   const blocks = [`---\ntitle: ${title}\n---`];
   for (const category of categories) {
     const declarations = sections.get(category);

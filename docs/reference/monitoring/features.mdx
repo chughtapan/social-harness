@@ -1,0 +1,126 @@
+---
+title: Features
+---
+
+## `MonitoringObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
+`   |  `[`ConversationsStarted`](/reference/monitoring/features#conversationsstarted)
+`   |  `[`MessagesAllowed`](/reference/monitoring/features#messagesallowed)
+`   |  `[`InstancesStarted`](/reference/monitoring/features#instancesstarted)
+`   |  `[`InstancesEnded`](/reference/monitoring/features#instancesended)
+`   |  `[`InstancesAbandoned`](/reference/monitoring/features#instancesabandoned)
+`   |  `[`InstancesCompleted`](/reference/monitoring/features#instancescompleted)`;`
+</pre>
+
+What monitoring saw at one message. A feature is the number of its
+observations so far.
+
+## `ConversationsStarted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationsStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "conversations-started";`
+`}`
+</pre>
+
+A Client Agent started a conversation, whether or not the firewall allowed
+its first message.
+
+## `MessagesAllowed`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessagesAllowed</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "messages-allowed";`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`}`
+</pre>
+
+The firewall allowed a message from either agent. A `say` with several
+inferred message types adds one for each.
+
+## `InstancesStarted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "instances-started";`
+`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`}`
+</pre>
+
+A message started an instance.
+
+## `InstancesEnded`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesEnded</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "instances-ended";`
+`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`}`
+</pre>
+
+A message ended an instance.
+
+## `InstancesAbandoned`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesAbandoned</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "instances-abandoned";`
+`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`}`
+</pre>
+
+The Server Agent sent the last message of an instance, and the Client Agent
+stayed silent for 30 minutes or started another conversation. Monitoring sees
+this at the next message in any of the Client Agent’s conversations, and never
+if none comes.
+
+## `InstancesCompleted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesCompleted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`  readonly feature: "instances-completed";`
+`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`}`
+</pre>
+
+An instance ended, and the Client Agent had not abandoned it. An instance of a
+single message does not count.
+
+## `BaseObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
+`   readonly  `[`client`](#baseobservation-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`msgId`](#baseobservation-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
+`}`
+</pre>
+
+What every observation has.
+
+<div className="reference-member" id="baseobservation-client">
+
+`client`
+
+The Client Agent of the conversation.
+
+</div>
+
+<div className="reference-member" id="baseobservation-msgid">
+
+`msgId`
+
+The message at which monitoring saw it.
+
+</div>
+
+<div className="reference-member" id="baseobservation-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the message was sent.
+
+</div>

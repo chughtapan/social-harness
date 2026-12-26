@@ -1,0 +1,161 @@
+---
+title: Signatures
+---
+
+## `SignatureSetting`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">SignatureSetting</span>` =`
+`   |  `[`ClientConversationLoad`](/reference/monitoring/signatures#clientconversationload)
+`   |  `[`ClientMessageTypeLoad`](/reference/monitoring/signatures#clientmessagetypeload)
+`   |  `[`ClientUnfinishedInstances`](/reference/monitoring/signatures#clientunfinishedinstances)
+`   |  `[`ClientReputation`](/reference/monitoring/signatures#clientreputation)
+`   |  `[`MessageTypeLoad`](/reference/monitoring/signatures#messagetypeload)
+`   |  `[`MessageTypeClients`](/reference/monitoring/signatures#messagetypeclients)
+`   |  `[`MessageTypeLoadIncrease`](/reference/monitoring/signatures#messagetypeloadincrease)
+`   |  `[`MessageTypeClientsIncrease`](/reference/monitoring/signatures#messagetypeclientsincrease)`;`
+</pre>
+
+One file in the `signatures` directory, in JSON. The signature raises an alert
+when its description below becomes true, and another about the same Client
+Agent, message type or norm only after it has stopped being true. Only the
+types that start with `client` name a Client Agent in their alerts. Counts
+cover the last `windowHours`. Thresholds are whole numbers of one or more.
+
+## `ClientConversationLoad`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationLoad</span>` {`
+`  readonly type: "client-conversation-load";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`}`
+</pre>
+
+A Client Agent started `threshold` conversations.
+
+## `ClientMessageTypeLoad`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageTypeLoad</span>` {`
+`  readonly type: "client-message-type-load";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`}`
+</pre>
+
+A Client Agent’s conversations had `threshold` allowed messages of the
+message type.
+
+## `ClientUnfinishedInstances`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientUnfinishedInstances</span>` {`
+`  readonly type: "client-unfinished-instances";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`  readonly norm: NormName;`
+`}`
+</pre>
+
+In a Client Agent’s conversations, `threshold` more instances of the norm
+started than ended.
+
+## `ClientReputation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientReputation</span>` {`
+`  readonly type: "client-reputation";`
+`   readonly  `[`usualAbandonment`](#clientreputation-usualabandonment)`: number;`
+`}`
+</pre>
+
+A Client Agent abandons far more instances than usual, over all time. Its
+score goes up with each instance it abandons and down with each it completes
+(a threshold random walk).
+
+<div className="reference-member" id="clientreputation-usualabandonment">
+
+`usualAbandonment`
+
+The share of instances that legitimate Client Agents abandon, above 0 and below 0.8.
+
+</div>
+
+## `MessageTypeLoad`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoad</span>` {`
+`  readonly type: "message-type-load";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`}`
+</pre>
+
+All conversations together had `threshold` allowed messages of the message
+type.
+
+## `MessageTypeClients`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClients</span>` {`
+`  readonly type: "message-type-clients";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`}`
+</pre>
+
+`threshold` Client Agents had an allowed message of the message type in their
+conversations.
+
+## `MessageTypeLoadIncrease`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoadIncrease</span>` {`
+`  readonly type: "message-type-load-increase";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly  `[`baseThreshold`](#messagetypeloadincrease-basethreshold)`: number;`
+`}`
+</pre>
+
+The count of `message-type-load` increases much faster than usual: a sum that
+gains one for each message, and drains toward zero at twice the usual hourly
+rate, reaches `threshold` (CUSUM). The usual rate is an average of past hours,
+and is zero on a new server.
+
+<div className="reference-member" id="messagetypeloadincrease-basethreshold">
+
+`baseThreshold`
+
+The count must also be at least this.
+
+</div>
+
+## `MessageTypeClientsIncrease`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClientsIncrease</span>` {`
+`  readonly type: "message-type-clients-increase";`
+`  readonly windowHours: number;`
+`  readonly threshold: number;`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly  `[`baseThreshold`](#messagetypeclientsincrease-basethreshold)`: number;`
+`}`
+</pre>
+
+The count of `message-type-clients` increases much faster than usual,
+measured as in `message-type-load-increase`. The sum gains one for each Client
+Agent that enters the count.
+
+<div className="reference-member" id="messagetypeclientsincrease-basethreshold">
+
+`baseThreshold`
+
+The count must also be at least this.
+
+</div>

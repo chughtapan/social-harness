@@ -33,54 +33,67 @@ const SignatureName = Schema.NonEmptyTrimmedString.pipe(
 export type SignatureName = typeof SignatureName.Type;
 
 const threshold = Schema.Int.pipe(Schema.positive());
-/** A signature counts what happened in this many hours before an observation. */
-const windowHours = Schema.Positive;
+/** The fields of a signature that counts over a window. */
+const count = { windowHours: Schema.Positive, threshold };
+/** The fields of a signature that compares a count with its usual rate. */
+const increase = {
+  messageType: MessageTypeRef,
+  ...count,
+  /** The count must also be at least this. */
+  baseThreshold: threshold,
+};
 
-/** One signature in the settings. */
+const clientConversationLoad = Schema.Struct({
+  type: Schema.Literal("client-conversation-load"),
+  ...count,
+});
+const clientMessageTypeLoad = Schema.Struct({
+  type: Schema.Literal("client-message-type-load"),
+  messageType: MessageTypeRef,
+  ...count,
+});
+const clientUnfinishedInstances = Schema.Struct({
+  type: Schema.Literal("client-unfinished-instances"),
+  norm: MessageTypeRef.fields.norm,
+  ...count,
+});
+const clientReputation = Schema.Struct({
+  type: Schema.Literal("client-reputation"),
+  /** The share of instances that legitimate Client Agents abandon, above 0 and below 0.8. */
+  usualAbandonment: Schema.Number.pipe(
+    Schema.greaterThan(0),
+    Schema.lessThan(ABUSER_ABANDONMENT),
+  ),
+});
+const messageTypeLoad = Schema.Struct({
+  type: Schema.Literal("message-type-load"),
+  messageType: MessageTypeRef,
+  ...count,
+});
+const messageTypeClients = Schema.Struct({
+  type: Schema.Literal("message-type-clients"),
+  messageType: MessageTypeRef,
+  ...count,
+});
+const messageTypeLoadIncrease = Schema.Struct({
+  type: Schema.Literal("message-type-load-increase"),
+  ...increase,
+});
+const messageTypeClientsIncrease = Schema.Struct({
+  type: Schema.Literal("message-type-clients-increase"),
+  ...increase,
+});
+
 const signatureSetting = Schema.Union(
-  Schema.Struct({
-    type: Schema.Literal("client-conversation-load"),
-    windowHours,
-    threshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal(
-      "client-message-type-load",
-      "message-type-load",
-      "message-type-clients",
-    ),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("client-unfinished-instances"),
-    norm: MessageTypeRef.fields.norm,
-    windowHours,
-    threshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal(
-      "message-type-load-increase",
-      "message-type-clients-increase",
-    ),
-    messageType: MessageTypeRef,
-    windowHours,
-    threshold,
-    /** The count below which the signature raises nothing. */
-    baseThreshold: threshold,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("client-reputation"),
-    /** The share of instances legitimate clients abandon. */
-    usualAbandonment: Schema.Number.pipe(
-      Schema.greaterThan(0),
-      Schema.lessThan(ABUSER_ABANDONMENT),
-    ),
-  }),
+  clientConversationLoad,
+  clientMessageTypeLoad,
+  clientUnfinishedInstances,
+  clientReputation,
+  messageTypeLoad,
+  messageTypeClients,
+  messageTypeLoadIncrease,
+  messageTypeClientsIncrease,
 );
-
-type SignatureSetting = typeof signatureSetting.Type;
 
 /** Each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
@@ -202,6 +215,92 @@ function signatureFor(setting: SignatureSetting): MonitoringSignature {
       return absurd(setting);
   }
 }
+
+/**
+ * One file in the `signatures` directory, in JSON. The signature raises an alert
+ * when its description below becomes true, and another about the same Client
+ * Agent, message type or norm only after it has stopped being true. Only the
+ * types that start with `client` name a Client Agent in their alerts. Counts
+ * cover the last `windowHours`. Thresholds are whole numbers of one or more.
+ *
+ * @category Signatures
+ */
+type SignatureSetting =
+  | ClientConversationLoad
+  | ClientMessageTypeLoad
+  | ClientUnfinishedInstances
+  | ClientReputation
+  | MessageTypeLoad
+  | MessageTypeClients
+  | MessageTypeLoadIncrease
+  | MessageTypeClientsIncrease;
+
+/**
+ * A Client Agent started `threshold` conversations.
+ *
+ * @category Signatures
+ */
+type ClientConversationLoad = typeof clientConversationLoad.Type;
+
+/**
+ * A Client Agent’s conversations had `threshold` allowed messages of the
+ * message type.
+ *
+ * @category Signatures
+ */
+type ClientMessageTypeLoad = typeof clientMessageTypeLoad.Type;
+
+/**
+ * In a Client Agent’s conversations, `threshold` more instances of the norm
+ * started than ended.
+ *
+ * @category Signatures
+ */
+type ClientUnfinishedInstances = typeof clientUnfinishedInstances.Type;
+
+/**
+ * A Client Agent abandons far more instances than usual, over all time. Its
+ * score goes up with each instance it abandons and down with each it completes
+ * (a threshold random walk).
+ *
+ * @category Signatures
+ */
+type ClientReputation = typeof clientReputation.Type;
+
+/**
+ * All conversations together had `threshold` allowed messages of the message
+ * type.
+ *
+ * @category Signatures
+ */
+type MessageTypeLoad = typeof messageTypeLoad.Type;
+
+/**
+ * `threshold` Client Agents had an allowed message of the message type in their
+ * conversations.
+ *
+ * @category Signatures
+ */
+type MessageTypeClients = typeof messageTypeClients.Type;
+
+/**
+ * The count of `message-type-load` increases much faster than usual: a sum that
+ * gains one for each message, and drains toward zero at twice the usual hourly
+ * rate, reaches `threshold` (CUSUM). The usual rate is an average of past hours,
+ * and is zero on a new server.
+ *
+ * @category Signatures
+ */
+type MessageTypeLoadIncrease = typeof messageTypeLoadIncrease.Type;
+
+/**
+ * The count of `message-type-clients` increases much faster than usual,
+ * measured as in `message-type-load-increase`. The sum gains one for each Client
+ * Agent that enters the count.
+ *
+ * @category Signatures
+ */
+type MessageTypeClientsIncrease = typeof messageTypeClientsIncrease.Type;
 
 /** A query over the observations, with the thresholds at which it raises an alert. */
 interface MonitoringSignature {
