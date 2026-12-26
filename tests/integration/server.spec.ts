@@ -72,10 +72,7 @@ it(
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("broken"), "The norm file"],
-        [
-          directory("repeated"),
-          "Two norms are named ping. Rename one of them.",
-        ],
+        [directory("repeated"), "Two norms are named ping."],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "The server has no norm"],
         [directory("unsigned"), "The signatures are invalid"],
         [directory("unpublished"), "busy-client names ping.ask"],

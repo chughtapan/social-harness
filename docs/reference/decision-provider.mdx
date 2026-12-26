@@ -8,14 +8,12 @@ title: Decision provider
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">DecisionProvider</span>` {`
-`  `[`answer`](#decisionprovider-answer)`<Q extends Record<string, `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`>>(input: {`
+`  `[`answer`](#decisionprovider-answer)`<`
+`     Q extends Record<string,  `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`> | readonly `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`[],`
+`  >(input: {`
 `     state: Record<string,  `[`JsonValue`](/reference/decision-provider#jsonvalue)`>;`
 `    questions: Q;`
 `   }): Effect.Effect<{ [K in keyof Q]:  `[`Answer`](/reference/decision-provider#answer)`<Q[K]> }, `[`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)`>;`
-`  `[`answerAll`](#decisionprovider-answerall)`<Key extends string>(input: {`
-`     state: Record<string,  `[`JsonValue`](/reference/decision-provider#jsonvalue)`>;`
-`    questions: ReadonlyArray<`[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`<Key>>;`
-`  }): Effect.Effect<Array<`[`ChoiceAnswer`](/reference/decision-provider#choiceanswer)`<Key>>, `[`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)`>;`
 `}`
 </pre>
 
@@ -25,15 +23,7 @@ The decision provider answers multiple-choice questions using `state`, the data 
 
 `answer`
 
-Returns each question’s answer under the question’s name.
-
-</div>
-
-<div className="reference-member" id="decisionprovider-answerall">
-
-`answerAll`
-
-Returns the answer to each question of a list, in the list's order.
+Returns each question’s answer: under the question’s name, or for a list of questions, in the list’s order.
 
 </div>
 
@@ -58,7 +48,7 @@ Maps each option’s key to its text.
 ### `Answer`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Answer</span>`<Q extends `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`> =`
+<span className="reference-keyword">type</span> <span className="reference-name">Answer</span>`<Q> =`
 `   Q extends  `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`<infer Key> ? `[`ChoiceAnswer`](/reference/decision-provider#choiceanswer)`<Key> : never;`
 </pre>
 
