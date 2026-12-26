@@ -1,4 +1,4 @@
-# Runs this commit's installed sharnessd without downloading code at startup.
+# Runs this commit's installed sharness without downloading code at startup.
 FROM node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d AS build
 WORKDIR /build
 ENV HUSKY=0 NX_DAEMON=false NX_NO_CLOUD=true

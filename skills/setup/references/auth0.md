@@ -2,7 +2,7 @@
 
 - **The API's identifier is the server's resource URL, exactly**, signed with
   RS256, with the scope as a permission. Tokens then carry it as audience and
-  the daemon admits them.
+  `sharness` admits them.
 - **Hosts register themselves** when the tenant setting
   `enable_dynamic_client_registration` is on. A registration made this way is
   a third-party client.
@@ -13,7 +13,7 @@
   `{"audience": "<resource>", "scope": ["<scope>"], "subject_type": "user", "default_for": "third_party_clients"}`.
   The `auth0 client-grants create --default-for` command cannot set
   `subject_type`, so use `auth0 api post client-grants --data ...`. With the
-  grant, a self-registered host signed in through Google and the daemon
+  grant, a self-registered host signed in through Google and `sharness`
   admitted its token.
 - **Hosts send `resource`, not Auth0's `audience`.** The tenant setting
   `resource_parameter_profile: compatibility` makes Auth0 accept it.

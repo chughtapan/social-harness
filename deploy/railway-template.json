@@ -43,7 +43,7 @@
         "restartPolicyMaxRetries": 10,
         "restartPolicyType": "ON_FAILURE"
       },
-      "name": "sharnessd",
+      "name": "sharness",
       "networking": {
         "serviceDomains": {
           "<hasDomain>:4319": {

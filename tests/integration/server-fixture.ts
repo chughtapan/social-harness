@@ -1,5 +1,5 @@
 /**
- * @file One `sharnessd` process that hosts every agent of a test.
+ * @file One `sharness` process that hosts every agent of a test.
  *
  * `sharedServer()` prepares a server's environment, database and OAuth issuer
  * and returns it without starting it:
@@ -378,7 +378,7 @@ const awaitListening = Effect.fn("awaitListening")(
  * satisfy readiness the way it could answer a connection.
  */
 const isListening = (running: RunningProcess, endpoint: URL): boolean =>
-  running.logs().includes(`sharnessd listening on ${endpoint.href} (`);
+  running.logs().includes(`sharness listening on ${endpoint.href} (`);
 
 /** Fails with `problem` and the child's output when thirty seconds pass. */
 const withinReadiness = (running: RunningProcess, problem: string) =>

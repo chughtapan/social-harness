@@ -1,4 +1,4 @@
-/** @file How the `sharnessd` binary starts and refuses to start, whom it admits and what it keeps across a restart. */
+/** @file How the `sharness` binary starts and refuses to start, whom it admits and what it keeps across a restart. */
 
 import {
   FetchHttpClient,
@@ -32,11 +32,11 @@ it(
   "refuses each environment and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory, whose revision it reports",
   processTrace(
     Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
+      const sharness = yield* sharedServer();
       const fs = yield* FileSystem.FileSystem;
       const write = (path: string, content: string) =>
         Effect.gen(function* () {
-          const file = join(sharnessd.directory, path);
+          const file = join(sharness.directory, path);
           yield* fs.makeDirectory(dirname(file), { recursive: true });
           yield* fs.writeFileString(file, content);
         });
@@ -52,7 +52,7 @@ it(
         `{"type":"client-messages-delivered","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
       );
       const directory = (name: string) => ({
-        SHARNESS_DIRECTORY: join(sharnessd.directory, name),
+        SHARNESS_DIRECTORY: join(sharness.directory, name),
       });
       const refusals: ReadonlyArray<
         readonly [Readonly<Record<string, string>>, string]
@@ -74,7 +74,7 @@ it(
         [directory("unpublished"), "busy-client names ping.ask"],
       ];
       for (const [changes, said] of refusals) {
-        const refused = yield* sharnessd.startupFailure(changes);
+        const refused = yield* sharness.startupFailure(changes);
         expect([changes, refused.exitCode]).toEqual([changes, 1]);
         expect(refused.logs).toContain(said);
       }
@@ -84,18 +84,18 @@ it(
         SHARNESS_INFER_MESSAGE_TYPES: "true",
         ...directory("nested"),
       };
-      const running = yield* sharnessd.start(served);
+      const running = yield* sharness.start(served);
       expect(running.logs()).toContain("directory revision r1");
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
       const shown = yield* callTool(server, "read_skill", {
         uri: "skill://norms/SKILL.md",
       });
       expect(shown.text).toContain("One polite question.");
       expect(shown.text).toContain("## message");
 
-      const occupied = yield* sharnessd.startupFailure(served);
+      const occupied = yield* sharness.startupFailure(served);
       expect(occupied.exitCode).toBe(1);
-      expect(occupied.logs).toContain(`could not listen on ${sharnessd.host}`);
+      expect(occupied.logs).toContain(`could not listen on ${sharness.host}`);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
@@ -105,23 +105,23 @@ it(
   "admits a token granted the scope as the agent of its subject, and refuses any other token",
   processTrace(
     Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      yield* sharnessd.start();
+      const sharness = yield* sharedServer();
+      yield* sharness.start();
       const other = yield* issuerFixture();
       const client = yield* HttpClient.HttpClient;
       const statusOf = (bearer: string) =>
-        HttpClientRequest.post(sharnessd.endpoint).pipe(
+        HttpClientRequest.post(sharness.endpoint).pipe(
           bearer === "" ? identity : HttpClientRequest.bearerToken(bearer),
           client.execute,
           Effect.map((response) => response.status),
         );
       const issued = (owner: string, claims: TokenClaims) =>
-        Effect.map(sharnessd.bearer(owner, claims), Redacted.value);
+        Effect.map(sharness.bearer(owner, claims), Redacted.value);
 
       expect(yield* statusOf("")).toBe(401);
       const good = yield* issued("bob", {});
       for (const defective of [
-        yield* other.token("bob", sharnessd.resource),
+        yield* other.token("bob", sharness.resource),
         `${good.slice(0, -4)}AAAA`,
         yield* issued("bob", { secondsLeft: -1 }),
         yield* issued("", {}),
@@ -132,8 +132,8 @@ it(
         yield* statusOf(yield* issued("bob", { scope: "other:scope" })),
       ).toBe(403);
 
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      const bob = yield* sharnessd.signInAs("bob");
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
+      const bob = yield* sharness.signInAs("bob");
       const { conversationId } = yield* send(bob, { message: say("Hello") });
       const history = yield* messagesOf(server, conversationId);
       expect(history).toMatchObject([
@@ -144,7 +144,7 @@ it(
         },
       ]);
       expect(
-        yield* messagesOf(yield* sharnessd.signInAs("bob"), conversationId),
+        yield* messagesOf(yield* sharness.signInAs("bob"), conversationId),
       ).toEqual(history);
     }).pipe(Effect.provide(FetchHttpClient.layer)),
   ),
@@ -155,21 +155,21 @@ it(
   "maps local bearer tokens to their owners across a restart that rotates one, and keeps their conversation",
   processTrace(
     Effect.gen(function* () {
-      const daemon = yield* sharedServer();
+      const shared = yield* sharedServer();
       const tokens = (client: string) => ({
         SHARNESS_MCP_LOCAL_TOKENS: `${SERVER_AGENT_OWNER}=test-server,client=${client}`,
       });
-      const first = yield* daemon.start(tokens("test-client"));
-      const server = yield* daemon.connectWith("test-server");
-      const client = yield* daemon.connectWith("test-client");
+      const first = yield* shared.start(tokens("test-client"));
+      const server = yield* shared.connectWith("test-server");
+      const client = yield* shared.connectWith("test-client");
       const { conversationId } = yield* send(client, { message: say("Hello") });
       const before = yield* messagesOf(server, conversationId);
       expect(before).toMatchObject([
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
-      yield* daemon.start(tokens("rotated-client"));
-      const rotated = yield* daemon.connectWith("rotated-client");
+      yield* shared.start(tokens("rotated-client"));
+      const rotated = yield* shared.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
     }),
   ),

@@ -105,7 +105,7 @@ The formats are those of JSON Schema:
 
 ## Well-formed norms
 
-The daemon refuses to start with a norm that breaks one of the
+`sharness` refuses to start with a norm that breaks one of the
 [rules for every norm](../../../docs/concepts/norms.md#well-formed-norms) or
 one of these:
 
@@ -176,12 +176,12 @@ given elsewhere cannot be judged from these.
 ## Publishing norms
 
 The norm documents are in `norms/` in the server's
-[directory](./configuration.md#directory). At startup the daemon compiles every
+[directory](./configuration.md#directory). At startup `sharness` compiles every
 `.lisp` file directly inside it, and the
 [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm)
 unless `SHARNESS_PLAIN_TEXT` is `false`. It refuses to start if
 there is none, one does not compile, or two name the same norm. Those are
-the server's norms until the daemon stops. A message cannot install a norm.
+the server's norms until it stops. A message cannot install a norm.
 
 After a restart, every conversation is checked under the documents then in
 the norms directory.

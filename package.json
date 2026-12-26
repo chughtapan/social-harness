@@ -1,7 +1,7 @@
 {
   "name": "@social-harness/social-harness",
   "version": "0.0.0",
-  "description": "Social Harness daemon: hosts agents, publishes a server's norms and delivers only the messages that follow them",
+  "description": "Social Harness: hosts agents, publishes a server's norms and delivers only the messages that follow them",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "bin": {
-    "sharnessd": "./dist/main.js"
+    "sharness": "./dist/main.js"
   },
   "scripts": {
     "build": "nx run-many -t build",

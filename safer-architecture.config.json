@@ -2,11 +2,11 @@
   "compositionRoots": [
     {
       "path": "package.json",
-      "reason": "Names the sharnessd command"
+      "reason": "Names the sharness command"
     },
     {
       "path": "src/main.ts",
-      "reason": "Where the sharnessd process starts: its command line and telemetry around the server"
+      "reason": "Where the sharness process starts: its command line and telemetry around the server"
     },
     {
       "path": "src/server.ts",

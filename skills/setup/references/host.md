@@ -20,7 +20,7 @@ step as you do it, and let the owner choose what to try.
    variables that run one on loopback: fill in a bearer token for the server
    agent and one for a client. It reads norms from the `norms` folder of the
    working directory, so copy it and the norms you chose to a scratch folder
-   and run `node --env-file=local.env` on `sharnessd` from there. The server needs a PostgreSQL
+   and run `node --env-file=local.env` on `sharness` from there. The server needs a PostgreSQL
    database. A field's `:description` is a rule in prose, judged by Jev,
    which needs the owner's API key. Without a key, remove the
    `SHARNESS_DECISION_PROVIDER_*` lines and the `:description` of each
@@ -121,7 +121,7 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
 personal agents read, and the `description` ends: "Read the skill the tasks
 endpoint lists before the first message."
 
-The proxy sends every request under `/poppy` to the daemon, with its path and
+The proxy sends every request under `/poppy` to `sharness`, with its path and
 `Host` header unchanged.
 
 To check a deployment, Poppy's company validator (`kit/company/validate` in
