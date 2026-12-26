@@ -23,9 +23,9 @@ import {
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
 import {
-  type CompiledNorm,
   compileNorms,
   MESSAGE_NORM_DOCUMENT,
+  type Norm,
 } from "../norms/index.js";
 import {
   signatureSettings,
@@ -85,7 +85,7 @@ const alertsAfter = Effect.fn(function* (
   batches: ReadonlyArray<ReturnType<typeof checked>>,
   settings: {
     signatures: unknown;
-    norms: readonly CompiledNorm[];
+    norms: readonly Norm[];
     typeInference?: TypeInferenceSettings;
   },
   written: number,
@@ -127,7 +127,7 @@ const expectAlerts = Effect.fn(function* ({
   batches: ReadonlyArray<ReturnType<typeof checked>>;
   stored: number;
   signatures: unknown;
-  norms: readonly CompiledNorm[];
+  norms: readonly Norm[];
   alerts: readonly object[];
 }) {
   const { sql, store } = yield* openStore();

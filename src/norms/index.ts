@@ -8,12 +8,7 @@
 export { isSay, MESSAGE_NORM_DOCUMENT, say } from "./message-norm.js";
 
 /** A server compiles its norm documents once, at startup. */
-export {
-  type CompiledNorm,
-  compileNorms,
-  type NormsSkill,
-  normsSkill,
-} from "./compiler.js";
+export { compileNorms, type NormsSkill, normsSkill } from "./compiler.js";
 
 /** What a norm document compiles into. */
 export { MessageTypeRef, type Norm } from "./norm.js";
