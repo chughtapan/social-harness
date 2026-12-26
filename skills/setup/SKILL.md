@@ -84,10 +84,6 @@ fits, say what is missing and stop.
 Follow [Run Social Harness](references/deploy.md), then
 [Show events in the owner's telemetry system](references/observe.md).
 
-With no norms, `sharness` allows every text message. For the firewall to
-block anything, add the owner's norms as [Norms](references/norms.md)
-describes.
-
 ### 4. Connect
 
 Write the undo steps first. Change a public address or deploy to the PAP
