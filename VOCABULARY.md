@@ -68,12 +68,12 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | condition | What must hold for a norm to permit a message. A condition holds or does not | passes, is met, is true |
 | test | A condition that contains no other condition | atom, check |
 | permit | What a norm does for a message in an instance. The firewall allows; a norm permits | allow, accept |
+| violation | One way a message breaks what its norm permits, as a sentence. The violations of a blocked message are its feedback | error, problem, issue |
+| sequence | The messages of one instance, in order | flow, order, protocol |
 
-A message that a norm does not permit gets feedback, from `fieldFeedback` or
-`sequenceFeedback`. The error texts of a norm document say "declaration" for
-a clause; an operator sees them, so they are fixed.
+The error texts of a norm document say "declaration" for a clause; an
+operator sees them, so they are fixed.
 
 ## Still to settle
 
-- `Fact` is the name of a fact, while `FactState` is a fact that is set and
-  `FactValue` is a fact a condition reads.
+Nothing at present.

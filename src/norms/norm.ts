@@ -94,145 +94,69 @@ export interface Effect {
   /** Ends the instance. Such a message sets and clears no facts. With `startInstance`, the one message starts and ends an instance. */
   readonly endInstance?: true;
   readonly clearFacts?: readonly Fact[];
-  readonly setFacts?: SetFacts;
+  /** The value of each fact to set. */
+  readonly setFacts?: Readonly<Record<Fact, FactContent>>;
 }
 
 /**
- * The value of each fact to set. A flag is set to true.
+ * What a fact is set to: true for a flag, a field of the message, or the
+ * agent that sends or receives it.
  *
  * @category Effects
  */
-type SetFacts = Readonly<Record<Fact, FactContent>>;
+export type FactContent =
+  | true
+  | { readonly field: string }
+  | { readonly participant: "sender" | "recipient" };
 
 /**
- * What a fact is set to. A flag is set to true.
- *
- * @category Effects
- */
-export type FactContent = true | FieldValue | ParticipantValue;
-
-/**
- * What must hold for a norm to permit a message.
+ * What must hold for a norm to permit a message: a test, or conditions joined
+ * by `and`, `or` and `not`. `and` holds when every condition holds, `or` when
+ * at least one does, and `not` when its condition does not.
  *
  * @category Preconditions
  */
-export type Condition = Test | AndCondition | OrCondition | NotCondition;
-
-/**
- * Holds when every condition holds.
- *
- * @category Preconditions
- */
-interface AndCondition {
-  readonly and: readonly Condition[];
-}
-
-/**
- * Holds when at least one condition holds.
- *
- * @category Preconditions
- */
-interface OrCondition {
-  readonly or: readonly Condition[];
-}
-
-/**
- * Holds when the condition does not.
- *
- * @category Preconditions
- */
-interface NotCondition {
-  readonly not: Condition;
-}
+export type Condition =
+  | Test
+  | { readonly and: readonly Condition[] }
+  | { readonly or: readonly Condition[] }
+  | { readonly not: Condition };
 
 /**
  * A condition that contains no other condition.
  *
+ * - `fact` holds when the fact is set.
+ * - `equals` holds when both values are the same.
+ * - `member` holds when the first value is an item of the second.
+ * - `subset` holds when every item of the first value is an item of the second.
+ * - `elapsed` holds when the number of seconds the fact holds has passed since it was set.
+ *
  * @category Preconditions
  */
 export type Test =
-  | FactValue
-  | EqualsCondition
-  | MemberCondition
-  | SubsetCondition
-  | ElapsedCondition;
+  | { readonly fact: Fact }
+  | { readonly equals: readonly [Value, Value] }
+  | { readonly member: readonly [Value, ListValue] }
+  | { readonly subset: readonly [ListValue, ListValue] }
+  | { readonly elapsed: { readonly fact: Fact } };
 
 /**
- * Holds when both values are the same.
+ * What a condition compares: a field of the message, a fact of the instance,
+ * or the agent that sends or receives the message, as "client" or "server".
  *
  * @category Preconditions
  */
-interface EqualsCondition {
-  readonly equals: readonly [Value, Value];
-}
+export type Value =
+  | ListValue
+  | { readonly participant: "sender" | "recipient" };
 
 /**
- * Holds when the first value is an item of the second.
+ * A value that can be a list: a field of the message or a fact of the
+ * instance.
  *
  * @category Preconditions
  */
-interface MemberCondition {
-  readonly member: readonly [Value, ListValue];
-}
-
-/**
- * Holds when every item of the first value is an item of the second.
- *
- * @category Preconditions
- */
-interface SubsetCondition {
-  readonly subset: readonly [ListValue, ListValue];
-}
-
-/**
- * Holds when the number of seconds the fact holds has passed since it was set.
- *
- * @category Preconditions
- */
-interface ElapsedCondition {
-  readonly elapsed: FactValue;
-}
-
-/**
- * What a condition compares.
- *
- * @category Preconditions
- */
-export type Value = ListValue | ParticipantValue;
-
-/**
- * A value that can be a list.
- *
- * @category Preconditions
- */
-export type ListValue = FieldValue | FactValue;
-
-/**
- * A field of the message.
- *
- * @category Preconditions
- */
-interface FieldValue {
-  readonly field: string;
-}
-
-/**
- * A fact of the instance. As a condition, it holds when the fact is set.
- *
- * @category Preconditions
- */
-interface FactValue {
-  readonly fact: Fact;
-}
-
-/**
- * The agent that sends or receives the message, as "client" or "server".
- *
- * @category Preconditions
- */
-interface ParticipantValue {
-  readonly participant: "sender" | "recipient";
-}
+export type ListValue = { readonly field: string } | { readonly fact: Fact };
 
 /**
  * The facts of an instance that are set.
@@ -246,7 +170,7 @@ export type Facts = ReadonlyMap<Fact, FactState>;
  *
  * @category Instances
  */
-export interface FactState {
+interface FactState {
   /** A flag has the value true. */
   readonly value: unknown;
   /** Unix milliseconds when the fact was last set. */

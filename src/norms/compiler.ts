@@ -18,11 +18,11 @@ import type {
   Test,
 } from "./norm.js";
 import {
-  type Context,
   factsIn,
   type Instance,
-  nextInstance,
-  sequenceFeedback,
+  type ParsedMessage,
+  sequenceViolations,
+  updateInstance,
   valuesIn,
 } from "./instance.js";
 import { hasDuplicates, parseNorm } from "./parser.js";
@@ -320,15 +320,18 @@ function nextInstances(
   norm: Norm,
   instance?: Instance,
 ): ReadonlyArray<Instance | undefined> {
-  const contexts: readonly Context[] = [
-    { sender: "client", content: {}, timestamp: 0, instance },
-    { sender: "server", content: {}, timestamp: 0, instance },
-  ];
-  return norm.messageTypes.flatMap((messageType) => {
-    const permitted = contexts.filter(
-      (context) =>
-        sequenceFeedback(norm.name, messageType, context).length === 0,
-    );
-    return permitted.map((context) => nextInstance(norm, messageType, context));
-  });
+  const senders = ["client", "server"] as const;
+  const messages = norm.messageTypes.flatMap((messageType) =>
+    senders.map(
+      (sender): ParsedMessage => ({
+        header: { norm, messageType, sender },
+        content: {},
+        timestamp: 0,
+      }),
+    ),
+  );
+  const permitted = messages.filter(
+    (message) => sequenceViolations(message, instance).length === 0,
+  );
+  return permitted.map((message) => updateInstance(message, instance));
 }

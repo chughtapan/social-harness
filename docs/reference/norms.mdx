@@ -101,139 +101,55 @@ Facts are named within a norm.
 ### `Condition`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Condition</span>`  =  `[`Test`](/reference/norms#test)`  |  `[`AndCondition`](/reference/norms#andcondition)`  |  `[`OrCondition`](/reference/norms#orcondition)`  |  `[`NotCondition`](/reference/norms#notcondition)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">Condition</span>` =`
+`   |  `[`Test`](/reference/norms#test)
+`   | { readonly and: readonly  `[`Condition`](/reference/norms#condition)`[] }`
+`   | { readonly or: readonly  `[`Condition`](/reference/norms#condition)`[] }`
+`   | { readonly not:  `[`Condition`](/reference/norms#condition)` };`
 </pre>
 
-What must hold for a norm to permit a message.
-
-### `AndCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">AndCondition</span>` {`
-`   readonly and: readonly  `[`Condition`](/reference/norms#condition)`[];`
-`}`
-</pre>
-
-Holds when every condition holds.
-
-### `OrCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">OrCondition</span>` {`
-`   readonly or: readonly  `[`Condition`](/reference/norms#condition)`[];`
-`}`
-</pre>
-
-Holds when at least one condition holds.
-
-### `NotCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">NotCondition</span>` {`
-`   readonly not:  `[`Condition`](/reference/norms#condition)`;`
-`}`
-</pre>
-
-Holds when the condition does not.
+What must hold for a norm to permit a message: a test, or conditions joined
+by `and`, `or` and `not`. `and` holds when every condition holds, `or` when
+at least one does, and `not` when its condition does not.
 
 ### `Test`
 
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">Test</span>` =`
-`   |  `[`FactValue`](/reference/norms#factvalue)
-`   |  `[`EqualsCondition`](/reference/norms#equalscondition)
-`   |  `[`MemberCondition`](/reference/norms#membercondition)
-`   |  `[`SubsetCondition`](/reference/norms#subsetcondition)
-`   |  `[`ElapsedCondition`](/reference/norms#elapsedcondition)`;`
+`   | { readonly fact:  `[`Fact`](/reference/norms#fact)` }`
+`  | { readonly equals: readonly [`[`Value`](/reference/norms#value)`, `[`Value`](/reference/norms#value)`] }`
+`  | { readonly member: readonly [`[`Value`](/reference/norms#value)`, `[`ListValue`](/reference/norms#listvalue)`] }`
+`  | { readonly subset: readonly [`[`ListValue`](/reference/norms#listvalue)`, `[`ListValue`](/reference/norms#listvalue)`] }`
+`   | { readonly elapsed: { readonly fact:  `[`Fact`](/reference/norms#fact)` } };`
 </pre>
 
 A condition that contains no other condition.
 
-### `EqualsCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">EqualsCondition</span>` {`
-`  readonly equals: readonly [`[`Value`](/reference/norms#value)`, `[`Value`](/reference/norms#value)`];`
-`}`
-</pre>
-
-Holds when both values are the same.
-
-### `MemberCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MemberCondition</span>` {`
-`  readonly member: readonly [`[`Value`](/reference/norms#value)`, `[`ListValue`](/reference/norms#listvalue)`];`
-`}`
-</pre>
-
-Holds when the first value is an item of the second.
-
-### `SubsetCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SubsetCondition</span>` {`
-`  readonly subset: readonly [`[`ListValue`](/reference/norms#listvalue)`, `[`ListValue`](/reference/norms#listvalue)`];`
-`}`
-</pre>
-
-Holds when every item of the first value is an item of the second.
-
-### `ElapsedCondition`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ElapsedCondition</span>` {`
-`   readonly elapsed:  `[`FactValue`](/reference/norms#factvalue)`;`
-`}`
-</pre>
-
-Holds when the number of seconds the fact holds has passed since it was set.
+- `fact` holds when the fact is set.
+- `equals` holds when both values are the same.
+- `member` holds when the first value is an item of the second.
+- `subset` holds when every item of the first value is an item of the second.
+- `elapsed` holds when the number of seconds the fact holds has passed since it was set.
 
 ### `Value`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Value</span>`  =  `[`ListValue`](/reference/norms#listvalue)`  |  `[`ParticipantValue`](/reference/norms#participantvalue)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">Value</span>` =`
+`   |  `[`ListValue`](/reference/norms#listvalue)
+`  | { readonly participant: "sender" | "recipient" };`
 </pre>
 
-What a condition compares.
+What a condition compares: a field of the message, a fact of the instance,
+or the agent that sends or receives the message, as "client" or "server".
 
 ### `ListValue`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ListValue</span>`  =  `[`FieldValue`](/reference/norms#fieldvalue)`  |  `[`FactValue`](/reference/norms#factvalue)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">ListValue</span>`  = { readonly field: string } | { readonly fact:  `[`Fact`](/reference/norms#fact)` };`
 </pre>
 
-A value that can be a list.
-
-### `FieldValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FieldValue</span>` {`
-`  readonly field: string;`
-`}`
-</pre>
-
-A field of the message.
-
-### `FactValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FactValue</span>` {`
-`   readonly fact:  `[`Fact`](/reference/norms#fact)`;`
-`}`
-</pre>
-
-A fact of the instance. As a condition, it holds when the fact is set.
-
-### `ParticipantValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ParticipantValue</span>` {`
-`  readonly participant: "sender" | "recipient";`
-`}`
-</pre>
-
-The agent that sends or receives the message, as "client" or "server".
+A value that can be a list: a field of the message or a fact of the
+instance.
 
 ## Effects
 
@@ -244,7 +160,7 @@ The agent that sends or receives the message, as "client" or "server".
 `   readonly  `[`startInstance`](#effect-startinstance)`?: true;`
 `   readonly  `[`endInstance`](#effect-endinstance)`?: true;`
 `   readonly clearFacts?: readonly  `[`Fact`](/reference/norms#fact)`[];`
-`   readonly setFacts?:  `[`SetFacts`](/reference/norms#setfacts)`;`
+`   readonly  `[`setFacts`](#effect-setfacts)`?: Readonly<Record<`[`Fact`](/reference/norms#fact)`, `[`FactContent`](/reference/norms#factcontent)`>>;`
 `}`
 </pre>
 
@@ -267,21 +183,25 @@ Ends the instance. Such a message sets and clears no facts. With `startInstance`
 
 </div>
 
-### `SetFacts`
+<div className="reference-member" id="effect-setfacts">
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SetFacts</span>` = Readonly<Record<`[`Fact`](/reference/norms#fact)`, `[`FactContent`](/reference/norms#factcontent)`>>;`
-</pre>
+`setFacts`
 
-The value of each fact to set. A flag is set to true.
+The value of each fact to set.
+
+</div>
 
 ### `FactContent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FactContent</span>`  = true |  `[`FieldValue`](/reference/norms#fieldvalue)`  |  `[`ParticipantValue`](/reference/norms#participantvalue)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">FactContent</span>` =`
+`  | true`
+`  | { readonly field: string }`
+`  | { readonly participant: "sender" | "recipient" };`
 </pre>
 
-What a fact is set to. A flag is set to true.
+What a fact is set to: true for a flag, a field of the message, or the
+agent that sends or receives it.
 
 ## Instances
 

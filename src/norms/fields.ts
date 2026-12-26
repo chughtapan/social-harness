@@ -4,7 +4,8 @@
  */
 
 import { Ajv, type ErrorObject } from "ajv";
-import { type JSONSchema, Record as Records } from "effect";
+import { Record as Records } from "effect";
+import type { ParsedMessage } from "./instance.js";
 
 const DATE = String.raw`(\d{4})-(\d{2})-(\d{2})`;
 
@@ -41,12 +42,12 @@ for (const [name, isWritten] of Records.toEntries(formats)) {
   validator.addFormat(name, isWritten);
 }
 
-/** What is wrong with the fields of a message besides its norm and type, in words. */
-export function fieldFeedback(
-  fieldsSchema: JSONSchema.JsonSchema7Object,
-  content: Readonly<Record<string, unknown>>,
-): readonly string[] {
-  const validate = validator.compile(fieldsSchema);
+/** Returns each way the content of a message breaks the fields schema of its message type, in words. */
+export function fieldViolations({
+  header,
+  content,
+}: ParsedMessage): readonly string[] {
+  const validate = validator.compile(header.messageType.fieldsSchema);
   if (validate(content)) {
     return [];
   }
