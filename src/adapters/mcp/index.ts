@@ -38,7 +38,7 @@ import {
   newMsgId,
   Participant,
 } from "../../messages.js";
-import { mcpAuthentication, mcpSetting } from "./authentication.js";
+import { mcpAuthentication, mcpConfig } from "./authentication.js";
 
 const SKILL_URI = "skill://norms/SKILL.md";
 
@@ -135,10 +135,10 @@ const CONVERSATION_ERRORS = {
  * and publishes issuer metadata when available.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, skill }: McpAppSettings,
+  { host, port, skill }: McpAppConfig,
   conversations: Conversations,
 ) {
-  const { authentication, serverSubject: subject } = yield* mcpSetting;
+  const { authentication, serverSubject: subject } = yield* mcpConfig;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
   const handler = yield* mcpHandler(conversations, { issuer, subject }, skill);
@@ -159,8 +159,8 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
   return app;
 });
 
-/** What serving MCP takes from the server's settings. */
-interface McpAppSettings {
+/** What serving MCP takes from the server's configuration. */
+interface McpAppConfig {
   readonly host: string;
   readonly port: number;
   readonly skill: NormsSkill;

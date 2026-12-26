@@ -45,7 +45,7 @@ const localEnvironment = Config.all({
  */
 type McpLocalVariables = Config.Config.Success<typeof localEnvironment>;
 
-const localSetting = Config.map(
+const localConfig = Config.map(
   localEnvironment,
   (local: McpLocalVariables) => ({
     mode: "local" as const,
@@ -70,7 +70,7 @@ const oauthEnvironment = Config.all({
  */
 type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
 
-const oauthSetting = Config.map(
+const oauthConfig = Config.map(
   oauthEnvironment,
   (oauth: McpOAuthVariables) => ({
     issuer: oauth.SHARNESS_MCP_OAUTH_ISSUER,
@@ -79,17 +79,15 @@ const oauthSetting = Config.map(
   }),
 );
 
-const authenticationSetting = Config.orElse(localSetting, () => oauthSetting);
+const authenticationConfig = Config.orElse(localConfig, () => oauthConfig);
 
 /** How MCP callers prove who they are. */
-type AuthenticationSetting = Config.Config.Success<
-  typeof authenticationSetting
->;
+type AuthenticationConfig = Config.Config.Success<typeof authenticationConfig>;
 
 /** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
-export const mcpSetting = Config.zipWith(
+export const mcpConfig = Config.zipWith(
   serverAgentEnvironment,
-  authenticationSetting,
+  authenticationConfig,
   (agent: McpVariables, authentication) => ({
     serverSubject: agent.SHARNESS_MCP_SERVER_AGENT_SUBJECT,
     authentication,
@@ -112,7 +110,7 @@ const isVerifiedClaims = Schema.is(
 
 /** Supplies the MCP bearer check and the issuer used to derive agent identities. */
 export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
-  authentication: AuthenticationSetting,
+  authentication: AuthenticationConfig,
   host: string,
   port: number,
   serverSubject: string,
@@ -207,9 +205,9 @@ function localTokenVerifier(
 
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
 const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
-  setting: Config.Config.Success<typeof oauthSetting>,
+  config: Config.Config.Success<typeof oauthConfig>,
 ) {
-  const { issuer, resource, scope } = setting;
+  const { issuer, resource, scope } = config;
   const discovery = Effect.tryPromise(() =>
     discoverAuthorizationServerMetadata(issuer),
   );

@@ -9,9 +9,9 @@ import { Effect, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
 import { BaseEvent } from "./database.js";
 import {
+  type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
-  type DecisionSettings,
   type JsonValue,
 } from "./decision-provider.js";
 import { MsgId } from "./messages.js";
@@ -151,9 +151,9 @@ interface FirewallBlockedResult {
 
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. Without a provider it blocks a message that has text rules. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  settings?: DecisionSettings,
+  config?: DecisionConfig,
 ) {
-  if (settings === undefined) {
+  if (config === undefined) {
     const rule: FirewallRule = {
       check: (message) =>
         Effect.succeed(
@@ -164,7 +164,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     };
     return rule;
   }
-  const { provider, minimumProbability, maximumConcurrentChecks } = settings;
+  const { provider, minimumProbability, maximumConcurrentChecks } = config;
   const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const check = Effect.fn("checkTextRules")(function* (
     message: ParsedMessage,

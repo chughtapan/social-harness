@@ -24,9 +24,9 @@ import {
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import {
-  signatureSettings,
+  signatureConfig,
   startMonitoring,
-  type TypeInferenceSettings,
+  type TypeInferenceConfig,
 } from "./index.js";
 
 const agentIds = ["one", "two"] as const;
@@ -79,17 +79,17 @@ const openStore = Effect.fn(function* () {
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: SqlClient.SqlClient; store: EventStore },
   batches: ReadonlyArray<ReturnType<typeof checked>>,
-  settings: {
+  config: {
     signatures: unknown;
     norms: readonly Norm[];
-    typeInference?: TypeInferenceSettings;
+    typeInference?: TypeInferenceConfig;
   },
   written: number,
   processed: () => boolean,
 ) {
-  const { norms, typeInference } = settings;
-  const signatures = Schema.decodeUnknownSync(signatureSettings)(
-    settings.signatures,
+  const { norms, typeInference } = config;
+  const signatures = Schema.decodeUnknownSync(signatureConfig)(
+    config.signatures,
   );
   yield* Effect.withClock(
     startMonitoring(store, norms, { signatures, typeInference }),
@@ -799,7 +799,7 @@ it.prop(
       }
 
       const { asked, provider } = textReader();
-      const settings = {
+      const config = {
         signatures: {
           "client-requests": {
             type: "client-messages-delivered",
@@ -828,7 +828,7 @@ it.prop(
         const appended = yield* alertsAfter(
           { sql, store },
           batches.slice(from, to),
-          settings,
+          config,
           alerts.length + Num.sumAll(soFar.map((each) => each.inferred)),
           () => asked.length >= asks.length,
         );

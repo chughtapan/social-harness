@@ -321,7 +321,7 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 /** One lock for each request key, kept only while a post holds it or waits for it. */
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
-/** What the endpoints for Client Agents take: their setting and the shared conversations. */
+/** What the endpoints for Client Agents take: their configuration and the shared conversations. */
 interface EndpointsOptions {
   /** The public HTTPS URL the endpoints are served under. */
   readonly url: URL;

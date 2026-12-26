@@ -1,5 +1,5 @@
 ---
-title: Settings
+title: Configuration
 description: The environment variables and directory of the Social Harness daemon.
 read_when:
   - You are running a daemon
@@ -8,26 +8,26 @@ read_when:
 The daemon, `sharnessd`, reads its environment variables and its directory
 when it starts.
 
-The [settings reference](../../../docs/reference/settings.mdx) lists every
+The [configuration reference](../../../docs/reference/configuration.mdx) lists every
 variable:
 
-- [`ServerVariables`](../../../docs/reference/settings.mdx#servervariables),
+- [`ServerVariables`](../../../docs/reference/configuration.mdx#servervariables),
   which every daemon reads. `SHARNESS_ADAPTERS` names the adapters to serve,
   and each adapter reads its own variables.
 - `mcp` serves [MCP](../../../docs/adapters/mcp.md):
-  [`McpVariables`](../../../docs/reference/settings.mdx#mcpvariables). A
+  [`McpVariables`](../../../docs/reference/configuration.mdx#mcpvariables). A
   hosted server uses OAuth, with
-  [`McpOAuthVariables`](../../../docs/reference/settings.mdx#mcpoauthvariables).
+  [`McpOAuthVariables`](../../../docs/reference/configuration.mdx#mcpoauthvariables).
   A local experiment sets
-  [`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/settings.mdx#mcplocalvariables).
+  [`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/configuration.mdx#mcplocalvariables).
 - `pap` serves
   [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
-  [`PapVariables`](../../../docs/reference/settings.mdx#papvariables).
+  [`PapVariables`](../../../docs/reference/configuration.mdx#papvariables).
 - `pap-client-agents` serves the PAP endpoints to Client Agents itself, and needs
   `mcp`:
-  [`PapClientAgentsVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
-- [`DecisionProviderVariables`](../../../docs/reference/settings.mdx#decisionprovidervariables),
+  [`PapClientAgentsVariables`](../../../docs/reference/configuration.mdx#papclientagentsvariables).
+- [`DecisionProviderVariables`](../../../docs/reference/configuration.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 
 The standard `OTEL_*` variables configure tracing.

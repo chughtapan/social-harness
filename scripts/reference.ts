@@ -24,7 +24,7 @@ const PAGES = {
   "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],
-  Settings: [
+  Configuration: [
     "Server variables",
     "Database variables",
     "Norm variables",

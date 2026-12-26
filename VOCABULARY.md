@@ -46,7 +46,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | text rule | What one field may contain, written in words | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
 | decision provider | The service that answers questions about text rules | model, LLM, judge |
-| settings | Values an operator chooses | options, config |
+| config | Values an operator chooses. Prose says "configuration" | options, settings |
 | context | What a function is given about the work in hand | env, state |
 | concurrency limit | How many checks may ask the decision provider at once | permits |
 

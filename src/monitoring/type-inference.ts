@@ -8,8 +8,8 @@ import type {
   WithCursor,
 } from "../database.js";
 import type {
+  DecisionConfig,
   DecisionProviderError,
-  DecisionSettings,
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
 import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
@@ -53,12 +53,12 @@ export type CheckedMessage = FirewallEvent & {
 };
 
 /** What monitoring needs to infer message types. */
-export type TypeInferenceSettings = Pick<
-  DecisionSettings,
+export type TypeInferenceConfig = Pick<
+  DecisionConfig,
   "provider" | "minimumProbability"
 >;
 
-interface TypeInference extends TypeInferenceSettings {
+interface TypeInference extends TypeInferenceConfig {
   /** The norms whose message types a `say` can have. */
   readonly norms: readonly Norm[];
 }

@@ -99,7 +99,7 @@ type DecisionProviderVariables = Config.Config.Success<
 >;
 
 /** A decision provider with the limits on its use. */
-export interface DecisionSettings {
+export interface DecisionConfig {
   readonly provider: DecisionProvider;
   /** An answer below this probability is not relied on. */
   readonly minimumProbability: number;
@@ -112,7 +112,7 @@ export interface DecisionSettings {
  * Returns nothing if no model is set. Fails with the variables that are
  * missing or invalid.
  */
-export const decisionSettings = Effect.gen(function* () {
+export const decisionConfig = Effect.gen(function* () {
   const model = yield* Config.option(MODEL);
   if (Option.isNone(model)) {
     return undefined;
@@ -124,15 +124,15 @@ export const decisionSettings = Effect.gen(function* () {
     timeoutMilliseconds:
       variables.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
   });
-  const settings: DecisionSettings = {
+  const config: DecisionConfig = {
     provider: makeDecisionProvider(client),
     minimumProbability:
       variables.SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY,
     maximumConcurrentChecks:
       variables.SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS,
   };
-  return settings;
-}).pipe(Effect.withSpan("decisionSettings"));
+  return config;
+}).pipe(Effect.withSpan("decisionConfig"));
 
 /**
  * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
@@ -163,7 +163,7 @@ export interface DecisionClient {
 }
 
 /**
- * Makes the Jev client from the settings. The API key is sent as a bearer
+ * Makes the Jev client from its configuration. The API key is sent as a bearer
  * token.
  *
  * Redirects are refused so the key is never sent to another host, and no
@@ -173,7 +173,7 @@ export interface DecisionClient {
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
-  { model, timeoutMilliseconds }: JevSetting,
+  { model, timeoutMilliseconds }: JevConfig,
 ): DecisionClient {
   return {
     timeoutMilliseconds,
@@ -188,7 +188,7 @@ export function jevClient(
 }
 
 /** The model that answers, and how long one answer may take with its retries. */
-interface JevSetting {
+interface JevConfig {
   readonly model: string;
   readonly timeoutMilliseconds: number;
 }
