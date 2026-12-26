@@ -9,7 +9,7 @@ import type {
 import type { AgentCard } from "../identity.js";
 import type { ConversationId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
-import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
+import { MessageTypeRef, type Norm } from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -40,7 +40,7 @@ export function createObservationReader(
     norms,
     typeInference,
   }: {
-    readonly norms: readonly CompiledNorm[];
+    readonly norms: readonly Norm[];
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
@@ -66,7 +66,7 @@ export function createObservationReader(
 
 /** What `createObservationReader` keeps between events. */
 interface ObservationState {
-  readonly norms: readonly CompiledNorm[];
+  readonly norms: readonly Norm[];
   /** The Client Agent of each conversation observed so far. */
   readonly clients: Map<ConversationId, AgentCard>;
   /** The active instances, by their key. */

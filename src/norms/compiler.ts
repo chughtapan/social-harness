@@ -37,18 +37,13 @@ description: ${SKILL_DESCRIPTION}
 
 # Norms
 
-For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s JSON Schema defines the remaining fields.
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s \`fieldsSchema\` is the JSON Schema of the remaining fields. [Norms](https://github.com/chughtapan/social-harness/blob/main/docs/concepts/norms.md) defines \`precondition\` and \`effect\`.
 `;
-
-/** A norm with the document it was compiled from. */
-export interface CompiledNorm extends Norm {
-  readonly document: string;
-}
 
 /** Compiles the documents of one server into its norms, in document order. Fails with the error if any is not well formed. */
 export function compileNorms(
   documents: readonly string[],
-): Either.Either<readonly CompiledNorm[], string> {
+): Either.Either<readonly Norm[], string> {
   return Either.gen(function* () {
     const norms = yield* Either.all(documents.map(compileNorm));
     if (norms.length === 0) {
@@ -63,12 +58,12 @@ export function compileNorms(
   });
 }
 
-/** The norms skill both adapters publish: each norm's document under its name. */
-export function normsSkill(norms: readonly CompiledNorm[]): NormsSkill {
-  const normSections = norms.map(
-    ({ name, document }) =>
-      `## ${name}\n\n\`\`\`lisp\n${document.trim()}\n\`\`\``,
-  );
+/** The norms skill both adapters publish: each norm as JSON under its name. */
+export function normsSkill(norms: readonly Norm[]): NormsSkill {
+  const normSections = norms.map(({ name, description, messageTypes }) => {
+    const norm = JSON.stringify({ name, description, messageTypes }, null, 2);
+    return `## ${name}\n\n\`\`\`json\n${norm}\n\`\`\``;
+  });
   const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
   return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
 }
@@ -81,14 +76,14 @@ export interface NormsSkill {
 }
 
 /** Compiles a document into a norm. Fails with the error if it does not parse or is not well formed. */
-function compileNorm(document: string): Either.Either<CompiledNorm, string> {
+function compileNorm(document: string): Either.Either<Norm, string> {
   return Either.gen(function* () {
     const norm = yield* parseNorm(document);
     const error = normError(norm.messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
       return yield* Either.left(error);
     }
-    return { ...norm, document };
+    return norm;
   });
 }
 
