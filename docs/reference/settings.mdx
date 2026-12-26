@@ -12,8 +12,6 @@ title: Settings
 `   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
 `   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-client-agents")[];`
 `   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
-`   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#servervariables-sharness_infer_message_types)`: boolean;`
-`   readonly  `[`SHARNESS_PLAIN_TEXT`](#servervariables-sharness_plain_text)`: boolean;`
 `}`
 </pre>
 
@@ -52,22 +50,6 @@ Optional. The directory of norms and signatures.
 
 </div>
 
-<div className="reference-member" id="servervariables-sharness_infer_message_types">
-
-`SHARNESS_INFER_MESSAGE_TYPES`
-
-Default false. Whether monitoring infers the message types of a `say`.
-
-</div>
-
-<div className="reference-member" id="servervariables-sharness_plain_text">
-
-`SHARNESS_PLAIN_TEXT`
-
-Default true. Whether the server publishes the built-in `message` norm.
-
-</div>
-
 ## Database variables
 
 ### `DatabaseVariables`
@@ -85,6 +67,46 @@ Where the events are stored.
 `SHARNESS_DATABASE_URL`
 
 A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
+
+</div>
+
+## Norm variables
+
+### `NormVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">NormVariables</span>` {`
+`   readonly  `[`SHARNESS_PLAIN_TEXT`](#normvariables-sharness_plain_text)`: boolean;`
+`}`
+</pre>
+
+Which norms the server publishes beside those in its directory.
+
+<div className="reference-member" id="normvariables-sharness_plain_text">
+
+`SHARNESS_PLAIN_TEXT`
+
+Default true. Whether the server publishes the built-in `message` norm.
+
+</div>
+
+## Monitoring variables
+
+### `MonitoringVariables`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringVariables</span>` {`
+`   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#monitoringvariables-sharness_infer_message_types)`: boolean;`
+`}`
+</pre>
+
+What monitoring does beside running the signatures in the directory.
+
+<div className="reference-member" id="monitoringvariables-sharness_infer_message_types">
+
+`SHARNESS_INFER_MESSAGE_TYPES`
+
+Default false. Whether monitoring infers the message types of a `say`.
 
 </div>
 

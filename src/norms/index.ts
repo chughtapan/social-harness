@@ -28,3 +28,5 @@ export {
   sequenceViolations,
   updateInstance,
 } from "./instance.js";
+/** The norms a server publishes, from the texts of its norm files. */
+export { normsLayer, ServerNorms } from "./server-norms.js";

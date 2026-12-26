@@ -70,7 +70,7 @@ it(
         [directory("broken"), "The norms are invalid"],
         [directory("repeated"), "two norms are named ping"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
-        [directory("unsigned"), "signatures directory"],
+        [directory("unsigned"), "The signatures are invalid"],
         [directory("unpublished"), "busy-client names ping.ask"],
       ];
       for (const [changes, said] of refusals) {

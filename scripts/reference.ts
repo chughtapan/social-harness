@@ -27,6 +27,8 @@ const PAGES = {
   Settings: [
     "Server variables",
     "Database variables",
+    "Norm variables",
+    "Monitoring variables",
     "MCP variables",
     "PAP variables",
     "Decision provider variables",
