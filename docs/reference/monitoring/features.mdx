@@ -43,9 +43,8 @@ inferred message types adds one for each.
 ## `InstancesStarted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesStarted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
 `  readonly feature: "instances-started";`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -54,9 +53,8 @@ A message started an instance.
 ## `InstancesEnded`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesEnded</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesEnded</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
 `  readonly feature: "instances-ended";`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -65,9 +63,8 @@ A message ended an instance.
 ## `InstancesAbandoned`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesAbandoned</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesAbandoned</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
 `  readonly feature: "instances-abandoned";`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -79,14 +76,31 @@ if none comes.
 ## `InstancesCompleted`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstancesCompleted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">InstancesCompleted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/features#instanceobservation)` {`
 `  readonly feature: "instances-completed";`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
 An instance ended, and the Client Agent had not abandoned it. An instance of a
 single message does not count.
+
+## `InstanceObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
+`   readonly  `[`norm`](#instanceobservation-norm)`: `[`NormName`](/reference/norms#normname)`;`
+`}`
+</pre>
+
+What an observation of an instance has.
+
+<div className="reference-member" id="instanceobservation-norm">
+
+`norm`
+
+The norm of the instance.
+
+</div>
 
 ## `BaseObservation`
 

@@ -57,6 +57,63 @@ const specAssertionRules = {
   },
 };
 
+/** An adapter reads events through the conversations service, never from the store. */
+const adapterStoreRules = {
+  files: ["src/adapters/**/*.ts"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex: String.raw`^(\.\./)+database\.js$`,
+            message:
+              "Import from src/conversations.ts, which exports the parts of its read contract.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** Monitoring is given its store, and names only the store's types. */
+const monitoringStoreRules = {
+  files: ["src/monitoring/**/*.ts"],
+  ignores: ["**/*.spec.ts"],
+  rules: {
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex: String.raw`^(\.\./)+database\.js$`,
+            allowTypeImports: true,
+            message:
+              "Monitoring uses the store it is given; import its types only.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** A class that extends a schema class with `extend` is a schema class too, which the rule does not see. */
+const signatureClassRules = {
+  files: ["src/monitoring/signatures.ts"],
+  rules: {
+    "agent-code-guard/max-non-trivial-classes-per-file": [
+      "error",
+      {
+        factories: [
+          "Schema.Class",
+          "CountSignature.extend",
+          "IncreaseSignature.extend",
+        ],
+      },
+    ],
+  },
+};
+
 function makeStrictRules() {
   return {
     ...guard.configs.strict.rules,
@@ -174,4 +231,7 @@ export default [
   },
   configModuleRules,
   specAssertionRules,
+  adapterStoreRules,
+  monitoringStoreRules,
+  signatureClassRules,
 ];

@@ -18,7 +18,10 @@ import {
   Schema,
 } from "effect";
 import { basename, join, resolve } from "node:path";
-import { signatureSettings } from "./monitoring/index.js";
+import {
+  type SignatureSettings,
+  signatureSettings,
+} from "./monitoring/index.js";
 import {
   type CompiledNorm,
   compileNorms,
@@ -185,7 +188,7 @@ interface DirectoryContents {
   /** The texts of the `.lisp` files in `norms`, in file name order. */
   readonly normDocuments: readonly string[];
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
-  readonly signatures?: typeof signatureSettings.Type;
+  readonly signatures?: SignatureSettings;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
   readonly revision?: string;
 }
@@ -270,7 +273,7 @@ function readSignatures(directory: string) {
 /** Fails if a signature names a norm or message type that is not published. */
 function checkSignatures(
   norms: readonly CompiledNorm[],
-  signatures: typeof signatureSettings.Type = {},
+  signatures: SignatureSettings = {},
 ) {
   const names = new Set<string>();
   for (const { name, messageTypes } of norms) {
@@ -280,12 +283,11 @@ function checkSignatures(
   return Effect.forEach(
     Records.toEntries(signatures),
     ([signature, setting]) => {
-      let named: string | undefined;
-      if ("norm" in setting) {
-        named = setting.norm;
-      } else if ("messageType" in setting) {
-        named = `${setting.messageType.norm}.${setting.messageType.type}`;
-      }
+      const { norm, messageType } = setting.where;
+      const named =
+        messageType === undefined
+          ? norm
+          : `${messageType.norm}.${messageType.type}`;
       return named === undefined || names.has(named)
         ? Effect.void
         : settingsError(

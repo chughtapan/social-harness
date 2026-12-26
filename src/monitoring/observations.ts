@@ -1,9 +1,10 @@
 /** @file The observations monitoring makes of each message the firewall checked. */
 
 import { Duration, Effect, Schema } from "effect";
-import type { EventStore } from "../database.js";
-import type { AgentCard, ConversationId, MsgId } from "../messages.js";
-import { type BaseEvent, checkedMessage } from "../events.js";
+import type { EventStore, StoredEvent } from "../database.js";
+import type { AgentCard } from "../identity.js";
+import type { ConversationId, MsgId } from "../messages.js";
+import { isFirewallEvent } from "../firewall.js";
 import {
   type CompiledNorm,
   MessageTypeRef,
@@ -63,9 +64,8 @@ interface MessagesAllowed extends BaseObservation {
  *
  * @category Features
  */
-interface InstancesStarted extends BaseObservation {
+interface InstancesStarted extends InstanceObservation {
   readonly feature: "instances-started";
-  readonly norm: NormName;
 }
 
 /**
@@ -73,9 +73,8 @@ interface InstancesStarted extends BaseObservation {
  *
  * @category Features
  */
-interface InstancesEnded extends BaseObservation {
+interface InstancesEnded extends InstanceObservation {
   readonly feature: "instances-ended";
-  readonly norm: NormName;
 }
 
 /**
@@ -86,9 +85,8 @@ interface InstancesEnded extends BaseObservation {
  *
  * @category Features
  */
-interface InstancesAbandoned extends BaseObservation {
+interface InstancesAbandoned extends InstanceObservation {
   readonly feature: "instances-abandoned";
-  readonly norm: NormName;
 }
 
 /**
@@ -97,8 +95,17 @@ interface InstancesAbandoned extends BaseObservation {
  *
  * @category Features
  */
-interface InstancesCompleted extends BaseObservation {
+interface InstancesCompleted extends InstanceObservation {
   readonly feature: "instances-completed";
+}
+
+/**
+ * What an observation of an instance has.
+ *
+ * @category Features
+ */
+interface InstanceObservation extends BaseObservation {
+  /** The norm of the instance. */
   readonly norm: NormName;
 }
 
@@ -137,15 +144,16 @@ export function createObservationReader(
   const inference = typeInference && { ...typeInference, norms: typedNorms };
   const clients = new Map<ConversationId, ClientHistory>();
   const histories = new Map<string, ClientHistory>();
-  return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
-    const checked = checkedMessage(event);
-    if (checked === undefined) {
+  return Effect.fnUntraced(function* (event: StoredEvent, infers: boolean) {
+    const { messageEvent } = event;
+    if (!isFirewallEvent(event) || messageEvent === undefined) {
       return [];
     }
+    const checked = { ...event, messageEvent };
     const inferredTypes =
       inference &&
       (yield* readInferredTypes(store, inference, checked, infers));
-    const { conversationId, message } = checked.sent.event;
+    const { conversationId, message } = messageEvent;
     const known = clients.get(conversationId);
     if (known !== undefined) {
       return observe(norms, known, { checked, inferredTypes });
@@ -199,7 +207,7 @@ function observe(
     readonly isFirst?: boolean;
   },
 ): readonly MonitoringObservation[] {
-  const { conversationId, message, timestamp } = checked.sent.event;
+  const { conversationId, message, timestamp } = checked.messageEvent;
   const base = { client: card, conversationId, msgId: message.id, timestamp };
   const observations: MonitoringObservation[] = abandon(
     instances,
@@ -271,7 +279,7 @@ function applyEffect(
     readonly last: Pick<Instance, "timestamp" | "fromServer">;
   },
 ): ReadonlyArray<
-  Extract<MonitoringObservation, { readonly norm: string }>["feature"]
+  Extract<MonitoringObservation, InstanceObservation>["feature"]
 > {
   const active = instances.get(key);
   const ends = effect?.endInstance === true;

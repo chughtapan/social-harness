@@ -2,33 +2,38 @@
 title: Signatures
 ---
 
-## `SignatureSetting`
+## `CountSignature`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SignatureSetting</span>` =`
-`   |  `[`ClientConversationLoad`](/reference/monitoring/signatures#clientconversationload)
-`   |  `[`ClientMessageTypeLoad`](/reference/monitoring/signatures#clientmessagetypeload)
-`   |  `[`ClientUnfinishedInstances`](/reference/monitoring/signatures#clientunfinishedinstances)
-`   |  `[`ClientReputation`](/reference/monitoring/signatures#clientreputation)
-`   |  `[`MessageTypeLoad`](/reference/monitoring/signatures#messagetypeload)
-`   |  `[`MessageTypeClients`](/reference/monitoring/signatures#messagetypeclients)
-`   |  `[`MessageTypeLoadIncrease`](/reference/monitoring/signatures#messagetypeloadincrease)
-`   |  `[`MessageTypeClientsIncrease`](/reference/monitoring/signatures#messagetypeclientsincrease)`;`
+<span className="reference-keyword">interface</span> <span className="reference-name">CountSignature</span>` {`
+`   readonly  `[`windowHours`](#countsignature-windowhours)`: number;`
+`   readonly  `[`threshold`](#countsignature-threshold)`: number;`
+`}`
 </pre>
 
-One file in the `signatures` directory, in JSON. The signature raises an alert
-when its description below becomes true, and another about the same Client
-Agent, message type or norm only after it has stopped being true. Only the
-types that start with `client` name a Client Agent in their alerts. Counts
-cover the last `windowHours`. Thresholds are whole numbers of one or more.
+A signature that counts over a window.
+
+<div className="reference-member" id="countsignature-windowhours">
+
+`windowHours`
+
+How many hours before each message the count covers.
+
+</div>
+
+<div className="reference-member" id="countsignature-threshold">
+
+`threshold`
+
+A whole number of one or more.
+
+</div>
 
 ## `ClientConversationLoad`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationLoad</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `  readonly type: "client-conversation-load";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
 `}`
 </pre>
 
@@ -37,10 +42,8 @@ A Client Agent started `threshold` conversations.
 ## `ClientMessageTypeLoad`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageTypeLoad</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageTypeLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `  readonly type: "client-message-type-load";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
@@ -51,10 +54,8 @@ message type.
 ## `ClientUnfinishedInstances`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientUnfinishedInstances</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientUnfinishedInstances</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `  readonly type: "client-unfinished-instances";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
 `   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
@@ -86,10 +87,8 @@ The share of instances that legitimate Client Agents abandon, above 0 and below 
 ## `MessageTypeLoad`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoad</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoad</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `  readonly type: "message-type-load";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
@@ -100,10 +99,8 @@ type.
 ## `MessageTypeClients`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClients</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClients</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `  readonly type: "message-type-clients";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `}`
 </pre>
@@ -111,51 +108,45 @@ type.
 `threshold` Client Agents had an allowed message of the message type in their
 conversations.
 
-## `MessageTypeLoadIncrease`
+## `IncreaseSignature`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoadIncrease</span>` {`
-`  readonly type: "message-type-load-increase";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
+<span className="reference-keyword">interface</span> <span className="reference-name">IncreaseSignature</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`baseThreshold`](#messagetypeloadincrease-basethreshold)`: number;`
+`   readonly  `[`baseThreshold`](#increasesignature-basethreshold)`: number;`
 `}`
 </pre>
 
-The count of `message-type-load` increases much faster than usual: a sum that
-gains one for each message, and drains toward zero at twice the usual hourly
-rate, reaches `threshold` (CUSUM). The usual rate is an average of past hours,
-and is zero on a new server.
+A signature that raises an alert when a count of one message type increases
+much faster than usual: a sum that gains each increase of the count, and
+drains toward zero at twice the usual hourly rate, reaches `threshold`
+(CUSUM). The usual rate is an average of past hours, and is zero on a new
+server.
 
-<div className="reference-member" id="messagetypeloadincrease-basethreshold">
+<div className="reference-member" id="increasesignature-basethreshold">
 
 `baseThreshold`
 
 The count must also be at least this.
 
 </div>
+
+## `MessageTypeLoadIncrease`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeLoadIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
+`  readonly type: "message-type-load-increase";`
+`}`
+</pre>
+
+The count of `message-type-load` increases much faster than usual.
 
 ## `MessageTypeClientsIncrease`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClientsIncrease</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClientsIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
 `  readonly type: "message-type-clients-increase";`
-`  readonly windowHours: number;`
-`  readonly threshold: number;`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`baseThreshold`](#messagetypeclientsincrease-basethreshold)`: number;`
 `}`
 </pre>
 
-The count of `message-type-clients` increases much faster than usual,
-measured as in `message-type-load-increase`. The sum gains one for each Client
-Agent that enters the count.
-
-<div className="reference-member" id="messagetypeclientsincrease-basethreshold">
-
-`baseThreshold`
-
-The count must also be at least this.
-
-</div>
+The count of `message-type-clients` increases much faster than usual.

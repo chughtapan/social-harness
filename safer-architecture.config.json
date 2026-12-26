@@ -25,10 +25,14 @@
       "reason": "Agents and the messages they send each other"
     },
     {
-      "name": "events",
-      "roots": ["src/events.ts"],
-      "entrypoints": ["src/events.ts"],
-      "reason": "Conversation and firewall events shared by readers of the event stream"
+      "name": "identity",
+      "roots": [
+        "src/identity.ts"
+      ],
+      "entrypoints": [
+        "src/identity.ts"
+      ],
+      "reason": "The verified identity of a Client Agent"
     },
     {
       "name": "decision-provider",

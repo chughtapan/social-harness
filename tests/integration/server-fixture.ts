@@ -44,7 +44,7 @@ import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SignedIn } from "../support/host.js";
-import { ConversationEvent } from "../../src/events.js";
+import { ConversationEvent } from "../../src/conversations.js";
 import { openTestDatabase } from "../support/database.js";
 import {
   issuerFixture,

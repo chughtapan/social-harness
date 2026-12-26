@@ -1,7 +1,12 @@
-/** @file The signatures monitoring runs, and the settings that choose them. */
+/**
+ * @file The signature types a deployment can use, and the runner that makes
+ * findings from observations. A signature type is a class: its fields are what
+ * a signature file holds, and its other members are its query.
+ */
 
-import { absurd, Array as Arr, Record as Records, Schema } from "effect";
-import type { AgentCard, ConversationId, MsgId } from "../messages.js";
+import { Array as Arr, Record as Records, Schema } from "effect";
+import type { AgentCard } from "../identity.js";
+import type { ConversationId, MsgId } from "../messages.js";
 import { MessageTypeRef, type NormName } from "../norms/index.js";
 import {
   clientsOver,
@@ -33,80 +38,279 @@ const SignatureName = Schema.NonEmptyTrimmedString.pipe(
 export type SignatureName = typeof SignatureName.Type;
 
 const threshold = Schema.Int.pipe(Schema.positive());
-/** The fields of a signature that counts over a window. */
-const count = { windowHours: Schema.Positive, threshold };
-/** The fields of a signature that compares a count with its usual rate. */
-const increase = {
+
+/**
+ * A signature that counts over a window.
+ *
+ * @category Signatures
+ */
+class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
+  /** How many hours before each message the count covers. */
+  windowHours: Schema.Positive,
+  /** A whole number of one or more. */
+  threshold,
+}) {
+  /** Creates the aggregate that counts one group. */
+  count(): MonitoringAggregate {
+    return sumOver(this.windowHours);
+  }
+
+  get conditions(): readonly MonitoringCondition[] {
+    return [
+      {
+        name: "count",
+        aggregate: () => this.count(),
+        threshold: this.threshold,
+      },
+    ];
+  }
+}
+
+/**
+ * A Client Agent started `threshold` conversations.
+ *
+ * @category Signatures
+ */
+class ClientConversationLoad
+  extends CountSignature.extend<ClientConversationLoad>(
+    "ClientConversationLoad",
+  )({
+    type: Schema.Literal("client-conversation-load"),
+  })
+  implements MonitoringSignature
+{
+  readonly features = { "conversations-started": 1 };
+  readonly where = {};
+  readonly groupBy = ["client"] as const;
+}
+
+/**
+ * A Client Agent’s conversations had `threshold` allowed messages of the
+ * message type.
+ *
+ * @category Signatures
+ */
+class ClientMessageTypeLoad
+  extends CountSignature.extend<ClientMessageTypeLoad>("ClientMessageTypeLoad")(
+    {
+      type: Schema.Literal("client-message-type-load"),
+      messageType: MessageTypeRef,
+    },
+  )
+  implements MonitoringSignature
+{
+  readonly features = { "messages-allowed": 1 };
+  readonly groupBy = ["client", "messageType"] as const;
+
+  get where() {
+    return { messageType: this.messageType };
+  }
+}
+
+/**
+ * In a Client Agent’s conversations, `threshold` more instances of the norm
+ * started than ended.
+ *
+ * @category Signatures
+ */
+class ClientUnfinishedInstances
+  extends CountSignature.extend<ClientUnfinishedInstances>(
+    "ClientUnfinishedInstances",
+  )({
+    type: Schema.Literal("client-unfinished-instances"),
+    norm: MessageTypeRef.fields.norm,
+  })
+  implements MonitoringSignature
+{
+  readonly features = { "instances-started": 1, "instances-ended": -1 };
+  readonly groupBy = ["client", "norm"] as const;
+
+  get where() {
+    return { norm: this.norm };
+  }
+}
+
+/**
+ * A Client Agent abandons far more instances than usual, over all time. Its
+ * score goes up with each instance it abandons and down with each it completes
+ * (a threshold random walk).
+ *
+ * @category Signatures
+ */
+class ClientReputation
+  extends Schema.Class<ClientReputation>("ClientReputation")({
+    type: Schema.Literal("client-reputation"),
+    /** The share of instances that legitimate Client Agents abandon, above 0 and below 0.8. */
+    usualAbandonment: Schema.Number.pipe(
+      Schema.greaterThan(0),
+      Schema.lessThan(ABUSER_ABANDONMENT),
+    ),
+  })
+  implements MonitoringSignature
+{
+  readonly where = {};
+  readonly groupBy = ["client"] as const;
+  readonly conditions = [
+    {
+      name: "abandonment score",
+      aggregate: () => scoreUpTo(ABUSER_SCORE),
+      threshold: ABUSER_SCORE,
+    },
+  ];
+
+  get features() {
+    const usual = this.usualAbandonment;
+    return {
+      "instances-abandoned": Math.log(ABUSER_ABANDONMENT / usual),
+      "instances-completed": Math.log((1 - ABUSER_ABANDONMENT) / (1 - usual)),
+    };
+  }
+}
+
+/**
+ * All conversations together had `threshold` allowed messages of the message
+ * type.
+ *
+ * @category Signatures
+ */
+class MessageTypeLoad
+  extends CountSignature.extend<MessageTypeLoad>("MessageTypeLoad")({
+    type: Schema.Literal("message-type-load"),
+    messageType: MessageTypeRef,
+  })
+  implements MonitoringSignature
+{
+  readonly features = { "messages-allowed": 1 };
+  readonly groupBy = ["messageType"] as const;
+
+  get where() {
+    return { messageType: this.messageType };
+  }
+}
+
+/**
+ * `threshold` Client Agents had an allowed message of the message type in their
+ * conversations.
+ *
+ * @category Signatures
+ */
+class MessageTypeClients
+  extends CountSignature.extend<MessageTypeClients>("MessageTypeClients")({
+    type: Schema.Literal("message-type-clients"),
+    messageType: MessageTypeRef,
+  })
+  implements MonitoringSignature
+{
+  readonly features = { "messages-allowed": 1 };
+  readonly groupBy = ["messageType"] as const;
+
+  get where() {
+    return { messageType: this.messageType };
+  }
+
+  override count() {
+    return clientsOver(this.windowHours);
+  }
+}
+
+/**
+ * A signature that raises an alert when a count of one message type increases
+ * much faster than usual: a sum that gains each increase of the count, and
+ * drains toward zero at twice the usual hourly rate, reaches `threshold`
+ * (CUSUM). The usual rate is an average of past hours, and is zero on a new
+ * server.
+ *
+ * @category Signatures
+ */
+class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
+  "IncreaseSignature",
+)({
   messageType: MessageTypeRef,
-  ...count,
   /** The count must also be at least this. */
   baseThreshold: threshold,
-};
+}) {
+  readonly features = { "messages-allowed": 1 };
+  readonly groupBy = ["messageType"] as const;
 
-const clientConversationLoad = Schema.Struct({
-  type: Schema.Literal("client-conversation-load"),
-  ...count,
-});
-const clientMessageTypeLoad = Schema.Struct({
-  type: Schema.Literal("client-message-type-load"),
-  messageType: MessageTypeRef,
-  ...count,
-});
-const clientUnfinishedInstances = Schema.Struct({
-  type: Schema.Literal("client-unfinished-instances"),
-  norm: MessageTypeRef.fields.norm,
-  ...count,
-});
-const clientReputation = Schema.Struct({
-  type: Schema.Literal("client-reputation"),
-  /** The share of instances that legitimate Client Agents abandon, above 0 and below 0.8. */
-  usualAbandonment: Schema.Number.pipe(
-    Schema.greaterThan(0),
-    Schema.lessThan(ABUSER_ABANDONMENT),
-  ),
-});
-const messageTypeLoad = Schema.Struct({
-  type: Schema.Literal("message-type-load"),
-  messageType: MessageTypeRef,
-  ...count,
-});
-const messageTypeClients = Schema.Struct({
-  type: Schema.Literal("message-type-clients"),
-  messageType: MessageTypeRef,
-  ...count,
-});
-const messageTypeLoadIncrease = Schema.Struct({
-  type: Schema.Literal("message-type-load-increase"),
-  ...increase,
-});
-const messageTypeClientsIncrease = Schema.Struct({
-  type: Schema.Literal("message-type-clients-increase"),
-  ...increase,
-});
+  get where() {
+    return { messageType: this.messageType };
+  }
 
-const signatureSetting = Schema.Union(
-  clientConversationLoad,
-  clientMessageTypeLoad,
-  clientUnfinishedInstances,
-  clientReputation,
-  messageTypeLoad,
-  messageTypeClients,
-  messageTypeLoadIncrease,
-  messageTypeClientsIncrease,
-);
+  override get conditions(): readonly MonitoringCondition[] {
+    return [
+      {
+        name: "increase above the usual rate",
+        aggregate: () => increaseAboveUsual(this.count()),
+        threshold: this.threshold,
+      },
+      {
+        name: "count",
+        aggregate: () => this.count(),
+        threshold: this.baseThreshold,
+      },
+    ];
+  }
+}
+
+/**
+ * The count of `message-type-load` increases much faster than usual.
+ *
+ * @category Signatures
+ */
+class MessageTypeLoadIncrease
+  extends IncreaseSignature.extend<MessageTypeLoadIncrease>(
+    "MessageTypeLoadIncrease",
+  )({
+    type: Schema.Literal("message-type-load-increase"),
+  })
+  implements MonitoringSignature {}
+
+/**
+ * The count of `message-type-clients` increases much faster than usual.
+ *
+ * @category Signatures
+ */
+class MessageTypeClientsIncrease
+  extends IncreaseSignature.extend<MessageTypeClientsIncrease>(
+    "MessageTypeClientsIncrease",
+  )({
+    type: Schema.Literal("message-type-clients-increase"),
+  })
+  implements MonitoringSignature
+{
+  override count() {
+    return clientsOver(this.windowHours);
+  }
+}
+
+/** The signature types a deployment can use. A signature file's `type` picks one. */
+const SIGNATURE_TYPES = [
+  ClientConversationLoad,
+  ClientMessageTypeLoad,
+  ClientUnfinishedInstances,
+  ClientReputation,
+  MessageTypeLoad,
+  MessageTypeClients,
+  MessageTypeLoadIncrease,
+  MessageTypeClientsIncrease,
+] as const;
 
 /** Each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The settings loader decodes the signatures directory with this schema.
 export const signatureSettings = Schema.Record({
   key: SignatureName,
-  value: signatureSetting,
+  value: Schema.Union(...SIGNATURE_TYPES),
 });
 
-/** The decoded signatures of a deployment. */
-export type SignatureSettings = typeof signatureSettings.Type;
+/** The decoded signatures of a deployment, each under its name. */
+export type SignatureSettings = Readonly<
+  Record<SignatureName, MonitoringSignature>
+>;
 
 /**
- * The part of an alert a signature decides.
+ * The part of an alert a signature decides. A signature makes a finding when
+ * what it describes becomes true of a Client Agent, message type or norm, and
+ * another about the same one only after that has stopped being true.
  *
  * @category Alert event
  */
@@ -122,14 +326,13 @@ export interface MonitoringFinding {
 }
 
 /**
- * Builds the signatures of the settings. The function it returns takes the
- * observations of each message in append order and returns what the signatures
- * found.
+ * Returns a function that takes the observations of each message in append
+ * order and returns what the signatures found.
  */
 export function createSignatureRunner(settings: SignatureSettings) {
-  const signatures = Records.toEntries(settings).map(([name, setting]) => {
+  const signatures = Records.toEntries(settings).map(([name, signature]) => {
     const groups = new Map<string, GroupState>();
-    return { name, groups, signature: signatureFor(setting) };
+    return { name, groups, signature };
   });
   return (observations: readonly MonitoringObservation[]) =>
     signatures.flatMap(({ name, groups, signature }) =>
@@ -154,160 +357,12 @@ interface GroupState {
   isRaised: boolean;
 }
 
-function signatureFor(setting: SignatureSetting): MonitoringSignature {
-  switch (setting.type) {
-    case "client-conversation-load":
-      return {
-        features: { "conversations-started": 1 },
-        groupBy: ["client"],
-        conditions: [countCondition(setting, sumOver)],
-      };
-    case "client-message-type-load":
-      return {
-        features: { "messages-allowed": 1 },
-        where: { messageType: setting.messageType },
-        groupBy: ["client", "messageType"],
-        conditions: [countCondition(setting, sumOver)],
-      };
-    case "client-unfinished-instances":
-      return {
-        features: { "instances-started": 1, "instances-ended": -1 },
-        where: { norm: setting.norm },
-        groupBy: ["client", "norm"],
-        conditions: [countCondition(setting, sumOver)],
-      };
-    case "client-reputation":
-      return reputationSignature(setting);
-    case "message-type-load":
-    case "message-type-clients": {
-      const over = setting.type === "message-type-load" ? sumOver : clientsOver;
-      return {
-        features: { "messages-allowed": 1 },
-        where: { messageType: setting.messageType },
-        groupBy: ["messageType"],
-        conditions: [countCondition(setting, over)],
-      };
-    }
-    case "message-type-load-increase":
-    case "message-type-clients-increase": {
-      const { baseThreshold, messageType, threshold: limit } = setting;
-      const { windowHours: hours } = setting;
-      const isLoad = setting.type === "message-type-load-increase";
-      const over = isLoad ? sumOver : clientsOver;
-      return {
-        features: { "messages-allowed": 1 },
-        where: { messageType },
-        groupBy: ["messageType"],
-        conditions: [
-          {
-            name: "increase above the usual rate",
-            aggregate: () => increaseAboveUsual(over(hours)),
-            threshold: limit,
-          },
-          countCondition(
-            { windowHours: hours, threshold: baseThreshold },
-            over,
-          ),
-        ],
-      };
-    }
-    default:
-      return absurd(setting);
-  }
-}
-
-/**
- * One file in the `signatures` directory, in JSON. The signature raises an alert
- * when its description below becomes true, and another about the same Client
- * Agent, message type or norm only after it has stopped being true. Only the
- * types that start with `client` name a Client Agent in their alerts. Counts
- * cover the last `windowHours`. Thresholds are whole numbers of one or more.
- *
- * @category Signatures
- */
-type SignatureSetting =
-  | ClientConversationLoad
-  | ClientMessageTypeLoad
-  | ClientUnfinishedInstances
-  | ClientReputation
-  | MessageTypeLoad
-  | MessageTypeClients
-  | MessageTypeLoadIncrease
-  | MessageTypeClientsIncrease;
-
-/**
- * A Client Agent started `threshold` conversations.
- *
- * @category Signatures
- */
-type ClientConversationLoad = typeof clientConversationLoad.Type;
-
-/**
- * A Client Agent’s conversations had `threshold` allowed messages of the
- * message type.
- *
- * @category Signatures
- */
-type ClientMessageTypeLoad = typeof clientMessageTypeLoad.Type;
-
-/**
- * In a Client Agent’s conversations, `threshold` more instances of the norm
- * started than ended.
- *
- * @category Signatures
- */
-type ClientUnfinishedInstances = typeof clientUnfinishedInstances.Type;
-
-/**
- * A Client Agent abandons far more instances than usual, over all time. Its
- * score goes up with each instance it abandons and down with each it completes
- * (a threshold random walk).
- *
- * @category Signatures
- */
-type ClientReputation = typeof clientReputation.Type;
-
-/**
- * All conversations together had `threshold` allowed messages of the message
- * type.
- *
- * @category Signatures
- */
-type MessageTypeLoad = typeof messageTypeLoad.Type;
-
-/**
- * `threshold` Client Agents had an allowed message of the message type in their
- * conversations.
- *
- * @category Signatures
- */
-type MessageTypeClients = typeof messageTypeClients.Type;
-
-/**
- * The count of `message-type-load` increases much faster than usual: a sum that
- * gains one for each message, and drains toward zero at twice the usual hourly
- * rate, reaches `threshold` (CUSUM). The usual rate is an average of past hours,
- * and is zero on a new server.
- *
- * @category Signatures
- */
-type MessageTypeLoadIncrease = typeof messageTypeLoadIncrease.Type;
-
-/**
- * The count of `message-type-clients` increases much faster than usual,
- * measured as in `message-type-load-increase`. The sum gains one for each Client
- * Agent that enters the count.
- *
- * @category Signatures
- */
-type MessageTypeClientsIncrease = typeof messageTypeClientsIncrease.Type;
-
-/** A query over the observations, with the thresholds at which it raises an alert. */
-interface MonitoringSignature {
+/** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
+export interface MonitoringSignature {
   /** The features it reads, and what an observation of each adds. */
   readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
   /** Reads only the observations of this message type or norm. */
-  readonly where?: Omit<MonitoringGroup, "client">;
+  readonly where: Omit<MonitoringGroup, "client">;
   /** The fields that observations of one group share. Without any, the whole server is one group. */
   readonly groupBy: ReadonlyArray<keyof MonitoringGroup>;
   /** What must all hold of a group to raise an alert. */
@@ -324,46 +379,6 @@ interface MonitoringCondition {
   /** Creates the aggregate that keeps the value for one group. */
   readonly aggregate: () => MonitoringAggregate;
   readonly threshold: number;
-}
-
-/** Holds while the count over the window is at least the threshold. */
-function countCondition(
-  setting: { readonly windowHours: number; readonly threshold: number },
-  over: (hours: number) => MonitoringAggregate,
-): MonitoringCondition {
-  return {
-    name: "count",
-    aggregate: () => over(setting.windowHours),
-    threshold: setting.threshold,
-  };
-}
-
-/**
- * Raises an alert when a client abandons far more instances than usual, the
- * Threshold Random Walk of port-scan detection. Its score rises with each
- * instance the client abandons and falls with each it completes.
- */
-function reputationSignature({
-  usualAbandonment,
-}: {
-  readonly usualAbandonment: number;
-}): MonitoringSignature {
-  const abandoned = Math.log(ABUSER_ABANDONMENT / usualAbandonment);
-  const completed = Math.log((1 - ABUSER_ABANDONMENT) / (1 - usualAbandonment));
-  return {
-    features: {
-      "instances-abandoned": abandoned,
-      "instances-completed": completed,
-    },
-    groupBy: ["client"],
-    conditions: [
-      {
-        name: "abandonment score",
-        aggregate: () => scoreUpTo(ABUSER_SCORE),
-        threshold: ABUSER_SCORE,
-      },
-    ],
-  };
 }
 
 /** Adds a message's observations to their groups, and returns a finding for each group whose conditions newly hold. */
@@ -403,7 +418,7 @@ function findingsOf(
 
 function matches(
   observation: MonitoringObservation,
-  where: MonitoringSignature["where"] = {},
+  where: MonitoringSignature["where"],
 ) {
   const fields = (["messageType", "norm"] as const).filter(
     (field) => where[field] !== undefined,

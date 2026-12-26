@@ -218,10 +218,14 @@ function linkFrom(
   return links.get(declared);
 }
 
-/** The declaration as written, except for the type of a schema and the body of a function. */
+/** The declaration as written, except for a schema's type or class and the body of a function. */
 function declarationSource(context: ProjectContext, node: ts.Statement) {
   if (isSchemaType(node)) {
     return schemaTypeSource(context, node);
+  }
+  const schema = schemaClassCall(node);
+  if (schema !== undefined) {
+    return schemaClassSource(context, schema);
   }
   if (!ts.isFunctionDeclaration(node)) {
     return withoutExport(node.getText());
@@ -265,6 +269,58 @@ function schemaTypeSource(
   lines.push("}");
   return lines.join("\n");
 }
+
+/**
+ * The call that makes a schema class from its fields, as in
+ * `class Load extends Count.extend&lt;Load>("Load")({ type })`, if the
+ * declaration is one.
+ */
+function schemaClassCall(node: ts.Statement) {
+  if (!ts.isClassDeclaration(node) || !node.name) {
+    return undefined;
+  }
+  const call = node.heritageClauses?.[0]?.types[0]?.expression;
+  if (!call || !ts.isCallExpression(call)) {
+    return undefined;
+  }
+  const [fields] = call.arguments;
+  if (!fields || !ts.isObjectLiteralExpression(fields)) {
+    return undefined;
+  }
+  return { node, name: node.name.text, factory: call.expression, fields };
+}
+
+/**
+ * A schema class as an interface of the fields it declares itself. It extends
+ * the class it was extended from, if any.
+ */
+function schemaClassSource(
+  { checker, schemaNames }: ProjectContext,
+  { node, name: className, factory, fields }: SchemaClassCall,
+) {
+  const instance = checker.getTypeAtLocation(node);
+  const [base] = /^\w+(?=\.extend\b)/u.exec(factory.getText()) ?? [];
+  const heritage = base === undefined ? "" : ` extends ${base}`;
+
+  const lines = [`interface ${className}${heritage} {`];
+  for (const field of fields.properties) {
+    assert(field.name, "A schema class lists its fields by name.");
+    const name = field.name.getText();
+    const member = checker.getPropertyOfType(instance, name);
+    assert(member, `The class has no field ${name}.`);
+    const comment = commentOf(field)?.text;
+    if (comment !== undefined) {
+      lines.push(`  /** ${comment} */`);
+    }
+    const type = checker.getTypeOfSymbol(member);
+    const text = printWithNames(type, checker, schemaNames);
+    lines.push(`  readonly ${name}: ${text};`);
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+type SchemaClassCall = NonNullable<ReturnType<typeof schemaClassCall>>;
 
 /**
  * Whether the declaration is the type of a schema, as in
