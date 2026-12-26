@@ -5,13 +5,7 @@
  */
 
 import { Schema } from "effect";
-import type {
-  MessageTypeSignature,
-  MonitoringConditions,
-  MonitoringSignature,
-  NormSignature,
-  UnfilteredSignature,
-} from "./runner.js";
+import type { MonitoringConditions, MonitoringSignature } from "./runner.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
   createClientCount,
@@ -77,7 +71,7 @@ class ClientConversationLoad
   )({
     type: Schema.Literal("client-conversation-load"),
   })
-  implements UnfilteredSignature
+  implements MonitoringSignature
 {
   readonly features = { "conversations-started": 1 };
   readonly isPerClient = true;
@@ -96,7 +90,7 @@ class ClientMessageTypeLoad
       messageType: MessageTypeRef,
     },
   )
-  implements MessageTypeSignature
+  implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = true;
@@ -115,7 +109,7 @@ class ClientUnfinishedInstances
     type: Schema.Literal("client-unfinished-instances"),
     norm: MessageTypeRef.fields.norm,
   })
-  implements NormSignature
+  implements MonitoringSignature
 {
   readonly features = { "instances-started": 1, "instances-ended": -1 };
   readonly isPerClient = true;
@@ -137,7 +131,7 @@ class ClientReputation
       Schema.lessThan(ABUSER_ABANDONMENT),
     ),
   })
-  implements UnfilteredSignature
+  implements MonitoringSignature
 {
   readonly isPerClient = true;
   readonly createConditions = (): MonitoringConditions => [
@@ -168,7 +162,7 @@ class MessageTypeLoad
     type: Schema.Literal("message-type-load"),
     messageType: MessageTypeRef,
   })
-  implements MessageTypeSignature
+  implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = false;
@@ -185,7 +179,7 @@ class MessageTypeClients
     type: Schema.Literal("message-type-clients"),
     messageType: MessageTypeRef,
   })
-  implements MessageTypeSignature
+  implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = false;
@@ -237,7 +231,7 @@ class MessageTypeLoadIncrease
   )({
     type: Schema.Literal("message-type-load-increase"),
   })
-  implements MessageTypeSignature {}
+  implements MonitoringSignature {}
 
 /**
  * The count of `message-type-clients` increases much faster than usual.
@@ -250,7 +244,7 @@ class MessageTypeClientsIncrease
   )({
     type: Schema.Literal("message-type-clients-increase"),
   })
-  implements MessageTypeSignature
+  implements MonitoringSignature
 {
   override createCount() {
     return createClientCount(this.windowHours);
