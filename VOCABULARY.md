@@ -86,7 +86,7 @@ operator sees them, so they are fixed.
 | aggregate | A value over time for one group | statistic, metric |
 | count | The aggregate that adds the weights of a window | sum, load |
 | window | The hours before a message that a count covers | period, interval, lookback |
-| usual rate | What a count increased by in an hour, averaged over every hour but the current one and the two before it | baseline, normal |
+| usual rate | An exponentially weighted moving average of a count's hourly increase | baseline, normal |
 | excess | How far a count has gone above its usual rate | surge, spike, running sum |
 | signature condition | An aggregate and its threshold. It holds while the value is at least the threshold | bare `condition`, check, trigger |
 | raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |

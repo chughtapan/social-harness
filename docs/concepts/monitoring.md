@@ -16,18 +16,19 @@ A deployment MAY configure monitoring to infer the message types of a `say` from
 
 ## Signatures
 
-A signature lists the features whose observations it counts. From the counts, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent, message type or norm it concerns, if any.
+A signature lists the features whose observations it counts.
 
 Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs.
 
 ## Alerts
 
-Monitoring MUST append one [`AlertEvent`](../reference/monitoring.mdx#alertevent) for each finding. The alert includes:
+Monitoring MUST append one [`AlertEvent`](../reference/monitoring.mdx#alertevent) for each alert a signature raises. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
 - `conversationId` and `msgId`: The conversation and message.
 - `signature`: The name the deployment gave the signature.
-- `client`, `messageType`, `norm` and `reason`: As the finding gives them.
+- `reason`: The reason for the alert.
+- `client`, `messageType` and `norm`: The Client Agent, message type or norm it concerns, if any.
 
 For example, a signature named `client-requests` raises an alert about one Client Agent’s `request` messages in the `booking` norm:
 
