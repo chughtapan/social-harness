@@ -319,7 +319,7 @@ const readEvents = Effect.fn("readEvents")(function* (
   { conversationId, cursor, wait }: ConversationReadEventsParams = {},
 ) {
   const readAfter = (cursor = "0") =>
-    readPage(context, reader, conversationId, cursor);
+    readPage(context, reader, cursor, conversationId);
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
@@ -339,8 +339,8 @@ const readEvents = Effect.fn("readEvents")(function* (
 const readPage = Effect.fn("readPage")(function* (
   context: ConversationsContext,
   reader: Participant,
-  conversationId: ConversationId | undefined,
   cursor: string,
+  conversationId?: ConversationId,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
