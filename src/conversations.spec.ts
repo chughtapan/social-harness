@@ -27,8 +27,8 @@ const documents = [MESSAGE_NORM_DOCUMENT, ...twoNorms];
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
-  check: (sent) => {
-    switch (sent.message.fields.text) {
+  check: (message) => {
+    switch (message.content.text) {
       case "failing":
         return Effect.fail("PRIVATE cause");
       case "refused":

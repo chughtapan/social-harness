@@ -52,5 +52,5 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 ## Still to settle
 
-- `FirewallRule.check` receives the message twice: the message event, and the
-  parsed message in its context.
+
+Nothing at present.
