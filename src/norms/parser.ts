@@ -96,9 +96,10 @@ const BOUNDS_ERROR =
  */
 export function parseNorm(text: string): OrError<Norm> {
   return Either.gen(function* () {
-    const expressions = yield* readSExpressions(text);
+    const { expressions, comments } = yield* readSExpressions(text);
     const clauses = yield* Either.all(expressions.map(parseClause));
     const [header, ...body] = clauses;
+    const [, ...bodyComments] = comments;
     if (
       header?.firstWord !== "norm" ||
       body.some(({ firstWord }) => firstWord !== "message")
@@ -114,7 +115,11 @@ export function parseNorm(text: string): OrError<Norm> {
     }
     const name = yield* parseName(NormName, node.name);
     const description = yield* parseAttribute(node, ":description", TEXT);
-    const messageTypes = yield* Either.all(body.map(parseMessageType));
+    const messageTypes = yield* Either.all(
+      body.map((clause, index) =>
+        parseMessageType(clause, bodyComments[index]),
+      ),
+    );
     const norm = { name, description: description ?? "", messageTypes };
     const error = normError(messageTypes) ?? sequenceError(norm);
     if (error !== undefined) {
@@ -129,10 +134,14 @@ type OrError<A> = Either.Either<A, string>;
 
 /**
  * Parses a `message` clause: its name, its sender and limit, its fields, and
- * at most one precondition and one effect. Fails with the first error the
- * clause shows on its own.
+ * at most one precondition and one effect. `comment` is what the comments
+ * above and inside the clause say. Fails with the first error the clause shows
+ * on its own.
  */
-function parseMessageType(clause: Clause): OrError<MessageType> {
+function parseMessageType(
+  clause: Clause,
+  comment?: string,
+): OrError<MessageType> {
   return Either.gen(function* () {
     const node = yield* parseNode(clause);
     yield* checkAttributes(node, [":sender", ":max-per-instance"]);
@@ -183,7 +192,15 @@ function parseMessageType(clause: Clause): OrError<MessageType> {
     if (isLimited && !isPositiveInteger(maxPerInstance)) {
       return yield* Either.left(":max-per-instance takes a positive integer.");
     }
-    return { name, sender, fieldsSchema, maxPerInstance, precondition, effect };
+    return {
+      name,
+      comment,
+      sender,
+      fieldsSchema,
+      maxPerInstance,
+      precondition,
+      effect,
+    };
   });
 }
 
@@ -737,11 +754,13 @@ function symbolText(expression?: SExpression): string | undefined {
  * quoted with JSON escaping, and symbols, which are any other run of
  * characters.
  *
- * A `;` starts a comment that runs to the end of the line.
+ * A `;` starts a comment that runs to the end of the line. A comment inside a
+ * top-level expression belongs to it, and any other comment to the next one.
  */
-function readSExpressions(text: string): OrError<readonly SExpression[]> {
+function readSExpressions(text: string): OrError<TopLevelExpressions> {
   const roots: SExpression[] = [];
   const stack: SExpression[][] = [roots];
+  const commentTokens: string[][] = [];
   const tokens = /\s+|;[^\r\n]*|[()]|"(?:[^"\\]|\\[\s\S])*"|[^\s();"]+/uy;
   let offset = 0;
   while (offset < text.length) {
@@ -749,6 +768,11 @@ function readSExpressions(text: string): OrError<readonly SExpression[]> {
     const token = tokens.exec(text)?.[0];
     if (token === undefined) {
       return Either.left(`Expected a complete token. Offset ${offset}.`);
+    }
+    if (token.startsWith(";")) {
+      // An open top-level expression is the last root, and the next one will follow it.
+      const index = stack.length > 1 ? roots.length - 1 : roots.length;
+      commentTokens[index] = [...(commentTokens[index] ?? []), token];
     }
     const refusal = acceptToken(token, stack);
     if (refusal !== undefined) {
@@ -761,7 +785,17 @@ function readSExpressions(text: string): OrError<readonly SExpression[]> {
       `An opening parenthesis is not closed. Offset ${offset}.`,
     );
   }
-  return Either.right(roots);
+  const comments = roots.map((...[, index]) =>
+    commentText(commentTokens[index] ?? []),
+  );
+  return Either.right({ expressions: roots, comments });
+}
+
+/** The top-level expressions of a text, and what the comments of each say. */
+interface TopLevelExpressions {
+  readonly expressions: readonly SExpression[];
+  /** For each expression in turn, what the comments above and inside it say. */
+  readonly comments: ReadonlyArray<string | undefined>;
 }
 
 /** Adds one token to the innermost open list, skipping whitespace and comments. Returns an error message if the token is not acceptable. */
@@ -800,6 +834,16 @@ function acceptToken(
   }
   parent.push({ kind: "string", value });
   return undefined;
+}
+
+/**
+ * What comments say: the text of each after its semicolons, one to a line.
+ * Undefined if none says anything.
+ */
+function commentText(tokens: readonly string[]): string | undefined {
+  const texts = tokens.map((token) => token.replace(/^;+/u, "").trim());
+  const said = texts.filter((text) => text !== "");
+  return said.length > 0 ? said.join("\n") : undefined;
 }
 
 /**

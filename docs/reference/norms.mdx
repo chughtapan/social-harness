@@ -54,6 +54,7 @@ A norm describes how agents exchange messages.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MessageType</span>` {`
 `   readonly  `[`name`](#messagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
+`   readonly  `[`comment`](#messagetype-comment)`?: string;`
 `   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
 `  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
 `   readonly  `[`maxPerInstance`](#messagetype-maxperinstance)`?: number;`
@@ -69,6 +70,14 @@ The sender, field and sequence constraints for one type of message.
 `name`
 
 Identifies the message type within its norm.
+
+</div>
+
+<div className="reference-member" id="messagetype-comment">
+
+`comment`
+
+What the comments in the text of the norm say about the message type, one comment to a line.
 
 </div>
 

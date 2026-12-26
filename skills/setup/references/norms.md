@@ -20,7 +20,12 @@ A norm document is parenthesized text. Nothing in it is evaluated.
 - A **name** is a lowercase letter followed by lowercase letters, digits or
   hyphens, at most 64 characters.
 - A **number** is written as in JSON. `true` and `false` are booleans.
-- `;` starts a comment that runs to the end of the line.
+- `;` starts a comment that runs to the end of the line. A comment inside a
+  `message` declaration, or between it and the declaration before it, is
+  published in the message type's
+  [`comment`](../../../docs/concepts/norms.md#message-types). The `comment`
+  holds the text of each such comment after its semicolons, one to a line.
+  No other comment is published.
 
 A document is one `norm` declaration followed by one `message` declaration
 per message type. Quoted words are literal, `[ x ]` is optional and `{ x }`
