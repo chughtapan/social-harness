@@ -145,7 +145,7 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   const subjects = [...subjectByToken.values()];
   if (!subjects.includes(serverSubject)) {
     return yield* Effect.fail(
-      "Add the token of the subject in SHARNESS_MCP_SERVER_AGENT_SUBJECT to SHARNESS_MCP_LOCAL_TOKENS.",
+      "SHARNESS_MCP_LOCAL_TOKENS has no token for the subject in SHARNESS_MCP_SERVER_AGENT_SUBJECT.",
     );
   }
 

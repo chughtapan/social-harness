@@ -163,7 +163,7 @@ function askMessageTypes(
       ),
       conversation,
     };
-    const answers = yield* provider.answerAll({
+    const answers = yield* provider.answer({
       state,
       questions: candidates.map((candidate) => typeQuestion(candidate, sender)),
     });
