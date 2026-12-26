@@ -104,8 +104,9 @@ message and each reply, and no effect on delivery when a copy fails.
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
 
-**Hook.** For enforcement on a PAP Server built on a PAP SDK, add
-[`hook.ts`](references/hook.ts) as its header says: two wraps, around the
+**Hook.** For enforcement on a PAP Server built on a PAP SDK, add the hook
+as its header says: [`hook.ts`](references/hook.ts) for TypeScript,
+[`hook.py`](references/hook.py) for Python. It is two wraps, around the
 service and around the agent. The hook sends each message to `sharness` and
 applies the result. A proxy in front stops copying what the hook has sent.
 Adapt it for another SDK or language.
