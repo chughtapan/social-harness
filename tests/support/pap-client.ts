@@ -64,8 +64,8 @@ export function clientNetwork(
 /**
  * A PAP client that discovered the server at `domain` through `network` and
  * holds a Session there, which names `agent.agentId` when given. `endpoint`
- * is the conversations endpoint the server published. `skills` follows the
- * server's discovery document to its tasks endpoint and returns each skill
+ * is the conversations endpoint the server published. `skills` reads the
+ * tasks endpoint that the discovery document named and returns each skill
  * listed there, with the text read from the skill's URL.
  */
 export const signedClient = Effect.fn("signedClient")(function* (
@@ -110,12 +110,9 @@ export const signedClient = Effect.fn("signedClient")(function* (
   const transport = new SessionFetchClient({ reactor, fetch: network });
   const conversations = new ConversationClient({ reactor, transport });
   const skills = Effect.gen(function* () {
-    const discovered = yield* Effect.tryPromise(() =>
-      discoverCompany(domain, { reactor, ...options, fresh: true }),
-    );
     const tasks = new TasksClient({ transport });
     const listed = yield* Effect.tryPromise(() =>
-      tasks.get(discovered, { session, fresh: true }),
+      tasks.get(company, { session, fresh: true }),
     );
     const read = [];
     for (const skill of listed.skills) {

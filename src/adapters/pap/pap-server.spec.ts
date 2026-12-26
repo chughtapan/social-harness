@@ -152,11 +152,11 @@ it("serves a client through the shadow proxy, which copies the client message an
       shadowProxy({
         upstream: "http://127.0.0.1:8080",
         conversationsPath: "/poppy/conversations",
-        tasksPath: "/poppy/tasks",
         sharnessUrl: "https://sharness.example",
         apiKey: "key",
         sendUpstream: server,
         sendSharness: recorder(copies),
+        skillTimeoutMs: 3000,
         log: () => {},
       });
     const { conversations, session, endpoint } = yield* world(respond, proxied);

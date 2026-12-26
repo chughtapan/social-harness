@@ -55,7 +55,6 @@ const SETTINGS = {
   PROXY_UPSTREAM: "https://shop.internal:8443",
   PROXY_PORT: "0",
   PROXY_PATH: CONVERSATIONS,
-  PROXY_TASKS_PATH: TASKS,
   SHARNESS_URL: "https://sharness.example",
   SHARNESS_PAP_API_KEY: API_KEY,
 };
@@ -168,12 +167,12 @@ it("passes each frame of a stream to the client, and copies its reply, before th
     const proxy = shadowProxy({
       upstream: UPSTREAM,
       conversationsPath: CONVERSATIONS,
-      tasksPath: TASKS,
       sharnessUrl: SETTINGS.SHARNESS_URL,
       apiKey: API_KEY,
       sendUpstream: () =>
         Promise.resolve(new Response(frames.readable, { headers })),
       sendSharness: recorder(copies),
+      skillTimeoutMs: 3000,
       log: () => {},
     });
     const response = yield* Effect.tryPromise(() =>
@@ -351,11 +350,9 @@ it("lists the server's own skills and then the norms skill to a client that foll
       {},
     ];
     for (const listed of servers) {
-      const { skills, client, server } = yield* world(
-        AGENT_ID,
-        sharness.send,
+      const { skills, client, server } = yield* world(AGENT_ID, sharness.send, {
         listed,
-      );
+      });
       const read = yield* skills;
 
       const own = (listed.skills ?? []).map(([name, , text]) => ({
@@ -415,33 +412,60 @@ it("names the environment variable that is not set and stops", () =>
     }
   }).pipe(Effect.provide(NodeContext.layer)));
 
+it("gives the client the server's own tasks response when Social Harness accepts the request for its skills and never answers", () =>
+  Effect.gen(function* () {
+    const silent: Send = ({ signal }) => {
+      const { promise, reject } = Promise.withResolvers<Response>();
+      signal.addEventListener("abort", () => {
+        reject(new Error("timed out"));
+      });
+      return promise;
+    };
+    const { skills, logs, client, server } = yield* world(AGENT_ID, silent, {
+      skillTimeoutMs: 50,
+    });
+    const read = yield* skills;
+
+    expect(read).toEqual([{ name: RETURNS[0], text: RETURNS[2] }]);
+    expect(client.responses).toEqual(server.responses);
+    expect(logs).toEqual([
+      "Social Harness did not answer: timed out for the skills it lists",
+    ]);
+  }));
+
+it("adds the norms skill at the tasks endpoint the server's discovery document names, which a proxy that has seen no request reads from the server, when the endpoint is not beside the conversations path", () =>
+  Effect.gen(function* () {
+    const sharness = yield* papSharness(API_KEY);
+    const { skills, restart } = yield* world(AGENT_ID, sharness.send, {
+      conversationsPath: "/elsewhere/conversations",
+    });
+    restart();
+    const read = yield* skills;
+
+    expect(read).toEqual([
+      { name: RETURNS[0], text: RETURNS[2] },
+      { name: "norms", text: sharness.skillText },
+    ]);
+  }));
+
+it("lets a client discover the norms skill and read its text when it runs under Node as its environment configures it, in front of a server with no tasks endpoint", () =>
+  Effect.gen(function* () {
+    const sharness = yield* papSharness(API_KEY);
+    const { network, identity } = yield* proxyProcess(sharness.port);
+    const { skills } = yield* signedClient(
+      network,
+      identity.privateKey,
+      DOMAIN,
+    );
+
+    expect(yield* skills).toEqual([
+      { name: "norms", text: sharness.skillText },
+    ]);
+  }).pipe(Effect.provide(NodeContext.layer)));
+
 it("runs under Node as its environment configures it, between a client and a server on sockets, and keeps the Host the client named", () =>
   Effect.gen(function* () {
     const copies: unknown[] = [];
-    const hosts = new Set<string | undefined>();
-    const identity = clientIdentity();
-    const proxyPort = yield* Effect.scoped(listening(() => {}));
-    const network = clientNetwork(identity, (request) =>
-      Effect.runPromise(
-        Effect.gen(function* () {
-          const url = new URL(request.url);
-          const body = yield* Effect.tryPromise(() => request.arrayBuffer());
-          const headers = new Headers(request.headers);
-          headers.set("host", "shop.example");
-          const address = `http://127.0.0.1:${proxyPort}${url.pathname}${url.search}`;
-          const { method } = request;
-          const sent = body.byteLength === 0 ? null : body;
-          return yield* Effect.tryPromise(() =>
-            sendOverHttp(new Request(address, { method, headers, body: sent })),
-          );
-        }),
-      ),
-    );
-    const serve = companyRequestListener(echoCompany(network));
-    const upstreamPort = yield* listening((request, response) => {
-      hosts.add(request.headers.host);
-      serve(request, response);
-    });
     const sharnessPort = yield* listening((request, response) => {
       const chunks: Buffer[] = [];
       request.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -451,20 +475,7 @@ it("runs under Node as its environment configures it, between a client and a ser
         response.end("{}");
       });
     });
-    const command = Command.make(process.execPath, PROXY_FILE).pipe(
-      Command.env({
-        ...SETTINGS,
-        PROXY_UPSTREAM: `http://127.0.0.1:${upstreamPort}`,
-        PROXY_PORT: String(proxyPort),
-        SHARNESS_URL: `http://127.0.0.1:${sharnessPort}`,
-      }),
-    );
-    const started = yield* Command.start(command);
-    yield* started.stderr.pipe(
-      Stream.decodeText(),
-      Stream.takeUntil((line) => line.includes("listening")),
-      Stream.runDrain,
-    );
+    const { network, identity, hosts } = yield* proxyProcess(sharnessPort);
     const { conversations, session, endpoint } = yield* signedClient(
       network,
       identity.privateKey,
@@ -495,16 +506,76 @@ it("runs under Node as its environment configures it, between a client and a ser
   }).pipe(Effect.provide(NodeContext.layer)));
 
 /**
+ * The proxy as a process of its own, started with `node proxy.ts`, in front
+ * of a PAP server on a socket, with `sharness` at `sharnessPort`. `network`
+ * reaches the proxy for a client with `identity`, and `hosts` holds each
+ * `Host` the server received.
+ */
+const proxyProcess = Effect.fn("proxyProcess")(function* (
+  sharnessPort: number,
+) {
+  const hosts = new Set<string | undefined>();
+  const identity = clientIdentity();
+  const proxyPort = yield* Effect.scoped(listening(() => {}));
+  const network = clientNetwork(identity, (request) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const url = new URL(request.url);
+        const body = yield* Effect.tryPromise(() => request.arrayBuffer());
+        const headers = new Headers(request.headers);
+        headers.set("host", "shop.example");
+        const address = `http://127.0.0.1:${proxyPort}${url.pathname}${url.search}`;
+        const { method } = request;
+        const sent = body.byteLength === 0 ? null : body;
+        return yield* Effect.tryPromise(() =>
+          sendOverHttp(new Request(address, { method, headers, body: sent })),
+        );
+      }),
+    ),
+  );
+  const serve = companyRequestListener(echoCompany(network));
+  const upstreamPort = yield* listening((request, response) => {
+    hosts.add(request.headers.host);
+    serve(request, response);
+  });
+  const command = Command.make(process.execPath, PROXY_FILE).pipe(
+    Command.env({
+      ...SETTINGS,
+      PROXY_UPSTREAM: `http://127.0.0.1:${upstreamPort}`,
+      PROXY_PORT: String(proxyPort),
+      SHARNESS_URL: `http://127.0.0.1:${sharnessPort}`,
+    }),
+  );
+  const started = yield* Command.start(command);
+  yield* started.stderr.pipe(
+    Stream.decodeText(),
+    Stream.takeUntil((line) => line.includes("listening")),
+    Stream.runDrain,
+  );
+  return { network, identity, hosts };
+});
+
+/** How one world's server and proxy are set up. */
+interface Setup {
+  /** What the server lists at its tasks endpoint. Without it, the `returns` skill. */
+  readonly listed?: Listed;
+  /** The conversations path the proxy is given. Without it, the server's own. */
+  readonly conversationsPath?: string;
+  /** How long the proxy waits for the skills of Social Harness. */
+  readonly skillTimeoutMs?: number;
+}
+
+/**
  * A PAP server, a signed PAP client and Social Harness in memory. The client
  * reaches the server through the shadow proxy. `client` and `server` hold
  * what crossed each side of the proxy, `copies` what Social Harness received
- * unless `sharness` answers in its place. The server lists `listed` at its
- * tasks endpoint, or the `returns` skill without it.
+ * unless `sharness` answers in its place. `restart` puts a new proxy, which
+ * has seen no request, in place of the first.
  */
 const world = Effect.fn("world")(function* (
   agentId?: string,
   sharness?: Send,
-  listed: Listed = { skills: [RETURNS] },
+  setup: Setup = {},
 ) {
   const copies: unknown[] = [];
   const logs: string[] = [];
@@ -512,25 +583,32 @@ const world = Effect.fn("world")(function* (
   const server: Traffic = { requests: [], responses: [] };
   const identity = clientIdentity();
   const network = clientNetwork(identity, (request) => throughProxy(request));
+  const listed = setup.listed ?? { skills: [RETURNS] };
   const company = companySend(echoCompany(network, listed));
-  const proxy = shadowProxy({
-    upstream: UPSTREAM,
-    conversationsPath: CONVERSATIONS,
-    tasksPath: TASKS,
-    sharnessUrl: SETTINGS.SHARNESS_URL,
-    apiKey: API_KEY,
-    sendUpstream: watched(company, server),
-    sendSharness: sharness ?? recorder(copies),
-    log: (line) => logs.push(line),
-  });
-  const throughProxy = watched(proxy, client);
+  const started = () =>
+    shadowProxy({
+      upstream: UPSTREAM,
+      conversationsPath: setup.conversationsPath ?? CONVERSATIONS,
+      sharnessUrl: SETTINGS.SHARNESS_URL,
+      apiKey: API_KEY,
+      sendUpstream: watched(company, server),
+      sendSharness: sharness ?? recorder(copies),
+      skillTimeoutMs: setup.skillTimeoutMs ?? 3000,
+      log: (line) => logs.push(line),
+    });
+  const running = { proxy: started() };
+  const restart = () => {
+    running.proxy = started();
+  };
+  const throughProxy = watched((request) => running.proxy(request), client);
   const agent = yield* signedClient(
     network,
     identity.privateKey,
     DOMAIN,
     agentId === undefined ? {} : { agentId },
   );
-  return { ...agent, proxy, copies, logs, client, server };
+  const { proxy } = running;
+  return { ...agent, proxy, restart, copies, logs, client, server };
 });
 
 /** The requests and responses that crossed one side of the proxy. */

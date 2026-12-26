@@ -325,11 +325,11 @@ const world = Effect.fn("world")(function* (behaviour: Behaviour) {
   const proxy = shadowProxy({
     upstream: "https://shop.internal:8443",
     conversationsPath: CONVERSATIONS,
-    tasksPath: "/poppy/tasks",
     sharnessUrl: SHARNESS_URL,
     apiKey: API_KEY,
     sendUpstream: serverSend(service),
     sendSharness: sharness,
+    skillTimeoutMs: 3000,
     log: () => {},
   });
   const front = behaviour.direct ? serverSend(service) : proxy;

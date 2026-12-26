@@ -17,8 +17,6 @@
  * - `PROXY_PORT` is the port the proxy listens on.
  * - `PROXY_PATH` is the path of the conversations endpoint, such as
  *   `/poppy/conversations`. Requests outside it are forwarded and not copied.
- * - `PROXY_TASKS_PATH` is the path of the tasks endpoint, such as
- *   `/poppy/tasks`. A PAP Server that has none gets one at this path.
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
  *   `POST /pap/messages` and `GET /pap/tasks`.
@@ -44,10 +42,14 @@
  * A Client Agent discovers the norms of `sharness` through the PAP Server's
  * own discovery. The proxy adds the skills that `GET /pap/tasks` of `sharness`
  * lists to the PAP Server's tasks response, after the PAP Server's own
- * skills, and changes nothing else in it. When the PAP Server has no tasks
- * endpoint, the proxy answers at `PROXY_TASKS_PATH` with those skills alone,
- * without verifying the Session, and names that endpoint as `tasks.endpoint`
- * in the `poppy.json` it returns. It sends each `GET` under `/pap/skills/` to
+ * skills, and changes nothing else in it. It learns where the tasks endpoint
+ * is from `tasks.endpoint` in each `poppy.json` the PAP Server returns, and
+ * reads that document from the PAP Server itself when it has seen none. When
+ * the PAP Server names no tasks endpoint, the proxy answers at the path
+ * `tasks` beside the conversations endpoint, `/poppy/tasks` for
+ * `/poppy/conversations`, with those skills alone, without verifying the
+ * Session, and names that endpoint as `tasks.endpoint` in the `poppy.json` it
+ * returns. It sends each `GET` under `/pap/skills/` to
  * `sharness`, which serves the skill's text there, so that path must reach
  * the proxy at the public address. When `sharness` does not answer with its
  * skills, the Client Agent receives the PAP Server's own tasks response and
@@ -106,8 +108,6 @@ export interface ProxyOptions {
   readonly upstream: string;
   /** The path of the conversations endpoint. */
   readonly conversationsPath: string;
-  /** The path of the tasks endpoint. */
-  readonly tasksPath: string;
   /** The URL of Social Harness. */
   readonly sharnessUrl: string;
   /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
@@ -116,13 +116,20 @@ export interface ProxyOptions {
   readonly sendUpstream: Send;
   /** Sends a request to Social Harness. */
   readonly sendSharness: Send;
+  /** How long Social Harness has to list its skills or to return the text of one, in milliseconds. */
+  readonly skillTimeoutMs: number;
   /** Records one line about a request Social Harness did not answer as expected. */
   readonly log: (line: string) => void;
 }
 
 /** A shadow proxy: answers each request with the PAP Server's own response. */
 export function shadowProxy(options: ProxyOptions): Send {
-  const proxy: Proxy = { ...options, copied: new Set(), queues: new Map() };
+  const proxy: Proxy = {
+    ...options,
+    copied: new Set(),
+    queues: new Map(),
+    discovered: {},
+  };
   return (request) => forward(proxy, request);
 }
 
@@ -158,6 +165,8 @@ interface Proxy extends ProxyOptions {
   readonly copied: Set<string>;
   /** The last waiting copy of each conversation that has one. */
   readonly queues: Map<string, Promise<unknown>>;
+  /** What the PAP Server's last discovery document said. */
+  readonly discovered: { tasksPath?: string };
 }
 
 /** Sends `request` to the PAP Server once and copies what it and the response carry. */
@@ -222,20 +231,63 @@ async function forwardOutside(
   request: Request,
   url: URL,
 ): Promise<Response> {
-  const reads = request.method === "GET" || request.method === "HEAD";
-  if (reads && url.pathname.startsWith(SKILLS_PATH)) {
+  const fetches = request.method === "GET" || request.method === "HEAD";
+  if (fetches && url.pathname.startsWith(SKILLS_PATH)) {
     return await skillText(proxy, request.method, url.pathname);
   }
-  const discovers =
-    request.method === "GET" &&
-    [DISCOVERY_PATH, proxy.tasksPath].includes(url.pathname);
+  const reads = request.method === "GET";
+  const discovers = reads && url.pathname === DISCOVERY_PATH;
+  const lists =
+    reads && !discovers && url.pathname === (await tasksPath(proxy, url.host));
   const body = await request.arrayBuffer();
   // Skills can be added only to a response that is not compressed.
-  const forwarded = upstreamRequest(proxy, request, body, discovers);
+  const forwarded = upstreamRequest(proxy, request, body, discovers || lists);
   const answered = await proxy
     .sendUpstream(forwarded)
     .then(passedBack, unreachable);
-  return discovers ? await withNormsSkill(proxy, url, answered) : answered;
+  if (discovers) {
+    return await withTasksEndpoint(proxy, url, answered);
+  }
+  return lists ? await withSharnessSkills(proxy, answered) : answered;
+}
+
+/**
+ * The path of the tasks endpoint: the one the PAP Server's last discovery
+ * document named, or the path beside the conversations endpoint when it
+ * named none. The proxy reads the document from the PAP Server, as `host`
+ * serves it, when it has seen none.
+ */
+async function tasksPath(proxy: Proxy, host: string): Promise<string> {
+  if (proxy.discovered.tasksPath !== undefined) {
+    return proxy.discovered.tasksPath;
+  }
+  const request = new Request(new URL(DISCOVERY_PATH, proxy.upstream), {
+    headers: { host, "accept-encoding": "identity" },
+  });
+  const document = await proxy.sendUpstream(request).then(
+    async (response) => (response.ok ? parsed(await response.text()) : null),
+    () => null,
+  );
+  const beside = besideConversations(proxy);
+  if (!isObject(document)) {
+    return beside;
+  }
+  proxy.discovered.tasksPath = namedTasksPath(document) ?? beside;
+  return proxy.discovered.tasksPath;
+}
+
+/** The path of the tasks endpoint a discovery document names, or nothing when it names none. */
+function namedTasksPath(document: JsonObject): string | undefined {
+  const endpoint = isObject(document.tasks) ? document.tasks.endpoint : null;
+  return typeof endpoint === "string" && URL.canParse(endpoint)
+    ? new URL(endpoint).pathname
+    : undefined;
+}
+
+/** The path `tasks` beside the conversations endpoint, where the proxy answers for a PAP Server with no tasks endpoint. */
+function besideConversations(proxy: Proxy): string {
+  const conversations = proxy.conversationsPath.replace(/\/$/u, "");
+  return `${conversations.slice(0, conversations.lastIndexOf("/"))}/tasks`;
 }
 
 /**
@@ -323,41 +375,58 @@ function skillText(
   const request = new Request(new URL(pathname, proxy.sharnessUrl), {
     method,
     headers: { "accept-encoding": "identity" },
-    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+    signal: AbortSignal.timeout(proxy.skillTimeoutMs),
   });
   return proxy.sendSharness(request).then(passedBack, unreachable);
 }
 
 /**
- * The PAP Server's discovery document or tasks response at `url`, with the
- * norms skill where a Client Agent looks for it: the document names a tasks
- * endpoint, and the tasks response lists the skills of `sharness` after the
- * PAP Server's own. A response the hook marked, and one that is not the JSON
- * expected, is returned as it is.
+ * The PAP Server's discovery document at `url`, naming a tasks endpoint: its
+ * own, which the proxy keeps, or the one the proxy answers at. A response the
+ * hook marked, and one that is not a discovery document, is returned as it is.
  */
-async function withNormsSkill(
+async function withTasksEndpoint(
   proxy: Proxy,
   url: URL,
   response: Response,
 ): Promise<Response> {
-  const missing = response.status === 404 && url.pathname === proxy.tasksPath;
+  if (!response.ok) {
+    return response;
+  }
+  const text = await response.text();
+  const unchanged = new Response(text, response);
+  const own = parsed(text);
+  if (!isObject(own)) {
+    return unchanged;
+  }
+  const named = namedTasksPath(own);
+  proxy.discovered.tasksPath = named ?? besideConversations(proxy);
+  if (named !== undefined || response.headers.has(CHECKED_HEADER)) {
+    return unchanged;
+  }
+  const endpoint = new URL(proxy.discovered.tasksPath, url).href;
+  return json({ ...own, tasks: { endpoint } }, response.headers);
+}
+
+/**
+ * The PAP Server's tasks response, listing the skills of `sharness` after the
+ * PAP Server's own. When the PAP Server has no tasks endpoint, the response
+ * lists those skills alone. A response the hook marked, one that is not a
+ * tasks response, and any when `sharness` lists nothing, is returned as it is.
+ */
+async function withSharnessSkills(
+  proxy: Proxy,
+  response: Response,
+): Promise<Response> {
+  const missing = response.status === 404;
   if (response.headers.has(CHECKED_HEADER) || !(response.ok || missing)) {
     return response;
   }
   const text = await response.text();
   const unchanged = new Response(text, response);
   const own = missing ? {} : parsed(text);
-  if (!isObject(own)) {
-    return unchanged;
-  }
-  if (url.pathname === DISCOVERY_PATH) {
-    const endpoint = new URL(proxy.tasksPath, url).href;
-    return isObject(own.tasks)
-      ? unchanged
-      : json({ ...own, tasks: { endpoint } }, response.headers);
-  }
-  const listed = await sharnessSkills(proxy);
-  if (listed === undefined) {
+  const listed = isObject(own) ? await sharnessSkills(proxy) : undefined;
+  if (!isObject(own) || listed === undefined) {
     return unchanged;
   }
   const index = isObject(own.skill_index) ? own.skill_index : {};
@@ -389,7 +458,7 @@ interface SkillIndex extends JsonObject {
 async function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
   const request = new Request(new URL("/pap/tasks", proxy.sharnessUrl), {
     headers: { authorization: `Bearer ${proxy.apiKey}` },
-    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+    signal: AbortSignal.timeout(proxy.skillTimeoutMs),
   });
   const listed = await proxy.sendSharness(request).then(
     async (response) => {
@@ -635,11 +704,11 @@ function main(): void {
   const proxy = shadowProxy({
     upstream: setting("PROXY_UPSTREAM"),
     conversationsPath: setting("PROXY_PATH"),
-    tasksPath: setting("PROXY_TASKS_PATH"),
     sharnessUrl: setting("SHARNESS_URL"),
     apiKey: setting("SHARNESS_PAP_API_KEY"),
     sendUpstream: sendOverHttp,
     sendSharness: (request) => fetch(request),
+    skillTimeoutMs: SKILL_TIMEOUT_MS,
     log: console.error,
   });
   const server = createServer((incoming, outgoing) => {

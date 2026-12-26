@@ -21,8 +21,8 @@ const BOOKING = `(norm booking :description "Ask for a day.")
 
 /**
  * The `pap` adapter of a server whose key is `apiKey`, as a send that reaches
- * it whatever host the request names, and the text of the norms skill it
- * publishes. It answers every message as unavailable.
+ * it whatever host the request names, the port it listens on, and the text
+ * of the norms skill it publishes. It answers every message as unavailable.
  */
 export const papSharness = Effect.fn("papSharness")(function* (apiKey: string) {
   const norms = yield* serverNorms(new Map([["booking", BOOKING]]));
@@ -54,5 +54,5 @@ export const papSharness = Effect.fn("papSharness")(function* (apiKey: string) {
     const address = `http://127.0.0.1:${port}${pathname}${search}`;
     return sendOverHttp(new Request(address, request));
   };
-  return { send: reach, skillText: skill.text };
+  return { send: reach, port, skillText: skill.text };
 });
