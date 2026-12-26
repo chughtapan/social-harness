@@ -6,14 +6,10 @@ import { Duration, Number as Num } from "effect";
 const HOUR = Duration.toMillis("1 hour");
 /** How much weight an hour keeps in the usual rate an hour later. It halves in a day. */
 const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate a surge drains. */
+/** How many times faster than the usual rate the sum of increases drains. */
 const DRAIN = 2;
 
-/**
- * A value over time, kept up to date from the observations of one group.
- *
- * @category Signatures
- */
+/** A value over time, kept up to date from the observations of one group. */
 export interface MonitoringAggregate {
   /** Returns the value at a time, which MUST NOT be before the last point. */
   readonly valueAt: (timestamp: number) => number;
@@ -21,11 +17,7 @@ export interface MonitoringAggregate {
   readonly add: (point: MonitoringPoint) => void;
 }
 
-/**
- * An observation as an aggregate reads it.
- *
- * @category Signatures
- */
+/** An observation as an aggregate reads it. */
 interface MonitoringPoint {
   readonly timestamp: number;
   /** The same for two points of one Client Agent. */
@@ -64,11 +56,18 @@ export function scoreUpTo(highest: number): MonitoringAggregate {
  * How far a count has gone above its usual rate (CUSUM): a sum that increases
  * with the count and drains at twice the count's usual rate.
  */
-export function surgeOf(count: MonitoringAggregate): MonitoringAggregate {
-  const surge: Surge = { sum: 0, drainedTo: 0, usual: 0, recent: [0, 0, 0] };
+export function increaseAboveUsual(
+  count: MonitoringAggregate,
+): MonitoringAggregate {
+  const state: IncreaseState = {
+    sum: 0,
+    drainedTo: 0,
+    usual: 0,
+    recent: [0, 0, 0],
+  };
   const valueAt = (timestamp: number) => {
-    drain(surge, timestamp);
-    return surge.sum;
+    drain(state, timestamp);
+    return state.sum;
   };
   return {
     valueAt,
@@ -77,8 +76,8 @@ export function surgeOf(count: MonitoringAggregate): MonitoringAggregate {
       const before = count.valueAt(timestamp);
       count.add(point);
       const increase = count.valueAt(timestamp) - before;
-      surge.sum = valueAt(timestamp) + increase;
-      surge.recent[2] += increase;
+      state.sum = valueAt(timestamp) + increase;
+      state.recent[2] += increase;
     },
   };
 }
@@ -98,7 +97,7 @@ function createWindow(
   };
 }
 
-interface Surge {
+interface IncreaseState {
   sum: number;
   /** The time up to which the sum has drained. */
   drainedTo: number;
@@ -109,17 +108,17 @@ interface Surge {
 }
 
 /** Drains the sum up to `timestamp`, hour by hour, because the usual increase changes with each hour. */
-function drain(surge: Surge, timestamp: number) {
-  while (surge.drainedTo < timestamp) {
-    const hourEnd = (Math.floor(surge.drainedTo / HOUR) + 1) * HOUR;
+function drain(state: IncreaseState, timestamp: number) {
+  while (state.drainedTo < timestamp) {
+    const hourEnd = (Math.floor(state.drainedTo / HOUR) + 1) * HOUR;
     const until = Math.min(hourEnd, timestamp);
-    const hours = (until - surge.drainedTo) / HOUR;
-    surge.sum = Math.max(0, surge.sum - DRAIN * surge.usual * hours);
-    surge.drainedTo = until;
+    const hours = (until - state.drainedTo) / HOUR;
+    state.sum = Math.max(0, state.sum - DRAIN * state.usual * hours);
+    state.drainedTo = until;
     if (until === hourEnd) {
-      const [oldest, middle, latest] = surge.recent;
-      surge.usual = surge.usual * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
-      surge.recent = [middle, latest, 0];
+      const [oldest, middle, latest] = state.recent;
+      state.usual = state.usual * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
+      state.recent = [middle, latest, 0];
     }
   }
 }

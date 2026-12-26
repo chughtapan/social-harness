@@ -6,52 +6,34 @@ read_when:
   - You need to interpret an alert
 ---
 
-At each message, monitoring records **observations**. Each adds one to a **feature**, a count that never falls. A **signature** is a query over the observations. Monitoring appends an alert when a signature raises one.
+A **feature** is a measurement computed from the events. A **signature** reads features. Monitoring appends an alert when a signature raises one.
 
 ## Features
 
-An observation has the `client` and the time of its message. It also has the fields in the table.
-
-| Feature | Its fields | What it counts |
-| --- | --- | --- |
-| `conversations-started` | | The conversations that Client Agents started. |
-| `messages-allowed` | `messageType` | The allowed messages, whichever side sent them. |
-| `instances-started` | `norm` | The instances of a norm that started. |
-| `instances-ended` | `norm` | The instances of a norm that ended. |
-| `instances-abandoned` | `norm` | The instances that Client Agents abandoned: the Server Agent sent the last message, and the Client Agent then stayed silent for 30 minutes or started another conversation. |
-| `instances-completed` | `norm` | The instances that ended before the Client Agent abandoned them. |
+A feature counts one kind of [observation](../reference/monitoring.mdx#observations), such as an allowed message.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
-A signature selects observations by feature, `messageType` or `norm`. It then groups them by some of their fields: by `client`, each Client Agent is one group, and without `client`, a group covers the whole server. It adds up each group over time and compares the result with a threshold.
+A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent, message type or norm it concerns, if any.
 
-At each message, a signature returns a **finding** for each group that reaches its threshold. A finding has the fields of the group, and the reason for the alert.
+Each deployment decides which signatures monitoring runs, and gives each a name. Every `type` except `client-reputation` counts over the last `windowHours`:
 
-Each deployment decides which signatures monitoring runs, and gives each a name.
-
-| Signature | When it raises an alert |
+| `type` | Raises an alert when |
 | --- | --- |
 | `client-conversation-load` | A Client Agent started `threshold` conversations. |
-| `client-message-type-load` | A Client Agent’s conversations had `threshold` allowed messages of one `messageType`. |
-| `client-unfinished-instances` | `threshold` more instances of one `norm` started than ended in a Client Agent’s conversations. |
-| `client-reputation` | A Client Agent abandons far more instances than `usualAbandonment`, the share legitimate Client Agents abandon. |
-| `message-type-load` | The server had `threshold` allowed messages of one `messageType`. |
-| `message-type-clients` | `threshold` Client Agents had an allowed message of one `messageType` in their conversations. |
-| `message-type-load-surge` | The count of `message-type-load` rises much faster than usual, by `threshold` in total, and is at least `baseThreshold`. |
-| `message-type-clients-surge` | The same, for the count of `message-type-clients`. |
+| `client-message-type-load` | A Client Agent’s conversations had `threshold` allowed messages of a `messageType`. |
+| `client-unfinished-instances` | In a Client Agent’s conversations, `threshold` more instances of a `norm` started than ended. |
+| `client-reputation` | A Client Agent [abandons](../reference/monitoring.mdx#instanceobservation) far more instances than usual. `usualAbandonment` is the share that legitimate Client Agents abandon, above 0 and below 0.8. |
+| `message-type-load` | All conversations together had `threshold` allowed messages of a `messageType`. |
+| `message-type-clients` | `threshold` Client Agents had an allowed message of a `messageType` in their conversations. |
+| `message-type-load-increase` | The count of `message-type-load` increases much faster than usual and is at least `baseThreshold`. |
+| `message-type-clients-increase` | The count of `message-type-clients` increases much faster than usual and is at least `baseThreshold`. |
 
-Every signature except `client-reputation` counts over the last `windowHours`. A signature that raised an alert raises another only after what it measures has been below its threshold. For example, this signature raises an alert when a Client Agent’s conversations have 20 `request` messages in a week:
+For the last two, each counted message or Client Agent adds one to a sum that drains at twice the usual hourly rate. The count increases much faster than usual when the sum reaches `threshold`.
 
-```json
-{
-  "type": "client-message-type-load",
-  "messageType": { "norm": "booking", "type": "request" },
-  "windowHours": 168,
-  "threshold": 20
-}
-```
+Thresholds are whole numbers of one or more. A signature raises another alert about the same Client Agent, message type or norm only after what it measures has been below a threshold.
 
 ## Alerts
 

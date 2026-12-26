@@ -5,10 +5,10 @@ import type { AgentCard, ConversationId, MsgId } from "../messages.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
   clientsOver,
+  increaseAboveUsual,
   type MonitoringAggregate,
   scoreUpTo,
   sumOver,
-  surgeOf,
 } from "./aggregates.js";
 import {
   clientKey,
@@ -61,8 +61,8 @@ const signatureSetting = Schema.Union(
   }),
   Schema.Struct({
     type: Schema.Literal(
-      "message-type-load-surge",
-      "message-type-clients-surge",
+      "message-type-load-increase",
+      "message-type-clients-increase",
     ),
     messageType: MessageTypeRef,
     windowHours,
@@ -93,11 +93,17 @@ export const signatureSettings = Schema.Record({
 export type SignatureSettings = typeof signatureSettings.Type;
 
 /**
- * The part of an alert a signature decides: the group whose conditions hold.
+ * The part of an alert a signature decides.
  *
  * @category Alert event
  */
-export interface MonitoringFinding extends MonitoringGroup {
+export interface MonitoringFinding {
+  /** The Client Agent the alert names, if one. */
+  readonly client?: AgentCard;
+  /** The message type the alert names, if one. */
+  readonly messageType?: MessageTypeRef;
+  /** The norm the alert names, if one. */
+  readonly norm?: MessageTypeRef["norm"];
   /** Why the signature raised the alert. */
   readonly reason: string;
 }
@@ -169,11 +175,11 @@ function signatureFor(setting: SignatureSetting): MonitoringSignature {
         conditions: [countCondition(setting, over)],
       };
     }
-    case "message-type-load-surge":
-    case "message-type-clients-surge": {
+    case "message-type-load-increase":
+    case "message-type-clients-increase": {
       const { baseThreshold, messageType, threshold: limit } = setting;
       const { windowHours: hours } = setting;
-      const isLoad = setting.type === "message-type-load-surge";
+      const isLoad = setting.type === "message-type-load-increase";
       const over = isLoad ? sumOver : clientsOver;
       return {
         features: { "messages-allowed": 1 },
@@ -182,7 +188,7 @@ function signatureFor(setting: SignatureSetting): MonitoringSignature {
         conditions: [
           {
             name: "increase above the usual rate",
-            aggregate: () => surgeOf(over(hours)),
+            aggregate: () => increaseAboveUsual(over(hours)),
             threshold: limit,
           },
           countCondition(
@@ -197,43 +203,22 @@ function signatureFor(setting: SignatureSetting): MonitoringSignature {
   }
 }
 
-/**
- * A query over the observations, with the thresholds at which it raises an
- * alert.
- *
- * @category Signatures
- */
+/** A query over the observations, with the thresholds at which it raises an alert. */
 interface MonitoringSignature {
   /** The features it reads, and what an observation of each adds. */
   readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
   /** Reads only the observations of this message type or norm. */
-  readonly where?: MonitoringFilter;
+  readonly where?: Omit<MonitoringGroup, "client">;
   /** The fields that observations of one group share. Without any, the whole server is one group. */
   readonly groupBy: ReadonlyArray<keyof MonitoringGroup>;
   /** What must all hold of a group to raise an alert. */
   readonly conditions: readonly MonitoringCondition[];
 }
 
-/** @category Signatures */
-interface MonitoringFilter {
-  readonly messageType?: MessageTypeRef;
-  readonly norm?: MessageTypeRef["norm"];
-}
+/** The observations that share these fields. */
+type MonitoringGroup = Omit<MonitoringFinding, "reason">;
 
-/**
- * The observations that share these fields.
- *
- * @category Signatures
- */
-interface MonitoringGroup extends MonitoringFilter {
-  readonly client?: AgentCard;
-}
-
-/**
- * Holds while a value of the group is at least the threshold.
- *
- * @category Signatures
- */
+/** Holds while a value of the group is at least the threshold. */
 interface MonitoringCondition {
   /** Names the value in the alert's reason. */
   readonly name: string;
@@ -319,7 +304,7 @@ function findingsOf(
 
 function matches(
   observation: MonitoringObservation,
-  where: MonitoringFilter = {},
+  where: MonitoringSignature["where"] = {},
 ) {
   const fields = (["messageType", "norm"] as const).filter(
     (field) => where[field] !== undefined,

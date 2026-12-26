@@ -300,8 +300,8 @@ it.prop(
       }),
       { minLength: 20, maxLength: 80 },
     ),
-    fc.constantFrom(["message-type-load-surge", "requests"] as const, [
-      "message-type-clients-surge",
+    fc.constantFrom(["message-type-load-increase", "requests"] as const, [
+      "message-type-clients-increase",
       "requesting-clients",
     ] as const),
     fc.integer({ min: 0, max: 10 }),
@@ -342,13 +342,13 @@ it.prop(
           alerts.push({
             conversationId: id,
             msgId: message.id,
-            signature: "surge",
+            signature: "increase",
             messageType: request,
           });
         }
       }
       const signatures = {
-        surge: {
+        increase: {
           type,
           messageType: request,
           windowHours: 1,
