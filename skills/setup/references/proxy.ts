@@ -1,32 +1,38 @@
 /**
- * @file A shadow reverse proxy for an existing PAP server. It forwards every
- * request to the server unchanged and sends Social Harness a copy of each
- * client message and each server reply with `POST /pap/messages`. The server
- * needs no change, and no result from Social Harness reaches a client.
+ * @file A reverse proxy that runs an existing PAP Server in shadow mode. It
+ * forwards every request to the PAP Server unchanged and sends `sharness` a
+ * copy of each client message and each reply with `POST /pap/messages`. The
+ * PAP Server needs no change, and no result reaches a Client Agent.
  *
- * Run `node proxy.ts` with Node 24 where clients reach the server today, and
- * move the server to an address only the proxy reaches. The proxy reads these
- * environment variables once, when it starts.
+ * Run `node proxy.ts` with Node 24 at the PAP Server's public address, behind
+ * TLS termination, and move the PAP Server to an address only the proxy
+ * reaches. The proxy reads these environment variables once, when it starts.
  *
- * - `PROXY_UPSTREAM` is the origin the PAP server now listens on, such as
+ * - `PROXY_UPSTREAM` is the PAP Server's new address, such as
  *   `http://127.0.0.1:8080`.
  * - `PROXY_PORT` is the port the proxy listens on.
- * - `PROXY_PATH` is the path of the server's PAP conversations endpoint, such
- *   as `/poppy/conversations`. Only requests under it are copied.
- * - `SHARNESS_URL` is the URL of Social Harness.
- * - `SHARNESS_PAP_API_KEY` is the key Social Harness expects on
+ * - `PROXY_PATH` is the path of each conversations endpoint to copy, such as
+ *   `/poppy/conversations`, separated by commas. Requests outside them are
+ *   forwarded and not copied.
+ * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
+ * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
  *   `POST /pap/messages`.
  *
- * The proxy keeps each request's path, query, body and `Host`, so the server
- * verifies the Session JWT the client signed. It sends each request to the
- * server once and never retries, because a Session JWT is accepted once. It
- * does not verify the Session JWT. It copies a client message only after the
- * server, which did verify it, has accepted the request.
+ * The proxy keeps each request's path, query, body and `Host`, so the PAP
+ * Server verifies the Session the Client Agent signed. It sends each request
+ * once and never retries, because a Session is accepted once. It copies a
+ * client message only after the PAP Server, which verifies the Session,
+ * accepts the request.
  *
- * The proxy sees a reply when a client reads it, in the response to a `POST`,
- * in a page of events or in an event stream, and copies it then. A reply that
- * no client reads is not copied, and a reply read late is copied after the
- * client messages sent before it was read.
+ * The proxy sees a reply when a Client Agent reads it, in the response to a
+ * `POST`, in a page of events or in an event stream, and copies it then. A
+ * reply that no Client Agent reads is not copied, and a reply read late is
+ * copied after the client messages sent before it was read. A copy that
+ * fails is logged. A reply is copied again the next time it is read. A
+ * client message is not.
+ *
+ * The proxy does not handle WebSocket upgrades, and it holds each request
+ * body in memory.
  */
 
 import {
@@ -61,15 +67,15 @@ export type Send = (request: Request) => Promise<Response>;
 
 /** What a shadow proxy needs to forward requests and to send copies. */
 export interface ProxyOptions {
-  /** The origin of the PAP server. */
+  /** The origin of the PAP Server. */
   readonly upstream: string;
-  /** The path of the PAP conversations endpoint. */
+  /** The paths of the conversations endpoints to copy, separated by commas. */
   readonly conversationsPath: string;
   /** The URL of Social Harness. */
   readonly sharnessUrl: string;
   /** The key for `POST /pap/messages`. */
   readonly apiKey: string;
-  /** Sends a request to the PAP server. */
+  /** Sends a request to the PAP Server. */
   readonly sendUpstream: Send;
   /** Sends a request to Social Harness. */
   readonly sendSharness: Send;
@@ -77,7 +83,7 @@ export interface ProxyOptions {
   readonly log: (line: string) => void;
 }
 
-/** A shadow proxy: answers each request with the PAP server's own response. */
+/** A shadow proxy: answers each request with the PAP Server's own response. */
 export function shadowProxy(options: ProxyOptions): Send {
   const proxy: Proxy = { ...options, copied: new Set(), queues: new Map() };
   return (request) => forward(proxy, request);
@@ -111,13 +117,13 @@ export function sendOverHttp(request: Request): Promise<Response> {
 
 /** A running shadow proxy: its options and the copies it has made or has waiting. */
 interface Proxy extends ProxyOptions {
-  /** The conversation and message ID of each copy already sent. */
+  /** The conversation and message ID of each copy that arrived. */
   readonly copied: Set<string>;
   /** The last waiting copy of each conversation that has one. */
   readonly queues: Map<string, Promise<unknown>>;
 }
 
-/** Sends `request` to the PAP server once and copies what it and the response carry. */
+/** Sends `request` to the PAP Server once and copies what it and the response carry. */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const body = await request.arrayBuffer();
@@ -198,15 +204,16 @@ interface ConversationRoute {
   readonly sendsMessage: boolean;
 }
 
-/** The route of `pathname`, or nothing when it is outside `conversationsPath`. */
+/** The route of `pathname`, or nothing when it is outside every path in `conversationsPaths`. */
 function conversationRoute(
-  conversationsPath: string,
+  conversationsPaths: string,
   pathname: string,
 ): ConversationRoute | undefined {
-  const base = conversationsPath.endsWith("/")
-    ? conversationsPath.slice(0, -1)
-    : conversationsPath;
-  if (pathname !== base && !pathname.startsWith(`${base}/`)) {
+  const base = conversationsPaths
+    .split(",")
+    .map((path) => path.trim().replace(/\/$/u, ""))
+    .find((path) => pathname === path || pathname.startsWith(`${path}/`));
+  if (base === undefined) {
     return undefined;
   }
   const rest = pathname.slice(base.length).split("/");
@@ -220,7 +227,7 @@ function conversationRoute(
   return { conversationId: decodeURIComponent(conversationId), sendsMessage };
 }
 
-/** The PAP server's response for the client, with `body` in place of its own when given. */
+/** The PAP Server's response for the client, with `body` in place of its own when given. */
 function passedBack(response: Response, body?: ReadableStream): Response {
   return new Response(body ?? response.body, {
     status: response.status,
@@ -229,7 +236,7 @@ function passedBack(response: Response, body?: ReadableStream): Response {
   });
 }
 
-/** The answer to a request the PAP server did not answer. */
+/** The answer to a request the PAP Server did not answer. */
 function unreachable(): Response {
   return new Response(null, { status: 502 });
 }
@@ -266,7 +273,7 @@ function clientMessage(
   return { id: posted.id, sender, message };
 }
 
-/** The sender a Session JWT names. The signature is the PAP server's to verify. */
+/** The sender a Session JWT names. The signature is the PAP Server's to verify. */
 function sessionSender(sessionJwt: string): Copy["sender"] | undefined {
   const payload = sessionJwt.split(".")[1] ?? "";
   const claims = parsed(Buffer.from(payload, "base64url").toString());
@@ -395,16 +402,11 @@ function enqueue(
   proxy.queues.set(conversationId, last);
 }
 
-/** Sends Social Harness one copy, unless it was sent before, and logs a failure in one line. */
+/** Sends `sharness` one copy, unless one already arrived, and logs a failure in one line. */
 async function sendCopy(proxy: Proxy, copy: Copy) {
   const key = `${copy.conversationId} ${copy.id}`;
   if (proxy.copied.has(key)) {
     return;
-  }
-  proxy.copied.add(key);
-  if (proxy.copied.size > COPIED_LIMIT) {
-    const [oldest] = proxy.copied;
-    proxy.copied.delete(oldest ?? key);
   }
   const request = new Request(new URL("/pap/messages", proxy.sharnessUrl), {
     method: "POST",
@@ -427,6 +429,12 @@ async function sendCopy(proxy: Proxy, copy: Copy) {
     proxy.log(
       `Social Harness ${failure} for message ${copy.id} in conversation ${copy.conversationId}`,
     );
+    return;
+  }
+  proxy.copied.add(key);
+  if (proxy.copied.size > COPIED_LIMIT) {
+    const [oldest] = proxy.copied;
+    proxy.copied.delete(oldest ?? key);
   }
 }
 

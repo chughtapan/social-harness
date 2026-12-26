@@ -5,7 +5,7 @@ The demo runs over MCP.
 Run a server on the owner's machine and walk them through it. Explain each
 step as you do it, and let the owner choose what to try.
 
-1. **Choose what to try.** Read `skills/references/norms.md` for how norms work, show
+1. **Choose what to try.** Read `skills/setup/references/norms.md` for how norms work, show
    the owner the examples in `examples/meetings/`, and decide with them what
    to try.
 2. **Start a server.** `examples/meetings/local.env` lists the environment

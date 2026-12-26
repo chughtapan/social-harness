@@ -1,156 +1,155 @@
 ---
 name: setup
-description: Set up Social Harness for an owner's Server Agent, new or already running. Surveys how Client Agents reach it, connects it by the least invasive pattern, and shows the activity in the owner's own telemetry. Also use to check a deployment or to show a demo.
+description: Set up Social Harness for an owner's Server Agent, new or already running. Surveys how Client Agents reach it, connects it by the first pattern that fits, and shows the events in the owner's own telemetry system. Also use to check a deployment or to show a demo.
 ---
 
 # Setup
 
-Give this skill an owner's Server Agent. It puts Social Harness between the
-Server Agent and its Client Agents by the least invasive pattern that fits,
-and shows the owner the activity where they already look.
+Give this skill an owner's Server Agent. It connects the Server Agent to
+Social Harness and shows the owner the result in their own telemetry system.
 
-For a demo, follow [Show the owner how it works](../references/demo.md).
+A **Client Agent** reaches the **Server Agent** through a **PAP Server**, the
+service that speaks the Personal Agent Protocol (PAP, `poppy` in its paths)
+and verifies each request's **Session**. `sharness` is the process that runs
+Social Harness.
+
+For a demo, follow [Show the owner how it works](references/demo.md) instead.
 
 ## Inputs
 
-- From the owner: the Server Agent's repository or folder, and access to
-  where it is deployed.
-- From your own survey in step 2: how Client Agents reach the Server Agent
-  today, and what the owner uses for telemetry.
-- The owner's choice: which conversations Social Harness sees.
+- The Server Agent's repository or folder.
+- Access to where it is deployed.
+- The owner's choice of which conversations endpoints Social Harness sees.
+  You propose them in step 1 and wait for the answer.
 
 ## Outputs
 
-- Social Harness running beside the Server Agent.
-- One connection between them.
-- The owner's telemetry showing the activity.
-- The report in step 7, with the result of every check in step 6.
+- `sharness` running beside the Server Agent.
+- The Server Agent connected by one pattern from step 2.
+- Each exchange on the chosen endpoints shown in the owner's telemetry system.
+- The report in step 6.
 
 ## Process
 
-### 1. Check what exists
-
-Reuse a Social Harness that already runs for this owner: look for a
-`sharness` service and for `SHARNESS_*` variables on the owner's services.
-Reuse a connection too: a proxy in front of the PAP server, calls to
-`/pap/messages` in its code, or a Server Agent connected to `/mcp`. With both
-in place, go to step 6.
-
-### 2. Survey the Server Agent
+### 1. Survey
 
 Answer these yourself from the code and the deployment. Ask the owner only
 for what you could not find.
 
 | Question | Where to look |
 | --- | --- |
-| How do Client Agents reach the Server Agent today? | Its entry point and dependencies: a PAP server, or nothing yet. The rest of the table is for a PAP server. |
-| Where does the PAP server run, and can you deploy beside it? | The hosting platform's project, services and their sources. |
-| What public address do Client Agents use, and what terminates TLS? | The service's domains, and `/.well-known/poppy.json` at that address: its `organization.domain` and the `endpoint` of its `poppy` protocol entry. |
-| Which conversations endpoints does it serve? | The `protocols` list in `poppy.json`. One PAP server can serve several agents. |
-| Which of them does the owner's Server Agent answer? | The code behind each endpoint. Propose these to the owner as the ones to include. |
-| Which PAP library does it use? | Its dependency file. |
-| How do replies reach Client Agents? | Whether a `POST` returns events, and whether clients page `events` or open a stream. |
-| Where does the PAP server call the Server Agent and record its reply? | The call to the agent's `respond`, and what happens to its result. |
-| Can a change to the PAP server be tested and deployed today? | Its tests, its release checks and how a deployment starts. |
-| What does the owner use for telemetry? | `OTEL_*` variables, a collector, dashboards and log drains in the deployment. |
+| Does `sharness` already run for this owner, and is anything connected to it? | A `sharness` service, `SHARNESS_*` variables, a proxy in front of the PAP Server, calls to `/pap/messages`. |
+| How do Client Agents reach the Server Agent today? | Its entry point and dependencies: a PAP Server, or nothing yet. |
+| What is the owner's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains in the deployment. |
+| Where does the PAP Server run, and can you deploy beside it? | The hosting platform's project, services and their sources. |
+| What is its public address, and what else is served there? | The service's domains and routes, and `/.well-known/poppy.json` at that address: its `organization.domain` and the `endpoint` of each `poppy` protocol entry. |
+| Which conversations endpoints does the owner's Server Agent answer? | The code behind each endpoint in `poppy.json`. |
+| How do replies reach Client Agents? | Whether a `POST` returns events, and whether Client Agents page `events` or open a stream. |
+| Can a change to the PAP Server be tested and deployed today? | Its tests, its release checks and how a deployment starts. |
 
-Tell the owner what you found in a few lines before you change anything.
+Save the bytes of `/.well-known/poppy.json` and the response to a
+conversations request with no Session. Step 5 compares against them.
 
-### 3. Choose how to connect
+Tell the owner what you found in a few lines. Propose the conversations
+endpoints to include and wait for their answer.
 
-Choose the first pattern the survey allows.
+### 2. Choose a pattern
 
-| Pattern | Change to the Server Agent's side | Mode | Use when |
+Choose the first row that fits. When none fits, tell the owner what is
+missing and stop.
+
+| Pattern | Change to the PAP Server | Sees | Use when |
 | --- | --- | --- | --- |
-| Shadow proxy | None. The proxy takes the PAP server's public address. | Shadow. Sees a reply when a Client Agent reads it. | A service can sit in front of the PAP server at its own address. |
-| Calls in the PAP server | A call where it records client messages and final replies. | Shadow. Sees every message when it is recorded. | The public address cannot move, or unread replies must be seen. |
-| New Server Agent | It connects to Social Harness, which serves its Client Agents over MCP, PAP or both. | Enforcing. | Nothing serves the Server Agent yet. |
+| Proxy | None. | Replies a Client Agent reads. | The PAP Server can move behind a proxy that takes its public address, and nothing at that address needs WebSockets. |
+| Calls in the PAP Server | One call after it records a message. | Every message. | The PAP Server must keep its public address, or Social Harness must see replies no Client Agent reads. This needs a change you can test and deploy. |
+| New Server Agent | Not applicable. | Depends on the choice below. | Nothing serves the Server Agent yet. |
 
-In shadow mode every message is delivered as before, and Social Harness
-records what the firewall would have decided.
+The first two run in shadow mode: every message is delivered as before, and
+`sharness` records the result the firewall returns for it.
 
-**Shadow proxy.** [`proxy.ts`](../references/proxy.ts) is the whole proxy,
-for Node 24 with no dependencies. Read its header before you deploy it.
+For a new Server Agent, choose who serves its Client Agents:
 
-- Run it at the PAP server's public address, with TLS terminated in front of
-  it. Client Agents require the address in `poppy.json`.
-- Move the PAP server to an address only the proxy reaches, and keep its
-  configured domain. The proxy does not verify Sessions. The PAP server does,
-  against that domain.
-- Set `PROXY_PATH` to one conversations endpoint. Requests outside it are
-  forwarded and not copied.
+- **`sharness` serves them**, over MCP, PAP or both, with enforcement.
+  Follow [Host a Server Agent](references/host.md) in place of steps 3 to 5,
+  then report.
+- **The owner's own PAP Server serves them.** Start it from
+  [`pap-server.ts`](references/pap-server.ts), replace its `respond` function
+  with a call to the Server Agent, then continue with the Proxy pattern.
 
-**Calls in the PAP server.** After it records a client message or a final
-reply, send it to
+### 3. Run `sharness` and connect the telemetry system
+
+Follow [Run Social Harness](references/deploy.md) on the platform the owner
+already uses. Keep the default configuration.
+
+Then follow [Show events in the owner's telemetry system](references/observe.md)
+with the telemetry system you found in step 1.
+
+### 4. Connect
+
+Before any change, write the undo steps into the report and tell the owner
+what will change and when. Move a public address or deploy to the PAP Server
+only after the owner says yes.
+
+**Proxy.** Deploy a copy of [`proxy.ts`](references/proxy.ts) as its own
+service, as its header says.
+
+1. Start it with `node proxy.ts` on Node 24, with the platform's port in
+   `PROXY_PORT` and each chosen endpoint's path in `PROXY_PATH`.
+2. Point it at the PAP Server's private address. Confirm through the proxy's
+   own address that `poppy.json` matches the saved bytes.
+3. Move the public address from the PAP Server to the proxy. Keep the PAP
+   Server's configured domain, because it verifies Sessions against it.
+4. Remove the PAP Server's own public address.
+
+**Calls in the PAP Server.** After it records a client message or a reply,
+send it to
 [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
-in conversation order. See the [meeting request example](../references/shadow.md).
+in conversation order, as in the [meeting request example](references/shadow.md).
 Take `iss`, `sub` and, when the Session has one, `agent_id` from the verified
 Session. A failed call must not change what is delivered.
 
-**New Server Agent.** Follow [Host a Server Agent](../references/host.md)
-for steps 4 and 5.
+### 5. Test
 
-### 4. Run Social Harness
+These tests are for shadow mode. Tell the owner before you start, because
+they send messages to the live Server Agent and stop `sharness` once.
 
-Follow [Run Social Harness](../references/deploy.md) on the platform the
-owner already uses. The default configuration accepts nonempty text under the
-built-in `message` norm and needs no decision provider.
+Use a signed PAP client: the owner's own Client Agent, or the validator
+`kit/company/validate` in the Personal Agent Protocol repository. The PAP
+Server refuses a Session it cannot verify. Complete one exchange, a client
+message and its reply, on a chosen endpoint. Then see each of these yourself.
 
-Then follow [Show the owner what happened](../references/observe.md): send
-traces to the owner's collector and chart the events in the owner's own
-dashboards. Add the Grafana in that reference only when the owner has none.
+**Messages still flow.**
 
-### 5. Connect
+- The Client Agent receives its reply. When the PAP Server streams, the
+  first frame arrives before the stream ends.
+- `/.well-known/poppy.json` returns the saved bytes, and a conversations
+  request with no Session gets the saved response.
+- With `sharness` stopped, the Client Agent still receives its reply. Start
+  `sharness` again and confirm the next exchange arrives.
 
-Follow the pattern from step 3. First write down how to put the PAP server
-back, and tell the owner when Client Agents will see the switch.
+**The owner's telemetry system shows the exchange.**
 
-### 6. Test before you report
-
-The work is done when these three things are true and you have seen each one
-yourself.
-
-**Messages still flow.** A Client Agent completes an exchange with the Server
-Agent exactly as it did before.
-
-- `/.well-known/poppy.json` is the same bytes as before, and a conversations
-  request with no Session gets the same refusal.
-- A Client Agent reading a stream receives the first frame before the stream
-  ends.
-- With `sharness` stopped, the Client Agent still gets its reply. Start it
-  again afterwards.
-
-**The activity arrives where the owner looks.** That exchange appears in the
-owner's telemetry.
-
-- One client message and one reply, in that order, under the Client Agent's
-  own IDs.
+- One client message, then one reply, each with an `allowed` or `blocked`
+  result, under the Client Agent's `iss` and `sub`.
 - Reading the conversation again adds nothing.
-- An exchange the owner left out of scope adds nothing.
+- An exchange on an endpoint the owner left out adds nothing.
 
-**The owner understands what changed.** Walk the owner through one exchange
-in their own telemetry. Say what now sits between their Server Agent and its
-Client Agents, what it does not see, and how to remove it.
+When a test fails, fix it or undo the change.
 
-Use a signed PAP client for the exchanges. A Session cannot be faked. When a
-check fails, fix the connection or put the Server Agent's side back.
+### 6. Report
 
-### 7. Report
+Walk the owner through that exchange in their own telemetry system. Say what now
+sits in front of their Server Agent, what it does not see, and how to undo
+it. Then give them this, with no key, password or Session in it:
 
 ```text
-Pattern:        <shadow proxy | calls in the PAP server | new Server Agent>
-Seen:           <the conversations Social Harness sees>
-Messages URL:   <full POST /pap/messages URL>
-Activity:       <where the owner sees it>
-Credentials:    <where each key and password is kept, never its value>
-Checks:         <each of the three in step 6: seen, failed or not run, with the reason>
-Not covered:    <what this pattern does not see>
-To undo:        <the steps that put the PAP server back>
+Pattern:     <proxy | calls in the PAP Server | new Server Agent>
+Endpoints:   <the conversations endpoints Social Harness sees>
+Messages:    <full POST /pap/messages URL>
+Telemetry:   <where the owner sees the events>
+Credentials: <where each key and password is kept>
+Tests:       <each test in step 5: seen, failed or not run, with the reason>
+Not seen:    <what this pattern does not see>
+Test data:   <the test messages left in the events>
+To undo:     <the steps that undo the change>
 ```
-
-## Rules
-
-- Never print a key, a password or a Session.
-- The PAP server is in use. Change only what the chosen pattern needs, and
-  say what is missing when neither pattern fits.
-- Tell the owner about any test message you leave in the data.

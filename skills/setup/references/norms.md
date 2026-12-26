@@ -6,9 +6,9 @@ read_when:
   - You need to know why a message was blocked
 ---
 
-[Norms](../../docs/concepts/norms.md) explains message types, facts,
+[Norms](../../../docs/concepts/norms.md) explains message types, facts,
 preconditions and effects, and has a
-[complete example](../../docs/concepts/norms.md#example-of-a-booking-norm).
+[complete example](../../../docs/concepts/norms.md#example-of-a-booking-norm).
 This page gives the syntax. The norms in
 [`examples/meetings/norms`](../../../examples/meetings/norms) are written in it.
 
@@ -106,7 +106,7 @@ The formats are those of JSON Schema:
 ## Well-formed norms
 
 `sharness` refuses to start with a norm that breaks one of the
-[rules for every norm](../../docs/concepts/norms.md#well-formed-norms) or
+[rules for every norm](../../../docs/concepts/norms.md#well-formed-norms) or
 one of these:
 
 1. Names are valid, each message type is declared once, and field names are
@@ -143,7 +143,7 @@ A message is blocked at the first of these that applies:
 Lists are equal with equal items in order, and records with the same fields
 in any order. A blocked message has no effect on the instance.
 
-A conversation under the [booking norm](../../docs/concepts/norms.md#example-of-a-booking-norm)
+A conversation under the [booking norm](../../../docs/concepts/norms.md#example-of-a-booking-norm)
 might go as follows:
 
 | # | Sender | Message | Result |
@@ -178,7 +178,7 @@ given elsewhere cannot be judged from these.
 The norm documents are in `norms/` in the server's
 [directory](./configuration.md#directory). At startup `sharness` compiles every
 `.lisp` file directly inside it, and the
-[built-in `message` norm](../../docs/concepts/norms.md#built-in-message-norm)
+[built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm)
 unless `SHARNESS_PLAIN_TEXT` is `false`. It refuses to start if
 there is none, one does not compile, or two name the same norm. Those are
 the server's norms until it stops. A message cannot install a norm.

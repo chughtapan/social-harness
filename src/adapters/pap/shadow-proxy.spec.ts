@@ -3,19 +3,10 @@
  * and a PAP server, as the client, the server and Social Harness observe it.
  */
 
-import {
-  buildPapReactor,
-  ConversationClient,
-  type ConversationEvent,
-  type ConversationResponse,
-  DelegatedSessionSigner,
-  discoverCompany,
-  InMemoryDelegatedKeys,
-  SessionClient,
-  SessionFetchClient,
-  SessionSigners,
-  Signers,
-  type StreamItem,
+import type {
+  ConversationEvent,
+  ConversationResponse,
+  StreamItem,
 } from "@datalayer/personal-agent-protocol";
 import {
   buildCompany,
@@ -23,14 +14,12 @@ import {
   CompanyConfig,
   companyRequestListener,
   type CompanyService,
-  JoseSigner,
   type Turn,
 } from "@datalayer/personal-agent-protocol/server";
 import { Command } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Chunk, Effect, FastCheck as fc, Stream } from "effect";
-import { generateKeyPairSync, type KeyObject } from "node:crypto";
 // eslint-disable-next-line agent-code-guard/prefer-effect-platform -- The PAP SDK serves a company as a node:http request listener.
 import { createServer, type RequestListener } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -39,19 +28,25 @@ import {
   type Send,
   sendOverHttp,
   shadowProxy,
-} from "../../../skills/references/proxy.js";
+} from "../../../skills/setup/references/proxy.js";
+import {
+  CLIENT_ID,
+  CLIENT_USER,
+  clientIdentity,
+  clientNetwork,
+  signedClient,
+} from "../../../tests/support/pap-client.js";
 
 const PROXY_FILE = fileURLToPath(
-  new URL("../../../skills/references/proxy.ts", import.meta.url),
+  new URL("../../../skills/setup/references/proxy.ts", import.meta.url),
 );
-const SHOP = "https://shop.example";
-const AGENT = "https://agent.example";
+const DOMAIN = "shop.example";
+const SHOP = `https://${DOMAIN}`;
 const UPSTREAM = "https://shop.internal:8443";
 const CONVERSATIONS = "/poppy/conversations";
 const API_KEY = "shared-server-key";
-const USER = "usr_test_000000";
 const AGENT_ID = "agt_1";
-const CLIENT = { iss: `${AGENT}/agent.json`, sub: USER };
+const CLIENT = { iss: CLIENT_ID, sub: CLIENT_USER };
 const SETTINGS = {
   PROXY_UPSTREAM: "https://shop.internal:8443",
   PROXY_PORT: "0",
@@ -255,6 +250,125 @@ it("gives the client the server's response and logs one line when Social Harness
     expect(client.responses).toEqual(server.responses);
   }));
 
+it("sends the copy of a reply again each time a client reads it until Social Harness accepts it, and not after that", () =>
+  Effect.gen(function* () {
+    const attempts: unknown[] = [];
+    const record = recorder(attempts);
+    // Social Harness refuses the second copy it receives and cannot be reached for the third: both are of the first reply.
+    const refusing: Send = (request) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const accepted = yield* Effect.tryPromise(() => record(request));
+          if (attempts.length === 2) {
+            return new Response(null, { status: 503 });
+          }
+          return attempts.length === 3
+            ? yield* Effect.tryPromise(() =>
+                Promise.reject(new Error("connection refused")),
+              )
+            : accepted;
+        }),
+      );
+    const { conversations, session, endpoint } = yield* world(
+      AGENT_ID,
+      refusing,
+    );
+    const started = yield* Effect.tryPromise(() =>
+      conversations.start(endpoint, agentMessage({ text: "one" }), {
+        session,
+        wait: 0,
+      }),
+    );
+    const id = started.conversation_id;
+    // Social Harness cannot be reached for the first read, accepts the copy on the second and has it by the third.
+    yield* Effect.repeatN(
+      Effect.tryPromise(() =>
+        conversations.readEvents(endpoint, id, { session }),
+      ),
+      2,
+    );
+    const page = yield* Effect.tryPromise(() =>
+      conversations.send(endpoint, id, agentMessage({ text: "two" }), {
+        session,
+        wait: 0,
+      }),
+    );
+
+    const sender = { ...CLIENT, agent_id: AGENT_ID };
+    const [sent, reply, ...later] = copiesOf(id, eventsOf(page), sender);
+    expect(later).toHaveLength(2);
+    // Copies of one conversation arrive in order, so the later exchange closes the list.
+    yield* eventually(() => {
+      expect(attempts).toEqual([sent, reply, reply, reply, ...later]);
+    });
+  }));
+
+it("copies an exchange under each conversations path it is given, and forwards a request under another path without copying it", () =>
+  Effect.gen(function* () {
+    const copies: unknown[] = [];
+    const targets: string[] = [];
+    const paths = [CONVERSATIONS, "/second/conversations"];
+    const other = "/third/conversations";
+    const reply = { id: "msg_1", role: "company", text: "welcome" };
+    // The PAP Server answers a POST to any path by starting a conversation named after the path.
+    const upstream: Send = (request) => {
+      const { pathname } = new URL(request.url);
+      targets.push(pathname);
+      return Promise.resolve(
+        Response.json({
+          conversation_id: `cnv_${pathname}`,
+          events: [{ type: "message", message: reply }],
+        }),
+      );
+    };
+    const proxy = shadowProxy({
+      upstream: UPSTREAM,
+      conversationsPath: paths.join(","),
+      sharnessUrl: SETTINGS.SHARNESS_URL,
+      apiKey: API_KEY,
+      sendUpstream: upstream,
+      sendSharness: recorder(copies),
+      log: () => {},
+    });
+    const claims = Buffer.from(JSON.stringify(CLIENT)).toString("base64url");
+    const message = { text: "hello" };
+    const expected: Copy[] = [];
+    // The other path goes first, so a copy of its exchange would arrive before the rest.
+    for (const path of [other, ...paths]) {
+      const response = yield* Effect.tryPromise(() =>
+        proxy(
+          new Request(`${SHOP}${path}`, {
+            method: "POST",
+            headers: { "poppy-session": `header.${claims}.signature` },
+            body: JSON.stringify({
+              id: "req_1",
+              message: agentMessage(message),
+            }),
+          }),
+        ),
+      );
+      const page: unknown = yield* Effect.tryPromise(() => response.json());
+      const conversationId = `cnv_${path}`;
+      expect(page).toMatchObject({ conversation_id: conversationId });
+      if (path !== other) {
+        expected.push(
+          { conversationId, id: "req_1", sender: CLIENT, message },
+          {
+            conversationId,
+            id: reply.id,
+            sender: "server",
+            message: { text: reply.text },
+          },
+        );
+      }
+      yield* eventually(() => {
+        expect(copies).toEqual(expected);
+      });
+    }
+
+    expect(targets).toEqual([other, ...paths]);
+  }));
+
 it("copies only messages: a request to close and the state event it leaves are forwarded and not copied", () =>
   Effect.gen(function* () {
     const { conversations, session, endpoint, copies } = yield* world(AGENT_ID);
@@ -308,9 +422,9 @@ it("runs under Node as its environment configures it, between a client and a ser
   Effect.gen(function* () {
     const copies: unknown[] = [];
     const hosts = new Set<string | undefined>();
-    const identity = agentIdentity();
+    const identity = clientIdentity();
     const proxyPort = yield* Effect.scoped(listening(() => {}));
-    const network = agentNetwork(identity, (request) =>
+    const network = clientNetwork(identity, (request) =>
       Effect.runPromise(
         Effect.gen(function* () {
           const url = new URL(request.url);
@@ -357,7 +471,8 @@ it("runs under Node as its environment configures it, between a client and a ser
     const { conversations, session, endpoint } = yield* signedClient(
       network,
       identity.privateKey,
-      AGENT_ID,
+      DOMAIN,
+      { agentId: AGENT_ID },
     );
     const { conversation_id: id } = yield* Effect.tryPromise(() =>
       conversations.start(endpoint, agentMessage({ text: "hello" }), {
@@ -393,8 +508,8 @@ const world = Effect.fn("world")(function* (agentId?: string, sharness?: Send) {
   const logs: string[] = [];
   const client: Traffic = { requests: [], responses: [] };
   const server: Traffic = { requests: [], responses: [] };
-  const identity = agentIdentity();
-  const network = agentNetwork(identity, (request) => throughProxy(request));
+  const identity = clientIdentity();
+  const network = clientNetwork(identity, (request) => throughProxy(request));
   const company = companySend(echoCompany(network));
   const proxy = shadowProxy({
     upstream: UPSTREAM,
@@ -406,7 +521,12 @@ const world = Effect.fn("world")(function* (agentId?: string, sharness?: Send) {
     log: (line) => logs.push(line),
   });
   const throughProxy = watched(proxy, client);
-  const agent = yield* signedClient(network, identity.privateKey, agentId);
+  const agent = yield* signedClient(
+    network,
+    identity.privateKey,
+    DOMAIN,
+    agentId === undefined ? {} : { agentId },
+  );
   return { ...agent, proxy, copies, logs, client, server };
 });
 
@@ -468,41 +588,11 @@ function recorder(copies: unknown[]): Send {
     );
 }
 
-/** A personal agent's signing key and the metadata documents it publishes. */
-function agentIdentity() {
-  const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: "key-1" };
-  const metadata = {
-    client_id: CLIENT.iss,
-    client_name: "Test agent",
-    jwks_uri: `${AGENT}/jwks.json`,
-    redirect_uris: [`${AGENT}/callback`],
-    token_endpoint_auth_method: "private_key_jwt",
-  };
-  const published = (url: URL) =>
-    Response.json(url.pathname === "/jwks.json" ? { keys: [jwk] } : metadata);
-  return { privateKey: keys.privateKey, published };
-}
-
-/** A fetch that answers for the agent's own origin and sends every other request to `shop`. */
-function agentNetwork(
-  identity: ReturnType<typeof agentIdentity>,
-  shop: Send,
-): typeof fetch {
-  return (input, init) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    return url.origin === AGENT
-      ? Promise.resolve(identity.published(url))
-      : shop(request);
-  };
-}
-
 /** A PAP server built with the SDK that answers each message with its text or its data. */
 function echoCompany(network: typeof fetch): CompanyService {
   const config = new CompanyConfig({
     name: "Shop",
-    domain: "shop.example",
+    domain: DOMAIN,
     scopes: [],
     scopeDescriptions: {},
     agentDescription: "Repeats each message",
@@ -553,51 +643,6 @@ function companySend(service: CompanyService): Send {
       }),
     );
 }
-
-/** A PAP client with a Session at the shop that signs each request it sends through `network`. */
-const signedClient = Effect.fn("signedClient")(function* (
-  network: typeof fetch,
-  privateKey: KeyObject,
-  agentId?: string,
-) {
-  const signer = new JoseSigner({
-    privateKey,
-    algorithm: "ES256",
-    keyId: "key-1",
-  });
-  const custody = new InMemoryDelegatedKeys();
-  const sessionSigner = new DelegatedSessionSigner({ custody, signer });
-  /* eslint-disable @typescript-eslint/no-unsafe-assignment -- The installed @datalayer/reactor exports none of the types the PAP SDK declarations name, so the reactor and its contribution points are untyped. */
-  const contributes = [
-    { point: Signers, value: signer, options: { id: "agent-key" } },
-    {
-      point: SessionSigners,
-      value: sessionSigner,
-      options: { id: "delegated" },
-    },
-  ];
-  const options = { fetch: network, assertSafeUrl: () => {} };
-  const host = { name: "host", version: "1", contributes };
-  const reactor = buildPapReactor(options, [host]);
-  const company = yield* Effect.tryPromise(() =>
-    discoverCompany("shop.example", { reactor, ...options }),
-  );
-  const sessions = new SessionClient({ reactor, fetch: network });
-  const session = yield* Effect.tryPromise(() =>
-    sessions.start({
-      clientId: CLIENT.iss,
-      pairwiseUserId: USER,
-      issuer: SHOP,
-      tenantId: "tenant",
-      company,
-      ...(agentId === undefined ? {} : { agentId }),
-    }),
-  );
-  const transport = new SessionFetchClient({ reactor, fetch: network });
-  const conversations = new ConversationClient({ reactor, transport });
-  /* eslint-enable @typescript-eslint/no-unsafe-assignment -- The code below uses typed values only. */
-  return { conversations, session, endpoint: `${SHOP}${CONVERSATIONS}` };
-});
 
 /** A PAP agent's message with `content`. */
 function agentMessage(
