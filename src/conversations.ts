@@ -155,7 +155,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
       withConversationLock(locks, id, send(context, id, message)),
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
-    readEvents: (reader, params) => waitForEvents(context, reader, params),
+    readEvents: (reader, params) => readEvents(context, reader, params),
     lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
@@ -307,14 +307,19 @@ const send = Effect.fn("send")(function* (
   return result;
 });
 
-/** Each read continues from the last one's cursor, so it does not start over at events hidden from the participant. */
-const waitForEvents = Effect.fn("waitForEvents")(function* (
+/**
+ * Reads a page of the events the reader sees. With `wait`, a read that finds
+ * none tries again until one appears or the seconds run out. Each try
+ * continues from the last one's cursor, so it does not start over at events
+ * hidden from the reader.
+ */
+const readEvents = Effect.fn("readEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
   { conversationId, cursor, wait }: ConversationReadEventsParams = {},
 ) {
-  const readAfter = (cursor?: string) =>
-    readEvents(context, reader, { conversationId, cursor });
+  const readAfter = (cursor = "0") =>
+    readPage(context, reader, conversationId, cursor);
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
@@ -330,10 +335,12 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
   return page;
 });
 
-const readEvents = Effect.fn("readEvents")(function* (
+/** One page of the events the reader sees after the cursor. */
+const readPage = Effect.fn("readPage")(function* (
   context: ConversationsContext,
   reader: Participant,
-  { conversationId, cursor = "0" }: ConversationReadEventsParams,
+  conversationId: ConversationId | undefined,
+  cursor: string,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
@@ -354,7 +361,7 @@ const readEvents = Effect.fn("readEvents")(function* (
       cursor: next,
     });
     for (const stored of page.entries) {
-      const events = visibleTo(reader, stored);
+      const events = eventsFor(reader, stored);
       // A page can end between a client's blocked message and the reply.
       const unread = events.filter((event) => event.cursor !== cursor);
       entries.push(...unread);
@@ -377,8 +384,8 @@ function laterOf(one: string, other: string) {
   return BigInt(one) > BigInt(other) ? one : other;
 }
 
-/** What a participant in the conversation sees of an event, at the event's cursor. */
-function visibleTo(
+/** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
+function eventsFor(
   reader: Participant,
   event: StoredEvent,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
