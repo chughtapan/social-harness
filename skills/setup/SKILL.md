@@ -5,10 +5,8 @@ description: Connect an owner's existing PAP server to Social Harness, in shadow
 
 # Set up Social Harness
 
-The owner's PAP server sends each client message and server reply to Social
-Harness with [`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages).
-Social Harness checks each message and returns a firewall result. The owner
-sees agent activity and results in Grafana.
+Social Harness checks the messages between the owner's PAP server and its
+clients, and shows the owner the activity and firewall results in Grafana.
 
 In **shadow mode** the server delivers messages without waiting for or
 applying the result. A `blocked` result shows what the firewall would have
