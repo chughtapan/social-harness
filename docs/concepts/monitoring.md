@@ -8,15 +8,15 @@ read_when:
 
 Monitoring makes **observations** of each message. A **signature** counts the observations of some features and raises an alert at a threshold.
 
-## Features
+## Observations
 
-A [feature](../reference/monitoring/observations.mdx) counts one thing, such as the conversations that Client Agents started.
+An [observation](../reference/monitoring/observations.mdx) is one thing monitoring saw at a message, such as a Client Agent starting a conversation. Its feature says what kind it is.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
 
-A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent, message type or norm it concerns, if any.
+A signature lists the features whose observations it counts. From the counts, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent, message type or norm it concerns, if any.
 
 Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs.
 
