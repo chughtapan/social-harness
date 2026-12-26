@@ -554,11 +554,10 @@ function requireVisibleCursor(
 ) {
   return Effect.gen(function* () {
     const precedingCursor = String(BigInt(cursor) - 1n);
-    const page = yield* conversations.readEvents(
-      client,
-      { conversationId, cursor: precedingCursor },
-      1,
-    );
+    const page = yield* conversations.readEvents(client, {
+      conversationId,
+      cursor: precedingCursor,
+    });
     const [event] = page.entries;
     if (event?.cursor !== cursor) {
       return yield* invalidCursor();

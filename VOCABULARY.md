@@ -11,10 +11,9 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | --- | --- | --- |
 | event | One entry in the store's ordered list | record, row, entry |
 | message event | The event saved when a message arrives | sent, stored message |
-| result event | The `allowed` or `blocked` event saved when a message's check completes | decision, verdict, outcome |
+| firewall event | The `allowed` or `blocked` event saved when a message's check completes | result event, decision, verdict |
 | closed event | The event saved when a conversation closes | closure, state event |
-| cursor | An opaque string naming a place in the list | position, offset |
-| `after` | The store's read argument: return events past this cursor | since, from |
+| cursor | An opaque string naming a place in the list. A read returns the events after the cursor it is given | position, offset, after, since |
 | `lastCursor` | The cursor of the last event | latest, head, end |
 | page | Up to `PAGE_SIZE` events and the cursor to continue from | batch, chunk |
 | append | Save events at the end of the list | write, insert, store |
@@ -32,7 +31,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
-| send | Save the message event, check the message, save the result event | decide, accept, handle |
+| send | Save the message event, check the message, save the firewall event | decide, accept, handle |
 
 ## Firewall
 
@@ -53,10 +52,5 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 ## Still to settle
 
-- `checkedMessage` and `CheckedMessage` in `src/firewall.ts` decode a result
-  event with its message event, which the store returns in a field named
-  `sent`. They go when the store decodes each event once as it reads.
-- `Conversations.readEvents` takes `cursor` where `EventStore.readPage` takes
-  `after`.
 - `FirewallRule.check` receives the message twice: the message event, and the
   parsed message in its context.

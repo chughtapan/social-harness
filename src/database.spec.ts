@@ -61,7 +61,7 @@ it.prop(
         do {
           const page = yield* reopened.readPage({
             conversationId: filter,
-            after: cursor,
+            cursor,
           });
           read.push(...page.entries.map(Struct.omit("cursor")));
           ({ cursor } = page);
@@ -92,7 +92,7 @@ it.prop(
         let page = yield* store.readPage();
         let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
-          page = yield* store.readPage({ after: page.cursor });
+          page = yield* store.readPage({ cursor: page.cursor });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
         }
         return { ...page, entries };

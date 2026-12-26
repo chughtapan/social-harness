@@ -23,15 +23,16 @@ import {
   type EventStore,
   type Page,
   PAGE_SIZE,
+  type StoredEvent,
   type WithCursor,
 } from "./database.js";
 import {
-  checkedMessage,
   firewall,
   type FirewallBlockedEvent,
   type FirewallEvent,
   type FirewallResult,
   type FirewallRule,
+  isFirewallEvent,
 } from "./firewall.js";
 import {
   type ConversationId,
@@ -110,7 +111,6 @@ export interface Conversations {
   readonly readEvents: (
     reader: Participant,
     params?: ConversationReadEventsParams,
-    limit?: number,
   ) => Effect.Effect<
     Page<WithCursor<ConversationEvent>>,
     SqlError.SqlError | ParseResult.ParseError
@@ -156,8 +156,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
       withConversationLock(locks, id, send(context, id, message)),
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
-    readEvents: (reader, params, limit) =>
-      waitForEvents(context, reader, params, limit),
+    readEvents: (reader, params) => waitForEvents(context, reader, params),
     lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
@@ -299,13 +298,13 @@ const send = Effect.fn("send")(function* (
   });
 
   const checkedAt = yield* Clock.currentTimeMillis;
-  const resultEvent: FirewallEvent = {
+  const firewallEvent: FirewallEvent = {
     ...result,
     conversationId,
     timestamp: checkedAt,
     msgId: message.id,
   };
-  yield* context.store.append([resultEvent]);
+  yield* context.store.append([firewallEvent]);
   return result;
 });
 
@@ -314,10 +313,9 @@ const waitForEvents = Effect.fn("waitForEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
   { conversationId, cursor, wait }: ConversationReadEventsParams = {},
-  limit: number = PAGE_SIZE,
 ) {
   const readAfter = (cursor?: string) =>
-    readEvents(context, reader, { conversationId, cursor }, limit);
+    readEvents(context, reader, { conversationId, cursor });
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
@@ -337,7 +335,6 @@ const readEvents = Effect.fn("readEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
   { conversationId, cursor = "0" }: ConversationReadEventsParams,
-  limit: number,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
   const nothingNew = { entries, cursor, hasMore: false };
@@ -350,16 +347,20 @@ const readEvents = Effect.fn("readEvents")(function* (
 
   // A client reads only its own conversations, and learns nothing of another's.
   const client = reader === "server" ? undefined : reader;
-  let after = cursor;
+  let next = cursor;
   for (;;) {
-    const page = yield* store.readPage({ conversationId, client, after });
+    const page = yield* store.readPage({
+      conversationId,
+      client,
+      cursor: next,
+    });
     for (const stored of page.entries) {
       const events = visibleTo(reader, stored);
       // A page can end between a client's blocked message and the reply.
       const unread = events.filter((event) => event.cursor !== cursor);
       entries.push(...unread);
-      if (entries.length > limit) {
-        const full = entries.slice(0, limit);
+      if (entries.length > PAGE_SIZE) {
+        const full = entries.slice(0, PAGE_SIZE);
         const lastCursor = full.at(-1)?.cursor ?? cursor;
         return { entries: full, cursor: lastCursor, hasMore: true };
       }
@@ -368,7 +369,7 @@ const readEvents = Effect.fn("readEvents")(function* (
       // The reader has passed every event up to `last`, including the ones it cannot see.
       return { entries, cursor: laterOf(page.cursor, last), hasMore: false };
     }
-    after = page.cursor;
+    next = page.cursor;
   }
 });
 
@@ -380,29 +381,27 @@ function laterOf(one: string, other: string) {
 /** What a participant in the conversation sees of an event, at the event's cursor. */
 function visibleTo(
   reader: Participant,
-  event: WithCursor<BaseEvent>,
+  event: StoredEvent,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   if (isClosedEvent(event)) {
     return [event];
   }
 
-  const checked = checkedMessage(event);
-  if (checked === undefined) {
+  const { messageEvent } = event;
+  if (!isFirewallEvent(event) || messageEvent === undefined) {
     return [];
   }
-  const { sent } = checked;
-  if (checked.type === "allowed") {
-    const delivered = { ...sent.event, cursor: event.cursor };
+  if (event.type === "allowed") {
+    const delivered = { ...messageEvent, cursor: event.cursor };
     return [delivered];
   }
 
   // Only the client that sent a blocked message sees it, with its feedback.
-  if (reader === "server" || sent.event.message.sender === "server") {
+  if (reader === "server" || messageEvent.message.sender === "server") {
     return [];
   }
-  const blocked = { ...sent.event, cursor: sent.cursor };
-  const reply = replyWithFeedback(checked, event.cursor);
-  return [blocked, reply];
+  const reply = replyWithFeedback(event, event.cursor);
+  return [messageEvent, reply];
 }
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
@@ -467,7 +466,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let { cursor, client, closed, awaitingReply } = previous;
   let page;
   do {
-    page = yield* store.readPage({ conversationId, after: cursor });
+    page = yield* store.readPage({ conversationId, cursor });
     for (const event of page.entries) {
       if (isClosedEvent(event)) {
         closed = true;
@@ -477,12 +476,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
       if (isMessage(event) && event.message.sender !== "server") {
         client ??= event.message.sender;
       }
-      const checked = checkedMessage(event);
-      if (!checked) {
-        continue;
-      }
-      const { message, timestamp } = checked.sent.event;
-      if (checked.type === "allowed") {
+      const { messageEvent } = event;
+      if (isFirewallEvent(event) && event.type === "allowed" && messageEvent) {
+        const { message, timestamp } = messageEvent;
         awaitingReply = message.sender !== "server";
         applyMessage(norms, activeInstances, message, timestamp);
       }

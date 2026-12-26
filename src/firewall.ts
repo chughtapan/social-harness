@@ -7,7 +7,7 @@
  */
 import { Effect, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
-import { BaseEvent, ConversationMessageEvent } from "./database.js";
+import { BaseEvent, type ConversationMessageEvent } from "./database.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
@@ -74,15 +74,9 @@ export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-/** A firewall event with the message event it names, as the store returns the two together. */
-const CheckedMessage = Schema.extend(
+/** Whether an event read from the store records the result of a check. */
+export const isFirewallEvent = Schema.is(
   Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
-  Schema.Struct({
-    sent: Schema.Struct({
-      cursor: Schema.String,
-      event: ConversationMessageEvent,
-    }),
-  }),
 );
 
 /**
@@ -208,14 +202,6 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   });
   return { check } satisfies FirewallRule;
 });
-
-/** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
-export function checkedMessage(event: BaseEvent) {
-  if (event.type !== "allowed" && event.type !== "blocked") {
-    return undefined;
-  }
-  return Schema.decodeUnknownSync(CheckedMessage)(event);
-}
 
 interface TextRuleSettings {
   readonly provider?: DecisionProvider;

@@ -55,9 +55,9 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   const runSignatures = createSignatureRunner(signatures);
 
   const monitoring = Effect.gen(function* () {
-    let after: string | undefined;
+    let cursor: string | undefined;
     for (;;) {
-      const page = yield* retried(store.readPage({ after }));
+      const page = yield* retried(store.readPage({ cursor }));
       for (const event of page.entries) {
         const isNew = BigInt(event.cursor) > historyEnd;
         const observations = yield* retried(readObservations(event, isNew));
@@ -69,7 +69,7 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
           yield* retried(store.append(alerts));
         }
       }
-      after = page.cursor;
+      cursor = page.cursor;
       if (page.entries.length === 0) {
         yield* Effect.sleep(PAUSE);
       }

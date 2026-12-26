@@ -122,7 +122,6 @@ that uses `POST /pap/messages`, which supplies its own.
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
 `     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
-`    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`

@@ -14,7 +14,7 @@ title: Storage
 `   readonly  `[`readPage`](#eventstore-readpage)`: (`
 `     params?:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`,`
 `  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`>>,`
+`    `[`Page`](/reference/conversations#page)`<`[`StoredEvent`](/reference/storage#storedevent)`>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
@@ -35,8 +35,7 @@ Saves all the events, in order, or none of them.
 
 `readPage`
 
-Returns a page of events in order, each with its cursor.
-An event with a `msgId` also carries the message it names, in `sent`.
+Returns a page of events in order.
 
 </div>
 
@@ -48,13 +47,24 @@ The cursor of the last event, or "0" in an empty store.
 
 </div>
 
+### `StoredEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">StoredEvent</span>`  =  `[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`> & {`
+`   readonly messageEvent?:  `[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`>;`
+`};`
+</pre>
+
+An event as the store returns it. An event with a `msgId` also carries the
+message event it names.
+
 ### `StoreReadEventsParams`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
 `   readonly  `[`conversationId`](#storereadeventsparams-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`client`](#storereadeventsparams-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`after`](#storereadeventsparams-after)`?: string;`
+`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
 `}`
 </pre>
 
@@ -76,9 +86,9 @@ Returns only the events of this Client Agent's conversations.
 
 </div>
 
-<div className="reference-member" id="storereadeventsparams-after">
+<div className="reference-member" id="storereadeventsparams-cursor">
 
-`after`
+`cursor`
 
 Returns only events after this cursor. Omit to start at the beginning.
 
