@@ -25,14 +25,16 @@ the repository's own rules.
 | Boundaries, APIs, data ownership, code organization | `software-architecture`, linked from `@chughtapan/safer-architecture-lsp` |
 | Write, simplify or review code | `code-style` |
 | Public docs and diagrams | `docs` |
-| Hosted onboarding | [`skills/setup`](skills/setup/SKILL.md) |
+| Install or check a deployment | [`skills/setup`](skills/setup/SKILL.md) |
 | Review a change | the host's `code-review` skill |
 | Simplify or clean up a change | the host's `simplify` skill |
 | Nx workspace, tasks and generators | `nx-workspace`, `nx-generate` |
 
 ## Project
 
-Start with [Architecture](docs/architecture.md). Use the names in
+Social Harness is a middlebox between agents: a firewall checks each message
+against the server's norms, and monitoring raises alerts across
+conversations. Start with [Architecture](docs/architecture.md). Use the names in
 [Concepts](docs/concepts), [Protocol adapters](docs/adapters) and
 [Reference](docs/reference) for types, fields, functions and tool arguments.
 Reconcile a boundary change with its public specification. When code and the
