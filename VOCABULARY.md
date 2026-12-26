@@ -41,7 +41,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | result | `allowed`, or `blocked` with feedback. Only ever about one message | decision, verdict, outcome |
 | feedback | The sentences a sender reads when a message is blocked | errors, reasons |
 | firewall rule | One check in the firewall's ordered list | policy, filter |
-| norm | A published protocol that a message is checked against first | rule |
+| norm | A published protocol that a message is checked against first. An operator writes it as text in a `.lisp` file | rule, document |
 | instance | One run of a norm inside a conversation | session, bare `active` |
 | text rule | What one field may contain, written in words | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
@@ -54,13 +54,11 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| norm document | The text a norm is compiled from | source, definition, spec |
-| clause | One bracketed piece of a norm document, such as `(field topic :type string)` | line, declaration, form |
+| clause | One bracketed piece of the text of a norm, such as `(field topic :type string)` | line, declaration, form |
 | node | A clause after its first word: its name, its attributes and the clauses inside it | record, entry |
 | attribute | A `:key value` pair of a clause | pair, option, property |
-| parse | Turn a norm document into a norm, or a message into its header and content | read, decode, load |
-| compile | Parse a norm document and check that the norm is well formed | publish, build |
-| error | What is wrong with a norm document. Never about a message | reason, rule, feedback |
+| parse | Turn the text of a norm into a well-formed norm, or a message into its header and content | compile, read, decode, load |
+| error | What is wrong with the text of a norm. Never about a message | reason, rule, feedback |
 | message type | One kind of message a norm defines | bare `message`, bare `type` |
 | field type | What a field holds: `string`, `integer`, `number`, `boolean`, `list` or `record` | bare `type` |
 | content | A message's fields other than `norm` and `type` | fields, body, payload |
@@ -71,7 +69,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | violation | One way a message breaks what its norm permits, as a sentence. The violations of a blocked message are its feedback | error, problem, issue |
 | sequence | The messages of one instance, in order | flow, order, protocol |
 
-The error texts of a norm document say "declaration" for a clause; an
+The error texts of a norm say "declaration" for a clause; an
 operator sees them, so they are fixed.
 
 ## Still to settle

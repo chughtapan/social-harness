@@ -14,7 +14,7 @@ import {
 } from "./decision-provider.js";
 import { firewall, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
-import { compileNorms, parseMessage } from "./norms/index.js";
+import { parseMessage, parseNorm } from "./norms/index.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -28,14 +28,16 @@ const describedFields = {
 type FieldName = keyof typeof describedFields;
 const names = ["topic", "slots", "place"] as const;
 
-const published = Either.getOrThrow(
-  compileNorms([
-    `(norm asked)
+const published = [
+  Either.getOrThrow(
+    parseNorm(
+      `(norm asked)
 (message ask :sender either (field seats :type integer :description "Seats.")
   ${names.map((name) => `(field ${name} :type ${describedFields[name].type} :optional true :description "${describedFields[name].description}")`).join("\n  ")}
   (effect (start-instance) (end-instance)))`,
-  ]),
-);
+    ),
+  ),
+];
 
 const verdict = fc.record({
   choice: fc.constantFrom("compliant", "violation"),
