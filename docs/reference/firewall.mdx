@@ -9,7 +9,7 @@ title: Firewall
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
 `  `[`check`](#firewallrule-check)`(`
-`     sent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
+`     message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
 `     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
 `  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
 `}`
@@ -30,21 +30,12 @@ Allows or blocks a message before it reaches its recipient.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
 `   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`message`](#firewallctx-message)`: `[`ParsedMessage`](/reference/norms#parsedmessage)`;`
 `   readonly  `[`instance`](#firewallctx-instance)`?: `[`Instance`](/reference/norms#instance)`;`
 `   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
 `}`
 </pre>
 
 What Social Harness knows about the message’s conversation.
-
-<div className="reference-member" id="firewallctx-message">
-
-`message`
-
-The message being checked.
-
-</div>
 
 <div className="reference-member" id="firewallctx-instance">
 
@@ -94,7 +85,7 @@ A completed check either permits delivery or explains what the sender can correc
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
 `  readonly type: "allowed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`  readonly conversationId: ConversationId;`
 `   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `}`
@@ -113,7 +104,7 @@ Unix milliseconds when the event occurred.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
 `  readonly type: "blocked";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`  readonly conversationId: ConversationId;`
 `   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`

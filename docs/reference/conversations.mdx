@@ -4,6 +4,33 @@ title: Conversations
 
 ## Conversation events
 
+### `ConversationClosedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationClosedEvent</span>` {`
+`  readonly type: "state";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
+`  readonly closed: true;`
+`}`
+</pre>
+
+<div className="reference-member" id="conversationclosedevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `ConversationEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationClosedEvent`](/reference/conversations#conversationclosedevent)`  |  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`;`
+</pre>
+
+A message in a conversation, or the event that closes it.
+
 ### `BaseEvent`
 
 <pre className="reference-signature">
@@ -45,33 +72,6 @@ Unix milliseconds when the event occurred.
 
 </div>
 
-### `ConversationStateEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStateEvent</span>` {`
-`  readonly type: "state";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationstateevent-timestamp)`: number;`
-`  readonly closed: true;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationstateevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-### `ConversationEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`  |  `[`ConversationStateEvent`](/reference/conversations#conversationstateevent)`;`
-</pre>
-
-A message in a conversation or its closure.
-
 ### `WithCursor`
 
 <pre className="reference-signature">
@@ -90,7 +90,7 @@ An event with the cursor that resumes after it.
 `}`
 </pre>
 
-The cursor resumes after the last entry, including at the end of the stream.
+The cursor resumes after the last entry, including at the end of the list.
 
 <div className="reference-member" id="page-cursor">
 
@@ -122,7 +122,6 @@ that uses `POST /pap/messages`, which supplies its own.
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
 `     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
-`    limit?: number,`
 `  ) => Effect.Effect<`
 `    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
@@ -131,7 +130,7 @@ that uses `POST /pap/messages`, which supplies its own.
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`latest`](#conversations-latest)`: Effect.Effect<string, SqlError.SqlError>;`
+`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
 `  readonly state: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `  ) => Effect.Effect<`
@@ -162,9 +161,9 @@ waits up to `wait` seconds for the first.
 
 </div>
 
-<div className="reference-member" id="conversations-latest">
+<div className="reference-member" id="conversations-lastcursor">
 
-`latest`
+`lastCursor`
 
 The cursor of the last event in the store.
 
@@ -248,6 +247,8 @@ The seconds to wait for a first visible event. Omit to return at once.
 `   readonly  `[`client`](#conversationstate-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
 `  readonly closed: boolean;`
+`   readonly  `[`activeInstances`](#conversationstate-activeinstances)`: ReadonlyMap<string, `[`Instance`](/reference/norms#instance)`>;`
+`   readonly  `[`cursor`](#conversationstate-cursor)`?: string;`
 `}`
 </pre>
 
@@ -264,5 +265,21 @@ The Client Agent that started the conversation.
 `awaitingReply`
 
 Whether the last allowed message is the Client Agent’s.
+
+</div>
+
+<div className="reference-member" id="conversationstate-activeinstances">
+
+`activeInstances`
+
+The instance under way for each norm, by the norm's name.
+
+</div>
+
+<div className="reference-member" id="conversationstate-cursor">
+
+`cursor`
+
+The last event this state includes.
 
 </div>

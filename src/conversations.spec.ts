@@ -27,8 +27,8 @@ const documents = [MESSAGE_NORM_DOCUMENT, ...twoNorms];
 
 /** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
-  check: (sent) => {
-    switch (sent.message.fields.text) {
+  check: (message) => {
+    switch (message.content.text) {
       case "failing":
         return Effect.fail("PRIVATE cause");
       case "refused":
@@ -202,7 +202,7 @@ const submit = (
   );
 
 it.prop(
-  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, and keeps nothing of a message it could not check",
+  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, and shows no one a message it could not check",
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {
@@ -350,12 +350,12 @@ it("reports the cursor of the last event in the store", () =>
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
     const first = yield* store.readPage();
-    expect(yield* conversations.latest).toBe(first.cursor);
+    expect(yield* conversations.lastCursor).toBe(first.cursor);
 
     yield* conversations.close(conversationId, message.sender);
     const last = yield* store.readPage();
     expect(last.cursor).not.toBe(first.cursor);
-    expect(yield* conversations.latest).toBe(last.cursor);
+    expect(yield* conversations.lastCursor).toBe(last.cursor);
   }));
 
 it.prop(

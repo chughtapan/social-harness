@@ -1,13 +1,14 @@
 /** @file Monitoring observes each message together with its firewall result. */
 
 import { Effect, Schema } from "effect";
-import type { EventStore } from "../database.js";
-import type { AgentCard, ConversationId } from "../messages.js";
-import {
-  type BaseEvent,
-  checkedMessage,
-  type ConversationMessageEvent,
-} from "../events.js";
+import type {
+  ConversationMessageEvent,
+  EventStore,
+  StoredEvent,
+} from "../database.js";
+import type { AgentCard } from "../identity.js";
+import type { ConversationId } from "../messages.js";
+import { isFirewallEvent } from "../firewall.js";
 import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
 import {
   type CheckedMessage,
@@ -50,11 +51,12 @@ export function createObservationReader(
     clients: new Map(),
     activeInstances: new Set(),
   };
-  return Effect.fnUntraced(function* (event: BaseEvent, infers: boolean) {
-    const checked = checkedMessage(event);
-    if (checked === undefined) {
+  return Effect.fnUntraced(function* (event: StoredEvent, infers: boolean) {
+    const { messageEvent } = event;
+    if (!isFirewallEvent(event) || messageEvent === undefined) {
       return [];
     }
+    const checked = { ...event, messageEvent };
     const inferredTypes =
       inference &&
       (yield* readInferredTypes(store, inference, checked, infers));
@@ -77,7 +79,7 @@ function observationsFrom(
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
   const { clients } = state;
-  const sent = checked.sent.event;
+  const sent = checked.messageEvent;
   const { conversationId, message } = sent;
   const knownClient = clients.get(conversationId);
   const client = knownClient ?? message.sender;

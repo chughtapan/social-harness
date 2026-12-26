@@ -24,12 +24,14 @@ import type { NormsSkill } from "../../norms/index.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
+  ConversationEvent,
   type Conversations,
+  cursorSchema,
   MAXIMUM_WAIT_SECONDS,
+  PAGE_SIZE,
 } from "../../conversations.js";
-import { ConversationEvent, cursorSchema, PAGE_SIZE } from "../../events.js";
+import { AgentCard } from "../../identity.js";
 import {
-  AgentCard,
   ConversationId,
   MessageFields,
   newConversationId,
@@ -265,7 +267,7 @@ function checkSubscription(
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
     if (cursor === null) {
-      const latest = yield* conversations.latest;
+      const latest = yield* conversations.lastCursor;
       return { events: [], cursor: latest, hasMore: false };
     }
     return yield* readEventResult(
@@ -284,16 +286,18 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
   input: ReadInput,
   maxEvents: number,
 ) {
-  const limit = Math.min(maxEvents, PAGE_SIZE);
-  const page = yield* conversations.readEvents(reader, input, limit);
-  const events = page.entries.map(({ cursor: eventId, ...data }) => {
+  const page = yield* conversations.readEvents(reader, input);
+  // A subscriber may ask for fewer events than a page holds.
+  const kept = page.entries.slice(0, maxEvents);
+  const cut = kept.length < page.entries.length;
+  const events = kept.map(({ cursor: eventId, ...data }) => {
     const timestamp = new Date(data.timestamp).toISOString();
     return { eventId, timestamp, data };
   });
   return {
     events,
-    cursor: page.cursor,
-    hasMore: page.hasMore,
+    cursor: cut ? (kept.at(-1)?.cursor ?? input.cursor ?? "0") : page.cursor,
+    hasMore: cut || page.hasMore,
   } satisfies EventResult<ConversationEvent>;
 });
 

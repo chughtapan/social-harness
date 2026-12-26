@@ -1,13 +1,18 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
 import { Clock, Effect, Schema } from "effect";
-import type { EventStore } from "../database.js";
+import type {
+  ConversationMessageEvent,
+  EventStore,
+  StoredEvent,
+  WithCursor,
+} from "../database.js";
 import type {
   DecisionProvider,
   DecisionProviderError,
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
-import { type BaseEvent, checkedMessage, type WithCursor } from "../events.js";
+import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
 import { type CompiledNorm, isSay, MessageTypeRef } from "../norms/index.js";
 
 const isInferredTypes = Schema.is(
@@ -29,12 +34,12 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   checked: CheckedMessage,
   infers: boolean,
 ) {
-  const { conversationId, sent, type } = checked;
-  if (type === "blocked" || !isSay(sent.event.message.fields)) {
+  const { conversationId, messageEvent, type } = checked;
+  if (type === "blocked" || !isSay(messageEvent.message.fields)) {
     return undefined;
   }
   const events = yield* readConversation(store, conversationId);
-  const stored = storedTypes(events, sent.cursor);
+  const stored = storedTypes(events, messageEvent.cursor);
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
@@ -43,7 +48,9 @@ export const readInferredTypes = Effect.fnUntraced(function* (
 });
 
 /** A stored message with its firewall result. */
-export type CheckedMessage = NonNullable<ReturnType<typeof checkedMessage>>;
+export type CheckedMessage = FirewallEvent & {
+  readonly messageEvent: WithCursor<ConversationMessageEvent>;
+};
 
 /** What monitoring needs to infer message types. */
 export interface TypeInferenceSettings {
@@ -61,19 +68,19 @@ const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
 ) {
-  const events: Array<WithCursor<BaseEvent>> = [];
-  let after: string | undefined;
+  const events: StoredEvent[] = [];
+  let cursor: string | undefined;
   for (;;) {
-    const page = yield* store.readPage({ conversationId, after });
+    const page = yield* store.readPage({ conversationId, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {
       return events;
     }
-    after = page.cursor;
+    cursor = page.cursor;
   }
 });
 
-type StoredEvents = ReadonlyArray<WithCursor<BaseEvent>>;
+type StoredEvents = readonly StoredEvent[];
 
 /** The types first stored for the message at the cursor, if any are. */
 function storedTypes(events: StoredEvents, messageCursor: string) {
@@ -86,13 +93,13 @@ function storedTypes(events: StoredEvents, messageCursor: string) {
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
-  { conversationId, msgId, sent }: CheckedMessage,
+  { conversationId, msgId, messageEvent }: CheckedMessage,
   events: StoredEvents,
 ) {
   const messageTypes = yield* askMessageTypes(
     inference,
-    sent.event.message,
-    conversationThrough(events, sent.cursor),
+    messageEvent.message,
+    conversationThrough(events, messageEvent.cursor),
   );
   const timestamp = yield* Clock.currentTimeMillis;
   const inferred = {
@@ -100,7 +107,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
     conversationId,
     timestamp,
     msgId,
-    messageCursor: sent.cursor,
+    messageCursor: messageEvent.cursor,
     messageTypes,
   };
   yield* store.append([inferred]);
@@ -116,15 +123,15 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 function conversationThrough(events: StoredEvents, last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {
-    const checked = checkedMessage(event);
-    if (checked?.type !== "allowed") {
+    const { messageEvent } = event;
+    if (!isFirewallEvent(event) || event.type !== "allowed" || !messageEvent) {
       continue;
     }
-    const { message } = checked.sent.event;
+    const { message } = messageEvent;
     const { fields } = message;
     const text = isSay(fields) ? fields.text : JSON.stringify(fields);
     entries.push({ sender: senderRole(message), text });
-    if (checked.sent.cursor === last) {
+    if (messageEvent.cursor === last) {
       break;
     }
   }
