@@ -3,12 +3,26 @@
  * plain text.
  */
 import { Schema } from "effect";
+import { MessageTypeName, type Norm, NormName } from "./norm.js";
 
-/** The document of the built-in `message` norm. */
-export const MESSAGE_NORM_DOCUMENT = `(norm message :description "Either agent can send a text message.")
-(message say :sender either
-  (field text :type string)
-  (effect (start-instance) (end-instance)))`;
+/** The built-in `message` norm. */
+export const MESSAGE_NORM: Norm = {
+  name: NormName.make("message"),
+  description: "Either agent can send a text message.",
+  messageTypes: [
+    {
+      name: MessageTypeName.make("say"),
+      sender: "either",
+      fieldsSchema: {
+        type: "object",
+        properties: { text: { type: "string" } },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      effect: { startInstance: true, endInstance: true },
+    },
+  ],
+};
 
 const Say = Schema.Struct({
   norm: Schema.Literal("message"),

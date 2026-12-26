@@ -19,7 +19,7 @@ import {
 } from "effect";
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
-import { MESSAGE_NORM_DOCUMENT, normsSkill, parseNorm } from "./norms/index.js";
+import { MESSAGE_NORM, normsSkill, parseNorm } from "./norms/index.js";
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -122,15 +122,26 @@ export class Settings extends Context.Tag("Settings")<
 const loadSettings = Effect.fn("loadSettings")(function* () {
   const server: ServerVariables = yield* read(serverEnvironment);
   const path = server.SHARNESS_DIRECTORY;
-  const { normDocuments, ...directory }: DirectoryContents =
+  const { normFiles, ...directory }: DirectoryContents =
     path === undefined
-      ? { normDocuments: [] }
+      ? { normFiles: [] }
       : yield* readDirectory(resolve(path));
-  const builtIn = server.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM_DOCUMENT] : [];
-  const norms = yield* Effect.mapError(
-    parseDocuments([...builtIn, ...normDocuments]),
+  const builtIn = server.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM] : [];
+  const parsed = yield* Effect.mapError(
+    Either.all(normFiles.map(parseNorm)),
     (reason) => settingsError(`The norms are invalid: ${reason}`),
   );
+  const norms = [...builtIn, ...parsed];
+  if (norms.length === 0) {
+    return yield* settingsError("The norms are invalid: there is no norm");
+  }
+  const names = norms.map((norm) => norm.name);
+  const repeated = names.find((name, index) => names.indexOf(name) !== index);
+  if (repeated !== undefined) {
+    return yield* settingsError(
+      `The norms are invalid: two norms are named ${repeated}`,
+    );
+  }
   const decisionProvider = yield* readDecisionProvider();
   if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
     return yield* settingsError(
@@ -165,22 +176,6 @@ export function startupError(error: string | ConfigError.ConfigError) {
 }
 
 /** A startup failure that says `message`. */
-/** Parses the norm documents of the server, in order. Fails if one has an error, there is none, or two name the same norm. */
-function parseDocuments(documents: readonly string[]) {
-  return Either.gen(function* () {
-    const norms = yield* Either.all(documents.map(parseNorm));
-    if (norms.length === 0) {
-      return yield* Either.left("there is no norm document");
-    }
-    const names = norms.map((norm) => norm.name);
-    const repeated = names.find((name, index) => names.indexOf(name) !== index);
-    if (repeated !== undefined) {
-      return yield* Either.left(`two documents name the norm ${repeated}`);
-    }
-    return norms;
-  });
-}
-
 function settingsError(message: string) {
   return new SettingsError({ message });
 }
@@ -193,7 +188,7 @@ function read<A>(variables: Config.Config<A>) {
 /** What the daemon read from its directory. */
 interface DirectoryContents {
   /** The texts of the `.lisp` files in `norms`, in file name order. */
-  readonly normDocuments: readonly string[];
+  readonly normFiles: readonly string[];
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
   readonly signatures?: typeof signatureSettings.Type;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
@@ -201,7 +196,7 @@ interface DirectoryContents {
 }
 
 /**
- * Reads the norm documents in `norms`, the signatures in `signatures` and the
+ * Reads the norm files in `norms`, the signatures in `signatures` and the
  * revision in `REVISION`.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
@@ -213,7 +208,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const documents = yield* Effect.mapError(
+  const normFiles = yield* Effect.mapError(
     readFiles(join(directory, "norms"), ".lisp"),
     invalidDirectory("norms"),
   );
@@ -222,7 +217,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
     invalidDirectory("signatures"),
   );
   const contents: DirectoryContents = {
-    normDocuments: [...(documents?.values() ?? [])],
+    normFiles: [...(normFiles?.values() ?? [])],
     signatures,
     revision: revision === "" ? undefined : revision,
   };
@@ -265,12 +260,12 @@ function invalidDirectory(name: string) {
 /** Decodes each `.json` file as the signature its file name names. */
 function readSignatures(directory: string) {
   return Effect.gen(function* () {
-    const documents = yield* readFiles(directory, ".json");
-    if (documents === undefined) {
+    const files = yield* readFiles(directory, ".json");
+    if (files === undefined) {
       return undefined;
     }
     const signatures = new Map<string, unknown>();
-    for (const [name, text] of documents) {
+    for (const [name, text] of files) {
       signatures.set(name, yield* parseJson(text));
     }
     return yield* decodeSignatures(Object.fromEntries(signatures));

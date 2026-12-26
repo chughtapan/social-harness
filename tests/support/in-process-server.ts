@@ -9,17 +9,13 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect, Either } from "effect";
+import { Effect } from "effect";
 import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { createConversations } from "../../src/conversations.js";
 import { createEventStore } from "../../src/database.js";
-import {
-  MESSAGE_NORM_DOCUMENT,
-  normsSkill,
-  parseNorm,
-} from "../../src/norms/index.js";
+import { MESSAGE_NORM, type Norm, normsSkill } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
@@ -30,8 +26,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 
 /** What a test replaces in the server it opens. */
 export interface InProcessServerOptions {
-  /** The norm documents of the server. The built-in `message` norm without them. */
-  readonly documents?: readonly string[];
+  /** The norms of the server. The built-in `message` norm without them. */
+  readonly norms?: readonly Norm[];
   readonly firewall?: FirewallRule;
 }
 
@@ -43,10 +39,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const store = yield* createEventStore().pipe(
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
-  const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
-  const norms = documents.map((document) =>
-    Either.getOrThrow(parseNorm(document)),
-  );
+  const norms = options.norms ?? [MESSAGE_NORM];
   const skill = normsSkill(norms);
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* createConversations(store, norms, rules);

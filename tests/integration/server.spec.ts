@@ -21,7 +21,7 @@ import {
 
 /** Each trace starts one server, and some of them start it more than once. */
 
-/** A norm document with a described string field, which needs a decision provider. */
+/** A norm with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)
 (message ask :sender client
   (field question :type string :description "One polite question.")
@@ -64,8 +64,8 @@ it(
         ],
         [{ SHARNESS_INFER_MESSAGE_TYPES: "true" }, "infers message types"],
         [directory("broken"), "The norms are invalid"],
-        [directory("repeated"), "two documents name the norm ping"],
-        [{ SHARNESS_PLAIN_TEXT: "false" }, "no norm document"],
+        [directory("repeated"), "two norms are named ping"],
+        [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
         [directory("unsigned"), "signatures directory"],
       ];
       for (const [changes, said] of refusals) {

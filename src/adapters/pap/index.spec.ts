@@ -1,7 +1,7 @@
 /** @file What docs/adapters/pap.md says of messages and norm discovery, as a personal agent and the Server Agent observe it. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Schema } from "effect";
+import { Effect, Either, FastCheck as fc, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import {
@@ -16,15 +16,17 @@ import {
   POPPY_URL,
   text,
 } from "../../../tests/support/in-process-poppy.js";
-import { MESSAGE_NORM_DOCUMENT } from "../../norms/index.js";
+import { MESSAGE_NORM, parseNorm } from "../../norms/index.js";
 
-const documents = [
-  MESSAGE_NORM_DOCUMENT,
-  `(norm booking :description "Ask for a day.")
+const norms = [
+  MESSAGE_NORM,
+  Either.getOrThrow(
+    parseNorm(`(norm booking :description "Ask for a day.")
 (message ask :sender either
   (field day :type string)
   (field seats :type integer :optional true)
-  (effect (start-instance) (end-instance)))`,
+  (effect (start-instance) (end-instance)))`),
+  ),
 ];
 
 const words = fc.string({ minLength: 1, maxLength: 40 });
@@ -55,7 +57,7 @@ it.prop(
   ],
   ([messages]) =>
     Effect.gen(function* () {
-      const { call, alice } = yield* inProcessPoppy({ documents });
+      const { call, alice } = yield* inProcessPoppy({ norms });
       for (const [index, { author, ...content }] of messages.entries()) {
         const { status, body } = yield* call("POST", "/conversations", {
           body: {
@@ -159,7 +161,7 @@ it("ends the events of a conversation that either agent closes, and refuses more
 
 it("lists the norms skill in the tasks response, with the digest of the skill it serves", () =>
   Effect.gen(function* () {
-    const { send, endpoint } = yield* inProcessPoppy({ documents });
+    const { send, endpoint } = yield* inProcessPoppy({ norms });
     const tasks = yield* send(new Request(`${POPPY_URL}/tasks`));
     const {
       skill_index: {

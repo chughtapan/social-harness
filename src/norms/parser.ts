@@ -1,6 +1,6 @@
 /**
- * @file Parses a norm document into a norm: reads the text of the document,
- * then checks that the norm is well formed.
+ * @file Parses the text of a norm into a norm: reads the text, then checks
+ * that the norm is well formed.
  *
  * The well-formedness checks work on the norm, not on its text. They guarantee
  * that every fact and field a message type names exists, that every
@@ -99,12 +99,12 @@ const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
 /**
- * Parses a norm document: one `norm` clause followed by one `message` clause
- * per message type. Fails with the first error in the document or the norm.
+ * Parses the text of a norm: one `norm` clause followed by one `message`
+ * clause per message type. Fails with the first error in the text or the norm.
  */
-export function parseNorm(document: string): OrError<Norm> {
+export function parseNorm(text: string): OrError<Norm> {
   return Either.gen(function* () {
-    const expressions = yield* readSExpressions(document);
+    const expressions = yield* readSExpressions(text);
     const clauses = yield* Either.all(expressions.map(parseClause));
     const [header, ...body] = clauses;
     if (
@@ -112,7 +112,7 @@ export function parseNorm(document: string): OrError<Norm> {
       body.some(({ firstWord }) => firstWord !== "message")
     ) {
       return yield* Either.left(
-        "A document starts with one norm declaration followed by message declarations.",
+        "A norm starts with one norm declaration followed by message declarations.",
       );
     }
     const node = yield* parseNode(header);
@@ -132,7 +132,7 @@ export function parseNorm(document: string): OrError<Norm> {
   });
 }
 
-/** A value, or the error that kept the document from giving one. */
+/** A value, or the error that kept the text from giving one. */
 type OrError<A> = Either.Either<A, string>;
 
 /**
@@ -814,7 +814,7 @@ function acceptToken(
  * Returns the first error in the norm, if any. In a well-formed norm each
  * message type is declared once, at least one starts an instance and one ends
  * it, every one is well formed, and all that set a fact give it the same type
- * of value. An error never quotes the document.
+ * of value. An error never quotes the text.
  */
 function normError(messageTypes: readonly MessageType[]): string | undefined {
   const names = messageTypes.map(({ name }) => name);

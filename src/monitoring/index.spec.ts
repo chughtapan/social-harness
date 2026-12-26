@@ -22,7 +22,7 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
-import { MESSAGE_NORM_DOCUMENT, type Norm, parseNorm } from "../norms/index.js";
+import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import {
   signatureSettings,
   startMonitoring,
@@ -217,7 +217,7 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-const plainText = [Either.getOrThrow(parseNorm(MESSAGE_NORM_DOCUMENT))];
+const plainText = [MESSAGE_NORM];
 
 const booking = [
   Either.getOrThrow(
