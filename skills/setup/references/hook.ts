@@ -26,10 +26,6 @@
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
  *   `POST /pap/messages` and `GET /pap/tasks`.
- * - `SHARNESS_UNAVAILABLE` says what happens to a message when `sharness`
- *   cannot be reached, does not answer in ten seconds or answers with an
- *   error. `refuse`, the default, keeps the message back and answers with a
- *   fixed text. `deliver` lets the message through unchecked.
  *
  * A blocked client message does not reach the Server Agent. The Client Agent
  * receives the feedback as the reply, recorded in the conversation like any
@@ -37,7 +33,9 @@
  * The Server Agent receives the same turn again, with the feedback and the
  * client message as its text, and answers once more. When that answer is
  * blocked too, the Client Agent receives `UNANSWERED`. An allowed message
- * passes as it is.
+ * passes as it is. A message is kept back when `sharness` cannot be reached,
+ * does not answer in ten seconds or answers with an error: the Client Agent
+ * receives `UNCHECKED` for its own message and `UNANSWERED` for a reply.
  *
  * Each message is sent once, with the `iss`, `sub` and `agent_id` of the
  * Session JWT that the SDK verified for the request, and with the PAP
@@ -94,7 +92,7 @@ const DISCOVERY_PATH = "/.well-known/poppy.json";
 const SKILLS_PATH = "/pap/skills/";
 
 /** The response header that says the PAP Server sends its own messages to `sharness`. */
-export const CHECKED_HEADER = "sharness-checked";
+const CHECKED_HEADER = "sharness-checked";
 
 /** The reply a Client Agent receives when no reply of the Server Agent can be delivered. */
 export const UNANSWERED = "The agent could not answer this message.";
@@ -103,15 +101,13 @@ export const UNANSWERED = "The agent could not answer this message.";
 export const UNCHECKED =
   "This message could not be checked. Send it again later.";
 
-/** What the hook needs to send checks and to act on a check that fails. */
+/** What the hook needs to reach `sharness`. */
 export interface HookOptions {
-  /** The URL of Social Harness. */
+  /** The URL of `sharness`. */
   readonly sharnessUrl: string;
   /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
   readonly apiKey: string;
-  /** What happens to a message that could not be checked. */
-  readonly whenUnavailable: "refuse" | "deliver";
-  /** Sends a request to Social Harness. */
+  /** Sends a request to `sharness`. */
   readonly send: (request: Request) => Promise<Response>;
   /** Records one line about a request `sharness` did not answer as expected. */
   readonly log: (line: string) => void;
@@ -121,14 +117,19 @@ export interface HookOptions {
 export interface Hook {
   /** An agent that answers with `inner` and checks each message on the way in and out. */
   readonly agent: (inner: CompanyAgent) => CompanyAgent;
-  /** `service`, with each request's sender and ID kept for the agent while the request is handled, and with the norms skill in what it lists. */
+  /** `service` itself, which from then on keeps each request's sender and ID for the agent, lists the norms skill and marks each response. */
   readonly service: (service: CompanyService) => CompanyService;
 }
 
 /** The hook for `options`, or for what the environment variables describe. */
 export function enforcement(given?: HookOptions): Hook {
-  const options = given ?? fromEnvironment();
-  const posted = new AsyncLocalStorage<Posted>();
+  const options = given ?? {
+    sharnessUrl: setting("SHARNESS_URL"),
+    apiKey: setting("SHARNESS_PAP_API_KEY"),
+    send: fetch,
+    log: console.error,
+  };
+  const posted = new AsyncLocalStorage<Posted | undefined>();
   const lines = new Map<string, Promise<unknown>>();
   return {
     agent: (inner) => ({
@@ -138,16 +139,15 @@ export function enforcement(given?: HookOptions): Hook {
         ),
     }),
     service: (service) => {
-      const handle = async (request: CompanyRequest) => {
+      const handle = service.handle.bind(service);
+      service.handle = async (request) => {
         const { pathname } = new URL(request.url);
         const reads = request.method === "GET";
         if (reads && pathname.startsWith(SKILLS_PATH)) {
           return marked(await skillText(options, pathname));
         }
         const message = postedMessage(request);
-        const response = await (message === undefined
-          ? service.handle(request)
-          : posted.run(message, () => service.handle(request)));
+        const response = await posted.run(message, () => handle(request));
         const { tasksEndpoint } = service.config;
         return marked(
           reads
@@ -155,21 +155,19 @@ export function enforcement(given?: HookOptions): Hook {
             : response,
         );
       };
-      return new Proxy(service, {
-        get: (target, name) => {
-          // The service reads its private fields, so its members run on the service itself.
-          const member: unknown = Reflect.get(target, name, target);
-          if (name === "handle") {
-            return handle;
-          }
-          return typeof member === "function"
-            ? (...given: unknown[]): unknown =>
-                Reflect.apply(member, target, given)
-            : member;
-        },
-      });
+      return service;
     },
   };
+}
+
+/** The value of the environment variable `name`. The process stops when it is not set. */
+function setting(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value === "") {
+    console.error(`Set ${name}. The top of hook.ts says what it holds.`);
+    process.exit(1);
+  }
+  return value;
 }
 
 /** Who sent the client message of the request being handled, and the request's ID. */
@@ -182,19 +180,15 @@ interface Posted {
 type Sender = Readonly<Record<string, string>>;
 
 /**
- * What a `POST` says about its client message, or nothing when it carries no
- * Session JWT or no request ID. The SDK verifies the Session before it calls
- * the agent, so the agent reads only a verified sender.
+ * What a request says about its client message, or nothing when it carries
+ * no Session JWT or no request ID. The SDK verifies the Session before it
+ * calls the agent, so the agent reads only a verified sender.
  */
 function postedMessage(request: CompanyRequest): Posted | undefined {
-  if (request.method !== "POST" || request.body === undefined) {
-    return undefined;
-  }
   const session = request.headers["poppy-session"] ?? "";
-  const claims = parsed(
-    Buffer.from(session.split(".")[1] ?? "", "base64url").toString(),
-  );
-  const body = parsed(Buffer.from(request.body).toString());
+  const payload = session.split(".")[1] ?? "";
+  const claims = parsed(Buffer.from(payload, "base64url").toString());
+  const body = parsed(Buffer.from(request.body ?? "").toString());
   if (!isObject(claims) || !isObject(body) || typeof body.id !== "string") {
     return undefined;
   }
@@ -279,42 +273,49 @@ interface SkillIndex extends JsonObject {
   readonly skills: readonly unknown[];
 }
 
-/**
- * The skill index `sharness` returns from `GET /pap/tasks`, or nothing when
- * it does not answer with one, which is logged in one line.
- */
-async function sharnessSkills(
-  options: HookOptions,
-): Promise<SkillIndex | undefined> {
+/** The skill index `sharness` returns from `GET /pap/tasks`, or nothing when it does not answer with one. */
+function sharnessSkills(options: HookOptions): Promise<SkillIndex | undefined> {
   const request = new Request(new URL("/pap/tasks", options.sharnessUrl), {
     headers: { authorization: `Bearer ${options.apiKey}` },
     signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
   });
-  const listed = await options.send(request).then(
-    async (response) => {
-      const body = parsed(await response.text());
-      const index = isObject(body) ? skillIndex(body.skill_index) : undefined;
-      return response.ok && index !== undefined
-        ? index
-        : `answered ${response.status}`;
-    },
-    (error: unknown) =>
-      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-  );
-  if (typeof listed !== "string") {
-    return listed;
-  }
-  options.log(`Social Harness ${listed} for the skills it lists`);
-  return undefined;
+  const read = async (response: Response) => {
+    const body = parsed(await response.text());
+    const index = isObject(body) ? body.skill_index : undefined;
+    if (!isObject(index) || !Array.isArray(index.skills)) {
+      return `answered ${response.status}`;
+    }
+    const skills: readonly unknown[] = index.skills;
+    return { ...index, skills };
+  };
+  return askSharness(options, request, "the skills it lists", read);
 }
 
-/** `index` as a skill index, or nothing when it is not one. */
-function skillIndex(index: unknown): SkillIndex | undefined {
-  if (!isObject(index) || !Array.isArray(index.skills)) {
-    return undefined;
+/**
+ * What `read` finds in the response of `sharness` to `request`. A request
+ * that fails or is refused, and a response `read` describes instead,
+ * resolves to nothing and is logged in one line that ends with `subject`.
+ */
+async function askSharness<Found extends object>(
+  options: HookOptions,
+  request: Request,
+  subject: string,
+  read: (response: Response) => Promise<Found | string>,
+): Promise<Found | undefined> {
+  const found = await options
+    .send(request)
+    .then((response) =>
+      response.ok ? read(response) : `answered ${response.status}`,
+    )
+    .catch(
+      (error: unknown) =>
+        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  if (typeof found !== "string") {
+    return found;
   }
-  const skills: readonly unknown[] = index.skills;
-  return { ...index, skills };
+  options.log(`Social Harness ${found} for ${subject}`);
+  return undefined;
 }
 
 /** Runs `task` after every task already waiting for the same conversation, and resolves to its result. */
@@ -348,15 +349,15 @@ async function answer(
   const { conversationId } = turn;
   const message = contentOf(turn);
   if (message !== undefined) {
-    const result =
-      posted === undefined
-        ? unidentified(options, conversationId)
-        : await check(options, { conversationId, ...posted, message });
-    if (result.type === "blocked") {
-      return [{ text: result.feedback.join("\n") }];
+    if (posted === undefined) {
+      options.log(
+        `A message in conversation ${conversationId} reached the agent outside a request the hook's service handled`,
+      );
     }
-    if (result.type === "unavailable" && options.whenUnavailable === "refuse") {
-      return [{ text: UNCHECKED }];
+    const result =
+      posted && (await check(options, { conversationId, ...posted, message }));
+    if (result?.type !== "allowed") {
+      return [{ text: result?.feedback.join("\n") ?? UNCHECKED }];
     }
   }
   const first = await checkReplies(
@@ -378,14 +379,6 @@ async function answer(
   const complete =
     first.complete && second.complete && second.feedback.length === 0;
   return complete ? delivered : [...delivered, { text: UNANSWERED }];
-}
-
-/** The result for a client message whose request named no sender, which is logged in one line. */
-function unidentified(options: HookOptions, conversationId: string): Result {
-  options.log(
-    `A message in conversation ${conversationId} reached the agent outside a request the hook's service handled`,
-  );
-  return { type: "unavailable" };
 }
 
 /** `turn` as the agent receives it after `feedback` blocked its reply. */
@@ -420,24 +413,23 @@ async function checkReplies(
   let complete = true;
   for (const reply of replies) {
     const message = contentOf(reply);
-    const result: Result =
-      message === undefined
-        ? { type: "allowed" }
-        : await check(options, {
-            conversationId,
-            id: `reply_${randomUUID()}`,
-            sender: "server",
-            message,
-          });
-    if (result.type === "blocked") {
-      feedback.push(...result.feedback);
-    } else if (
-      result.type === "allowed" ||
-      options.whenUnavailable === "deliver"
-    ) {
+    if (message === undefined) {
       delivered.push(reply);
-    } else {
+      continue;
+    }
+    const submission: Submission = {
+      conversationId,
+      id: `reply_${randomUUID()}`,
+      sender: "server",
+      message,
+    };
+    const result = await check(options, submission);
+    if (result === undefined) {
       complete = false;
+    } else if (result.type === "blocked") {
+      feedback.push(...result.feedback);
+    } else {
+      delivered.push(reply);
     }
   }
   return { delivered, feedback, complete };
@@ -445,7 +437,7 @@ async function checkReplies(
 
 type JsonObject = Readonly<Record<string, unknown>>;
 
-/** What a PAP message says, as Social Harness accepts it. */
+/** What a PAP message says, as `sharness` accepts it. */
 type Content = { readonly text: string } | { readonly data: JsonObject };
 
 /** The text of a turn or a reply, or its data when it has no text, or nothing when it has neither. */
@@ -456,12 +448,6 @@ function contentOf(message: Turn | Reply): Content | undefined {
   return message.data === undefined ? undefined : { data: message.data };
 }
 
-/** What `sharness` decided about a message, or that it decided nothing. */
-type Result =
-  | { readonly type: "allowed" }
-  | { readonly type: "blocked"; readonly feedback: readonly string[] }
-  | { readonly type: "unavailable" };
-
 /** The body of one `POST /pap/messages` request. */
 interface Submission {
   readonly conversationId: string;
@@ -470,11 +456,16 @@ interface Submission {
   readonly message: Content;
 }
 
-/** Sends `sharness` one message and resolves to the result. A check that fails is logged in one line. */
-async function check(
+/** What `sharness` decided about a message. */
+type Result =
+  | { readonly type: "allowed" }
+  | { readonly type: "blocked"; readonly feedback: readonly string[] };
+
+/** Sends `sharness` one message and resolves to the result, or to nothing when it sent none. */
+function check(
   options: HookOptions,
   submission: Submission,
-): Promise<Result> {
+): Promise<Result | undefined> {
   const request = new Request(new URL("/pap/messages", options.sharnessUrl), {
     method: "POST",
     headers: {
@@ -484,24 +475,10 @@ async function check(
     body: JSON.stringify(submission),
     signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
-  const result = await options
-    .send(request)
-    .then(async (response) =>
-      response.ok
-        ? (resultOf(parsed(await response.text())) ?? "sent no result")
-        : `answered ${response.status}`,
-    )
-    .catch(
-      (error: unknown) =>
-        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  if (typeof result !== "string") {
-    return result;
-  }
-  options.log(
-    `Social Harness ${result} for message ${submission.id} in conversation ${submission.conversationId}`,
-  );
-  return { type: "unavailable" };
+  const subject = `message ${submission.id} in conversation ${submission.conversationId}`;
+  const read = async (response: Response) =>
+    resultOf(parsed(await response.text())) ?? "sent no result";
+  return askSharness(options, request, subject, read);
 }
 
 /** The result in the body of a response from `sharness`, or nothing when the body holds none. */
@@ -532,32 +509,4 @@ function parsed(text: string): unknown {
 
 function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** The options that the environment variables describe, with the checks sent by `fetch`. */
-function fromEnvironment(): HookOptions {
-  const whenUnavailable = process.env.SHARNESS_UNAVAILABLE ?? "refuse";
-  if (whenUnavailable !== "refuse" && whenUnavailable !== "deliver") {
-    console.error(
-      "Set SHARNESS_UNAVAILABLE to refuse or deliver. The top of hook.ts says what it holds.",
-    );
-    process.exit(1);
-  }
-  return {
-    sharnessUrl: setting("SHARNESS_URL"),
-    apiKey: setting("SHARNESS_PAP_API_KEY"),
-    whenUnavailable,
-    send: (request) => fetch(request),
-    log: console.error,
-  };
-}
-
-/** The value of the environment variable `name`. The process stops when it is not set. */
-function setting(name: string): string {
-  const value = process.env[name];
-  if (value === undefined || value === "") {
-    console.error(`Set ${name}. The top of hook.ts says what it holds.`);
-    process.exit(1);
-  }
-  return value;
 }

@@ -49,10 +49,10 @@
  * `tasks` beside the conversations endpoint, `/poppy/tasks` for
  * `/poppy/conversations`, with those skills alone, without verifying the
  * Session, and names that endpoint as `tasks.endpoint` in the `poppy.json` it
- * returns. It sends each `GET` under `/pap/skills/` to
- * `sharness`, which serves the skill's text there, so that path must reach
- * the proxy at the public address. When `sharness` does not answer with its
- * skills, the Client Agent receives the PAP Server's own tasks response and
+ * returns. It sends each `GET` under `/pap/skills/` to `sharness`, which
+ * serves the skill's text there, so that path must reach the proxy at the
+ * public address. When `sharness` does not answer with its skills in three
+ * seconds, the Client Agent receives the PAP Server's own tasks response and
  * one line is logged. A PAP Server with the hook lists the norms skill
  * itself, so the proxy changes neither document in a marked response.
  *
@@ -71,10 +71,10 @@ import { request as httpsRequest } from "node:https";
 /** How many copied message IDs the proxy remembers. */
 const COPIED_LIMIT = 100_000;
 
-/** How long Social Harness has to answer one copy. */
+/** How long `sharness` has to answer one copy. */
 const COPY_TIMEOUT_MS = 10_000;
 
-/** How long Social Harness has to list its skills or to return the text of one. */
+/** How long `sharness` has to list its skills or to return the text of one. */
 const SKILL_TIMEOUT_MS = 3000;
 
 /** The response header of a PAP Server that sends its own messages to `sharness`. */
@@ -108,28 +108,21 @@ export interface ProxyOptions {
   readonly upstream: string;
   /** The path of the conversations endpoint. */
   readonly conversationsPath: string;
-  /** The URL of Social Harness. */
+  /** The URL of `sharness`. */
   readonly sharnessUrl: string;
   /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
   readonly apiKey: string;
   /** Sends a request to the PAP Server. */
   readonly sendUpstream: Send;
-  /** Sends a request to Social Harness. */
+  /** Sends a request to `sharness`. */
   readonly sendSharness: Send;
-  /** How long Social Harness has to list its skills or to return the text of one, in milliseconds. */
-  readonly skillTimeoutMs: number;
-  /** Records one line about a request Social Harness did not answer as expected. */
+  /** Records one line about a request `sharness` did not answer as expected. */
   readonly log: (line: string) => void;
 }
 
 /** A shadow proxy: answers each request with the PAP Server's own response. */
 export function shadowProxy(options: ProxyOptions): Send {
-  const proxy: Proxy = {
-    ...options,
-    copied: new Set(),
-    queues: new Map(),
-    discovered: {},
-  };
+  const proxy: Proxy = { ...options, copied: new Set(), queues: new Map() };
   return (request) => forward(proxy, request);
 }
 
@@ -159,38 +152,43 @@ export function sendOverHttp(request: Request): Promise<Response> {
   return promise;
 }
 
-/** A running shadow proxy: its options and the copies it has made or has waiting. */
+/** A running shadow proxy: its options and what it has learned and copied. */
 interface Proxy extends ProxyOptions {
   /** The conversation and message ID of each copy that arrived. */
   readonly copied: Set<string>;
   /** The last waiting copy of each conversation that has one. */
   readonly queues: Map<string, Promise<unknown>>;
-  /** What the PAP Server's last discovery document said. */
-  readonly discovered: { tasksPath?: string };
+  /** The path of the tasks endpoint, once a discovery document of the PAP Server has said where it is. */
+  tasksPath?: string;
 }
 
 /** Sends `request` to the PAP Server once and copies what it and the response carry. */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const route = conversationRoute(proxy.conversationsPath, url.pathname);
-  if (route === undefined) {
+  const base = proxy.conversationsPath.replace(/\/$/u, "");
+  if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) {
     return await forwardOutside(proxy, request, url);
   }
   const body = await request.arrayBuffer();
-  // Replies can be read only from a response that is not compressed.
-  const forwarded = upstreamRequest(proxy, request, body, true);
-  const { conversationId } = route;
-  const message = route.sendsMessage ? clientMessage(request, body) : undefined;
+  // A request that starts a conversation names none.
+  const [segment, ...action] = url.pathname
+    .slice(base.length)
+    .split("/")
+    .filter((part) => part !== "");
+  const conversationId =
+    segment === undefined ? undefined : decodeURIComponent(segment);
+  const posts = request.method === "POST";
+  const sendsMessage = segment === undefined || action.join() === "messages";
+  const message =
+    posts && sendsMessage ? clientMessage(request, body) : undefined;
   // A message to a known conversation takes its place in line before the
   // server sees it, so no reply to it can be copied first.
   const accepted = Promise.withResolvers<boolean>();
   if (message !== undefined && conversationId !== undefined) {
-    enqueue(proxy, conversationId, async () => {
-      if (await accepted.promise) {
-        await sendCopy(proxy, { conversationId, ...message });
-      }
-    });
+    copy(proxy, conversationId, message, accepted.promise);
   }
+  // Replies can be read only from a response that is not compressed.
+  const forwarded = upstreamRequest(proxy, request, url, body, true);
   const response = await proxy.sendUpstream(forwarded).catch(() => undefined);
   const copied = response?.ok === true && !response.headers.has(CHECKED_HEADER);
   accepted.resolve(copied);
@@ -202,21 +200,15 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
   }
   const copyEvents: CopyEvents = (events, named) => {
     const conversation = conversationId ?? named;
-    if (conversation === undefined) {
-      return;
-    }
     const opening = conversationId === undefined ? message : undefined;
-    const copies = [opening, ...events.map(serverReply)];
-    for (const copy of copies.filter((found) => found !== undefined)) {
-      enqueue(proxy, conversation, () =>
-        sendCopy(proxy, { conversationId: conversation, ...copy }),
-      );
+    for (const found of [opening, ...events.map(serverReply)]) {
+      if (conversation !== undefined && found !== undefined) {
+        copy(proxy, conversation, found);
+      }
     }
   };
   const type = response.headers.get("content-type") ?? "";
-  const watcher = type.includes("text/event-stream")
-    ? streamWatcher(copyEvents)
-    : pageWatcher(copyEvents);
+  const watcher = eventWatcher(type.includes("text/event-stream"), copyEvents);
   return passedBack(response, response.body.pipeThrough(watcher));
 }
 
@@ -231,17 +223,30 @@ async function forwardOutside(
   request: Request,
   url: URL,
 ): Promise<Response> {
-  const fetches = request.method === "GET" || request.method === "HEAD";
-  if (fetches && url.pathname.startsWith(SKILLS_PATH)) {
-    return await skillText(proxy, request.method, url.pathname);
-  }
   const reads = request.method === "GET";
+  if (
+    (reads || request.method === "HEAD") &&
+    url.pathname.startsWith(SKILLS_PATH)
+  ) {
+    const skill = new Request(new URL(url.pathname, proxy.sharnessUrl), {
+      method: request.method,
+      headers: { "accept-encoding": "identity" },
+      signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
+    });
+    return await proxy.sendSharness(skill).then(passedBack, unreachable);
+  }
   const discovers = reads && url.pathname === DISCOVERY_PATH;
   const lists =
-    reads && !discovers && url.pathname === (await tasksPath(proxy, url.host));
+    reads && !discovers && url.pathname === (await tasksPath(proxy, url));
   const body = await request.arrayBuffer();
-  // Skills can be added only to a response that is not compressed.
-  const forwarded = upstreamRequest(proxy, request, body, discovers || lists);
+  // A document can be changed only in a response that is not compressed.
+  const forwarded = upstreamRequest(
+    proxy,
+    request,
+    url,
+    body,
+    discovers || lists,
+  );
   const answered = await proxy
     .sendUpstream(forwarded)
     .then(passedBack, unreachable);
@@ -254,34 +259,17 @@ async function forwardOutside(
 /**
  * The path of the tasks endpoint: the one the PAP Server's last discovery
  * document named, or the path beside the conversations endpoint when it
- * named none. The proxy reads the document from the PAP Server, as `host`
- * serves it, when it has seen none.
+ * named none. The proxy reads the document from the PAP Server, as the host
+ * of `url` serves it, when it has seen none.
  */
-async function tasksPath(proxy: Proxy, host: string): Promise<string> {
-  if (proxy.discovered.tasksPath !== undefined) {
-    return proxy.discovered.tasksPath;
+async function tasksPath(proxy: Proxy, url: URL): Promise<string> {
+  if (proxy.tasksPath === undefined) {
+    const discovery = new URL(DISCOVERY_PATH, url);
+    const request = new Request(discovery, { headers: { host: url.host } });
+    const document = await forwardOutside(proxy, request, discovery);
+    await document.body?.cancel();
   }
-  const request = new Request(new URL(DISCOVERY_PATH, proxy.upstream), {
-    headers: { host, "accept-encoding": "identity" },
-  });
-  const document = await proxy.sendUpstream(request).then(
-    async (response) => (response.ok ? parsed(await response.text()) : null),
-    () => null,
-  );
-  const beside = besideConversations(proxy);
-  if (!isObject(document)) {
-    return beside;
-  }
-  proxy.discovered.tasksPath = namedTasksPath(document) ?? beside;
-  return proxy.discovered.tasksPath;
-}
-
-/** The path of the tasks endpoint a discovery document names, or nothing when it names none. */
-function namedTasksPath(document: JsonObject): string | undefined {
-  const endpoint = isObject(document.tasks) ? document.tasks.endpoint : null;
-  return typeof endpoint === "string" && URL.canParse(endpoint)
-    ? new URL(endpoint).pathname
-    : undefined;
+  return proxy.tasksPath ?? besideConversations(proxy);
 }
 
 /** The path `tasks` beside the conversations endpoint, where the proxy answers for a PAP Server with no tasks endpoint. */
@@ -291,16 +279,16 @@ function besideConversations(proxy: Proxy): string {
 }
 
 /**
- * `request` as the PAP Server receives it, with `body`. It asks for a
- * response that is not compressed when `uncompressed` is set.
+ * `request` for `url` as the PAP Server receives it, with `body`. It asks
+ * for a response that is not compressed when `uncompressed` is set.
  */
 function upstreamRequest(
   proxy: Proxy,
   request: Request,
+  url: URL,
   body: ArrayBuffer,
   uncompressed: boolean,
 ): Request {
-  const url = new URL(request.url);
   const headers = endToEnd(request.headers);
   if (uncompressed) {
     headers.set("accept-encoding", "identity");
@@ -324,34 +312,6 @@ function endToEnd(headers: Headers): Headers {
   return kept;
 }
 
-/** What a request under the conversations path addresses. */
-interface ConversationRoute {
-  /** The conversation the path names. A request that starts one names none. */
-  readonly conversationId?: string;
-  /** Whether a `POST` to the path starts or continues a conversation. */
-  readonly sendsMessage: boolean;
-}
-
-/** The route of `pathname`, or nothing when it is outside `conversationsPath`. */
-function conversationRoute(
-  conversationsPath: string,
-  pathname: string,
-): ConversationRoute | undefined {
-  const base = conversationsPath.replace(/\/$/u, "");
-  if (pathname !== base && !pathname.startsWith(`${base}/`)) {
-    return undefined;
-  }
-  const rest = pathname.slice(base.length).split("/");
-  const [conversationId, action, ...more] = rest.filter(
-    (segment) => segment !== "",
-  );
-  if (conversationId === undefined) {
-    return { sendsMessage: true };
-  }
-  const sendsMessage = action === "messages" && more.length === 0;
-  return { conversationId: decodeURIComponent(conversationId), sendsMessage };
-}
-
 /** The PAP Server's response for the client, with `body` in place of its own when given. */
 function passedBack(response: Response, body?: ReadableStream): Response {
   return new Response(body ?? response.body, {
@@ -364,20 +324,6 @@ function passedBack(response: Response, body?: ReadableStream): Response {
 /** The answer to a request the PAP Server did not answer. */
 function unreachable(): Response {
   return new Response(null, { status: 502 });
-}
-
-/** The response of `sharness` to a request for the text of the skill at `pathname`. */
-function skillText(
-  proxy: Proxy,
-  method: string,
-  pathname: string,
-): Promise<Response> {
-  const request = new Request(new URL(pathname, proxy.sharnessUrl), {
-    method,
-    headers: { "accept-encoding": "identity" },
-    signal: AbortSignal.timeout(proxy.skillTimeoutMs),
-  });
-  return proxy.sendSharness(request).then(passedBack, unreachable);
 }
 
 /**
@@ -399,13 +345,16 @@ async function withTasksEndpoint(
   if (!isObject(own)) {
     return unchanged;
   }
-  const named = namedTasksPath(own);
-  proxy.discovered.tasksPath = named ?? besideConversations(proxy);
-  if (named !== undefined || response.headers.has(CHECKED_HEADER)) {
+  const endpoint = isObject(own.tasks) ? own.tasks.endpoint : undefined;
+  const named = typeof endpoint === "string" && URL.canParse(endpoint);
+  proxy.tasksPath = named
+    ? new URL(endpoint).pathname
+    : besideConversations(proxy);
+  if (named || response.headers.has(CHECKED_HEADER)) {
     return unchanged;
   }
-  const endpoint = new URL(proxy.discovered.tasksPath, url).href;
-  return json({ ...own, tasks: { endpoint } }, response.headers);
+  const tasks = { endpoint: new URL(proxy.tasksPath, url).href };
+  return json({ ...own, tasks }, response.headers);
 }
 
 /**
@@ -423,11 +372,10 @@ async function withSharnessSkills(
     return response;
   }
   const text = await response.text();
-  const unchanged = new Response(text, response);
   const own = missing ? {} : parsed(text);
   const listed = isObject(own) ? await sharnessSkills(proxy) : undefined;
   if (!isObject(own) || listed === undefined) {
-    return unchanged;
+    return new Response(text, response);
   }
   const index = isObject(own.skill_index) ? own.skill_index : {};
   const skills: readonly unknown[] = Array.isArray(index.skills)
@@ -451,96 +399,97 @@ interface SkillIndex extends JsonObject {
   readonly skills: readonly unknown[];
 }
 
-/**
- * The skill index `sharness` returns from `GET /pap/tasks`, or nothing when
- * it does not answer with one, which is logged in one line.
- */
-async function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
+/** The skill index `sharness` returns from `GET /pap/tasks`, or nothing when it does not answer with one. */
+function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
   const request = new Request(new URL("/pap/tasks", proxy.sharnessUrl), {
     headers: { authorization: `Bearer ${proxy.apiKey}` },
-    signal: AbortSignal.timeout(proxy.skillTimeoutMs),
+    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
   });
-  const listed = await proxy.sendSharness(request).then(
+  return askSharness(proxy, request, "the skills it lists", (body) => {
+    const tasks = parsed(body);
+    const index = isObject(tasks) ? tasks.skill_index : undefined;
+    if (!isObject(index) || !Array.isArray(index.skills)) {
+      return undefined;
+    }
+    const skills: readonly unknown[] = index.skills;
+    return { ...index, skills };
+  });
+}
+
+/**
+ * What `read` finds in the body of the response of `sharness` to `request`.
+ * A request that fails, is refused or is answered with nothing to find
+ * resolves to nothing and is logged in one line that ends with `subject`.
+ */
+async function askSharness<Found extends object | true>(
+  proxy: Proxy,
+  request: Request,
+  subject: string,
+  read: (body: string) => Found | undefined,
+): Promise<Found | undefined> {
+  const found = await proxy.sendSharness(request).then(
     async (response) => {
-      const body = parsed(await response.text());
-      const index = isObject(body) ? skillIndex(body.skill_index) : undefined;
-      return response.ok && index !== undefined
-        ? index
-        : `answered ${response.status}`;
+      const body = await response.text();
+      const inBody = response.ok ? read(body) : undefined;
+      return inBody ?? `answered ${response.status}`;
     },
     (error: unknown) =>
       `did not answer: ${error instanceof Error ? error.message : String(error)}`,
   );
-  if (typeof listed !== "string") {
-    return listed;
+  if (typeof found !== "string") {
+    return found;
   }
-  proxy.log(`Social Harness ${listed} for the skills it lists`);
+  proxy.log(`Social Harness ${found} for ${subject}`);
   return undefined;
 }
 
-/** `index` as a skill index, or nothing when it is not one. */
-function skillIndex(index: unknown): SkillIndex | undefined {
-  if (!isObject(index) || !Array.isArray(index.skills)) {
-    return undefined;
-  }
-  const skills: readonly unknown[] = index.skills;
-  return { ...index, skills };
-}
+type JsonObject = Readonly<Record<string, unknown>>;
 
-/** The body of one `POST /pap/messages` request. */
-interface Copy {
-  readonly conversationId: string;
+/** What a PAP message says, as `sharness` accepts it. */
+type Content = { readonly text: string } | { readonly data: JsonObject };
+
+/** One message to copy: the body of a `POST /pap/messages` request, without its conversation. */
+interface Message {
   readonly id: string;
   /** For a client message, the `iss`, `sub` and `agent_id` of its Session JWT. */
   readonly sender: Readonly<Record<string, string>> | "server";
   readonly message: Content;
 }
 
-/** A message read from a request or an event, before its conversation is known. */
-type Message = Omit<Copy, "conversationId">;
-
-/** The message a `POST` carries and who sent it, or nothing when the request has no message to copy. */
+/**
+ * The message a `POST` carries and the sender its Session JWT names, or
+ * nothing when the request has no message to copy. The signature is the PAP
+ * Server's to verify.
+ */
 function clientMessage(
   request: Request,
   body: ArrayBuffer,
 ): Message | undefined {
-  if (request.method !== "POST") {
-    return undefined;
-  }
-  const sender = sessionSender(request.headers.get("poppy-session") ?? "");
-  const posted = parsed(new TextDecoder().decode(body));
-  if (sender === undefined || !isObject(posted)) {
-    return undefined;
-  }
-  const message = contentOf(posted.message);
-  if (typeof posted.id !== "string" || message === undefined) {
-    return undefined;
-  }
-  return { id: posted.id, sender, message };
-}
-
-/** The sender a Session JWT names. The signature is the PAP Server's to verify. */
-function sessionSender(sessionJwt: string): Copy["sender"] | undefined {
-  const payload = sessionJwt.split(".")[1] ?? "";
+  const session = request.headers.get("poppy-session") ?? "";
+  const payload = session.split(".")[1] ?? "";
   const claims = parsed(Buffer.from(payload, "base64url").toString());
-  if (!isObject(claims)) {
+  const posted = parsed(Buffer.from(body).toString());
+  if (!isObject(claims) || !isObject(posted)) {
     return undefined;
   }
   const { iss, sub, agent_id: agentId } = claims;
+  const message = contentOf(posted.message);
   if (typeof iss !== "string" || typeof sub !== "string") {
     return undefined;
   }
-  return typeof agentId === "string"
-    ? { iss, sub, agent_id: agentId }
-    : { iss, sub };
+  if (typeof posted.id !== "string" || message === undefined) {
+    return undefined;
+  }
+  const sender: Message["sender"] =
+    typeof agentId === "string"
+      ? { iss, sub, agent_id: agentId }
+      : { iss, sub };
+  return { id: posted.id, sender, message };
 }
 
 /** The reply a conversation event carries, or nothing when the event is not a message from the server. */
 function serverReply(event: unknown): Message | undefined {
-  if (!isObject(event) || event.type !== "message") {
-    return undefined;
-  }
-  const { message } = event;
+  const message = isObject(event) && event.type === "message" && event.message;
   if (!isObject(message) || message.role !== "company") {
     return undefined;
   }
@@ -553,7 +502,7 @@ function serverReply(event: unknown): Message | undefined {
 
 /**
  * The text of a PAP message, or its data when it has no text. A message a
- * person wrote has none to copy, because Social Harness takes agents' messages.
+ * person wrote has none to copy, because `sharness` takes agents' messages.
  */
 function contentOf(message: unknown): Content | undefined {
   if (!isObject(message)) {
@@ -568,16 +517,16 @@ function contentOf(message: unknown): Content | undefined {
   return isObject(message.data) ? { data: message.data } : undefined;
 }
 
-/** What a PAP message says, as Social Harness accepts it. */
-type Content = { readonly text: string } | { readonly data: JsonObject };
-
-type JsonObject = Readonly<Record<string, unknown>>;
-
 /** Receives a conversation's events as a response delivers them, with the conversation ID when the response names it. */
 type CopyEvents = (events: readonly unknown[], conversationId?: string) => void;
 
-/** Passes an event stream through chunk by chunk and reports each event once its frame is complete. */
-function streamWatcher(
+/**
+ * Passes a response body through chunk by chunk and reports the conversation
+ * events in it: each event of an event stream once its frame is complete,
+ * and the events page of a JSON body once the body has ended.
+ */
+function eventWatcher(
+  streams: boolean,
   copyEvents: CopyEvents,
 ): TransformStream<Uint8Array, Uint8Array> {
   const decoder = new TextDecoder();
@@ -586,9 +535,22 @@ function streamWatcher(
     transform(chunk, controller) {
       controller.enqueue(chunk);
       received += decoder.decode(chunk, { stream: true });
-      const frames = received.replaceAll("\r\n", "\n").split("\n\n");
-      received = frames.pop() ?? "";
-      copyEvents(frames.map(frameEvent));
+      if (streams) {
+        const frames = received.replaceAll("\r\n", "\n").split("\n\n");
+        received = frames.pop() ?? "";
+        copyEvents(frames.map(frameEvent));
+      }
+    },
+    flush() {
+      const page = streams ? undefined : parsed(received);
+      if (!isObject(page)) {
+        return;
+      }
+      const named = page.conversation_id;
+      const events: readonly unknown[] = Array.isArray(page.events)
+        ? page.events
+        : [];
+      copyEvents(events, typeof named === "string" ? named : undefined);
     },
   });
 }
@@ -608,49 +570,39 @@ function frameEvent(frame: string): unknown {
   return parsed(data.join("\n"));
 }
 
-/** Passes a JSON response through unchanged and reports the events page in it once it has ended. */
-function pageWatcher(
-  copyEvents: CopyEvents,
-): TransformStream<Uint8Array, Uint8Array> {
-  const decoder = new TextDecoder();
-  let received = "";
-  return new TransformStream({
-    transform(chunk, controller) {
-      controller.enqueue(chunk);
-      received += decoder.decode(chunk, { stream: true });
-    },
-    flush() {
-      const page = parsed(received);
-      if (!isObject(page)) {
-        return;
-      }
-      const named = page.conversation_id;
-      const events: readonly unknown[] = Array.isArray(page.events)
-        ? page.events
-        : [];
-      copyEvents(events, typeof named === "string" ? named : undefined);
-    },
-  });
-}
-
-/** Runs `task` after every task already waiting for the same conversation. */
-function enqueue(
+/**
+ * Sends `sharness` a copy of `message` after every copy already waiting for
+ * the same conversation, unless `accepted` resolves to false or a copy of
+ * the message has already arrived.
+ */
+function copy(
   proxy: Proxy,
   conversationId: string,
-  task: () => Promise<unknown>,
+  message: Message,
+  accepted?: Promise<boolean>,
 ): void {
   const earlier = proxy.queues.get(conversationId) ?? Promise.resolve();
-  const last = earlier.then(task).then(() => {
-    if (proxy.queues.get(conversationId) === last) {
-      proxy.queues.delete(conversationId);
-    }
-  });
+  const last = earlier
+    .then(async () => {
+      if ((await accepted) ?? true) {
+        await sendCopy(proxy, conversationId, message);
+      }
+    })
+    .then(() => {
+      if (proxy.queues.get(conversationId) === last) {
+        proxy.queues.delete(conversationId);
+      }
+    });
   proxy.queues.set(conversationId, last);
 }
 
-/** Sends `sharness` one copy, unless one already arrived, and logs a failure in one line. */
-async function sendCopy(proxy: Proxy, copy: Copy) {
-  const key = `${copy.conversationId} ${copy.id}`;
+/** Sends `sharness` one copy, unless one already arrived, and remembers that it arrived. */
+async function sendCopy(
+  proxy: Proxy,
+  conversationId: string,
+  message: Message,
+) {
+  const key = `${conversationId} ${message.id}`;
   if (proxy.copied.has(key)) {
     return;
   }
@@ -660,21 +612,12 @@ async function sendCopy(proxy: Proxy, copy: Copy) {
       authorization: `Bearer ${proxy.apiKey}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify(copy),
+    body: JSON.stringify({ conversationId, ...message }),
     signal: AbortSignal.timeout(COPY_TIMEOUT_MS),
   });
-  const failure = await proxy.sendSharness(request).then(
-    async (response) => {
-      await response.body?.cancel();
-      return response.ok ? undefined : `answered ${response.status}`;
-    },
-    (error: unknown) =>
-      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-  );
-  if (failure !== undefined) {
-    proxy.log(
-      `Social Harness ${failure} for message ${copy.id} in conversation ${copy.conversationId}`,
-    );
+  const subject = `message ${message.id} in conversation ${conversationId}`;
+  const arrived = await askSharness(proxy, request, subject, () => true);
+  if (arrived !== true) {
     return;
   }
   proxy.copied.add(key);
@@ -707,8 +650,7 @@ function main(): void {
     sharnessUrl: setting("SHARNESS_URL"),
     apiKey: setting("SHARNESS_PAP_API_KEY"),
     sendUpstream: sendOverHttp,
-    sendSharness: (request) => fetch(request),
-    skillTimeoutMs: SKILL_TIMEOUT_MS,
+    sendSharness: fetch,
     log: console.error,
   });
   const server = createServer((incoming, outgoing) => {

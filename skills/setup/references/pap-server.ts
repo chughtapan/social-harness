@@ -55,12 +55,6 @@ export function respond(turn: Turn): Promise<string> {
   return Promise.resolve(`The placeholder agent received: ${turn.text ?? ""}`);
 }
 
-/**
- * Answers one message of a conversation with the text of the reply. When it
- * rejects, the Client Agent is told the agent could not answer.
- */
-export type ServerAgent = (turn: Turn) => Promise<string>;
-
 /** What a PAP Server publishes, and the agent that answers for it. */
 export interface PapServerOptions {
   /** The public HTTPS host Client Agents use, without a scheme. */
@@ -69,8 +63,8 @@ export interface PapServerOptions {
   readonly name: string;
   /** What the Server Agent can help with. */
   readonly description: string;
-  /** Answers each message. */
-  readonly agent: ServerAgent;
+  /** Answers one message of a conversation with the text of the reply. */
+  readonly agent: typeof respond;
   /**
    * Fetches the documents Client Agents publish. When absent, the SDK uses a
    * fetch that refuses hosts on private networks.
@@ -92,9 +86,7 @@ export function papServer(options: PapServerOptions): CompanyService {
     operations: false,
     feedback: false,
   });
-  const respondTo = async (turn: Turn) => [
-    { text: await options.agent(turn).catch(unanswered) },
-  ];
+  const respondTo = async (turn: Turn) => [{ text: await options.agent(turn) }];
   const agent = {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- The installed @datalayer/reactor exports none of the types the PAP SDK declarations name, so a contribution point is untyped.
     point: CompanyAgents,
@@ -105,15 +97,6 @@ export function papServer(options: PapServerOptions): CompanyService {
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     plugins: [{ name: "server-agent", version: "1", contributes: [agent] }],
   });
-}
-
-/**
- * The reply to a message the agent failed on. Without a reply the SDK leaves
- * the conversation waiting for one.
- */
-function unanswered(error: unknown): string {
-  console.error("The agent failed on a message:", error);
-  return "The agent could not answer this message.";
 }
 
 /** Starts the PAP Server that the environment variables describe. */

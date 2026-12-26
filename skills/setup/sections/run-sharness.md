@@ -12,10 +12,6 @@ both on the platform the owner already uses, beside the PAP Server.
 
 `sharness` is running when a `POST /pap/messages` with no key returns `401`.
 
-Keep `sharness` and PostgreSQL off the public internet when the platform has
-a private network. Only the proxy or the PAP Server calls `sharness`, and
-only `sharness` and the owner's telemetry system read the database.
-
 ## On one machine
 
 From the repository root, copy `.env.example` to `.env` unless `.env`

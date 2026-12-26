@@ -279,13 +279,8 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   const answer = toNodeHandler({
     fetch: ({ method, url }) => {
       const { pathname } = new URL(url);
-      const skillResponse = answerSkillRequest(
-        publishedSkill,
-        method,
-        pathname,
-      );
-      const notFound = new Response(null, { status: 404 });
-      return Promise.resolve(skillResponse ?? notFound);
+      const found = answerSkillRequest(publishedSkill, method, pathname);
+      return Promise.resolve(found ?? new Response(null, { status: 404 }));
     },
   });
   const answerSkill: RequestHandler = (request, response) =>

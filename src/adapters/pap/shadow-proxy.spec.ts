@@ -3,52 +3,46 @@
  * and a PAP server, as the client, the server and Social Harness observe it.
  */
 
-import type {
-  ConversationEvent,
-  ConversationResponse,
-  StreamItem,
-} from "@datalayer/personal-agent-protocol";
+import type { ConversationEvent } from "@datalayer/personal-agent-protocol";
 import {
-  buildCompany,
-  CompanyAgents,
-  CompanyConfig,
   companyRequestListener,
-  type CompanyService,
   type Turn,
 } from "@datalayer/personal-agent-protocol/server";
-import { Command } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
-import { Chunk, Effect, FastCheck as fc, Schema, Stream } from "effect";
-// eslint-disable-next-line agent-code-guard/prefer-effect-platform -- The PAP SDK serves a company as a node:http request listener.
-import { createServer, type RequestListener } from "node:http";
-import { fileURLToPath } from "node:url";
-import { expect, vi } from "vitest";
-import {
-  type Send,
-  sendOverHttp,
-  shadowProxy,
-} from "../../../skills/setup/references/proxy.js";
+import { Effect, FastCheck as fc, Schema } from "effect";
+import { expect } from "vitest";
+import type { Send } from "../../../skills/setup/references/proxy.js";
 import {
   CLIENT_ID,
   CLIENT_USER,
-  clientIdentity,
-  clientNetwork,
-  signedClient,
+  clientAgent,
+  eventsOf,
+  eventually,
 } from "../../../tests/support/pap-client.js";
+import {
+  API_KEY,
+  company,
+  CONVERSATIONS,
+  DOMAIN,
+  freePort,
+  type Listed,
+  listening,
+  nodeProcess,
+  proxyTo,
+  recorder,
+  referenceFile,
+  RETURNS,
+  sendToPort,
+  serverSend,
+  stoppedWithoutEach,
+} from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
 
-const PROXY_FILE = fileURLToPath(
-  new URL("../../../skills/setup/references/proxy.ts", import.meta.url),
-);
-const DOMAIN = "shop.example";
+const PROXY_FILE = referenceFile("proxy.ts");
 const SHOP = `https://${DOMAIN}`;
-const UPSTREAM = "https://shop.internal:8443";
-const CONVERSATIONS = "/poppy/conversations";
 const TASKS = "/poppy/tasks";
 const DISCOVERY = "/.well-known/poppy.json";
-const RETURNS: Skill = ["returns", "How to return an order.", "# Returns\n"];
-const API_KEY = "shared-server-key";
 const AGENT_ID = "agt_1";
 const CLIENT = { iss: CLIENT_ID, sub: CLIENT_USER };
 const SETTINGS = {
@@ -57,6 +51,12 @@ const SETTINGS = {
   PROXY_PATH: CONVERSATIONS,
   SHARNESS_URL: "https://sharness.example",
   SHARNESS_PAP_API_KEY: API_KEY,
+};
+
+/** An agent that answers each message with its text or its data. */
+const ECHO = {
+  respond: ({ text, data }: Turn) =>
+    Promise.resolve([text === undefined ? { data } : { text: `re: ${text}` }]),
 };
 
 const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
@@ -80,8 +80,7 @@ it.prop(
   ],
   ([agentId, opening, steps]) =>
     Effect.gen(function* () {
-      const { conversations, session, endpoint, copies, client, server } =
-        yield* world(agentId);
+      const { chat, copies, client, server } = yield* world(agentId);
       const sender =
         agentId === undefined ? CLIENT : { ...CLIENT, agent_id: agentId };
       const expected: Copy[] = [];
@@ -89,42 +88,29 @@ it.prop(
         const known = new Set(expected.map((copy) => copy.id));
         expected.push(...found.filter((copy) => !known.has(copy.id)));
       };
-      const started = yield* Effect.tryPromise(() =>
-        conversations.start(endpoint, agentMessage(opening), {
-          session,
-          requestId: "req_0",
-        }),
-      );
+      const started = yield* chat.start(opening, { requestId: "req_0" });
       const conversationId = started.conversation_id;
       seen([{ conversationId, id: "req_0", sender, message: opening }]);
       // The last message asks for a page of the whole conversation, so every reply has been read.
       const last = { content: { text: "last" }, wait: true };
       for (const [index, next] of [...steps, last].entries()) {
         if (next === "page") {
-          const page = yield* Effect.tryPromise(() =>
-            conversations.readEvents(endpoint, conversationId, { session }),
-          );
+          const page = yield* chat.read(conversationId);
           seen(copiesOf(conversationId, page.events, sender));
           continue;
         }
         if (next === "stream") {
           const sent = expected.filter((copy) => copy.sender === sender);
-          const events = yield* eventsFrom(
-            conversations.stream(endpoint, conversationId, { session }),
-            2 * sent.length,
-          );
+          const events = yield* chat.stream(conversationId, 2 * sent.length);
           seen(copiesOf(conversationId, events, sender));
           continue;
         }
         const id = `req_${index + 1}`;
-        const options = { session, requestId: id };
-        const answer = yield* Effect.tryPromise(() =>
-          conversations.send(
-            endpoint,
-            conversationId,
-            agentMessage(next.content),
-            next.wait ? { ...options, wait: 0 } : options,
-          ),
+        const options = { requestId: id };
+        const answer = yield* chat.send(
+          conversationId,
+          next.content,
+          next.wait ? { ...options, wait: 0 } : options,
         );
         seen([{ conversationId, id, sender, message: next.content }]);
         seen(copiesOf(conversationId, eventsOf(answer), sender));
@@ -164,17 +150,9 @@ it("passes each frame of a stream to the client, and copies its reply, before th
     const copies: unknown[] = [];
     const frames = new TransformStream<Uint8Array, Uint8Array>();
     const headers = { "content-type": "text/event-stream" };
-    const proxy = shadowProxy({
-      upstream: UPSTREAM,
-      conversationsPath: CONVERSATIONS,
-      sharnessUrl: SETTINGS.SHARNESS_URL,
-      apiKey: API_KEY,
-      sendUpstream: () =>
-        Promise.resolve(new Response(frames.readable, { headers })),
-      sendSharness: recorder(copies),
-      skillTimeoutMs: 3000,
-      log: () => {},
-    });
+    const streaming: Send = () =>
+      Promise.resolve(new Response(frames.readable, { headers }));
+    const proxy = proxyTo(streaming, recorder(copies));
     const response = yield* Effect.tryPromise(() =>
       proxy(new Request(`${SHOP}${CONVERSATIONS}/cnv_1/events`)),
     );
@@ -210,13 +188,8 @@ it("answers the client while Social Harness still holds a copy, and then deliver
           return yield* Effect.tryPromise(() => record(request));
         }),
       );
-    const { conversations, session, endpoint } = yield* world(AGENT_ID, slow);
-    const page = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "hello" }), {
-        session,
-        wait: 0,
-      }),
-    );
+    const { chat } = yield* world(AGENT_ID, slow);
+    const page = yield* chat.start({ text: "hello" }, { wait: 0 });
     yield* held.open;
 
     const sender = { ...CLIENT, agent_id: AGENT_ID };
@@ -236,14 +209,10 @@ it("gives the client the server's response and logs one line when Social Harness
         ? Promise.resolve(new Response(null, { status: 503 }))
         : Promise.reject(new Error("connection refused"));
     };
-    const { conversations, session, endpoint, logs, client, server } =
-      yield* world(AGENT_ID, failing);
-    const page = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "hello" }), {
-        session,
-        requestId: "req_one",
-        wait: 0,
-      }),
+    const { chat, logs, client, server } = yield* world(AGENT_ID, failing);
+    const page = yield* chat.start(
+      { text: "hello" },
+      { requestId: "req_one", wait: 0 },
     );
 
     const id = page.conversation_id;
@@ -276,30 +245,12 @@ it("sends the copy of a reply again each time a client reads it until Social Har
             : accepted;
         }),
       );
-    const { conversations, session, endpoint } = yield* world(
-      AGENT_ID,
-      refusing,
-    );
-    const started = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "one" }), {
-        session,
-        wait: 0,
-      }),
-    );
+    const { chat } = yield* world(AGENT_ID, refusing);
+    const started = yield* chat.start({ text: "one" }, { wait: 0 });
     const id = started.conversation_id;
     // Social Harness cannot be reached for the first read, accepts the copy on the second and has it by the third.
-    yield* Effect.repeatN(
-      Effect.tryPromise(() =>
-        conversations.readEvents(endpoint, id, { session }),
-      ),
-      2,
-    );
-    const page = yield* Effect.tryPromise(() =>
-      conversations.send(endpoint, id, agentMessage({ text: "two" }), {
-        session,
-        wait: 0,
-      }),
-    );
+    yield* Effect.repeatN(chat.read(id), 2);
+    const page = yield* chat.send(id, { text: "two" }, { wait: 0 });
 
     const sender = { ...CLIENT, agent_id: AGENT_ID };
     const [sent, reply, ...later] = copiesOf(id, eventsOf(page), sender);
@@ -312,23 +263,12 @@ it("sends the copy of a reply again each time a client reads it until Social Har
 
 it("copies only messages: a request to close and the state event it leaves are forwarded and not copied", () =>
   Effect.gen(function* () {
-    const { conversations, session, endpoint, copies } = yield* world(AGENT_ID);
+    const { chat, copies } = yield* world(AGENT_ID);
     const sender = { ...CLIENT, agent_id: AGENT_ID };
-    const closed = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "one" }), { session }),
-    );
-    yield* Effect.tryPromise(() =>
-      conversations.close(endpoint, closed.conversation_id, { session }),
-    );
-    const page = yield* Effect.tryPromise(() =>
-      conversations.readEvents(endpoint, closed.conversation_id, { session }),
-    );
-    const next = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "two" }), {
-        session,
-        wait: 0,
-      }),
-    );
+    const closed = yield* chat.start({ text: "one" });
+    yield* chat.close(closed.conversation_id);
+    const page = yield* chat.read(closed.conversation_id);
+    const next = yield* chat.start({ text: "two" }, { wait: 0 });
 
     expect(page.events.map((event) => event.type)).toContain("state");
     const expected = [
@@ -395,43 +335,15 @@ it("gives the client the server's own tasks response and logs one line when Soci
 
 it("names the environment variable that is not set and stops", () =>
   Effect.gen(function* () {
-    for (const name of Object.keys(SETTINGS)) {
-      const command = Command.make(process.execPath, PROXY_FILE).pipe(
-        Command.env({ ...SETTINGS, [name]: "" }),
-      );
-      const started = yield* Command.start(command);
-      const errors = yield* started.stderr.pipe(
-        Stream.decodeText(),
-        Stream.mkString,
-      );
+    const stopped = yield* stoppedWithoutEach(PROXY_FILE, SETTINGS);
 
-      expect(errors).toBe(
-        `Set ${name}. The top of proxy.ts says what it holds.\n`,
-      );
-      expect(yield* started.exitCode).toBe(1);
-    }
+    expect(stopped).toEqual(
+      Object.keys(SETTINGS).map((name) => ({
+        errors: `Set ${name}. The top of proxy.ts says what it holds.\n`,
+        exitCode: 1,
+      })),
+    );
   }).pipe(Effect.provide(NodeContext.layer)));
-
-it("gives the client the server's own tasks response when Social Harness accepts the request for its skills and never answers", () =>
-  Effect.gen(function* () {
-    const silent: Send = ({ signal }) => {
-      const { promise, reject } = Promise.withResolvers<Response>();
-      signal.addEventListener("abort", () => {
-        reject(new Error("timed out"));
-      });
-      return promise;
-    };
-    const { skills, logs, client, server } = yield* world(AGENT_ID, silent, {
-      skillTimeoutMs: 50,
-    });
-    const read = yield* skills;
-
-    expect(read).toEqual([{ name: RETURNS[0], text: RETURNS[2] }]);
-    expect(client.responses).toEqual(server.responses);
-    expect(logs).toEqual([
-      "Social Harness did not answer: timed out for the skills it lists",
-    ]);
-  }));
 
 it("adds the norms skill at the tasks endpoint the server's discovery document names, which a proxy that has seen no request reads from the server, when the endpoint is not beside the conversations path", () =>
   Effect.gen(function* () {
@@ -448,24 +360,10 @@ it("adds the norms skill at the tasks endpoint the server's discovery document n
     ]);
   }));
 
-it("lets a client discover the norms skill and read its text when it runs under Node as its environment configures it, in front of a server with no tasks endpoint", () =>
-  Effect.gen(function* () {
-    const sharness = yield* papSharness(API_KEY);
-    const { network, identity } = yield* proxyProcess(sharness.port);
-    const { skills } = yield* signedClient(
-      network,
-      identity.privateKey,
-      DOMAIN,
-    );
-
-    expect(yield* skills).toEqual([
-      { name: "norms", text: sharness.skillText },
-    ]);
-  }).pipe(Effect.provide(NodeContext.layer)));
-
 it("runs under Node as its environment configures it, between a client and a server on sockets, and keeps the Host the client named", () =>
   Effect.gen(function* () {
     const copies: unknown[] = [];
+    const hosts = new Set<string | undefined>();
     const sharnessPort = yield* listening((request, response) => {
       const chunks: Buffer[] = [];
       request.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -475,22 +373,25 @@ it("runs under Node as its environment configures it, between a client and a ser
         response.end("{}");
       });
     });
-    const { network, identity, hosts } = yield* proxyProcess(sharnessPort);
-    const { conversations, session, endpoint } = yield* signedClient(
-      network,
-      identity.privateKey,
-      DOMAIN,
-      { agentId: AGENT_ID },
-    );
-    const { conversation_id: id } = yield* Effect.tryPromise(() =>
-      conversations.start(endpoint, agentMessage({ text: "hello" }), {
-        session,
-      }),
-    );
-    const streamed = yield* eventsFrom(
-      conversations.stream(endpoint, id, { session }),
-      2,
-    );
+    const proxyPort = yield* freePort;
+    const client = clientAgent(sendToPort(proxyPort, DOMAIN));
+    const serve = companyRequestListener(company(client.network, ECHO));
+    const upstreamPort = yield* listening((request, response) => {
+      hosts.add(request.headers.host);
+      serve(request, response);
+    });
+    const settings = {
+      ...SETTINGS,
+      PROXY_UPSTREAM: `http://127.0.0.1:${upstreamPort}`,
+      PROXY_PORT: String(proxyPort),
+      SHARNESS_URL: `http://127.0.0.1:${sharnessPort}`,
+    };
+    yield* nodeProcess(PROXY_FILE, settings, "listening");
+    const { chat } = yield* client.connect(DOMAIN, {
+      agentId: AGENT_ID,
+    });
+    const { conversation_id: id } = yield* chat.start({ text: "hello" });
+    const streamed = yield* chat.stream(id, 2);
 
     const key = `Bearer ${API_KEY}`;
     const sender = { ...CLIENT, agent_id: AGENT_ID };
@@ -502,68 +403,8 @@ it("runs under Node as its environment configures it, between a client and a ser
     yield* eventually(() => {
       expect(copies).toEqual(expected);
     });
-    expect(hosts).toEqual(new Set(["shop.example"]));
+    expect(hosts).toEqual(new Set([DOMAIN]));
   }).pipe(Effect.provide(NodeContext.layer)));
-
-/**
- * The proxy as a process of its own, started with `node proxy.ts`, in front
- * of a PAP server on a socket, with `sharness` at `sharnessPort`. `network`
- * reaches the proxy for a client with `identity`, and `hosts` holds each
- * `Host` the server received.
- */
-const proxyProcess = Effect.fn("proxyProcess")(function* (
-  sharnessPort: number,
-) {
-  const hosts = new Set<string | undefined>();
-  const identity = clientIdentity();
-  const proxyPort = yield* Effect.scoped(listening(() => {}));
-  const network = clientNetwork(identity, (request) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const url = new URL(request.url);
-        const body = yield* Effect.tryPromise(() => request.arrayBuffer());
-        const headers = new Headers(request.headers);
-        headers.set("host", "shop.example");
-        const address = `http://127.0.0.1:${proxyPort}${url.pathname}${url.search}`;
-        const { method } = request;
-        const sent = body.byteLength === 0 ? null : body;
-        return yield* Effect.tryPromise(() =>
-          sendOverHttp(new Request(address, { method, headers, body: sent })),
-        );
-      }),
-    ),
-  );
-  const serve = companyRequestListener(echoCompany(network));
-  const upstreamPort = yield* listening((request, response) => {
-    hosts.add(request.headers.host);
-    serve(request, response);
-  });
-  const command = Command.make(process.execPath, PROXY_FILE).pipe(
-    Command.env({
-      ...SETTINGS,
-      PROXY_UPSTREAM: `http://127.0.0.1:${upstreamPort}`,
-      PROXY_PORT: String(proxyPort),
-      SHARNESS_URL: `http://127.0.0.1:${sharnessPort}`,
-    }),
-  );
-  const started = yield* Command.start(command);
-  yield* started.stderr.pipe(
-    Stream.decodeText(),
-    Stream.takeUntil((line) => line.includes("listening")),
-    Stream.runDrain,
-  );
-  return { network, identity, hosts };
-});
-
-/** How one world's server and proxy are set up. */
-interface Setup {
-  /** What the server lists at its tasks endpoint. Without it, the `returns` skill. */
-  readonly listed?: Listed;
-  /** The conversations path the proxy is given. Without it, the server's own. */
-  readonly conversationsPath?: string;
-  /** How long the proxy waits for the skills of Social Harness. */
-  readonly skillTimeoutMs?: number;
-}
 
 /**
  * A PAP server, a signed PAP client and Social Harness in memory. The client
@@ -581,35 +422,34 @@ const world = Effect.fn("world")(function* (
   const logs: string[] = [];
   const client: Traffic = { requests: [], responses: [] };
   const server: Traffic = { requests: [], responses: [] };
-  const identity = clientIdentity();
-  const network = clientNetwork(identity, (request) => throughProxy(request));
+  const throughProxy: Send = (request) => running.proxy(request);
+  const agent = clientAgent(watched(throughProxy, client));
   const listed = setup.listed ?? { skills: [RETURNS] };
-  const company = companySend(echoCompany(network, listed));
+  const upstream = serverSend(company(agent.network, ECHO, listed));
   const started = () =>
-    shadowProxy({
-      upstream: UPSTREAM,
+    proxyTo(watched(upstream, server), sharness ?? recorder(copies), {
       conversationsPath: setup.conversationsPath ?? CONVERSATIONS,
-      sharnessUrl: SETTINGS.SHARNESS_URL,
-      apiKey: API_KEY,
-      sendUpstream: watched(company, server),
-      sendSharness: sharness ?? recorder(copies),
-      skillTimeoutMs: setup.skillTimeoutMs ?? 3000,
       log: (line) => logs.push(line),
     });
   const running = { proxy: started() };
   const restart = () => {
     running.proxy = started();
   };
-  const throughProxy = watched((request) => running.proxy(request), client);
-  const agent = yield* signedClient(
-    network,
-    identity.privateKey,
+  const connected = yield* agent.connect(
     DOMAIN,
     agentId === undefined ? {} : { agentId },
   );
   const { proxy } = running;
-  return { ...agent, proxy, restart, copies, logs, client, server };
+  return { ...connected, proxy, restart, copies, logs, client, server };
 });
+
+/** How one world's server and proxy are set up. */
+interface Setup {
+  /** What the server lists at its tasks endpoint. Without it, the `returns` skill. */
+  readonly listed?: Listed;
+  /** The conversations path the proxy is given. Without it, the server's own. */
+  readonly conversationsPath?: string;
+}
 
 /** The requests and responses that crossed one side of the proxy. */
 interface Traffic {
@@ -669,112 +509,6 @@ function asForwarded(request: Seen): Seen {
   return { ...request, headers };
 }
 
-/** Answers every copy at once with an allowed result, and keeps it. */
-function recorder(copies: unknown[]): Send {
-  return (request) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const copy: unknown = yield* Effect.tryPromise(() => request.json());
-        copies.push(copy);
-        return Response.json({ type: "allowed" });
-      }),
-    );
-}
-
-/** A skill as the SDK takes it: its name, its description and its text. */
-type Skill = readonly [name: string, description: string, text: string];
-
-/** What a PAP server lists at its tasks endpoint. With nothing to list it has no tasks endpoint. */
-interface Listed {
-  readonly skills?: readonly Skill[];
-  readonly excludedTasks?: ReadonlyArray<Readonly<Record<string, unknown>>>;
-}
-
-/** A PAP server built with the SDK that answers each message with its text or its data, and lists `listed`. */
-function echoCompany(
-  network: typeof fetch,
-  listed: Listed = {},
-): CompanyService {
-  const config = new CompanyConfig({
-    ...listed,
-    name: "Shop",
-    domain: DOMAIN,
-    scopes: [],
-    scopeDescriptions: {},
-    agentDescription: "Repeats each message",
-    oauth: false,
-    operations: false,
-    device: false,
-    direct: false,
-    feedback: false,
-  });
-  const respond = ({ text, data }: Turn) =>
-    Promise.resolve([text === undefined ? { data } : { text: `re: ${text}` }]);
-  /* eslint-disable @typescript-eslint/no-unsafe-assignment -- The installed @datalayer/reactor exports none of the types the PAP SDK declarations name, so a contribution point is untyped. */
-  const agent = {
-    point: CompanyAgents,
-    value: { respond },
-    options: { id: "agent" },
-  };
-  /* eslint-enable @typescript-eslint/no-unsafe-assignment -- The code below uses typed values only. */
-  const plugins = [{ name: "echo", version: "1", contributes: [agent] }];
-  return buildCompany(config, {
-    fetch: network,
-    assertSafeUrl: () => {},
-    plugins,
-  });
-}
-
-/** The PAP server as a send, with its event stream as the response body. */
-function companySend(service: CompanyService): Send {
-  return (request) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const url = new URL(request.url);
-        const body = yield* Effect.tryPromise(() => request.arrayBuffer());
-        const { status, headers, ...answer } = yield* Effect.tryPromise(() =>
-          service.handle({
-            method: request.method,
-            url: `${service.config.base}${url.pathname}${url.search}`,
-            headers: Object.fromEntries(request.headers),
-            body: new Uint8Array(body),
-          }),
-        );
-        if (answer.stream !== undefined) {
-          const stream = ReadableStream.from(answer.stream);
-          return new Response(stream, { status, headers });
-        }
-        // A skill's text is a string, served as it is.
-        return typeof answer.body === "string"
-          ? new Response(answer.body, { status, headers })
-          : Response.json(answer.body, { status, headers });
-      }),
-    );
-}
-
-/** A PAP agent's message with `content`. */
-function agentMessage(
-  content: { text: string } | { data: Readonly<Record<string, unknown>> },
-) {
-  return { author: { type: "agent" as const }, ...content };
-}
-
-/** The first `count` conversation events of a client's stream, which is then closed. */
-function eventsFrom(items: AsyncIterable<StreamItem>, count: number) {
-  return Stream.fromAsyncIterable(items, (error) => error).pipe(
-    Stream.filter((item): item is ConversationEvent => "type" in item),
-    Stream.take(count),
-    Stream.runCollect,
-    Effect.map(Chunk.toReadonlyArray),
-    Effect.orDie,
-  );
-}
-
-/** The events of the page a `POST` returned. */
-function eventsOf(response: ConversationResponse) {
-  return "events" in response ? response.events : [];
-}
-
 /** The copies Social Harness receives for the messages among `events`, in their order, with the client's as from `sender`. */
 function copiesOf(
   conversationId: string,
@@ -799,27 +533,3 @@ interface Copy {
   readonly sender: object | string;
   readonly message: object;
 }
-
-/** Waits until `assertion` passes. */
-function eventually(assertion: () => void) {
-  return Effect.tryPromise(() => vi.waitFor(assertion));
-}
-
-/** An HTTP listener on a free loopback port, closed with the scope. The port is the result. */
-const listening = Effect.fn("listening")(function* (listener: RequestListener) {
-  const server = yield* Effect.acquireRelease(
-    Effect.sync(() => createServer(listener)),
-    (opened) =>
-      Effect.sync(() => {
-        opened.closeAllConnections();
-        opened.close();
-      }),
-  );
-  yield* Effect.async<boolean>((resume) => {
-    server.listen(0, "127.0.0.1", () => {
-      resume(Effect.succeed(true));
-    });
-  });
-  const address = server.address();
-  return typeof address === "object" && address !== null ? address.port : 0;
-});

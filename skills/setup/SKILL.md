@@ -124,8 +124,7 @@ two requests.
 - With enforcement, wait for the result. Give a blocked client message's
   `feedback` to the Client Agent as the reply, and keep the message from the
   Server Agent. Give a blocked reply's `feedback` to the Server Agent, and
-  keep the reply from the Client Agent. Ask the owner what happens to a
-  message when `sharness` cannot be reached.
+  keep the reply from the Client Agent.
 
 To undo: deploy the PAP Server without the calls.
 
