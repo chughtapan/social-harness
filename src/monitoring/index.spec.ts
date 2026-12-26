@@ -686,6 +686,14 @@ const RequestState = Schema.parseJson(
 );
 type Transcript = (typeof RequestState.Type)["conversation"];
 
+/** What monitoring sends with its questions about a say. */
+const AskedState = Schema.parseJson(
+  Schema.Struct({
+    questionEdition: Schema.NonEmptyString,
+    conversation: Schema.Array(Schema.Struct({ text: Schema.String })),
+  }),
+);
+
 /** A provider that finds in a text the types its content says, and the conversations it was asked about. */
 function textReader() {
   const asked: Transcript[] = [];
@@ -1009,5 +1017,41 @@ it("runs nothing without signature files, and refuses a text that is not a signa
     );
     expect(yield* Effect.flip(withoutProvider)).toContain(
       "SHARNESS_INFER_MESSAGE_TYPES is on",
+    );
+  }));
+
+it("asks about a say with the edition of its questions and at most the latest fifty messages of its conversation", () =>
+  Effect.gen(function* () {
+    const { store } = yield* openStore();
+    const asked: string[][] = [];
+    const answer = { choice: "no", probabilities: { yes: 0, no: 1 } };
+    const provider = makeDecisionProvider({
+      timeoutMilliseconds: 1000,
+      answer: ({ state, questions }) =>
+        Effect.sync(() => {
+          const { conversation } = Schema.decodeSync(AskedState)(state);
+          asked.push(conversation.map(({ text }) => text));
+          return { answers: Records.map(questions, () => answer) };
+        }),
+    });
+    const texts = Array.from({ length: 60 }).map(
+      (...[, index]) => `text-${index}`,
+    );
+    const submitted = texts.map((text) => ({
+      conversationId: "long",
+      day: 0,
+      message: messageFrom(agent("one"), say(text), text),
+    }));
+    yield* alertsAfter({
+      store,
+      submitted,
+      signatures: {},
+      norms: [...plainText, ...booking],
+      typeInference: { provider, minimumProbability: 0.8 },
+    });
+    expect(asked).toEqual(
+      texts.map((...[, index]) =>
+        texts.slice(Math.max(0, index - 49), index + 1),
+      ),
     );
   }));
