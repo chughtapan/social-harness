@@ -25,6 +25,7 @@ import {
 import {
   type CompiledNorm,
   compileNorms,
+  findMessageType,
   MESSAGE_NORM_DOCUMENT,
   normsSkill,
 } from "./norms/index.js";
@@ -275,19 +276,17 @@ function checkSignatures(
   norms: readonly CompiledNorm[],
   signatures: SignatureSettings = {},
 ) {
-  const names = new Set<string>();
-  for (const { name, messageTypes } of norms) {
-    names.add(name);
-    messageTypes.forEach((type) => names.add(`${name}.${type.name}`));
-  }
   return Effect.gen(function* () {
     for (const [signature, setting] of Records.toEntries(signatures)) {
       const { norm, messageType } = setting;
-      const named =
+      const isPublished =
         messageType === undefined
-          ? norm
-          : `${messageType.norm}.${messageType.type}`;
-      if (named !== undefined && !names.has(named)) {
+          ? norm === undefined || norms.some(({ name }) => name === norm)
+          : findMessageType(norms, messageType) !== undefined;
+      if (!isPublished) {
+        const named = messageType
+          ? `${messageType.norm}.${messageType.type}`
+          : norm;
         return yield* settingsError(
           `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
         );

@@ -7,7 +7,10 @@ import type { ConversationId, MsgId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
 import {
   type CompiledNorm,
+  findMessageType,
+  MESSAGE_NORM_NAME,
   MessageTypeRef,
+  type Norm,
   type NormName,
 } from "../norms/index.js";
 import {
@@ -140,7 +143,7 @@ export function createObservationReader(
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
-  const typedNorms = norms.filter(({ name }) => name !== "message");
+  const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM_NAME);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
   const clients = new Map<ConversationId, AgentCard>();
   const instances = new Map<string, ActiveInstance>();
@@ -225,7 +228,7 @@ function observe(
     const changes = applyEffect(
       instances,
       JSON.stringify([conversationId, norm]),
-      effectOf(norms, messageType),
+      findMessageType(norms, messageType)?.effect,
       { client: key, norm, timestamp, fromServer, isAbandoned: false },
     );
     for (const feature of changes) {
@@ -253,20 +256,11 @@ function abandon(
   return left.map(({ norm }) => norm);
 }
 
-/** What the norm says a message of the type does to its instance. */
-function effectOf(
-  norms: readonly CompiledNorm[],
-  { norm, type }: MessageTypeRef,
-) {
-  const published = norms.find(({ name }) => name === norm);
-  return published?.messageTypes.find(({ name }) => name === type)?.effect;
-}
-
 /** Adds an allowed message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
 function applyEffect(
   instances: Map<string, ActiveInstance>,
   key: string,
-  effect: ReturnType<typeof effectOf>,
+  effect: Norm["messageTypes"][number]["effect"],
   /** The instance as this message would leave it. */
   latest: ActiveInstance,
 ): ReadonlyArray<

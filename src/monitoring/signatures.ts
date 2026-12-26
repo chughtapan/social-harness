@@ -5,7 +5,13 @@
  */
 
 import { Schema } from "effect";
-import type { MonitoringConditions, MonitoringSignature } from "./runner.js";
+import type {
+  MessageTypeSignature,
+  MonitoringConditions,
+  MonitoringSignature,
+  NormSignature,
+  UnfilteredSignature,
+} from "./runner.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
   createClientCount,
@@ -71,7 +77,7 @@ class ClientConversationLoad
   )({
     type: Schema.Literal("client-conversation-load"),
   })
-  implements MonitoringSignature
+  implements UnfilteredSignature
 {
   readonly features = { "conversations-started": 1 };
   readonly isPerClient = true;
@@ -90,7 +96,7 @@ class ClientMessageTypeLoad
       messageType: MessageTypeRef,
     },
   )
-  implements MonitoringSignature
+  implements MessageTypeSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = true;
@@ -109,7 +115,7 @@ class ClientUnfinishedInstances
     type: Schema.Literal("client-unfinished-instances"),
     norm: MessageTypeRef.fields.norm,
   })
-  implements MonitoringSignature
+  implements NormSignature
 {
   readonly features = { "instances-started": 1, "instances-ended": -1 };
   readonly isPerClient = true;
@@ -131,7 +137,7 @@ class ClientReputation
       Schema.lessThan(ABUSER_ABANDONMENT),
     ),
   })
-  implements MonitoringSignature
+  implements UnfilteredSignature
 {
   readonly isPerClient = true;
   readonly createConditions = (): MonitoringConditions => [
@@ -162,7 +168,7 @@ class MessageTypeLoad
     type: Schema.Literal("message-type-load"),
     messageType: MessageTypeRef,
   })
-  implements MonitoringSignature
+  implements MessageTypeSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = false;
@@ -179,7 +185,7 @@ class MessageTypeClients
     type: Schema.Literal("message-type-clients"),
     messageType: MessageTypeRef,
   })
-  implements MonitoringSignature
+  implements MessageTypeSignature
 {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = false;
@@ -192,9 +198,9 @@ class MessageTypeClients
 /**
  * A signature that raises an alert when a count of one message type increases
  * much faster than usual: a sum that gains each increase of the count, and
- * drains toward zero at twice the usual hourly rate, reaches `threshold`
- * (CUSUM). The usual rate is an average of past hours, and is zero on a new
- * server.
+ * drains toward zero at twice the usual hourly rate, reaches
+ * `increaseThreshold` (CUSUM), while the count is at least `threshold`. The
+ * usual rate is an average of past hours, and is zero on a new server.
  *
  * @category Signatures
  */
@@ -202,8 +208,8 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
   "IncreaseSignature",
 )({
   messageType: MessageTypeRef,
-  /** The count must also be at least this. */
-  baseThreshold: threshold,
+  /** A whole number of one or more. */
+  increaseThreshold: threshold,
 }) {
   readonly features = { "messages-allowed": 1 };
   readonly isPerClient = false;
@@ -213,13 +219,9 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
       {
         name: "increase above the usual rate",
         aggregate: createIncrease(this.createCount()),
-        threshold: this.threshold,
+        threshold: this.increaseThreshold,
       },
-      {
-        name: "count",
-        aggregate: this.createCount(),
-        threshold: this.baseThreshold,
-      },
+      ...super.createConditions(),
     ];
   }
 }
@@ -235,7 +237,7 @@ class MessageTypeLoadIncrease
   )({
     type: Schema.Literal("message-type-load-increase"),
   })
-  implements MonitoringSignature {}
+  implements MessageTypeSignature {}
 
 /**
  * The count of `message-type-clients` increases much faster than usual.
@@ -248,7 +250,7 @@ class MessageTypeClientsIncrease
   )({
     type: Schema.Literal("message-type-clients-increase"),
   })
-  implements MonitoringSignature
+  implements MessageTypeSignature
 {
   override createCount() {
     return createClientCount(this.windowHours);

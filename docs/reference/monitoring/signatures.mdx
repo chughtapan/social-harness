@@ -113,21 +113,21 @@ conversations.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">IncreaseSignature</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
 `   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`baseThreshold`](#increasesignature-basethreshold)`: number;`
+`   readonly  `[`increaseThreshold`](#increasesignature-increasethreshold)`: number;`
 `}`
 </pre>
 
 A signature that raises an alert when a count of one message type increases
 much faster than usual: a sum that gains each increase of the count, and
-drains toward zero at twice the usual hourly rate, reaches `threshold`
-(CUSUM). The usual rate is an average of past hours, and is zero on a new
-server.
+drains toward zero at twice the usual hourly rate, reaches
+`increaseThreshold` (CUSUM), while the count is at least `threshold`. The
+usual rate is an average of past hours, and is zero on a new server.
 
-<div className="reference-member" id="increasesignature-basethreshold">
+<div className="reference-member" id="increasesignature-increasethreshold">
 
-`baseThreshold`
+`increaseThreshold`
 
-The count must also be at least this.
+A whole number of one or more.
 
 </div>
 

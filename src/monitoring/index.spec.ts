@@ -308,7 +308,7 @@ it.prop(
     fc.integer({ min: 1, max: 5 }),
     fc.integer({ min: 1, max: 3 }),
   ],
-  ([steps, [type, value], stored, threshold, baseThreshold]) =>
+  ([steps, [type, value], stored, increaseThreshold, threshold]) =>
     Effect.gen(function* () {
       const counted: Counted[] = [];
       const rises: Rise[] = [];
@@ -334,10 +334,10 @@ it.prop(
           requests: true,
         });
         const after = valuesAt(counted, each.client, day)[value];
-        const wasReached = sum >= threshold && before >= baseThreshold;
+        const wasReached = sum >= increaseThreshold && before >= threshold;
         sum += after - before;
         rises.push([day * 24, after - before]);
-        const isReached = sum >= threshold && after >= baseThreshold;
+        const isReached = sum >= increaseThreshold && after >= threshold;
         if (index >= stored && isReached && !wasReached) {
           alerts.push({
             conversationId: id,
@@ -352,8 +352,8 @@ it.prop(
           type,
           messageType: request,
           windowHours: 1,
+          increaseThreshold,
           threshold,
-          baseThreshold,
         },
       };
       yield* expectAlerts({ batches, stored, signatures, norms: [], alerts });

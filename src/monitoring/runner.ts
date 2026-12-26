@@ -15,19 +15,55 @@ import {
   type MonitoringObservation,
 } from "./observations.js";
 
-/** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
-export interface MonitoringSignature {
-  /** The features it reads, and what an observation of each adds. */
-  readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
-  /** Reads only the observations of this message type, if it names one. */
-  readonly messageType?: MessageTypeRef;
-  /** Reads only the observations of this norm, if it names one. */
-  readonly norm?: NormName;
+/**
+ * A query over the observations, with the thresholds at which it raises an
+ * alert. Every signature type is one of the three.
+ */
+export type MonitoringSignature =
+  | UnfilteredSignature
+  | MessageTypeSignature
+  | NormSignature;
+
+/** Reads every observation of its features. */
+export interface UnfilteredSignature extends BaseSignature {
+  readonly features: Weights<MonitoringFeature>;
+  readonly messageType?: never;
+  readonly norm?: never;
+}
+
+/** Reads the observations of one message type, of the features that have one. */
+export interface MessageTypeSignature extends BaseSignature {
+  readonly features: Weights<FeatureWith<"messageType">>;
+  readonly messageType: MessageTypeRef;
+  readonly norm?: never;
+}
+
+/** Reads the observations of one norm, of the features that have one. */
+export interface NormSignature extends BaseSignature {
+  readonly features: Weights<FeatureWith<"norm">>;
+  readonly messageType?: never;
+  readonly norm: NormName;
+}
+
+interface BaseSignature {
   /** Whether each Client Agent is a group of its own. Otherwise the whole server is one group. */
   readonly isPerClient: boolean;
   /** Creates what must all hold of one group to raise an alert. */
   readonly createConditions: () => MonitoringConditions;
 }
+
+/** What an observation of each feature adds. Only the features `Read` can have a weight. */
+type Weights<Read extends MonitoringFeature> = {
+  readonly [Feature in MonitoringFeature]?: Feature extends Read
+    ? number
+    : never;
+};
+
+/** The features whose observations have the field. */
+type FeatureWith<Field extends string> = Extract<
+  MonitoringObservation,
+  Readonly<Record<Field, unknown>>
+>["feature"];
 
 /** The conditions of one group. There is at least one. */
 export type MonitoringConditions =
