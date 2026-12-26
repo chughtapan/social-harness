@@ -8,7 +8,6 @@
  * other arguments print the usage to standard error and exit with status 1.
  * An expected startup failure prints one line and exits with status 1.
  */
-import type { SqlError } from "@effect/sql/SqlError";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { FileSystem } from "@effect/platform";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
@@ -19,32 +18,26 @@ import {
   Config,
   ConfigError,
   Console,
-  Data,
   Effect,
+  Fiber,
   Layer,
   Option,
   Order,
-  Predicate,
 } from "effect";
 import express, { type Express } from "express";
 import { basename, join, resolve } from "node:path";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
 import {
-  clientAgentEndpoints,
-  mountClientAgentEndpoints,
+  mountClientAgents,
   mountServerEndpoint,
-  papClientAgentsSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
 import { createEventStore, databaseLayer } from "./database.js";
-import {
-  decisionProviderLayer,
-  ServerDecisionProvider,
-} from "./decision-provider.js";
+import { decisionSettings } from "./decision-provider.js";
 import { textRuleCheck } from "./firewall.js";
-import { monitorServer } from "./monitoring/index.js";
-import { normsLayer, ServerNorms } from "./norms/index.js";
+import { monitoringSettings, startMonitoring } from "./monitoring/index.js";
+import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
 
 /** The usage text, which says where the settings are described. */
 const HELP_MESSAGE = [
@@ -84,11 +77,7 @@ type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 function main() {
   const args = process.argv.slice(2);
   if (args.length === 0) {
-    const serving = serve().pipe(
-      Effect.catchTag("StartupError", ({ message }) =>
-        exitUnsuccessfully(message),
-      ),
-    );
+    const serving = serve().pipe(Effect.catchAll(exitUnsuccessfully));
     NodeRuntime.runMain(serving);
   } else if (args.length === 1 && args[0] === "--help") {
     NodeRuntime.runMain(Console.log(HELP_MESSAGE));
@@ -97,34 +86,43 @@ function main() {
   }
 }
 
-/** Starts the server and runs until the process is stopped. Fails if startup fails. */
+/** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
 function serve() {
   return Effect.gen(function* () {
     const server: ServerVariables = yield* serverEnvironment;
     const path = server.SHARNESS_DIRECTORY;
-    const directory: DirectoryFiles =
-      path === undefined ? { norms: [] } : yield* readDirectory(resolve(path));
+    const directory =
+      path === undefined ? undefined : yield* readDirectory(resolve(path));
+    const norms = yield* serverNorms(directory?.norms ?? []);
+    const provider = yield* decisionSettings;
+    const monitoring = yield* monitoringSettings(
+      norms,
+      directory?.signatures,
+      provider,
+    );
+    const revision = directory?.revision ?? "unknown";
+
     const serving = Effect.gen(function* () {
-      const { norms } = yield* ServerNorms;
       const store = yield* createEventStore();
-      const rules = [
-        yield* textRuleCheck((yield* ServerDecisionProvider) ?? {}),
-      ];
+      const rules = [yield* textRuleCheck(provider)];
       const conversations = yield* createConversations(store, norms, rules);
-      const monitoring = yield* monitorServer(store, directory.signatures);
+      const monitor =
+        monitoring === undefined
+          ? undefined
+          : yield* startMonitoring(
+              store,
+              norms,
+              monitoring.signatures,
+              monitoring.typeInference,
+            );
+      yield* serveAdapters(server, conversations, normsSkill(norms), revision);
 
       // HTTP is served in the background, and monitoring keeps the process running.
-      yield* serveAdapters(server, conversations, directory.revision);
-      return yield* monitoring;
+      return yield* monitor === undefined ? Effect.never : Fiber.join(monitor);
     });
-    const services = Layer.mergeAll(
-      databaseLayer,
-      decisionProviderLayer,
-      normsLayer(directory.norms),
-    );
-    return yield* Effect.provide(serving, services);
+    return yield* Effect.provide(serving, databaseLayer);
   }).pipe(
-    Effect.mapError(startupError),
+    Effect.mapError(startupMessage),
     Effect.scoped,
     Effect.withSpan("serve"),
     Effect.provide(NodeFileSystem.layer),
@@ -132,28 +130,9 @@ function serve() {
   );
 }
 
-/** A startup failure. Its message says what to fix and never contains a credential. */
-class StartupError extends Data.TaggedError("StartupError")<{
-  readonly message: string;
-}> {}
-
-/**
- * A startup failure: the problem `error` describes, the variables to set or
- * correct, or that the database could not be opened.
- */
-function startupError(
-  error: string | StartupError | ConfigError.ConfigError | SqlError,
-) {
-  if (error instanceof StartupError) {
-    return error;
-  }
-  if (Predicate.isString(error)) {
-    return new StartupError({ message: error });
-  }
-  const message = ConfigError.isConfigError(error)
-    ? problemsIn(error).join(" ")
-    : "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
-  return new StartupError({ message });
+/** What to fix: the problem `error` describes, or the variables to set or correct. */
+function startupMessage(error: string | ConfigError.ConfigError) {
+  return ConfigError.isConfigError(error) ? problemsIn(error).join(" ") : error;
 }
 
 /** What to fix in the environment, one sentence for each variable. */
@@ -179,19 +158,10 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
   }
 }
 
-/** The files of the server's directory. */
-interface DirectoryFiles {
-  /** The texts of the `.lisp` files in `norms`, in file name order. */
-  readonly norms: readonly string[];
-  /** The text of each `.json` file in `signatures`, by its name without the extension. Undefined if the directory has no `signatures`. */
-  readonly signatures?: ReadonlyMap<string, string>;
-  /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
-  readonly revision?: string;
-}
-
 /**
- * Reads the norm files in `norms`, the signature files in `signatures` and
- * the revision in `REVISION`.
+ * Reads the texts of the norm files in `norms` in file name order, the text
+ * of each signature file in `signatures` by its name, and the revision in
+ * `REVISION`, which whoever publishes the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -203,12 +173,11 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
     );
   }
   const norms = yield* readFiles(directory, "norms", ".lisp");
-  const files: DirectoryFiles = {
+  return {
     norms: [...(norms?.values() ?? [])],
     signatures: yield* readFiles(directory, "signatures", ".json"),
     revision: revision === "" ? undefined : revision,
   };
-  return files;
 });
 
 /**
@@ -240,56 +209,41 @@ function readFiles(directory: string, name: string, extension: string) {
   );
 }
 
-/** Listens on the server's host and port, and logs where. */
+/**
+ * Serves each adapter in `SHARNESS_ADAPTERS` on the server's host and port,
+ * and logs where. Each adapter reads its own variables. The PAP routes are
+ * answered before MCP's checks of the request's host and body.
+ */
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   server: ServerVariables,
   conversations: Conversations,
-  revision = "unknown",
+  skill: NormsSkill,
+  revision: string,
 ) {
   const host = server.SHARNESS_HOST;
   const port = server.SHARNESS_PORT;
   const adapters = server.SHARNESS_ADAPTERS;
-  const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
-  const app = yield* adaptersApp(server, conversations);
+  const app = express();
+  if (adapters.includes("pap")) {
+    yield* mountServerEndpoint(app, conversations);
+  }
+  if (adapters.includes("pap-client-agents")) {
+    if (!adapters.includes("mcp")) {
+      return yield* Effect.fail(
+        "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
+      );
+    }
+    yield* mountClientAgents(app, conversations, skill);
+  }
+  if (adapters.includes("mcp")) {
+    app.use(yield* mcpApp({ host, port, skill }, conversations));
+  }
   yield* bind(app, host, port);
+  const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   yield* Console.log(
     `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
   );
 });
-
-/**
- * The application that serves each adapter in `SHARNESS_ADAPTERS`. Each
- * adapter reads its own variables. The PAP routes are answered before MCP's
- * checks of the request's host and body.
- */
-function adaptersApp(server: ServerVariables, conversations: Conversations) {
-  return Effect.gen(function* () {
-    const { skill } = yield* ServerNorms;
-    const adapters = server.SHARNESS_ADAPTERS;
-    const app = express();
-    if (adapters.includes("pap")) {
-      yield* mountServerEndpoint(app, conversations);
-    }
-    if (adapters.includes("pap-client-agents")) {
-      if (!adapters.includes("mcp")) {
-        return yield* Effect.fail(
-          "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
-        );
-      }
-      const direct = yield* papClientAgentsSetting;
-      const options = { conversations, skill, ...direct };
-      mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
-    }
-    if (adapters.includes("mcp")) {
-      const address = {
-        host: server.SHARNESS_HOST,
-        port: server.SHARNESS_PORT,
-      };
-      app.use(yield* mcpApp({ ...address, skill }, conversations));
-    }
-    return app;
-  });
-}
 
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,

@@ -29,4 +29,4 @@ export {
   updateInstance,
 } from "./instance.js";
 /** The norms a server publishes, from the texts of its norm files. */
-export { normsLayer, ServerNorms } from "./server-norms.js";
+export { serverNorms } from "./server-norms.js";

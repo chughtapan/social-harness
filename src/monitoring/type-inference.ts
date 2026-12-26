@@ -56,7 +56,7 @@ export type CheckedMessage = FirewallEvent & {
 export interface TypeInferenceSettings {
   readonly provider: DecisionProvider;
   /** A text has the types that the provider gives at least this probability. */
-  readonly minimumProbability?: number;
+  readonly minimumProbability: number;
 }
 
 interface TypeInference extends TypeInferenceSettings {
@@ -148,7 +148,7 @@ function askMessageTypes(
   conversation: readonly ConversationEntry[],
 ) {
   return Effect.gen(function* () {
-    const { provider, norms, minimumProbability = 0.8 } = inference;
+    const { provider, norms, minimumProbability } = inference;
     const sender = senderRole(message);
     const candidates = messageTypesOf(norms, sender);
     if (candidates.length === 0) {

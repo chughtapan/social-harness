@@ -55,12 +55,16 @@ const check = Effect.fnUntraced(function* (
   minimumProbability?: number,
 ) {
   const client = agent("client");
-  const rule = yield* textRuleCheck({
-    minimumProbability,
-    provider:
-      provider &&
-      makeDecisionProvider({ timeoutMilliseconds: 5000, ...provider }),
-  });
+  const rule = yield* textRuleCheck(
+    provider && {
+      provider: makeDecisionProvider({
+        timeoutMilliseconds: 5000,
+        ...provider,
+      }),
+      minimumProbability: minimumProbability ?? 0.8,
+      maximumConcurrentChecks: 4,
+    },
+  );
   const message = messageFrom(client, {
     norm: "asked",
     type: "ask",

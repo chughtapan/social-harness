@@ -15,15 +15,14 @@ import {
   Clock,
   Config,
   Effect,
-  Fiber,
   Record as Records,
   Schedule,
   Schema,
 } from "effect";
 import type { BaseEvent, EventStore } from "../database.js";
+import type { DecisionSettings } from "../decision-provider.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
-import { ServerDecisionProvider } from "../decision-provider.js";
-import { findMessageType, type Norm, ServerNorms } from "../norms/index.js";
+import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
 import { createSignatureRunner, type MonitoringFinding } from "./runner.js";
 import {
@@ -54,47 +53,45 @@ const monitoringEnvironment = Config.all({
  */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
-const parseJson = Schema.decodeUnknown(Schema.parseJson());
-
-const decodeSignatures = Schema.decodeUnknown(signatureSettings);
+const decodeSignatures = Schema.decodeUnknown(
+  Schema.Record({
+    key: signatureSettings.key,
+    value: Schema.parseJson(signatureSettings.value),
+  }),
+);
 
 /**
- * Starts monitoring the server's norms with the signatures in `files`, the
- * text of each signature file under the signature's name. Returns an effect
- * that waits for monitoring, which only waits if `files` is undefined. Fails
- * with what is wrong if a file is not a signature, a signature names a norm
- * or message type the server does not publish, or
- * `SHARNESS_INFER_MESSAGE_TYPES` is on without a decision provider.
+ * What monitoring runs: the signatures in `signatureTexts`, the text of each
+ * signature file under the signature's name, and type inference if
+ * `SHARNESS_INFER_MESSAGE_TYPES` is on. Returns nothing if there are no
+ * signature files. Fails with what is wrong if a text is not a signature, a
+ * signature names a norm or message type that is not in `norms`, or type
+ * inference is on without a decision provider.
  */
-export const monitorServer = Effect.fn("monitorServer")(function* (
-  store: EventStore,
-  files?: ReadonlyMap<string, string>,
+export const monitoringSettings = Effect.fn("monitoringSettings")(function* (
+  norms: readonly Norm[],
+  signatureTexts?: ReadonlyMap<string, string>,
+  provider?: DecisionSettings,
 ) {
   const variables: MonitoringVariables = yield* monitoringEnvironment;
-  const provider = yield* ServerDecisionProvider;
   const infers = variables.SHARNESS_INFER_MESSAGE_TYPES;
   if (infers && provider === undefined) {
     return yield* Effect.fail(
       "SHARNESS_INFER_MESSAGE_TYPES is on. Set SHARNESS_DECISION_PROVIDER_MODEL to the model that infers message types.",
     );
   }
-  if (files === undefined) {
-    return Effect.never;
+  if (signatureTexts === undefined) {
+    return undefined;
   }
-  const { norms } = yield* ServerNorms;
   const signatures = yield* Effect.mapError(
-    readSignatures(files),
+    decodeSignatures(Object.fromEntries(signatureTexts)),
     ({ message }) => `The signatures are invalid: ${message}`,
   );
   yield* checkSignatures(norms, signatures);
-  const typeInference = infers ? provider : undefined;
-  const monitoring = yield* startMonitoring(
-    store,
-    norms,
-    signatures,
-    typeInference,
-  );
-  return Fiber.join(monitoring);
+  const typeInference: TypeInferenceSettings | undefined = infers
+    ? provider
+    : undefined;
+  return { signatures, typeInference };
 });
 
 /**
@@ -110,7 +107,7 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   signatures: SignatureSettings,
   typeInference?: TypeInferenceSettings,
 ) {
-  const historyEnd = BigInt(yield* store.lastCursor);
+  const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(store, {
     norms,
     typeInference,
@@ -153,17 +150,6 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   });
   return yield* Effect.forkScoped(monitoring);
 });
-
-/** Decodes each text as the signature its name names. */
-function readSignatures(files: ReadonlyMap<string, string>) {
-  return Effect.gen(function* () {
-    const signatures = new Map<string, unknown>();
-    for (const [name, text] of files) {
-      signatures.set(name, yield* parseJson(text));
-    }
-    return yield* decodeSignatures(Object.fromEntries(signatures));
-  });
-}
 
 /** Fails if a signature names a norm or message type that is not published. */
 function checkSignatures(

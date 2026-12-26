@@ -815,7 +815,7 @@ it.prop(
           },
         },
         norms: [...plainText, ...booking],
-        typeInference: { provider },
+        typeInference: { provider, minimumProbability: 0.8 },
       };
       const { sql, store } = yield* openStore();
       for (const [from, to] of [
@@ -861,7 +861,7 @@ it("stores an alert before it asks about the next message", () =>
     const batches = ["answered", "unanswered"].map((text) =>
       checked(text, 0, messageFrom(agent("one"), say(text), text)),
     );
-    const typeInference = { provider };
+    const typeInference = { provider, minimumProbability: 0.8 };
     const appended = yield* alertsAfter(
       { sql, store },
       batches,

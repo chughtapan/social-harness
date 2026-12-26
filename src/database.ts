@@ -17,16 +17,33 @@ import {
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 /* eslint-enable agent-code-guard/prefer-effect-platform -- End of Drizzle imports. */
-import { Config, Effect, Layer, type ParseResult, Schema } from "effect";
+import {
+  Config,
+  ConfigError,
+  Effect,
+  Layer,
+  type ParseResult,
+  Schema,
+} from "effect";
 import type { AgentCard } from "./identity.js";
 import { ConversationId, Message } from "./messages.js";
 
-/** Serialize appends so positions follow commit order. */
 const databaseEnvironment = Config.all({
   /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
 });
 
+/**
+ * Where the events are stored.
+ *
+ * @category Database variables
+ */
+type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
+
+const DATABASE_UNAVAILABLE =
+  "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
+
+/** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
 
 /** The payload contains the rest of each event, including its type. */
@@ -143,25 +160,28 @@ export interface Page<T> {
   hasMore: boolean;
 }
 
-/** The PostgreSQL connections that the event store and the adapters share, to the database `SHARNESS_DATABASE_URL` names. */
+/**
+ * The PostgreSQL connections that the event store and the adapters share, to
+ * the database `SHARNESS_DATABASE_URL` names. Fails with what to fix if the
+ * variable is missing or the database cannot be opened.
+ */
 export const databaseLayer = Layer.unwrapEffect(
-  Effect.map(databaseEnvironment, (variables: DatabaseVariables) =>
-    PgClient.layer({ url: variables.SHARNESS_DATABASE_URL }),
+  Effect.map(
+    databaseEnvironment,
+    ({ SHARNESS_DATABASE_URL: url }: DatabaseVariables) =>
+      PgClient.layer({ url }),
+  ),
+).pipe(
+  Layer.mapError((error) =>
+    ConfigError.isConfigError(error) ? error : DATABASE_UNAVAILABLE,
   ),
 );
-
-/**
- * Where the events are stored.
- *
- * @category Database variables
- */
-type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 /** Creates the event store on the database, and its table if the database lacks it. */
 export const createEventStore = Effect.fn("createEventStore")(function* () {
   const sql = yield* SqlClient.SqlClient;
   const db = yield* PgDrizzle.make();
-  yield* createMissingTable(sql);
+  yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
 
   const store: EventStore = {
     append: (events) => append(sql, db, events),

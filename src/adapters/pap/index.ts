@@ -84,7 +84,7 @@ type PapClientAgentsVariables = Config.Config.Success<
 >;
 
 /** What the `pap-client-agents` adapter reads from the environment. */
-export const papClientAgentsSetting = Config.map(
+const papClientAgentsSetting = Config.map(
   papClientAgentsEnvironment,
   (direct: PapClientAgentsVariables) => ({
     url: direct.SHARNESS_PAP_CLIENT_AGENTS_URL,
@@ -196,6 +196,17 @@ const RESPONSE_STATUS = {
   unavailable: 503,
 };
 
+/** Serves the endpoints for Client Agents that the `SHARNESS_PAP_CLIENT_AGENTS_*` variables describe. */
+export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
+  app: Express,
+  conversations: Conversations,
+  skill: NormsSkill,
+) {
+  const setting = yield* papClientAgentsSetting;
+  const options = { conversations, skill, ...setting };
+  mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
+});
+
 /** Paths and fetch handler mounted on the daemon's listener. */
 interface ClientAgentEndpoints {
   readonly paths: readonly string[];
@@ -246,12 +257,28 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
+/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
+export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
+  app: Express,
+  { send }: Conversations,
+) {
+  const pap: PapVariables = yield* papEnvironment;
+  const runtime = yield* Effect.runtime();
+  const run = Runtime.runPromise(runtime);
+  app.post(
+    "/pap/messages",
+    requireApiKey(pap.SHARNESS_PAP_API_KEY),
+    express.text({ type: "application/json" }),
+    (request, response) => run(respondToServer(send, request, response)),
+  );
+});
+
 /**
  * Serves the endpoints at their paths on the daemon's listener. A request
  * under them whose body the JSON parser refused gets PAP's `invalid_request`,
  * instead of the framework's HTML page.
  */
-export function mountClientAgentEndpoints(
+function mountClientAgentEndpoints(
   app: Express,
   { paths, fetch }: ClientAgentEndpoints,
 ) {
@@ -284,22 +311,6 @@ export function mountClientAgentEndpoints(
   };
   app.use(refuseUnreadableBody);
 }
-
-/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
-export const mountServerEndpoint = Effect.fn("serverEndpoint")(function* (
-  app: Express,
-  { send }: Conversations,
-) {
-  const pap: PapVariables = yield* papEnvironment;
-  const runtime = yield* Effect.runtime();
-  const run = Runtime.runPromise(runtime);
-  app.post(
-    "/pap/messages",
-    requireApiKey(pap.SHARNESS_PAP_API_KEY),
-    express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(send, request, response)),
-  );
-});
 
 /**
  * Creates the table of accepted requests if the database lacks it. A row
