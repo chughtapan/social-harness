@@ -198,8 +198,9 @@ class MessageTypeClients
  * much faster than usual. The excess gains each increase of the count and
  * drains at twice the usual hourly rate (CUSUM). The signature raises an alert
  * when the excess reaches `increaseThreshold` and the count is at least
- * `threshold`. The usual rate is an average of past hours, and is zero on a new
- * server.
+ * `threshold`. The usual rate is what the count increased by in an hour,
+ * averaged over every hour but the current one and the two before it. An hour's
+ * weight in the average halves each day. The usual rate is zero on a new server.
  *
  * @category Signatures
  */

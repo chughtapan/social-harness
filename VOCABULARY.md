@@ -72,6 +72,27 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 The error texts of a norm say "declaration" for a clause; an
 operator sees them, so they are fixed.
 
+## Monitoring
+
+| Word | Means | Not |
+| --- | --- | --- |
+| observation | One thing monitoring saw at one message | sample, data point, measurement |
+| feature | The kind of an observation, such as `messages-delivered` | metric, counter, a number |
+| infer | Ask the decision provider which message types a `say` has | classify, detect, label |
+| signature | What a deployment asks monitoring to watch for: one signature file | rule, detector, monitor |
+| signature type | One kind of signature, which fixes what it counts and for whom | template, class |
+| weight | What an observation of a feature adds to a signature's count | value, score |
+| group | Whose observations a signature counts together: one Client Agent, or the whole server | subject, key, bucket |
+| aggregate | A value over time for one group | statistic, metric |
+| count | The aggregate that adds the weights of a window | sum, load |
+| window | The hours before a message that a count covers | period, interval, lookback |
+| usual rate | What a count increased by in an hour, averaged over every hour but the current one and the two before it | baseline, normal |
+| excess | How far a count has gone above its usual rate | surge, spike, running sum |
+| signature condition | An aggregate and its threshold. It holds while the value is at least the threshold | bare `condition`, check, trigger |
+| raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
+| finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
+| alert | The event monitoring appends for a finding | alarm, warning, notification |
+
 ## Still to settle
 
 Nothing at present.
