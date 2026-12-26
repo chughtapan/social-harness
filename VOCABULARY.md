@@ -88,7 +88,7 @@ operator sees them, so they are fixed.
 | window | The hours before a message that a count covers | period, interval, lookback |
 | usual rate | An exponentially weighted moving average of a count's hourly increase | baseline, normal |
 | excess | How far a count has gone above its usual rate | surge, spike, running sum |
-| signature condition | An aggregate and its threshold. It holds while the value is at least the threshold | bare `condition`, check, trigger |
+| condition | What must hold of a group for a signature to raise an alert: an aggregate at or above its threshold | check, trigger |
 | raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
 | finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
 | alert | The event monitoring appends for a finding | alarm, warning, notification |
