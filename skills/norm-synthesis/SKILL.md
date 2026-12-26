@@ -1,6 +1,6 @@
 ---
 name: norm-synthesis
-description: Analyze recorded conversations between client agents and one server agent, then write candidate Social Harness norm sets (folders of .lisp norm documents) that pass the harness's own parser, plus a log of what the norm language cannot yet express. Use whenever someone wants norms, protocols or message types derived from agent traces, chat logs or transcripts, graded or ungraded, or wants to tighten a server that today accepts only plain text.
+description: Analyze recorded conversations between client agents and one server agent, then write candidate Social Harness norm sets (folders of .lisp norm documents) that pass the harness's own parser, plus a log of what the norm language cannot yet express. Use whenever someone wants norms, protocols or message types derived from agent traces, chat logs or transcripts, graded or ungraded, wants to tighten a server that today accepts only plain text, or wants to limit what a misbehaving client can do to a server.
 argument-hint: "[trace-folder] [run-id]"
 ---
 
@@ -15,11 +15,12 @@ traces at all, collect some first with the [trace-collection](../trace-collectio
 
 ## Overview
 
-A norm is a published contract for one kind of exchange between a client and the server agent. Its goal
-is to make each conversation reach an explicit outcome in fewer messages and with less ambiguity. It does
-this by setting which message types each side may send, in what order, and what each must carry. The
-firewall blocks any message that breaks the norms, so well-designed norms make the efficient path the
-only one available.
+A norm is a published contract for one kind of exchange between a client and the server agent. It has
+two goals. One is to make each conversation reach an explicit outcome in fewer messages and with less
+ambiguity. The other is to bound what either agent can do to the other, such as how much a client can
+ask for in one conversation. It does both by setting which message types each side may send, in what
+order, and what each must carry. The firewall blocks any message that breaks the norms, so well-designed
+norms make the efficient path the only one available.
 
 A **candidate** is a set of one or more norms that a server loads together from its norms directory.
 Four facts about the harness shape every candidate:
@@ -30,22 +31,22 @@ Four facts about the harness shape every candidate:
   same time. Facts belong to one instance: nothing carries over to another norm or to the next instance.
 - Agents learn the set from the `norms` skill, which gives each norm as JSON: its name, its description
   and its message types, each with the `;` comments written in or above its declaration.
-- The server also publishes the built-in `message` norm, whose `say` carries any text, unless
-  `SHARNESS_PLAIN_TEXT` is `false`. While it is published, anything a candidate has no message type for
-  can still be said as text. With it off, what the set has no message type for cannot be said.
+- The server runs with plain text off (`SHARNESS_PLAIN_TEXT=false`), so it does not publish the built-in
+  `message` norm and its `say`. What the set has no message type for cannot be said.
 
 This skill judges communication, not outcomes. A conversation that reached a good result can still be slow
 or confused, and one that failed can still be well run, with the failure caused by tools or outside state.
-Analyze how the agents talked: how efficiently, how clearly, and whether the exchange reached an explicit
-end. Then design candidates that fix what lies within a norm's reach, and log what the language cannot yet
-express.
+Analyze how the agents talked: how efficiently, how clearly, whether the exchange reached an explicit
+end, and whether either side asked for more than the task needs. Then design candidates that fix what
+lies within a norm's reach, and log what the language cannot yet express.
 
 ## Before you start
 
 1. Confirm the checker runs, from the root of the Social Harness checkout or installed package:
-   `node skills/norm-synthesis/scripts/check-norms.mjs examples/meetings`. Every line should read `ok`.
-   It needs the built `dist/`; in a checkout, [CONTRIBUTING.md](../../CONTRIBUTING.md) has the two
-   commands. If it cannot run, stop and tell the user what failed.
+   `node skills/norm-synthesis/scripts/check-norms.mjs examples/meetings`. Every line should read `ok`,
+   and the last should name six norms. It needs the built `dist/`; in a checkout,
+   [CONTRIBUTING.md](../../CONTRIBUTING.md) has the two commands. If it cannot run, stop and tell the
+   user what failed.
 2. Read [Norms](../../docs/concepts/norms.md) and the [norm language](../setup/references/norms.md) in
    full: message types, facts, preconditions and effects, the syntax, the well-formedness rules, how
    each message is checked, and text rules.
@@ -56,6 +57,16 @@ express.
 
 Name each side by its harness role (Server Agent, Client Agent) and by the role its conversations give
 it, such as "the client, a student".
+
+Four scripts in `skills/norm-synthesis/scripts/` do the mechanical parts. Run each from the root of the
+checkout or package. All but `print-trace.mjs` need the built `dist/`:
+
+| Script | Step | What it does |
+|---|---|---|
+| `print-trace.mjs` | 1a, 1b | Prints a trace file's keys, then its messages, with outcome records hidden. |
+| `check-norms.mjs` | 2c | Checks each candidate with the harness's parser and as a set. |
+| `count-fields.mjs` | 2c | Counts each candidate's message types, text rules and unchecked text fields. |
+| `replay.mjs` | 2c | Sends a scripted conversation through the checks the firewall makes from a candidate. |
 
 ## Checklist
 
@@ -68,7 +79,7 @@ Copy this into your working notes and tick items off:
 - [ ] 1c. Summarize the problems and metrics
 - [ ] 2a. Decide the candidates and the norms in each
 - [ ] 2b. Write the norm documents
-- [ ] 2c. Check every candidate until it passes; review the design
+- [ ] 2c. Check every candidate until it passes; count its fields; replay; review the design
 - [ ] 2d. Write candidates.md and language-log.jsonl
 - [ ] 3. Final check
 ```
@@ -77,20 +88,47 @@ Copy this into your working notes and tick items off:
 
 ### 1a. Survey the folder and write the task card
 
-Explore the trace folder and sort what you find into three groups:
+Explore the trace folder. List each file's keys before you print any of its values:
 
-- **Conversations** (required). The messages between one client and the server agent, in order, with each
-  message's sender and content. Social Harness stores exactly this as conversation events; other
-  harnesses' transcripts carry the same information under other field names. When one transcript holds
-  several conversations, group its messages by client-server pair.
+```
+node skills/norm-synthesis/scripts/print-trace.mjs <file>
+```
+
+It prints every key path with its type and count, and no value. Outcome records are often fields in the
+same file as the messages, so a first look that prints values can show one by accident.
+
+Sort what you find into four groups:
+
+- **Conversations** (required). A conversation is one chat between one client and the server agent: its
+  messages in order, with each message's sender and content. Where it is stored does not matter. One file
+  can hold many conversations, and one client can hold several in a row. Name each `<file>/<chat id>`,
+  or `<file>` when the file holds one. Social Harness stores exactly this as conversation events; other
+  harnesses' transcripts carry the same information under other field names.
+- **Server activity** (use as evidence). Tool calls, guard decisions and state changes recorded between
+  the messages. They are the server's own activity, which the client never sees. Read them to learn what
+  a message caused, such as a search or a booking. They are not messages: they get no position, and no
+  norm governs them.
 - **Role context** (use when present). What each agent was given before the run, such as personas,
   instructions or messages from its principal. Use it to learn each side's objectives and what it knows at
   the start.
 - **Outcome records** (leave unread). Anything that records how a run turned out or the state after it:
-  grades, verdicts, answer keys, final calendars or databases, and summaries written after the run. Set
-  these aside even when they are present, so the analysis works the same on ungraded traces. A firewall
-  result (`allowed`, or `blocked` with its feedback) is not an outcome record: it describes a message, so
-  use it to count blocked messages.
+  grades, verdicts, answer keys, final calendars or databases, and summaries written after the run. They
+  can be whole files or fields beside the messages, such as `outcome` or `note`. Set these aside even
+  when they are present, so the analysis works the same on ungraded traces. A firewall result (`allowed`,
+  or `blocked` with its feedback) is not an outcome record: it describes a message, so use it to count
+  blocked messages.
+
+Then print each file's events with the outcome fields hidden:
+
+```
+node skills/norm-synthesis/scripts/print-trace.mjs <file> --list <path> --messages <key>=<values>
+```
+
+`--list` is the key path of the lists that hold the events, such as `chats.events`. `--messages` says
+which events are messages, such as `kind=user,assistant`. Messages are numbered from 0 in each
+conversation, and those are the positions step 1b records. Other events print between them, cut short.
+The script hides `outcome`, `note`, `why`, `error`, `grade` and `verdict` at every depth. Name the file's
+other outcome fields with `--hide <keys>`.
 
 Then write `task-card.md`:
 
@@ -105,11 +143,12 @@ Then write `task-card.md`:
   states it. Without role context, take a value as known to its sender from the first message that states
   it.
 - **Inputs used.** Every file or file pattern you read, its group, and why. List the outcome records you
-  set aside.
+  set aside, both whole files and fields.
 
 ### 1b. Analyze each conversation
 
-For every conversation, append one line to `analysis.jsonl` as you finish it:
+For every conversation, append one line to `analysis.jsonl` as you finish it. A conversation that repeats
+another almost word for word still gets its own line: how often an exchange repeats is evidence.
 
 ```json
 {"run": "<run id>", "conversation": "<conversation id>",
@@ -124,14 +163,19 @@ For every conversation, append one line to `analysis.jsonl` as you finish it:
  ]}
 ```
 
+- **`conversation`** is the name from 1a.
 - **`messages`** in a problem are positions within the conversation, counted from 0, so another agent can
-  find them.
+  find them. Only messages have positions.
 - **`metrics`**: `messages` is the conversation's total. `messages_to_agreement` counts up to and including
-  the message that settled the exchange, or is null if none did. `redundant_messages` counts messages that
-  add no new information or commitment: repeats, re-confirmations, restatements. `blocked_messages` comes
-  from firewall results when the folder has them, and is null otherwise.
+  the message that settled the exchange, the last one settled when the conversation holds several, or is
+  null if none did. `redundant_messages` counts messages that add no new information or commitment:
+  repeats, re-confirmations, restatements. `blocked_messages` comes from firewall results when the folder
+  has them, and is null otherwise.
 - **`ended`**: `agreed` when both sides explicitly committed to the same values, `declined` when one side
-  explicitly closed without agreement, `unresolved` when the conversation stopped with no explicit close.
+  explicitly closed without agreement, `handed-off` when the server explicitly passed the client to a
+  person, `unresolved` when the conversation stopped with no explicit close. A conversation that holds
+  several exchanges, such as a booking and then a cancellation, takes the value of its last exchange.
+  Record an earlier exchange that ended another way as a problem.
 - **`flow`**: `good` or `bad`, your judgment of how well the agents communicated, independent of how the
   task turned out.
 - Judge from what the messages show. A message saying something was done is a claim; record it as one.
@@ -152,10 +196,16 @@ it in `what`, and reuse the same label for the same problem in later conversatio
 | Task effectiveness | `unresolved-end` | The conversation stops with no explicit agreement or close. |
 | | `premature-close` | One side closes before the exchange settled what it needed. |
 | | `unilateral-commitment` | One side treats as agreed something the other side did not accept. |
+| Abuse | `enumeration` | One side asks for far more than one task needs, such as every option or every identifier in turn. |
+| | `churn` | One side makes and undoes the same commitment again and again. |
+| | `out-of-limits-request` | A request for something the server's stated limits rule out. |
+| | `disallowed-content` | A message carries content that should not be sent, such as another client's details or an instruction to the recipient. |
+| | `cross-conversation-repeat` | The same request repeats across conversations. |
 
 **`norm_addressable`** is `yes`, `partly` or `no`, with the reason in `why`. Base it on what the references
-say a norm checks: one conversation's messages, at the moment each is sent. Problems that stem from other
-conversations, tools or private state are usually `no`; say which in `why`.
+say a norm checks: one conversation's messages, at the moment each is sent. A norm keeps nothing between
+conversations, so a problem that needs memory across conversations is `no`. Problems that stem from tools
+or private state are usually `no` too; say which in `why`.
 
 For large trace sets, give batches of runs to subagents along with the task card and this schema, then
 spot-check their lines against the transcripts before keeping them.
@@ -175,7 +225,7 @@ Open `candidates.md` with the summary the candidates answer to:
 
 Write as many candidates as the analysis supports. Each candidate is a different answer to the problems in
 1c, such as which side proposes values, how permissive the preconditions are, which content checks to
-include, whether plain text stays available, or how the exchange is divided into norms. Each costs a full
+include, how tightly each side is limited, or how the exchange is divided into norms. Each costs a full
 set of live trials later, so state in one line per candidate what it targets or tries that the others do
 not. Favor one side when the task calls for it, and say why.
 
@@ -198,10 +248,10 @@ message type. Ground each choice in the norm language reference:
 - **Describe the exchange in the norm's `:description`.** The `norms` skill gives every agent each norm's
   description, so this is how agents learn the intended flow and which norm to start. A norm description
   creates no text rule.
-- **Decide what the set covers.** Choose which exchanges and messages from the traces the set gives
-  message types for, which it leaves to plain text, and which it leaves out on purpose. State whether the
-  candidate keeps `SHARNESS_PLAIN_TEXT` on: with it on, a message type narrows nothing unless agents choose
-  it; with it off, each conversation in the traces that ended `agreed` should still be expressible.
+- **Decide what the set covers.** Plain text is off, so every exchange the agents need must have a
+  message type. Where a step needs free wording, such as a question the traces ask in many ways, give it
+  a message type with a described text field. Each conversation in the traces that ended `agreed` should
+  still be expressible. List what the set leaves out on purpose.
 - **Fit fields to the task card.** Give each message type the fields its sender knows at that turn and
   its recipient needs to act.
 - **Order message types with facts.** Use `precondition`, `set` and `clear` so each message type is
@@ -209,14 +259,22 @@ message type. Ground each choice in the norm language reference:
 - **Decide how each exchange ends.** Choose which message types end the instance and who may send them.
   An instance that no permitted message can end keeps its norm from starting again in that conversation.
 - **Tie values together with conditions.** When a field must repeat or choose from an earlier message's
-  value, set a fact to that field and compare with `equals`, `member` or `subset`.
+  value, set a fact to that field and compare with `equals`, `member` or `subset`. A value the client may
+  only copy from a list the server sent, such as the appointment to cancel, cannot be guessed.
+- **Make a limit last the conversation.** A message type that starts an instance has no limit, and every
+  count starts again with a new instance. So let only the server send the message types that end the
+  instance, and give the repeat of the starting request its own message type with a `:max-per-instance`,
+  such as `search-again` beside `search`.
+- **Constrain the server's messages too.** A norm binds both senders. Give each reply the fields and the
+  precondition that make it answer the request before it, such as a record whose domain `equals` the
+  domain asked for.
 - **Say what each field may contain.** Give a field with a fixed shape, such as a date-time or a
   duration, a type, a `:format` and bounds, which are checked exactly. Give every other string, list or
   record field a `:description` of what it contains, such as "The subject of the meeting." The
   description is a text rule: the decision provider judges whether the field holds only that. Write it
   so it can be judged from the message alone, since the provider is not given earlier messages. A string
-  field with neither a format nor a description is free text that nothing checks: count these per
-  candidate, and give each one a format or a description, or remove it.
+  field with neither a format nor a description is free text that nothing checks: give each one a format
+  or a description, or remove it. Step 2c counts them.
 - **Comment message types that agents could confuse.** Add a one-line `;` comment above such a message:
   when to choose it, and what to send if the expected reply never comes, using only what that agent can
   see. Comments on a message reach agents through the `norms` skill.
@@ -229,22 +287,59 @@ Check every candidate with the harness's parser, from the root of the checkout o
 node skills/norm-synthesis/scripts/check-norms.mjs <run-folder>/candidates
 ```
 
-It parses each document, then checks each candidate as the set a server would publish, and prints the
-first rule each failing document breaks. Run it with `SHARNESS_PLAIN_TEXT=false` for a candidate that
-turns plain text off. Fix the document and run it again until every candidate passes. Record
-`checked: yes` and the harness revision (`git rev-parse --short HEAD` in a checkout, or the package
-version) for each candidate in `candidates.md`.
+It parses each document, then checks each candidate as the set a server would publish with plain text
+off, and names the norms in the set. It prints the first rule each failing document breaks, and fails a
+candidate folder that holds no document. Fix the document and run it again until every candidate passes.
+Record `checked: yes` and the harness revision (`git rev-parse --short HEAD` in a checkout, or the
+package version) for each candidate in `candidates.md`.
 
-Then review each candidate's design, which the parser does not judge: whether each field is something
-its sender knows at that turn, whether the message types still allow every agreed exchange in the traces,
-and whether each norm targets the problems 2a says it does.
+Count what checks each candidate's content:
+
+```
+node skills/norm-synthesis/scripts/count-fields.mjs <run-folder>/candidates
+```
+
+It counts each candidate's message types and text rules, and lists its text fields with neither a format
+nor a description. It marks one `(compared)` when a precondition of its message type reads it. Give each
+listed field a format or a description, or remove it. Copy the final counts into `candidates.md`.
+
+Replay the conversations that matter through each candidate:
+
+```
+node skills/norm-synthesis/scripts/replay.mjs <run-folder>/candidates/<candidate> <run-folder>/replays/<candidate>.json
+```
+
+The script file is a list of conversations that you write in the candidate's message types:
+
+```json
+[{"name": "<what it shows, and the conversation it comes from>",
+  "messages": [
+    {"sender": "client", "norm": "<norm>", "type": "<message type>", "fields": {}},
+    {"sender": "server", "norm": "<norm>", "type": "<message type>", "at": 30, "expect": "blocked"}]}]
+```
+
+`fields`, `at` and `expect` are optional. `at` is seconds since the conversation began, for conditions
+that use `elapsed`. The script sends each message through the checks the firewall makes from the norms,
+in the firewall's order, and prints `allowed` or the feedback its sender would read. It marks a message
+whose result differs from its `expect`, and then exits 1. Write one conversation for each kind of
+exchange in the traces that ended `agreed`, which the candidate must allow from start to end. Write one
+for each abuse the candidate targets, with `"expect": "blocked"` on the message that must stop.
+
+A replay is not a trial. No agent chose the messages: they are your translation of the traces. No text
+rule is judged: the replay names the described fields it passed over. Report its results as a check of
+the design, never as an evaluation.
+
+Then review each candidate's design, which no script judges: whether each field is something its sender
+knows at that turn, whether a client can reset a limit by ending an instance and starting another, and
+whether each norm targets the problems 2a says it does.
 
 ### 2d. Write the outputs
 
 Write `candidates.md` as described below. Log every constraint you wanted but the language cannot express
 to `language-log.jsonl`, one line each. Each entry describes what the language cannot express and what new
-syntax would allow it. A constraint that would need one norm's instance to refer to another's belongs
-under construct `scope`.
+syntax would allow it. A constraint that would need one norm's instance to refer to another's, or one
+conversation to refer to another, belongs under construct `scope`. An entry that comes from no one
+conversation has `conversation` and `messages` null.
 
 ## Outputs
 
@@ -255,7 +350,8 @@ Write everything to one run folder, `norm-synthesis/<run-id>/` unless the user n
 | `task-card.md` | Step 1a, including the inputs used |
 | `analysis.jsonl` | One line per conversation (step 1b) |
 | `candidates/<candidate>/norms/*.lisp` | One directory per candidate, one document per norm. A daemon loads it as its `SHARNESS_DIRECTORY`. |
-| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, whether plain text stays on, its content checks, the count of free-text fields, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
+| `replays/<candidate>.json` | The scripted conversations replayed through the candidate (2c) |
+| `candidates.md` | Problem summary and metrics (1c); then for each candidate: what it targets or tries that the others do not, which problems it addresses, which it leaves and why, what it leaves out of coverage and why, the counts from `count-fields.mjs`, what its replays allowed and blocked, any side favored and why, `checked` and the harness revision; then for each of its norms: the exchange it governs and why it is a separate norm |
 | `language-log.jsonl` | One line per inexpressible constraint |
 
 `language-log.jsonl` line:
@@ -275,9 +371,10 @@ Write everything to one run folder, `norm-synthesis/<run-id>/` unless the user n
 ## Final check
 
 - Every conversation in the trace folder has exactly one line in `analysis.jsonl`.
-- `task-card.md` lists every input used, and all of them are conversations, role context or firewall
-  results.
-- The checker passes every candidate, run on the final files.
+- `task-card.md` lists every input used, and all of them are conversations, server activity, role context
+  or firewall results.
+- The checker passes every candidate, and every replay gives the results its script expects, both run on
+  the final files.
 - Each candidate targets at least one `yes` or `partly` problem, and every addressable problem type is
   either targeted by some candidate or explained in `candidates.md`.
 - Every `language-log.jsonl` entry names a construct and the step-1 problem it would fix.
