@@ -18,7 +18,7 @@ A deployment MAY configure monitoring to infer the message types of a `say` from
 
 A signature lists the features it reads. From their values, it returns a **finding** for each alert it raises. A finding gives the reason for the alert, and the Client Agent, message type or norm it concerns, if any.
 
-Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs, and gives each a name.
+Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs.
 
 ## Alerts
 
