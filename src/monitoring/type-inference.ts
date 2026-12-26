@@ -7,11 +7,12 @@ import type {
   StoredEvent,
   WithCursor,
 } from "../database.js";
-import type {
-  DecisionConfig,
-  DecisionProviderError,
-} from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
+import {
+  askEach,
+  type DecisionConfig,
+  type DecisionProviderError,
+} from "../decision-provider.js";
 import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
@@ -163,17 +164,12 @@ function askMessageTypes(
       ),
       conversation,
     };
-    const questions = Object.fromEntries(
-      candidates.map((candidate, index) => [
-        `q${index}`,
-        typeQuestion(candidate, sender),
-      ]),
+    const answered = yield* askEach(provider, state, candidates, (candidate) =>
+      typeQuestion(candidate, sender),
     );
-    const answers = yield* provider.answer({ state, questions });
-    return candidates.filter((...[, index]) => {
-      const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
-      return probability >= minimumProbability;
-    });
+    return answered
+      .filter(([, answer]) => answer.probabilities.yes >= minimumProbability)
+      .map(([candidate]) => candidate);
   });
 }
 

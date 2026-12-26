@@ -193,6 +193,38 @@ interface JevConfig {
   readonly timeoutMilliseconds: number;
 }
 
+/**
+ * Asks one question about each item, all in one request, and pairs each item
+ * with its answer.
+ */
+export const askEach = Effect.fn("askEach")(function* <
+  Item,
+  Key extends string,
+>(
+  provider: DecisionProvider,
+  state: Record<string, JsonValue>,
+  items: readonly Item[],
+  questionFor: (item: Item) => ChoiceQuestion<Key>,
+) {
+  const questions = Object.fromEntries(
+    items.map((item, index) => [questionName(index), questionFor(item)]),
+  );
+  const answers = yield* provider.answer({ state, questions });
+  const answered: Array<readonly [Item, ChoiceAnswer<Key>]> = [];
+  for (const [index, item] of items.entries()) {
+    const answer = answers[questionName(index)];
+    if (answer === undefined) {
+      return yield* new DecisionProviderError({ transient: false });
+    }
+    answered.push([item, answer]);
+  }
+  return answered;
+});
+
+function questionName(index: number) {
+  return `q${index}`;
+}
+
 /** @category Questions and answers */
 interface ChoiceQuestion<Key extends string = string> {
   readonly type: "choice";

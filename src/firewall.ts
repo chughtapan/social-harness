@@ -9,6 +9,7 @@ import { Effect, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
 import { BaseEvent } from "./database.js";
 import {
+  askEach,
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
@@ -253,27 +254,15 @@ function askProvider(
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {
-  return Effect.gen(function* () {
-    const questions = Object.fromEntries(
-      rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
-    );
-    const instructedState = {
-      ...state,
-      questionEdition: TEXT_QUESTION_EDITION,
-      instructions: PROVIDER_INSTRUCTIONS,
-      rules: rules.map(({ id, text }) => ({ id, text })),
-    };
-    const answers = yield* provider.answer({
-      state: instructedState,
-      questions,
-    });
-
-    const judgments: Judgment[] = [];
-    for (const [index, rule] of rules.entries()) {
-      const answer = answers[`q${index}`];
-      if (answer === undefined) {
-        return yield* new DecisionProviderError({ transient: false });
-      }
+  const instructedState = {
+    ...state,
+    questionEdition: TEXT_QUESTION_EDITION,
+    instructions: PROVIDER_INSTRUCTIONS,
+    rules: rules.map(({ id, text }) => ({ id, text })),
+  };
+  const asking = askEach(provider, instructedState, rules, complianceQuestion);
+  return Effect.map(asking, (answered) =>
+    answered.map(([rule, answer]): Judgment => {
       const probability = answer.probabilities[answer.value];
       const probabilities = Object.values(answer.probabilities);
       const anotherIsLikelier = probabilities.some(
@@ -281,10 +270,9 @@ function askProvider(
       );
       const unsure = probability < minimumProbability || anotherIsLikelier;
       const violates = !unsure && answer.value === "violation";
-      judgments.push({ rule, unsure, violates });
-    }
-    return judgments;
-  });
+      return { rule, unsure, violates };
+    }),
+  );
 }
 
 /** The answer for one rule. `violates` means the provider is confident the rule is broken. `unsure` means it is not confident either way. */
