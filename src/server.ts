@@ -84,15 +84,15 @@ export interface ServeOptions {
 }
 
 /**
- * Reads the server variables and the directory they name. Fails with what to
- * fix if a variable is missing or invalid or the directory cannot be read.
+ * Reads the server variables and the directory they name. Fails with what is
+ * wrong if a variable is missing or invalid or the directory cannot be read.
  */
 export const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
   if (adapters.includes("pap-client-agents") && !adapters.includes("mcp")) {
     return yield* Effect.fail(
-      "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
+      "SHARNESS_ADAPTERS names pap-client-agents without mcp, and pap-client-agents serves the Client Agents of an MCP Server Agent.",
     );
   }
   const path = server.SHARNESS_DIRECTORY;
@@ -110,7 +110,7 @@ export const serverConfig = Effect.gen(function* () {
  * Starts a server: checks its norms and configuration, opens the database,
  * serves the listener's adapters and starts monitoring. Returns the running
  * server, whose `monitoring` is undefined if the directory has no signatures.
- * Fails with what to fix if startup fails.
+ * Fails with what is wrong if startup fails.
  */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
@@ -249,7 +249,7 @@ const bind = Effect.fn("bind")(function* (
         return;
       }
       const failure = Effect.fail(
-        `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set SHARNESS_PORT to another port.`,
+        `The server could not listen on ${host}:${port}, the address SHARNESS_HOST and SHARNESS_PORT name.`,
       );
       resume(failure);
     });

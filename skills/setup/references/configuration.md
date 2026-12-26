@@ -34,7 +34,8 @@ The standard `OTEL_*` variables configure tracing.
 
 `sharness` refuses to start when a variable is missing or invalid, when the
 norms or signatures are invalid, when a configured OAuth issuer or the
-database cannot be reached, or when the port is in use. It says which variable to fix. Restart
+database cannot be reached, or when the port is in use. It says what is wrong, and names
+the variable when one is at fault. Restart
 it to apply a change to a variable or the directory.
 
 ## Directory

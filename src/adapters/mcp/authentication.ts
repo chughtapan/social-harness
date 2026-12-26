@@ -138,7 +138,7 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   const urlHost = LOOPBACK_URL_HOSTS[host];
   if (urlHost === undefined) {
     return yield* Effect.fail(
-      "Set SHARNESS_HOST to 127.0.0.1 or ::1: SHARNESS_MCP_LOCAL_TOKENS is served only on a loopback address.",
+      `SHARNESS_MCP_LOCAL_TOKENS is served only on a loopback address (127.0.0.1 or ::1), and SHARNESS_HOST is ${host}.`,
     );
   }
   const subjectByToken = yield* readLocalTokens(tokens);
@@ -173,12 +173,12 @@ function readLocalTokens(tokens: Redacted.Redacted) {
     const token = pair.slice(separator + 1);
     if (separator < 1 || token === "") {
       return Either.left(
-        "Write SHARNESS_MCP_LOCAL_TOKENS as subject=token pairs separated by commas",
+        "SHARNESS_MCP_LOCAL_TOKENS is not written as subject=token pairs separated by commas.",
       );
     }
     if (subjectByToken.has(token)) {
       return Either.left(
-        `Give ${subject} a distinct token in SHARNESS_MCP_LOCAL_TOKENS`,
+        `SHARNESS_MCP_LOCAL_TOKENS gives ${subject} a token that an earlier pair already has.`,
       );
     }
     subjectByToken.set(token, subject);
@@ -220,7 +220,7 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
   const metadata = yield* Effect.orElseSucceed(discovery, () => undefined);
   if (typeof metadata?.jwks_uri !== "string") {
     return yield* Effect.fail(
-      `The OAuth issuer ${issuer} did not answer with its configuration. Check SHARNESS_MCP_OAUTH_ISSUER and that the server can reach it.`,
+      `The OAuth issuer ${issuer}, which SHARNESS_MCP_OAUTH_ISSUER names, did not answer with its configuration.`,
     );
   }
 
