@@ -42,7 +42,7 @@ for (const [name, isWritten] of Records.toEntries(formats)) {
 }
 
 /** What is wrong with the fields of a message besides its norm and type, in words. */
-export function fieldErrors(
+export function fieldFeedback(
   fieldsSchema: JSONSchema.JsonSchema7Object,
   content: Readonly<Record<string, unknown>>,
 ): readonly string[] {

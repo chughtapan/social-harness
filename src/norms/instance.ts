@@ -72,7 +72,7 @@ export function parseMessage(
 export interface Instance {
   readonly norm: Norm;
   readonly facts: Facts;
-  /** How many messages of each type the instance has accepted. */
+  /** How many messages of each type the instance has permitted. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
@@ -108,7 +108,7 @@ export interface Context {
 /** The facts and message counts of an active instance. */
 export interface InstanceState {
   readonly facts: Facts;
-  /** How many messages of each type the instance has accepted. */
+  /** How many messages of each type the instance has permitted. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
@@ -118,7 +118,7 @@ export interface InstanceState {
  * of its precondition that are not met. Returns nothing if the message is
  * permitted.
  */
-export function sequenceErrors(
+export function sequenceFeedback(
   norm: NormName,
   { name, sender, effect, maxPerInstance, precondition }: MessageType,
   context: Context,
@@ -226,7 +226,7 @@ function evaluateCondition(
     const result = evaluateCondition(condition.not, context);
     return result === undefined ? undefined : !result;
   }
-  return testPasses(condition, context);
+  return testHolds(condition, context);
 }
 
 /** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
@@ -249,11 +249,11 @@ function evaluateParts(
 }
 
 /**
- * Whether a test passes. A test fails when a fact it reads is not set. It is
+ * Whether a test holds. A test does not hold when a fact it reads is not set. It is
  * undefined when a value it reads is missing, so that it could go either
  * way, unless both of its operands are the same field or fact.
  */
-function testPasses(test: Test, context: Context): boolean | undefined {
+function testHolds(test: Test, context: Context): boolean | undefined {
   const states = factsIn(test).map((fact) => stateOf(fact, context));
   if (states.includes(undefined)) {
     return false;

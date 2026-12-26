@@ -76,7 +76,7 @@ Identifies the message type within its norm.
 
 `maxPerInstance`
 
-How many messages of this type an instance accepts. A message type that starts an instance has no limit.
+How many messages of this type an instance permits. A message type that starts an instance has no limit.
 
 </div>
 
@@ -84,7 +84,7 @@ How many messages of this type an instance accepts. A message type that starts a
 
 `precondition`
 
-What must hold in the instance for a message of this type to be allowed. A message type that starts an instance has no precondition.
+What must hold in the instance for the norm to permit a message of this type. A message type that starts an instance has no precondition.
 
 </div>
 
@@ -104,7 +104,7 @@ Facts are named within a norm.
 <span className="reference-keyword">type</span> <span className="reference-name">Condition</span>`  =  `[`Test`](/reference/norms#test)`  |  `[`AndCondition`](/reference/norms#andcondition)`  |  `[`OrCondition`](/reference/norms#orcondition)`  |  `[`NotCondition`](/reference/norms#notcondition)`;`
 </pre>
 
-What must hold for a message to be allowed.
+What must hold for a norm to permit a message.
 
 ### `AndCondition`
 
@@ -347,7 +347,7 @@ One execution of a norm that has started and not ended.
 
 `messageCounts`
 
-How many messages of each type the instance has accepted.
+How many messages of each type the instance has permitted.
 
 </div>
 

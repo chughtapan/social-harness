@@ -1,6 +1,6 @@
 /**
  * @file Published norms, the instances of a norm and the messages each
- * instance allows.
+ * instance permits.
  */
 // safer-arch-ignore no-inventory-barrel: Exports only the names other folders use; each sibling file has its own job.
 
@@ -19,13 +19,13 @@ export {
 export { MessageTypeRef, type Norm } from "./norm.js";
 
 /** What is wrong with the fields of a message. */
-export { fieldErrors } from "./fields.js";
+export { fieldFeedback } from "./fields.js";
 
 /** A message against the active instance of its norm. */
 export {
   type Instance,
   type ParsedMessage,
   parseMessage,
-  sequenceErrors,
+  sequenceFeedback,
   updateInstance,
 } from "./instance.js";

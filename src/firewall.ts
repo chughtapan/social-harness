@@ -15,10 +15,10 @@ import {
 } from "./decision-provider.js";
 import { MsgId } from "./messages.js";
 import {
-  fieldErrors,
+  fieldFeedback,
   type Instance,
   type ParsedMessage,
-  sequenceErrors,
+  sequenceFeedback,
 } from "./norms/index.js";
 
 /** The JSON Schema types of the fields the decision provider checks. */
@@ -100,18 +100,18 @@ export function firewall(rules: readonly FirewallRule[]) {
   ): Effect.fn.Return<FirewallResult, unknown> {
     const { header, content } = context.message;
     const { norm, messageType, sender } = header;
-    const fieldFeedback = fieldErrors(messageType.fieldsSchema, content);
-    if (fieldFeedback.length > 0) {
-      return { type: "blocked", feedback: fieldFeedback };
+    const fromFields = fieldFeedback(messageType.fieldsSchema, content);
+    if (fromFields.length > 0) {
+      return { type: "blocked", feedback: fromFields };
     }
-    const sequenceFeedback = sequenceErrors(norm.name, messageType, {
+    const fromSequence = sequenceFeedback(norm.name, messageType, {
       sender,
       content,
       timestamp: messageEvent.timestamp,
       instance: context.instance,
     });
-    if (sequenceFeedback.length > 0) {
-      return { type: "blocked", feedback: sequenceFeedback };
+    if (fromSequence.length > 0) {
+      return { type: "blocked", feedback: fromSequence };
     }
     for (const rule of rules) {
       const result = yield* rule.check(messageEvent, context);

@@ -9,10 +9,10 @@ import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 import {
   compileNorms,
-  fieldErrors,
+  fieldFeedback,
   type Instance,
   parseMessage,
-  sequenceErrors,
+  sequenceFeedback,
   updateInstance,
 } from "./index.js";
 
@@ -100,8 +100,8 @@ function conversation(document: string) {
     const { header, content } = message;
     const context = { sender: header.sender, content, timestamp, instance };
     const feedback = [
-      ...fieldErrors(header.messageType.fieldsSchema, content),
-      ...sequenceErrors(norm.name, header.messageType, context),
+      ...fieldFeedback(header.messageType.fieldsSchema, content),
+      ...sequenceFeedback(norm.name, header.messageType, context),
     ];
     if (feedback.length > 0) {
       return false;

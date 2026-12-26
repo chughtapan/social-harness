@@ -75,9 +75,9 @@ export interface MessageType {
   readonly name: MessageTypeName;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
-  /** How many messages of this type an instance accepts. A message type that starts an instance has no limit. */
+  /** How many messages of this type an instance permits. A message type that starts an instance has no limit. */
   readonly maxPerInstance?: number;
-  /** What must hold in the instance for a message of this type to be allowed. A message type that starts an instance has no precondition. */
+  /** What must hold in the instance for the norm to permit a message of this type. A message type that starts an instance has no precondition. */
   readonly precondition?: Condition;
   readonly effect?: Effect;
 }
@@ -112,7 +112,7 @@ type SetFacts = Readonly<Record<Fact, FactContent>>;
 export type FactContent = true | FieldValue | ParticipantValue;
 
 /**
- * What must hold for a message to be allowed.
+ * What must hold for a norm to permit a message.
  *
  * @category Preconditions
  */
