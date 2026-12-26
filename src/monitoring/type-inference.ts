@@ -1,18 +1,17 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
-import { Clock, Effect, Schema } from "effect";
+import { Array as Arr, Clock, Effect, Schema } from "effect";
 import type {
   ConversationMessageEvent,
   EventStore,
   StoredEvent,
   WithCursor,
 } from "../database.js";
-import type { ConversationId, Message } from "../messages.js";
-import {
-  askEach,
-  type DecisionConfig,
-  type DecisionProviderError,
+import type {
+  DecisionConfig,
+  DecisionProviderError,
 } from "../decision-provider.js";
+import type { ConversationId, Message } from "../messages.js";
 import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
@@ -164,10 +163,11 @@ function askMessageTypes(
       ),
       conversation,
     };
-    const answered = yield* askEach(provider, state, candidates, (candidate) =>
-      typeQuestion(candidate, sender),
-    );
-    return answered
+    const answers = yield* provider.answerAll({
+      state,
+      questions: candidates.map((candidate) => typeQuestion(candidate, sender)),
+    });
+    return Arr.zip(candidates, answers)
       .filter(([, answer]) => answer.probabilities.yes >= minimumProbability)
       .map(([candidate]) => candidate);
   });
