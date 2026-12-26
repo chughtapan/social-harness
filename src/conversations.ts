@@ -56,25 +56,25 @@ export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
  */
 export const MAXIMUM_WAIT_SECONDS = 50;
 
-const EMPTY_CONVERSATION: Conversation = {
+const EMPTY_CONVERSATION: LoadedConversation = {
   awaitingReply: false,
   closed: false,
-  active: new Map(),
+  activeInstances: new Map(),
 };
 
-const ConversationStateEvent = Schema.Struct({
+const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("state"),
   closed: Schema.Literal(true),
 });
 /** @category Conversation events */
-type ConversationStateEvent = typeof ConversationStateEvent.Type;
+type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 
 /** The schema of events visible to an agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
 export const ConversationEvent = Schema.Union(
   ConversationMessageEvent,
-  ConversationStateEvent,
+  ConversationClosedEvent,
 );
 /**
  * A message in a conversation or its closure.
@@ -84,7 +84,7 @@ export const ConversationEvent = Schema.Union(
 export type ConversationEvent = typeof ConversationEvent.Type;
 
 /** A closure ends the conversation for both participants. */
-const isClosure = Schema.is(ConversationStateEvent);
+const isClosedEvent = Schema.is(ConversationClosedEvent);
 
 const isMessage = Schema.is(ConversationMessageEvent);
 
@@ -120,7 +120,7 @@ export interface Conversations {
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
   /** The cursor of the last event in the store. */
-  readonly latest: Effect.Effect<string, SqlError.SqlError>;
+  readonly lastCursor: Effect.Effect<string, SqlError.SqlError>;
   readonly state: (
     id: ConversationId,
   ) => Effect.Effect<
@@ -135,7 +135,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
   norms: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
-  const cache = yield* Cache.make<ConversationId, Conversation>({
+  const cache = yield* Cache.make<ConversationId, LoadedConversation>({
     capacity: 1000,
     timeToLive: Duration.infinity,
     // Unused: a load must not store an unknown conversation.
@@ -157,7 +157,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
       closeConversation(context, conversationId, participant),
     readEvents: (reader, params, limit) =>
       waitForEvents(context, reader, params, limit),
-    latest: store.lastCursor,
+    lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
 });
@@ -220,7 +220,7 @@ interface ConversationsContext {
   readonly norms: readonly Norm[];
   readonly serverFirewall: FirewallRule;
   /** Each conversation as of the last load. */
-  readonly cache: Cache.Cache<ConversationId, Conversation>;
+  readonly cache: Cache.Cache<ConversationId, LoadedConversation>;
   /** The locks of the sends and closures in progress. */
   readonly locks: ConversationLocks;
 }
@@ -228,8 +228,8 @@ interface ConversationsContext {
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
-interface Conversation extends ConversationState {
-  readonly active: ReadonlyMap<string, Instance>;
+interface LoadedConversation extends ConversationState {
+  readonly activeInstances: ReadonlyMap<string, Instance>;
   readonly cursor?: string;
 }
 
@@ -243,11 +243,15 @@ function send(
   id: ConversationId,
   message: Message,
 ) {
-  return inTurn(context.locks, id, decideMessage(context, id, message));
+  return withConversationLock(
+    context.locks,
+    id,
+    saveAndCheck(context, id, message),
+  );
 }
 
 /** Runs the operation while no other runs on the conversation. Sends and closures on one conversation run one at a time. */
-function inTurn<A, E, R>(
+function withConversationLock<A, E, R>(
   locks: ConversationLocks,
   id: ConversationId,
   operation: Effect.Effect<A, E, R>,
@@ -260,7 +264,7 @@ function inTurn<A, E, R>(
 }
 
 /** Stores the message, decides whether it is allowed given its conversation as stored, and stores the result. A message that does not parse is blocked without asking the firewall. A message whose check cannot be completed stays stored without a result. */
-const decideMessage = Effect.fn("decideMessage")(function* (
+const saveAndCheck = Effect.fn("saveAndCheck")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
@@ -276,13 +280,13 @@ const decideMessage = Effect.fn("decideMessage")(function* (
   }
 
   const sentAt = yield* Clock.currentTimeMillis;
-  const sent: ConversationMessageEvent = {
+  const messageEvent: ConversationMessageEvent = {
     type: "message",
     conversationId,
     timestamp: sentAt,
     message,
   };
-  yield* context.store.append([sent]);
+  yield* context.store.append([messageEvent]);
 
   const result = yield* Either.match(parseMessage(context.norms, message), {
     onLeft: (feedback) =>
@@ -291,10 +295,13 @@ const decideMessage = Effect.fn("decideMessage")(function* (
       const firewallContext = {
         client,
         message: parsed,
-        instance: conversation.active.get(parsed.header.norm.name),
-        activeInstances: [...conversation.active.values()],
+        instance: conversation.activeInstances.get(parsed.header.norm.name),
+        activeInstances: [...conversation.activeInstances.values()],
       };
-      const checking = context.serverFirewall.check(sent, firewallContext);
+      const checking = context.serverFirewall.check(
+        messageEvent,
+        firewallContext,
+      );
       return Effect.mapError(
         checking,
         () => new ConversationError({ type: "unavailable" }),
@@ -386,7 +393,7 @@ function visibleTo(
   reader: Participant,
   event: WithCursor<BaseEvent>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  if (isClosure(event)) {
+  if (isClosedEvent(event)) {
     return [event];
   }
 
@@ -411,17 +418,17 @@ function visibleTo(
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
-  decision: FirewallBlockedEvent,
-  position: string,
+  blocked: FirewallBlockedEvent,
+  cursor: string,
 ): WithCursor<ConversationMessageEvent> {
-  const text = decision.feedback.join("\n");
+  const text = blocked.feedback.join("\n");
   return {
-    cursor: position,
+    cursor,
     type: "message",
-    conversationId: decision.conversationId,
-    timestamp: decision.timestamp,
+    conversationId: blocked.conversationId,
+    timestamp: blocked.timestamp,
     message: {
-      id: MsgId.make(`feedback_${position}`),
+      id: MsgId.make(`feedback_${cursor}`),
       sender: "server",
       fields: say(text),
     },
@@ -451,7 +458,7 @@ const closeConversation = Effect.fn("close")(function* (
     };
     yield* context.store.append([closure]);
   });
-  yield* inTurn(context.locks, conversationId, closing);
+  yield* withConversationLock(context.locks, conversationId, closing);
 });
 
 function isParticipant(participant: Participant, client: AgentCard) {
@@ -471,16 +478,16 @@ const loadConversation = Effect.fn("loadConversation")(function* (
 ) {
   const cached = yield* cache.getOption(conversationId);
   const snapshot = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
-  const active = new Map(snapshot.active);
+  const activeInstances = new Map(snapshot.activeInstances);
   let { cursor, client, closed, awaitingReply } = snapshot;
   let page;
   do {
     page = yield* store.readPage({ conversationId, after: cursor });
     for (const event of page.entries) {
-      if (isClosure(event)) {
+      if (isClosedEvent(event)) {
         closed = true;
         awaitingReply = false;
-        active.clear();
+        activeInstances.clear();
       }
       if (isMessage(event) && event.message.sender !== "server") {
         client ??= event.message.sender;
@@ -492,12 +499,18 @@ const loadConversation = Effect.fn("loadConversation")(function* (
       const { message, timestamp } = checked.sent.event;
       if (checked.type === "allowed") {
         awaitingReply = message.sender !== "server";
-        applyMessage(norms, active, message, timestamp);
+        applyMessage(norms, activeInstances, message, timestamp);
       }
     }
     cursor = page.cursor;
   } while (page.hasMore);
-  const conversation = { cursor, client, closed, active, awaitingReply };
+  const conversation = {
+    cursor,
+    client,
+    closed,
+    activeInstances,
+    awaitingReply,
+  };
   if (client !== undefined) {
     yield* cache.set(conversationId, conversation);
   }
@@ -507,7 +520,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
 /** Updates the norm instance of an allowed message. Skips a message that no longer parses. */
 function applyMessage(
   norms: readonly Norm[],
-  active: Map<string, Instance>,
+  activeInstances: Map<string, Instance>,
   message: Message,
   timestamp: number,
 ) {
@@ -516,10 +529,10 @@ function applyMessage(
     return;
   }
   const { name } = parsed.header.norm;
-  const updated = updateInstance(parsed, timestamp, active.get(name));
+  const updated = updateInstance(parsed, timestamp, activeInstances.get(name));
   if (updated === undefined) {
-    active.delete(name);
+    activeInstances.delete(name);
   } else {
-    active.set(name, updated);
+    activeInstances.set(name, updated);
   }
 }

@@ -206,7 +206,7 @@ function readPage(
       conditions.push(eq(events.conversationId, conversationId));
     }
     if (client !== undefined) {
-      const owner = firstSender(db);
+      const owner = clientOf(db);
       const clientJson = JSON.stringify(client);
       conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
     }
@@ -218,7 +218,7 @@ function readPage(
         conversationId: events.conversationId,
         timestamp: events.timestamp,
         payload: events.payload,
-        sent: expression<unknown>`(${namedMessage(db)})`,
+        sent: expression<unknown>`(${messageEventOf(db)})`,
       })
       .from(events)
       .where(and(...conditions))
@@ -237,7 +237,7 @@ function readPage(
 }
 
 /** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
-function firstSender(db: Database) {
+function clientOf(db: Database) {
   const opening = alias(events, "opening");
   return db
     .select({
@@ -255,7 +255,7 @@ function firstSender(db: Database) {
 }
 
 /** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
-function namedMessage(db: Database) {
+function messageEventOf(db: Database) {
   const named = alias(events, "named");
   return db
     .select({

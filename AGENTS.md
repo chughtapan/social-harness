@@ -54,6 +54,11 @@ changing the docs.
   them independent of any one agent host.
 - Review changes to `examples/` as policy changes.
 - `safer-architecture.config.json` is hand-maintained.
+- [VOCABULARY.md](VOCABULARY.md) has one word for each idea in the code. Use
+  its words. After adding a name, read it beside the names already in the
+  file it joins: when a reader who has seen only the names could not say how
+  two of them differ, raise the pair for review, and record the word that is
+  chosen in the vocabulary.
 
 ## Working
 

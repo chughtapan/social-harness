@@ -4,18 +4,18 @@ title: Conversations
 
 ## Conversation events
 
-### `ConversationStateEvent`
+### `ConversationClosedEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStateEvent</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationClosedEvent</span>` {`
 `  readonly type: "state";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationstateevent-timestamp)`: number;`
+`   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
 `  readonly closed: true;`
 `}`
 </pre>
 
-<div className="reference-member" id="conversationstateevent-timestamp">
+<div className="reference-member" id="conversationclosedevent-timestamp">
 
 `timestamp`
 
@@ -26,7 +26,7 @@ Unix milliseconds when the event occurred.
 ### `ConversationEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationStateEvent`](/reference/conversations#conversationstateevent)`  |  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationClosedEvent`](/reference/conversations#conversationclosedevent)`  |  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`;`
 </pre>
 
 A message in a conversation or its closure.
@@ -131,7 +131,7 @@ that uses `POST /pap/messages`, which supplies its own.
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`latest`](#conversations-latest)`: Effect.Effect<string, SqlError.SqlError>;`
+`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
 `  readonly state: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `  ) => Effect.Effect<`
@@ -162,9 +162,9 @@ waits up to `wait` seconds for the first.
 
 </div>
 
-<div className="reference-member" id="conversations-latest">
+<div className="reference-member" id="conversations-lastcursor">
 
-`latest`
+`lastCursor`
 
 The cursor of the last event in the store.
 

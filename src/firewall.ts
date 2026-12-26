@@ -92,7 +92,7 @@ const CheckedMessage = Schema.extend(
 export interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
   check(
-    sent: ConversationMessageEvent,
+    messageEvent: ConversationMessageEvent,
     ctx: FirewallCtx,
   ): Effect.Effect<FirewallResult, unknown>;
 }
@@ -100,16 +100,26 @@ export interface FirewallRule {
 /** Check the norm before running the deployment’s remaining rules in order. */
 export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
-    sent: ConversationMessageEvent,
+    messageEvent: ConversationMessageEvent,
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
-    const { instance, message } = context;
-    const feedback = checkMessage(message, sent.timestamp, instance);
-    if (feedback.length > 0) {
-      return { type: "blocked", feedback };
+    const { header, content } = context.message;
+    const { norm, messageType, sender } = header;
+    const fieldFeedback = fieldErrors(messageType.fieldsSchema, content);
+    if (fieldFeedback.length > 0) {
+      return { type: "blocked", feedback: fieldFeedback };
+    }
+    const sequenceFeedback = sequenceErrors(norm.name, messageType, {
+      sender,
+      content,
+      timestamp: messageEvent.timestamp,
+      instance: context.instance,
+    });
+    if (sequenceFeedback.length > 0) {
+      return { type: "blocked", feedback: sequenceFeedback };
     }
     for (const rule of rules) {
-      const result = yield* rule.check(sent, context);
+      const result = yield* rule.check(messageEvent, context);
       if (result.type === "blocked") {
         return result;
       }
@@ -135,7 +145,7 @@ interface FirewallCtx {
 }
 
 /**
- * A completed check either permits delivery or explains what the sender can correct.
+ * A completed check either concurrencyLimit delivery or explains what the sender can correct.
  *
  * @category Firewall rules
  */
@@ -154,23 +164,53 @@ interface FirewallBlockedResult {
 
 /** The firewall rule that has the decision provider judge a message by its text rules, all in one request. Without a provider it blocks a message that has text rules. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  settings: CheckSettings,
+  settings: TextRuleSettings,
 ) {
   const {
     provider,
     minimumProbability = 0.8,
     maximumConcurrentChecks = 4,
   } = settings;
-  const permits = yield* Effect.makeSemaphore(maximumConcurrentChecks);
+  const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const context: TextRuleContext = {
     provider,
     minimumProbability,
-    permits,
+    concurrencyLimit,
   };
-  return {
-    check: (sent: ConversationMessageEvent, firewallContext: FirewallCtx) =>
-      checkTextRules(context, sent, firewallContext),
-  } satisfies FirewallRule;
+  const check = Effect.fn("checkTextRules")(function* (
+    messageEvent: ConversationMessageEvent,
+    { message, instance }: FirewallCtx,
+  ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
+    const rules = textRulesFor(message);
+    if (rules.length === 0) {
+      return { type: "allowed" };
+    }
+    if (provider === undefined) {
+      return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
+    }
+    const candidate = messageEvent.message.fields;
+    if (!isJsonValue(candidate)) {
+      return yield* new DecisionProviderError({ transient: false });
+    }
+
+    const { name, description } = message.header.norm;
+    const facts = instance ? [...instance.facts.keys()] : [];
+    const state = {
+      sender: message.header.sender,
+      candidate,
+      instance: { norm: name, description, facts },
+    };
+    const asking = askProvider({ ...context, provider }, rules, state);
+    const judgments = yield* context.concurrencyLimit.withPermits(1)(asking);
+
+    const blocking = blockingJudgments(judgments);
+    if (blocking.length === 0) {
+      return { type: "allowed" };
+    }
+    const feedback = blocking.map(({ rule }) => rule.text);
+    return { type: "blocked", feedback };
+  });
+  return { check } satisfies FirewallRule;
 });
 
 /** Decodes a firewall event read from the store, with its message. Any other event gives nothing. */
@@ -181,27 +221,7 @@ export function checkedMessage(event: BaseEvent) {
   return Schema.decodeUnknownSync(CheckedMessage)(event);
 }
 
-/**
- * Checks a message against its norm and the active instance of that norm, if
- * there is one. The timestamp is when the message is checked, in Unix
- * milliseconds. Returns feedback explaining what the norm requires, or
- * nothing if it permits the message.
- */
-function checkMessage(
-  { header, content }: ParsedMessage,
-  timestamp: number,
-  instance?: Instance,
-): readonly string[] {
-  const { norm, messageType, sender } = header;
-  const feedback = fieldErrors(messageType.fieldsSchema, content);
-  if (feedback.length > 0) {
-    return feedback;
-  }
-  const context = { sender, content, timestamp, instance };
-  return sequenceErrors(norm.name, messageType, context);
-}
-
-interface CheckSettings {
+interface TextRuleSettings {
   readonly provider?: DecisionProvider;
   readonly minimumProbability?: number;
   readonly maximumConcurrentChecks?: number;
@@ -212,44 +232,8 @@ interface TextRuleContext {
   readonly provider?: DecisionProvider;
   readonly minimumProbability: number;
   /** One permit for each check that may run at once. */
-  readonly permits: Effect.Semaphore;
+  readonly concurrencyLimit: Effect.Semaphore;
 }
-
-const checkTextRules = Effect.fn("checkTextRules")(function* (
-  context: TextRuleContext,
-  sent: ConversationMessageEvent,
-  { message, instance }: FirewallCtx,
-): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-  const rules = textRulesFor(message);
-  if (rules.length === 0) {
-    return { type: "allowed" };
-  }
-  const { provider } = context;
-  if (provider === undefined) {
-    return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
-  }
-  const candidate = sent.message.fields;
-  if (!isJsonValue(candidate)) {
-    return yield* new DecisionProviderError({ transient: false });
-  }
-
-  const { name, description } = message.header.norm;
-  const facts = instance ? [...instance.facts.keys()] : [];
-  const state = {
-    sender: message.header.sender,
-    candidate,
-    instance: { norm: name, description, facts },
-  };
-  const asking = askProvider({ ...context, provider }, rules, state);
-  const judgments = yield* context.permits.withPermits(1)(asking);
-
-  const blocking = blockingJudgments(judgments);
-  if (blocking.length === 0) {
-    return { type: "allowed" };
-  }
-  const feedback = blocking.map(({ rule }) => rule.text);
-  return { type: "blocked", feedback };
-});
 
 /** What one field may contain, from its description. The decision provider checks the field against it. */
 interface TextRule {

@@ -357,12 +357,12 @@ it("reports the cursor of the last event in the store", () =>
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
     const first = yield* store.readPage();
-    expect(yield* conversations.latest).toBe(first.cursor);
+    expect(yield* conversations.lastCursor).toBe(first.cursor);
 
     yield* conversations.close(conversationId, message.sender);
     const last = yield* store.readPage();
     expect(last.cursor).not.toBe(first.cursor);
-    expect(yield* conversations.latest).toBe(last.cursor);
+    expect(yield* conversations.lastCursor).toBe(last.cursor);
   }));
 
 it.prop(

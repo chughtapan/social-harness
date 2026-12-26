@@ -9,7 +9,7 @@ title: Firewall
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
 `  `[`check`](#firewallrule-check)`(`
-`     sent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
+`     messageEvent:  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`,`
 `     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
 `  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
 `}`
@@ -68,7 +68,7 @@ All active instances in the conversation.
 <span className="reference-keyword">type</span> <span className="reference-name">FirewallResult</span>`  =  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
 </pre>
 
-A completed check either permits delivery or explains what the sender can correct.
+A completed check either concurrencyLimit delivery or explains what the sender can correct.
 
 ### `FirewallAllowedResult`
 

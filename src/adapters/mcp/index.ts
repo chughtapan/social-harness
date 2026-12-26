@@ -267,7 +267,7 @@ function checkSubscription(
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
     if (cursor === null) {
-      const latest = yield* conversations.latest;
+      const latest = yield* conversations.lastCursor;
       return { events: [], cursor: latest, hasMore: false };
     }
     return yield* readEventResult(
