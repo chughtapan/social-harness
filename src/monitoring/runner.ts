@@ -129,25 +129,26 @@ function isAbout(
   observation: MonitoringObservation,
   { messageType, norm }: MonitoringSignature,
 ) {
-  const seen: Pick<MonitoringFinding, "client" | "messageType" | "norm"> =
-    observation;
   const isOfType =
     messageType === undefined ||
-    isDeepStrictEqual(seen.messageType, messageType);
-  return isOfType && (norm === undefined || seen.norm === norm);
+    ("messageType" in observation &&
+      isDeepStrictEqual(observation.messageType, messageType));
+  const isOfNorm =
+    norm === undefined || ("norm" in observation && observation.norm === norm);
+  return isOfType && isOfNorm;
 }
 
 function holdsAt(
-  { aggregate, threshold: limit }: MonitoringCondition,
+  { aggregate, threshold }: MonitoringCondition,
   timestamp: number,
 ) {
-  return aggregate.valueAt(timestamp) >= limit;
+  return aggregate.valueAt(timestamp) >= threshold;
 }
 
 function describe(
-  { name, aggregate, threshold: limit }: MonitoringCondition,
+  { name, aggregate, threshold }: MonitoringCondition,
   timestamp: number,
 ) {
   const value = Num.round(aggregate.valueAt(timestamp), 1);
-  return `The ${name} is ${value}, and its threshold is ${Num.round(limit, 1)}.`;
+  return `The ${name} is ${value}, and its threshold is ${Num.round(threshold, 1)}.`;
 }

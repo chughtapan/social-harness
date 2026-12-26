@@ -280,22 +280,20 @@ function checkSignatures(
     names.add(name);
     messageTypes.forEach((type) => names.add(`${name}.${type.name}`));
   }
-  return Effect.forEach(
-    Records.toEntries(signatures),
-    ([signature, setting]) => {
+  return Effect.gen(function* () {
+    for (const [signature, setting] of Records.toEntries(signatures)) {
       const { norm, messageType } = setting;
       const named =
         messageType === undefined
           ? norm
           : `${messageType.norm}.${messageType.type}`;
-      return named === undefined || names.has(named)
-        ? Effect.void
-        : settingsError(
-            `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
-          );
-    },
-    { concurrency: 1, discard: true },
-  );
+      if (named !== undefined && !names.has(named)) {
+        return yield* settingsError(
+          `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
+        );
+      }
+    }
+  });
 }
 
 /** The decision provider's settings, if its model is set. */
