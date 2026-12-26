@@ -24,9 +24,9 @@ variable:
   [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
   existing PAP server:
   [`PapVariables`](../../../docs/reference/settings.mdx#papvariables).
-- `pap-direct` serves the PAP endpoints to Client Agents itself, and needs
+- `pap-client-agents` serves the PAP endpoints to Client Agents itself, and needs
   `mcp`:
-  [`PapDirectVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
+  [`PapClientAgentsVariables`](../../../docs/reference/settings.mdx#papdirectvariables).
 - [`DecisionProviderVariables`](../../../docs/reference/settings.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 
@@ -52,13 +52,7 @@ it logs a warning and starts with the revision unknown.
 
 ## Monitoring
 
-Each `.json` file directly inside `signatures/` is one signature. Its file
+Each `.json` file directly inside `signatures/` is one
+[signature](../../../docs/reference/monitoring/signatures.mdx). Its file
 name without `.json` is the name each
-[alert](../../../docs/concepts/monitoring.md#alerts) carries:
-
-| Property | Requirement |
-| --- | --- |
-| `type` | Required. `threshold`. |
-| `feature` | Required. `client-conversation-load` counts the conversations each Client Agent started in the last 7 days. `client-message-type-load` counts the allowed messages of one type in each Client Agent's conversations in the last 7 days, whichever side sent them. `client-unfinished-instances` counts the instances in each Client Agent's conversations that a message of one type started in the last 7 days and no message has ended. |
-| `messageType` | The `norm` and `type` to count. Required with `client-message-type-load` and `client-unfinished-instances`. |
-| `threshold` | Required. A whole number of one or more. The signature raises an alert when the count reaches it, and again only after the count has been below it. |
+[alert](../../../docs/concepts/monitoring.md#alerts) carries.

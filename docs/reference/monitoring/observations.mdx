@@ -1,0 +1,138 @@
+---
+title: Observations
+---
+
+## `MonitoringObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
+`   |  `[`ConversationStarted`](/reference/monitoring/observations#conversationstarted)
+`   |  `[`MessageDelivered`](/reference/monitoring/observations#messagedelivered)
+`   |  `[`InstanceStarted`](/reference/monitoring/observations#instancestarted)
+`   |  `[`InstanceEnded`](/reference/monitoring/observations#instanceended)
+`   |  `[`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned)
+`   |  `[`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)`;`
+</pre>
+
+What monitoring saw at one message. Its `feature` says what kind.
+
+## `ConversationStarted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
+`  readonly feature: "conversations-started";`
+`}`
+</pre>
+
+A Client Agent started a conversation, whether or not its first
+message was delivered.
+
+## `MessageDelivered`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageDelivered</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
+`  readonly feature: "messages-delivered";`
+`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`}`
+</pre>
+
+A message from either agent was delivered to the other. A `say` with several
+inferred message types adds one for each.
+
+## `InstanceStarted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceStarted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
+`  readonly feature: "instances-started";`
+`}`
+</pre>
+
+A message started an instance.
+
+## `InstanceEnded`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceEnded</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
+`  readonly feature: "instances-ended";`
+`}`
+</pre>
+
+A message ended an instance.
+
+## `InstanceAbandoned`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceAbandoned</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
+`  readonly feature: "instances-abandoned";`
+`}`
+</pre>
+
+The Server Agent sent the last message of an instance, and the Client Agent
+stayed silent for 30 minutes or started another conversation. Monitoring sees
+this at the next message in any of the Client Agent’s conversations, and never
+if none comes.
+
+## `InstanceCompleted`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceCompleted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
+`  readonly feature: "instances-completed";`
+`}`
+</pre>
+
+An instance ended, and the Client Agent had not abandoned it.
+
+## `InstanceObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
+`   readonly  `[`norm`](#instanceobservation-norm)`: `[`NormName`](/reference/norms#normname)`;`
+`}`
+</pre>
+
+What an observation of an instance has.
+
+<div className="reference-member" id="instanceobservation-norm">
+
+`norm`
+
+The norm of the instance.
+
+</div>
+
+## `BaseObservation`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
+`   readonly  `[`client`](#baseobservation-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`msgId`](#baseobservation-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
+`}`
+</pre>
+
+What every observation has.
+
+<div className="reference-member" id="baseobservation-client">
+
+`client`
+
+The Client Agent of the conversation.
+
+</div>
+
+<div className="reference-member" id="baseobservation-msgid">
+
+`msgId`
+
+The message at which monitoring saw it.
+
+</div>
+
+<div className="reference-member" id="baseobservation-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the message arrived. It can be before that of an earlier observation, because conversations are checked at the same time.
+
+</div>

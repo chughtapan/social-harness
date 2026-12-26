@@ -21,7 +21,7 @@ import {
   clientAgentEndpoints,
   mountClientAgentEndpoints,
   mountServerEndpoint,
-  papDirectSetting,
+  papClientAgentsSetting,
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
 import {
@@ -156,7 +156,7 @@ function adaptersApp(conversations: Conversations) {
     if (adapters.includes("pap")) {
       yield* mountServerEndpoint(app, conversations);
     }
-    if (adapters.includes("pap-direct")) {
+    if (adapters.includes("pap-client-agents")) {
       yield* mountDirectEndpoints(app, conversations);
     }
     if (adapters.includes("mcp")) {
@@ -172,10 +172,10 @@ function mountDirectEndpoints(app: Express, conversations: Conversations) {
     const { skill, adapters } = yield* Settings;
     if (!adapters.includes("mcp")) {
       return yield* Effect.fail(
-        "Add mcp to SHARNESS_ADAPTERS: pap-direct serves the Client Agents of an MCP Server Agent.",
+        "Add mcp to SHARNESS_ADAPTERS: pap-client-agents serves the Client Agents of an MCP Server Agent.",
       );
     }
-    const direct = yield* papDirectSetting;
+    const direct = yield* papClientAgentsSetting;
     const options = { conversations, skill, ...direct };
     mountClientAgentEndpoints(app, yield* clientAgentEndpoints(options));
   });

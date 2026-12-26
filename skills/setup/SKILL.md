@@ -6,8 +6,8 @@ description: Install Social Harness for a PAP server, check an existing deployme
 # Set up Social Harness
 
 The owner's PAP server sends client messages and server replies to Social
-Harness. Social Harness checks each message and returns a firewall decision.
-The owner can see agent activity and decisions in Grafana.
+Harness. Social Harness checks each message and returns a firewall result.
+The owner can see agent activity and results in Grafana.
 
 If the owner wants to host a server with MCP or try the meeting demo,
 follow [Host a server with MCP](references/host.md) instead.
@@ -43,7 +43,7 @@ the location of `SHARNESS_PAP_API_KEY`. Compose reads both credentials from
 ## Connect an existing server
 
 In shadow mode, the server delivers messages without waiting for or applying
-the firewall's decision. A `blocked` decision shows what the firewall would
+the firewall's result. A `blocked` result shows what the firewall would
 have stopped. Neither agent receives firewall feedback.
 
 To enable shadow mode, find where the server records client messages and

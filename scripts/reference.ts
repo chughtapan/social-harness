@@ -9,16 +9,19 @@
 import { Order } from "effect";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import ts from "typescript";
 
-/** Each page's sections, in order. */
+/** Each page's sections, in order. A slash in a title puts the page in a folder. */
 const PAGES = {
   Identity: ["Agent identity"],
   Messages: ["Messages"],
   Conversations: ["Conversation events", "Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
   Firewall: ["Firewall rules", "Firewall events"],
-  Monitoring: ["Alert event", "Observations", "Features and signatures"],
+  Monitoring: ["Alert event"],
+  "Monitoring/Observations": ["Observations"],
+  "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
   Storage: ["Event store"],
   Settings: [
@@ -52,10 +55,11 @@ function main() {
 }
 
 function renderPage(
-  title: string,
+  path: string,
   categories: readonly string[],
   sections: ReadonlyMap<string, readonly string[]>,
 ) {
+  const title = basename(path);
   const blocks = [`---\ntitle: ${title}\n---`];
   for (const category of categories) {
     const declarations = sections.get(category);
@@ -217,10 +221,14 @@ function linkFrom(
   return links.get(declared);
 }
 
-/** The declaration as written, except for the type of a schema and the body of a function. */
+/** The declaration as written, except for a schema's type or class and the body of a function. */
 function declarationSource(context: ProjectContext, node: ts.Statement) {
   if (isSchemaType(node)) {
     return schemaTypeSource(context, node);
+  }
+  const schema = schemaClassCall(node);
+  if (schema !== undefined) {
+    return schemaClassSource(context, schema);
   }
   if (!ts.isFunctionDeclaration(node)) {
     return withoutExport(node.getText());
@@ -248,8 +256,19 @@ function schemaTypeSource(
     return `type ${name} = ${text};`;
   }
 
-  const lines = [`interface ${name} {`];
-  for (const member of checker.getPropertiesOfType(type)) {
+  const members = checker.getPropertiesOfType(type);
+  return interfaceSource(checker, name, members, otherNames);
+}
+
+/** An interface of the members, each with its comment. */
+function interfaceSource(
+  checker: ts.TypeChecker,
+  heading: string,
+  members: readonly ts.Symbol[],
+  names: readonly SchemaName[],
+) {
+  const lines = [`interface ${heading} {`];
+  for (const member of members) {
     const commentParts = member.getDocumentationComment(checker);
     const comment = ts.displayPartsToString(commentParts);
     if (comment !== "") {
@@ -258,12 +277,56 @@ function schemaTypeSource(
     const isOptional = (member.flags & ts.SymbolFlags.Optional) !== 0;
     const optionalMark = isOptional ? "?" : "";
     const memberType = checker.getTypeOfSymbol(member);
-    const memberText = printWithNames(memberType, checker, otherNames);
+    const memberText = printWithNames(memberType, checker, names);
     lines.push(`  readonly ${member.name}${optionalMark}: ${memberText};`);
   }
   lines.push("}");
   return lines.join("\n");
 }
+
+/**
+ * The call that makes a schema class from its fields, as in
+ * `class Load extends Count.extend&lt;Load>("Load")({ type })`, if the
+ * declaration is one.
+ */
+function schemaClassCall(node: ts.Statement) {
+  if (!ts.isClassDeclaration(node) || !node.name) {
+    return undefined;
+  }
+  const call = node.heritageClauses?.[0]?.types[0]?.expression;
+  if (!call || !ts.isCallExpression(call)) {
+    return undefined;
+  }
+  const [fields] = call.arguments;
+  if (!fields || !ts.isObjectLiteralExpression(fields)) {
+    return undefined;
+  }
+  return { node, name: node.name.text, factory: call.expression, fields };
+}
+
+/**
+ * A schema class as an interface of the fields it declares itself. It extends
+ * the class it was extended from, if any.
+ */
+function schemaClassSource(
+  { checker, schemaNames }: ProjectContext,
+  { node, name: className, factory, fields }: SchemaClassCall,
+) {
+  const instance = checker.getTypeAtLocation(node);
+  const maker = ts.isCallExpression(factory) ? factory.expression : factory;
+  const isExtended =
+    ts.isPropertyAccessExpression(maker) && maker.name.text === "extend";
+  const heritage = isExtended ? ` extends ${maker.expression.getText()}` : "";
+  const own = fields.properties.map((field) => {
+    assert(field.name, "A schema class lists its fields by name.");
+    const member = checker.getPropertyOfType(instance, field.name.getText());
+    assert(member, `The class has no field ${field.name.getText()}.`);
+    return member;
+  });
+  return interfaceSource(checker, `${className}${heritage}`, own, schemaNames);
+}
+
+type SchemaClassCall = NonNullable<ReturnType<typeof schemaClassCall>>;
 
 /**
  * Whether the declaration is the type of a schema, as in

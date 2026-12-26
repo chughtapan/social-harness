@@ -14,13 +14,14 @@ export { parseNorm } from "./parser.js";
 export { type NormsSkill, normsSkill } from "./skill.js";
 
 /** What the text of a norm parses into. */
-export { MessageTypeRef, type Norm } from "./norm.js";
+export { MessageTypeRef, type Norm, type NormName } from "./norm.js";
 
 /** What is wrong with the fields of a message. */
 export { fieldViolations } from "./fields.js";
 
 /** A message against the active instance of its norm. */
 export {
+  findMessageType,
   type Instance,
   type ParsedMessage,
   parseMessage,

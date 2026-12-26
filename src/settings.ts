@@ -15,11 +15,21 @@ import {
   Option,
   Order,
   Predicate,
+  Record as Records,
   Schema,
 } from "effect";
 import { basename, join, resolve } from "node:path";
-import { signatureSettings } from "./monitoring/index.js";
-import { MESSAGE_NORM, normsSkill, parseNorm } from "./norms/index.js";
+import {
+  type SignatureSettings,
+  signatureSettings,
+} from "./monitoring/index.js";
+import {
+  findMessageType,
+  MESSAGE_NORM,
+  type Norm,
+  normsSkill,
+  parseNorm,
+} from "./norms/index.js";
 
 const serverEnvironment = Config.all({
   /** The address to listen on. */
@@ -30,10 +40,10 @@ const serverEnvironment = Config.all({
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
   /**
    * The adapters to serve, separated by commas: `mcp`, `pap` and
-   * `pap-direct`. Each reads its own variables. `pap-direct` needs `mcp`.
+   * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
    */
   SHARNESS_ADAPTERS: Config.array(
-    Config.literal("mcp", "pap", "pap-direct")(),
+    Config.literal("mcp", "pap", "pap-client-agents")(),
     "SHARNESS_ADAPTERS",
   ),
   /** Optional. The directory of norms and signatures. */
@@ -142,6 +152,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       `The norms are invalid: two norms are named ${repeated}`,
     );
   }
+  yield* checkSignatures(norms, directory.signatures);
   const decisionProvider = yield* readDecisionProvider();
   if (server.SHARNESS_INFER_MESSAGE_TYPES && decisionProvider === undefined) {
     return yield* settingsError(
@@ -190,7 +201,7 @@ interface DirectoryContents {
   /** The texts of the `.lisp` files in `norms`, in file name order. */
   readonly normFiles: readonly string[];
   /** The signatures monitoring runs. Undefined if the directory has no `signatures`. */
-  readonly signatures?: typeof signatureSettings.Type;
+  readonly signatures?: SignatureSettings;
   /** The contents of the directory's `REVISION` file. Whoever publishes the directory writes it. */
   readonly revision?: string;
 }
@@ -269,6 +280,30 @@ function readSignatures(directory: string) {
       signatures.set(name, yield* parseJson(text));
     }
     return yield* decodeSignatures(Object.fromEntries(signatures));
+  });
+}
+
+/** Fails if a signature names a norm or message type that is not published. */
+function checkSignatures(
+  norms: readonly Norm[],
+  signatures: SignatureSettings = {},
+) {
+  return Effect.gen(function* () {
+    for (const [signature, setting] of Records.toEntries(signatures)) {
+      const { norm, messageType } = setting;
+      const isPublished =
+        messageType === undefined
+          ? norm === undefined || norms.some(({ name }) => name === norm)
+          : findMessageType(norms, messageType) !== undefined;
+      if (!isPublished) {
+        const named = messageType
+          ? `${messageType.norm}.${messageType.type}`
+          : norm;
+        return yield* settingsError(
+          `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
+        );
+      }
+    }
   });
 }
 

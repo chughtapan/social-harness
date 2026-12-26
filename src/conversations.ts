@@ -64,8 +64,7 @@ const EMPTY_CONVERSATION: ConversationState = {
 
 const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("state"),
-  closed: Schema.Literal(true),
+  type: Schema.Literal("closed"),
 });
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
@@ -443,8 +442,7 @@ const close = Effect.fn("close")(function* (
   }
   const closedAt = yield* Clock.currentTimeMillis;
   const closedEvent: ConversationEvent = {
-    type: "state",
-    closed: true,
+    type: "closed",
     conversationId,
     timestamp: closedAt,
   };

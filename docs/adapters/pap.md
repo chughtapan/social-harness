@@ -33,7 +33,7 @@ The PAP Adapter MUST reject messages unless they contain exactly one of the top-
 
 ## `POST /pap/messages`
 
-The PAP Server sends Social Harness one client message or server reply. Social Harness returns the firewall decision.
+The PAP Server sends Social Harness one client message or server reply. Social Harness returns the firewall result.
 
 ### Request
 
@@ -51,7 +51,7 @@ Content-Type: application/json
 
 ### Response
 
-Social Harness returns HTTP `200` for either decision with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../architecture.md#firewall) also includes `feedback`, an array of strings.
+Social Harness returns HTTP `200` for either result with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../architecture.md#firewall) also includes `feedback`, an array of strings.
 
 | HTTP status | Meaning |
 | --- | --- |

@@ -39,7 +39,14 @@
           "reference/conversations",
           "reference/norms",
           "reference/firewall",
-          "reference/monitoring",
+          {
+            "group": "Monitoring",
+            "pages": [
+              "reference/monitoring",
+              "reference/monitoring/observations",
+              "reference/monitoring/signatures"
+            ]
+          },
           "reference/decision-provider",
           "reference/storage",
           "reference/settings"

@@ -112,7 +112,7 @@ function outcomeOf(
     return { reply: { reason: "unknown_conversation" } };
   }
   if (fields === null) {
-    const event = { conversationId, type: "state", closed: true };
+    const event = { conversationId, type: "closed" };
     return {
       reply: { conversationId },
       next: { ...conversation, closed: true },

@@ -67,10 +67,10 @@ it(
       const url = `https://${sharnessd.host}/poppy`;
       yield* sharnessd.start({
         NODE_EXTRA_CA_CERTS: agent.file,
-        SHARNESS_ADAPTERS: "mcp,pap-direct",
-        SHARNESS_PAP_DIRECT_URL: url,
-        SHARNESS_PAP_DIRECT_IDENTIFIER: COMPANY,
-        SHARNESS_PAP_DIRECT_ALLOW_LOOPBACK_AGENTS: "true",
+        SHARNESS_ADAPTERS: "mcp,pap-client-agents",
+        SHARNESS_PAP_CLIENT_AGENTS_URL: url,
+        SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER: COMPANY,
+        SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS: "true",
       });
       const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
       const call = (method: string, path: string, body?: object) =>
@@ -226,8 +226,8 @@ it(
     Effect.gen(function* () {
       const { endpoint, apiKey, sql } = yield* papServer({
         "busy-client": {
-          type: "threshold",
-          feature: "client-conversation-load",
+          type: "client-conversations-started",
+          windowHours: 1,
           threshold: 2,
         },
       });

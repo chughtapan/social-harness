@@ -42,7 +42,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     skill: opened.skill,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
-    allowLoopbackAgents: true,
+    allowLocalAgents: true,
     ca: agent.cert,
   }).pipe(Effect.provideService(SqlClient.SqlClient, opened.database.sql));
   // A response as a test reads it: its status and its JSON body, null without one.

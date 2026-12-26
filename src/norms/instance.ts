@@ -73,6 +73,15 @@ export function parseMessage(
   return Either.right({ header, content, timestamp });
 }
 
+/** The published message type with this norm and name, if there is one. */
+export function findMessageType(
+  norms: readonly Norm[],
+  { norm, type }: { readonly norm: unknown; readonly type: unknown },
+) {
+  const published = norms.find(({ name }) => name === norm);
+  return published?.messageTypes.find(({ name }) => name === type);
+}
+
 /**
  * One execution of a norm that has started and not ended.
  *

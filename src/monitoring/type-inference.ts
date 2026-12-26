@@ -25,7 +25,7 @@ const isInferredTypes = Schema.is(
 );
 
 /**
- * The types stored for an allowed `say`, and nothing for any other message.
+ * The types stored for a delivered `say`, and nothing for any other message.
  * With `infers`, a `say` that has none stored has its types inferred and stored.
  */
 export const readInferredTypes = Effect.fnUntraced(function* (
@@ -119,7 +119,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
   return [];
 });
 
-/** The allowed messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
+/** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
 function conversationThrough(events: StoredEvents, last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {

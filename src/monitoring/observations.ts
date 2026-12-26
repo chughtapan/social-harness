@@ -1,38 +1,134 @@
-/** @file Monitoring observes each message together with its firewall result. */
+/** @file The observations monitoring makes of each message the firewall checked. */
 
-import { Effect, Schema } from "effect";
-import type {
-  ConversationMessageEvent,
-  EventStore,
-  StoredEvent,
-} from "../database.js";
+import { Duration, Effect, Schema } from "effect";
+import type { EventStore, StoredEvent } from "../database.js";
 import type { AgentCard } from "../identity.js";
-import type { ConversationId } from "../messages.js";
+import type { ConversationId, MsgId } from "../messages.js";
 import { isFirewallEvent } from "../firewall.js";
-import { MessageTypeRef, type Norm } from "../norms/index.js";
+import {
+  findMessageType,
+  MESSAGE_NORM,
+  MessageTypeRef,
+  type Norm,
+  type NormName,
+} from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
   type TypeInferenceSettings,
 } from "./type-inference.js";
 
+/** How long a client can leave the server's last message of an instance unanswered. */
+const SILENCE = Duration.toMillis("30 minutes");
+
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
- * A stored message with its firewall result.
+ * What monitoring saw at one message. Its `feature` says what kind.
  *
  * @category Observations
  */
 export type MonitoringObservation =
-  | MonitoringAllowedObservation
-  | MonitoringBlockedObservation;
+  | ConversationStarted
+  | MessageDelivered
+  | InstanceStarted
+  | InstanceEnded
+  | InstanceAbandoned
+  | InstanceCompleted;
+
+/** The kinds of observation. */
+export type MonitoringFeature = MonitoringObservation["feature"];
+
+/**
+ * A Client Agent started a conversation, whether or not its first
+ * message was delivered.
+ *
+ * @category Observations
+ */
+interface ConversationStarted extends BaseObservation {
+  readonly feature: "conversations-started";
+}
+
+/**
+ * A message from either agent was delivered to the other. A `say` with several
+ * inferred message types adds one for each.
+ *
+ * @category Observations
+ */
+interface MessageDelivered extends BaseObservation {
+  readonly feature: "messages-delivered";
+  readonly messageType: MessageTypeRef;
+}
+
+/**
+ * A message started an instance.
+ *
+ * @category Observations
+ */
+interface InstanceStarted extends InstanceObservation {
+  readonly feature: "instances-started";
+}
+
+/**
+ * A message ended an instance.
+ *
+ * @category Observations
+ */
+interface InstanceEnded extends InstanceObservation {
+  readonly feature: "instances-ended";
+}
+
+/**
+ * The Server Agent sent the last message of an instance, and the Client Agent
+ * stayed silent for 30 minutes or started another conversation. Monitoring sees
+ * this at the next message in any of the Client Agent’s conversations, and never
+ * if none comes.
+ *
+ * @category Observations
+ */
+interface InstanceAbandoned extends InstanceObservation {
+  readonly feature: "instances-abandoned";
+}
+
+/**
+ * An instance ended, and the Client Agent had not abandoned it.
+ *
+ * @category Observations
+ */
+interface InstanceCompleted extends InstanceObservation {
+  readonly feature: "instances-completed";
+}
+
+/**
+ * What an observation of an instance has.
+ *
+ * @category Observations
+ */
+interface InstanceObservation extends BaseObservation {
+  /** The norm of the instance. */
+  readonly norm: NormName;
+}
+
+/**
+ * What every observation has.
+ *
+ * @category Observations
+ */
+interface BaseObservation {
+  /** The Client Agent of the conversation. */
+  readonly client: AgentCard;
+  readonly conversationId: ConversationId;
+  /** The message at which monitoring saw it. */
+  readonly msgId: MsgId;
+  /** Unix milliseconds when the message arrived. It can be before that of an earlier observation, because conversations are checked at the same time. */
+  readonly timestamp: number;
+}
 
 /**
  * Returns a function that takes the stored events in append order and gives the
- * observations of each. With `typeInference`, a `say` has its inferred
- * types in place of the one it names, and each is one more observation. Only
- * with `infers` does the function infer the types of a `say` that has none
- * stored.
+ * observations of each. With `typeInference`, a `say` has its inferred types
+ * in place of the one it names. Only with `infers` does the function infer the
+ * types of a `say` that has none stored.
  */
 export function createObservationReader(
   store: EventStore,
@@ -44,13 +140,10 @@ export function createObservationReader(
     readonly typeInference?: TypeInferenceSettings;
   },
 ) {
-  const typedNorms = norms.filter(({ name }) => name !== "message");
+  const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
-  const state: ObservationState = {
-    norms,
-    clients: new Map(),
-    activeInstances: new Set(),
-  };
+  const clients = new Map<ConversationId, AgentCard>();
+  const instances = new Map<string, ActiveInstance>();
   return Effect.fnUntraced(function* (event: StoredEvent, infers: boolean) {
     const { messageEvent } = event;
     if (!isFirewallEvent(event) || messageEvent === undefined) {
@@ -60,110 +153,134 @@ export function createObservationReader(
     const inferredTypes =
       inference &&
       (yield* readInferredTypes(store, inference, checked, infers));
-    return observationsFrom(state, checked, inferredTypes);
+    const { conversationId, message } = messageEvent;
+    const known = clients.get(conversationId);
+    const client = known ?? message.sender;
+    if (client === "server") {
+      return [];
+    }
+    clients.set(conversationId, client);
+    const isFirst = known === undefined;
+    return observe(norms, instances, {
+      client,
+      checked,
+      inferredTypes,
+      isFirst,
+    });
   });
 }
 
-/** What `createObservationReader` keeps between events. */
-interface ObservationState {
-  readonly norms: readonly Norm[];
-  /** The Client Agent of each conversation observed so far. */
-  readonly clients: Map<ConversationId, AgentCard>;
-  /** The active instances, by their key. */
-  readonly activeInstances: Set<string>;
+/** An instance that has started and not ended. */
+interface ActiveInstance {
+  /** The {@link clientKey} of its Client Agent. */
+  readonly client: string;
+  readonly norm: NormName;
+  /** When its last message arrived, and from which side. */
+  readonly timestamp: number;
+  readonly fromServer: boolean;
+  isAbandoned: boolean;
 }
 
-function observationsFrom(
-  state: ObservationState,
-  checked: CheckedMessage,
-  inferredTypes?: readonly MessageTypeRef[],
+/** A string that is the same for two equal clients. */
+export function clientKey({ clientId, userId, agentId }: AgentCard): string {
+  return JSON.stringify([clientId, userId, agentId]);
+}
+
+function observe(
+  norms: readonly Norm[],
+  /** The active instances of every client, by conversation and norm. */
+  instances: Map<string, ActiveInstance>,
+  {
+    client,
+    checked,
+    inferredTypes,
+    isFirst,
+  }: {
+    readonly client: AgentCard;
+    readonly checked: CheckedMessage;
+    readonly inferredTypes?: readonly MessageTypeRef[];
+    /** Whether this is the conversation's first message. */
+    readonly isFirst: boolean;
+  },
 ): readonly MonitoringObservation[] {
-  const { clients } = state;
-  const sent = checked.messageEvent;
-  const { conversationId, message } = sent;
-  const knownClient = clients.get(conversationId);
-  const client = knownClient ?? message.sender;
-  if (client === "server") {
-    return [];
+  const { conversationId, message, timestamp } = checked.messageEvent;
+  const base = { client, conversationId, msgId: message.id, timestamp };
+  const key = clientKey(client);
+  const observations: MonitoringObservation[] = abandon(
+    [...instances.values()].filter((instance) => instance.client === key),
+    timestamp,
+    isFirst,
+  ).map((norm) => ({ ...base, feature: "instances-abandoned", norm }));
+  if (isFirst) {
+    observations.push({ ...base, feature: "conversations-started" });
   }
-  clients.set(conversationId, client);
-  const startsConversation = knownClient === undefined;
-  const observed: ObservedMessage = { ...sent, client, startsConversation };
   if (checked.type === "blocked") {
-    return [{ ...observed, result: checked.type }];
+    return observations;
   }
-
-  const allowed = { ...observed, result: checked.type };
-  if (inferredTypes === undefined) {
-    const messageType = decodeMessageType(message.fields);
-    const instance = applyEffect(state, conversationId, messageType);
-    return [{ ...allowed, messageTypes: [messageType], ...instance }];
+  const fromServer = message.sender === "server";
+  const types = inferredTypes ?? [decodeMessageType(message.fields)];
+  for (const messageType of types) {
+    const { norm } = messageType;
+    observations.push({ ...base, feature: "messages-delivered", messageType });
+    const changes = applyEffect(
+      instances,
+      JSON.stringify([conversationId, norm]),
+      findMessageType(norms, messageType)?.effect,
+      { client: key, norm, timestamp, fromServer, isAbandoned: false },
+    );
+    for (const feature of changes) {
+      observations.push({ ...base, feature, norm });
+    }
   }
-  const noInstance = { startsInstance: false, endsInstance: false };
-  const untyped = { ...allowed, messageTypes: [], ...noInstance };
-  const typed = inferredTypes.map((messageType) => ({
-    ...allowed,
-    startsConversation: false,
-    messageTypes: [messageType],
-    ...applyEffect(state, conversationId, messageType),
-  }));
-  return [untyped, ...typed];
+  return observations;
 }
 
-/** Applies the effect of a message of this type, if its norm permits it in the conversation. Returns which it did. */
-function applyEffect(
-  { norms, activeInstances }: ObservationState,
-  conversationId: ConversationId,
-  { norm, type }: MessageTypeRef,
+/** Marks those of a client's instances that a message shows it has abandoned, and returns their norms. */
+function abandon(
+  instances: readonly ActiveInstance[],
+  timestamp: number,
+  startsConversation: boolean,
 ) {
-  const published = norms.find(({ name }) => name === norm);
-  const named = published?.messageTypes.find(({ name }) => name === type);
-  const effect = named?.effect;
-  const key = JSON.stringify([conversationId, norm]);
-  const starts = effect?.startInstance === true;
-  const isPermitted = starts !== activeInstances.has(key);
-  const startsInstance = isPermitted && starts;
-  const endsInstance = isPermitted && effect?.endInstance === true;
-  if (endsInstance) {
-    activeInstances.delete(key);
-  } else if (startsInstance) {
-    activeInstances.add(key);
+  const left = instances.filter(
+    (instance) =>
+      !instance.isAbandoned &&
+      instance.fromServer &&
+      (startsConversation || timestamp - instance.timestamp > SILENCE),
+  );
+  for (const instance of left) {
+    instance.isAbandoned = true;
   }
-  return { startsInstance, endsInstance };
+  return left.map(({ norm }) => norm);
 }
 
-/**
- * A stored message the firewall allowed.
- *
- * @category Observations
- */
-interface MonitoringAllowedObservation extends ObservedMessage {
-  readonly result: "allowed";
-  /** The message type the sender named, alone in the list. */
-  readonly messageTypes: readonly MessageTypeRef[];
-  /** Whether the message started an instance of its norm. */
-  readonly startsInstance: boolean;
-  /** Whether the message ended an instance of its norm. */
-  readonly endsInstance: boolean;
-}
-
-/**
- * A stored message the firewall blocked.
- *
- * @category Observations
- */
-interface MonitoringBlockedObservation extends ObservedMessage {
-  readonly result: "blocked";
-}
-
-/**
- * A submitted message of a conversation with a Client Agent.
- *
- * @category Observations
- */
-interface ObservedMessage extends ConversationMessageEvent {
-  /** The conversation's Client Agent, which sent its first message. */
-  readonly client: AgentCard;
-  /** Whether this is the conversation's first message. */
-  readonly startsConversation: boolean;
+/** Adds a delivered message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
+function applyEffect(
+  instances: Map<string, ActiveInstance>,
+  key: string,
+  effect: Norm["messageTypes"][number]["effect"],
+  /** The instance as this message would leave it. */
+  latest: ActiveInstance,
+): ReadonlyArray<
+  Extract<MonitoringObservation, InstanceObservation>["feature"]
+> {
+  const active = instances.get(key);
+  const ends = effect?.endInstance === true;
+  if (active === undefined) {
+    if (effect?.startInstance !== true) {
+      return [];
+    }
+    if (ends) {
+      return ["instances-started", "instances-ended", "instances-completed"];
+    }
+    instances.set(key, latest);
+    return ["instances-started"];
+  }
+  if (ends && effect.startInstance !== true) {
+    instances.delete(key);
+    return active.isAbandoned
+      ? ["instances-ended"]
+      : ["instances-ended", "instances-completed"];
+  }
+  instances.set(key, { ...latest, isAbandoned: active.isAbandoned });
+  return [];
 }

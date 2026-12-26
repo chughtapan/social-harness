@@ -4,19 +4,18 @@ title: Monitoring
 
 ## Alert event
 
-### `MonitoringEvent`
+### `AlertEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringEvent</span>`  extends  `[`BaseEvent`](/reference/conversations#baseevent)`, `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">AlertEvent</span>`  extends  `[`BaseEvent`](/reference/conversations#baseevent)`, `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` {`
 `  readonly type: "alert";`
-`   readonly  `[`signature`](#monitoringevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
-`   readonly  `[`msgId`](#monitoringevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`signature`](#alertevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
 `}`
 </pre>
 
 An alert in the event store.
 
-<div className="reference-member" id="monitoringevent-signature">
+<div className="reference-member" id="alertevent-signature">
 
 `signature`
 
@@ -24,33 +23,30 @@ The signature that raised the alert.
 
 </div>
 
-<div className="reference-member" id="monitoringevent-msgid">
-
-`msgId`
-
-The message at which it raised the alert.
-
-</div>
-
-### `SignatureName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>` = string & Brand<"SignatureName">;`
-</pre>
-
-The name a deployment assigns to a signature.
-
 ### `MonitoringFinding`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>` {`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`msgId`](#monitoringfinding-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
 `   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
+`   readonly  `[`norm`](#monitoringfinding-norm)`?: `[`NormName`](/reference/norms#normname)`;`
 `   readonly  `[`reason`](#monitoringfinding-reason)`: string;`
 `}`
 </pre>
 
-The part of an alert a signature decides.
+The part of an alert a signature decides. A signature makes a finding when
+what it describes becomes true of a Client Agent or of the whole server, and
+another about the same one only after that has stopped being true.
+
+<div className="reference-member" id="monitoringfinding-msgid">
+
+`msgId`
+
+The message at which the signature raised the alert.
+
+</div>
 
 <div className="reference-member" id="monitoringfinding-client">
 
@@ -68,6 +64,14 @@ The message type the alert names, if one.
 
 </div>
 
+<div className="reference-member" id="monitoringfinding-norm">
+
+`norm`
+
+The norm the alert names, if one.
+
+</div>
+
 <div className="reference-member" id="monitoringfinding-reason">
 
 `reason`
@@ -76,184 +80,10 @@ Why the signature raised the alert.
 
 </div>
 
-## Observations
-
-### `MonitoringObservation`
+### `SignatureName`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
-`   |  `[`MonitoringAllowedObservation`](/reference/monitoring#monitoringallowedobservation)
-`   |  `[`MonitoringBlockedObservation`](/reference/monitoring#monitoringblockedobservation)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>` = string & Brand<"SignatureName">;`
 </pre>
 
-A stored message with its firewall result.
-
-### `MonitoringAllowedObservation`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAllowedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
-`  readonly result: "allowed";`
-`   readonly  `[`messageTypes`](#monitoringallowedobservation-messagetypes)`: readonly `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
-`   readonly  `[`startsInstance`](#monitoringallowedobservation-startsinstance)`: boolean;`
-`   readonly  `[`endsInstance`](#monitoringallowedobservation-endsinstance)`: boolean;`
-`}`
-</pre>
-
-A stored message the firewall allowed.
-
-<div className="reference-member" id="monitoringallowedobservation-messagetypes">
-
-`messageTypes`
-
-The message type the sender named, alone in the list.
-
-</div>
-
-<div className="reference-member" id="monitoringallowedobservation-startsinstance">
-
-`startsInstance`
-
-Whether the message started an instance of its norm.
-
-</div>
-
-<div className="reference-member" id="monitoringallowedobservation-endsinstance">
-
-`endsInstance`
-
-Whether the message ended an instance of its norm.
-
-</div>
-
-### `MonitoringBlockedObservation`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringBlockedObservation</span>`  extends  `[`ObservedMessage`](/reference/monitoring#observedmessage)` {`
-`  readonly result: "blocked";`
-`}`
-</pre>
-
-A stored message the firewall blocked.
-
-### `ObservedMessage`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ObservedMessage</span>`  extends  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)` {`
-`   readonly  `[`client`](#observedmessage-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`startsConversation`](#observedmessage-startsconversation)`: boolean;`
-`}`
-</pre>
-
-A submitted message of a conversation with a Client Agent.
-
-<div className="reference-member" id="observedmessage-client">
-
-`client`
-
-The conversation's Client Agent, which sent its first message.
-
-</div>
-
-<div className="reference-member" id="observedmessage-startsconversation">
-
-`startsConversation`
-
-Whether this is the conversation's first message.
-
-</div>
-
-## Features and signatures
-
-### `MonitoringFeature`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFeature</span>` {`
-`   readonly  `[`observe`](#monitoringfeature-observe)`: (`
-`     observation:  `[`MonitoringObservation`](/reference/monitoring#monitoringobservation)`,`
-`   ) => readonly  `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[];`
-`}`
-</pre>
-
-A measurement kept up to date from observations.
-
-<div className="reference-member" id="monitoringfeature-observe">
-
-`observe`
-
-Adds an observation. Returns the values it changed. Monitoring MUST pass
-each observation once, in append order, to each feature a signature reads.
-
-</div>
-
-### `MonitoringValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringValue</span>` {`
-`   readonly  `[`subject`](#monitoringvalue-subject)`: `[`MonitoringSubject`](/reference/monitoring#monitoringsubject)`;`
-`   readonly  `[`previous`](#monitoringvalue-previous)`: number;`
-`  readonly value: number;`
-`}`
-</pre>
-
-One value of a feature.
-
-<div className="reference-member" id="monitoringvalue-subject">
-
-`subject`
-
-What the value is about.
-
-</div>
-
-<div className="reference-member" id="monitoringvalue-previous">
-
-`previous`
-
-The value just before this observation, after older entries expired.
-
-</div>
-
-### `MonitoringSubject`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSubject</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`}`
-</pre>
-
-What a feature’s value is about: one Client Agent, or its use of one message type.
-
-### `MonitoringSignature`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSignature</span>` {`
-`   readonly  `[`features`](#monitoringsignature-features)`: readonly `[`MonitoringFeature`](/reference/monitoring#monitoringfeature)`[];`
-`   readonly  `[`evaluate`](#monitoringsignature-evaluate)`: (`
-`    values: ReadonlyMap<`[`MonitoringFeature`](/reference/monitoring#monitoringfeature)`, readonly `[`MonitoringValue`](/reference/monitoring#monitoringvalue)`[]>,`
-`    timestamp: number,`
-`   ) => readonly  `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)`[];`
-`}`
-</pre>
-
-Reads features and decides when to raise an alert.
-
-<div className="reference-member" id="monitoringsignature-features">
-
-`features`
-
-The features it reads.
-
-</div>
-
-<div className="reference-member" id="monitoringsignature-evaluate">
-
-`evaluate`
-
-Returns a finding for each alert it raises, given what each of its features
-returned for one observation. After the features observe an observation,
-monitoring MUST evaluate each signature once, with the observation’s
-timestamp and the values that every feature in use returned for the
-observation. The signature reads those of its own features.
-
-</div>
+The name a deployment assigns to a signature.
