@@ -272,7 +272,6 @@ interface RequestQuestion {
   readonly criteria: Readonly<Record<string, string>>;
 }
 
-/** The questions of one request, under their names or as a list. */
 type Questions =
   | Readonly<Record<string, ChoiceQuestion>>
   | readonly ChoiceQuestion[];
@@ -283,15 +282,11 @@ function answerQuestions<Q extends Questions>(
   questions: Q,
 ) {
   return Effect.gen(function* () {
-    // A request names each question, so those of a list go under their positions.
-    const named: Readonly<Record<string, ChoiceQuestion>> = isList(questions)
-      ? Object.fromEntries(
-          questions.map((question, index) => [`q${index}`, question]),
-        )
-      : questions;
+    // The questions of a list go under their positions.
+    const byId = Object.fromEntries(Object.entries<ChoiceQuestion>(questions));
     const request: DecisionRequest = {
       state: JSON.stringify(state),
-      questions: Records.map(named, requestQuestion),
+      questions: Records.map(byId, requestQuestion),
     };
     const response = yield* Effect.suspend(() => client.answer(request)).pipe(
       Effect.retry({
@@ -304,19 +299,15 @@ function answerQuestions<Q extends Questions>(
         onTimeout: () => new DecisionProviderError({ transient: false }),
       }),
     );
-    const byName = Records.map(named, ({ options }: ChoiceQuestion, id) =>
+    const answers = Records.map(byId, ({ options }: ChoiceQuestion, id) =>
       choiceAnswer(options, response.answers[id]),
     );
-    const answers = isList(questions) ? Records.values(byName) : byName;
-    if (!isComplete(questions, answers)) {
+    const shaped = Array.isArray(questions) ? Object.values(answers) : answers;
+    if (!isComplete(questions, shaped)) {
       return yield* new DecisionProviderError({ transient: false });
     }
-    return answers;
+    return shaped;
   });
-}
-
-function isList(questions: Questions): questions is readonly ChoiceQuestion[] {
-  return Array.isArray(questions);
 }
 
 function requestQuestion(question: ChoiceQuestion): RequestQuestion {
