@@ -86,8 +86,7 @@ Follow [Run Social Harness](references/deploy.md), then
 
 ### 4. Connect
 
-Write the undo steps first. Change a public address or deploy to the PAP
-Server only after the owner says yes to that change.
+Write the undo steps first.
 
 **Proxy.** `proxy.ts` is reference code. Adapt it to the owner's setup: run
 it as it is, port it to their language, or build its behaviour into the
