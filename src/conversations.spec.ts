@@ -1,7 +1,7 @@
 /** @file What docs/architecture.md says of conversations, observed through the agents' MCP connections. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Record } from "effect";
+import { Effect, FastCheck as fc, Fiber, Record } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "./firewall.js";
 import {
@@ -15,6 +15,7 @@ import {
   type SignedIn,
 } from "../tests/support/host.js";
 import { inProcessServer } from "../tests/support/in-process-server.js";
+import { PAGE_SIZE } from "./conversations.js";
 import { ConversationId } from "./messages.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
@@ -358,8 +359,29 @@ it("reports the cursor of the last event in the store", () =>
     expect(yield* conversations.lastCursor).toBe(last.cursor);
   }));
 
+it("waits up to the seconds given for a reader's first event, and returns at once when there is one", () =>
+  Effect.gen(function* () {
+    const { conversations } = yield* inProcessServer();
+    const cursor = yield* conversations.lastCursor;
+    const nothing = { entries: [], cursor, hasMore: false };
+    expect(
+      yield* conversations.readEvents("server", { cursor, wait: 0.3 }),
+    ).toEqual(nothing);
+
+    const waiting = yield* Effect.fork(
+      conversations.readEvents("server", { cursor, wait: 20 }),
+    );
+    const message = messageFrom(agent("one"), say("hello"), "hello");
+    yield* conversations.send(ConversationId.make("awaited"), message);
+    const woken = yield* Fiber.join(waiting);
+    expect(woken.entries).toMatchObject([{ message }]);
+    expect(
+      yield* conversations.readEvents("server", { wait: 20 }),
+    ).toMatchObject({ entries: [{ message }], cursor: woken.cursor });
+  }));
+
 it.prop(
-  "returns up to fifty events a page, and the page after a cursor continues where it ended",
+  "returns up to a page size of events a page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
@@ -383,8 +405,10 @@ it.prop(
         pages.push(page.events.map(({ data }) => data));
       }
       expect(pages.map((events) => events.length)).toEqual([
-        ...Array.from({ length: Math.floor(count / 50) }).fill(50),
-        ...(count % 50 > 0 || count === 0 ? [count % 50] : []),
+        ...Array.from({ length: Math.floor(count / PAGE_SIZE) }).fill(
+          PAGE_SIZE,
+        ),
+        ...(count % PAGE_SIZE > 0 || count === 0 ? [count % PAGE_SIZE] : []),
       ]);
       expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
     }),

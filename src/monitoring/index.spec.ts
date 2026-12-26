@@ -4,6 +4,7 @@ import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import {
   Clock,
+  ConfigProvider,
   Duration,
   Effect,
   Either,
@@ -24,6 +25,7 @@ import {
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import {
+  monitoringConfig,
   signatureConfig,
   startMonitoring,
   type TypeInferenceConfig,
@@ -870,4 +872,73 @@ it("stores an alert before it asks about the next message", () =>
       () => true,
     );
     expect(appended).toMatchObject([{ conversationId: "answered" }]);
+  }));
+
+it("starts once the database answers again, and then raises the alerts of the messages that follow", () =>
+  Effect.gen(function* () {
+    const { sql, store } = yield* openStore();
+    const signatures = {
+      "client-conversations": {
+        type: "client-conversations-started",
+        windowHours: 1,
+        threshold: 1,
+      },
+    };
+    yield* sql`ALTER TABLE events RENAME TO unreachable`;
+    const restoring = Effect.gen(function* () {
+      yield* Effect.sleep("300 millis");
+      yield* sql`ALTER TABLE unreachable RENAME TO events`;
+    });
+    yield* Effect.forkScoped(restoring);
+    const appended = yield* alertsAfter(
+      { sql, store },
+      [checked("later", 0, messageFrom(agent("one"), say("hello"), "hello"))],
+      { signatures, norms: plainText },
+      1,
+      () => true,
+    );
+    expect(appended).toMatchObject([{ conversationId: "later" }]);
+  }));
+
+it("runs nothing without signature files, and refuses a text that is not a signature, a norm or message type that is not published, and type inference without a decision provider, saying what to fix", () =>
+  Effect.gen(function* () {
+    const count = { windowHours: 1, threshold: 2 };
+    const started = { type: "client-conversations-started", ...count };
+    const configOf = (signature: object) =>
+      monitoringConfig(booking, new Map([["busy", JSON.stringify(signature)]]));
+    expect(yield* monitoringConfig(booking, new Map())).toBeUndefined();
+    expect(yield* configOf(started)).toBeDefined();
+
+    const refusals: ReadonlyArray<readonly [object, string]> = [
+      [{ ...started, threshold: 0 }, "The signatures are invalid"],
+      [
+        { type: "client-unfinished-instances", norm: "missing", ...count },
+        "busy names missing, which is not published",
+      ],
+      [
+        {
+          type: "total-messages-delivered",
+          messageType: { norm: "booking", type: "missing" },
+          ...count,
+        },
+        "busy names booking.missing, which is not published",
+      ],
+    ];
+    for (const [signature, said] of refusals) {
+      const refused = yield* Effect.flip(configOf(signature));
+      expect([signature, refused]).toEqual([
+        signature,
+        expect.stringContaining(said),
+      ]);
+    }
+    const inferring = ConfigProvider.fromMap(
+      new Map([["SHARNESS_INFER_MESSAGE_TYPES", "true"]]),
+    );
+    const withoutProvider = Effect.withConfigProvider(
+      configOf(started),
+      inferring,
+    );
+    expect(yield* Effect.flip(withoutProvider)).toContain(
+      "SHARNESS_INFER_MESSAGE_TYPES is on",
+    );
   }));
