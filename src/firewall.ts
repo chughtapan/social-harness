@@ -5,11 +5,16 @@
  * When a client reads its conversation, `conversations.ts` turns the feedback
  * on its blocked message into a `say`.
  */
-import { Effect, Predicate, Record as Records, Schema } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Predicate,
+  Record as Records,
+  Schema,
+} from "effect";
 import type { AgentCard } from "./identity.js";
 import { BaseEvent } from "./database.js";
 import {
-  askEach,
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
@@ -260,9 +265,12 @@ function askProvider(
     instructions: PROVIDER_INSTRUCTIONS,
     rules: rules.map(({ id, text }) => ({ id, text })),
   };
-  const asking = askEach(provider, instructedState, rules, complianceQuestion);
-  return Effect.map(asking, (answered) =>
-    answered.map(([rule, answer]): Judgment => {
+  const asking = provider.answerAll({
+    state: instructedState,
+    questions: rules.map(complianceQuestion),
+  });
+  return Effect.map(asking, (answers) =>
+    Arr.zip(rules, answers).map(([rule, answer]): Judgment => {
       const probability = answer.probabilities[answer.value];
       const probabilities = Object.values(answer.probabilities);
       const anotherIsLikelier = probabilities.some(
