@@ -73,6 +73,7 @@ type McpOAuthVariables = Config.Config.Success<typeof oauthEnvironment>;
 const oauthConfig = Config.map(
   oauthEnvironment,
   (oauth: McpOAuthVariables) => ({
+    mode: "oauth" as const,
     issuer: oauth.SHARNESS_MCP_OAUTH_ISSUER,
     resource: oauth.SHARNESS_MCP_OAUTH_RESOURCE,
     scope: oauth.SHARNESS_MCP_OAUTH_SCOPE,
@@ -81,7 +82,7 @@ const oauthConfig = Config.map(
 
 const authenticationConfig = Config.orElse(localConfig, () => oauthConfig);
 
-/** How MCP callers prove who they are. */
+/** How MCP callers prove who they are. Its `mode` names the way. */
 type AuthenticationConfig = Config.Config.Success<typeof authenticationConfig>;
 
 /** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
@@ -95,6 +96,12 @@ export const mcpConfig = Config.zipWith(
 );
 
 const LOCAL_ISSUER = "urn:social-harness:local";
+
+/** The addresses local tokens are served on, each as it is written in a URL. */
+const LOOPBACK_URL_HOSTS: Readonly<Record<string, string>> = {
+  "127.0.0.1": "127.0.0.1",
+  "::1": "[::1]",
+};
 
 const LOCAL_TOKEN_LIFETIME_SECONDS = 3600;
 
@@ -115,21 +122,26 @@ export const mcpAuthentication = Effect.fn("mcpAuthentication")(function* (
   port: number,
   serverSubject: string,
 ) {
-  if ("mode" in authentication) {
-    const { tokens } = authentication;
-    return yield* localAuthentication(tokens, host, port, serverSubject);
+  if (authentication.mode === "local") {
+    return yield* localAuthentication(
+      authentication,
+      host,
+      port,
+      serverSubject,
+    );
   }
   return yield* oauthAuthentication(authentication);
 });
 
 /** Loads the credentials once, binding them to this listener and a single expiry. */
 const localAuthentication = Effect.fn("localAuthentication")(function* (
-  tokens: Redacted.Redacted,
+  { tokens }: LocalAuthenticationConfig,
   host: string,
   port: number,
   serverSubject: string,
 ) {
-  if (host !== "127.0.0.1" && host !== "::1") {
+  const urlHost = LOOPBACK_URL_HOSTS[host];
+  if (urlHost === undefined) {
     return yield* Effect.fail(
       "Set SHARNESS_HOST to 127.0.0.1 or ::1: SHARNESS_MCP_LOCAL_TOKENS is served only on a loopback address.",
     );
@@ -138,11 +150,10 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   const subjects = [...subjectByToken.values()];
   if (!subjects.includes(serverSubject)) {
     return yield* Effect.fail(
-      "Add the server agent subject to SHARNESS_MCP_LOCAL_TOKENS",
+      "Add the token of the subject in SHARNESS_MCP_SERVER_AGENT_SUBJECT to SHARNESS_MCP_LOCAL_TOKENS.",
     );
   }
 
-  const urlHost = host === "::1" ? "[::1]" : host;
   const resource = new URL(`http://${urlHost}:${port}/mcp`);
   const loadedAt = yield* Clock.currentTimeMillis;
   const expiresAt = Math.floor(loadedAt / 1000) + LOCAL_TOKEN_LIFETIME_SECONDS;
@@ -157,6 +168,11 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
     metadataRouter: undefined,
   };
 });
+
+type LocalAuthenticationConfig = Extract<
+  AuthenticationConfig,
+  { mode: "local" }
+>;
 
 /** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
 function readLocalTokens(tokens: Redacted.Redacted) {
@@ -191,23 +207,27 @@ function localTokenVerifier(
       if (subject === undefined) {
         return Promise.reject(invalidToken());
       }
-      return Promise.resolve({
-        token,
-        clientId: subject,
-        scopes: [],
-        resource,
-        expiresAt,
-        extra: { issuer: LOCAL_ISSUER, subject, agentId: subject },
-      });
+      return Promise.resolve(
+        verifiedToken(token, {
+          issuer: LOCAL_ISSUER,
+          subject,
+          clientId: subject,
+          agentId: subject,
+          scopes: [],
+          resource,
+          expiresAt,
+        }),
+      );
     },
   };
 }
 
 /** Loads issuer metadata and verifies signed access tokens for its resource. */
-const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
-  config: Config.Config.Success<typeof oauthConfig>,
-) {
-  const { issuer, resource, scope } = config;
+const oauthAuthentication = Effect.fn("oauthAuthentication")(function* ({
+  issuer,
+  resource,
+  scope,
+}: OAuthAuthenticationConfig) {
   const discovery = Effect.tryPromise(() =>
     discoverAuthorizationServerMetadata(issuer),
   );
@@ -235,6 +255,11 @@ const oauthAuthentication = Effect.fn("oauthAuthentication")(function* (
   return { issuer, resource, bearerAuth, metadataRouter };
 });
 
+type OAuthAuthenticationConfig = Extract<
+  AuthenticationConfig,
+  { mode: "oauth" }
+>;
+
 // eslint-disable-next-line agent-code-guard/async-keyword -- The MCP SDK's authorization API is promise-based.
 async function verifyOAuthToken(
   token: string,
@@ -253,13 +278,31 @@ async function verifyOAuthToken(
   }
   const claims = verified.payload;
   const scopes = claims.scope?.split(" ") ?? [];
-  return {
-    token,
+  return verifiedToken(token, {
+    issuer,
+    subject: claims.sub,
     clientId: claims.client_id,
+    agentId: claims.agent_id,
     scopes,
     expiresAt: claims.exp,
-    extra: { issuer, subject: claims.sub, agentId: claims.agent_id },
-  };
+  });
+}
+
+/** Who a token was verified to be, however it was verified. */
+interface VerifiedCaller {
+  readonly issuer: string;
+  readonly subject: string;
+  readonly clientId: string;
+  readonly agentId: string;
+  readonly scopes: string[];
+  readonly resource?: URL;
+  readonly expiresAt?: number;
+}
+
+/** What the MCP SDK keeps for a verified token. The adapter reads the caller's identity from `extra`. */
+function verifiedToken(token: string, caller: VerifiedCaller) {
+  const { issuer, subject, agentId, ...claims } = caller;
+  return { token, ...claims, extra: { issuer, subject, agentId } };
 }
 
 function invalidToken() {
