@@ -35,6 +35,8 @@ export interface ParsedMessage {
   readonly header: MessageHeader;
   /** The message’s fields other than `norm` and `type`. */
   readonly content: Readonly<Record<string, unknown>>;
+  /** When the message arrived, in Unix milliseconds. */
+  readonly timestamp: number;
 }
 
 /**
@@ -45,9 +47,15 @@ export interface ParsedMessage {
  */
 export function parseMessage(
   norms: readonly Norm[],
-  message: {
-    readonly sender: unknown;
-    readonly fields: Readonly<Record<string, unknown>>;
+  {
+    message,
+    timestamp,
+  }: {
+    readonly message: {
+      readonly sender: unknown;
+      readonly fields: Readonly<Record<string, unknown>>;
+    };
+    readonly timestamp: number;
   },
 ): Either.Either<ParsedMessage, string> {
   const { norm: normName, type, ...content } = message.fields;
@@ -61,7 +69,7 @@ export function parseMessage(
   }
   const sender = message.sender === "server" ? "server" : "client";
   const header: MessageHeader = { norm, messageType, sender };
-  return Either.right({ header, content });
+  return Either.right({ header, content, timestamp });
 }
 
 /**
@@ -78,18 +86,16 @@ export interface Instance {
 
 /**
  * Starts, updates or ends the instance with an allowed message.
- * The timestamp is when the message was checked, in Unix milliseconds.
  * Returns the active instance, or nothing if the message ended it.
  *
  * @category Instances
  */
 export function updateInstance(
   message: ParsedMessage,
-  timestamp: number,
   instance?: Instance,
 ): Instance | undefined {
   const { norm, messageType } = message.header;
-  const context = contextOf(message, timestamp, instance);
+  const context = contextOf(message, instance);
   return nextInstance(norm, messageType, context);
 }
 
@@ -186,8 +192,7 @@ export function valuesIn(test: Test): readonly Value[] {
 
 /** The message beside the instance it is checked against. */
 function contextOf(
-  { header, content }: ParsedMessage,
-  timestamp: number,
+  { header, content, timestamp }: ParsedMessage,
   instance?: Instance,
 ): Context {
   return { sender: header.sender, content, timestamp, instance };

@@ -75,7 +75,5 @@ a clause; an operator sees them, so they are fixed.
 
 ## Still to settle
 
-- `FirewallRule.check` receives the message twice: the message event, and the
-  parsed message in its context.
 - `Fact` is the name of a fact, while `FactState` is a fact that is set and
   `FactValue` is a fact a condition reads.

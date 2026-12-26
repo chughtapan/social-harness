@@ -7,7 +7,7 @@
  */
 import { Effect, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
-import { BaseEvent, type ConversationMessageEvent } from "./database.js";
+import { BaseEvent } from "./database.js";
 import {
   type DecisionProvider,
   DecisionProviderError,
@@ -29,7 +29,7 @@ const NO_DECISION_PROVIDER =
   "This server cannot check the described fields of this message, because it has no decision provider.";
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
-const TEXT_QUESTION_EDITION = "firewall-text-v12";
+const TEXT_QUESTION_EDITION = "firewall-text-v13";
 
 /** General instructions for the provider, sent in every request's state. Each question tells the provider to apply them first. */
 const PROVIDER_INSTRUCTIONS =
@@ -87,7 +87,7 @@ export const isFirewallEvent = Schema.is(
 export interface FirewallRule {
   /** Allows or blocks a message before it reaches its recipient. */
   check(
-    messageEvent: ConversationMessageEvent,
+    message: ParsedMessage,
     ctx: FirewallCtx,
   ): Effect.Effect<FirewallResult, unknown>;
 }
@@ -95,10 +95,10 @@ export interface FirewallRule {
 /** Check the norm before running the deployment’s remaining rules in order. */
 export function firewall(rules: readonly FirewallRule[]) {
   const check = Effect.fn("check")(function* (
-    messageEvent: ConversationMessageEvent,
+    message: ParsedMessage,
     context: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, unknown> {
-    const { header, content } = context.message;
+    const { header, content, timestamp } = message;
     const { norm, messageType, sender } = header;
     const fromFields = fieldFeedback(messageType.fieldsSchema, content);
     if (fromFields.length > 0) {
@@ -107,14 +107,14 @@ export function firewall(rules: readonly FirewallRule[]) {
     const fromSequence = sequenceFeedback(norm.name, messageType, {
       sender,
       content,
-      timestamp: messageEvent.timestamp,
+      timestamp,
       instance: context.instance,
     });
     if (fromSequence.length > 0) {
       return { type: "blocked", feedback: fromSequence };
     }
     for (const rule of rules) {
-      const result = yield* rule.check(messageEvent, context);
+      const result = yield* rule.check(message, context);
       if (result.type === "blocked") {
         return result;
       }
@@ -131,8 +131,6 @@ export function firewall(rules: readonly FirewallRule[]) {
  */
 interface FirewallCtx {
   readonly client: AgentCard;
-  /** The message being checked. */
-  readonly message: ParsedMessage;
   /** The active instance of the message’s norm, if there is one. */
   readonly instance?: Instance;
   /** All active instances in the conversation. */
@@ -168,8 +166,8 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   } = settings;
   const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const check = Effect.fn("checkTextRules")(function* (
-    messageEvent: ConversationMessageEvent,
-    { message, instance }: FirewallCtx,
+    message: ParsedMessage,
+    { instance }: FirewallCtx,
   ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
     const rules = textRulesFor(message);
     if (rules.length === 0) {
@@ -178,7 +176,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
     if (provider === undefined) {
       return { type: "blocked", feedback: [NO_DECISION_PROVIDER] };
     }
-    const candidate = messageEvent.message.fields;
+    const candidate = message.content;
     if (!isJsonValue(candidate)) {
       return yield* new DecisionProviderError({ transient: false });
     }

@@ -303,6 +303,7 @@ A message’s norm, message type and sender.
 <span className="reference-keyword">interface</span> <span className="reference-name">ParsedMessage</span>` {`
 `   readonly header:  `[`MessageHeader`](/reference/norms#messageheader)`;`
 `   readonly  `[`content`](#parsedmessage-content)`: Readonly<Record<string, unknown>>;`
+`   readonly  `[`timestamp`](#parsedmessage-timestamp)`: number;`
 `}`
 </pre>
 
@@ -316,14 +317,28 @@ The message’s fields other than `norm` and `type`.
 
 </div>
 
+<div className="reference-member" id="parsedmessage-timestamp">
+
+`timestamp`
+
+When the message arrived, in Unix milliseconds.
+
+</div>
+
 ### `parseMessage`
 
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">parseMessage</span>`(`
 `   norms: readonly  `[`Norm`](/reference/norms#norm)`[],`
-`  message: {`
-`    readonly sender: unknown;`
-`    readonly fields: Readonly<Record<string, unknown>>;`
+`  {`
+`    message,`
+`    timestamp,`
+`  }: {`
+`    readonly message: {`
+`      readonly sender: unknown;`
+`      readonly fields: Readonly<Record<string, unknown>>;`
+`    };`
+`    readonly timestamp: number;`
 `  },`
 `): Either.Either<`[`ParsedMessage`](/reference/norms#parsedmessage)`, string>;`
 </pre>
@@ -356,13 +371,11 @@ How many messages of each type the instance has permitted.
 <pre className="reference-signature">
 <span className="reference-keyword">declare function</span> <span className="reference-name">updateInstance</span>`(`
 `   message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
-`  timestamp: number,`
 `   instance?:  `[`Instance`](/reference/norms#instance)`,`
 `): `[`Instance`](/reference/norms#instance)` | undefined;`
 </pre>
 
 Starts, updates or ends the instance with an allowed message.
-The timestamp is when the message was checked, in Unix milliseconds.
 Returns the active instance, or nothing if the message ended it.
 
 ### `Facts`

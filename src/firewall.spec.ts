@@ -73,12 +73,9 @@ const check = Effect.fnUntraced(function* (
     timestamp: 0,
     message,
   };
-  const context = {
-    client,
-    message: Either.getOrThrow(parseMessage(published, message)),
-    activeInstances: [],
-  };
-  return yield* firewall([rule]).check(sent, context).pipe(Effect.merge);
+  const parsed = Either.getOrThrow(parseMessage(published, sent));
+  const context = { client, activeInstances: [] };
+  return yield* firewall([rule]).check(parsed, context).pipe(Effect.merge);
 });
 
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>

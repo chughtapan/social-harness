@@ -91,9 +91,10 @@ function conversation(document: string) {
   }
   let instance: Instance | undefined;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
-    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
-    const message = Either.getOrUndefined(parseMessage([norm], sent));
     const timestamp = seconds * 1000;
+    const sent = { sender, fields: { ...fields, norm: norm.name, type } };
+    const parsed = parseMessage([norm], { message: sent, timestamp });
+    const message = Either.getOrUndefined(parsed);
     if (!message) {
       return false;
     }
@@ -106,7 +107,7 @@ function conversation(document: string) {
     if (feedback.length > 0) {
       return false;
     }
-    instance = updateInstance(message, timestamp, instance);
+    instance = updateInstance(message, instance);
     return true;
   };
 }
