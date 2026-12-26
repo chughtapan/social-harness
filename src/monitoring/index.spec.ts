@@ -23,9 +23,9 @@ import {
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
 import {
-  compileNorms,
   MESSAGE_NORM_DOCUMENT,
   type Norm,
+  parseNorms,
 } from "../norms/index.js";
 import {
   signatureSettings,
@@ -221,10 +221,10 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-const plainText = Either.getOrThrow(compileNorms([MESSAGE_NORM_DOCUMENT]));
+const plainText = Either.getOrThrow(parseNorms([MESSAGE_NORM_DOCUMENT]));
 
 const booking = Either.getOrThrow(
-  compileNorms([
+  parseNorms([
     `(norm booking :description "The client requests and the server holds, then confirms.")
 (message request :sender client (effect (start-instance)))
 (message hold :sender server)

@@ -19,9 +19,9 @@ import {
 import { basename, join, resolve } from "node:path";
 import { signatureSettings } from "./monitoring/index.js";
 import {
-  compileNorms,
   MESSAGE_NORM_DOCUMENT,
   normsSkill,
+  parseNorms,
 } from "./norms/index.js";
 
 const serverEnvironment = Config.all({
@@ -131,7 +131,7 @@ const loadSettings = Effect.fn("loadSettings")(function* () {
       : yield* readDirectory(resolve(path));
   const builtIn = server.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM_DOCUMENT] : [];
   const norms = yield* Effect.mapError(
-    compileNorms([...builtIn, ...normDocuments]),
+    parseNorms([...builtIn, ...normDocuments]),
     (reason) => settingsError(`The norms are invalid: ${reason}`),
   );
   const decisionProvider = yield* readDecisionProvider();

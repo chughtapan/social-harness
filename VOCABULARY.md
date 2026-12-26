@@ -54,12 +54,11 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| norm document | The text a norm is compiled from | source, definition, spec |
+| norm document | The text a norm is parsed from | source, definition, spec |
 | clause | One bracketed piece of a norm document, such as `(field topic :type string)` | line, declaration, form |
 | node | A clause after its first word: its name, its attributes and the clauses inside it | record, entry |
 | attribute | A `:key value` pair of a clause | pair, option, property |
-| parse | Turn a norm document into a norm, or a message into its header and content | read, decode, load |
-| compile | Parse a norm document and check that the norm is well formed | publish, build |
+| parse | Turn a norm document into a well-formed norm, or a message into its header and content | compile, read, decode, load |
 | error | What is wrong with a norm document. Never about a message | reason, rule, feedback |
 | message type | One kind of message a norm defines | bare `message`, bare `type` |
 | field type | What a field holds: `string`, `integer`, `number`, `boolean`, `list` or `record` | bare `type` |

@@ -8,10 +8,10 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 import {
-  compileNorms,
   fieldViolations,
   type Instance,
   parseMessage,
+  parseNorms,
   sequenceViolations,
   updateInstance,
 } from "./index.js";
@@ -75,8 +75,8 @@ const permitted = declared.map((step): Step => {
   };
 });
 
-const compiles = (...documents: readonly string[]) =>
-  Either.match(compileNorms(documents), {
+const parses = (...documents: readonly string[]) =>
+  Either.match(parseNorms(documents), {
     onLeft: () => false,
     onRight: () => true,
   });
@@ -85,9 +85,9 @@ type Fields = Readonly<Record<string, unknown>>;
 
 /** Sends messages of the document's norm in turn, and says whether each was allowed. */
 function conversation(document: string) {
-  const [norm] = Either.getOrThrow(compileNorms([document]));
+  const [norm] = Either.getOrThrow(parseNorms([document]));
   if (norm === undefined) {
-    return expect.unreachable("A compiled document has a norm");
+    return expect.unreachable("A parsed document has a norm");
   }
   let instance: Instance | undefined;
   return (sender: Role, type: string, fields: Fields = {}, seconds = 0) => {
@@ -235,7 +235,7 @@ it("publishes a norm exactly when each message type includes only what it may, e
         fc.array(declared, { minLength: 1, maxLength: 2 }),
       ),
       (steps) => {
-        expect(compiles(documentOf(steps))).toBe(
+        expect(parses(documentOf(steps))).toBe(
           steps.every(isPermitted) && isReachable(steps),
         );
       },
@@ -423,7 +423,7 @@ it("publishes a condition only on required fields and values its operator can co
     fc.property(norm, ({ value, kept, other, optional, needed }) => {
       const reset = other ?? kept;
       expect(
-        compiles(`(norm typed)
+        parses(`(norm typed)
 (message begin :sender client (field value ${types[kept]})
   (effect (start-instance) (set kept ?value)))
 (message again :sender client (field value ${types[reset]})
@@ -609,7 +609,7 @@ it("publishes each document of a server as written with its name and description
       const documents = norms.map(({ name, description }) =>
         named(name, description),
       );
-      const published = compileNorms(documents);
+      const published = parseNorms(documents);
       const unique =
         norms.length > 0 &&
         new Set(norms.map(({ name }) => name)).size === norms.length;
@@ -639,13 +639,13 @@ effect(
         const declarations = [
           ...document.matchAll(/\((?:norm|message|field) [a-z-]+/gu),
         ];
-        expect(compiles(document)).toBe(true);
-        expect(compiles(document.trimEnd().replace(/\)$/u, ""))).toBe(false);
+        expect(parses(document)).toBe(true);
+        expect(parses(document.trimEnd().replace(/\)$/u, ""))).toBe(false);
         fc.assert(
           fc.property(fc.constantFrom(...declarations), (declaration) => {
             const at = declaration.index + declaration[0].length;
             expect(
-              compiles(
+              parses(
                 `${document.slice(0, at)} :unheard 1${document.slice(at)}`,
               ),
             ).toBe(false);

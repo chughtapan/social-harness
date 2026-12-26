@@ -16,9 +16,9 @@ import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { createConversations } from "../../src/conversations.js";
 import { createEventStore } from "../../src/database.js";
 import {
-  compileNorms,
   MESSAGE_NORM_DOCUMENT,
   normsSkill,
+  parseNorms,
 } from "../../src/norms/index.js";
 import { openTestDatabase } from "./database.js";
 
@@ -44,7 +44,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     Effect.provideService(SqlClient.SqlClient, database.sql),
   );
   const documents = options.documents ?? [MESSAGE_NORM_DOCUMENT];
-  const norms = Either.getOrThrow(compileNorms(documents));
+  const norms = Either.getOrThrow(parseNorms(documents));
   const skill = normsSkill(norms);
   const rules = options.firewall ? [options.firewall] : [];
   const conversations = yield* createConversations(store, norms, rules);
