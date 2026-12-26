@@ -4,6 +4,9 @@
  * copy of each client message and each reply with `POST /pap/messages`. The
  * PAP Server needs no change, and no result reaches a Client Agent.
  *
+ * This is reference code: run it as it is, or adapt it to the owner's setup
+ * and keep the behaviour described here.
+ *
  * Run `node proxy.ts` with Node 24 at the PAP Server's public address, behind
  * TLS termination, and move the PAP Server to an address only the proxy
  * reaches. The proxy reads these environment variables once, when it starts.
@@ -28,8 +31,8 @@
  * `POST`, in a page of events or in an event stream, and copies it then. A
  * reply that no Client Agent reads is not copied, and a reply read late is
  * copied after the client messages sent before it was read. A copy that
- * fails is logged. A reply is copied again the next time it is read. A
- * client message is not.
+ * fails is logged. A reply whose copy failed is copied again the next time
+ * it is read. A client message is not.
  *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.

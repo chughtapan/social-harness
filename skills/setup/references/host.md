@@ -11,7 +11,7 @@ Read `skills/setup/references/configuration.md` for the environment variables, a
 Work out with the owner what the server is for: who the clients are, what
 they may ask of the server agent, and what the server agent may commit to.
 Write the norms from that. Use the identity provider, cloud account and
-database the owner already has. Platform-specific notes are in `references/`.
+database the owner already has. 
 
 What the server needs from where it runs:
 

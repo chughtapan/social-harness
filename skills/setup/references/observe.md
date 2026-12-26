@@ -10,6 +10,9 @@ which you did.
 set, and reads the other standard `OTEL_*` variables. Point it at the owner's
 collector. `OTEL_SERVICE_NAME` defaults to `sharness`.
 
+A trace times each `send` and each firewall `check`. It does not carry the
+message, its sender or the result: those are in the events.
+
 ## Events
 
 `sharness` appends every event to the `events` table of its database. Give

@@ -13,7 +13,8 @@ both on the platform the owner already uses, beside the PAP Server.
 `sharness` is running when a `POST /pap/messages` with no key returns `401`.
 
 Keep `sharness` and PostgreSQL off the public internet when the platform has
-a private network. Only the proxy or the PAP Server calls `sharness`.
+a private network. Only the proxy or the PAP Server calls `sharness`, and
+only `sharness` and the owner's telemetry system read the database.
 
 ## On one machine
 
@@ -26,5 +27,5 @@ exists, then run `docker compose up -d postgres sharness`. `sharness` is at
 
 The [deployment template](https://railway.com/deploy/Ae6BsT) creates
 `sharness`, PostgreSQL and Grafana in the project you choose. Remove the
-`grafana` service when the owner has their own telemetry system. Each credential is
+`grafana` service unless [observe.md](observe.md) calls for it. Each credential is
 in its service's **Variables** tab.
