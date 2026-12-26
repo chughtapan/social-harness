@@ -145,12 +145,26 @@ export interface DecisionProvider {
     state: Record<string, JsonValue>;
     questions: Q;
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
+
+  /** Returns the answer to each question of a list, in the list's order. */
+  answerAll<Key extends string>(input: {
+    state: Record<string, JsonValue>;
+    questions: ReadonlyArray<ChoiceQuestion<Key>>;
+  }): Effect.Effect<Array<ChoiceAnswer<Key>>, DecisionProviderError>;
 }
 
 /** Batches independent questions about the same state into one request. Sends the request up to twice more after a transient failure. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
     answer: ({ state, questions }) => answerQuestions(client, state, questions),
+    answerAll: ({ state, questions }) => {
+      // The request names each question, so a list goes under its positions.
+      const named = Object.fromEntries(
+        questions.map((question, index) => [`q${index}`, question]),
+      );
+      const answering = answerQuestions(client, state, named);
+      return Effect.map(answering, Records.values);
+    },
   };
 }
 
@@ -194,34 +208,6 @@ interface JevConfig {
 }
 
 /**
- * Asks one question about each item, all in one request, and pairs each item
- * with its answer.
- */
-export const askEach = Effect.fn("askEach")(function* <
-  Item,
-  Key extends string,
->(
-  provider: DecisionProvider,
-  state: Record<string, JsonValue>,
-  items: readonly Item[],
-  questionFor: (item: Item) => ChoiceQuestion<Key>,
-) {
-  const questions = Object.fromEntries(
-    items.map((item, index) => [questionName(index), questionFor(item)]),
-  );
-  const answers = yield* provider.answer({ state, questions });
-  const answered: Array<readonly [Item, ChoiceAnswer<Key>]> = [];
-  for (const [index, item] of items.entries()) {
-    const answer = answers[questionName(index)];
-    if (answer === undefined) {
-      return yield* new DecisionProviderError({ transient: false });
-    }
-    answered.push([item, answer]);
-  }
-  return answered;
-});
-
-/**
  * The option the provider chose, if its answer can be relied on: the option's
  * probability is at least `minimumProbability` and no other option is
  * likelier.
@@ -236,10 +222,6 @@ export function confidentChoice<Key extends string>(
   return probability < minimumProbability || anotherIsLikelier
     ? undefined
     : value;
-}
-
-function questionName(index: number) {
-  return `q${index}`;
 }
 
 /** @category Questions and answers */
