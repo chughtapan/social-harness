@@ -41,7 +41,10 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | result | `allowed`, or `blocked` with feedback. Only ever about one message | decision, verdict, outcome |
 | feedback | The sentences a sender reads when a message is blocked | errors, reasons |
 | firewall rule | One check in the firewall's ordered list | policy, filter |
-| norm | A published protocol that a message is checked against first. An operator writes it as text in a `.lisp` file | rule, document |
+| rule file | What a deployment adds to the firewall: one `.json` file. Its name gives its place in the order | policy file, config |
+| rule type | One kind of rule file, which fixes what its rule checks | template, class |
+| reputation | What a firewall rule reads of a Client Agent's past | trust, score |
+| norm | A published protocol: the message types two agents may exchange, and in what order | rule, document |
 | instance | One run of a norm inside a conversation | session, bare `active` |
 | text rule | What one field may contain, written in words | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |

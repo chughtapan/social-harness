@@ -23,19 +23,21 @@ import {
 import { type Conversations, createConversations } from "./conversations.js";
 import { createEventStore, type EventStore } from "./database.js";
 import { decisionConfig } from "./decision-provider.js";
-import { type FirewallRule, textRuleCheck } from "./firewall.js";
+import { type FirewallRule, serverRules, textRuleCheck } from "./firewall.js";
 import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
 
-/** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
+/** The files of a server's directory: the text of each norm file, rule file and signature file by its name, and the revision. */
 interface Directory {
   readonly norms: ReadonlyMap<string, string>;
+  readonly rules: ReadonlyMap<string, string>;
   readonly signatures: ReadonlyMap<string, string>;
   readonly revision: string;
 }
 
 const NO_DIRECTORY: Directory = {
   norms: new Map(),
+  rules: new Map(),
   signatures: new Map(),
   revision: "unknown",
 };
@@ -53,7 +55,7 @@ const serverEnvironment = Config.all({
     Config.literal("mcp", "pap", "pap-client-agents")(),
     "SHARNESS_ADAPTERS",
   ),
-  /** Optional. The directory of norms and signatures. */
+  /** Optional. The directory of norms, rules and signatures. */
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
@@ -79,7 +81,7 @@ export interface ServeOptions {
   >;
   /** Without it the server serves no adapter. */
   readonly listener?: Listener;
-  /** The firewall's rules after the norm check. By default, the check of described fields. */
+  /** The firewall's rules. By default, the server's rules. */
   readonly rules?: readonly FirewallRule[];
 }
 
@@ -124,7 +126,14 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
 
   const database = yield* Layer.build(options.database);
   const store = yield* Effect.provide(createEventStore(), database);
-  const rules = options.rules ?? [yield* textRuleCheck(decisions)];
+  const rules =
+    options.rules ??
+    (yield* serverRules(
+      directory.rules,
+      directory.signatures,
+      store,
+      yield* textRuleCheck(decisions),
+    ));
   const conversations = yield* createConversations(store, norms, rules);
   const skill = normsSkill(norms);
   if (listener !== undefined) {
@@ -157,8 +166,9 @@ interface Server {
 }
 
 /**
- * Reads the text of each norm file in `norms` and each signature file in
- * `signatures` by its name, and the revision in `REVISION`, which whoever
+ * Reads the text of each norm file in `norms`, each rule file in `rules` and
+ * each signature file in `signatures` by its name, and the revision in
+ * `REVISION`, which whoever
  * publishes the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
@@ -172,6 +182,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   }
   const contents: Directory = {
     norms: yield* readFiles(directory, "norms", ".lisp"),
+    rules: yield* readFiles(directory, "rules", ".json"),
     signatures: yield* readFiles(directory, "signatures", ".json"),
     revision: revision === "" ? NO_DIRECTORY.revision : revision,
   };

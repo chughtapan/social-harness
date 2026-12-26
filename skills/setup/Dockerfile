@@ -1,4 +1,4 @@
-# Builds sharness from main and adds this server's directory of norms and signatures.
+# Builds sharness from main and adds this server's directory of norms, rules and signatures.
 FROM node:24.18.0-bookworm-slim AS build
 ARG SOCIAL_HARNESS_REF=main
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*

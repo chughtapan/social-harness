@@ -4,6 +4,14 @@ title: Firewall
 
 ## Firewall rules
 
+### `RuleName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">RuleName</span>` = string & Brand<"RuleName">;`
+</pre>
+
+The name of a firewall rule: a rule file’s name, `norm` or `text`.
+
 ### `FirewallRule`
 
 <pre className="reference-signature">
@@ -75,8 +83,17 @@ A completed check either permits delivery or explains what the sender can correc
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedResult</span>` {`
 `  readonly type: "blocked";`
 `  readonly feedback: readonly string[];`
+`   readonly  `[`rule`](#firewallblockedresult-rule)`: `[`RuleName`](/reference/firewall#rulename)`;`
 `}`
 </pre>
+
+<div className="reference-member" id="firewallblockedresult-rule">
+
+`rule`
+
+The rule that blocked the message.
+
+</div>
 
 ## Firewall events
 
@@ -108,6 +125,7 @@ Unix milliseconds when the event occurred.
 `   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`
+`   readonly  `[`rule`](#firewallblockedevent-rule)`: `[`RuleName`](/reference/firewall#rulename)`;`
 `}`
 </pre>
 
@@ -116,6 +134,14 @@ Unix milliseconds when the event occurred.
 `timestamp`
 
 Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="firewallblockedevent-rule">
+
+`rule`
+
+The rule that blocked the message.
 
 </div>
 

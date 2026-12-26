@@ -54,7 +54,7 @@ What the server needs from where it runs:
   signs in with. The owner signs in once before the first start so you can
   read it.
 - The [skill Dockerfile](../Dockerfile) builds an image from the
-  [directory](./configuration.md#directory) of norms and signatures. The
+  [directory](./configuration.md#directory) of norms, rules and signatures. The
   environment variables are set where the image runs.
 
 When it works, a request without a token gets `401` and the server agent

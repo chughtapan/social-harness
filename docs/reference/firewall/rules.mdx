@@ -1,0 +1,101 @@
+---
+title: Rules
+---
+
+## `ClientMessageLimit`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageLimit</span>` {`
+`  readonly type: "client-message-limit";`
+`   readonly  `[`limit`](#clientmessagelimit-limit)`: number;`
+`   readonly  `[`windowMinutes`](#clientmessagelimit-windowminutes)`: number;`
+`}`
+</pre>
+
+Blocks a Client Agent’s message once the rule has allowed `limit` of its
+messages in the last `windowMinutes`, over all its conversations. The rule
+counts in memory, from when the server started.
+
+<div className="reference-member" id="clientmessagelimit-limit">
+
+`limit`
+
+How many of a Client Agent’s messages the rule allows in a window.
+
+</div>
+
+<div className="reference-member" id="clientmessagelimit-windowminutes">
+
+`windowMinutes`
+
+How many minutes before each message the count covers.
+
+</div>
+
+## `ClientAlert`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientAlert</span>` {`
+`  readonly type: "client-alert";`
+`   readonly  `[`signature`](#clientalert-signature)`: string;`
+`   readonly  `[`blockHours`](#clientalert-blockhours)`: number;`
+`}`
+</pre>
+
+Blocks a Client Agent’s messages for `blockHours` after the signature raises
+an alert that names the Client Agent.
+
+<div className="reference-member" id="clientalert-signature">
+
+`signature`
+
+The name of the signature whose alerts the rule reads.
+
+</div>
+
+<div className="reference-member" id="clientalert-blockhours">
+
+`blockHours`
+
+How many hours the rule blocks the Client Agent after an alert.
+
+</div>
+
+## `MessageTypeAlert`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeAlert</span>` {`
+`  readonly type: "message-type-alert";`
+`   readonly  `[`signature`](#messagetypealert-signature)`: string;`
+`   readonly  `[`blockHours`](#messagetypealert-blockhours)`: number;`
+`   readonly  `[`newClientHours`](#messagetypealert-newclienthours)`: number;`
+`}`
+</pre>
+
+For `blockHours` after the signature raises an alert that names a message
+type and no Client Agent, blocks messages of that type from each Client Agent
+whose first message to the server is less than `newClientHours` old.
+
+<div className="reference-member" id="messagetypealert-signature">
+
+`signature`
+
+The name of the signature whose alerts the rule reads.
+
+</div>
+
+<div className="reference-member" id="messagetypealert-blockhours">
+
+`blockHours`
+
+How many hours the rule blocks the message type after an alert.
+
+</div>
+
+<div className="reference-member" id="messagetypealert-newclienthours">
+
+`newClientHours`
+
+How many hours after its first message a Client Agent is new.
+
+</div>

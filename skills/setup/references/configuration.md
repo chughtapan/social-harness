@@ -33,7 +33,7 @@ variable:
 The standard `OTEL_*` variables configure tracing.
 
 `sharness` refuses to start when a variable is missing or invalid, when the
-norms or signatures are invalid, when a configured OAuth issuer or the
+norms, rules or signatures are invalid, when a configured OAuth issuer or the
 database cannot be reached, or when the port is in use. It says which variable to fix. Restart
 it to apply a change to a variable or the directory.
 
@@ -44,11 +44,20 @@ it to apply a change to a variable or the directory.
 | Entry | Contents |
 | --- | --- |
 | `norms/` | The [norm documents](./norms.md#publishing-norms). |
+| `rules/` | The [firewall rules](#firewall-rules) the deployment adds. |
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
 `sharness` prints the revision when it starts listening. Without `REVISION`
 it logs a warning and starts with the revision unknown.
+
+## Firewall rules
+
+Each `.json` file directly inside `rules/` is one
+[firewall rule](../../../docs/reference/firewall/rules.mdx). Name it
+`<priority>-<name>.json`: the firewall runs the rules in the order of their
+priorities, before it checks the message against its norm. The file name
+without `.json` is the name a blocked event carries.
 
 ## Monitoring
 

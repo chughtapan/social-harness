@@ -27,11 +27,13 @@ import {
   type WithCursor,
 } from "./database.js";
 import {
+  blockedByNorm,
   firewall,
   type FirewallBlockedEvent,
   type FirewallEvent,
   type FirewallRule,
   isFirewallEvent,
+  type RuleName,
 } from "./firewall.js";
 import {
   type ConversationId,
@@ -172,6 +174,8 @@ interface SendAllowedResult {
 interface SendBlockedResult {
   readonly type: "blocked";
   readonly feedback: readonly string[];
+  /** The firewall rule that blocked the message. */
+  readonly rule: RuleName;
 }
 
 /** @category Conversation operations */
@@ -276,8 +280,8 @@ const send = Effect.fn("send")(function* (
 
   const parsed = parseMessage(context.norms, messageEvent);
   const result = yield* Either.match(parsed, {
-    onLeft: (feedback) =>
-      Effect.succeed<SendResult>({ type: "blocked", feedback: [feedback] }),
+    // A message of no published message type breaks the norm rule.
+    onLeft: (feedback) => Effect.succeed<SendResult>(blockedByNorm([feedback])),
     onRight: (parsedMessage) => {
       const firewallContext = {
         client,

@@ -10,9 +10,9 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { Effect, Layer } from "effect";
-import type { FirewallRule } from "../../src/firewall.js";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
+import { type FirewallRule, normCheck } from "../../src/firewall.js";
 import { serve } from "../../src/server.js";
 import { openTestDatabase } from "./database.js";
 
@@ -26,6 +26,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 export interface InProcessServerOptions {
   /** The text of each norm file by its name. The server also has the built-in `message` norm. */
   readonly norms?: ReadonlyMap<string, string>;
+  /** The text of each rule file by its name. */
+  readonly rules?: ReadonlyMap<string, string>;
   /** The rule that replaces the check of described fields. */
   readonly firewall?: FirewallRule;
 }
@@ -37,6 +39,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const database = yield* openTestDatabase();
   const directory = {
     norms: options.norms ?? new Map<string, string>(),
+    rules: options.rules ?? new Map<string, string>(),
     signatures: new Map<string, string>(),
     revision: "test",
   };
@@ -44,7 +47,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     serve({
       directory,
       database: Layer.succeed(SqlClient.SqlClient, database.sql),
-      rules: options.firewall && [options.firewall],
+      rules: options.firewall && [normCheck, options.firewall],
     }),
   );
   const handler = yield* mcpHandler(
