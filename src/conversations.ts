@@ -276,26 +276,28 @@ const send = Effect.fn("send")(function* (
   };
   yield* context.store.append([messageEvent]);
 
-  const result = yield* Either.match(parseMessage(context.norms, message), {
-    onLeft: (feedback) =>
-      Effect.succeed<FirewallResult>({ type: "blocked", feedback: [feedback] }),
-    onRight: (parsed) => {
-      const firewallContext = {
-        client,
-        message: parsed,
-        instance: conversation.activeInstances.get(parsed.header.norm.name),
-        activeInstances: [...conversation.activeInstances.values()],
-      };
-      const checking = context.serverFirewall.check(
-        messageEvent,
-        firewallContext,
-      );
-      return Effect.mapError(
-        checking,
-        () => new ConversationError({ type: "unavailable" }),
-      );
+  const result = yield* Either.match(
+    parseMessage(context.norms, messageEvent),
+    {
+      onLeft: (feedback) =>
+        Effect.succeed<FirewallResult>({
+          type: "blocked",
+          feedback: [feedback],
+        }),
+      onRight: (parsed) => {
+        const firewallContext = {
+          client,
+          instance: conversation.activeInstances.get(parsed.header.norm.name),
+          activeInstances: [...conversation.activeInstances.values()],
+        };
+        const checking = context.serverFirewall.check(parsed, firewallContext);
+        return Effect.mapError(
+          checking,
+          () => new ConversationError({ type: "unavailable" }),
+        );
+      },
     },
-  });
+  );
 
   const checkedAt = yield* Clock.currentTimeMillis;
   const firewallEvent: FirewallEvent = {
@@ -478,9 +480,8 @@ const loadConversation = Effect.fn("loadConversation")(function* (
       }
       const { messageEvent } = event;
       if (isFirewallEvent(event) && event.type === "allowed" && messageEvent) {
-        const { message, timestamp } = messageEvent;
-        awaitingReply = message.sender !== "server";
-        applyMessage(norms, activeInstances, message, timestamp);
+        awaitingReply = messageEvent.message.sender !== "server";
+        applyMessage(norms, activeInstances, messageEvent);
       }
     }
     cursor = page.cursor;
@@ -502,15 +503,14 @@ const loadConversation = Effect.fn("loadConversation")(function* (
 function applyMessage(
   norms: readonly Norm[],
   activeInstances: Map<string, Instance>,
-  message: Message,
-  timestamp: number,
+  messageEvent: ConversationMessageEvent,
 ) {
-  const parsed = Either.getOrUndefined(parseMessage(norms, message));
+  const parsed = Either.getOrUndefined(parseMessage(norms, messageEvent));
   if (parsed === undefined) {
     return;
   }
   const { name } = parsed.header.norm;
-  const updated = updateInstance(parsed, timestamp, activeInstances.get(name));
+  const updated = updateInstance(parsed, activeInstances.get(name));
   if (updated === undefined) {
     activeInstances.delete(name);
   } else {
