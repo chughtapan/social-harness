@@ -120,7 +120,7 @@ interface BaseObservation {
   readonly conversationId: ConversationId;
   /** The message at which monitoring saw it. */
   readonly msgId: MsgId;
-  /** Unix milliseconds when the message was sent. */
+  /** Unix milliseconds when the message was sent. It can be before that of an earlier observation, because conversations are checked at the same time. */
   readonly timestamp: number;
 }
 
@@ -142,8 +142,8 @@ export function createObservationReader(
 ) {
   const typedNorms = norms.filter(({ name }) => name !== "message");
   const inference = typeInference && { ...typeInference, norms: typedNorms };
-  const clients = new Map<ConversationId, ClientHistory>();
-  const histories = new Map<string, ClientHistory>();
+  const clients = new Map<ConversationId, AgentCard>();
+  const instances = new Map<string, ActiveInstance>();
   return Effect.fnUntraced(function* (event: StoredEvent, infers: boolean) {
     const { messageEvent } = event;
     if (!isFirewallEvent(event) || messageEvent === undefined) {
@@ -155,36 +155,29 @@ export function createObservationReader(
       (yield* readInferredTypes(store, inference, checked, infers));
     const { conversationId, message } = messageEvent;
     const known = clients.get(conversationId);
-    if (known !== undefined) {
-      return observe(norms, known, { checked, inferredTypes });
-    }
-    if (message.sender === "server") {
+    const client = known ?? message.sender;
+    if (client === "server") {
       return [];
     }
-    const key = clientKey(message.sender);
-    const client = histories.get(key) ?? {
-      card: message.sender,
-      instances: new Map<string, Instance>(),
-    };
-    histories.set(key, client);
     clients.set(conversationId, client);
-    return observe(norms, client, { checked, inferredTypes, isFirst: true });
+    const isFirst = known === undefined;
+    return observe(norms, instances, {
+      client,
+      checked,
+      inferredTypes,
+      isFirst,
+    });
   });
 }
 
-/** What the observation reader keeps of a client. */
-interface ClientHistory {
-  readonly card: AgentCard;
-  /** The active instances, by conversation and norm. */
-  readonly instances: Map<string, Instance>;
-}
-
 /** An instance that has started and not ended. */
-interface Instance {
+interface ActiveInstance {
+  /** The {@link clientKey} of its Client Agent. */
+  readonly client: string;
   readonly norm: NormName;
   /** When its last message was sent, and by which side. */
-  timestamp: number;
-  fromServer: boolean;
+  readonly timestamp: number;
+  readonly fromServer: boolean;
   isAbandoned: boolean;
 }
 
@@ -195,22 +188,26 @@ export function clientKey({ clientId, userId, agentId }: AgentCard): string {
 
 function observe(
   norms: readonly CompiledNorm[],
-  { card, instances }: ClientHistory,
+  /** The active instances of every client, by conversation and norm. */
+  instances: Map<string, ActiveInstance>,
   {
+    client,
     checked,
     inferredTypes,
-    isFirst = false,
+    isFirst,
   }: {
+    readonly client: AgentCard;
     readonly checked: CheckedMessage;
     readonly inferredTypes?: readonly MessageTypeRef[];
     /** Whether this is the conversation's first message. */
-    readonly isFirst?: boolean;
+    readonly isFirst: boolean;
   },
 ): readonly MonitoringObservation[] {
   const { conversationId, message, timestamp } = checked.messageEvent;
-  const base = { client: card, conversationId, msgId: message.id, timestamp };
+  const base = { client, conversationId, msgId: message.id, timestamp };
+  const key = clientKey(client);
   const observations: MonitoringObservation[] = abandon(
-    instances,
+    [...instances.values()].filter((instance) => instance.client === key),
     timestamp,
     isFirst,
   ).map((norm) => ({ ...base, feature: "instances-abandoned", norm }));
@@ -220,16 +217,17 @@ function observe(
   if (checked.type === "blocked") {
     return observations;
   }
+  const fromServer = message.sender === "server";
   const types = inferredTypes ?? [decodeMessageType(message.fields)];
   for (const messageType of types) {
     const { norm } = messageType;
     observations.push({ ...base, feature: "messages-allowed", messageType });
-    const changes = applyEffect(instances, {
-      key: JSON.stringify([conversationId, norm]),
-      norm,
-      effect: effectOf(norms, messageType),
-      last: { timestamp, fromServer: message.sender === "server" },
-    });
+    const changes = applyEffect(
+      instances,
+      JSON.stringify([conversationId, norm]),
+      effectOf(norms, messageType),
+      { client: key, norm, timestamp, fromServer, isAbandoned: false },
+    );
     for (const feature of changes) {
       observations.push({ ...base, feature, norm });
     }
@@ -237,13 +235,13 @@ function observe(
   return observations;
 }
 
-/** Marks the instances that a message shows the client has abandoned, and returns their norms. */
+/** Marks those of a client's instances that a message shows it has abandoned, and returns their norms. */
 function abandon(
-  instances: ClientHistory["instances"],
+  instances: readonly ActiveInstance[],
   timestamp: number,
   startsConversation: boolean,
 ) {
-  const left = [...instances.values()].filter(
+  const left = instances.filter(
     (instance) =>
       !instance.isAbandoned &&
       instance.fromServer &&
@@ -266,18 +264,11 @@ function effectOf(
 
 /** Adds an allowed message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
 function applyEffect(
-  instances: ClientHistory["instances"],
-  {
-    key,
-    norm,
-    effect,
-    last,
-  }: {
-    readonly key: string;
-    readonly norm: NormName;
-    readonly effect: ReturnType<typeof effectOf>;
-    readonly last: Pick<Instance, "timestamp" | "fromServer">;
-  },
+  instances: Map<string, ActiveInstance>,
+  key: string,
+  effect: ReturnType<typeof effectOf>,
+  /** The instance as this message would leave it. */
+  latest: ActiveInstance,
 ): ReadonlyArray<
   Extract<MonitoringObservation, InstanceObservation>["feature"]
 > {
@@ -290,7 +281,7 @@ function applyEffect(
     if (ends) {
       return ["instances-started", "instances-ended"];
     }
-    instances.set(key, { norm, ...last, isAbandoned: false });
+    instances.set(key, latest);
     return ["instances-started"];
   }
   if (ends && effect.startInstance !== true) {
@@ -299,6 +290,6 @@ function applyEffect(
       ? ["instances-ended"]
       : ["instances-ended", "instances-completed"];
   }
-  Object.assign(active, last);
+  instances.set(key, { ...latest, isAbandoned: active.isAbandoned });
   return [];
 }

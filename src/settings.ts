@@ -283,7 +283,7 @@ function checkSignatures(
   return Effect.forEach(
     Records.toEntries(signatures),
     ([signature, setting]) => {
-      const { norm, messageType } = setting.where;
+      const { norm, messageType } = setting;
       const named =
         messageType === undefined
           ? norm

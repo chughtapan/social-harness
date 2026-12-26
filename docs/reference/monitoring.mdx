@@ -10,7 +10,6 @@ title: Monitoring
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringEvent</span>`  extends  `[`BaseEvent`](/reference/conversations#baseevent)`, `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` {`
 `  readonly type: "alert";`
 `   readonly  `[`signature`](#monitoringevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
-`   readonly  `[`msgId`](#monitoringevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
 `}`
 </pre>
 
@@ -24,26 +23,12 @@ The signature that raised the alert.
 
 </div>
 
-<div className="reference-member" id="monitoringevent-msgid">
-
-`msgId`
-
-The message at which it raised the alert.
-
-</div>
-
-### `SignatureName`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>` = string & Brand<"SignatureName">;`
-</pre>
-
-The name a deployment assigns to a signature.
-
 ### `MonitoringFinding`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>` {`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`msgId`](#monitoringfinding-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
 `   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
 `   readonly  `[`norm`](#monitoringfinding-norm)`?: `[`NormName`](/reference/norms#normname)`;`
@@ -52,8 +37,16 @@ The name a deployment assigns to a signature.
 </pre>
 
 The part of an alert a signature decides. A signature makes a finding when
-what it describes becomes true of a Client Agent, message type or norm, and
+what it describes becomes true of a Client Agent or of the whole server, and
 another about the same one only after that has stopped being true.
+
+<div className="reference-member" id="monitoringfinding-msgid">
+
+`msgId`
+
+The message at which the signature raised the alert.
+
+</div>
 
 <div className="reference-member" id="monitoringfinding-client">
 
@@ -86,3 +79,11 @@ The norm the alert names, if one.
 Why the signature raised the alert.
 
 </div>
+
+### `SignatureName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>` = string & Brand<"SignatureName">;`
+</pre>
+
+The name a deployment assigns to a signature.

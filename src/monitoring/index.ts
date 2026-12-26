@@ -11,18 +11,13 @@
  * that keeps state from one observation to the next.
  */
 
-import { Clock, Effect, Schedule } from "effect";
+import { Clock, Effect, Record as Records, Schedule } from "effect";
 import type { BaseEvent, EventStore } from "../database.js";
-import type { MsgId } from "../messages.js";
 import type { CompiledNorm } from "../norms/index.js";
+import type { SignatureName, SignatureSettings } from "./signatures.js";
 import type { TypeInferenceSettings } from "./type-inference.js";
 import { createObservationReader } from "./observations.js";
-import {
-  createSignatureRunner,
-  type MonitoringFinding,
-  type SignatureName,
-  type SignatureSettings,
-} from "./signatures.js";
+import { createSignatureRunner, type MonitoringFinding } from "./runner.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
 export { type SignatureSettings, signatureSettings } from "./signatures.js";
@@ -50,7 +45,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     norms,
     typeInference,
   });
-  const runSignatures = createSignatureRunner(signatures);
+  const runners = Records.toEntries(signatures).map(([name, signature]) => ({
+    name,
+    findAt: createSignatureRunner(signature),
+  }));
 
   const monitoring = Effect.gen(function* () {
     let cursor: string | undefined;
@@ -59,17 +57,23 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
       for (const event of page.entries) {
         const isNew = BigInt(event.cursor) > historyEnd;
         const observations = yield* retried(readObservations(event, isNew));
+        // The history is run too, so that the signatures count it.
+        const found = runners.flatMap(({ name, findAt }) => {
+          const finding = findAt(observations);
+          return finding === undefined ? [] : [{ ...finding, signature: name }];
+        });
+        if (!isNew) {
+          continue;
+        }
         const timestamp = yield* Clock.currentTimeMillis;
-        const alerts = runSignatures(observations).map(
+        const alerts = found.map(
           (finding): MonitoringEvent => ({
             ...finding,
             type: "alert",
             timestamp,
           }),
         );
-        if (isNew) {
-          yield* retried(store.append(alerts));
-        }
+        yield* retried(store.append(alerts));
       }
       cursor = page.cursor;
       if (page.entries.length === 0) {
@@ -105,6 +109,4 @@ interface MonitoringEvent extends BaseEvent, MonitoringFinding {
   readonly type: "alert";
   /** The signature that raised the alert. */
   readonly signature: SignatureName;
-  /** The message at which it raised the alert. */
-  readonly msgId: MsgId;
 }

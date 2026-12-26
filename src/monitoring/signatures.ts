@@ -1,25 +1,19 @@
 /**
- * @file The signature types a deployment can use, and the runner that makes
- * findings from observations. A signature type is a class: its fields are what
- * a signature file holds, and its other members are its query.
+ * @file The signature types a deployment can use. A signature type is a class:
+ * its fields are what a signature file holds, and its other members are its
+ * query.
  */
 
-import { Array as Arr, Record as Records, Schema } from "effect";
-import type { AgentCard } from "../identity.js";
-import type { ConversationId, MsgId } from "../messages.js";
-import { MessageTypeRef, type NormName } from "../norms/index.js";
+import { Schema } from "effect";
+import type { MonitoringConditions, MonitoringSignature } from "./runner.js";
+import { MessageTypeRef } from "../norms/index.js";
 import {
-  clientsOver,
-  increaseAboveUsual,
+  createClientCount,
+  createIncrease,
+  createScore,
+  createSum,
   type MonitoringAggregate,
-  scoreUpTo,
-  sumOver,
 } from "./aggregates.js";
-import {
-  clientKey,
-  type MonitoringFeature,
-  type MonitoringObservation,
-} from "./observations.js";
 
 /** The share of instances an abuser is assumed to abandon. */
 const ABUSER_ABANDONMENT = 0.8;
@@ -50,19 +44,19 @@ class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
   /** A whole number of one or more. */
   threshold,
 }) {
-  /** Creates the aggregate that counts one group. */
-  count(): MonitoringAggregate {
-    return sumOver(this.windowHours);
-  }
-
-  get conditions(): readonly MonitoringCondition[] {
+  createConditions(): MonitoringConditions {
     return [
       {
         name: "count",
-        aggregate: () => this.count(),
+        aggregate: this.createCount(),
         threshold: this.threshold,
       },
     ];
+  }
+
+  /** Creates the aggregate that counts one group. */
+  createCount(): MonitoringAggregate {
+    return createSum(this.windowHours);
   }
 }
 
@@ -80,8 +74,7 @@ class ClientConversationLoad
   implements MonitoringSignature
 {
   readonly features = { "conversations-started": 1 };
-  readonly where = {};
-  readonly groupBy = ["client"] as const;
+  readonly isPerClient = true;
 }
 
 /**
@@ -100,11 +93,7 @@ class ClientMessageTypeLoad
   implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
-  readonly groupBy = ["client", "messageType"] as const;
-
-  get where() {
-    return { messageType: this.messageType };
-  }
+  readonly isPerClient = true;
 }
 
 /**
@@ -123,11 +112,7 @@ class ClientUnfinishedInstances
   implements MonitoringSignature
 {
   readonly features = { "instances-started": 1, "instances-ended": -1 };
-  readonly groupBy = ["client", "norm"] as const;
-
-  get where() {
-    return { norm: this.norm };
-  }
+  readonly isPerClient = true;
 }
 
 /**
@@ -148,12 +133,11 @@ class ClientReputation
   })
   implements MonitoringSignature
 {
-  readonly where = {};
-  readonly groupBy = ["client"] as const;
-  readonly conditions = [
+  readonly isPerClient = true;
+  readonly createConditions = (): MonitoringConditions => [
     {
       name: "abandonment score",
-      aggregate: () => scoreUpTo(ABUSER_SCORE),
+      aggregate: createScore(ABUSER_SCORE),
       threshold: ABUSER_SCORE,
     },
   ];
@@ -181,11 +165,7 @@ class MessageTypeLoad
   implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
-  readonly groupBy = ["messageType"] as const;
-
-  get where() {
-    return { messageType: this.messageType };
-  }
+  readonly isPerClient = false;
 }
 
 /**
@@ -202,14 +182,10 @@ class MessageTypeClients
   implements MonitoringSignature
 {
   readonly features = { "messages-allowed": 1 };
-  readonly groupBy = ["messageType"] as const;
+  readonly isPerClient = false;
 
-  get where() {
-    return { messageType: this.messageType };
-  }
-
-  override count() {
-    return clientsOver(this.windowHours);
+  override createCount() {
+    return createClientCount(this.windowHours);
   }
 }
 
@@ -230,22 +206,18 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
   baseThreshold: threshold,
 }) {
   readonly features = { "messages-allowed": 1 };
-  readonly groupBy = ["messageType"] as const;
+  readonly isPerClient = false;
 
-  get where() {
-    return { messageType: this.messageType };
-  }
-
-  override get conditions(): readonly MonitoringCondition[] {
+  override createConditions(): MonitoringConditions {
     return [
       {
         name: "increase above the usual rate",
-        aggregate: () => increaseAboveUsual(this.count()),
+        aggregate: createIncrease(this.createCount()),
         threshold: this.threshold,
       },
       {
         name: "count",
-        aggregate: () => this.count(),
+        aggregate: this.createCount(),
         threshold: this.baseThreshold,
       },
     ];
@@ -278,8 +250,8 @@ class MessageTypeClientsIncrease
   })
   implements MonitoringSignature
 {
-  override count() {
-    return clientsOver(this.windowHours);
+  override createCount() {
+    return createClientCount(this.windowHours);
   }
 }
 
@@ -306,173 +278,3 @@ export const signatureSettings = Schema.Record({
 export type SignatureSettings = Readonly<
   Record<SignatureName, MonitoringSignature>
 >;
-
-/**
- * The part of an alert a signature decides. A signature makes a finding when
- * what it describes becomes true of a Client Agent, message type or norm, and
- * another about the same one only after that has stopped being true.
- *
- * @category Alert event
- */
-export interface MonitoringFinding {
-  /** The Client Agent the alert names, if one. */
-  readonly client?: AgentCard;
-  /** The message type the alert names, if one. */
-  readonly messageType?: MessageTypeRef;
-  /** The norm the alert names, if one. */
-  readonly norm?: NormName;
-  /** Why the signature raised the alert. */
-  readonly reason: string;
-}
-
-/**
- * Returns a function that takes the observations of each message in append
- * order and returns what the signatures found.
- */
-export function createSignatureRunner(settings: SignatureSettings) {
-  const signatures = Records.toEntries(settings).map(([name, signature]) => {
-    const groups = new Map<string, GroupState>();
-    return { name, groups, signature };
-  });
-  return (observations: readonly MonitoringObservation[]) =>
-    signatures.flatMap(({ name, groups, signature }) =>
-      findingsOf(signature, groups, observations).map(
-        (finding): SignatureFinding => ({ signature: name, ...finding }),
-      ),
-    );
-}
-
-/** A finding with the signature that made it and the message at which it did. */
-export interface SignatureFinding extends MonitoringFinding {
-  readonly signature: SignatureName;
-  readonly conversationId: ConversationId;
-  readonly msgId: MsgId;
-}
-
-/** What a signature keeps of one group. */
-interface GroupState {
-  /** One for each condition. */
-  readonly aggregates: readonly MonitoringAggregate[];
-  /** Whether the conditions held after the group's last observation. */
-  isRaised: boolean;
-}
-
-/** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
-export interface MonitoringSignature {
-  /** The features it reads, and what an observation of each adds. */
-  readonly features: Readonly<Partial<Record<MonitoringFeature, number>>>;
-  /** Reads only the observations of this message type or norm. */
-  readonly where: Omit<MonitoringGroup, "client">;
-  /** The fields that observations of one group share. Without any, the whole server is one group. */
-  readonly groupBy: ReadonlyArray<keyof MonitoringGroup>;
-  /** What must all hold of a group to raise an alert. */
-  readonly conditions: readonly MonitoringCondition[];
-}
-
-/** The observations that share these fields. */
-type MonitoringGroup = Omit<MonitoringFinding, "reason">;
-
-/** Holds while a value of the group is at least the threshold. */
-interface MonitoringCondition {
-  /** Names the value in the alert's reason. */
-  readonly name: string;
-  /** Creates the aggregate that keeps the value for one group. */
-  readonly aggregate: () => MonitoringAggregate;
-  readonly threshold: number;
-}
-
-/** Adds a message's observations to their groups, and returns a finding for each group whose conditions newly hold. */
-function findingsOf(
-  { features, where, groupBy, conditions }: MonitoringSignature,
-  groups: Map<string, GroupState>,
-  observations: readonly MonitoringObservation[],
-) {
-  const read = observations.filter(
-    (each) => each.feature in features && matches(each, where),
-  );
-  const byGroup = Arr.groupBy(read, (each) => keyOf(groupOf(each, groupBy)));
-  return Records.toEntries(byGroup).flatMap(([key, members]) => {
-    const state = groups.get(key) ?? {
-      aggregates: conditions.map(({ aggregate }) => aggregate()),
-      isRaised: false,
-    };
-    groups.set(key, state);
-    const { conversationId, msgId, timestamp } = members[0];
-    const wasRaised = state.isRaised && hold(state, conditions, timestamp);
-    for (const { client, feature } of members) {
-      const weight = features[feature] ?? 0;
-      const point = { client: clientKey(client), timestamp, weight };
-      state.aggregates.forEach((aggregate) => {
-        aggregate.add(point);
-      });
-    }
-    state.isRaised = hold(state, conditions, timestamp);
-    if (!state.isRaised || wasRaised) {
-      return [];
-    }
-    const group = groupOf(members[0], groupBy);
-    const reason = reasonFor(state, conditions, timestamp);
-    return [{ ...group, conversationId, msgId, reason }];
-  });
-}
-
-function matches(
-  observation: MonitoringObservation,
-  where: MonitoringSignature["where"],
-) {
-  const fields = (["messageType", "norm"] as const).filter(
-    (field) => where[field] !== undefined,
-  );
-  return keyOf(groupOf(observation, fields)) === keyOf(where);
-}
-
-/** The group of an observation: those of its fields that are in `groupBy`. */
-function groupOf(
-  observation: MonitoringObservation,
-  groupBy: MonitoringSignature["groupBy"],
-): MonitoringGroup {
-  const fields: MonitoringGroup = observation;
-  const field = <K extends keyof MonitoringGroup>(name: K) =>
-    groupBy.includes(name) ? fields[name] : undefined;
-  return {
-    client: field("client"),
-    norm: field("norm"),
-    messageType: field("messageType"),
-  };
-}
-
-/** A string that is the same for two equal groups. */
-function keyOf({ client, messageType, norm }: MonitoringGroup) {
-  return JSON.stringify([
-    client && clientKey(client),
-    norm,
-    messageType?.norm,
-    messageType?.type,
-  ]);
-}
-
-/** Whether every condition holds of the group. */
-function hold(
-  { aggregates }: GroupState,
-  conditions: readonly MonitoringCondition[],
-  timestamp: number,
-) {
-  return Arr.zip(aggregates, conditions).every(
-    ([aggregate, { threshold: limit }]) =>
-      aggregate.valueAt(timestamp) >= limit,
-  );
-}
-
-function reasonFor(
-  { aggregates }: GroupState,
-  conditions: readonly MonitoringCondition[],
-  timestamp: number,
-) {
-  const parts = Arr.zip(aggregates, conditions).map(
-    ([aggregate, { name, threshold: limit }]) => {
-      const value = Number(aggregate.valueAt(timestamp).toFixed(1));
-      return `The ${name} is ${value}, and its threshold is ${Number(limit.toFixed(1))}.`;
-    },
-  );
-  return parts.join(" ");
-}

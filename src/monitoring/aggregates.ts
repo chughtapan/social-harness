@@ -11,9 +11,9 @@ const DRAIN = 2;
 
 /** A value over time, kept up to date from the observations of one group. */
 export interface MonitoringAggregate {
-  /** Returns the value at a time, which MUST NOT be before the last point. */
+  /** Returns the value at a time. A time before the last point still counts every point added so far. */
   readonly valueAt: (timestamp: number) => number;
-  /** Adds a point, after every earlier one. */
+  /** Adds a point. Points come in append order, so a timestamp can be slightly before the last one. */
   readonly add: (point: MonitoringPoint) => void;
 }
 
@@ -27,14 +27,14 @@ interface MonitoringPoint {
 }
 
 /** The weights of the last hours, added up. */
-export function sumOver(hours: number): MonitoringAggregate {
+export function createSum(hours: number): MonitoringAggregate {
   return createWindow(hours, (points) =>
     Num.sumAll(points.map(({ weight }) => weight)),
   );
 }
 
 /** How many clients have a point in the last hours. */
-export function clientsOver(hours: number): MonitoringAggregate {
+export function createClientCount(hours: number): MonitoringAggregate {
   return createWindow(
     hours,
     (points) => new Set(points.map(({ client }) => client)).size,
@@ -42,7 +42,7 @@ export function clientsOver(hours: number): MonitoringAggregate {
 }
 
 /** The weights added up over all time, held between 0 and `highest` after each. */
-export function scoreUpTo(highest: number): MonitoringAggregate {
+export function createScore(highest: number): MonitoringAggregate {
   let score = 0;
   return {
     valueAt: () => score,
@@ -56,7 +56,7 @@ export function scoreUpTo(highest: number): MonitoringAggregate {
  * How far a count has gone above its usual rate (CUSUM): a sum that increases
  * with the count and drains at twice the count's usual rate.
  */
-export function increaseAboveUsual(
+export function createIncrease(
   count: MonitoringAggregate,
 ): MonitoringAggregate {
   const state: IncreaseState = {
@@ -65,18 +65,18 @@ export function increaseAboveUsual(
     usual: 0,
     recent: [0, 0, 0],
   };
-  const valueAt = (timestamp: number) => {
-    drain(state, timestamp);
-    return state.sum;
-  };
   return {
-    valueAt,
+    valueAt: (timestamp) => {
+      drain(state, timestamp);
+      return state.sum;
+    },
     add: (point) => {
       const { timestamp } = point;
       const before = count.valueAt(timestamp);
       count.add(point);
       const increase = count.valueAt(timestamp) - before;
-      state.sum = valueAt(timestamp) + increase;
+      drain(state, timestamp);
+      state.sum += increase;
       state.recent[2] += increase;
     },
   };

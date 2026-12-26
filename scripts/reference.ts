@@ -253,8 +253,19 @@ function schemaTypeSource(
     return `type ${name} = ${text};`;
   }
 
-  const lines = [`interface ${name} {`];
-  for (const member of checker.getPropertiesOfType(type)) {
+  const members = checker.getPropertiesOfType(type);
+  return interfaceSource(checker, name, members, otherNames);
+}
+
+/** An interface of the members, each with its comment. */
+function interfaceSource(
+  checker: ts.TypeChecker,
+  heading: string,
+  members: readonly ts.Symbol[],
+  names: readonly SchemaName[],
+) {
+  const lines = [`interface ${heading} {`];
+  for (const member of members) {
     const commentParts = member.getDocumentationComment(checker);
     const comment = ts.displayPartsToString(commentParts);
     if (comment !== "") {
@@ -263,7 +274,7 @@ function schemaTypeSource(
     const isOptional = (member.flags & ts.SymbolFlags.Optional) !== 0;
     const optionalMark = isOptional ? "?" : "";
     const memberType = checker.getTypeOfSymbol(member);
-    const memberText = printWithNames(memberType, checker, otherNames);
+    const memberText = printWithNames(memberType, checker, names);
     lines.push(`  readonly ${member.name}${optionalMark}: ${memberText};`);
   }
   lines.push("}");
@@ -299,25 +310,17 @@ function schemaClassSource(
   { node, name: className, factory, fields }: SchemaClassCall,
 ) {
   const instance = checker.getTypeAtLocation(node);
-  const [base] = /^\w+(?=\.extend\b)/u.exec(factory.getText()) ?? [];
-  const heritage = base === undefined ? "" : ` extends ${base}`;
-
-  const lines = [`interface ${className}${heritage} {`];
-  for (const field of fields.properties) {
+  const maker = ts.isCallExpression(factory) ? factory.expression : factory;
+  const isExtended =
+    ts.isPropertyAccessExpression(maker) && maker.name.text === "extend";
+  const heritage = isExtended ? ` extends ${maker.expression.getText()}` : "";
+  const own = fields.properties.map((field) => {
     assert(field.name, "A schema class lists its fields by name.");
-    const name = field.name.getText();
-    const member = checker.getPropertyOfType(instance, name);
-    assert(member, `The class has no field ${name}.`);
-    const comment = commentOf(field)?.text;
-    if (comment !== undefined) {
-      lines.push(`  /** ${comment} */`);
-    }
-    const type = checker.getTypeOfSymbol(member);
-    const text = printWithNames(type, checker, schemaNames);
-    lines.push(`  readonly ${name}: ${text};`);
-  }
-  lines.push("}");
-  return lines.join("\n");
+    const member = checker.getPropertyOfType(instance, field.name.getText());
+    assert(member, `The class has no field ${field.name.getText()}.`);
+    return member;
+  });
+  return interfaceSource(checker, `${className}${heritage}`, own, schemaNames);
 }
 
 type SchemaClassCall = NonNullable<ReturnType<typeof schemaClassCall>>;
