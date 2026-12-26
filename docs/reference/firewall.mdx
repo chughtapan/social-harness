@@ -85,7 +85,7 @@ A completed check either permits delivery or explains what the sender can correc
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
 `  readonly type: "allowed";`
-`  readonly conversationId: ConversationId;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `}`
@@ -104,7 +104,7 @@ Unix milliseconds when the event occurred.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
 `  readonly type: "blocked";`
-`  readonly conversationId: ConversationId;`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`
