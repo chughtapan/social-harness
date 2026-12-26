@@ -1,9 +1,10 @@
-/** @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names. */
+/** @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names, and an event store on one. */
 
 import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Context, Effect, Layer, Redacted } from "effect";
 import { randomBytes } from "node:crypto";
+import { createEventStore } from "../../src/database.js";
 
 const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
   Effect.catchTag("ConfigError", () =>
@@ -12,6 +13,14 @@ const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
     ),
   ),
 );
+
+/** An event store on a test database of its own, and the connection to that database. */
+export const openTestStore = Effect.fn("openTestStore")(function* () {
+  const { sql } = yield* openTestDatabase();
+  const opening = createEventStore();
+  const store = yield* Effect.provideService(opening, SqlClient.SqlClient, sql);
+  return { sql, store };
+}, Effect.orDie);
 
 /**
  * Creates an empty schema that only the caller's scope uses and connects to

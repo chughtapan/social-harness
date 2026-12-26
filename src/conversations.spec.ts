@@ -1,22 +1,20 @@
-/** @file What docs/architecture.md says of conversations, observed through the agents' MCP connections. */
+/** @file What docs/architecture.md says of conversations, observed through the operations every adapter shares. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Fiber, Record } from "effect";
+import { Effect, FastCheck as fc, Fiber, type Scope } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "./firewall.js";
+import { openTestStore } from "../tests/support/database.js";
+import { agent, messageFrom, say } from "../tests/support/host.js";
 import {
-  agent,
-  callTool,
-  messageFrom,
-  readEvents,
-  readMessages,
-  type ReadParams,
-  say,
-  type SignedIn,
-} from "../tests/support/host.js";
-import { inProcessServer } from "../tests/support/in-process-server.js";
-import { PAGE_SIZE } from "./conversations.js";
-import { ConversationId } from "./messages.js";
+  ConversationError,
+  type Conversations,
+  createConversations,
+  PAGE_SIZE,
+} from "./conversations.js";
+import { ConversationId, type Participant } from "./messages.js";
+import { serverNorms } from "./norms/index.js";
+
 const norms = new Map(
   ["left", "right"].map((name) => [
     name,
@@ -40,16 +38,21 @@ const rule: FirewallRule = {
   },
 };
 
-/** The Server Agent and four Client Agents, of which the last three each differ from the first in one ID. */
+/**
+ * The Server Agent and five Client Agents, each of the last four differing
+ * from the first in one ID. The bystander sends nothing.
+ */
 const agents = {
-  server: "alice",
-  first: { issuer: "app", subject: "user", agentId: "one" },
-  otherAgent: { issuer: "app", subject: "user", agentId: "two" },
-  otherUser: { issuer: "app", subject: "another", agentId: "one" },
-  otherApp: { issuer: "another", subject: "user", agentId: "one" },
-} as const;
+  server: "server",
+  first: agent("one"),
+  otherAgent: agent("two"),
+  otherUser: agent("one", { userId: "another" }),
+  otherApp: agent("one", { clientId: "another" }),
+  bystander: agent("three"),
+} as const satisfies Record<string, Participant>;
 type Name = keyof typeof agents;
 const clients = ["first", "otherAgent", "otherUser", "otherApp"] as const;
+const readers = ["server", ...clients, "bystander"] as const;
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -69,21 +72,30 @@ const step = fc.record({
   target: fc.nat({ max: 2 }),
   /** The fields to send, or none to close the conversation. */
   fields: fc.option(message, { freq: 4 }),
+  /** Whether a server started on the same store takes over from this step on. */
+  restarts: fc.constantFrom(false, false, false, true),
 });
 
-/** Every agent signed in to a server. */
-const signInAll = (server: Server) =>
-  Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
+/** Starts a server. Each start loads the conversations from the store. */
+type Start = Effect.Effect<Conversations, never, Scope.Scope>;
 
-type Server = Effect.Effect.Success<ReturnType<typeof inProcessServer>>;
+/** The conversations of a server on a store of its own, and the start of another server on that store. */
+const open = Effect.fn(function* (rules: readonly FirewallRule[] = []) {
+  const { store } = yield* openTestStore();
+  const published = yield* serverNorms(norms);
+  const start: Start = createConversations(store, published, rules);
+  return { store, start, conversations: yield* start };
+});
 
 type Client = Exclude<Name, "server">;
 
 /** A conversation as the documentation describes it. */
 interface Conversation {
-  readonly id: string;
+  readonly id: ConversationId;
   readonly client: Client;
   readonly closed: boolean;
+  /** Whether the last allowed message is the client's. */
+  readonly awaitingReply: boolean;
   /** The norms with an active instance. */
   readonly active: readonly string[];
 }
@@ -94,32 +106,33 @@ interface Shown {
   readonly event: { readonly conversationId: string };
 }
 
-/** What the author is told, the conversation afterwards if it changes, and the events it gains. */
+/** What the operation returns or fails with, the conversation afterwards if there is one, and the events it gains. */
 interface Outcome {
-  readonly reply: object;
+  readonly reply: unknown;
   readonly next?: Conversation;
   readonly shown?: readonly Shown[];
 }
 
 function outcomeOf(
-  conversation: Conversation,
   author: Name,
   fields: Fields | null,
+  conversation?: Conversation,
 ): Outcome {
-  const { id: conversationId, client, closed } = conversation;
-  if (author !== "server" && author !== client) {
-    return { reply: { reason: "unknown_conversation" } };
+  const isParticipant = author === "server" || author === conversation?.client;
+  if (conversation === undefined || !isParticipant) {
+    return { reply: new ConversationError({ type: "unknown_conversation" }) };
   }
+  const { id: conversationId, client, closed } = conversation;
   if (fields === null) {
     const event = { conversationId, type: "closed" };
     return {
-      reply: { conversationId },
-      next: { ...conversation, closed: true },
+      reply: undefined,
+      next: { ...conversation, closed: true, awaitingReply: false, active: [] },
       shown: closed ? [] : [{ readers: ["server", client], event }],
     };
   }
   return closed
-    ? { reply: { reason: "closed" } }
+    ? { reply: new ConversationError({ type: "closed" }) }
     : checked(conversation, author, fields);
 }
 
@@ -133,45 +146,41 @@ function checked(
   const event = (sender: Name, sent: object) => ({
     conversationId,
     type: "message",
-    message: { sender: participantOf(sender), fields: sent },
+    message: { sender: agents[sender], fields: sent },
   });
   const decision = decide(author, fields, active);
   if (decision === "failing") {
-    const message = "Service temporarily unavailable. Try again.";
-    return { reply: { reason: "unavailable", message } };
+    // The message is stored without a result, so its sender keeps the conversation.
+    const reply = new ConversationError({ type: "unavailable" });
+    return { reply, next: conversation };
   }
   if (decision === "allowed") {
     const { norm = "", type } = fields;
     const others = active.filter((name) => name !== norm);
     return {
-      reply: { conversationId },
+      reply: { type: "allowed" },
       next: {
         ...conversation,
+        awaitingReply: author !== "server",
         active: type === "open" ? [...others, norm] : others,
       },
       shown: [{ readers: ["server", client], event: event(author, fields) }],
     };
   }
   const feedback: unknown = expect.any(String);
-  return author === "server"
-    ? { reply: { reason: "blocked", feedback: [feedback] } }
-    : {
-        reply: { conversationId },
-        next: conversation,
-        shown: [
-          event(author, fields),
-          event("server", { ...say(""), text: feedback }),
-        ].map((each) => ({ readers: [client], event: each })),
-      };
+  const told = [
+    event(author, fields),
+    event("server", { ...say(""), text: feedback }),
+  ];
+  return {
+    reply: { type: "blocked", feedback: [feedback] },
+    next: conversation,
+    shown:
+      author === "server"
+        ? []
+        : told.map((each) => ({ readers: [client], event: each })),
+  };
 }
-
-const participantOf = (name: Name) => {
-  if (name === "server") {
-    return name;
-  }
-  const { issuer, subject, agentId } = agents[name];
-  return agent(agentId, { clientId: issuer, userId: subject });
-};
 
 /** Whether the firewall allows a message, blocks it or cannot check it. */
 function decide(
@@ -188,73 +197,129 @@ function decide(
   return mayOpen || mayClose ? "allowed" : "refused";
 }
 
-/** Sends the fields, or closes the conversation without any, and returns what the agent is told. */
-const submit = (
-  author: SignedIn,
+/** The conversation a step starts under a new ID. Only a Client Agent's message starts one. */
+function startedBy(
+  id: ConversationId,
+  author: Name,
   fields: Fields | null,
-  conversationId?: string,
-) =>
-  (fields === null
-    ? callTool(author, "close_conversation", { conversationId })
-    : callTool(author, "send_message", { conversationId, message: fields })
-  ).pipe(
-    Effect.merge,
-    Effect.map((reply): Readonly<Record<string, unknown>> => ({ ...reply })),
-  );
+): Conversation | undefined {
+  if (author === "server" || fields === null) {
+    return undefined;
+  }
+  return {
+    id,
+    client: author,
+    closed: false,
+    awaitingReply: false,
+    active: [],
+  };
+}
+
+/** A step as the server takes it: who acts, in which conversation, and the message unless the step closes it. */
+interface Submission {
+  readonly id: ConversationId;
+  readonly author: Name;
+  readonly fields: Fields | null;
+  readonly msgId: string;
+}
+
+/** Sends the fields, or closes the conversation without any, and returns the result or the error. */
+const submit = (
+  server: Conversations,
+  { id, author, fields, msgId }: Submission,
+) => {
+  const participant = agents[author];
+  const submitting =
+    fields === null
+      ? server.close(id, participant)
+      : server.send(id, messageFrom(participant, fields, msgId));
+  return Effect.merge(submitting);
+};
+
+/** Where a read starts: one conversation or all, after a cursor or from the start. */
+type ReadParams = Parameters<Conversations["readEvents"]>[1];
+
+/** Follows the cursor through every remaining page of what the reader sees. */
+const readAll = Effect.fn(function* (
+  server: Conversations,
+  reader: Participant,
+  params: ReadParams = {},
+) {
+  let page = yield* server.readEvents(reader, params);
+  const entries = [...page.entries];
+  while (page.hasMore) {
+    page = yield* server.readEvents(reader, { ...params, cursor: page.cursor });
+    entries.push(...page.entries);
+  }
+  return { entries, cursor: page.cursor };
+});
+
+/** A conversation as the server holds it, in the model's terms. */
+const heldBy = Effect.fn(function* (server: Conversations, id: ConversationId) {
+  const { client, closed, awaitingReply, activeInstances } =
+    yield* server.state(id);
+  const active = new Set(activeInstances.keys());
+  return { id, client, closed, awaitingReply, active };
+});
 
 it.prop(
-  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, and shows no one a message it could not check",
+  "keeps each conversation to the client that started it, runs one instance of each norm in it, tells only the sender of a blocked message, shows no one a message it could not check, and holds all of it in the store alone",
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {
-      const server = yield* inProcessServer({ norms, firewall: rule });
-      const connections = yield* signInAll(server);
+      const { start, conversations: first } = yield* open([rule]);
+      let server = first;
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];
-      for (const { author, target, fields } of steps) {
-        const known = conversations[target];
-        if (known === undefined && (author === "server" || fields === null)) {
-          continue;
+      for (const [index, { restarts, ...taken }] of steps.entries()) {
+        if (restarts) {
+          server = yield* start;
         }
-        const connection = connections[author];
-        const reply = yield* submit(connection, fields, known?.id);
-        const started = {
-          id: String(reply.conversationId),
-          client: author === "server" ? "first" : author,
-          closed: false,
-          active: [],
-        } satisfies Conversation;
-        const outcome = outcomeOf(known ?? started, author, fields);
-        expect(reply).toMatchObject(outcome.reply);
+        const { author, target, fields } = taken;
+        const known = conversations[target];
+        const id =
+          known?.id ?? ConversationId.make(`new-${conversations.length}`);
+        const msgId = `message-${index}`;
+        const reply = yield* submit(server, { id, author, fields, msgId });
+        const conversation = known ?? startedBy(id, author, fields);
+        const outcome = outcomeOf(author, fields, conversation);
+        expect(reply).toEqual(outcome.reply);
         shown.push(...(outcome.shown ?? []));
         if (outcome.next !== undefined) {
           conversations[known ? target : conversations.length] = outcome.next;
         }
       }
 
-      const ids = conversations.map(({ id }) => id);
-      expect(new Set(ids).size).toBe(ids.length);
-      for (const reader of ["server", ...clients] as const) {
+      const later = yield* start;
+      for (const { id, client, active, ...rest } of conversations) {
+        const expected = {
+          ...rest,
+          id,
+          client: agents[client],
+          active: new Set(active),
+        };
+        expect(yield* heldBy(server, id)).toEqual(expected);
+        expect(yield* heldBy(later, id)).toEqual(expected);
+      }
+      const last = yield* later.lastCursor;
+      for (const reader of readers) {
         const read = (params: ReadParams) =>
-          Effect.map(
-            readEvents(connections[reader], params),
-            ({ events }) => events,
-          );
+          readAll(later, agents[reader], params);
         const expected = shown
-          .filter(({ readers }) => readers.includes(reader))
+          .filter((each) => each.readers.includes(reader))
           .map(({ event }) => event);
         const all = yield* read({});
-        expect(all.map(({ data }) => data)).toMatchObject(expected);
-        const from = resumption % (all.length + 1);
-        expect(yield* read({ cursor: all[from - 1]?.eventId })).toEqual(
-          all.slice(from),
-        );
-        for (const id of ids) {
-          expect(
-            (yield* read({ conversationId: id })).map(({ data }) => data),
-          ).toMatchObject(
-            expected.filter(({ conversationId }) => conversationId === id),
-          );
+        expect(all).toMatchObject({ entries: expected, cursor: last });
+        const from = resumption % (all.entries.length + 1);
+        const resumed = yield* read({ cursor: all.entries[from - 1]?.cursor });
+        expect(resumed).toEqual({ ...all, entries: all.entries.slice(from) });
+        for (const { id } of conversations) {
+          expect(yield* read({ conversationId: id })).toMatchObject({
+            entries: expected.filter(
+              ({ conversationId }) => conversationId === id,
+            ),
+            cursor: last,
+          });
         }
       }
     }),
@@ -273,31 +338,32 @@ it.prop(
   [fc.array(fc.boolean(), { minLength: 2, maxLength: 16 })],
   ([sends]) =>
     Effect.gen(function* () {
-      const connections = yield* signInAll(yield* inProcessServer());
-      const { server, first } = connections;
-      const { conversationId } = yield* callTool(first, "send_message", {
-        message: say("0"),
-      });
+      const { conversations } = yield* open();
+      const conversationId = ConversationId.make("shared");
+      const send = (sender: Participant, text: string) =>
+        conversations.send(
+          conversationId,
+          messageFrom(sender, say(text), text),
+        );
+      yield* send(agents.first, "0");
       const start: Followed = { entries: [], reads: 0 };
       const follow = (followed: Followed) =>
-        readMessages(server, { conversationId, cursor: followed.cursor }).pipe(
+        readAll(conversations, "server", {
+          conversationId,
+          cursor: followed.cursor,
+        }).pipe(
           Effect.map(({ entries, cursor }) => ({
             entries: [...followed.entries, ...entries],
             cursor,
             reads: followed.reads + 1,
           })),
         );
-      const send = (author: SignedIn, text: string) =>
-        callTool(author, "send_message", {
-          conversationId,
-          message: say(text),
-        });
       const [, followed] = yield* Effect.all(
         [
           Effect.forEach(
             sends,
             (fromServer, index) =>
-              send(fromServer ? server : first, String(index + 1)),
+              send(fromServer ? "server" : agents.first, String(index + 1)),
             { concurrency: 16 },
           ),
           Effect.iterate(start, {
@@ -307,9 +373,13 @@ it.prop(
         ],
         { concurrency: 2 },
       );
-      const { entries } = yield* readMessages(first, { conversationId });
+      const { entries } = yield* readAll(conversations, agents.first, {
+        conversationId,
+      });
       expect((yield* follow(followed)).entries).toEqual(entries);
-      const texts = entries.map(({ message }) => message.fields.text);
+      const texts = entries.flatMap((event) =>
+        event.type === "message" ? [event.message.fields.text] : [],
+      );
       const sent = sends.map((...[, index]) => String(index + 1));
       expect(texts).toHaveLength(1 + sent.length);
       expect(new Set(texts)).toEqual(new Set(["0", ...sent]));
@@ -322,7 +392,7 @@ it.prop(
   [fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 2, maxLength: 6 })],
   ([agentIds]) =>
     Effect.gen(function* () {
-      const { conversations } = yield* inProcessServer();
+      const { conversations } = yield* open();
       const results = yield* Effect.forEach(
         agentIds,
         (agentId) => {
@@ -346,7 +416,7 @@ it.prop(
 
 it("reports the cursor of the last event in the store", () =>
   Effect.gen(function* () {
-    const { conversations, store } = yield* inProcessServer();
+    const { conversations, store } = yield* open();
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
@@ -361,7 +431,7 @@ it("reports the cursor of the last event in the store", () =>
 
 it("waits up to the seconds given for a reader's first event, and returns at once when there is one", () =>
   Effect.gen(function* () {
-    const { conversations } = yield* inProcessServer();
+    const { conversations } = yield* open();
     const cursor = yield* conversations.lastCursor;
     const nothing = { entries: [], cursor, hasMore: false };
     expect(
@@ -385,8 +455,7 @@ it.prop(
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
-      const { store, signInAs } = yield* inProcessServer();
-      const reader = yield* signInAs("alice");
+      const { conversations, store } = yield* open();
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
@@ -397,14 +466,15 @@ it.prop(
           { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
         ]),
       );
-      const pages: unknown[][] = [];
-      let page = yield* callTool(reader, "read_events");
-      pages.push(page.events.map(({ data }) => data));
+      let page = yield* conversations.readEvents("server");
+      const pages = [page.entries];
       while (page.hasMore) {
-        page = yield* callTool(reader, "read_events", { cursor: page.cursor });
-        pages.push(page.events.map(({ data }) => data));
+        page = yield* conversations.readEvents("server", {
+          cursor: page.cursor,
+        });
+        pages.push(page.entries);
       }
-      expect(pages.map((events) => events.length)).toEqual([
+      expect(pages.map((entries) => entries.length)).toEqual([
         ...Array.from({ length: Math.floor(count / PAGE_SIZE) }).fill(
           PAGE_SIZE,
         ),

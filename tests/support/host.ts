@@ -98,26 +98,21 @@ export const send = (
 export { say } from "../../src/norms/index.js";
 
 /** Messages in append order as received by the agent. */
-export const messagesOf = (agent: SignedIn, conversationId?: string) =>
-  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);
+export const messagesOf = Effect.fn("messagesOf")(function* (
+  agent: SignedIn,
+  conversationId?: string,
+) {
+  const { events } = yield* readEvents(agent, { conversationId });
+  return events
+    .map(({ data }) => data)
+    .filter((event) => event.type === "message");
+});
 
 /** Where a read starts: one conversation or all, after a cursor or from the start. */
 export interface ReadParams {
   readonly conversationId?: string;
   readonly cursor?: string;
 }
-
-/** Read all remaining messages from a conversation or across conversations. */
-export const readMessages = Effect.fn("readMessages")(function* (
-  agent: SignedIn,
-  params: ReadParams,
-) {
-  const { events, cursor } = yield* readEvents(agent, params);
-  const entries = events
-    .map(({ data }) => data)
-    .filter((event) => event.type === "message");
-  return { entries, cursor };
-});
 
 /** Follow the cursor through all remaining pages, including closures. */
 export const readEvents = Effect.fn("readEvents")(function* (
