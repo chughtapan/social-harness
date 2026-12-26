@@ -222,7 +222,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const publicUrl = yield* Effect.try({
       try: () => normalizedHtu(url.href),
       catch: () =>
-        "Set SHARNESS_PAP_CLIENT_AGENTS_URL to the public HTTPS URL of the PAP endpoints.",
+        "SHARNESS_PAP_CLIENT_AGENTS_URL, the public URL of the PAP endpoints, is not an HTTPS URL or carries a username or password.",
     });
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);

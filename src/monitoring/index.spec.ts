@@ -964,7 +964,7 @@ it("starts once the database answers again, and then raises the alerts of the me
     expect(appended).toMatchObject([{ conversationId: "later" }]);
   }));
 
-it("runs nothing without signature files, and refuses a text that is not a signature, a norm or message type that is not published, and type inference without a decision provider, saying what to fix", () =>
+it("runs nothing without signature files, and refuses a text that is not a signature, a norm or message type that is not published, and type inference without a decision provider, saying what is wrong", () =>
   Effect.gen(function* () {
     const count = { windowHours: 1, threshold: 2 };
     const started = { type: "client-conversations-started", ...count };

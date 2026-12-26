@@ -46,7 +46,7 @@ function main() {
   }
 }
 
-/** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
+/** Starts the server and runs until the process is stopped. Fails with what is wrong if startup fails. */
 function run() {
   return Effect.gen(function* () {
     const config = yield* serverConfig;
@@ -64,12 +64,12 @@ function run() {
   );
 }
 
-/** What to fix: the problem `error` describes, or the variables to set or correct. */
+/** What is wrong: the problem `error` describes, or the variables that are missing or invalid. */
 function startupMessage(error: string | ConfigError.ConfigError) {
   return ConfigError.isConfigError(error) ? problemsIn(error).join(" ") : error;
 }
 
-/** What to fix in the environment, one sentence for each variable. */
+/** What is wrong in the environment, one sentence for each variable. */
 function problemsIn(error: ConfigError.ConfigError): readonly string[] {
   switch (error._op) {
     case "And":
@@ -80,7 +80,7 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
       return [`${either} Or: ${or}`];
     }
     case "MissingData":
-      return [`Set ${error.path.join("_")}.`];
+      return [`${error.path.join("_")} is not set.`];
     case "InvalidData":
     case "SourceUnavailable":
     case "Unsupported":

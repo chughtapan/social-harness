@@ -61,7 +61,7 @@ it(
         [{ SHARNESS_ADAPTERS: "smtp" }, "SHARNESS_ADAPTERS"],
         [
           { SHARNESS_ADAPTERS: "pap-client-agents" },
-          "Add mcp to SHARNESS_ADAPTERS",
+          "SHARNESS_ADAPTERS names pap-client-agents without mcp",
         ],
         [
           {
