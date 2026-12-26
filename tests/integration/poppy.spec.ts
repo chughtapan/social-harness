@@ -1,4 +1,4 @@
-/** @file A `sharnessd` process serves the Poppy endpoint on its listener, next to MCP. */
+/** @file A `sharness` process serves the Poppy endpoint on its listener, next to MCP. */
 
 import {
   FetchHttpClient,
@@ -62,17 +62,17 @@ it(
   processTrace(
     Effect.gen(function* () {
       const agent = yield* poppyAgent(COMPANY);
-      const sharnessd = yield* sharedServer();
-      const local = `http://${sharnessd.host}/poppy`;
-      const url = `https://${sharnessd.host}/poppy`;
-      yield* sharnessd.start({
+      const sharness = yield* sharedServer();
+      const local = `http://${sharness.host}/poppy`;
+      const url = `https://${sharness.host}/poppy`;
+      yield* sharness.start({
         NODE_EXTRA_CA_CERTS: agent.file,
         SHARNESS_ADAPTERS: "mcp,pap-client-agents",
         SHARNESS_PAP_CLIENT_AGENTS_URL: url,
         SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER: COMPANY,
         SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS: "true",
       });
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
       const call = (method: string, path: string, body?: object) =>
         Effect.gen(function* () {
           const request = yield* agent.request(method, `${url}${path}`, {
@@ -132,12 +132,12 @@ it(
   "serves MCP and a PAP server from one process, which share its conversations",
   processTrace(
     Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      yield* sharnessd.start({
+      const sharness = yield* sharedServer();
+      yield* sharness.start({
         SHARNESS_ADAPTERS: "mcp,pap",
         SHARNESS_PAP_API_KEY: "shared-server-key",
       });
-      const endpoint = new URL("/pap/messages", sharnessd.endpoint);
+      const endpoint = new URL("/pap/messages", sharness.endpoint);
       const input = {
         conversationId: "shared",
         id: "first",
@@ -150,7 +150,7 @@ it(
         status: 200,
         body: { conversationId: "shared", type: "allowed" },
       });
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
       expect(yield* messagesOf(server, "shared")).toHaveLength(1);
     }),
   ),

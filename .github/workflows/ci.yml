@@ -103,9 +103,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the sharnessd image for amd64
+      - name: Build the sharness image for amd64
         run: |
           docker buildx build --platform linux/amd64 --load \
-            --tag ghcr.io/social-harness/sharnessd:ci .
-      - name: Smoke-test the sharnessd executable
-        run: docker run --rm ghcr.io/social-harness/sharnessd:ci --help
+            --tag ghcr.io/social-harness/sharness:ci .
+      - name: Smoke-test the sharness executable
+        run: docker run --rm ghcr.io/social-harness/sharness:ci --help

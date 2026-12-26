@@ -233,7 +233,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
   yield* bind(app, host, port);
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   yield* Console.log(
-    `sharnessd listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
+    `sharness listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
   );
 });
 

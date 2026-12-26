@@ -23,14 +23,14 @@ where the PAP server runs. Choose an address it can reach.
   The defaults are `http://localhost:4319` for Social Harness and
   `http://localhost:3000` for Grafana.
 - For Railway, use the [deployment template](https://railway.com/deploy/Ae6BsT)
-  in the owner's workspace. Use the service URLs for `sharnessd` and Grafana.
+  in the owner's workspace. Use the service URLs for `sharness` and Grafana.
 
 The default configuration accepts nonempty text under the built-in
 `message` norm. It needs no decision provider.
 
 ## Check the installation
 
-Confirm that PostgreSQL, `sharnessd` and Grafana are running. An unauthenticated
+Confirm that PostgreSQL, `sharness` and Grafana are running. An unauthenticated
 `POST /pap/messages` should return `401`. Grafana can take a few minutes to initialize.
 Wait for its `GET /api/health` to report `database: ok`, then sign in as `admin`
 with `GF_SECURITY_ADMIN_PASSWORD`. Verify that the Social Harness dashboard

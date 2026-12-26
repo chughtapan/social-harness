@@ -18,10 +18,10 @@ it(
   "delivers messages in both directions to subscribers and to a waiting read_events",
   processTrace(
     Effect.gen(function* () {
-      const sharnessd = yield* sharedServer();
-      yield* sharnessd.start();
-      const server = yield* sharnessd.signInAs(SERVER_AGENT_OWNER);
-      const client = yield* sharnessd.signInAs("bob");
+      const sharness = yield* sharedServer();
+      yield* sharness.start();
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
+      const client = yield* sharness.signInAs("bob");
 
       const { conversationId } = yield* send(client, {
         message: say("from the client"),

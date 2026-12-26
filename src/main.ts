@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file The `sharnessd` executable. It starts the server its environment and
+ * @file The `sharness` executable. It starts the server its environment and
  * directory describe, and exports its spans.
  *
  * With no arguments it serves until stopped. `--help` prints the usage. Any
@@ -27,7 +27,7 @@ import { serve, serverConfig } from "./server.js";
 
 /** The usage text, which says where the configuration is described. */
 const HELP_MESSAGE = [
-  "Usage: sharnessd [--help]",
+  "Usage: sharness [--help]",
   "",
   "The server reads its configuration from SHARNESS_* environment variables.",
   "skills/setup/references/configuration.md in this package describes it.",
@@ -95,7 +95,7 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
 /**
  * Exports spans over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set,
  * and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`, or
- * `sharnessd` if that is unset. OpenTelemetry reads the rest of its configuration from
+ * `sharness` if that is unset. OpenTelemetry reads the rest of its configuration from
  * the standard `OTEL_*` variables.
  */
 const spanExport = Layer.unwrapEffect(
@@ -107,7 +107,7 @@ const spanExport = Layer.unwrapEffect(
       return Layer.empty;
     }
     const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
-      Config.withDefault("sharnessd"),
+      Config.withDefault("sharness"),
     );
     const tracing = NodeSdk.layer(() => {
       const exporter = new OTLPTraceExporter();

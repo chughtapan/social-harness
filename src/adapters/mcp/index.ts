@@ -182,7 +182,7 @@ export const mcpHandler: (
     const events = conversationEvents(conversations, serverAgent, run);
     return createMcpHandler(({ authInfo }) => {
       const mcp = new McpServer(
-        { name: "sharnessd", version: packageJson.version },
+        { name: "sharness", version: packageJson.version },
         { extensions: [events, skills], instructions: INSTRUCTIONS },
       );
       const caller = callerOf(serverAgent, authInfo);

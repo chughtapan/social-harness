@@ -1,18 +1,18 @@
 ---
 title: Configuration
-description: The environment variables and directory of `sharnessd`, the Social Harness server process.
+description: The environment variables and directory of `sharness`, the Social Harness server process.
 read_when:
-  - You are running `sharnessd`
+  - You are running `sharness`
 ---
 
-`sharnessd` reads its environment variables and its directory when it
+`sharness` reads its environment variables and its directory when it
 starts.
 
 The [configuration reference](../../../docs/reference/configuration.mdx) lists every
 variable:
 
 - [`ServerVariables`](../../../docs/reference/configuration.mdx#servervariables),
-  which `sharnessd` always reads. `SHARNESS_ADAPTERS` names the adapters to serve,
+  which `sharness` always reads. `SHARNESS_ADAPTERS` names the adapters to serve,
   and each adapter reads its own variables.
 - `mcp` serves [MCP](../../../docs/adapters/mcp.md):
   [`McpVariables`](../../../docs/reference/configuration.mdx#mcpvariables). A
@@ -32,7 +32,7 @@ variable:
 
 The standard `OTEL_*` variables configure tracing.
 
-`sharnessd` refuses to start when a variable is missing or invalid, when the
+`sharness` refuses to start when a variable is missing or invalid, when the
 norms or signatures are invalid, when a configured OAuth issuer or the
 database cannot be reached, or when the port is in use. It says which variable to fix. Restart
 it to apply a change to a variable or the directory.
@@ -47,7 +47,7 @@ it to apply a change to a variable or the directory.
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
 
-`sharnessd` prints the revision when it starts listening. Without `REVISION`
+`sharness` prints the revision when it starts listening. Without `REVISION`
 it logs a warning and starts with the revision unknown.
 
 ## Monitoring

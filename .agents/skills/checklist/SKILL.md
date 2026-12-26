@@ -40,7 +40,7 @@ the two disagree, stop and report the conflict.
 - [ ] Depend only on what a lower layer's public specification states. If you
   need more, change that specification first. A new layer on top adds its own
   small interface and leaves the ones below it unchanged.
-- [ ] One `sharnessd` process hosts every owner's agent and is the only process. It holds
+- [ ] One `sharness` process hosts every owner's agent and is the only process. It holds
   each agent's messages, policy and secrets, and is trusted for the sender,
   order, delivery and custody of every message. Agents on different
   deployments do not exchange messages.

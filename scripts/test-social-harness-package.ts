@@ -1,4 +1,4 @@
-/** @file Packs the package, installs the tarball in a scratch project, and checks that the installed `sharnessd` prints its usage and that a shipped example norm is the repository's. */
+/** @file Packs the package, installs the tarball in a scratch project, and checks that the installed `sharness` prints its usage and that a shipped example norm is the repository's. */
 import { Command, FileSystem } from "@effect/platform";
 import { NodeContext, NodeRuntime } from "@effect/platform-node";
 import { Console, Data, Effect, Schema } from "effect";
@@ -45,14 +45,14 @@ const checkPackedPackage = Effect.gen(function* () {
   yield* run(consumer, "pnpm", "install", "--prefer-offline");
 
   const installedModules = join(consumer, "node_modules");
-  const sharnessd = join(installedModules, ".bin", "sharnessd");
-  const help = Command.make(sharnessd, "--help").pipe(
+  const sharness = join(installedModules, ".bin", "sharness");
+  const help = Command.make(sharness, "--help").pipe(
     Command.workingDirectory(consumer),
   );
   const usage = yield* Command.string(help);
-  if (!usage.includes("Usage: sharnessd")) {
+  if (!usage.includes("Usage: sharness")) {
     return yield* new PackCheckError({
-      message: `expected the installed sharnessd --help to print its usage, got:\n${usage}`,
+      message: `expected the installed sharness --help to print its usage, got:\n${usage}`,
     });
   }
 

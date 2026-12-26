@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "bin": {
-    "sharnessd": "./dist/main.js"
+    "sharness": "./dist/main.js"
   },
   "scripts": {
     "build": "nx run-many -t build",
