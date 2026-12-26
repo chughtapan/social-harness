@@ -2,7 +2,7 @@
 
 import { absurd, Array as Arr, Record as Records, Schema } from "effect";
 import type { AgentCard, ConversationId, MsgId } from "../messages.js";
-import { MessageTypeRef } from "../norms/index.js";
+import { MessageTypeRef, type NormName } from "../norms/index.js";
 import {
   clientsOver,
   increaseAboveUsual,
@@ -116,7 +116,7 @@ export interface MonitoringFinding {
   /** The message type the alert names, if one. */
   readonly messageType?: MessageTypeRef;
   /** The norm the alert names, if one. */
-  readonly norm?: MessageTypeRef["norm"];
+  readonly norm?: NormName;
   /** Why the signature raised the alert. */
   readonly reason: string;
 }

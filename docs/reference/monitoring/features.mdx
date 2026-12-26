@@ -45,7 +45,7 @@ inferred message types adds one for each.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">InstancesStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
 `  readonly feature: "instances-started";`
-`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -56,7 +56,7 @@ A message started an instance.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">InstancesEnded</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
 `  readonly feature: "instances-ended";`
-`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -67,7 +67,7 @@ A message ended an instance.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">InstancesAbandoned</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
 `  readonly feature: "instances-abandoned";`
-`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
@@ -81,7 +81,7 @@ if none comes.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">InstancesCompleted</span>`  extends  `[`BaseObservation`](/reference/monitoring/features#baseobservation)` {`
 `  readonly feature: "instances-completed";`
-`   readonly norm:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`["norm"];`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 

@@ -4,7 +4,11 @@ import { Duration, Effect, Schema } from "effect";
 import type { EventStore } from "../database.js";
 import type { AgentCard, ConversationId, MsgId } from "../messages.js";
 import { type BaseEvent, checkedMessage } from "../events.js";
-import { type CompiledNorm, MessageTypeRef } from "../norms/index.js";
+import {
+  type CompiledNorm,
+  MessageTypeRef,
+  type NormName,
+} from "../norms/index.js";
 import {
   type CheckedMessage,
   readInferredTypes,
@@ -61,7 +65,7 @@ interface MessagesAllowed extends BaseObservation {
  */
 interface InstancesStarted extends BaseObservation {
   readonly feature: "instances-started";
-  readonly norm: MessageTypeRef["norm"];
+  readonly norm: NormName;
 }
 
 /**
@@ -71,7 +75,7 @@ interface InstancesStarted extends BaseObservation {
  */
 interface InstancesEnded extends BaseObservation {
   readonly feature: "instances-ended";
-  readonly norm: MessageTypeRef["norm"];
+  readonly norm: NormName;
 }
 
 /**
@@ -84,7 +88,7 @@ interface InstancesEnded extends BaseObservation {
  */
 interface InstancesAbandoned extends BaseObservation {
   readonly feature: "instances-abandoned";
-  readonly norm: MessageTypeRef["norm"];
+  readonly norm: NormName;
 }
 
 /**
@@ -95,7 +99,7 @@ interface InstancesAbandoned extends BaseObservation {
  */
 interface InstancesCompleted extends BaseObservation {
   readonly feature: "instances-completed";
-  readonly norm: MessageTypeRef["norm"];
+  readonly norm: NormName;
 }
 
 /**
@@ -169,7 +173,7 @@ interface ClientHistory {
 
 /** An instance that has started and not ended. */
 interface Instance {
-  readonly norm: MessageTypeRef["norm"];
+  readonly norm: NormName;
   /** When its last message was sent, and by which side. */
   timestamp: number;
   fromServer: boolean;
@@ -262,7 +266,7 @@ function applyEffect(
     last,
   }: {
     readonly key: string;
-    readonly norm: MessageTypeRef["norm"];
+    readonly norm: NormName;
     readonly effect: ReturnType<typeof effectOf>;
     readonly last: Pick<Instance, "timestamp" | "fromServer">;
   },

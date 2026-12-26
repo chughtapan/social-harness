@@ -16,7 +16,7 @@ export {
 } from "./compiler.js";
 
 /** What a norm document compiles into. */
-export { MessageTypeRef, type Norm } from "./norm.js";
+export { MessageTypeRef, type Norm, type NormName } from "./norm.js";
 
 /** What is wrong with the fields of a message. */
 export { fieldErrors } from "./fields.js";
