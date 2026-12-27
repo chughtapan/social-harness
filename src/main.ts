@@ -118,12 +118,7 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
   }
 }
 
-/**
- * Exports spans and metrics over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT`
- * is set, and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`,
- * or `sharness` if that is unset. OpenTelemetry reads the rest of its
- * configuration from the standard `OTEL_*` variables.
- */
+/** Exports spans and metrics over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. */
 const telemetryExport = Layer.unwrapEffect(
   Effect.gen(function* () {
     const endpoint = yield* Config.option(
