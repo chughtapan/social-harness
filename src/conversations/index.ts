@@ -394,8 +394,8 @@ const readEvents = Effect.fn("readEvents")(function* (
     maxEvents = PAGE_SIZE,
   }: ConversationReadEventsParams = {},
 ) {
-  const through = yield* store.lastCursor;
-  const start = cursor ?? eventEnd(through);
+  const snapshot = yield* store.lastCursor;
+  const start = cursor ?? eventEnd(snapshot);
   const filter = visibleEvents(reader, conversationId);
   const limit = Math.max(1, Math.min(maxEvents, PAGE_SIZE));
   const [part, initial] = parseCursor(start);
@@ -405,13 +405,10 @@ const readEvents = Effect.fn("readEvents")(function* (
     const pair = yield* eventsAtCursor(store, reader, initial, conversationId);
     entries.push(...pair.slice(1));
   }
-  const collect = Effect.fnUntraced(function* (end: Cursor) {
-    for (;;) {
-      const page = yield* store.readPage({
-        filter,
-        cursor: scanned,
-        through: end,
-      });
+  const collect = Effect.fnUntraced(function* (through: Cursor) {
+    let page;
+    do {
+      page = yield* store.readPage({ filter, cursor: scanned, through });
       for (const stored of page.entries) {
         entries.push(...eventsFor(reader, stored));
         if (entries.length > limit) {
@@ -419,12 +416,9 @@ const readEvents = Effect.fn("readEvents")(function* (
         }
       }
       scanned = page.cursor;
-      if (!page.hasMore) {
-        return;
-      }
-    }
+    } while (page.hasMore);
   });
-  yield* collect(through);
+  yield* collect(snapshot);
   if (!entries.length && wait) {
     const waiting = store.subscribe({ filter, cursor: scanned }).pipe(
       Stream.filter((event) => eventsFor(reader, event).length > 0),
