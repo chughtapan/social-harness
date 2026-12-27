@@ -160,3 +160,6 @@ recordings/
 # Editor swap files
 *.swp
 *.~undo-tree~
+
+# Python bytecode
+__pycache__/
