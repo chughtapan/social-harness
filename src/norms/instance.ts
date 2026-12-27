@@ -166,7 +166,7 @@ export function sequenceViolations(
 export function sequenceError(norm: Norm): string | undefined {
   const namedFacts = norm.messageTypes.flatMap(factsNeeded);
   const unreached = new Set(namedFacts);
-  // Keep the same key order even as the search discovers facts.
+  // Keep every fact the norm reads or clears in the key as `unreached` shrinks.
   const distinguishingFacts = [...unreached];
   const limitedTypes = norm.messageTypes.filter(
     ({ maxPerInstance }) => maxPerInstance !== undefined,

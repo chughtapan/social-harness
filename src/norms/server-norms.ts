@@ -20,9 +20,9 @@ const normEnvironment = Config.all({
 type NormVariables = Config.Config.Success<typeof normEnvironment>;
 
 /**
- * Reads norm files by filename and includes the built-in norm when
- * `SHARNESS_PLAIN_TEXT` is on. Rejects invalid files, duplicate names and an
- * empty set of norms.
+ * Parses the supplied texts and includes the built-in norm when
+ * `SHARNESS_PLAIN_TEXT` is on. Rejects invalid norms, duplicate names
+ * and an empty set of norms.
  */
 export const serverNorms = Effect.fn("serverNorms")(function* (
   texts: ReadonlyMap<string, string>,
