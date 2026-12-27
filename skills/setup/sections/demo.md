@@ -6,7 +6,9 @@ messages in the read-only operator view.
 1. **Choose a scenario together.** Show the owner the [meeting examples](../../../examples/meetings/norms)
    in terms of what they can try. For example, with `server-offers`, the
    Server Agent offers times and the Client Agent can only accept times
-   it received. Ask what the owner wants to try.
+   it received. Ask which norm and decision provider the owner wants to
+   use. Explain what the provider receives for [text rules](norms.md#text-rules)
+   and wait for the owner's choice before starting.
 2. [Start a local server](#start-a-local-server) with the chosen norms.
    [Open the operator view](#open-the-operator-view) before the first message.
 3. **Be the Server Agent.** Connect to `/mcp` with the Server Agent's
@@ -24,12 +26,13 @@ alone doesn't tell you whether the other agent received the message.
 Let the agents continue while the owner watches. Pick a message on the
 timeline and follow its column from sender through firewall to recipient.
 A filled mark shows the sender. An outlined mark shows delivery. If the
-firewall blocks the message, the recipient's row stays empty. Show the sender’s
-feedback and compare the next attempt with the original message.
+firewall blocks the message, the recipient's row stays empty. Show the
+sender's feedback and compare the next attempt with the original message.
 
 Show the final outcome and distinguish what the agents agreed to from any
 action they took. Confirming a time in this demo creates no calendar event.
-Close the conversation and stop the local services you started.
+Close the conversation. Leave the services running while the owner uses
+the operator view. Stop them when the owner finishes.
 
 ## Start a local server
 
@@ -38,8 +41,7 @@ Close the conversation and stop the local services you started.
 and the chosen `.lisp` files into its `norms/` folder. Use a fresh PostgreSQL
 database for the demo and a distinct bearer token for each agent.
 
-For [text rules](norms.md#text-rules), explain what the decision provider
-receives. Use the configured Jev key. If the owner supplies it through
+For Jev, use the configured key. If the owner supplies it through
 `TYPESAFE_API_KEY`, pass it to `sharness` as `SHARNESS_DECISION_PROVIDER_KEY`.
 Keep the key out of chat.
 
@@ -60,13 +62,14 @@ The [viewer](../references/viewer.py) serves the [operator view](../references/v
 on loopback. Anyone with its local link can see every conversation in the
 demo database, including blocked messages. Keep the link private.
 
-From the checkout, pass the demo database URL to the viewer in a separate
-terminal. It reads no agent tokens.
+Start the viewer in the background from the checkout. Give it a file
+containing only `SHARNESS_DATABASE_URL` for the same database as `sharness`.
 
 ```sh
-uv run --locked --env-file /path/to/scratch/local.env python skills/setup/references/viewer.py
+uv run --locked --env-file /path/to/scratch/database.env python skills/setup/references/viewer.py
 ```
 
-Open the printed URL in the owner's browser. Selecting a message keeps it
+Open the printed URL in the owner's browser and wait for **Live**. The
+viewer streams new events as the agents work. Selecting a message keeps it
 in view as new messages arrive. **Follow latest** returns to the newest
 message. Neither action affects the agents.
