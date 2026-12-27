@@ -18,14 +18,14 @@ The place of an event in the list. A read continues after it.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-cursor"></a> `cursor` | [`Cursor`](/reference/storage.mdx#cursor) | - |
-| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events.mdx#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages.mdx#message); `client`: [`AgentCard`](/reference/identity.mdx#agentcard); `cursor`: [`Cursor`](/reference/storage.mdx#cursor); \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
-| `messageEvent.conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
+| <a id="property-cursor"></a> `cursor` | [`Cursor`](/reference/storage#cursor) | - |
+| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages#message); `client`: [`AgentCard`](/reference/identity#agentcard); `cursor`: [`Cursor`](/reference/storage#cursor); \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
+| `messageEvent.conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
 | `messageEvent.timestamp` | `number` | - |
 | `messageEvent.type` | `"conversation.message-received"` | - |
-| `messageEvent.message` | [`Message`](/reference/messages.mdx#message) | - |
-| `messageEvent.client` | [`AgentCard`](/reference/identity.mdx#agentcard) | - |
-| `messageEvent.cursor` | [`Cursor`](/reference/storage.mdx#cursor) | - |
+| `messageEvent.message` | [`Message`](/reference/messages#message) | - |
+| `messageEvent.client` | [`AgentCard`](/reference/identity#agentcard) | - |
+| `messageEvent.cursor` | [`Cursor`](/reference/storage#cursor) | - |
 
 ***
 
@@ -37,13 +37,13 @@ Readers see events of all types in commit order.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage.mdx#cursor), `SqlError.SqlError`&gt; | The cursor of the last event, or "0" in an empty store. |
+| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The cursor of the last event, or "0" in an empty store. |
 
 #### Methods
 
 ##### append()
 
-> `readonly` **append**(`events`: readonly [`BaseEvent`](/reference/events.mdx#baseevent)[]): `Effect.Effect`&lt;`void`, `SqlError.SqlError`&gt;
+> `readonly` **append**(`events`: readonly [`BaseEvent`](/reference/events#baseevent)[]): `Effect.Effect`&lt;`void`, `SqlError.SqlError`&gt;
 
 Saves all the events, in order, or none of them.
 
@@ -51,7 +51,7 @@ Saves all the events, in order, or none of them.
 
 | Parameter | Type |
 | ------ | ------ |
-| `events` | readonly [`BaseEvent`](/reference/events.mdx#baseevent)[] |
+| `events` | readonly [`BaseEvent`](/reference/events#baseevent)[] |
 
 ###### Returns
 
@@ -59,7 +59,7 @@ Saves all the events, in order, or none of them.
 
 ##### readPage()
 
-> `readonly` **readPage**&lt;`T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage.mdx#storereadparams)&lt;`T`&gt;): `Effect.Effect`&lt;[`Page`](/reference/storage.mdx#page)&lt;[`StoredEvent`](/reference/storage.mdx#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage.mdx#storereaderror)&gt;
+> `readonly` **readPage**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt;): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
 
 Returns a page of the matching events after the cursor.
 
@@ -67,21 +67,21 @@ Returns a page of the matching events after the cursor.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t"></a> `T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes) |
+| <a id="type-parameter-t"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `params` | [`StoreReadParams`](/reference/storage.mdx#storereadparams)&lt;`T`&gt; |
+| `params` | [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt; |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`Page`](/reference/storage.mdx#page)&lt;[`StoredEvent`](/reference/storage.mdx#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage.mdx#storereaderror)&gt;
+`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
 
 ##### subscribe()
 
-> `readonly` **subscribe**&lt;`T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage.mdx#storereadparams)&lt;`T`&gt;): `Stream.Stream`&lt;[`StoredEvent`](/reference/storage.mdx#storedevent)&lt;`T`&gt;, [`StoreReadError`](/reference/storage.mdx#storereaderror)&gt;
+> `readonly` **subscribe**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt;): `Stream.Stream`&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
 
 Streams matches after the cursor, then waits for this store to append more events.
 
@@ -89,17 +89,17 @@ Streams matches after the cursor, then waits for this store to append more event
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-1"></a> `T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes) |
+| <a id="type-parameter-t-1"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `params` | [`StoreReadParams`](/reference/storage.mdx#storereadparams)&lt;`T`&gt; |
+| `params` | [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt; |
 
 ###### Returns
 
-`Stream.Stream`&lt;[`StoredEvent`](/reference/storage.mdx#storedevent)&lt;`T`&gt;, [`StoreReadError`](/reference/storage.mdx#storereaderror)&gt;
+`Stream.Stream`&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
 
 ***
 
@@ -111,7 +111,7 @@ Streams matches after the cursor, then waits for this store to append more event
 
 ### WithCursor
 
-> **WithCursor**&lt;`T`&gt; = `T` & \{ `cursor`: [`Cursor`](/reference/storage.mdx#cursor); \}
+> **WithCursor**&lt;`T`&gt; = `T` & \{ `cursor`: [`Cursor`](/reference/storage#cursor); \}
 
 An event with the cursor that resumes after it.
 
@@ -125,13 +125,13 @@ An event with the cursor that resumes after it.
 
 | Name | Type |
 | ------ | ------ |
-| `cursor` | [`Cursor`](/reference/storage.mdx#cursor) |
+| `cursor` | [`Cursor`](/reference/storage#cursor) |
 
 ***
 
 ### StoredEvent
 
-> **StoredEvent**&lt;`T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes)&gt; = [`EventTypes`](/reference/events.mdx#eventtypes)\[`T`\] & [`StoredFields`](/reference/storage.mdx#storedfields)
+> **StoredEvent**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt; = [`EventTypes`](/reference/events#eventtypes)\[`T`\] & [`StoredFields`](/reference/storage#storedfields)
 
 The store uses each event’s schema from the event registry to decode it.
 
@@ -139,7 +139,7 @@ The store uses each event’s schema from the event registry to decode it.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-3"></a> `T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes) |
+| <a id="type-parameter-t-3"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ***
 
@@ -159,14 +159,14 @@ the page is empty.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-entries"></a> `entries` | readonly `T`[] | - |
-| <a id="property-cursor-1"></a> `cursor` | [`Cursor`](/reference/storage.mdx#cursor) | Pass to the next read to continue after these entries. |
+| <a id="property-cursor-1"></a> `cursor` | [`Cursor`](/reference/storage#cursor) | Pass to the next read to continue after these entries. |
 | <a id="property-hasmore"></a> `hasMore` | `boolean` | - |
 
 ***
 
 ### EventFilter
 
-> **EventFilter**&lt;`T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes)&gt; = \{ readonly \[K in T\]: Partial\<Omit\<EventTypes\[K\], "type" \| "timestamp"\>\> \}
+> **EventFilter**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt; = \{ readonly \[K in T\]: Partial\<Omit\<EventTypes\[K\], "type" \| "timestamp"\>\> \}
 
 An event must match a listed type and every field specified for that type.
 An empty filter matches nothing.
@@ -175,7 +175,7 @@ An empty filter matches nothing.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-5"></a> `T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes) |
+| <a id="type-parameter-t-5"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ***
 
@@ -185,11 +185,11 @@ An empty filter matches nothing.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-6"></a> `T` *extends* keyof [`EventTypes`](/reference/events.mdx#eventtypes) |
+| <a id="type-parameter-t-6"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-filter"></a> `filter` | [`EventFilter`](/reference/storage.mdx#eventfilter)&lt;`T`&gt; | - |
-| <a id="property-cursor-2"></a> `cursor?` | [`Cursor`](/reference/storage.mdx#cursor) | Returns only events after this cursor. Omit to start at the beginning. |
+| <a id="property-filter"></a> `filter` | [`EventFilter`](/reference/storage#eventfilter)&lt;`T`&gt; | - |
+| <a id="property-cursor-2"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Returns only events after this cursor. Omit to start at the beginning. |
