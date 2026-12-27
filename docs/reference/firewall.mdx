@@ -98,3 +98,61 @@ A completed check either permits delivery or explains what the sender can correc
 `  readonly feedback: readonly string[];`
 `}`
 </pre>
+
+## Rule types
+
+### `ClientMessageLimit`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessageLimit</span>` {`
+`  readonly type: "client-message-limit";`
+`  readonly limit: number;`
+`  readonly windowMinutes: number;`
+`}`
+</pre>
+
+Allows each Client Agent at most `limit` messages in any `windowMinutes`,
+across all its conversations.
+
+### `AlertRule`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">AlertRule</span>` {`
+`   readonly  `[`signature`](#alertrule-signature)`: string;`
+`  readonly blockHours: number;`
+`}`
+</pre>
+
+An alert rule blocks Client Agents’ messages for `blockHours` after its
+signature raises an alert.
+
+<div className="reference-member" id="alertrule-signature">
+
+`signature`
+
+For the signature file `client-requests.json`, `client-requests`.
+
+</div>
+
+### `ClientAlert`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ClientAlert</span>`  extends  `[`AlertRule`](/reference/firewall#alertrule)` {`
+`  readonly type: "client-alert";`
+`}`
+</pre>
+
+Blocks a Client Agent after an alert that names it.
+
+### `MessageTypeAlert`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeAlert</span>`  extends  `[`AlertRule`](/reference/firewall#alertrule)` {`
+`  readonly type: "message-type-alert";`
+`  readonly newClientHours: number;`
+`}`
+</pre>
+
+After an alert that names a message type and no Client Agent, blocks
+messages of that type from Client Agents with too little reputation: those
+that started their first conversation less than `newClientHours` ago.

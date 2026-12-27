@@ -5,9 +5,9 @@
 
 import { Duration, Effect, Schema } from "effect";
 import type { EventTypes } from "../events.js";
-import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import type { StoredEvent } from "../storage.js";
+import { type AgentCard, clientKey } from "../identity.js";
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -184,14 +184,6 @@ interface ActiveInstance {
   readonly timestamp: number;
   readonly fromServer: boolean;
   isAbandoned: boolean;
-}
-
-/**
- * Groups observations across all conversations of the same client
- * application, user and agent.
- */
-export function clientKey({ clientId, userId, agentId }: AgentCard): string {
-  return JSON.stringify([clientId, userId, agentId]);
 }
 
 function observeDelivery(

@@ -39,7 +39,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
   const rule = options.rule ?? (yield* textRuleCheck());
   const services = conversationsLayer(norms).pipe(
-    Layer.provide(firewallLayer(norms, [rule])),
+    Layer.provide(firewallLayer(norms, [], rule)),
     Layer.provideMerge(testStoreLayer(sql)),
   );
   const context = yield* Layer.build(services);

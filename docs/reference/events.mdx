@@ -190,6 +190,7 @@ The Client Agent of the conversation.
 `   readonly  `[`client`](#firewallblockedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`
+`   readonly  `[`rule`](#firewallblockedevent-rule)`: string & Brand<"RuleName">;`
 `}`
 </pre>
 
@@ -206,6 +207,14 @@ Unix milliseconds when the event occurred.
 `client`
 
 The Client Agent of the conversation.
+
+</div>
+
+<div className="reference-member" id="firewallblockedevent-rule">
+
+`rule`
+
+For the rule file `10-burst.json`, `10-burst`. Otherwise `norm` or `text`.
 
 </div>
 

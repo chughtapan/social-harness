@@ -224,7 +224,7 @@ const createEventStore = Effect.fn("createEventStore")(function* (
  *
  * @category Event store
  */
-type EventFilter<T extends keyof EventTypes> = {
+export type EventFilter<T extends keyof EventTypes> = {
   readonly [K in T]: Partial<Omit<EventTypes[K], "type" | "timestamp">>;
 };
 

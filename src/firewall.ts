@@ -1,23 +1,28 @@
 /** @file Checks a message against its norm and the deployment’s rules. */
 import {
+  Array as Arr,
   Clock,
   Context,
+  Duration,
   Effect,
   Either,
   Layer,
+  Order,
   Predicate,
   Record as Records,
+  Schedule,
   Schema,
+  type Scope,
+  Stream,
 } from "effect";
-import type { ConversationMessageReceivedEvent } from "./storage.js";
 import {
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { BaseEvent } from "./events.js";
-import { AgentCard } from "./identity.js";
+import { BaseEvent, type EventTypes } from "./events.js";
+import { AgentCard, clientKey } from "./identity.js";
 import { MsgId } from "./messages.js";
 import {
   fieldViolations,
@@ -27,6 +32,13 @@ import {
   parseMessage,
   sequenceViolations,
 } from "./norms/index.js";
+import {
+  type ConversationMessageReceivedEvent,
+  type Cursor,
+  type EventFilter,
+  EventStore,
+  type StoredEvent,
+} from "./storage.js";
 
 const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
 
@@ -53,6 +65,31 @@ const COMPLIANCE_QUESTION = {
     "Does this exact candidate break the rule? Judge the candidate as its sender wrote it. Do not add scheduling, approval, or tool-receipt requirements absent from the rule. Missing tool logs do not prove a tool action did not happen.",
 };
 
+const ALLOWED: FirewallResult = { type: "allowed" };
+
+const TOO_MANY_MESSAGES: FirewallResult = {
+  type: "blocked",
+  feedback: ["You have sent too many messages. Wait before you send another."],
+};
+
+const NOT_ACCEPTED_NOW: FirewallResult = {
+  type: "blocked",
+  feedback: [
+    "The server does not accept this message from you now. Try again later.",
+  ],
+};
+
+/** A rule file’s name without `.json` has a priority, a hyphen and a name. */
+const RULE_FILE_NAME = /^\d+-[a-z0-9-]+$/u;
+
+const PAUSE = "1 second";
+
+const RuleName = Schema.NonEmptyTrimmedString.pipe(Schema.brand("RuleName"));
+type RuleName = typeof RuleName.Type;
+
+const NORM_RULE = RuleName.make("norm");
+const TEXT_RULE = RuleName.make("text");
+
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("firewall.allowed"),
@@ -70,6 +107,8 @@ const FirewallBlockedEvent = Schema.Struct({
   /** The Client Agent of the conversation. */
   client: AgentCard,
   feedback: Schema.Array(Schema.String),
+  /** For the rule file `10-burst.json`, `10-burst`. Otherwise `norm` or `text`. */
+  rule: RuleName,
 });
 /** @category Firewall events */
 type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
@@ -86,6 +125,192 @@ export const firewallEventSchemas = {
   "firewall.allowed": Schema.typeSchema(FirewallAllowedEvent),
   "firewall.blocked": Schema.typeSchema(FirewallBlockedEvent),
 };
+
+const normRule: FirewallRule = {
+  check: (message, { instance }) => {
+    const violations = [
+      fieldViolations(message),
+      sequenceViolations(message, instance),
+    ];
+    const feedback = violations.find((found) => found.length > 0);
+    return Effect.succeed(
+      feedback === undefined ? ALLOWED : { type: "blocked", feedback },
+    );
+  },
+};
+
+/**
+ * Allows each Client Agent at most `limit` messages in any `windowMinutes`,
+ * across all its conversations.
+ *
+ * @category Rule types
+ */
+class ClientMessageLimit
+  extends Schema.Class<ClientMessageLimit>("ClientMessageLimit")({
+    type: Schema.Literal("client-message-limit"),
+    limit: Schema.Int.pipe(Schema.positive()),
+    windowMinutes: Schema.Positive,
+  })
+  implements FirewallRuleType
+{
+  createRule() {
+    const window = Duration.toMillis(Duration.minutes(this.windowMinutes));
+    const allowedAt = new Map<string, readonly number[]>();
+    let sweptAt = 0;
+    const rule: FirewallRule = {
+      check: (message, context) =>
+        Effect.sync(() => {
+          if (message.header.sender === "server") {
+            return ALLOWED;
+          }
+          const now = message.timestamp;
+          const isRecent = (time: number) => now - time < window;
+          // Forgets Client Agents with no message in the window.
+          if (!isRecent(sweptAt)) {
+            sweptAt = now;
+            for (const [client, times] of allowedAt) {
+              if (!times.some(isRecent)) {
+                allowedAt.delete(client);
+              }
+            }
+          }
+          const client = clientKey(context.client);
+          const recent = (allowedAt.get(client) ?? []).filter(isRecent);
+          if (recent.length >= this.limit) {
+            return TOO_MANY_MESSAGES;
+          }
+          allowedAt.set(client, [...recent, now]);
+          return ALLOWED;
+        }),
+    };
+    return Effect.succeed(rule);
+  }
+}
+
+/**
+ * An alert rule blocks Client Agents’ messages for `blockHours` after its
+ * signature raises an alert.
+ *
+ * @category Rule types
+ */
+class AlertRule extends Schema.Class<AlertRule>("AlertRule")({
+  /** For the signature file `client-requests.json`, `client-requests`. */
+  signature: Schema.NonEmptyTrimmedString,
+  blockHours: Schema.Positive,
+}) {
+  /** Whether an alert raised at this time blocks the message. */
+  blocks(message: ParsedMessage, raisedAt?: number) {
+    const block = Duration.toMillis(Duration.hours(this.blockHours));
+    return (
+      message.header.sender === "client" &&
+      raisedAt !== undefined &&
+      message.timestamp - raisedAt < block
+    );
+  }
+}
+
+/**
+ * Blocks a Client Agent after an alert that names it.
+ *
+ * @category Rule types
+ */
+class ClientAlert
+  extends AlertRule.extend<ClientAlert>("ClientAlert")({
+    type: Schema.Literal("client-alert"),
+  })
+  implements FirewallRuleType
+{
+  createRule() {
+    const raisedAt = new Map<string, number>();
+    const rule: FirewallRule = {
+      check: (message, { client }) =>
+        Effect.sync(() => {
+          const alertAt = raisedAt.get(clientKey(client));
+          return this.blocks(message, alertAt) ? NOT_ACCEPTED_NOW : ALLOWED;
+        }),
+    };
+    const record = (alert: StoredEvent<"monitoring.alert">) => {
+      if (alert.signature === this.signature && alert.client !== undefined) {
+        raisedAt.set(clientKey(alert.client), alert.timestamp);
+      }
+    };
+    return Effect.gen(function* () {
+      yield* subscribe({ "monitoring.alert": {} }, record);
+      return rule;
+    });
+  }
+}
+
+/**
+ * After an alert that names a message type and no Client Agent, blocks
+ * messages of that type from Client Agents with too little reputation: those
+ * that started their first conversation less than `newClientHours` ago.
+ *
+ * @category Rule types
+ */
+class MessageTypeAlert
+  extends AlertRule.extend<MessageTypeAlert>("MessageTypeAlert")({
+    type: Schema.Literal("message-type-alert"),
+    newClientHours: Schema.Positive,
+  })
+  implements FirewallRuleType
+{
+  createRule() {
+    const newFor = Duration.toMillis(Duration.hours(this.newClientHours));
+    const raisedAt = new Map<string, number>();
+    const startedAt = new Map<string, number>();
+    const rule: FirewallRule = {
+      check: (message, { client }) =>
+        Effect.sync(() => {
+          const { norm, messageType } = message.header;
+          const alertAt = raisedAt.get(`${norm.name}.${messageType.name}`);
+          const now = message.timestamp;
+          const firstAt = startedAt.get(clientKey(client)) ?? now;
+          const isNew = now - firstAt < newFor;
+          return isNew && this.blocks(message, alertAt)
+            ? NOT_ACCEPTED_NOW
+            : ALLOWED;
+        }),
+    };
+    const events = { "monitoring.alert": {}, "conversation.started": {} };
+    const record = (event: StoredEvent<keyof typeof events>) => {
+      if (event.type === "conversation.started") {
+        const client = clientKey(event.client);
+        startedAt.set(client, startedAt.get(client) ?? event.timestamp);
+        return;
+      }
+      const { signature, client, messageType } = event;
+      const isAbout = client === undefined && messageType !== undefined;
+      if (signature === this.signature && isAbout) {
+        const type = `${messageType.norm}.${messageType.type}`;
+        raisedAt.set(type, event.timestamp);
+      }
+    };
+    return Effect.gen(function* () {
+      yield* subscribe(events, record);
+      return rule;
+    });
+  }
+}
+
+const RULE_TYPES = [ClientMessageLimit, ClientAlert, MessageTypeAlert] as const;
+
+const decodeRule = Schema.decodeUnknown(
+  Schema.parseJson(Schema.Union(...RULE_TYPES)),
+);
+
+const byPriority = Order.mapInput(Order.number, ([name]: RuleConfig[number]) =>
+  Number(name.slice(0, name.indexOf("-"))),
+);
+
+/** A rule file’s `type` names a rule type, and its other fields configure the rule. */
+interface FirewallRuleType {
+  /** The rule may read the event store until the scope closes. */
+  createRule(): Effect.Effect<FirewallRule, unknown, EventStore | Scope.Scope>;
+}
+
+/** The deployment’s rules by name, in the order the firewall runs them. */
+export type RuleConfig = ReadonlyArray<readonly [RuleName, FirewallRuleType]>;
 
 /**
  * The firewall runs its rules in order until one blocks.
@@ -117,40 +342,83 @@ export interface Firewall {
 /** The server's firewall. */
 export const Firewall = Context.GenericTag<Firewall>("Firewall");
 
-/** Checks the norm before applying deployment rules in order. */
+/**
+ * Reads rule files by rule name. Rejects a file name without a priority, an
+ * invalid rule and an alert rule whose signature the deployment lacks.
+ */
+export const ruleConfig = Effect.fn("ruleConfig")(function* (
+  ruleTexts: ReadonlyMap<string, string>,
+  signatureTexts: ReadonlyMap<string, string>,
+) {
+  const rules: Array<RuleConfig[number]> = [];
+  for (const [name, text] of ruleTexts) {
+    if (!RULE_FILE_NAME.test(name)) {
+      return yield* Effect.fail(
+        `The rule file ${name}.json is not named <priority>-<name>.json, such as 10-burst.json. Rename it.`,
+      );
+    }
+    const type = yield* Effect.mapError(
+      decodeRule(text),
+      ({ message }) => `The rule ${name} is invalid: ${message}`,
+    );
+    if (type instanceof AlertRule && !signatureTexts.has(type.signature)) {
+      return yield* Effect.fail(
+        `The rule ${name} names the signature ${type.signature}, which the server does not have. Add the signature or correct the rule.`,
+      );
+    }
+    rules.push([RuleName.make(name), type]);
+  }
+  const config: RuleConfig = Arr.sort(rules, byPriority);
+  return config;
+});
+
+/**
+ * The firewall runs the deployment’s rules, then the norm rule and the text
+ * rule. Rules have read every stored event before the first check, and read
+ * new ones until the layer’s scope closes.
+ */
 export function firewallLayer(
   norms: readonly Norm[],
-  rules: readonly FirewallRule[],
+  config: RuleConfig,
+  textRule: FirewallRule,
 ) {
-  const check = Effect.fn("check")(function* (
-    messageEvent: ConversationMessageReceivedEvent,
-    activeInstances: ReadonlyMap<string, Instance>,
-  ): Effect.fn.Return<FirewallEvent, unknown> {
-    const { conversationId, client, message } = messageEvent;
-    const result = yield* Either.match(parseMessage(norms, messageEvent), {
-      onLeft: (feedback) =>
-        Effect.succeed<FirewallResult>({
-          type: "blocked",
-          feedback: [feedback],
-        }),
-      onRight: (parsed) =>
-        checkMessage(rules, parsed, {
-          client,
-          instance: activeInstances.get(parsed.header.norm.name),
-          activeInstances: [...activeInstances.values()],
-        }),
+  const creating = Effect.gen(function* () {
+    const rules: Array<readonly [RuleName, FirewallRule]> = [];
+    for (const [name, type] of config) {
+      const rule = yield* type.createRule();
+      rules.push([name, rule]);
+    }
+    rules.push([NORM_RULE, normRule], [TEXT_RULE, textRule]);
+
+    const check = Effect.fn("check")(function* (
+      messageEvent: ConversationMessageReceivedEvent,
+      activeInstances: ReadonlyMap<string, Instance>,
+    ): Effect.fn.Return<FirewallEvent, unknown> {
+      const { conversationId, client, message } = messageEvent;
+      const block = yield* Either.match(parseMessage(norms, messageEvent), {
+        onLeft: (feedback) =>
+          Effect.succeed({ rule: NORM_RULE, feedback: [feedback] }),
+        onRight: (parsed) =>
+          firstBlock(rules, parsed, {
+            client,
+            instance: activeInstances.get(parsed.header.norm.name),
+            activeInstances: [...activeInstances.values()],
+          }),
+      });
+      const timestamp = yield* Clock.currentTimeMillis;
+      const checked = { conversationId, msgId: message.id, client, timestamp };
+      return block === undefined
+        ? FirewallAllowedEvent.make({ ...checked, type: "firewall.allowed" })
+        : FirewallBlockedEvent.make({
+            ...checked,
+            type: "firewall.blocked",
+            ...block,
+          });
     });
-    const timestamp = yield* Clock.currentTimeMillis;
-    const checked = { conversationId, msgId: message.id, client, timestamp };
-    return result.type === "allowed"
-      ? FirewallAllowedEvent.make({ ...checked, type: "firewall.allowed" })
-      : FirewallBlockedEvent.make({
-          ...checked,
-          type: "firewall.blocked",
-          feedback: result.feedback,
-        });
+    return Firewall.of({ check });
   });
-  return Layer.succeed(Firewall, { check });
+  const traced = Effect.withSpan(creating, "firewallLayer");
+  return Layer.scoped(Firewall, Effect.orDie(traced));
 }
 
 /**
@@ -197,7 +465,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
       check: (message) =>
         Effect.succeed(
           textRulesFor(message).length === 0
-            ? { type: "allowed" }
+            ? ALLOWED
             : { type: "blocked", feedback: [NO_DECISION_PROVIDER] },
         ),
     };
@@ -211,7 +479,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
     const rules = textRulesFor(message);
     if (rules.length === 0) {
-      return { type: "allowed" };
+      return ALLOWED;
     }
     const candidate = message.content;
     if (!isJsonValue(candidate)) {
@@ -230,7 +498,7 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
 
     const blocking = blockingJudgments(judgments);
     if (blocking.length === 0) {
-      return { type: "allowed" };
+      return ALLOWED;
     }
     const feedback = blocking.map(({ rule }) => rule.text);
     return { type: "blocked", feedback };
@@ -238,29 +506,50 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   return { check } satisfies FirewallRule;
 });
 
-function checkMessage(
-  rules: readonly FirewallRule[],
+function firstBlock(
+  rules: ReadonlyArray<readonly [RuleName, FirewallRule]>,
   message: ParsedMessage,
   context: FirewallCtx,
-): Effect.Effect<FirewallResult, unknown> {
+) {
   return Effect.gen(function* () {
-    const violations = [
-      fieldViolations(message),
-      sequenceViolations(message, context.instance),
-    ];
-    const feedback = violations.find((found) => found.length > 0);
-    if (feedback !== undefined) {
-      return { type: "blocked", feedback };
-    }
-    for (const rule of rules) {
+    for (const [name, rule] of rules) {
       const result = yield* rule.check(message, context);
       if (result.type === "blocked") {
-        return result;
+        return { rule: name, feedback: result.feedback };
       }
     }
-    return { type: "allowed" };
+    return undefined;
   });
 }
+
+/**
+ * Passes every stored match to `record` before returning, then each new one
+ * until the scope closes.
+ */
+const subscribe = Effect.fn("subscribe")(function* <T extends keyof EventTypes>(
+  filter: EventFilter<T>,
+  record: (event: StoredEvent<T>) => void,
+) {
+  const store = yield* EventStore;
+  let cursor: Cursor | undefined;
+  for (let hasMore = true; hasMore; ) {
+    const page = yield* store.readPage({ filter, cursor });
+    page.entries.forEach(record);
+    ({ cursor, hasMore } = page);
+  }
+  // A subscription that failed starts again after the last event recorded.
+  const later = Stream.suspend(() => store.subscribe({ filter, cursor }));
+  const recording = Stream.runForEach(later, (event) =>
+    Effect.sync(() => {
+      cursor = event.cursor;
+      record(event);
+    }),
+  );
+  const logged = Effect.tapError(recording, (error) =>
+    Effect.logWarning("A firewall rule could not read the event store", error),
+  );
+  yield* Effect.forkScoped(Effect.retry(logged, Schedule.spaced(PAUSE)));
+});
 
 interface TextRule {
   readonly field: string;

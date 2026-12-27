@@ -16,7 +16,7 @@ const PAGES = {
   Messages: ["Messages"],
   Conversations: ["Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
-  Firewall: ["Firewall rules"],
+  Firewall: ["Firewall rules", "Rule types"],
   "Monitoring/Observations": ["Observations"],
   "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],

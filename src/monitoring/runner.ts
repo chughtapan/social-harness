@@ -3,15 +3,14 @@
 import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { MonitoringAggregate } from "./aggregates.js";
+import type {
+  MonitoringFeature,
+  MonitoringObservation,
+} from "./observations.js";
 import { BaseEvent } from "../events.js";
-import { AgentCard } from "../identity.js";
+import { AgentCard, clientKey } from "../identity.js";
 import { MsgId } from "../messages.js";
 import { MessageTypeRef, type NormName } from "../norms/index.js";
-import {
-  clientKey,
-  type MonitoringFeature,
-  type MonitoringObservation,
-} from "./observations.js";
 
 /**
  * Each signature selects observations by feature and can restrict them to one
