@@ -10,6 +10,7 @@ import { expect, it } from "vitest";
 import {
   fieldViolations,
   type Instance,
+  normsSkill,
   parseMessage,
   parseNorm,
   sequenceViolations,
@@ -613,6 +614,41 @@ it("parses the text of a norm into a norm with its name and description", () => 
       });
     }),
   );
+});
+
+it("gives a message type the comments above and inside its declaration, one to a line without their semicolons, and no other comment", () => {
+  const text = `; Above the norm.
+(norm asking ; Inside the norm.
+  :description "One asks; the other answers.")
+; Send ask (once) to begin.
+;;  Wait for the answer.
+;
+(message ask :sender client
+  (field topic :type string ; Name one topic.
+    :description "A topic; nothing else.")
+  (effect (start-instance)))
+(message answer :sender server (effect (end-instance)))
+; After the last declaration.`;
+  const { description, messageTypes } = Either.getOrThrow(parseNorm(text));
+  const [ask, answer] = messageTypes;
+  expect(description).toBe("One asks; the other answers.");
+  expect(ask).toMatchObject({
+    comment: "Send ask (once) to begin.\nWait for the answer.\nName one topic.",
+    fieldsSchema: {
+      properties: { topic: { description: "A topic; nothing else." } },
+    },
+  });
+  expect(answer?.comment).toBeUndefined();
+});
+
+it("publishes a message type's comment in the norms skill, and none for a message type without one", () => {
+  const text = `(norm asking)
+; Send ask to begin.
+(message ask :sender client (effect (start-instance)))
+(message answer :sender server (effect (end-instance)))`;
+  const skill = normsSkill([Either.getOrThrow(parseNorm(text))]);
+  expect(skill.text).toContain(JSON.stringify("Send ask to begin."));
+  expect(skill.text.match(/"comment"/gu)).toHaveLength(1);
 });
 
 effect(
