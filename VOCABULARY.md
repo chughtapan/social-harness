@@ -21,7 +21,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | append | Save events at the end of the list | write, insert, store |
 | subscribe | Receive the events after a cursor, then each new one as it is saved | follow, tail, watch, poll |
 | event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |
-| event registry | The file where components register their event schemas and look up each other’s | shared types, contracts, schema file |
+| event registry | Maps event types to the schemas that decode them | shared types, contracts, schema file |
 
 `position` is the name of the database column and appears only in
 `src/storage.ts`.
@@ -42,20 +42,20 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| check | What the firewall and each of its rules do to a message. The only verb for it | decide, judge, validate, verify |
+| check | Apply a firewall rule or the whole firewall to a message | decide, judge, validate, verify |
 | result | `allowed`, or `blocked` with feedback. Only ever about one message | decision, verdict, outcome |
 | feedback | The sentences a sender reads when a message is blocked | errors, reasons |
 | firewall rule | One check in the firewall's ordered list | policy, filter |
-| norm | A protocol that a message is checked against first. An operator writes it as text in a `.lisp` file | rule, document |
+| norm | Describes how agents exchange messages. An operator writes it in a `.lisp` file | rule, document |
 | instance | One run of a norm inside a conversation | session, bare `active` |
-| text rule | What one field may contain, written in words | described rule, bare `rule` |
+| text rule | A description of the content a field may contain | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
 | decision provider | The service that answers questions about text rules | model, LLM, judge |
 | config | Values an operator chooses. Prose says "configuration" | options, settings |
-| validate | Validate if a configuration is correct | check, verify |
+| validate | Identify missing or invalid configuration values | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |
-| context | What a function is given about the work in hand | env, state |
-| concurrency limit | How many checks may ask the decision provider at once | permits |
+| context | Information a function receives about the current operation | env, state |
+| concurrency limit | The maximum number of simultaneous checks using the decision provider | permits |
 
 ## Norms
 
@@ -65,14 +65,14 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | node | A clause after its first word: its name, its attributes and the clauses inside it | record, entry |
 | attribute | A `:key value` pair of a clause | pair, option, property |
 | parse | Turn the text of a norm into a well-formed norm, or a message into its header and content | compile, read, decode, load |
-| error | What is wrong with the text of a norm. Never about a message | reason, rule, feedback |
+| error | A problem in a norm’s text. Use feedback for a blocked message | reason, rule, feedback |
 | message type | One kind of message a norm defines | bare `message`, bare `type` |
-| field type | What a field holds: `string`, `integer`, `number`, `boolean`, `list` or `record` | bare `type` |
+| field type | The kind of value a field accepts | bare `type` |
 | content | A message's fields other than `norm` and `type` | fields, body, payload |
 | fact | A named value an instance holds | variable, flag, state |
-| condition | What must hold for a norm to permit a message. A condition holds or does not | passes, is met, is true |
+| condition | A requirement for a norm to permit a message | passes, is met, is true |
 | test | A condition that contains no other condition | atom, check |
-| permit | What a norm does for a message in an instance. The firewall allows; a norm permits | allow, accept |
+| permit | A norm permits a message in an instance. The firewall allows it | allow, accept |
 | violation | One way a message breaks what its norm permits, as a sentence. The violations of a blocked message are its feedback | error, problem, issue |
 | sequence | The messages of one instance, in order | flow, order, protocol |
 
@@ -86,18 +86,18 @@ operator sees them, so they are fixed.
 | observation | One thing monitoring saw at one event | sample, data point, measurement |
 | feature | The kind of an observation, such as `messages-delivered` | metric, counter, a number |
 | infer | Ask the decision provider which message types a `say` has | classify, detect, label |
-| signature | What a deployment asks monitoring to watch for: one signature file | rule, detector, monitor |
+| signature | A pattern of activity to monitor, defined in one file | rule, detector, monitor |
 | signature type | One kind of signature, which fixes what it counts and for whom | template, class |
-| weight | What an observation of a feature adds to a signature's count | value, score |
-| group | Whose observations a signature counts together: one Client Agent, or the whole server | subject, key, bucket |
+| weight | The amount an observation adds to a signature’s aggregate | value, score |
+| group | One Client Agent or the whole server, depending on the signature | subject, key, bucket |
 | aggregate | A value over time for one group | statistic, metric |
 | count | The aggregate that adds the weights of a window | sum, load |
 | window | The hours before a message that a count covers | period, interval, lookback |
 | usual rate | An exponentially weighted moving average of a count's hourly increase | baseline, normal |
-| excess | How far a count has gone above its usual rate | surge, spike, running sum |
-| condition | What must hold of a group for a signature to raise an alert: an aggregate at or above its threshold | check, trigger |
-| raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
-| alert | The event monitoring appends when a signature raises | alarm, warning, notification |
+| excess | The increase above a count’s usual rate | surge, spike, running sum |
+| condition | A requirement that a group’s aggregate reach its threshold | check, trigger |
+| raise | A signature raises an alert when all its conditions come to hold for a group | fire, trigger, emit |
+| alert | An event that records the signature and why its conditions held | alarm, warning, notification |
 
 ## Telemetry
 
