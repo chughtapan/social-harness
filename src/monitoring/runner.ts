@@ -90,7 +90,7 @@ declare module "../events.js" {
 /**
  * Pass all observations from one event together, in append order. The runner
  * checks thresholds at the event time. Supply the current time for new
- * events or `undefined` to replay history without reporting matches.
+ * events. Omit it to replay history without reporting matches.
  */
 export function createSignatureRunner(
   name: MonitoringAlertEvent["signature"],
@@ -101,7 +101,7 @@ export function createSignatureRunner(
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
-    timestamp: MonitoringAlertEvent["timestamp"] | undefined,
+    timestamp?: MonitoringAlertEvent["timestamp"],
   ): MonitoringAlertEvent | MonitoringSignatureActivityEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
