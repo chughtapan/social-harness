@@ -63,9 +63,9 @@ import {
 import { isSay, type NormsSkill, say } from "../../norms/index.js";
 
 const papClientAgentsEnvironment = Config.all({
-  /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
+  /** The public HTTPS base URL. Client Agents start conversations at `{url}/conversations`. */
   SHARNESS_PAP_CLIENT_AGENTS_URL: Config.url("SHARNESS_PAP_CLIENT_AGENTS_URL"),
-  /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
+  /** Use the company’s OAuth issuer or `https://` followed by its domain as the Session JWT audience. */
   SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER: Config.nonEmptyString(
     "SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER",
   ),
@@ -76,8 +76,8 @@ const papClientAgentsEnvironment = Config.all({
 });
 
 /**
- * The `pap-client-agents` adapter serves PAP endpoints for Client Agents
- * while the Server Agent uses MCP.
+ * The `pap-client-agents` adapter requires a public URL and a company
+ * identifier.
  *
  * @category PAP variables
  */
@@ -86,18 +86,13 @@ type PapClientAgentsVariables = Config.Config.Success<
 >;
 
 const papEnvironment = Config.all({
-  /** The key the PAP server presents as a bearer token. */
+  /** For an existing PAP Server, use the `pap` adapter and supply this bearer token. */
   SHARNESS_PAP_API_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
   ),
 });
 
-/**
- * The `pap` adapter serves `POST /pap/messages` and the norms skill for an
- * existing PAP server.
- *
- * @category PAP variables
- */
+/** @category PAP variables */
 type PapVariables = Config.Config.Success<typeof papEnvironment>;
 
 const ACTIONS = new Map<string, Action>([
