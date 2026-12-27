@@ -24,8 +24,6 @@ import {
   sharedServer,
 } from "./server-fixture.js";
 
-/** Each trace starts one server. */
-
 /** Sends a request as a personal agent built it over HTTP, and reads the status and JSON body of the response. */
 const fetched = (request: Request) =>
   Effect.gen(function* () {
