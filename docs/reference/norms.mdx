@@ -28,7 +28,7 @@ Names one message type of one norm.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-norm-2"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
+| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
 | <a id="property-type"></a> `type` | [`MessageTypeName`](/reference/norms.mdx#messagetypename) |
 
 ***
@@ -65,7 +65,7 @@ The sender, field and sequence constraints for one type of message.
 | ------ | ------ | ------ |
 | <a id="property-name-1"></a> `name` | [`MessageTypeName`](/reference/norms.mdx#messagetypename) | - |
 | <a id="property-comment"></a> `comment?` | `string` | Comments above and inside the declaration appear one per line. |
-| <a id="property-sender-1"></a> `sender` | [`Sender`](/reference/norms.mdx#sender) | - |
+| <a id="property-sender"></a> `sender` | [`Sender`](/reference/norms.mdx#sender) | - |
 | <a id="property-fieldsschema"></a> `fieldsSchema` | `JSONSchema.JsonSchema7Object` | - |
 | <a id="property-maxperinstance"></a> `maxPerInstance?` | `number` | Omit the limit for unlimited use. A type that starts an instance must omit it. |
 | <a id="property-precondition"></a> `precondition?` | [`Condition`](/reference/norms.mdx#condition) | The condition must hold before the message takes effect. Omit it for types that start an instance. |
@@ -144,111 +144,3 @@ the conversation. Every other message requires an active instance.
 
 A message can set a flag to `true`, copy a required field or record the
 sender’s or recipient’s role.
-
-## Instances
-
-### MessageHeader
-
-A message’s norm, message type and sender.
-
-#### Properties
-
-| Property | Type |
-| ------ | ------ |
-| <a id="property-norm"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) |
-| <a id="property-messagetype"></a> `messageType` | [`MessageType`](/reference/norms.mdx#messagetype) |
-| <a id="property-sender"></a> `sender` | `"client"` \| `"server"` |
-
-***
-
-### ParsedMessage
-
-The message identifies a known type but still requires field and sequence
-checks.
-
-#### Properties
-
-| Property | Type | Description |
-| ------ | ------ | ------ |
-| <a id="property-header"></a> `header` | [`MessageHeader`](/reference/norms.mdx#messageheader) | - |
-| <a id="property-content"></a> `content` | `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt; | The message’s fields other than `norm` and `type`. |
-| <a id="property-timestamp"></a> `timestamp` | `number` | When the message arrived, in Unix milliseconds. |
-
-***
-
-### parseMessage()
-
-> **parseMessage**(`norms`: readonly [`Norm`](/reference/norms.mdx#norm)[], `event`: \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \}): `Either`&lt;[`ParsedMessage`](/reference/norms.mdx#parsedmessage), `string`&gt;
-
-Resolves the norm and message type or returns feedback if the server lacks
-either one.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `norms` | readonly [`Norm`](/reference/norms.mdx#norm)[] |
-| `event` | \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \} |
-| `event.message` | \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \} |
-| `event.message.sender` | `unknown` |
-| `event.message.fields` | `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt; |
-| `event.timestamp` | `number` |
-
-#### Returns
-
-`Either`&lt;[`ParsedMessage`](/reference/norms.mdx#parsedmessage), `string`&gt;
-
-***
-
-### Instance
-
-A conversation can have one active instance per norm.
-
-#### Properties
-
-| Property | Type | Description |
-| ------ | ------ | ------ |
-| <a id="property-norm-1"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) | - |
-| <a id="property-facts"></a> `facts` | [`Facts`](/reference/norms.mdx#facts) | - |
-| <a id="property-messagecounts"></a> `messageCounts` | `ReadonlyMap`&lt;[`MessageTypeName`](/reference/norms.mdx#messagetypename), `number`&gt; | Counts delivered messages by type. A missing entry counts as zero. |
-
-***
-
-### updateInstance()
-
-> **updateInstance**(`message`: [`ParsedMessage`](/reference/norms.mdx#parsedmessage), `instance?`: [`Instance`](/reference/norms.mdx#instance)): [`Instance`](/reference/norms.mdx#instance) \| `undefined`
-
-Starts, updates or ends the instance with an allowed message.
-Returns the active instance, or nothing if the message ended it.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norms.mdx#parsedmessage) |
-| `instance?` | [`Instance`](/reference/norms.mdx#instance) |
-
-#### Returns
-
-[`Instance`](/reference/norms.mdx#instance) \| `undefined`
-
-***
-
-### Facts
-
-> **Facts** = `ReadonlyMap`&lt;[`Fact`](/reference/norms.mdx#fact), [`FactState`](/reference/norms.mdx#factstate)&gt;
-
-Clearing a fact removes its entry.
-
-***
-
-### FactState
-
-The most recent value and time for a fact.
-
-#### Properties
-
-| Property | Type | Description |
-| ------ | ------ | ------ |
-| <a id="property-value"></a> `value` | `unknown` | - |
-| <a id="property-timestamp-1"></a> `timestamp` | `number` | Unix milliseconds when the fact was last set. |

@@ -52,6 +52,7 @@
         "group": "Internals",
         "pages": [
           "reference/conversations",
+          "reference/norm-evaluation",
           "reference/firewall",
           "reference/decision-provider",
           "reference/events",

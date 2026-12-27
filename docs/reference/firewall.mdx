@@ -12,7 +12,7 @@ The firewall runs its rules in order until one blocks.
 
 ##### check()
 
-> **check**(`message`: [`ParsedMessage`](/reference/norms.mdx#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall.mdx#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall.mdx#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
@@ -20,7 +20,7 @@ Fail the effect if the check cannot finish. The sender can retry.
 
 | Parameter | Type |
 | ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norms.mdx#parsedmessage) |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage) |
 | `ctx` | [`FirewallCtx`](/reference/firewall.mdx#firewallctx) |
 
 ###### Returns
@@ -43,7 +43,7 @@ Checks each message that arrives.
 
 ##### check()
 
-> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norms.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
@@ -52,7 +52,7 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 | Parameter | Type |
 | ------ | ------ |
 | `messageEvent` | [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent) |
-| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norms.mdx#instance)&gt; |
+| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation.mdx#instance)&gt; |
 
 ###### Returns
 
@@ -69,8 +69,8 @@ Rules see the conversation’s active instances before this message takes effect
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | - |
-| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norms.mdx#instance) | The active instance of the message’s norm, if there is one. |
-| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norms.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
+| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norm-evaluation.mdx#instance) | The active instance of the message’s norm, if there is one. |
+| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norm-evaluation.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
 
 ***
 
