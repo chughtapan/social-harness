@@ -1,9 +1,11 @@
 /**
- * @file A hook that adds enforcement to an existing PAP Server built on the
- * TypeScript PAP SDK, `@datalayer/personal-agent-protocol`. The PAP Server
- * sends `sharness` each client message before the Server Agent receives it and
- * each reply before it is recorded, with `POST /pap/messages`, and acts on the
- * result of each check.
+ * @file A hook that checks the replies of an existing PAP Server built on the
+ * TypeScript PAP SDK, `@datalayer/personal-agent-protocol`. It is the half of
+ * full enforcement inside the PAP Server. The proxy, `proxy.ts` in
+ * `full-enforcement` mode, checks each client message before the PAP Server
+ * receives it. The hook sends `sharness` each reply before it is recorded,
+ * with `POST /pap/messages`, and acts on the result. It also answers a client
+ * message the proxy found blocked.
  *
  * This is reference code: use it as it is, or adapt it to the owner's PAP
  * Server and keep the behaviour described here.
@@ -24,54 +26,53 @@
  * `enforcement()` reads these environment variables once, when it is called.
  *
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
- * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
- *   `POST /pap/messages` and `GET /pap/tasks`.
+ * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects.
  *
- * A blocked client message does not reach the Server Agent. The Client Agent
- * receives the feedback as the reply, recorded in the conversation like any
- * other reply. A blocked reply is not recorded, so no Client Agent reads it.
- * The Server Agent receives the same turn again, with the feedback and the
- * client message as its text, and answers once more. When that answer is
- * blocked too, the Client Agent receives `UNANSWERED`. An allowed message
- * passes as it is. A message is kept back when `sharness` cannot be reached,
- * does not answer in ten seconds or answers with an error: the Client Agent
- * receives `UNCHECKED` for its own message and `UNANSWERED` for a reply.
+ * Run the PAP Server behind the proxy in `full-enforcement` mode, at an
+ * address only the proxy reaches. `sharness` takes a reply only in a
+ * conversation a client message has started there, so a reply to a message
+ * that did not pass that proxy is kept back.
  *
- * Each message is sent once, with the `iss`, `sub` and `agent_id` of the
- * Session JWT that the SDK verified for the request, and with the PAP
- * conversation ID. A client message keeps its request ID. A reply is checked
+ * An allowed reply passes as it is. A blocked reply is not recorded, so no
+ * Client Agent reads it. The Server Agent receives the same turn again, with
+ * the feedback as its text, ahead of the client message's own, and answers
+ * once more. When that answer is blocked too, the Client Agent receives
+ * `UNANSWERED`. A reply with both text and data is blocked without a check,
+ * because `sharness` takes one or the other. A reply is kept back when
+ * `sharness` cannot be reached, does not answer in ten seconds or answers
+ * with an error: one line is logged and the Client Agent receives
+ * `UNANSWERED`.
+ *
+ * Each reply is sent once, as the server's, under the PAP conversation ID.
+ * The replies to the message that starts a conversation go under the ID the
+ * proxy names in the `Sharness-Conversation` request header, because
+ * `sharness` learns the PAP Server's ID only after them. A reply is checked
  * before the SDK gives it an ID, so the hook gives it one. The turns of one
- * conversation run one at a time, so its messages reach `sharness` in order.
- * The texts the hook writes itself, feedback included, are not sent.
+ * conversation run one at a time, so its replies reach `sharness` in order.
+ * `UNANSWERED`, which the hook writes itself, is not sent.
  *
- * The hook marks each response with the `Sharness-Checked` header. The shadow
- * proxy, `proxy.ts`, copies nothing from a marked response, so a PAP Server
- * with the hook can stay behind the proxy, or the proxy can be removed.
+ * The proxy forwards a client message that `sharness` blocked with the
+ * feedback in the `Sharness-Feedback` request header. The Server Agent does
+ * not receive that turn. The hook answers it with the feedback, which the PAP
+ * Server records as the reply, so the Client Agent reads why its message was
+ * blocked. The PAP Server records the blocked message as it records any
+ * other, and a Server Agent that reads the PAP Server's stored events finds
+ * it there. The feedback is not sent to `sharness`, which wrote it.
  *
- * A Client Agent discovers the norms of `sharness` through the PAP Server's
- * own discovery. The service lists the skills that `GET /pap/tasks` of
- * `sharness` lists in its tasks response, after the PAP Server's own skills.
- * A PAP Server that lists nothing in a tasks response gets a tasks endpoint
- * that lists those skills alone, without verifying the Session, and names it
- * as `tasks.endpoint` in `poppy.json`. The service answers each `GET` under
- * `/pap/skills/` with what `sharness` serves there, the skill's text, so that
- * path must reach the PAP Server at its public address. When `sharness` does
- * not answer with its skills, the Client Agent receives the PAP Server's own
- * tasks response and one line is logged. The SDK's `skills` configuration is
- * not used for this: it would fix the norms when the PAP Server starts, and
- * would keep the PAP Server from starting while `sharness` is away.
+ * The hook changes nothing in what the Server Agent receives. A structured
+ * client message is the turn's `data`, and a structured reply is a reply with
+ * `data`. The norms that say what each may hold are the skill `sharness`
+ * serves at `GET /pap/skills/norms/SKILL.md`: give it to the Server Agent
+ * the way it already receives its instructions.
  *
- * The hook does not check a message a person wrote, the opening turn of a
- * Direct Conversation, or a message the SDK writes without the agent, such as
- * its answer to a handoff request. The SDK records a blocked client message
- * in the conversation, where only the Client Agent that sent it reads it. The
- * line of each conversation is kept in this process: run one process.
+ * The hook does not check the opening turn of a Direct Conversation, which
+ * no client message has started in `sharness`, or a message the SDK writes
+ * without the agent, such as its answer to a handoff request. The line of
+ * each conversation is kept in this process: run one process.
  */
 
 import type {
   CompanyAgent,
-  CompanyRequest,
-  CompanyResponse,
   CompanyService,
   Reply,
   Turn,
@@ -82,30 +83,23 @@ import { randomUUID } from "node:crypto";
 /** How long `sharness` has to answer one check. */
 const CHECK_TIMEOUT_MS = 10_000;
 
-/** How long `sharness` has to list its skills or to return the text of one. */
-const SKILL_TIMEOUT_MS = 3000;
+/** The request header in which the proxy names the ID `sharness` knows a new conversation by. */
+const CONVERSATION_HEADER = "sharness-conversation";
 
-/** The path of a PAP Server's discovery document. */
-const DISCOVERY_PATH = "/.well-known/poppy.json";
-
-/** The path under which `sharness` serves the text of its skills, there and at the PAP Server's public address. */
-const SKILLS_PATH = "/pap/skills/";
-
-/** The response header that says the PAP Server sends its own messages to `sharness`. */
-const CHECKED_HEADER = "sharness-checked";
+/** The request header in which the proxy gives the feedback of a blocked client message, percent-encoded. */
+const FEEDBACK_HEADER = "sharness-feedback";
 
 /** The reply a Client Agent receives when no reply of the Server Agent can be delivered. */
 export const UNANSWERED = "The agent could not answer this message.";
 
-/** The reply a Client Agent receives when its message is kept back because it could not be checked. */
-export const UNCHECKED =
-  "This message could not be checked. Send it again later.";
+/** The feedback for a reply that carries both text and data. */
+const ONE_CONTENT = "Give a reply text or data, not both.";
 
 /** What the hook needs to reach `sharness`. */
 export interface HookOptions {
   /** The URL of `sharness`. */
   readonly sharnessUrl: string;
-  /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
+  /** The key for `sharness`. */
   readonly apiKey: string;
   /** Sends a request to `sharness`. */
   readonly send: (request: Request) => Promise<Response>;
@@ -113,11 +107,11 @@ export interface HookOptions {
   readonly log: (line: string) => void;
 }
 
-/** The two wrappers that together enforce the results of `sharness` in one PAP Server. */
+/** The two wrappers that together check the replies of one PAP Server. */
 export interface Hook {
-  /** An agent that answers with `inner` and checks each message on the way in and out. */
+  /** An agent that answers with `inner` and delivers only the replies `sharness` allows. */
   readonly agent: (inner: CompanyAgent) => CompanyAgent;
-  /** `service` itself, which from then on keeps each request's sender and ID for the agent, lists the norms skill and marks each response. */
+  /** `service` itself, which from then on keeps for the agent what the proxy tells the hook in a request. */
   readonly service: (service: CompanyService) => CompanyService;
 }
 
@@ -129,35 +123,39 @@ export function enforcement(given?: HookOptions): Hook {
     send: fetch,
     log: console.error,
   };
-  const posted = new AsyncLocalStorage<Posted | undefined>();
+  const requests = new AsyncLocalStorage<Told>();
   const lines = new Map<string, Promise<unknown>>();
   return {
     agent: (inner) => ({
-      respond: (turn) =>
-        inLine(lines, turn.conversationId, () =>
-          answer(options, inner, turn, posted.getStore()),
-        ),
+      respond: (turn) => {
+        const told = requests.getStore() ?? {};
+        return inLine(lines, turn.conversationId, () =>
+          answer(options, inner, turn, told),
+        );
+      },
     }),
     service: (service) => {
       const handle = service.handle.bind(service);
-      service.handle = async (request) => {
-        const { pathname } = new URL(request.url);
-        const reads = request.method === "GET";
-        if (reads && pathname.startsWith(SKILLS_PATH)) {
-          return marked(await skillText(options, pathname));
-        }
-        const message = postedMessage(request);
-        const response = await posted.run(message, () => handle(request));
-        const { tasksEndpoint } = service.config;
-        return marked(
-          reads
-            ? await withNormsSkill(options, tasksEndpoint, pathname, response)
-            : response,
-        );
+      service.handle = (request) => {
+        const feedback = request.headers[FEEDBACK_HEADER];
+        const told = {
+          conversationId: request.headers[CONVERSATION_HEADER],
+          feedback:
+            feedback === undefined ? undefined : decodeURIComponent(feedback),
+        };
+        return requests.run(told, () => handle(request));
       };
       return service;
     },
   };
+}
+
+/** What the proxy tells the hook about the client message of one request. */
+interface Told {
+  /** The ID `sharness` knows the conversation by, for a message that starts one. */
+  readonly conversationId?: string;
+  /** The feedback of the message, when `sharness` blocked it. */
+  readonly feedback?: string;
 }
 
 /** The value of the environment variable `name`. The process stops when it is not set. */
@@ -168,154 +166,6 @@ function setting(name: string): string {
     process.exit(1);
   }
   return value;
-}
-
-/** Who sent the client message of the request being handled, and the request's ID. */
-interface Posted {
-  readonly sender: Sender;
-  readonly id: string;
-}
-
-/** The `iss`, `sub` and `agent_id` of a Session JWT. */
-type Sender = Readonly<Record<string, string>>;
-
-/**
- * What a request says about its client message, or nothing when it carries
- * no Session JWT or no request ID. The SDK verifies the Session before it
- * calls the agent, so the agent reads only a verified sender.
- */
-function postedMessage(request: CompanyRequest): Posted | undefined {
-  const session = request.headers["poppy-session"] ?? "";
-  const payload = session.split(".")[1] ?? "";
-  const claims = parsed(Buffer.from(payload, "base64url").toString());
-  const body = parsed(Buffer.from(request.body ?? "").toString());
-  if (!isObject(claims) || !isObject(body) || typeof body.id !== "string") {
-    return undefined;
-  }
-  const { iss, sub, agent_id: agentId } = claims;
-  if (typeof iss !== "string" || typeof sub !== "string") {
-    return undefined;
-  }
-  const sender: Sender =
-    typeof agentId === "string"
-      ? { iss, sub, agent_id: agentId }
-      : { iss, sub };
-  return { sender, id: body.id };
-}
-
-/** `response` with the header that tells the shadow proxy to copy nothing from it. */
-function marked(response: CompanyResponse): CompanyResponse {
-  return {
-    ...response,
-    headers: { ...response.headers, [CHECKED_HEADER]: "1" },
-  };
-}
-
-/** The response of `sharness` to a request for the text of the skill at `pathname`. */
-async function skillText(
-  options: HookOptions,
-  pathname: string,
-): Promise<CompanyResponse> {
-  const request = new Request(new URL(pathname, options.sharnessUrl), {
-    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
-  });
-  return await options.send(request).then(
-    async (response) => ({
-      status: response.status,
-      body: await response.text(),
-      headers: {
-        "content-type": response.headers.get("content-type") ?? "text/plain",
-      },
-    }),
-    () => ({ status: 502, headers: {} }),
-  );
-}
-
-/**
- * The service's discovery document or tasks response at `pathname`, with the
- * norms skill where a Client Agent looks for it: the document names
- * `tasksEndpoint`, and the tasks response lists the skills of `sharness`
- * after the PAP Server's own. Any other response is returned as it is.
- */
-async function withNormsSkill(
-  options: HookOptions,
-  tasksEndpoint: string,
-  pathname: string,
-  response: CompanyResponse,
-): Promise<CompanyResponse> {
-  const lists = pathname === new URL(tasksEndpoint).pathname;
-  const missing = lists && response.status === 404;
-  const own = missing ? {} : response.body;
-  if (!(response.status === 200 || missing) || !isObject(own)) {
-    return response;
-  }
-  if (pathname === DISCOVERY_PATH) {
-    const tasks = { endpoint: tasksEndpoint };
-    return isObject(own.tasks)
-      ? response
-      : { ...response, body: { ...own, tasks } };
-  }
-  const listed = lists ? await sharnessSkills(options) : undefined;
-  if (listed === undefined) {
-    return response;
-  }
-  const index = isObject(own.skill_index) ? own.skill_index : {};
-  const skills: readonly unknown[] = Array.isArray(index.skills)
-    ? index.skills
-    : [];
-  const merged = { ...listed, ...index, skills: [...skills, ...listed.skills] };
-  const body = { ...own, skill_index: merged };
-  return missing ? { status: 200, headers: {}, body } : { ...response, body };
-}
-
-/** The skill index of a tasks response. */
-interface SkillIndex extends JsonObject {
-  readonly skills: readonly unknown[];
-}
-
-/** The skill index `sharness` returns from `GET /pap/tasks`, or nothing when it does not answer with one. */
-function sharnessSkills(options: HookOptions): Promise<SkillIndex | undefined> {
-  const request = new Request(new URL("/pap/tasks", options.sharnessUrl), {
-    headers: { authorization: `Bearer ${options.apiKey}` },
-    signal: AbortSignal.timeout(SKILL_TIMEOUT_MS),
-  });
-  const read = async (response: Response) => {
-    const body = parsed(await response.text());
-    const index = isObject(body) ? body.skill_index : undefined;
-    if (!isObject(index) || !Array.isArray(index.skills)) {
-      return `answered ${response.status}`;
-    }
-    const skills: readonly unknown[] = index.skills;
-    return { ...index, skills };
-  };
-  return askSharness(options, request, "the skills it lists", read);
-}
-
-/**
- * What `read` finds in the response of `sharness` to `request`. A request
- * that fails or is refused, and a response `read` describes instead,
- * resolves to nothing and is logged in one line that ends with `subject`.
- */
-async function askSharness<Found extends object>(
-  options: HookOptions,
-  request: Request,
-  subject: string,
-  read: (response: Response) => Promise<Found | string>,
-): Promise<Found | undefined> {
-  const found = await options
-    .send(request)
-    .then((response) =>
-      response.ok ? read(response) : `answered ${response.status}`,
-    )
-    .catch(
-      (error: unknown) =>
-        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  if (typeof found !== "string") {
-    return found;
-  }
-  options.log(`Social Harness ${found} for ${subject}`);
-  return undefined;
 }
 
 /** Runs `task` after every task already waiting for the same conversation, and resolves to its result. */
@@ -336,30 +186,24 @@ function inLine<Result>(
   return result;
 }
 
-/** The replies to record for one turn: the agent's own when every check allows them. */
+/**
+ * The replies to record for one turn: the agent's own when every check allows
+ * them, and the feedback in their place when the proxy found the turn's
+ * client message blocked.
+ */
 async function answer(
   options: HookOptions,
   inner: CompanyAgent,
   turn: Turn,
-  posted?: Posted,
+  told: Told,
 ): Promise<readonly Reply[]> {
-  if (turn.author === "human" || turn.opening === true) {
+  if (turn.opening === true) {
     return await inner.respond(turn);
   }
-  const { conversationId } = turn;
-  const message = contentOf(turn);
-  if (message !== undefined) {
-    if (posted === undefined) {
-      options.log(
-        `A message in conversation ${conversationId} reached the agent outside a request the hook's service handled`,
-      );
-    }
-    const result =
-      posted && (await check(options, { conversationId, ...posted, message }));
-    if (result?.type !== "allowed") {
-      return [{ text: result?.feedback.join("\n") ?? UNCHECKED }];
-    }
+  if (told.feedback !== undefined) {
+    return [{ text: told.feedback }];
   }
+  const conversationId = told.conversationId ?? turn.conversationId;
   const first = await checkReplies(
     options,
     conversationId,
@@ -412,18 +256,16 @@ async function checkReplies(
   const feedback: string[] = [];
   let complete = true;
   for (const reply of replies) {
+    if (reply.text !== undefined && reply.data !== undefined) {
+      feedback.push(ONE_CONTENT);
+      continue;
+    }
     const message = contentOf(reply);
     if (message === undefined) {
       delivered.push(reply);
       continue;
     }
-    const submission: Submission = {
-      conversationId,
-      id: `reply_${randomUUID()}`,
-      sender: "server",
-      message,
-    };
-    const result = await check(options, submission);
+    const result = await check(options, conversationId, message);
     if (result === undefined) {
       complete = false;
     } else if (result.type === "blocked") {
@@ -440,20 +282,12 @@ type JsonObject = Readonly<Record<string, unknown>>;
 /** What a PAP message says, as `sharness` accepts it. */
 type Content = { readonly text: string } | { readonly data: JsonObject };
 
-/** The text of a turn or a reply, or its data when it has no text, or nothing when it has neither. */
-function contentOf(message: Turn | Reply): Content | undefined {
-  if (message.text !== undefined) {
-    return { text: message.text };
+/** The text of a reply, or its data when it has no text, or nothing when it has neither. */
+function contentOf(reply: Reply): Content | undefined {
+  if (reply.text !== undefined) {
+    return { text: reply.text };
   }
-  return message.data === undefined ? undefined : { data: message.data };
-}
-
-/** The body of one `POST /pap/messages` request. */
-interface Submission {
-  readonly conversationId: string;
-  readonly id: string;
-  readonly sender: Sender | "server";
-  readonly message: Content;
+  return reply.data === undefined ? undefined : { data: reply.data };
 }
 
 /** What `sharness` decided about a message. */
@@ -461,24 +295,42 @@ type Result =
   | { readonly type: "allowed" }
   | { readonly type: "blocked"; readonly feedback: readonly string[] };
 
-/** Sends `sharness` one message and resolves to the result, or to nothing when it sent none. */
-function check(
+/**
+ * Sends `sharness` one reply of the conversation and resolves to the result.
+ * A check that gives none resolves to nothing and is logged in one line.
+ */
+async function check(
   options: HookOptions,
-  submission: Submission,
+  conversationId: string,
+  message: Content,
 ): Promise<Result | undefined> {
+  const id = `reply_${randomUUID()}`;
   const request = new Request(new URL("/pap/messages", options.sharnessUrl), {
     method: "POST",
     headers: {
       authorization: `Bearer ${options.apiKey}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify(submission),
+    body: JSON.stringify({ conversationId, id, sender: "server", message }),
     signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
-  const subject = `message ${submission.id} in conversation ${submission.conversationId}`;
-  const read = async (response: Response) =>
-    resultOf(parsed(await response.text())) ?? "sent no result";
-  return askSharness(options, request, subject, read);
+  const found = await options.send(request).then(
+    async (response) => {
+      const result = response.ok
+        ? resultOf(parsed(await response.text()))
+        : undefined;
+      return result ?? `answered ${response.status} with no result`;
+    },
+    (error: unknown) =>
+      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  if (typeof found !== "string") {
+    return found;
+  }
+  options.log(
+    `Social Harness ${found} for reply ${id} in conversation ${conversationId}`,
+  );
+  return undefined;
 }
 
 /** The result in the body of a response from `sharness`, or nothing when the body holds none. */

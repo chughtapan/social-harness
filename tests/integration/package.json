@@ -17,6 +17,7 @@
           "sources",
           "^production",
           "{workspaceRoot}/tests/support/**/*",
+          "{workspaceRoot}/skills/setup/references/**/*",
           {
             "runtime": "node --version"
           },

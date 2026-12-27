@@ -1,7 +1,9 @@
-"""A hook that adds enforcement to an existing PAP Server built on the Python
-PAP SDK, `personal_agent_protocol`. The PAP Server sends `sharness` each client
-message before the Server Agent receives it and each reply before it is
-recorded, with `POST /pap/messages`, and acts on the result of each check.
+"""A hook that checks the replies of an existing PAP Server built on the Python
+PAP SDK, `personal_agent_protocol`. It is the half of full enforcement inside
+the PAP Server. The proxy, `proxy.ts` in `full-enforcement` mode, checks each
+client message before the PAP Server receives it. The hook sends `sharness`
+each reply before it is recorded, with `POST /pap/messages`, and acts on the
+result. It also answers a client message the proxy found blocked.
 
 This is reference code: use it as it is, or adapt it to the owner's PAP Server
 and keep the behaviour described here.
@@ -22,54 +24,53 @@ has: the agent it contributes at `COMPANY_AGENTS`, and the service it serves.
 - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
 - `SHARNESS_PAP_API_KEY` is the key `sharness` expects.
 
-A blocked client message does not reach the Server Agent. The Client Agent
-receives the feedback as the reply, recorded in the conversation like any other
-reply. A blocked reply is not recorded, so no Client Agent reads it. The Server
-Agent receives the same turn again, with the feedback and the client message as
-its text, and answers once more. When that answer is blocked too, the Client
-Agent receives `UNANSWERED`. An allowed message passes as it is.
+Run the PAP Server behind the proxy in `full-enforcement` mode, at an address
+only the proxy reaches. `sharness` takes a reply only in a conversation a
+client message has started there, so a reply to a message that did not pass
+that proxy is kept back.
 
-A message is kept back when `sharness` cannot be reached, does not answer in
-ten seconds or answers with an error, and one line is logged. The Client Agent
-receives `UNCHECKED` for its own message and `UNANSWERED` for a reply.
+An allowed reply passes as it is. A blocked reply is not recorded, so no Client
+Agent reads it. The Server Agent receives the same turn again, with the
+feedback as its text, ahead of the client message's own, and answers once more.
+When that answer is blocked too, the Client Agent receives `UNANSWERED`. A
+reply with both text and data is blocked without a check, because `sharness`
+takes one or the other. A reply is kept back when `sharness` cannot be reached,
+does not answer in ten seconds or answers with an error: one line is logged and
+the Client Agent receives `UNANSWERED`.
 
-Each message is sent once, with the `iss`, `sub` and `agent_id` of the Session
-JWT that the SDK verified for the request, and with the PAP conversation ID. A
-client message keeps its request ID. A reply is checked before the SDK gives it
-an ID, so the hook gives it one. The turns of one conversation run one at a
-time, so its messages reach `sharness` in order. The texts the hook writes
-itself, feedback included, are not sent.
+Each reply is sent once, as the server's, under the PAP conversation ID. The
+replies to the message that starts a conversation go under the ID the proxy
+names in the `Sharness-Conversation` request header, because `sharness` learns
+the PAP Server's ID only after them. A reply is checked before the SDK gives
+it an ID, so the hook gives it one. The turns of one conversation run one at a
+time, so its replies reach `sharness` in order. `UNANSWERED`, which the hook
+writes itself, is not sent.
 
-The hook marks each response with the `Sharness-Checked` header. The shadow
-proxy, `proxy.ts`, copies nothing from a marked response, so a PAP Server with
-the hook can stay behind the proxy, or the proxy can be removed.
+The proxy forwards a client message that `sharness` blocked with the feedback
+in the `Sharness-Feedback` request header. The Server Agent does not receive
+that turn. The hook answers it with the feedback, which the PAP Server records
+as the reply, so the Client Agent reads why its message was blocked. The PAP
+Server records the blocked message as it records any other, and a Server Agent
+that reads the PAP Server's stored events finds it there. The feedback is not
+sent to `sharness`, which wrote it.
 
-A Client Agent discovers the norms of `sharness` through the PAP Server's own
-discovery. The service lists the skills that `GET /pap/tasks` of `sharness`
-lists in its tasks response, after the PAP Server's own skills. A PAP Server
-that lists nothing in a tasks response gets a tasks endpoint that lists those
-skills alone, without verifying the Session, and names it as `tasks.endpoint`
-in `poppy.json`. The service answers each `GET` under `/pap/skills/` with what
-`sharness` serves there, the skill's text, so that path must reach the PAP
-Server at its public address. When `sharness` does not answer with its skills,
-the Client Agent receives the PAP Server's own tasks response and one line is
-logged. The SDK's `skills` configuration is not used for this: it would fix the
-norms when the PAP Server starts, and would keep the PAP Server from starting
-while `sharness` is away.
+The hook changes nothing in what the Server Agent receives. A structured
+client message is the turn's `data`, and a structured reply is a reply with
+`data`. The norms that say what each may hold are the skill `sharness` serves
+at `GET /pap/skills/norms/SKILL.md`: give it to the Server Agent the way it
+already receives its instructions.
 
-The hook does not check a message a person wrote, the opening turn of a Direct
-Conversation, or a message the SDK writes without the agent, such as its answer
-to a handoff request. The SDK records a blocked client message in the
-conversation, where only the Client Agent that sent it reads it. The line of
-each conversation is kept in this process: run one process.
+The hook does not check the opening turn of a Direct Conversation, which no
+client message has started in `sharness`, or a message the SDK writes without
+the agent, such as its answer to a handoff request. The line of each
+conversation is kept in this process: run one process.
 
-The hook uses `httpx` and `jwt`, which the PAP SDK depends on.
+The hook uses `httpx`, which the PAP SDK depends on.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import sys
 import uuid
@@ -77,11 +78,10 @@ from collections.abc import Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
-from urllib.parse import urlsplit
+from urllib.parse import unquote
 from weakref import WeakValueDictionary
 
 import httpx
-import jwt
 from personal_agent_protocol.company import (
     CompanyAgent,
     CompanyRequest,
@@ -94,44 +94,49 @@ from personal_agent_protocol.company import (
 #: How long `sharness` has to answer one check.
 CHECK_TIMEOUT_SECONDS = 10.0
 
-#: How long `sharness` has to list its skills or to return the text of one.
-SKILL_TIMEOUT_SECONDS = 3.0
+#: The request header in which the proxy names the ID `sharness` knows a new conversation by.
+CONVERSATION_HEADER = "sharness-conversation"
 
-#: The path of a PAP Server's discovery document.
-DISCOVERY_PATH = "/.well-known/poppy.json"
-
-#: The path under which `sharness` serves the text of its skills, there and at the PAP Server's public address.
-SKILLS_PATH = "/pap/skills/"
-
-#: The response header that says the PAP Server sends its own messages to `sharness`.
-CHECKED_HEADER = "sharness-checked"
+#: The request header in which the proxy gives the feedback of a blocked client message, percent-encoded.
+FEEDBACK_HEADER = "sharness-feedback"
 
 #: The reply a Client Agent receives when no reply of the Server Agent can be delivered.
 UNANSWERED = "The agent could not answer this message."
 
-#: The reply a Client Agent receives when its message is kept back because it could not be checked.
-UNCHECKED = "This message could not be checked. Send it again later."
+#: The feedback for a reply that carries both text and data.
+ONE_CONTENT = "Give a reply text or data, not both."
 
-#: The request ID and the sender of the client message of the request being handled.
-_POSTED: ContextVar[dict[str, Any] | None] = ContextVar("sharness_posted", default=None)
+
+@dataclass(frozen=True)
+class _Told:
+    """What the proxy tells the hook about the client message of one request."""
+
+    #: The ID `sharness` knows the conversation by, for a message that starts one.
+    conversation_id: str | None = None
+    #: The feedback of the message, when `sharness` blocked it.
+    feedback: str | None = None
+
+
+#: What the proxy told the hook in the request being handled.
+_TOLD: ContextVar[_Told] = ContextVar("sharness_told", default=_Told())
 
 #: The line of each conversation with a turn that is running or waiting to run.
 _LINES: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
 
 
 class Hook:
-    """The two wraps that together enforce the results of `sharness` in one PAP Server."""
+    """The two wraps that together check the replies of one PAP Server."""
 
     def __init__(self, sharness: httpx.AsyncClient) -> None:
         self._sharness = sharness
 
     def agent(self, inner: CompanyAgent) -> CompanyAgent:
-        """An agent that answers with `inner` and checks each message on the way in and out."""
+        """An agent that answers with `inner` and delivers only the replies `sharness` allows."""
         return _CheckingAgent(self._sharness, inner)
 
     def service(self, service: CompanyService) -> CompanyService:
-        """`service`, with each request's sender and ID kept for the agent, each response marked, and the norms skill in what it lists."""
-        return cast(CompanyService, _MarkingService(self._sharness, service))
+        """`service`, with what the proxy tells the hook in a request kept for the agent."""
+        return cast(CompanyService, _ToldService(service))
 
 
 def enforcement(transport: httpx.AsyncBaseTransport | None = None) -> Hook:
@@ -153,86 +158,31 @@ def _setting(name: str) -> str:
     return value
 
 
-class _MarkingService:
-    """A PAP Server's service that marks each response, names each request's sender to the agent and lists the norms skill."""
+class _ToldService:
+    """A PAP Server's service that keeps for the agent what the proxy tells the hook in a request."""
 
-    def __init__(self, sharness: httpx.AsyncClient, service: CompanyService) -> None:
-        self._sharness = sharness
+    def __init__(self, service: CompanyService) -> None:
         self._service = service
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._service, name)
 
     async def handle(self, request: CompanyRequest) -> CompanyResponse:
-        """The marked response to `request`: the service's own, with the norms skill where a Client Agent looks for it, or the text of a skill of `sharness`."""
-        path = urlsplit(request.url).path
-        reads = request.method == "GET"
-        if reads and path.startswith(SKILLS_PATH):
-            return _marked(await _skill_text(self._sharness, path))
-        _POSTED.set(_posted(request))
-        response = await self._service.handle(request)
-        if reads:
-            tasks_endpoint = self._service.config.tasks_endpoint
-            response = await _with_norms_skill(self._sharness, tasks_endpoint, path, response)
-        return _marked(response)
-
-
-def _marked(response: CompanyResponse) -> CompanyResponse:
-    """`response` with the header that tells the shadow proxy to copy nothing from it."""
-    return replace(response, headers={**response.headers, CHECKED_HEADER: "1"})
-
-
-def _posted(request: CompanyRequest) -> dict[str, Any] | None:
-    """The request ID and the Session's sender of a request that posts a message,
-    or nothing for any other request. The SDK verifies the Session before it
-    calls the agent, so the agent reads only a verified sender.
-    """
-    try:
-        session = request.headers["poppy-session"]
-        claims = jwt.decode(session, options={"verify_signature": False})
-        sender = {name: claims[name] for name in ("iss", "sub", "agent_id") if name in claims}
-        return {"id": json.loads(request.body)["id"], "sender": sender}
-    except (KeyError, TypeError, ValueError, jwt.PyJWTError):
-        return None
-
-
-async def _skill_text(sharness: httpx.AsyncClient, path: str) -> CompanyResponse:
-    """The response of `sharness` to a request for the text of the skill at `path`."""
-    try:
-        response = await asyncio.wait_for(sharness.get(path), SKILL_TIMEOUT_SECONDS)
-    except Exception:  # noqa: BLE001 - A skill that cannot be fetched for any reason is a skill `sharness` did not serve.
-        return CompanyResponse(502)
-    content_type = response.headers.get("content-type", "text/plain")
-    return CompanyResponse(response.status_code, response.text, {"content-type": content_type})
-
-
-async def _with_norms_skill(
-    sharness: httpx.AsyncClient, tasks_endpoint: str, path: str, response: CompanyResponse
-) -> CompanyResponse:
-    """The service's discovery document or tasks response at `path`, with the
-    norms skill where a Client Agent looks for it: the document names
-    `tasks_endpoint`, and the tasks response lists the skills of `sharness`
-    after the PAP Server's own. Any other response is returned as it is.
-    """
-    if path == DISCOVERY_PATH and response.status == 200:
-        return replace(response, body={"tasks": {"endpoint": tasks_endpoint}, **response.body})
-    if path != urlsplit(tasks_endpoint).path or response.status not in (200, 404):
-        return response
-    try:
-        listing = await asyncio.wait_for(sharness.get("/pap/tasks"), SKILL_TIMEOUT_SECONDS)
-        listed = listing.raise_for_status().json()["skill_index"]
-        norms = [*listed["skills"]]
-    except Exception as error:  # noqa: BLE001 - A list that fails for any reason is a list `sharness` did not send.
-        print(f"Social Harness did not list its skills: {error!r}", file=sys.stderr)
-        return response
-    own = response if response.status == 200 else CompanyResponse(200, {})
-    index = own.body.get("skill_index", {})
-    merged = {**listed, **index, "skills": [*index.get("skills", []), *norms]}
-    return replace(own, body={**own.body, "skill_index": merged})
+        """The service's own response to `request`."""
+        feedback = request.headers.get(FEEDBACK_HEADER)
+        told = _Told(
+            conversation_id=request.headers.get(CONVERSATION_HEADER),
+            feedback=None if feedback is None else unquote(feedback),
+        )
+        kept = _TOLD.set(told)
+        try:
+            return await self._service.handle(request)
+        finally:
+            _TOLD.reset(kept)
 
 
 class _CheckingAgent:
-    """A Server Agent whose turns and replies pass a check by `sharness`."""
+    """A Server Agent whose replies pass a check by `sharness`."""
 
     def __init__(self, sharness: httpx.AsyncClient, inner: CompanyAgent) -> None:
         self._sharness = sharness
@@ -240,31 +190,21 @@ class _CheckingAgent:
 
     async def respond(self, turn: Turn) -> Sequence[Reply]:
         """The replies to record for `turn`, answered after every earlier turn of its conversation."""
+        told = _TOLD.get()
         line = _LINES.setdefault(turn.conversation_id, asyncio.Lock())
         async with line:
-            return await self._answer(turn)
+            return await self._answer(turn, told)
 
-    async def _answer(self, turn: Turn) -> Sequence[Reply]:
-        """The replies to record for `turn`: the inner agent's own when every check allows them."""
-        if turn.author == "human" or turn.opening:
+    async def _answer(self, turn: Turn, told: _Told) -> Sequence[Reply]:
+        """The replies to record for `turn`: the inner agent's own when every
+        check allows them, and the feedback in their place when the proxy
+        found the turn's client message blocked.
+        """
+        if turn.opening:
             return await self._inner.respond(turn)
-        conversation_id = turn.conversation_id
-        message = _content_of(turn)
-        if message is not None:
-            posted = _POSTED.get()
-            if posted is None:
-                print(
-                    f"A message in conversation {conversation_id} reached the agent outside a request the hook's service handled",
-                    file=sys.stderr,
-                )
-                return [Reply(text=UNCHECKED)]
-            result = await _check(
-                self._sharness, conversation_id, posted["id"], posted["sender"], message
-            )
-            if result.type == "blocked":
-                return [Reply(text="\n".join(result.feedback))]
-            if result.type == "unavailable":
-                return [Reply(text=UNCHECKED)]
+        if told.feedback is not None:
+            return [Reply(text=told.feedback)]
+        conversation_id = told.conversation_id or turn.conversation_id
         delivered, feedback, complete = await self._checked(
             conversation_id, await self._inner.respond(turn)
         )
@@ -287,12 +227,14 @@ class _CheckingAgent:
         feedback: list[str] = []
         complete = True
         for reply in replies:
+            if reply.text is not None and reply.data is not None:
+                feedback.append(ONE_CONTENT)
+                continue
             message = _content_of(reply)
             if message is None:
                 delivered.append(reply)
                 continue
-            reply_id = f"reply_{uuid.uuid4()}"
-            result = await _check(self._sharness, conversation_id, reply_id, "server", message)
+            result = await _check(self._sharness, conversation_id, message)
             if result.type == "allowed":
                 delivered.append(reply)
             elif result.type == "blocked":
@@ -313,11 +255,11 @@ def _retry(turn: Turn, feedback: Sequence[str]) -> Turn:
     return replace(turn, text="\n".join(lines))
 
 
-def _content_of(message: Turn | Reply) -> dict[str, Any] | None:
-    """The text of a turn or a reply, or its data when it has no text, or nothing when it has neither."""
-    if message.text is not None:
-        return {"text": message.text}
-    return None if message.data is None else {"data": message.data}
+def _content_of(reply: Reply) -> dict[str, Any] | None:
+    """The text of a reply, or its data when it has no text, or nothing when it has neither."""
+    if reply.text is not None:
+        return {"text": reply.text}
+    return None if reply.data is None else {"data": reply.data}
 
 
 @dataclass(frozen=True)
@@ -330,17 +272,16 @@ class _Result:
 
 
 async def _check(
-    sharness: httpx.AsyncClient,
-    conversation_id: str,
-    message_id: str,
-    sender: dict[str, str] | Literal["server"],
-    message: dict[str, Any],
+    sharness: httpx.AsyncClient, conversation_id: str, message: dict[str, Any]
 ) -> _Result:
-    """Sends `sharness` one message with `POST /pap/messages` and returns the result. A check that fails is logged in one line."""
+    """Sends `sharness` one reply of the conversation with `POST /pap/messages`
+    and returns the result. A check that gives none is logged in one line.
+    """
+    reply_id = f"reply_{uuid.uuid4()}"
     submission = {
         "conversationId": conversation_id,
-        "id": message_id,
-        "sender": sender,
+        "id": reply_id,
+        "sender": "server",
         "message": message,
     }
     try:
@@ -355,7 +296,7 @@ async def _check(
     except Exception as error:  # noqa: BLE001 - A check that fails for any reason is a check with no result.
         failure = repr(error)
     print(
-        f"Social Harness gave no result for message {message_id} in conversation {conversation_id}: {failure}",
+        f"Social Harness gave no result for reply {reply_id} in conversation {conversation_id}: {failure}",
         file=sys.stderr,
     )
     return _Result("unavailable")

@@ -1,6 +1,6 @@
 /**
  * @file What the proxy of the setup skill does between a PAP client and a
- * PAP server, in shadow mode and with enforcement, as the client, the server
+ * PAP server, in shadow mode and when it enforces, as the client, the server
  * and Social Harness observe it.
  */
 
@@ -13,7 +13,9 @@ import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Fiber, Schema } from "effect";
 import { expect } from "vitest";
+import type { FirewallRule } from "../../firewall.js";
 import {
+  type ProxyMode,
   type Send,
   sessionVerifier,
 } from "../../../skills/setup/references/proxy.js";
@@ -40,9 +42,11 @@ import {
   RETURNS,
   sendToPort,
   serverSend,
+  stoppedWith,
   stoppedWithoutEach,
 } from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
+import { say } from "../../norms/index.js";
 
 const PROXY_FILE = referenceFile("proxy.ts");
 const SHOP = `https://${DOMAIN}`;
@@ -50,6 +54,8 @@ const TASKS = "/poppy/tasks";
 const DISCOVERY = "/.well-known/poppy.json";
 const AGENT_ID = "agt_1";
 const CLIENT = { iss: CLIENT_ID, sub: CLIENT_USER };
+/** The Client Agent as Social Harness records the sender of its messages. */
+const SENDER = { clientId: CLIENT_ID, userId: CLIENT_USER, agentId: AGENT_ID };
 const SETTINGS = {
   PROXY_UPSTREAM: "https://shop.internal:8443",
   PROXY_PORT: "0",
@@ -66,25 +72,30 @@ const ECHO = {
 
 const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
-/** The body of a request that gives a conversation an alias. */
-const Alias = Schema.Struct({
-  conversationId: Schema.String,
-  alias: Schema.String,
-});
-
-/** The text of a message that `checking` blocks. */
+/** The text of a message that `firewall` blocks. */
 const BLOCKED = "bad";
 
-/** The feedback `checking` gives for a blocked message. */
+/** The feedback `firewall` gives for a blocked message. */
 const FEEDBACK = ["Name a day.", "Then ask again."];
 
-/** A body Social Harness receives from the proxy. */
-const SentCopy = Schema.Struct({
-  conversationId: Schema.String,
-  id: Schema.String,
-  sender: Schema.Union(Schema.String, JsonObject),
-  message: Schema.Struct({ text: Schema.optional(Schema.String) }),
-});
+/** Blocks a message whose text is `BLOCKED`. */
+const firewall: FirewallRule = {
+  check: ({ content }) =>
+    Effect.succeed(
+      content.text === BLOCKED
+        ? { type: "blocked", feedback: FEEDBACK }
+        : { type: "allowed" },
+    ),
+};
+
+/** The paths whose responses a proxy that enforces reads. */
+const READ_ENFORCING = [CONVERSATIONS, TASKS, DISCOVERY];
+
+/** The proxy's answer to a request that waited for Social Harness in vain. */
+const UNAVAILABLE = {
+  status: 503,
+  body: { error: "temporarily_unavailable" },
+};
 
 const words = fc.string({ minLength: 1, maxLength: 20 });
 const content = fc.oneof(
@@ -144,24 +155,28 @@ it.prop(
       yield* eventually(() => {
         expect(copies).toEqual(expected);
       });
-      expect(server.requests).toEqual(client.requests.map(asForwarded));
+      expect(server.requests).toEqual(
+        client.requests.map(asForwarded([CONVERSATIONS])),
+      );
       expect(client.responses).toEqual(server.responses);
     }),
   { fastCheck: { numRuns: 20 } },
 );
 
-it("forwards the headers of a request except those of its own connection", () =>
+it("forwards the headers of a request except those of its own connection and the two in which only the proxy tells the server's hook anything", () =>
   Effect.gen(function* () {
-    const { proxy, server } = yield* world(AGENT_ID);
+    const { front, server } = yield* world(AGENT_ID);
     const headers = {
       connection: "keep-alive, x-hop",
       "keep-alive": "timeout=5",
       "x-hop": "1",
       "x-trace": "abc",
       "accept-encoding": "gzip",
+      "sharness-conversation": "cnv_other",
+      "sharness-feedback": "Say%20this.",
     };
     yield* Effect.tryPromise(() =>
-      proxy(new Request(`${SHOP}/poppy/1.0.json`, { headers })),
+      front(new Request(`${SHOP}/poppy/1.0.json`, { headers })),
     );
 
     expect(server.requests.at(-1)?.headers).toEqual({
@@ -286,26 +301,46 @@ it("sends the copy of a reply again each time a client reads it until Social Har
     });
   }));
 
-it("copies only messages: a request to close and the state event it leaves are forwarded and not copied", () =>
+it("copies only an agent's messages with either text or data: a message with both, a request to close and the state event it leaves are forwarded and not copied", () =>
   Effect.gen(function* () {
     const { chat, copies } = yield* world(AGENT_ID);
     const sender = { ...CLIENT, agent_id: AGENT_ID };
     const closed = yield* chat.start({ text: "one" });
+    const both = { text: "two", data: { day: "monday" } };
+    yield* chat.send(closed.conversation_id, both, { wait: 0 });
     yield* chat.close(closed.conversation_id);
     const page = yield* chat.read(closed.conversation_id);
-    const next = yield* chat.start({ text: "two" }, { wait: 0 });
+    const next = yield* chat.start({ text: "three" }, { wait: 0 });
 
     expect(page.events.map((event) => event.type)).toContain("state");
+    expect(texts(page.events)).toEqual(["one", "re: one", "two", "re: two"]);
     const expected = [
       ...copiesOf(closed.conversation_id, page.events, sender),
       ...copiesOf(next.conversation_id, eventsOf(next), sender),
     ];
+    expect(expected.map((copy) => copy.message)).toEqual(
+      ["one", "re: one", "re: two", "three", "re: three"].map((text) => ({
+        text,
+      })),
+    );
     yield* eventually(() => {
       expect(copies).toEqual(expected);
     });
   }));
 
-it("lists the server's own skills and then the norms skill to a client that follows the discovery document to the tasks endpoint, and serves the skill's text at its URL, whether the server lists skills, only other tasks or has no tasks endpoint", () =>
+it("in shadow mode, gives the client the server's own discovery document, tasks response and answer to a request for a skill of Social Harness", () =>
+  Effect.gen(function* () {
+    const { skills, front, client, server } = yield* world(AGENT_ID);
+    const read = yield* skills;
+    const norms = new Request(`${SHOP}/pap/skills/norms/SKILL.md`);
+    yield* Effect.tryPromise(() => front(norms));
+
+    expect(read).toEqual([{ name: RETURNS[0], text: RETURNS[2] }]);
+    expect(server.requests).toEqual(client.requests);
+    expect(client.responses).toEqual(server.responses);
+  }));
+
+it("when it enforces, lists the server's own skills and then the norms skill to a client that follows the discovery document to the tasks endpoint, and serves the skill's text at its URL, whether the server lists skills, only other tasks or has no tasks endpoint", () =>
   Effect.gen(function* () {
     const sharness = yield* papSharness(API_KEY);
     const excluded = { task: "Cancel an order" };
@@ -317,6 +352,7 @@ it("lists the server's own skills and then the norms skill to a client that foll
     for (const listed of servers) {
       const { skills, client, server } = yield* world(AGENT_ID, sharness.send, {
         listed,
+        mode: "client-enforcement",
       });
       const read = yield* skills;
 
@@ -341,13 +377,14 @@ it("lists the server's own skills and then the norms skill to a client that foll
     }
   }));
 
-it("gives the client the server's own tasks response and logs one line when Social Harness cannot be reached for its skills", () =>
+it("when it enforces, gives the client the server's own tasks response and logs one line when Social Harness cannot be reached for its skills", () =>
   Effect.gen(function* () {
     const unreachable: Send = () =>
       Promise.reject(new Error("connection refused"));
     const { skills, logs, client, server } = yield* world(
       AGENT_ID,
       unreachable,
+      { mode: "client-enforcement" },
     );
     const read = yield* skills;
 
@@ -358,20 +395,27 @@ it("gives the client the server's own tasks response and logs one line when Soci
     ]);
   }));
 
-it("with enforcement, holds a client message until Social Harness allows it, then forwards it as the client sent it, and sends the messages of one conversation under one ID with the sender its Session names", () =>
+it("when it enforces, holds a client message until Social Harness allows it, then forwards it as the client sent it, and sends the messages of one conversation in order under one ID with the sender its Session names", () =>
   Effect.gen(function* () {
-    const copies: Copy[] = [];
+    const sharness = yield* papSharness(API_KEY);
     const allowed = yield* Effect.makeLatch();
-    const { chat, client, server } = yield* world(
-      AGENT_ID,
-      checking(copies, allowed),
-      { enforcement: true },
-    );
+    let asked = 0;
+    const held: Send = (request) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          asked += 1;
+          yield* allowed.await;
+          return yield* Effect.tryPromise(() => sharness.send(request));
+        }),
+      );
+    const { chat, client, server } = yield* world(AGENT_ID, held, {
+      mode: "client-enforcement",
+    });
     const starting = yield* Effect.fork(
       chat.start({ text: "one" }, { requestId: "req_one", wait: 0 }),
     );
     yield* eventually(() => {
-      expect(copies).toHaveLength(1);
+      expect(asked).toBe(1);
     });
     expect(posted(server)).toEqual([]);
     yield* allowed.open;
@@ -379,26 +423,26 @@ it("with enforcement, holds a client message until Social Harness allows it, the
     const id = started.conversation_id;
     const page = yield* chat.send(id, { text: "two" }, { wait: 0 });
 
-    const sender = { ...CLIENT, agent_id: AGENT_ID };
-    yield* eventually(() => {
-      expect(copies).toMatchObject([
-        { id: "req_one", sender, message: { text: "one" } },
-        { sender: "server", message: { text: "re: one" } },
-        { sender, message: { text: "two" } },
-        { sender: "server", message: { text: "re: two" } },
-      ]);
-    });
-    expect(new Set(copies.map((copy) => copy.conversationId)).size).toBe(1);
+    const exchanged = yield* sharness.exchanged(4);
+    expect(exchanged).toMatchObject([
+      { id: "req_one", sender: SENDER, fields: say("one"), result: "allowed" },
+      { sender: "server", fields: say("re: one"), result: "allowed" },
+      { sender: SENDER, fields: say("two"), result: "allowed" },
+      { sender: "server", fields: say("re: two"), result: "allowed" },
+    ]);
+    expect(new Set(exchanged.map((sent) => sent.conversationId)).size).toBe(1);
     expect(texts(eventsOf(page))).toContain("re: two");
-    expect(server.requests).toEqual(client.requests.map(asForwarded));
+    expect(server.requests).toEqual(
+      client.requests.map(asForwarded(READ_ENFORCING)),
+    );
     expect(client.responses).toEqual(server.responses);
   }));
 
-it("with enforcement, keeps a blocked message from the server and answers the client with 422 and the feedback, for a first message, for the same request sent again and for a later message", () =>
+it("in client-enforcement mode, keeps a blocked message from the server and answers the client with 422 and the feedback, for a first message, for the same request sent again and for a later message", () =>
   Effect.gen(function* () {
-    const copies: Copy[] = [];
-    const { chat, client, server } = yield* world(AGENT_ID, checking(copies), {
-      enforcement: true,
+    const sharness = yield* papSharness(API_KEY, { firewall });
+    const { chat, client, server } = yield* world(AGENT_ID, sharness.send, {
+      mode: "client-enforcement",
     });
     const blocked = {
       status: 422,
@@ -411,7 +455,9 @@ it("with enforcement, keeps a blocked message from the server and answers the cl
     expect(answered(client)).toEqual(blocked);
     yield* Effect.flip(chat.start({ text: BLOCKED }, { requestId: "req_bad" }));
     expect(answered(client)).toEqual(blocked);
-    expect(copies).toHaveLength(1);
+    expect(yield* sharness.exchanged(1)).toMatchObject([
+      { id: "req_bad", result: "blocked" },
+    ]);
 
     const started = yield* chat.start({ text: "one" }, { wait: 0 });
     yield* Effect.flip(chat.send(started.conversation_id, { text: BLOCKED }));
@@ -421,18 +467,15 @@ it("with enforcement, keeps a blocked message from the server and answers the cl
     expect(posted(server)).toHaveLength(1);
   }));
 
-it("with enforcement, answers 400 with invalid_session to a message whose Session JWT was signed for another request, and sends it to neither Social Harness nor the server", () =>
+it("when it enforces, answers 400 with invalid_session to a message whose Session JWT was signed for another request, and sends it to neither Social Harness nor the server", () =>
   Effect.gen(function* () {
-    const copies: Copy[] = [];
-    const { chat, client, proxy, server } = yield* world(
+    const sharness = yield* papSharness(API_KEY);
+    const { chat, client, front, server } = yield* world(
       AGENT_ID,
-      checking(copies),
-      { enforcement: true },
+      sharness.send,
+      { mode: "client-enforcement" },
     );
     const started = yield* chat.start({ text: "one" }, { wait: 0 });
-    yield* eventually(() => {
-      expect(copies).toHaveLength(2);
-    });
     const session = client.requests.at(-1)?.headers["poppy-session"] ?? "";
     const forged = new Request(
       `${SHOP}${CONVERSATIONS}/${started.conversation_id}/messages`,
@@ -445,53 +488,116 @@ it("with enforcement, answers 400 with invalid_session to a message whose Sessio
         }),
       },
     );
-    const response = yield* Effect.tryPromise(() => proxy(forged));
+    const response = yield* Effect.tryPromise(() => front(forged));
     const body: unknown = yield* Effect.tryPromise(() => response.json());
 
     expect(response.status).toBe(400);
     expect(body).toMatchObject({ error: "invalid_session" });
-    expect(copies).toHaveLength(2);
+    const exchanged = yield* sharness.exchanged(2);
+    expect(exchanged.map(({ fields }) => fields.text)).toEqual([
+      "one",
+      "re: one",
+    ]);
     expect(posted(server)).toHaveLength(1);
   }));
 
-it("with enforcement, answers 400 with invalid_request to a message a person wrote, and sends it to neither Social Harness nor the server", () =>
+it("when it enforces, answers 400 with invalid_request to a message Social Harness does not take, one a person wrote or one with both text and data, and sends it to neither Social Harness nor the server", () =>
   Effect.gen(function* () {
-    const copies: Copy[] = [];
-    const { proxy, server } = yield* world(AGENT_ID, checking(copies), {
-      enforcement: true,
+    const sharness = yield* papSharness(API_KEY);
+    const { front, server } = yield* world(AGENT_ID, sharness.send, {
+      mode: "client-enforcement",
     });
-    const written = new Request(SHOP + CONVERSATIONS, {
-      method: "POST",
-      body: JSON.stringify({
-        id: "req_person",
-        message: { author: { type: "human" }, text: "one" },
-      }),
-    });
-    const response = yield* Effect.tryPromise(() => proxy(written));
-    const body: unknown = yield* Effect.tryPromise(() => response.json());
+    const refused = [
+      { author: { type: "human" }, text: "one" },
+      { author: { type: "agent" }, text: "one", data: { day: "monday" } },
+    ];
+    for (const message of refused) {
+      const written = new Request(SHOP + CONVERSATIONS, {
+        method: "POST",
+        body: JSON.stringify({ id: "req_refused", message }),
+      });
+      const response = yield* Effect.tryPromise(() => front(written));
+      const body: unknown = yield* Effect.tryPromise(() => response.json());
 
-    expect(response.status).toBe(400);
-    expect(body).toMatchObject({ error: "invalid_request" });
-    expect(copies).toEqual([]);
+      expect(response.status).toBe(400);
+      expect(body).toMatchObject({ error: "invalid_request" });
+    }
+    expect(yield* sharness.exchanged(0)).toEqual([]);
     expect(posted(server)).toEqual([]);
   }));
 
-it("with enforcement, keeps a message from the server and answers 503 when Social Harness gives no result, and logs one line", () =>
+it("when it enforces, keeps a message from the server and answers 503 when Social Harness gives no result, and logs one line", () =>
   Effect.gen(function* () {
     const away: Send = () =>
       Promise.resolve(new Response(null, { status: 503 }));
     const { chat, client, logs, server } = yield* world(AGENT_ID, away, {
-      enforcement: true,
+      mode: "client-enforcement",
     });
     yield* Effect.flip(chat.start({ text: "one" }, { requestId: "req_one" }));
 
-    expect(answered(client)).toEqual({
-      status: 503,
-      body: { error: "temporarily_unavailable" },
-    });
-    expect(client.responses.at(-1)?.headers["retry-after"]).toBe("5");
+    expect(answered(client)).toEqual(UNAVAILABLE);
+    expect(client.responses.at(-1)?.headers["retry-after"]).toBe("1");
     expect(posted(server)).toEqual([]);
     expect(logs).toHaveLength(1);
+  }));
+
+it("when it enforces, answers a first message with 503 until Social Harness knows the conversation by the server's ID, and then with the server's own response to the same request sent again", () =>
+  Effect.gen(function* () {
+    const sharness = yield* papSharness(API_KEY);
+    let refused = false;
+    // Social Harness cannot be reached for the first alias it is given.
+    const once: Send = (request) => {
+      const names = new URL(request.url).pathname === "/pap/conversations";
+      if (!names || refused) {
+        return sharness.send(request);
+      }
+      refused = true;
+      return Promise.reject(new Error("connection refused"));
+    };
+    const { chat, client } = yield* world(AGENT_ID, once, {
+      mode: "client-enforcement",
+    });
+    const first = { requestId: "req_one", wait: 0 };
+    yield* Effect.flip(chat.start({ text: "one" }, first));
+    expect(answered(client)).toEqual(UNAVAILABLE);
+    const started = yield* chat.start({ text: "one" }, first);
+    yield* chat.send(started.conversation_id, { text: "two" }, { wait: 0 });
+
+    const exchanged = yield* sharness.exchanged(4);
+    expect(exchanged.map(({ fields }) => fields.text)).toEqual([
+      "one",
+      "re: one",
+      "two",
+      "re: two",
+    ]);
+    expect(new Set(exchanged.map((sent) => sent.conversationId)).size).toBe(1);
+  }));
+
+it("in full-enforcement mode, tells the server's hook the ID Social Harness knows a conversation by, with the message that starts it and no other, and forwards a blocked message with its feedback", () =>
+  Effect.gen(function* () {
+    const sharness = yield* papSharness(API_KEY, { firewall });
+    const { chat, server } = yield* world(AGENT_ID, sharness.send, {
+      mode: "full-enforcement",
+    });
+    const started = yield* chat.start({ text: "one" }, { wait: 0 });
+    yield* chat.send(started.conversation_id, { text: BLOCKED }, { wait: 0 });
+
+    const [first, second] = yield* sharness.exchanged(2);
+    expect(second).toMatchObject({
+      conversationId: first?.conversationId,
+      result: "blocked",
+    });
+    const told = posted(server).map(({ headers }) => ({
+      conversation: headers["sharness-conversation"],
+      feedback: headers["sharness-feedback"],
+    }));
+    expect(told).toEqual([
+      { conversation: first?.conversationId, feedback: undefined },
+      {
+        conversation: undefined,
+        feedback: encodeURIComponent(FEEDBACK.join("\n")),
+      },
+    ]);
   }));
 
 it("names the environment variable that is not set and stops", () =>
@@ -506,11 +612,24 @@ it("names the environment variable that is not set and stops", () =>
     );
   }).pipe(Effect.provide(NodeContext.layer)));
 
-it("adds the norms skill at the tasks endpoint the server's discovery document names, which a proxy that has seen no request reads from the server, when the endpoint is not beside the conversations path", () =>
+it("names the modes and stops when PROXY_MODE holds none of them", () =>
+  Effect.gen(function* () {
+    const settings = { ...SETTINGS, PROXY_MODE: "enforcement" };
+    const stopped = yield* stoppedWith(PROXY_FILE, settings);
+
+    expect(stopped).toEqual({
+      errors:
+        "Set PROXY_MODE to shadow, client-enforcement or full-enforcement.\n",
+      exitCode: 1,
+    });
+  }).pipe(Effect.provide(NodeContext.layer)));
+
+it("when it enforces, adds the norms skill at the tasks endpoint the server's discovery document names, which a proxy that has seen no request reads from the server, when the endpoint is not beside the conversations path", () =>
   Effect.gen(function* () {
     const sharness = yield* papSharness(API_KEY);
     const { skills, restart } = yield* world(AGENT_ID, sharness.send, {
       conversationsPath: "/elsewhere/conversations",
+      mode: "client-enforcement",
     });
     restart();
     const read = yield* skills;
@@ -569,10 +688,10 @@ it("runs under Node as its environment configures it, between a client and a ser
 
 /**
  * A PAP server, a signed PAP client and Social Harness in memory. The client
- * reaches the server through the shadow proxy. `client` and `server` hold
- * what crossed each side of the proxy, `copies` what Social Harness received
- * unless `sharness` answers in its place. `restart` puts a new proxy, which
- * has seen no request, in place of the first.
+ * reaches the server through the proxy, by `front`. `client` and `server`
+ * hold what crossed each side of the proxy, `copies` what Social Harness
+ * received unless `sharness` answers in its place. `restart` puts a new
+ * proxy, which has seen no request, in place of the first.
  */
 const world = Effect.fn("world")(function* (
   agentId?: string,
@@ -583,21 +702,21 @@ const world = Effect.fn("world")(function* (
   const logs: string[] = [];
   const client: Traffic = { requests: [], responses: [] };
   const server: Traffic = { requests: [], responses: [] };
-  const throughProxy: Send = (request) => running.proxy(request);
-  const agent = clientAgent(watched(throughProxy, client));
+  const front = watched((request) => running.proxy(request), client);
+  const agent = clientAgent(front);
   const listed = setup.listed ?? { skills: [RETURNS] };
   const upstream = serverSend(company(agent.network, ECHO, listed));
-  const enforcing =
-    setup.enforcement === true
-      ? {
+  const mode: ProxyMode =
+    setup.mode === undefined
+      ? { mode: "shadow" }
+      : {
+          mode: setup.mode,
           verifySession: yield* Effect.tryPromise(() =>
             sessionVerifier(agent.network),
           ),
-        }
-      : {};
+        };
   const started = () =>
-    proxyTo(watched(upstream, server), sharness ?? recorder(copies), {
-      ...enforcing,
+    proxyTo(watched(upstream, server), sharness ?? recorder(copies), mode, {
       conversationsPath: setup.conversationsPath ?? CONVERSATIONS,
       log: (line) => logs.push(line),
     });
@@ -609,8 +728,7 @@ const world = Effect.fn("world")(function* (
     DOMAIN,
     agentId === undefined ? {} : { agentId },
   );
-  const { proxy } = running;
-  return { ...connected, proxy, restart, copies, logs, client, server };
+  return { ...connected, front, restart, copies, logs, client, server };
 });
 
 /** How one world's server and proxy are set up. */
@@ -619,42 +737,8 @@ interface Setup {
   readonly listed?: Listed;
   /** The conversations path the proxy is given. Without it, the server's own. */
   readonly conversationsPath?: string;
-  /** Whether the proxy enforces. Without it, shadow mode. */
-  readonly enforcement?: boolean;
-}
-
-/**
- * Social Harness as a send that keeps each message it receives in `copies`,
- * under the conversation its ID names or is an alias of, blocks a message
- * whose text is `BLOCKED` and allows any other. It gives the result of a
- * client message once `allowed` is open, when given.
- */
-function checking(copies: Copy[], allowed?: Effect.Latch): Send {
-  const aliases = new Map<string, string>();
-  return (request) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const body: unknown = yield* Effect.tryPromise(() => request.json());
-        if (new URL(request.url).pathname === "/pap/conversations") {
-          const named = Schema.decodeUnknownSync(Alias)(body);
-          aliases.set(named.alias, named.conversationId);
-          return new Response(null, { status: 204 });
-        }
-        const sent = Schema.decodeUnknownSync(SentCopy)(body);
-        const conversationId =
-          aliases.get(sent.conversationId) ?? sent.conversationId;
-        const copy = { ...sent, conversationId };
-        copies.push(copy);
-        if (allowed !== undefined && copy.sender !== "server") {
-          yield* allowed.await;
-        }
-        return Response.json(
-          copy.message.text === BLOCKED
-            ? { type: "blocked", feedback: FEEDBACK }
-            : { type: "allowed" },
-        );
-      }),
-    );
+  /** The mode in which the proxy enforces. Without it, shadow mode. */
+  readonly mode?: "client-enforcement" | "full-enforcement";
 }
 
 /** The requests among `traffic` that send a message. */
@@ -715,19 +799,18 @@ function watched(next: Send, traffic: Traffic): Send {
     );
 }
 
-/** A request as the proxy forwards it: one whose response the proxy reads asks for an uncompressed response. */
-function asForwarded(request: Seen): Seen {
-  const read = [CONVERSATIONS, TASKS, DISCOVERY].some(
-    (path) => request.target?.startsWith(path) === true,
-  );
-  if (!read) {
-    return request;
-  }
-  const headers = { ...request.headers, "accept-encoding": "identity" };
-  return { ...request, headers };
+/** A request as the proxy forwards it: one under `read`, the paths whose responses the proxy reads, asks for an uncompressed response. */
+function asForwarded(read: readonly string[]) {
+  return (request: Seen): Seen => {
+    if (!read.some((path) => request.target?.startsWith(path) === true)) {
+      return request;
+    }
+    const headers = { ...request.headers, "accept-encoding": "identity" };
+    return { ...request, headers };
+  };
 }
 
-/** The copies Social Harness receives for the messages among `events`, in their order, with the client's as from `sender`. */
+/** The copies Social Harness receives for the messages among `events` that have either text or data, in their order, with the client's as from `sender`. */
 function copiesOf(
   conversationId: string,
   events: readonly ConversationEvent[],
@@ -738,6 +821,9 @@ function copiesOf(
       return [];
     }
     const { id, role, text, data } = message;
+    if (text !== undefined && data !== undefined) {
+      return [];
+    }
     const content = text === undefined ? { data } : { text };
     const from = role === "company" ? "server" : sender;
     return [{ conversationId, id, sender: from, message: content }];

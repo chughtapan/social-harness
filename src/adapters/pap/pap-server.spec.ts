@@ -3,6 +3,7 @@
  * signed PAP client observes it.
  */
 
+import type { CompanyAgent } from "@datalayer/personal-agent-protocol/server";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
@@ -49,7 +50,7 @@ it.prop(
   ],
   ([messages]) =>
     Effect.gen(function* () {
-      const { chat } = yield* world(respond);
+      const { chat } = yield* world({ respond });
       const [first, ...rest] = messages;
       const started = yield* chat.start({ text: first ?? "" });
       const id = started.conversation_id;
@@ -69,21 +70,28 @@ it.prop(
   { fastCheck: { numRuns: 10 } },
 );
 
-it("gives the client the reply of the agent function it was built with", () =>
+it("gives the client each reply of the agent it was built with, a text or data", () =>
   Effect.gen(function* () {
-    const agent: typeof respond = (turn) =>
-      Promise.resolve(`${turn.clientId} asked for ${turn.text}`);
+    const agent: CompanyAgent = {
+      respond: ({ clientId, text, data }) =>
+        Promise.resolve([{ text: `${clientId} asked for ${text}` }, { data }]),
+    };
     const { chat } = yield* world(agent);
-    const started = yield* chat.start({ text: "a table" }, { wait: 0 });
+    const data = { seats: 2 };
+    const started = yield* chat.start({ text: "a table", data }, { wait: 0 });
 
-    expect(texts(eventsOf(started)).at(-1)).toBe(
-      `${CLIENT_ID} asked for a table`,
+    const replies = eventsOf(started).flatMap(({ message }) =>
+      message?.role === "company" ? [message] : [],
     );
+    expect(replies).toMatchObject([
+      { text: `${CLIENT_ID} asked for a table` },
+      { data },
+    ]);
   }));
 
 it("refuses a request that carries no Session", () =>
   Effect.gen(function* () {
-    const { server } = yield* world(respond);
+    const { server } = yield* world({ respond });
     const response = yield* Effect.tryPromise(() =>
       server(
         new Request(`https://${DOMAIN}/poppy/conversations`, {
@@ -100,11 +108,11 @@ it("refuses a request that carries no Session", () =>
     expect(response.ok).toBe(false);
   }));
 
-it("serves a client through the shadow proxy, which copies the client message and the reply to Social Harness", () =>
+it("serves a client through the proxy in shadow mode, which copies the client message and the reply to Social Harness", () =>
   Effect.gen(function* () {
     const copies: unknown[] = [];
     const proxied = (server: Send) => proxyTo(server, recorder(copies));
-    const { chat } = yield* world(respond, proxied);
+    const { chat } = yield* world({ respond }, proxied);
     yield* chat.start({ text: "hello" }, { wait: 0 });
 
     yield* eventually(() => {
@@ -160,7 +168,7 @@ it("runs under Node as its environment configures it and publishes its domain to
  * `server` sends a request straight to the server.
  */
 const world = Effect.fn("world")(function* (
-  agent: typeof respond,
+  agent: CompanyAgent,
   front?: (server: Send) => Send,
 ) {
   const client = clientAgent((request) => entry(request));

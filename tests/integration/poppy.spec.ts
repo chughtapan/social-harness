@@ -263,12 +263,13 @@ it(
   "appends an alert when a signature in the directory finds a client",
   processTrace(
     Effect.gen(function* () {
+      const signature = {
+        type: "client-conversations-started",
+        windowHours: 1,
+        threshold: 2,
+      };
       const { endpoint, apiKey, sql } = yield* papServer({
-        "busy-client": {
-          type: "client-conversations-started",
-          windowHours: 1,
-          threshold: 2,
-        },
+        signatures: { "busy-client": signature },
       });
       for (const conversationId of ["one", "two"]) {
         const sent = yield* submitTo(endpoint, apiKey, {

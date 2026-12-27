@@ -1,10 +1,20 @@
 /**
- * @file A reverse proxy in front of an existing PAP Server, which needs no
- * change. It sends `sharness` each client message and each reply with
- * `POST /pap/messages`, and adds the norms skill of `sharness` to the skills
- * the PAP Server lists. In shadow mode it forwards every request unchanged
- * and no result reaches a Client Agent. With enforcement it holds each client
- * message until `sharness` allows it.
+ * @file A reverse proxy in front of an existing PAP Server. It sends
+ * `sharness` the messages of each conversation with `POST /pap/messages`, in
+ * one of three modes.
+ *
+ * - `shadow`: the proxy forwards every request and copies each client message
+ *   and each reply to `sharness`. No result reaches a Client Agent or the
+ *   Server Agent, and the PAP Server needs no change.
+ * - `client-enforcement`: the proxy holds each client message until
+ *   `sharness` allows it, and answers a blocked one itself. It copies replies
+ *   as in shadow mode, so no result changes what the Server Agent says, and
+ *   the PAP Server needs no change. It lists the norms skill of `sharness`
+ *   among the skills the PAP Server lists.
+ * - `full-enforcement`: the proxy checks client messages and lists skills as
+ *   in `client-enforcement`, and works with the hook, `hook.ts` or `hook.py`,
+ *   inside the PAP Server. The hook checks each reply, and answers a blocked
+ *   client message with its feedback, in the conversation.
  *
  * This is reference code: run it as it is, or adapt it to the owner's setup
  * and keep the behaviour described here.
@@ -17,43 +27,52 @@
  *   `http://127.0.0.1:8080`.
  * - `PROXY_PORT` is the port the proxy listens on.
  * - `PROXY_PATH` is the path of the conversations endpoint, such as
- *   `/poppy/conversations`. Requests outside it are forwarded and not copied.
+ *   `/poppy/conversations`. Requests outside it carry no message.
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
- * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
- *   `POST /pap/messages` and `GET /pap/tasks`.
- * - `PROXY_MODE` is `shadow`, the default, or `enforcement`.
+ * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects.
+ * - `PROXY_MODE` is `shadow`, the default, `client-enforcement` or
+ *   `full-enforcement`.
  *
- * The proxy keeps each request's path, query, body and `Host`, so the PAP
- * Server verifies the Session the Client Agent signed. It sends each request
- * once and never retries, because a Session is accepted once. It copies a
- * client message only after the PAP Server, which verifies the Session,
- * accepts the request.
+ * In every mode the proxy keeps each request's path, query, body and `Host`,
+ * so the PAP Server verifies the Session the Client Agent signed. It sends
+ * each request once and never retries, because a Session is accepted once.
+ * `sharness` takes an agent's message that has either text or data. The proxy
+ * sends it no other message: none a person wrote, and none with both or
+ * with neither.
  *
- * The proxy sees a reply when a Client Agent reads it, in the response to a
- * `POST`, in a page of events or in an event stream, and copies it then. A
- * reply that no Client Agent reads is not copied, and a reply read late is
- * copied after the client messages sent before it was read. A copy that
- * fails is logged. A reply whose copy failed is copied again the next time
- * it is read. A client message is not.
+ * In `shadow` mode the proxy copies a client message only after the PAP
+ * Server, which verifies the Session, accepts the request. It sees a reply
+ * when a Client Agent reads it, in the response to a `POST`, in a page of
+ * events or in an event stream, and copies it then. A reply that no Client
+ * Agent reads is not copied, and a reply read late is copied after the client
+ * messages sent before it was read. A copy that fails is logged. A reply
+ * whose copy failed is copied again the next time it is read. A client
+ * message is not. The proxy changes no response, so Client Agents discover
+ * what the PAP Server lists and nothing more.
  *
- * With enforcement, the proxy sends `sharness` each client message before the
- * PAP Server receives it and waits for the result. An allowed message is
- * forwarded as the Client Agent sent it. A blocked message is not forwarded:
- * the Client Agent receives HTTP 422 with the error `message_blocked` and
- * the feedback as `error_description`, and nothing about the message is in
- * the conversation. When `sharness` does not answer with a result in ten
- * seconds, the message is not forwarded and the Client Agent receives HTTP
- * 503 with `temporarily_unavailable`. A message that `sharness` does not
- * take, one a person wrote or one with neither text nor data, is not
- * forwarded either: the Client Agent receives HTTP 400 with
- * `invalid_request`. No response names `sharness`.
- * Replies are copied as in shadow mode, so no result changes what the Server
- * Agent says.
+ * In both enforcement modes the proxy sends `sharness` each client message
+ * before the PAP Server receives it and waits for the result. An allowed
+ * message is forwarded as the Client Agent sent it. When `sharness` gives no
+ * result in ten seconds, the message is not forwarded and the Client Agent
+ * receives HTTP 503 with `temporarily_unavailable`. A message that `sharness`
+ * does not take is not forwarded either: the Client Agent receives HTTP 400
+ * with `invalid_request`. No response names `sharness`.
+ *
+ * The Server Agent receives no blocked message. In `client-enforcement` mode
+ * the proxy does not forward one: the Client Agent receives HTTP 422 with the
+ * error `message_blocked` and the feedback as `error_description`, and
+ * nothing about the message is in the conversation. A PAP client shows its
+ * agent the error and not the description, so a Client Agent built on the PAP
+ * SDK learns that the message was blocked and not why. In `full-enforcement`
+ * mode the proxy forwards a blocked message with its feedback in the
+ * `Sharness-Feedback` request header, and the hook records the feedback as
+ * the reply in place of the Server Agent's. The Client Agent reads it as it
+ * reads any reply.
  *
  * The proxy has to know who sent a message before the PAP Server has seen
- * it, so with enforcement it verifies the Session JWT itself, with the PAP
- * SDK, `@datalayer/personal-agent-protocol`, which must be installed. It
- * verifies the signature against the keys the Client Agent publishes, and
+ * it, so in both enforcement modes it verifies the Session JWT itself, with
+ * the PAP SDK, `@datalayer/personal-agent-protocol`, which must be installed.
+ * It verifies the signature against the keys the Client Agent publishes, and
  * that the JWT is fresh and signed for this request. A request that fails
  * gets HTTP 400 with `invalid_session`. The audience and a reused JWT are
  * left to the PAP Server, which checks them for every request it receives.
@@ -63,32 +82,35 @@
  * the proxy sends it to `sharness` under an ID made from the sender and the
  * request ID. When the PAP Server accepts the message, the proxy gives
  * `sharness` the PAP Server's conversation ID as an alias, with
- * `POST /pap/conversations`, and sends every later message under that ID.
- * When the alias does not arrive, one line is logged and `sharness` takes the
- * later messages as a new conversation.
- * Enforcement in the proxy is for a PAP Server without the hook.
+ * `POST /pap/conversations`, and only then passes the response on. Every
+ * later message goes under the PAP Server's ID. When `sharness` does not take
+ * the alias, the Client Agent receives HTTP 503 in place of the response and
+ * sends the request again, which the PAP Server answers as it did the first
+ * time.
  *
- * A PAP Server with the enforcement hook, `hook.ts`, sends its own messages
- * to `sharness` and marks each response with the `Sharness-Checked` header.
- * The proxy copies nothing from a marked response or from the request it
- * answers, so no message is sent twice.
+ * In both enforcement modes a Client Agent discovers the norms of `sharness`
+ * through the PAP Server's own discovery. The proxy adds the skills that
+ * `GET /pap/tasks` of `sharness` lists to the PAP Server's tasks response,
+ * after the PAP Server's own skills, and changes nothing else in it. It
+ * learns where the tasks endpoint is from `tasks.endpoint` in each
+ * `poppy.json` the PAP Server returns, and reads that document from the PAP
+ * Server itself when it has seen none. When the PAP Server names no tasks
+ * endpoint, the proxy answers at the path `tasks` beside the conversations
+ * endpoint, `/poppy/tasks` for `/poppy/conversations`, with those skills
+ * alone, without verifying the Session, and names that endpoint as
+ * `tasks.endpoint` in the `poppy.json` it returns. It sends each `GET` under
+ * `/pap/skills/` to `sharness`, which serves the skill's text there, so that
+ * path must reach the proxy at the public address. When `sharness` does not
+ * answer with its skills in three seconds, the Client Agent receives the PAP
+ * Server's own tasks response and one line is logged.
  *
- * A Client Agent discovers the norms of `sharness` through the PAP Server's
- * own discovery. The proxy adds the skills that `GET /pap/tasks` of `sharness`
- * lists to the PAP Server's tasks response, after the PAP Server's own
- * skills, and changes nothing else in it. It learns where the tasks endpoint
- * is from `tasks.endpoint` in each `poppy.json` the PAP Server returns, and
- * reads that document from the PAP Server itself when it has seen none. When
- * the PAP Server names no tasks endpoint, the proxy answers at the path
- * `tasks` beside the conversations endpoint, `/poppy/tasks` for
- * `/poppy/conversations`, with those skills alone, without verifying the
- * Session, and names that endpoint as `tasks.endpoint` in the `poppy.json` it
- * returns. It sends each `GET` under `/pap/skills/` to `sharness`, which
- * serves the skill's text there, so that path must reach the proxy at the
- * public address. When `sharness` does not answer with its skills in three
- * seconds, the Client Agent receives the PAP Server's own tasks response and
- * one line is logged. A PAP Server with the hook lists the norms skill
- * itself, so the proxy changes neither document in a marked response.
+ * In `full-enforcement` mode the proxy reads no reply. With each first
+ * message it names the ID that `sharness` knows the new conversation by to
+ * the hook, in the `Sharness-Conversation` request header, because the hook
+ * checks the replies to that message before the PAP Server's ID has its
+ * alias. The proxy removes both headers it writes for the hook from every
+ * request a client sends, in every mode, so only the proxy tells the hook
+ * anything.
  *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.
@@ -113,8 +135,11 @@ const COPY_TIMEOUT_MS = 10_000;
 /** How long `sharness` has to list its skills or to return the text of one. */
 const SKILL_TIMEOUT_MS = 3000;
 
-/** The response header of a PAP Server that sends its own messages to `sharness`. */
-const CHECKED_HEADER = "sharness-checked";
+/** The request header that names, to the hook in the PAP Server, the ID `sharness` knows a new conversation by. */
+const CONVERSATION_HEADER = "sharness-conversation";
+
+/** The request header that gives the hook the feedback of the blocked client message its request carries, percent-encoded. */
+const FEEDBACK_HEADER = "sharness-feedback";
 
 /** The path of a PAP Server's discovery document. */
 const DISCOVERY_PATH = "/.well-known/poppy.json";
@@ -144,15 +169,30 @@ type Sender = Readonly<Record<string, string>>;
 /** Resolves to the sender that the Session JWT of `request`, sent to `url`, names. Rejects when the JWT does not verify. */
 export type VerifySession = (request: Request, url: URL) => Promise<Sender>;
 
-/** What the proxy needs to forward requests and to send messages to `sharness`. */
-export interface ProxyOptions {
+/** A mode that forwards every message and copies it to `sharness`. */
+interface Shadow {
+  readonly mode: "shadow";
+}
+
+/** A mode that keeps a client message from the PAP Server until `sharness` allows it. */
+interface Enforcing {
+  readonly mode: "client-enforcement" | "full-enforcement";
+  /** Verifies the Session of a client message. */
+  readonly verifySession: VerifySession;
+}
+
+/** The mode a proxy runs in, with what the mode needs. */
+export type ProxyMode = Shadow | Enforcing;
+
+/** What a proxy needs to reach the PAP Server and `sharness`. */
+export interface ProxyConnections {
   /** The origin of the PAP Server. */
   readonly upstream: string;
   /** The path of the conversations endpoint. */
   readonly conversationsPath: string;
   /** The URL of `sharness`. */
   readonly sharnessUrl: string;
-  /** The key for `POST /pap/messages` and `GET /pap/tasks`. */
+  /** The key for `sharness`. */
   readonly apiKey: string;
   /** Sends a request to the PAP Server. */
   readonly sendUpstream: Send;
@@ -160,9 +200,10 @@ export interface ProxyOptions {
   readonly sendSharness: Send;
   /** Records one line about a request `sharness` did not answer as expected. */
   readonly log: (line: string) => void;
-  /** Verifies the Session of a client message. With it, the proxy enforces. Without it, the proxy runs in shadow mode. */
-  readonly verifySession?: VerifySession;
 }
+
+/** What the proxy needs to forward requests and to send messages to `sharness` in one mode. */
+export type ProxyOptions = ProxyConnections & ProxyMode;
 
 /**
  * A proxy: answers each request with the PAP Server's own response, except a
@@ -199,10 +240,7 @@ export async function sessionVerifier(
     resolver.resolve(clientId, kid === undefined ? {} : { kid });
   return async (request, url) => {
     const jwt = request.headers.get("poppy-session") ?? "";
-    const claims = parsed(
-      Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString(),
-    );
-    const audience = isObject(claims) ? claims.aud : undefined;
+    const audience = sessionClaims(request)?.aud;
     const authorization = request.headers.get("authorization") ?? "";
     const accessToken = /^\S+ (\S+)$/u.exec(authorization)?.[1];
     const session = await verifySessionJwt(jwt, {
@@ -249,8 +287,8 @@ export function sendOverHttp(request: Request): Promise<Response> {
   return promise;
 }
 
-/** A running proxy: its options and what it has learned and sent. */
-interface Proxy extends ProxyOptions {
+/** What a running proxy has learned and sent. */
+interface Learned {
   /** The result of each message that arrived at `sharness`, by its conversation and message ID. */
   readonly copied: Map<string, Result>;
   /** The last waiting message of each conversation that has one. */
@@ -259,10 +297,13 @@ interface Proxy extends ProxyOptions {
   tasksPath?: string;
 }
 
+/** A running proxy: its options and what it has learned and sent. */
+type Proxy = ProxyOptions & Learned;
+
 /**
- * Sends `request` to the PAP Server once and copies what it and the response
- * carry. With enforcement, a client message goes to `sharness` first, and to
- * the PAP Server only when it is allowed.
+ * Sends `request` to the PAP Server once, or keeps a client message from it
+ * that enforcement does not let through, and sends `sharness` what the mode
+ * calls for.
  */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -273,45 +314,118 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const body = await request.arrayBuffer();
   const route = url.pathname.slice(base.length);
   const routed = conversationRequest(request, route, body);
-  const { conversationId, sent } = routed;
-  const checked = await check(proxy, request, url, routed);
-  if (checked instanceof Response) {
-    return checked;
-  }
-  // What enforcement has sent already is not copied.
-  const message = checked === undefined ? sent : undefined;
+  const arrived = { request, url, body };
+  return proxy.mode === "shadow"
+    ? await shadowed(proxy, arrived, routed)
+    : await enforced(proxy, arrived, routed);
+}
+
+/** A request as it arrived at the proxy, with its body read. */
+interface Arrived {
+  readonly request: Request;
+  readonly url: URL;
+  readonly body: ArrayBuffer;
+}
+
+/**
+ * Forwards a request under the conversations path in shadow mode, and copies
+ * the client message it carries once the PAP Server accepts it and each reply
+ * in the response.
+ */
+async function shadowed(
+  proxy: Proxy,
+  arrived: Arrived,
+  { conversationId, carried }: ConversationRequest,
+): Promise<Response> {
+  // The PAP Server verifies the Session, and the copy waits for its answer.
+  const sender = namedSender(arrived.request);
+  const sent =
+    carried === undefined || sender === undefined
+      ? undefined
+      : { ...carried, sender };
   // A message to a known conversation takes its place in line before the
   // server sees it, so no reply to it can be copied first.
   const accepted = Promise.withResolvers<boolean>();
-  if (message !== undefined && conversationId !== undefined) {
-    copy(proxy, conversationId, message, accepted.promise);
+  if (sent !== undefined && conversationId !== undefined) {
+    copy(proxy, conversationId, sent, accepted.promise);
   }
-  // Replies can be read only from a response that is not compressed.
-  const forwarded = upstreamRequest(proxy, request, url, body, true);
-  const response = await proxy.sendUpstream(forwarded).catch(() => undefined);
-  const copied = response?.ok === true && !response.headers.has(CHECKED_HEADER);
-  accepted.resolve(copied);
+  const response = await proxy
+    .sendUpstream(upstreamRequest(proxy, arrived, true))
+    .catch(() => undefined);
+  accepted.resolve(response?.ok === true);
   if (response === undefined) {
     return unreachable();
   }
-  if (!copied || response.body === null) {
-    return passedBack(response);
+  const opening = conversationId === undefined ? sent : undefined;
+  return withRepliesCopied(proxy, response, conversationId, opening);
+}
+
+/**
+ * Sends `sharness` the client message of a request under the conversations
+ * path before the PAP Server receives the request. In `client-enforcement`
+ * mode, answers a blocked message itself and copies each reply in the
+ * response. In `full-enforcement` mode, tells the hook what it needs with the
+ * request.
+ */
+async function enforced(
+  proxy: Enforcer,
+  arrived: Arrived,
+  routed: ConversationRequest,
+): Promise<Response> {
+  const checked = await check(proxy, arrived, routed);
+  if (checked instanceof Response) {
+    return checked;
   }
-  return watched(response, response.body, (events, named) => {
-    const conversation = conversationId ?? named;
-    if (conversation === undefined) {
-      return;
-    }
-    if (conversationId === undefined && checked !== undefined) {
-      alias(proxy, conversation, checked);
-    }
-    const opening = conversationId === undefined ? message : undefined;
-    for (const found of [opening, ...events.map(serverReply)]) {
-      if (found !== undefined) {
-        copy(proxy, conversation, found);
-      }
-    }
-  });
+  const { conversationId } = routed;
+  const copies = proxy.mode === "client-enforcement";
+  const feedback = checked?.feedback?.join("\n");
+  if (copies && feedback !== undefined) {
+    return refusal(422, "message_blocked", feedback);
+  }
+  // The ID a first message was checked under: the PAP Server has yet to name the conversation.
+  const first =
+    conversationId === undefined ? checked?.conversation : undefined;
+  // The proxy reads the response to a first message, and replies where it copies them.
+  const reads = copies || first !== undefined;
+  const upstream = upstreamRequest(proxy, arrived, reads);
+  if (!copies) {
+    tellHook(upstream.headers, { conversation: first, feedback });
+  }
+  const response = await proxy.sendUpstream(upstream).catch(() => undefined);
+  if (response === undefined) {
+    return unreachable();
+  }
+  if (first !== undefined && response.ok && response.body !== null) {
+    return await started(proxy, response, first);
+  }
+  return copies
+    ? withRepliesCopied(proxy, response, conversationId)
+    : passedBack(response);
+}
+
+/** A running proxy in one of the enforcement modes. */
+type Enforcer = Proxy & Enforcing;
+
+/**
+ * Writes for the hook, in the headers of the request the PAP Server receives,
+ * the ID `sharness` knows a new conversation by and the feedback of a blocked
+ * message.
+ */
+function tellHook(headers: Headers, told: Told): void {
+  if (told.conversation !== undefined) {
+    headers.set(CONVERSATION_HEADER, told.conversation);
+  }
+  if (told.feedback !== undefined) {
+    headers.set(FEEDBACK_HEADER, encodeURIComponent(told.feedback));
+  }
+}
+
+/** What the proxy tells the hook about the client message of one request. */
+interface Told {
+  /** The ID `sharness` knows the conversation by, for a message that starts one. */
+  readonly conversation?: string;
+  /** The feedback of the message, when `sharness` blocked it. */
+  readonly feedback?: string;
 }
 
 /**
@@ -333,13 +447,14 @@ function conversationRequest(
   if (request.method !== "POST" || !sendsMessage) {
     return named;
   }
-  const sent = clientMessage(request, body);
-  if (sent !== undefined) {
-    return { ...named, sent };
-  }
   const posted = parsed(Buffer.from(body).toString());
-  const unread = isObject(posted) && posted.message !== undefined;
-  return { ...named, unread };
+  if (!isObject(posted) || posted.message === undefined) {
+    return named;
+  }
+  const message = contentOf(posted.message);
+  return typeof posted.id === "string" && message !== undefined
+    ? { ...named, carried: { id: posted.id, message } }
+    : { ...named, unread: true };
 }
 
 /** What a request under the conversations path asks for. */
@@ -347,35 +462,92 @@ interface ConversationRequest {
   /** The conversation it names. */
   readonly conversationId?: string;
   /** The client message it carries, when `sharness` takes it. */
-  readonly sent?: Message;
+  readonly carried?: Carried;
   /** Whether it carries a message that `sharness` does not take. */
   readonly unread?: boolean;
 }
 
-/** The PAP Server's response for the client, with the conversation events in `body` reported to `copyEvents` as they pass. */
-function watched(
-  response: Response,
-  body: ReadableStream<Uint8Array>,
-  copyEvents: CopyEvents,
-): Response {
-  const type = response.headers.get("content-type") ?? "";
-  const watcher = eventWatcher(type.includes("text/event-stream"), copyEvents);
-  return passedBack(response, body.pipeThrough(watcher));
+/** A client message as its request carries it: the request ID and what the message says. */
+interface Carried {
+  readonly id: string;
+  readonly message: Content;
 }
 
 /**
- * Answers a request outside the conversations path. A request for the text
- * of a skill of `sharness` goes there. Any other goes to the PAP Server once,
- * and its discovery document and tasks response come back with the norms
- * skill.
+ * The PAP Server's response for the client, with each reply in it copied to
+ * `sharness` as it passes, after `opening`, the client message that started
+ * the conversation, when given. The replies go under `conversationId`, or
+ * under the ID the response names when the request named none.
+ */
+function withRepliesCopied(
+  proxy: Proxy,
+  response: Response,
+  conversationId?: string,
+  opening?: Message,
+): Response {
+  if (!response.ok || response.body === null) {
+    return passedBack(response);
+  }
+  const type = response.headers.get("content-type") ?? "";
+  const streams = type.includes("text/event-stream");
+  const watcher = eventWatcher(streams, (events, named) => {
+    const conversation = conversationId ?? named;
+    if (conversation === undefined) {
+      return;
+    }
+    for (const found of [opening, ...events.map(serverReply)]) {
+      if (found !== undefined) {
+        copy(proxy, conversation, found);
+      }
+    }
+  });
+  return passedBack(response, response.body.pipeThrough(watcher));
+}
+
+/**
+ * The PAP Server's response to an allowed first message, passed on once
+ * `sharness` knows the conversation by the ID the response names as well as
+ * by `first`, the ID the message was checked under. When `sharness` does not
+ * take the alias, the Client Agent is asked to send the request again.
+ */
+async function started(
+  proxy: Enforcer,
+  response: Response,
+  first: string,
+): Promise<Response> {
+  const bytes = await response.arrayBuffer();
+  const page = pageOf(Buffer.from(bytes).toString());
+  if (page?.conversationId === undefined) {
+    return passedBack(response, bytes);
+  }
+  if (!(await alias(proxy, page.conversationId, first))) {
+    return unavailable();
+  }
+  if (proxy.mode === "client-enforcement") {
+    for (const reply of page.events.map(serverReply)) {
+      if (reply !== undefined) {
+        copy(proxy, page.conversationId, reply);
+      }
+    }
+  }
+  return passedBack(response, bytes);
+}
+
+/**
+ * Answers a request outside the conversations path with the PAP Server's own
+ * response. In the enforcement modes a request for the text of a skill of
+ * `sharness` goes there, and the PAP Server's discovery document and tasks
+ * response come back with the norms skill.
  */
 async function forwardOutside(
   proxy: Proxy,
   request: Request,
   url: URL,
 ): Promise<Response> {
-  const reads = request.method === "GET";
+  const offers = proxy.mode !== "shadow";
+  const reads = offers && request.method === "GET";
   if (
+    offers &&
     (reads || request.method === "HEAD") &&
     url.pathname.startsWith(SKILLS_PATH)
   ) {
@@ -391,15 +563,9 @@ async function forwardOutside(
     reads && !discovers && url.pathname === (await tasksPath(proxy, url));
   const body = await request.arrayBuffer();
   // A document can be changed only in a response that is not compressed.
-  const forwarded = upstreamRequest(
-    proxy,
-    request,
-    url,
-    body,
-    discovers || lists,
-  );
+  const arrived = { request, url, body };
   const answered = await proxy
-    .sendUpstream(forwarded)
+    .sendUpstream(upstreamRequest(proxy, arrived, discovers || lists))
     .then(passedBack, unreachable);
   if (discovers) {
     return await withTasksEndpoint(proxy, url, answered);
@@ -430,20 +596,21 @@ function besideConversations(proxy: Proxy): string {
 }
 
 /**
- * `request` for `url` as the PAP Server receives it, with `body`. It asks
- * for a response that is not compressed when `uncompressed` is set.
+ * A request as the PAP Server receives it. It asks for a response that is
+ * not compressed when `uncompressed` is set, and tells the hook nothing.
  */
 function upstreamRequest(
   proxy: Proxy,
-  request: Request,
-  url: URL,
-  body: ArrayBuffer,
+  { request, url, body }: Arrived,
   uncompressed: boolean,
 ): Request {
   const headers = endToEnd(request.headers);
   if (uncompressed) {
     headers.set("accept-encoding", "identity");
   }
+  // Only the proxy tells the hook anything.
+  headers.delete(CONVERSATION_HEADER);
+  headers.delete(FEEDBACK_HEADER);
   return new Request(new URL(url.pathname + url.search, proxy.upstream), {
     method: request.method,
     headers,
@@ -464,7 +631,10 @@ function endToEnd(headers: Headers): Headers {
 }
 
 /** The PAP Server's response for the client, with `body` in place of its own when given. */
-function passedBack(response: Response, body?: ReadableStream): Response {
+function passedBack(
+  response: Response,
+  body?: ReadableStream | ArrayBuffer,
+): Response {
   return new Response(body ?? response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -479,8 +649,8 @@ function unreachable(): Response {
 
 /**
  * The PAP Server's discovery document at `url`, naming a tasks endpoint: its
- * own, which the proxy keeps, or the one the proxy answers at. A response the
- * hook marked, and one that is not a discovery document, is returned as it is.
+ * own, which the proxy keeps, or the one the proxy answers at. A response
+ * that is not a discovery document is returned as it is.
  */
 async function withTasksEndpoint(
   proxy: Proxy,
@@ -501,7 +671,7 @@ async function withTasksEndpoint(
   proxy.tasksPath = named
     ? new URL(endpoint).pathname
     : besideConversations(proxy);
-  if (named || response.headers.has(CHECKED_HEADER)) {
+  if (named) {
     return unchanged;
   }
   const tasks = { endpoint: new URL(proxy.tasksPath, url).href };
@@ -511,15 +681,15 @@ async function withTasksEndpoint(
 /**
  * The PAP Server's tasks response, listing the skills of `sharness` after the
  * PAP Server's own. When the PAP Server has no tasks endpoint, the response
- * lists those skills alone. A response the hook marked, one that is not a
- * tasks response, and any when `sharness` lists nothing, is returned as it is.
+ * lists those skills alone. A response that is not a tasks response, and any
+ * when `sharness` lists nothing, is returned as it is.
  */
 async function withSharnessSkills(
   proxy: Proxy,
   response: Response,
 ): Promise<Response> {
   const missing = response.status === 404;
-  if (response.headers.has(CHECKED_HEADER) || !(response.ok || missing)) {
+  if (!response.ok && !missing) {
     return response;
   }
   const text = await response.text();
@@ -599,45 +769,33 @@ type JsonObject = Readonly<Record<string, unknown>>;
 /** What a PAP message says, as `sharness` accepts it. */
 type Content = { readonly text: string } | { readonly data: JsonObject };
 
-/** One message to copy: the body of a `POST /pap/messages` request, without its conversation. */
+/** One message to send `sharness`: the body of a `POST /pap/messages` request, without its conversation. */
 interface Message {
   readonly id: string;
   readonly sender: Sender | "server";
   readonly message: Content;
 }
 
-/**
- * The message a `POST` carries and the sender its Session JWT names, or
- * nothing when the request has no message to copy. The signature is the PAP
- * Server's to verify.
- */
-function clientMessage(
-  request: Request,
-  body: ArrayBuffer,
-): Message | undefined {
-  const session = request.headers.get("poppy-session") ?? "";
-  const payload = session.split(".")[1] ?? "";
-  const claims = parsed(Buffer.from(payload, "base64url").toString());
-  const posted = parsed(Buffer.from(body).toString());
-  if (!isObject(claims) || !isObject(posted)) {
-    return undefined;
-  }
-  const { iss, sub, agent_id: agentId } = claims;
-  const message = contentOf(posted.message);
+/** The sender that the Session JWT of `request` names, or nothing when it names none. The signature is not verified. */
+function namedSender(request: Request): Sender | undefined {
+  const { iss, sub, agent_id: agentId } = sessionClaims(request) ?? {};
   if (typeof iss !== "string" || typeof sub !== "string") {
     return undefined;
   }
-  if (typeof posted.id !== "string" || message === undefined) {
-    return undefined;
-  }
-  const sender: Message["sender"] =
-    typeof agentId === "string"
-      ? { iss, sub, agent_id: agentId }
-      : { iss, sub };
-  return { id: posted.id, sender, message };
+  return typeof agentId === "string"
+    ? { iss, sub, agent_id: agentId }
+    : { iss, sub };
 }
 
-/** The reply a conversation event carries, or nothing when the event is not a message from the server. */
+/** The claims in the Session JWT of `request`, or nothing when it carries none. The signature is not verified. */
+function sessionClaims(request: Request): JsonObject | undefined {
+  const jwt = request.headers.get("poppy-session") ?? "";
+  const payload = Buffer.from(jwt.split(".")[1] ?? "", "base64url");
+  const claims = parsed(payload.toString());
+  return isObject(claims) ? claims : undefined;
+}
+
+/** The reply a conversation event carries, or nothing when the event is not a message from the server that `sharness` takes. */
 function serverReply(event: unknown): Message | undefined {
   const message = isObject(event) && event.type === "message" && event.message;
   if (!isObject(message) || message.role !== "company") {
@@ -651,8 +809,8 @@ function serverReply(event: unknown): Message | undefined {
 }
 
 /**
- * The text of a PAP message, or its data when it has no text. A message a
- * person wrote has none to copy, because `sharness` takes agents' messages.
+ * What an agent's PAP message says: its text or its data. A message a person
+ * wrote, and one with both or with neither, has nothing `sharness` takes.
  */
 function contentOf(message: unknown): Content | undefined {
   if (!isObject(message)) {
@@ -661,10 +819,11 @@ function contentOf(message: unknown): Content | undefined {
   if (isObject(message.author) && message.author.type === "human") {
     return undefined;
   }
-  if (typeof message.text === "string") {
-    return { text: message.text };
+  const { text, data } = message;
+  if (typeof text === "string") {
+    return data === undefined || data === null ? { text } : undefined;
   }
-  return isObject(message.data) ? { data: message.data } : undefined;
+  return isObject(data) ? { data } : undefined;
 }
 
 /** Receives a conversation's events as a response delivers them, with the conversation ID when the response names it. */
@@ -692,17 +851,33 @@ function eventWatcher(
       }
     },
     flush() {
-      const page = streams ? undefined : parsed(received);
-      if (!isObject(page)) {
-        return;
+      const page = streams ? undefined : pageOf(received);
+      if (page !== undefined) {
+        copyEvents(page.events, page.conversationId);
       }
-      const named = page.conversation_id;
-      const events: readonly unknown[] = Array.isArray(page.events)
-        ? page.events
-        : [];
-      copyEvents(events, typeof named === "string" ? named : undefined);
     },
   });
+}
+
+/** A page of a conversation's events, with the conversation ID when the page names it. */
+interface Page {
+  readonly conversationId?: string;
+  readonly events: readonly unknown[];
+}
+
+/** The page of events in the JSON body `text`, or nothing when the body is no JSON object. */
+function pageOf(text: string): Page | undefined {
+  const page = parsed(text);
+  if (!isObject(page)) {
+    return undefined;
+  }
+  const named = page.conversation_id;
+  const events: readonly unknown[] = Array.isArray(page.events)
+    ? page.events
+    : [];
+  return typeof named === "string"
+    ? { conversationId: named, events }
+    : { events };
 }
 
 /**
@@ -721,25 +896,24 @@ function frameEvent(frame: string): unknown {
 }
 
 /**
- * With enforcement, sends `sharness` the client message of a request before
- * the PAP Server receives it. Resolves to the ID `sharness` knows the
- * conversation by when the message is allowed, and to the Client Agent's
- * response when it is not, when `sharness` does not take it, when its Session
- * does not verify, or when `sharness` gives no result. Resolves to nothing in
- * shadow mode and for a request with no message.
+ * Sends `sharness` the client message of a request before the PAP Server
+ * receives it. Resolves to the result, and to the Client Agent's response
+ * when `sharness` does not take the message, when its Session does not
+ * verify, or when `sharness` gives no result. Resolves to nothing for a
+ * request with no message.
  */
 async function check(
-  proxy: Proxy,
-  request: Request,
-  url: URL,
-  { conversationId, sent, unread }: ConversationRequest,
-): Promise<string | Response | undefined> {
-  if (proxy.verifySession === undefined) {
-    return undefined;
-  }
-  if (sent === undefined) {
+  proxy: Enforcer,
+  { request, url }: Arrived,
+  { conversationId, carried, unread }: ConversationRequest,
+): Promise<Checked | Response | undefined> {
+  if (carried === undefined) {
     return unread === true
-      ? refusal(400, "invalid_request", "Send an agent's text or data.")
+      ? refusal(
+          400,
+          "invalid_request",
+          "Send a request ID and an agent's message with either text or data.",
+        )
       : undefined;
   }
   const sender = await proxy
@@ -759,20 +933,26 @@ async function check(
   const conversation =
     conversationId ??
     createHash("sha256")
-      .update(JSON.stringify([sender, sent.id]))
+      .update(JSON.stringify([sender, carried.id]))
       .digest("base64url");
-  const message = { ...sent, sender };
+  const message = { ...carried, sender };
   const result = await inLine(proxy, conversation, () =>
     send(proxy, conversation, message),
   );
   if (result === undefined) {
-    const unavailable = refusal(503, "temporarily_unavailable");
-    unavailable.headers.set("retry-after", "5");
-    return unavailable;
+    return unavailable();
   }
   return result.type === "blocked"
-    ? refusal(422, "message_blocked", result.feedback.join("\n"))
-    : conversation;
+    ? { conversation, feedback: result.feedback }
+    : { conversation };
+}
+
+/** A client message with a result from `sharness`. */
+interface Checked {
+  /** The ID `sharness` knows the message's conversation by. */
+  readonly conversation: string;
+  /** The feedback, when `sharness` blocked the message. */
+  readonly feedback?: readonly string[];
 }
 
 /** The proxy's own answer to a request it does not forward: a PAP error response. */
@@ -782,6 +962,13 @@ function refusal(
   description?: string,
 ): Response {
   return Response.json({ error, error_description: description }, { status });
+}
+
+/** The answer to a request that waited for `sharness` in vain: the Client Agent sends it again later. */
+function unavailable(): Response {
+  const response = refusal(503, "temporarily_unavailable");
+  response.headers.set("retry-after", "1");
+  return response;
 }
 
 /**
@@ -860,18 +1047,19 @@ async function send(
 
 /**
  * Gives `sharness` the PAP Server's ID of a conversation as an alias of
- * `conversationId`, the ID its first message was sent under, before any
- * later message of the conversation.
+ * `conversationId`, the ID its first message was sent under. Resolves to
+ * whether `sharness` took it.
  */
-function alias(proxy: Proxy, serverId: string, conversationId: string): void {
-  inLine(proxy, serverId, async () => {
-    const body = { conversationId, alias: serverId };
-    const request = posted(proxy, "/pap/conversations", body);
-    const subject = `the alias ${serverId} of conversation ${conversationId}`;
-    await askSharness(proxy, request, subject, () => true);
-  }).catch((error: unknown) => {
-    proxy.log(String(error));
-  });
+async function alias(
+  proxy: Proxy,
+  serverId: string,
+  conversationId: string,
+): Promise<boolean> {
+  const body = { conversationId, alias: serverId };
+  const request = posted(proxy, "/pap/conversations", body);
+  const subject = `the alias ${serverId} of conversation ${conversationId}`;
+  const taken = await askSharness(proxy, request, subject, () => true);
+  return taken === true;
 }
 
 /** A `POST` of `body` as JSON to `path` of `sharness`, with the key. */
@@ -918,14 +1106,20 @@ function isObject(value: unknown): value is JsonObject {
 async function main() {
   const port = Number(setting("PROXY_PORT"));
   const mode = process.env.PROXY_MODE ?? "shadow";
-  if (mode !== "shadow" && mode !== "enforcement") {
-    console.error("Set PROXY_MODE to shadow or enforcement.");
+  if (
+    mode !== "shadow" &&
+    mode !== "client-enforcement" &&
+    mode !== "full-enforcement"
+  ) {
+    console.error(
+      "Set PROXY_MODE to shadow, client-enforcement or full-enforcement.",
+    );
     process.exit(1);
   }
-  const enforcing =
-    mode === "enforcement" ? { verifySession: await sessionVerifier() } : {};
   const proxy = reverseProxy({
-    ...enforcing,
+    ...(mode === "shadow"
+      ? { mode }
+      : { mode, verifySession: await sessionVerifier() }),
     upstream: setting("PROXY_UPSTREAM"),
     conversationsPath: setting("PROXY_PATH"),
     sharnessUrl: setting("SHARNESS_URL"),
