@@ -83,13 +83,7 @@ sequenceDiagram
     end
 ```
 
-If the firewall blocks a message from the Client Agent, Social Harness starts a conversation if needed and replies on the Server Agent’s behalf with the blocking rule’s feedback. The firewall uses `say` for this reply even if the server does not publish the `message` norm. The Server Agent never receives the blocked message, so cannot be influenced by it.
-
-If the firewall blocks a message from the Server Agent, Social Harness returns an error with feedback to the Server Agent. The Client Agent sees neither the message nor the feedback.
-
-If an internal error prevents the check from completing, Social Harness tells the sender “service temporarily unavailable” and asks them to retry.
-
-Social Harness MAY accept free text from either agent only when the server has configured the [built-in `message` norm](./concepts/norms.md#built-in-message-norm). The adapter supplies `norm` and `type` on the sender’s behalf, mapping the text to a `say` message under that norm.
+[Firewall](./concepts/firewall.md) describes what each agent sees when a message is blocked.
 
 ## Monitoring
 
