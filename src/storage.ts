@@ -49,9 +49,6 @@ type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 const DATABASE_UNAVAILABLE =
   "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
 
-/** How long a subscriber waits before it reads again without being told of new events, for those another process saved. */
-const SUBSCRIBE_PAUSE = "1 second";
-
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
 
@@ -105,14 +102,15 @@ export type Cursor = typeof Cursor.Type;
 /** The cursor before the first event. */
 export const START_CURSOR = Cursor.make("0");
 
-const decodeNamedMessageEvent = Schema.decodeUnknown(
-  Schema.NullOr(
-    Schema.Struct({
-      ...ConversationMessageEvent.fields,
-      cursor: Cursor,
-    }),
+/** What the store adds to each event it returns. */
+const StoredFields = Schema.Struct({
+  cursor: Cursor,
+  /** The message event that the event names in its `msgId`, if it names one. */
+  messageEvent: Schema.optionalWith(
+    Schema.Struct({ ...ConversationMessageEvent.fields, cursor: Cursor }),
+    { nullable: true },
   ),
-);
+});
 
 /**
  * Keeps events of every type in one ordered list.
@@ -125,31 +123,18 @@ export interface EventStore {
     events: readonly BaseEvent[],
   ) => Effect.Effect<void, SqlError.SqlError>;
 
-  /** Returns a page of the matching events after the cursor. A filter on types returns events of those types. */
-  readonly readPage: {
-    <T extends keyof EventTypes>(
-      params: StoreReadEventsParams & TypesFilter<T>,
-    ): Effect.Effect<Page<StoredEvent<EventTypes[T]>>, StoreReadError>;
-    (
-      params?: StoreReadEventsParams,
-    ): Effect.Effect<Page<StoredEvent>, StoreReadError>;
-  };
+  /** Returns a page of the matching events after the cursor. */
+  readonly readPage: <T extends keyof EventTypes>(
+    params: StoreReadEventsParams<T>,
+  ) => Effect.Effect<Page<StoredEvent<T>>, StoreReadError>;
 
-  /** Streams the matching events after the cursor, then each new one as it is saved. A filter on types returns events of those types. */
-  readonly subscribe: {
-    <T extends keyof EventTypes>(
-      params: StoreSubscribeParams & TypesFilter<T>,
-    ): Stream.Stream<StoredEvent<EventTypes[T]>, StoreReadError>;
-    (params?: StoreSubscribeParams): Stream.Stream<StoredEvent, StoreReadError>;
-  };
+  /** Streams the matching events after the cursor, then each new one as it is saved. */
+  readonly subscribe: <T extends keyof EventTypes>(
+    params: StoreSubscribeParams<T>,
+  ) => Stream.Stream<StoredEvent<T>, StoreReadError>;
 
   /** The cursor of the last event, or "0" in an empty store. */
   readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
-}
-
-/** A filter that names event types. */
-interface TypesFilter<T extends keyof EventTypes> {
-  readonly filter: { readonly types: readonly T[] };
 }
 
 /** @category Event store */
@@ -163,14 +148,12 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
 export type WithCursor<T> = T & { readonly cursor: Cursor };
 
 /**
- * An event as the store returns it. An event with a `msgId` also carries the
- * message event it names.
+ * An event of one of the types `T`, as the store returns it.
  *
  * @category Event store
  */
-export type StoredEvent<A extends BaseEvent = BaseEvent> = WithCursor<A> & {
-  readonly messageEvent?: WithCursor<ConversationMessageEvent>;
-};
+export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
+  typeof StoredFields.Type;
 
 /**
  * The cursor resumes after the last entry, including at the end of the list.
@@ -217,34 +200,34 @@ export const createEventStore = Effect.fn("createEventStore")(function* (
 
   const store: EventStore = {
     append: (events) => append(sql, context, events),
-    readPage: pageReader(context),
-    subscribe: subscriber(context),
+    readPage: (params) => readPage(context, params),
+    subscribe: (params) => subscribe(context, params),
     lastCursor: lastCursor(db),
   };
   return store;
 });
 
 /**
- * Which events a subscription returns.
- *
- * @category Event store
- */
-interface StoreSubscribeParams {
-  readonly filter?: EventFilter;
-  /** Returns only events after this cursor. Omit to start at the beginning. */
-  readonly cursor?: Cursor;
-}
-
-/**
  * Which events a read or a subscription returns.
  *
  * @category Event store
  */
-interface EventFilter {
-  /** Events of any of these registered types. Omit for every event. */
-  readonly types?: ReadonlyArray<keyof EventTypes>;
+interface EventFilter<T extends keyof EventTypes> {
+  /** Events of any of these registered types. */
+  readonly types: readonly T[];
   /** Events of this conversation. Omit for every conversation. */
   readonly conversationId?: ConversationId;
+}
+
+/**
+ * Which events a subscription returns.
+ *
+ * @category Event store
+ */
+interface StoreSubscribeParams<T extends keyof EventTypes> {
+  readonly filter: EventFilter<T>;
+  /** Returns only events after this cursor. Omit to start at the beginning. */
+  readonly cursor?: Cursor;
 }
 
 /**
@@ -252,7 +235,8 @@ interface EventFilter {
  *
  * @category Event store
  */
-interface StoreReadEventsParams extends StoreSubscribeParams {
+interface StoreReadEventsParams<T extends keyof EventTypes>
+  extends StoreSubscribeParams<T> {
   /** Returns only the events of this Client Agent's conversations. */
   readonly client?: AgentCard;
 }
@@ -302,43 +286,26 @@ interface StoreContext {
   readonly appended: PubSub.PubSub<undefined>;
 }
 
-/** Returns the store's `readPage`. */
-function pageReader({ db, registry }: StoreContext): EventStore["readPage"] {
-  function readPage<T extends keyof EventTypes>(
-    params: StoreReadEventsParams & TypesFilter<T>,
-  ): Effect.Effect<Page<StoredEvent<EventTypes[T]>>, StoreReadError>;
-  function readPage(
-    params?: StoreReadEventsParams,
-  ): Effect.Effect<Page<StoredEvent>, StoreReadError>;
-  function readPage(params: StoreReadEventsParams = {}) {
-    const types = params.filter?.types;
-    if (types === undefined) {
-      return readPageOf(db, Schema.typeSchema(BaseEvent), params);
-    }
-    return Effect.gen(function* () {
-      // The server registers every event type before it starts a reader.
-      const schemas = yield* Effect.orDie(
-        Effect.all(types.map(registry.lookup)),
-      );
-      return yield* readPageOf(db, Schema.Union(...schemas), params);
-    });
-  }
-  return readPage;
-}
-
-/** Reads the page of matching events that follows a cursor, each checked against the schema. */
-const readPageOf = Effect.fn("readEventPage")(function* <A extends BaseEvent>(
-  db: Database,
-  schema: Schema.Schema<A>,
-  { filter = {}, client, cursor = START_CURSOR }: StoreReadEventsParams,
+/** Reads the page of matching events that follows a cursor. */
+const readPage = Effect.fn("readEventPage")(function* <
+  T extends keyof EventTypes,
+>(
+  { db, registry }: StoreContext,
+  { filter, client, cursor = START_CURSOR }: StoreReadEventsParams<T>,
 ) {
   const { types, conversationId } = filter;
-  const conditions: SQL[] = [gt(events.position, BigInt(cursor))];
+  // The server registers every event type before it starts a reader.
+  const schemas = yield* Effect.orDie(Effect.all(types.map(registry.lookup)));
+  const stored = Schema.extend(Schema.Union(...schemas), StoredFields);
+  const decodeEvent = Schema.decodeUnknown(stored, {
+    onExcessProperty: "preserve",
+  });
+  const conditions: SQL[] = [
+    gt(events.position, BigInt(cursor)),
+    inArray(expression`${events.payload} ->> 'type'`, types),
+  ];
   if (conversationId !== undefined) {
     conditions.push(eq(events.conversationId, conversationId));
-  }
-  if (types !== undefined) {
-    conditions.push(inArray(expression`${events.payload} ->> 'type'`, types));
   }
   if (client !== undefined) {
     const owner = clientOf(db);
@@ -359,56 +326,41 @@ const readPageOf = Effect.fn("readEventPage")(function* <A extends BaseEvent>(
     .where(and(...conditions))
     .orderBy(events.position)
     .limit(PAGE_SIZE + 1);
-  const checkEvent = Schema.validate(schema, { onExcessProperty: "preserve" });
-  const entries: Array<StoredEvent<A>> = [];
+  const entries: Array<StoredEvent<T>> = [];
   for (const row of rows.slice(0, PAGE_SIZE)) {
-    const messageEvent = yield* decodeNamedMessageEvent(row.messageEvent);
-    const event = yield* checkEvent({
+    const event = yield* decodeEvent({
       ...row.payload,
       conversationId: row.conversationId,
       timestamp: row.timestamp,
+      cursor: String(row.position),
+      messageEvent: row.messageEvent,
     });
-    entries.push({
-      ...event,
-      cursor: Cursor.make(String(row.position)),
-      ...(messageEvent === null ? {} : { messageEvent }),
-    });
+    entries.push(event);
   }
   const last = entries.at(-1)?.cursor ?? cursor;
   return { entries, cursor: last, hasMore: rows.length > PAGE_SIZE };
 });
 
-/** Returns the store's `subscribe`. */
-function subscriber(context: StoreContext): EventStore["subscribe"] {
-  const readPage = pageReader(context);
-  function subscribe<T extends keyof EventTypes>(
-    params: StoreSubscribeParams & TypesFilter<T>,
-  ): Stream.Stream<StoredEvent<EventTypes[T]>, StoreReadError>;
-  function subscribe(
-    params?: StoreSubscribeParams,
-  ): Stream.Stream<StoredEvent, StoreReadError>;
-  function subscribe({
-    filter,
-    cursor: start = START_CURSOR,
-  }: StoreSubscribeParams = {}) {
-    const subscribing = Effect.gen(function* () {
-      const wakeUps = yield* PubSub.subscribe(context.appended);
-      let cursor = start;
-      const nextEvents = Effect.gen(function* () {
-        for (;;) {
-          const page = yield* readPage({ filter, cursor });
-          cursor = page.cursor;
-          if (page.entries.length > 0) {
-            return Chunk.fromIterable(page.entries);
-          }
-          yield* Effect.timeoutOption(Queue.take(wakeUps), SUBSCRIBE_PAUSE);
+function subscribe<T extends keyof EventTypes>(
+  context: StoreContext,
+  { filter, cursor: start = START_CURSOR }: StoreSubscribeParams<T>,
+) {
+  const subscribing = Effect.gen(function* () {
+    const wakeUps = yield* PubSub.subscribe(context.appended);
+    let cursor = start;
+    const nextEvents = Effect.gen(function* () {
+      for (;;) {
+        const page = yield* readPage(context, { filter, cursor });
+        cursor = page.cursor;
+        if (page.entries.length > 0) {
+          return Chunk.fromIterable(page.entries);
         }
-      });
-      return Stream.repeatEffectChunk(nextEvents);
+        yield* Queue.take(wakeUps);
+      }
     });
-    return Stream.unwrapScoped(subscribing);
-  }
-  return subscribe;
+    return Stream.repeatEffectChunk(nextEvents);
+  });
+  return Stream.unwrapScoped(subscribing);
 }
 
 /** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */

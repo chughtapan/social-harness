@@ -24,7 +24,6 @@ import {
   firewall,
   type FirewallBlockedEvent,
   type FirewallRule,
-  isFirewallEvent,
 } from "./firewall.js";
 import {
   type ConversationId,
@@ -91,10 +90,11 @@ export const ConversationEvent = Schema.Union(
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
-/** A closed event ends the conversation for both participants. */
-const isClosedEvent = Schema.is(ConversationClosedEvent);
+/** The event types that show an agent something. */
+const VISIBLE_TYPES = ["closed", "allowed", "blocked"] as const;
 
-const isMessage = Schema.is(ConversationMessageEvent);
+/** The event types that change a conversation's state. */
+const STATE_TYPES = ["message", "closed", "allowed"] as const;
 
 /**
  * The shared conversation operations used by both adapters.
@@ -333,7 +333,7 @@ const readEvents = Effect.fn("readEvents")(function* (
     return page;
   }
 
-  const filter = { conversationId };
+  const filter = { types: VISIBLE_TYPES, conversationId };
   const waitForEvents = Effect.gen(function* () {
     while (page.entries.length === 0) {
       const later = context.store.subscribe({ filter, cursor: page.cursor });
@@ -366,7 +366,7 @@ const readPage = Effect.fn("readPage")(function* (
   let next = cursor;
   for (;;) {
     const page = yield* store.readPage({
-      filter: { conversationId },
+      filter: { types: VISIBLE_TYPES, conversationId },
       client,
       cursor: next,
     });
@@ -397,14 +397,14 @@ function laterOf(one: Cursor, other: Cursor) {
 /** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
 function eventsFor(
   reader: Participant,
-  event: StoredEvent,
+  event: StoredEvent<(typeof VISIBLE_TYPES)[number]>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  if (isClosedEvent(event)) {
+  if (event.type === "closed") {
     return [event];
   }
 
   const { messageEvent } = event;
-  if (!isFirewallEvent(event) || messageEvent === undefined) {
+  if (messageEvent === undefined) {
     return [];
   }
   if (event.type === "allowed") {
@@ -481,18 +481,19 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let { cursor, client, closed, awaitingReply } = previous;
   let page;
   do {
-    page = yield* store.readPage({ filter: { conversationId }, cursor });
+    const filter = { types: STATE_TYPES, conversationId };
+    page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
-      if (isClosedEvent(event)) {
+      if (event.type === "closed") {
         closed = true;
         awaitingReply = false;
         activeInstances.clear();
       }
-      if (isMessage(event) && event.message.sender !== "server") {
+      if (event.type === "message" && event.message.sender !== "server") {
         client ??= event.message.sender;
       }
       const { messageEvent } = event;
-      if (isFirewallEvent(event) && event.type === "allowed" && messageEvent) {
+      if (event.type === "allowed" && messageEvent) {
         awaitingReply = messageEvent.message.sender !== "server";
         applyMessage(norms, activeInstances, messageEvent);
       }

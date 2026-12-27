@@ -23,13 +23,16 @@ import {
   Stream,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { EventRegistry, EventTypes } from "../events.js";
+import type { EventRegistry } from "../events.js";
 import type { Cursor, EventStore, StoredEvent } from "../storage.js";
-import type { TypeInferenceConfig } from "./type-inference.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
 import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
+import {
+  InferredTypesEvent,
+  type TypeInferenceConfig,
+} from "./type-inference.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
 export { type SignatureConfig, signatureConfig } from "./signatures.js";
@@ -109,9 +112,12 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
 });
 
 /** Registers the alert event. */
-export function registerMonitoringEvents(registry: EventRegistry) {
-  return registry.register("alert", MonitoringAlertEvent);
-}
+export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
+  function* (registry: EventRegistry) {
+    yield* registry.register("alert", MonitoringAlertEvent);
+    yield* registry.register("inferred-types", InferredTypesEvent);
+  },
+);
 
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
@@ -137,7 +143,7 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   const filter = { types: ["allowed", "blocked"] } as const;
   let cursor: Cursor | undefined;
   const observe = Effect.fnUntraced(function* (
-    event: StoredEvent<EventTypes["allowed" | "blocked"]>,
+    event: StoredEvent<"allowed" | "blocked">,
   ) {
     cursor = event.cursor;
     const { messageEvent } = event;

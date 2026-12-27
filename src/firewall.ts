@@ -82,11 +82,6 @@ declare module "./events.js" {
  */
 export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
-/** Whether an event read from the store records the result of a check. */
-export const isFirewallEvent = Schema.is(
-  Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
-);
-
 /** Creates the event that records the result of checking a message. */
 export function createFirewallEvent(
   result: FirewallResult,

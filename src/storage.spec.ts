@@ -21,12 +21,23 @@ import { createEventStore, type Cursor, PAGE_SIZE } from "./storage.js";
 const conversationId = fc
   .constantFrom("one", "two")
   .map((id) => ConversationId.make(id));
-const event = fc.record({
-  type: fc.constantFrom("message", "another"),
-  conversationId,
-  timestamp: fc.nat(),
-  extra: fc.record({ text: fc.string(), list: fc.array(fc.nat()) }),
-});
+const event = fc
+  .record({
+    conversationId,
+    timestamp: fc.nat(),
+    msgId: fc.string({ minLength: 1 }).map((id) => MsgId.make(id)),
+    feedback: fc.option(fc.array(fc.string()), { nil: undefined }),
+  })
+  .map(({ feedback, ...checked }) =>
+    createFirewallEvent(
+      feedback === undefined
+        ? { type: "allowed" }
+        : { type: "blocked", feedback },
+      checked,
+    ),
+  );
+const types = ["allowed", "blocked"] as const;
+
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
   fc.record({
@@ -42,13 +53,10 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const open = createEventStore(createEventRegistry()).pipe(
-        Effect.provideService(SqlClient.SqlClient, sql),
-      );
-      const store = yield* open;
+      const store = yield* openStore(sql);
       const saved: BaseEvent[] = [];
       for (const { events, fails } of appended) {
-        const unstorable = { type: "x", conversationId: id, timestamp: 1e30 };
+        const unstorable = { ...last, conversationId: id, timestamp: 1e30 };
         const result = yield* Effect.exit(
           store.append(fails ? [...events, unstorable] : events),
         );
@@ -61,7 +69,7 @@ it.prop(
         yield* store.append(rest);
         saved.push(...rest);
       }
-      const reopened = yield* open;
+      const reopened = yield* openStore(sql);
       for (const [filter, expected] of [
         [undefined, saved],
         [id, saved.filter((each) => each.conversationId === id)],
@@ -70,7 +78,7 @@ it.prop(
         let cursor: Cursor | undefined;
         do {
           const page = yield* reopened.readPage({
-            filter: { conversationId: filter },
+            filter: { types, conversationId: filter },
             cursor,
           });
           read.push(...page.entries.map(Struct.omit("cursor")));
@@ -94,15 +102,16 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* createEventStore(createEventRegistry()).pipe(
-        Effect.provideService(SqlClient.SqlClient, sql),
-      );
+      const store = yield* openStore(sql);
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
-        let page = yield* store.readPage();
+        let page = yield* store.readPage({ filter: { types } });
         let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
-          page = yield* store.readPage({ cursor: page.cursor });
+          page = yield* store.readPage({
+            filter: { types },
+            cursor: page.cursor,
+          });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
         }
         return { ...page, entries };
@@ -125,27 +134,36 @@ it.prop(
 it("streams to a subscriber the events of the types it names, those stored before it subscribed and those stored after", () =>
   Effect.gen(function* () {
     const { sql } = yield* openTestDatabase();
-    const registry = createEventRegistry();
-    yield* registerFirewallEvents(registry);
-    const store = yield* createEventStore(registry).pipe(
-      Effect.provideService(SqlClient.SqlClient, sql),
-    );
+    const store = yield* openStore(sql);
     const base = { conversationId: ConversationId.make("one"), timestamp: 1 };
     const allowed = (id: string) =>
       createFirewallEvent(
         { type: "allowed" },
         { ...base, msgId: MsgId.make(id) },
       );
-    const other = { ...base, type: "another" };
+    const blocked = createFirewallEvent(
+      { type: "blocked", feedback: [] },
+      { ...base, msgId: MsgId.make("blocked") },
+    );
 
-    yield* store.append([other, allowed("before")]);
+    yield* store.append([blocked, allowed("before")]);
     const filter = { types: ["allowed"] } as const;
     const firstTwo = Stream.runCollect(
       Stream.take(store.subscribe({ filter }), 2),
     );
     const subscribed = yield* Effect.fork(firstTwo);
-    yield* store.append([other, allowed("after")]);
+    yield* store.append([blocked, allowed("after")]);
 
     const received = Chunk.toReadonlyArray(yield* Fiber.join(subscribed));
     expect(received.map((event) => event.msgId)).toEqual(["before", "after"]);
   }));
+
+function openStore(sql: SqlClient.SqlClient) {
+  return Effect.gen(function* () {
+    const registry = createEventRegistry();
+    yield* registerFirewallEvents(registry);
+    return yield* createEventStore(registry).pipe(
+      Effect.provideService(SqlClient.SqlClient, sql),
+    );
+  });
+}

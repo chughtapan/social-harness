@@ -26,6 +26,7 @@ import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import { createEventStore, type EventStore } from "../storage.js";
 import {
+  registerMonitoringEvents,
   signatureConfig,
   startMonitoring,
   type TypeInferenceConfig,
@@ -73,6 +74,7 @@ const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
   const registry = createEventRegistry();
   yield* registerFirewallEvents(registry);
+  yield* registerMonitoringEvents(registry);
   const store = yield* createEventStore(registry).pipe(
     Effect.provideService(SqlClient.SqlClient, sql),
   );

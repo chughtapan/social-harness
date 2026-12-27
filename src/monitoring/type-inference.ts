@@ -16,7 +16,9 @@ import { BaseEvent, type EventTypes } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
-const InferredTypesEvent = Schema.Struct({
+/** The message types monitoring inferred for one `say`. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+export const InferredTypesEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("inferred-types"),
   msgId: MsgId,
@@ -25,7 +27,18 @@ const InferredTypesEvent = Schema.Struct({
   messageTypes: Schema.Array(MessageTypeRef),
 });
 
-const isInferredTypes = Schema.is(InferredTypesEvent);
+declare module "../events.js" {
+  interface EventTypes {
+    readonly "inferred-types": typeof InferredTypesEvent.Type;
+  }
+}
+
+/** The event types monitoring reads of a conversation. */
+const CONVERSATION_TYPES = ["allowed", "inferred-types"] as const;
+
+type ConversationEvents = ReadonlyArray<
+  StoredEvent<(typeof CONVERSATION_TYPES)[number]>
+>;
 
 /**
  * The types stored for a delivered `say`, and nothing for any other message.
@@ -70,10 +83,11 @@ const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
 ) {
-  const events: StoredEvent[] = [];
+  const events: Array<ConversationEvents[number]> = [];
   let cursor: Cursor | undefined;
   for (;;) {
-    const page = yield* store.readPage({ filter: { conversationId }, cursor });
+    const filter = { types: CONVERSATION_TYPES, conversationId };
+    const page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {
       return events;
@@ -83,9 +97,9 @@ const readConversation = Effect.fnUntraced(function* (
 });
 
 /** The types first stored for the message at the cursor, if any are. */
-function storedTypes(events: readonly StoredEvent[], messageCursor: Cursor) {
+function storedTypes(events: ConversationEvents, messageCursor: Cursor) {
   return events
-    .filter((event) => isInferredTypes(event))
+    .filter((event) => event.type === "inferred-types")
     .find((event) => event.messageCursor === messageCursor)?.messageTypes;
 }
 
@@ -94,7 +108,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
   { conversationId, msgId, messageEvent }: CheckedMessage,
-  events: readonly StoredEvent[],
+  events: ConversationEvents,
 ) {
   const messageTypes = yield* askMessageTypes(inference, messageEvent, events);
   const timestamp = yield* Clock.currentTimeMillis;
@@ -119,7 +133,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 function askMessageTypes(
   inference: TypeInference,
   { message, cursor }: CheckedMessage["messageEvent"],
-  events: readonly StoredEvent[],
+  events: ConversationEvents,
 ) {
   return Effect.gen(function* () {
     const { provider, norms, minimumProbability } = inference;
@@ -153,7 +167,7 @@ function askMessageTypes(
 }
 
 /** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
-function conversationThrough(events: readonly StoredEvent[], last: Cursor) {
+function conversationThrough(events: ConversationEvents, last: Cursor) {
   const delivered = events.flatMap(({ type, messageEvent }) =>
     type === "allowed" && messageEvent ? [messageEvent] : [],
   );
