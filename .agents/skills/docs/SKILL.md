@@ -83,12 +83,17 @@ the signature proves. A notification needs to say whether it carries work or
 tells its subscriber to read saved work. Describe permissions by current
 authority, not by an object's origin or who used to control it.
 
-Document implementation only when the explanation adds something a reader
-cannot obtain from clear code. Implementation comments explain what the code
-leaves unclear, such as a non-obvious invariant, in present tense.
+Read the code once with comments hidden. Assume the reader knows the README,
+has followed the parent and local `index.ts` files, and can inspect callers
+and callees. Restore only what the reader still needs from this module.
+Check generated Reference pages separately. Readers there see the signature
+without the implementation.
+
+Explain non-obvious invariants in the present tense.
 Bugfix rationale, investigation outcomes, failed approaches, and change
-history belong in issues, PR descriptions, and commit messages. Remove file tours,
-dependency inventories, and narration of control flow during simplification.
+history belong in issues, PR descriptions, and commit messages. Cut file tours,
+inventories and narration. Flag exceptions that contradict the contract
+instead of explaining them away.
 
 ## Compose for the reader
 
@@ -174,7 +179,10 @@ the paper's goals and the guarantees the implementation currently provides.
 
 - Name the actor and use an active verb: “`sharness` refuses an expired token.”
   Address readers as “you” when giving instructions.
-- State the behavior directly. Remove catalogues of rejected designs and
+- State the behavior directly. Replace “What the server needs” with the
+  requirement itself. In specifications, use MUST for requirements, SHOULD
+  for recommendations and MAY for permissions.
+- Remove catalogues of rejected designs and
   rhetorical contrasts such as “not X, not Y, but Z.” Retain a precise
   exclusion when it defines a security boundary or rejected input.
 - Remove stock transitions, self-praise, inflated claims, vague qualifiers,
