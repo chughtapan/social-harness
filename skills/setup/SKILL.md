@@ -15,11 +15,11 @@ Use the [Social Harness checkout](https://github.com/chughtapan/social-harness)
 for the linked documentation, examples and build files. If you started
 from an installed package, use its matching revision.
 
-- **Demo** — Follow [Show the owner how it works](sections/demo.md).
-- **Verify an existing deployment** — [Survey](#1-survey) it, run the
-  applicable [checks](#5-test) and [report](#6-report) the results. Skip
-  comparisons without a baseline. Leave the configuration unchanged.
-- **Connect or change modes** — Start with the survey and reuse what works.
+- For a demo, follow [Show the owner how it works](sections/demo.md).
+- To verify a deployment, [survey](#1-survey) it, run the applicable
+  [checks](#5-test) and [report](#6-report) the results. Skip comparisons
+  without a baseline. Leave the configuration unchanged.
+- To connect an agent or change modes, start with the survey.
 
 ## Inputs
 

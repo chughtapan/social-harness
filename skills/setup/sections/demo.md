@@ -27,8 +27,7 @@ For [text rules](norms.md#text-rules), set the owner’s Jev key. Without a
 key, remove the provider settings. For a demo only, you can also remove
 the descriptions on string, list and record fields from the scratch copies.
 Tell the owner which checks this omits. For enforcement, keep the norms
-intact. The firewall blocks messages that require a provider when none is
-configured.
+intact.
 
 From the scratch directory, start the server with the path to your build.
 

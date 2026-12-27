@@ -77,7 +77,7 @@ const papClientAgentsEnvironment = Config.all({
 
 /**
  * The `pap-client-agents` adapter requires a public URL and a company
- * identifier. The Server Agent connects over MCP.
+ * identifier.
  *
  * @category PAP variables
  */
@@ -86,18 +86,13 @@ type PapClientAgentsVariables = Config.Config.Success<
 >;
 
 const papEnvironment = Config.all({
-  /** Send this key as a bearer token to submit messages, register aliases or list tasks. */
+  /** The `pap` adapter requires this bearer token. */
   SHARNESS_PAP_API_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
   ),
 });
 
-/**
- * The `pap` adapter requires an API key for an existing PAP Server.
- * Anyone can read the norms skill without a key.
- *
- * @category PAP variables
- */
+/** @category PAP variables */
 type PapVariables = Config.Config.Success<typeof papEnvironment>;
 
 const ACTIONS = new Map<string, Action>([

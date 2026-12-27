@@ -51,12 +51,7 @@ const monitoringEnvironment = Config.all({
   ).pipe(Config.withDefault(false)),
 });
 
-/**
- * When monitoring infers a message type, the decision provider receives
- * the norms and the conversation’s delivered messages through that message.
- *
- * @category Monitoring variables
- */
+/** @category Monitoring variables */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
 const decodeSignatures = Schema.decodeUnknown(

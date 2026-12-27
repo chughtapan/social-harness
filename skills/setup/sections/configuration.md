@@ -5,14 +5,11 @@ read_when:
   - You are running `sharness`
 ---
 
-`sharness` reads its environment variables and its directory when it
-starts.
-
-Use the [configuration reference](../../../docs/reference/configuration.mdx)
-for `sharness` settings. For an existing PAP Server, set `PROXY_MODE` on the
-[proxy](proxy.md#run-the-reference). Set `SHARNESS_URL` and
-`SHARNESS_PAP_API_KEY` on the proxy and, in full enforcement, on the
-[hook](hook.md#add-the-reference). Use the same API key as `sharness`.
+Set the [server variables](../../../docs/reference/configuration.mdx)
+and the variables for each adapter in `SHARNESS_ADAPTERS`.
+For an existing PAP Server, configure the [proxy](proxy.md#run-the-reference)
+and, in full enforcement, the [hook](hook.md#add-the-reference).
+Give each the same `SHARNESS_PAP_API_KEY` as `sharness`.
 
 The standard `OTEL_*` variables configure tracing and metrics.
 
@@ -29,7 +26,7 @@ changing the environment or directory.
 | --- | --- |
 | `norms/` | The [norm documents](./norms.md#norm-files). |
 | `rules/` | The [firewall rules](#firewall) the deployment adds. |
-| `signatures/` | The [signatures](#monitoring) monitoring runs. Without signatures, monitoring observes no events. |
+| `signatures/` | The [signatures](#monitoring) monitoring runs. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever deploys the directory writes it. |
 
 `sharness` prints the revision when it starts listening. Without `REVISION`

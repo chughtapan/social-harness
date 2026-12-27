@@ -21,32 +21,25 @@ title: Configuration
 
 ### DatabaseVariables
 
-Every deployment requires a PostgreSQL database.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_database_url"></a> `SHARNESS_DATABASE_URL` | `Redacted`&lt;`string`&gt; | A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). |
+| <a id="property-sharness_database_url"></a> `SHARNESS_DATABASE_URL` | `Redacted`&lt;`string`&gt; | Required PostgreSQL connection URL (`postgres://user:password@host:5432/database`). |
 
 ## Norm variables
 
 ### NormVariables
 
-The server requires at least one norm.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_plain_text"></a> `SHARNESS_PLAIN_TEXT` | `boolean` | Defaults to true. Set to false to disable the built-in `message` norm. |
+| <a id="property-sharness_plain_text"></a> `SHARNESS_PLAIN_TEXT` | `boolean` | Enables the built-in `message` norm by default. If you set this to false, supply at least one norm. |
 
 ## Monitoring variables
 
 ### MonitoringVariables
-
-When monitoring infers a message type, the decision provider receives
-the norms and the conversation’s delivered messages through that message.
 
 #### Properties
 
@@ -101,7 +94,7 @@ claims `sub`, `client_id` and `agent_id`.
 ### PapClientAgentsVariables
 
 The `pap-client-agents` adapter requires a public URL and a company
-identifier. The Server Agent connects over MCP.
+identifier.
 
 #### Properties
 
@@ -115,14 +108,11 @@ identifier. The Server Agent connects over MCP.
 
 ### PapVariables
 
-The `pap` adapter requires an API key for an existing PAP Server.
-Anyone can read the norms skill without a key.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | Send this key as a bearer token to submit messages, register aliases or list tasks. |
+| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | The `pap` adapter requires this bearer token. |
 
 ## Decision provider variables
 

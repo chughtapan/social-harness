@@ -6,17 +6,16 @@ import { MESSAGE_NORM } from "./message-norm.js";
 import { parseNorm } from "./parser.js";
 
 const normEnvironment = Config.all({
-  /** Defaults to true. Set to false to disable the built-in `message` norm. */
+  /**
+   * Enables the built-in `message` norm by default. If you set this to
+   * false, supply at least one norm.
+   */
   SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
     Config.withDefault(true),
   ),
 });
 
-/**
- * The server requires at least one norm.
- *
- * @category Norm variables
- */
+/** @category Norm variables */
 type NormVariables = Config.Config.Success<typeof normEnvironment>;
 
 /**
