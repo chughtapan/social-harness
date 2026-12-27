@@ -17,7 +17,7 @@ import {
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { BaseEvent } from "./events.js";
-import { Firewall } from "./firewall.js";
+import { Firewall } from "./firewall/index.js";
 import { AgentCard } from "./identity.js";
 import {
   type ConversationId,

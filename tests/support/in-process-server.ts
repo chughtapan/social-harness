@@ -9,10 +9,10 @@ import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
 import { Conversations, conversationsLayer } from "../../src/conversations.js";
 import {
+  firewallConfig,
   firewallLayer,
   type FirewallRule,
-  textRuleCheck,
-} from "../../src/firewall.js";
+} from "../../src/firewall/index.js";
 import { normsSkill, serverNorms } from "../../src/norms/index.js";
 import { EventStore } from "../../src/storage.js";
 import { openTestDatabase, testStoreLayer } from "./database.js";
@@ -37,9 +37,12 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const { sql } = yield* openTestDatabase();
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
-  const rule = options.rule ?? (yield* textRuleCheck());
+  const config = yield* firewallConfig(new Map(), new Set());
+  const firewall = options.rule
+    ? { ...config, createTextRule: Effect.succeed(options.rule) }
+    : config;
   const services = conversationsLayer(norms).pipe(
-    Layer.provide(firewallLayer(norms, new Map(), rule)),
+    Layer.provide(firewallLayer(norms, firewall)),
     Layer.provideMerge(testStoreLayer(sql)),
   );
   const context = yield* Layer.build(services);

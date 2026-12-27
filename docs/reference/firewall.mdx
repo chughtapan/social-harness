@@ -4,31 +4,6 @@ title: Firewall
 
 ## Firewall rules
 
-### FirewallRule
-
-The firewall runs its rules in order until one blocks.
-
-#### Methods
-
-##### check()
-
-> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
-
-Fail the effect if the check cannot finish. The sender can retry.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
-| `ctx` | [`FirewallCtx`](/reference/firewall#firewallctx) |
-
-###### Returns
-
-`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
-
-***
-
 ### FirewallEvent
 
 > **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events#firewallblockedevent)
@@ -60,6 +35,31 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 
 ***
 
+### FirewallRule
+
+The firewall runs its rules in order until one blocks.
+
+#### Methods
+
+##### check()
+
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
+
+Fail the effect if the check cannot finish. The sender can retry.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
+| `ctx` | [`FirewallCtx`](/reference/firewall#firewallctx) |
+
+###### Returns
+
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
+
+***
+
 ### FirewallCtx
 
 Rules see the conversation’s active instances before this message takes effect.
@@ -88,7 +88,7 @@ A completed check either permits delivery or explains what the sender can correc
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-type-3"></a> `type` | `"allowed"` |
+| <a id="property-type"></a> `type` | `"allowed"` |
 
 ***
 
@@ -98,21 +98,21 @@ A completed check either permits delivery or explains what the sender can correc
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-type-4"></a> `type` | `"blocked"` |
+| <a id="property-type-1"></a> `type` | `"blocked"` |
 | <a id="property-feedback"></a> `feedback` | readonly `string`[] |
 
 ## Rule types
 
 ### ClientMessageLimit
 
-Allows each Client Agent at most `limit` messages in any `windowMinutes`,
-across all its conversations.
+Allows up to `limit` messages per Client Agent in any `windowMinutes`
+across all conversations. A message counts even if a later rule blocks it.
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-type"></a> `type` | `"client-message-limit"` |
+| <a id="property-type-2"></a> `type` | `"client-message-limit"` |
 | <a id="property-limit"></a> `limit` | `number` |
 | <a id="property-windowminutes"></a> `windowMinutes` | `number` |
 
@@ -132,7 +132,7 @@ signature raises an alert.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-signature"></a> `signature` | `string` | `client-requests` for the signature file `client-requests.json`. |
+| <a id="property-signature"></a> `signature` | `string` | The signature file's name without `.json`. |
 | <a id="property-blockhours"></a> `blockHours` | `number` | - |
 
 ***
@@ -149,15 +149,14 @@ Blocks a Client Agent after an alert that names it.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-type-1"></a> `type` | `"client-alert"` |
+| <a id="property-type-3"></a> `type` | `"client-alert"` |
 
 ***
 
 ### MessageTypeAlert
 
-After an alert that names a message type and no Client Agent, blocks
-messages of that type from Client Agents with too little reputation: those
-that started their first conversation less than `newClientHours` ago.
+An alert for a message type alone blocks that type for Client Agents
+who started their first conversation less than `newClientHours` ago.
 
 #### Extends
 
@@ -167,5 +166,5 @@ that started their first conversation less than `newClientHours` ago.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-type-2"></a> `type` | `"message-type-alert"` |
+| <a id="property-type-4"></a> `type` | `"message-type-alert"` |
 | <a id="property-newclienthours"></a> `newClientHours` | `number` |

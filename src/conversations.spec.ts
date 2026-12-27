@@ -3,7 +3,7 @@
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "./firewall.js";
+import type { FirewallRule } from "./firewall/index.js";
 import {
   agent,
   callTool,

@@ -19,8 +19,7 @@ import {
   firewallConfig,
   firewallEventSchemas,
   firewallLayer,
-  textRuleCheck,
-} from "./firewall.js";
+} from "./firewall/index.js";
 import {
   Monitoring,
   monitoringConfig,
@@ -92,7 +91,7 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
   const { norms, firewall } = yield* directoryConfig(directory);
   return {
     norms: norms.map((norm) => norm.name),
-    rules: [...firewall.keys()],
+    rules: [...firewall.rules.keys()],
     signatures: [...directory.signatures.keys()],
   };
 });
@@ -100,15 +99,14 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
 /** Runs until the process stops. */
 export const serve = Effect.fn("serve")(function* () {
   const config = yield* serverConfig;
-  const { norms, decisions, firewall, monitoring } = yield* directoryConfig(
+  const { norms, firewall, monitoring } = yield* directoryConfig(
     config.directory,
   );
-  const textRule = yield* textRuleCheck(decisions);
   const services = Layer.mergeAll(
     conversationsLayer(norms),
     monitoringLayer(norms, monitoring),
   ).pipe(
-    Layer.provide(firewallLayer(norms, firewall, textRule)),
+    Layer.provide(firewallLayer(norms, firewall)),
     Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
     Layer.provideMerge(databaseLayer),
   );
@@ -148,13 +146,17 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
   const norms = yield* serverNorms(directory.norms);
   const decisions = yield* decisionConfig;
   const signatureNames = new Set(directory.signatures.keys());
-  const firewall = yield* firewallConfig(directory.rules, signatureNames);
+  const firewall = yield* firewallConfig(
+    directory.rules,
+    signatureNames,
+    decisions,
+  );
   const monitoring = yield* monitoringConfig(
     norms,
     directory.signatures,
     decisions,
   );
-  return { norms, decisions, firewall, monitoring };
+  return { norms, firewall, monitoring };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
