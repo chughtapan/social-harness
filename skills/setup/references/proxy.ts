@@ -60,7 +60,10 @@ interface Shadow {
 }
 
 interface Enforcing {
-  /** `client-enforcement` is incomplete, and `PROXY_MODE` does not take it. */
+  /**
+   * `client-enforcement` refuses a blocked client message and copies replies,
+   * with no hook in the PAP Server. It is incomplete.
+   */
   readonly mode: "client-enforcement" | "full-enforcement";
   /** Verifies the Session of a client message. */
   readonly verifySession: VerifySession;
@@ -93,7 +96,7 @@ export type ProxyOptions = ProxyConnections & ProxyMode;
 /**
  * Answers each request with the PAP Server's own response, except a client
  * message that enforcement keeps from the PAP Server. `sections/proxy.md` in
- * the setup skill describes each mode.
+ * the setup skill describes `shadow` and `full-enforcement` mode.
  */
 export function reverseProxy(options: ProxyOptions): Send {
   const proxy: Proxy = {
