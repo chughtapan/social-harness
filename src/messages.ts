@@ -1,22 +1,19 @@
-/**
- * @file Authenticated participants and the messages they exchange. Start at
- * {@link Message}; the declarations above it are its parts.
- */
+/** @file Client and Server Agents exchange messages within a conversation. */
 import { Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
 import { AgentCard } from "./identity.js";
 
-/** Identifies a message. */
+/** Accepts any nonempty message ID. */
 export const MsgId = Schema.NonEmptyString.pipe(Schema.brand("MsgId"));
 /**
- * Identifies a message. Over MCP, Social Harness makes it. Over PAP, it is the
- * ID of the request or reply, as the caller gives it.
+ * Social Harness assigns the ID over MCP. Over PAP, the caller supplies the
+ * request or reply ID.
  *
  * @category Messages
  */
 export type MsgId = typeof MsgId.Type;
 
-/** Either agent in a conversation. */
+/** A Client Agent’s card distinguishes it from the Server Agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP decodes the caller of an event subscription.
 export const Participant = Schema.Union(AgentCard, Schema.Literal("server"));
 /**
@@ -33,7 +30,7 @@ export const MessageFields = Schema.Record({
   value: Schema.Unknown,
 });
 
-/** A message from either participant. */
+/** The sender’s identity comes from authentication. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Stored events and MCP results carry whole messages.
 export const Message = Schema.Struct({
   id: MsgId,
@@ -49,23 +46,19 @@ export const Message = Schema.Struct({
  */
 export type Message = typeof Message.Type;
 
-/** Identifies a conversation. */
+/** Accepts both locally issued IDs and IDs from PAP servers. */
 export const ConversationId = Schema.NonEmptyString.pipe(
   Schema.brand("ConversationId"),
 );
 /**
- * Identifies a conversation. Social Harness makes it, except for a PAP server
- * that uses `POST /pap/messages`, which supplies its own.
+ * Social Harness assigns the ID unless a PAP server supplies its own through
+ * `POST /pap/messages`.
  *
  * @category Conversation events
  */
 export type ConversationId = typeof ConversationId.Type;
 
-/**
- * A locally issued conversation id: `cnv_` followed by 32 random bytes in base64url, which
- * is 43 characters. The last character encodes only four bits, which limits which
- * characters it can be.
- */
+/** The last base64url character encodes only four bits of the 32 random bytes. */
 export const IssuedConversationId = ConversationId.pipe(
   Schema.pattern(/^cnv_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u),
   Schema.annotations({
@@ -77,12 +70,11 @@ export const IssuedConversationId = ConversationId.pipe(
 /** Allocate a message ID when the sender’s protocol supplies none. */
 export const newMsgId = Effect.sync(() => MsgId.make(`msg_${randomPart()}`));
 
-/** Makes the id of a new conversation. */
+/** Assigns a random ID with the local `cnv_` prefix. */
 export const newConversationId = Effect.sync(() =>
   Schema.decodeSync(IssuedConversationId)(`cnv_${randomPart()}`),
 );
 
-/** The random part of an issued id: 32 bytes, as the id patterns require. */
 function randomPart(): string {
   return randomBytes(32).toString("base64url");
 }

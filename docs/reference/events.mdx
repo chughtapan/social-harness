@@ -117,8 +117,8 @@ The Client Agent of the conversation.
 <span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
 </pre>
 
-Identifies a conversation. Social Harness makes it, except for a PAP server
-that uses `POST /pap/messages`, which supplies its own.
+Social Harness assigns the ID unless a PAP server supplies its own through
+`POST /pap/messages`.
 
 ### `ConversationMessageReceivedEvent`
 
