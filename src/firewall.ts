@@ -115,7 +115,7 @@ type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
  * @category Firewall rules
  */
 export interface Firewall extends FirewallRule {
-  /** Checks the message of a message event, and returns the firewall event. */
+  /** Returns the firewall event for the caller to save. Fails if the check cannot be completed. */
   readonly checkMessageEvent: (
     messageEvent: ConversationMessageReceivedEvent,
     activeInstances: ReadonlyMap<string, Instance>,

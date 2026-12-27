@@ -89,7 +89,7 @@ declare module "./events.js" {
 export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
-/** The place of an event in the list, as decimal digits. */
+/** The position of an event in the list, as decimal digits. */
 export const Cursor = Schema.String.pipe(
   Schema.pattern(DECIMAL_POSITION),
   Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
@@ -98,7 +98,7 @@ export const Cursor = Schema.String.pipe(
   Schema.brand("Cursor"),
 );
 /**
- * The place of an event in the list. A read continues after it.
+ * The position of an event in the list. A read continues after it.
  *
  * @category Event store
  */
@@ -198,7 +198,7 @@ export const databaseLayer = PgClient.layerConfig(
   ),
 );
 
-/** The event store on the database. */
+/** The event store on the database. Creates its table if the database lacks it. */
 export function eventStoreLayer(registry: EventRegistry) {
   return Layer.effect(EventStore, createEventStore(registry));
 }
