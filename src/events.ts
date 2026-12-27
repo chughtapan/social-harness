@@ -17,7 +17,11 @@ export const BaseEvent = Schema.Struct({
  */
 export type BaseEvent = typeof BaseEvent.Type;
 
-/** Each component adds its event types through declaration merging. */
+/**
+ * Maps each stored event’s `type` to its payload.
+ *
+ * @category Events
+ */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Components fill it.
 export interface EventTypes {}
 
