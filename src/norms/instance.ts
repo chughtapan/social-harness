@@ -1,6 +1,6 @@
 /**
- * @file Whether an instance of a norm permits a message, the instance after
- * it, and whether some sequence of messages starts and ends an instance.
+ * @file Checks message sequences both when loading a norm and when agents
+ * exchange messages.
  */
 
 import { Either, Record as Records } from "effect";
@@ -28,7 +28,8 @@ interface MessageHeader {
 }
 
 /**
- * A message’s header and content.
+ * The message identifies a known type but still requires field and sequence
+ * checks.
  *
  * @category Instances
  */
@@ -41,8 +42,8 @@ export interface ParsedMessage {
 }
 
 /**
- * Parses a message. Fails with feedback if its norm or message type is not
- * one of the server's.
+ * Resolves the norm and message type or returns feedback if the server lacks
+ * either one.
  *
  * @category Instances
  */
@@ -83,14 +84,14 @@ export function findMessageType(
 }
 
 /**
- * One execution of a norm that has started and not ended.
+ * A conversation can have one active instance per norm.
  *
  * @category Instances
  */
 export interface Instance {
   readonly norm: Norm;
   readonly facts: Facts;
-  /** How many messages of each type the instance has permitted. */
+  /** Counts delivered messages by type. A missing entry counts as zero. */
   readonly messageCounts: ReadonlyMap<MessageTypeName, number>;
 }
 
@@ -125,10 +126,9 @@ export function updateInstance(
 }
 
 /**
- * Returns each way the message breaks what its norm permits in the instance,
- * apart from its fields: its sender, whether it starts an instance, its limit
- * and the parts of its precondition that do not hold. Returns nothing if the
- * norm permits the message.
+ * Checks the sender, instance, limit and precondition in order. Returns
+ * feedback for the first failing check or an empty list on success. Use
+ * `fieldViolations` to check the content.
  */
 export function sequenceViolations(
   message: ParsedMessage,
@@ -159,20 +159,18 @@ export function sequenceViolations(
 }
 
 /**
- * Searches the sequences of messages the norm permits. Fails unless one of
- * them starts and ends an instance, and every fact that a precondition reads
- * or an effect clears is set in some sequence, which need not reach the
- * message that names the fact.
+ * Some sequence must start and end an instance. Each fact a message reads or
+ * clears must be reachable in some sequence, which need never reach the
+ * message itself.
  */
 export function sequenceError(norm: Norm): string | undefined {
   const namedFacts = norm.messageTypes.flatMap(factsNeeded);
   const unreached = new Set(namedFacts);
-  // The search removes facts from `unreached`, and tells instances apart by them all.
+  // Keep the same key order even as the search discovers facts.
   const distinguishingFacts = [...unreached];
   const limitedTypes = norm.messageTypes.filter(
     ({ maxPerInstance }) => maxPerInstance !== undefined,
   );
-  // For each set of facts, how many messages of each limited type the sequences that reached it used.
   const visited = new Map<string, ReadonlyArray<readonly number[]>>();
   let ends = false;
 
@@ -184,7 +182,7 @@ export function sequenceError(norm: Norm): string | undefined {
         ends = true;
         continue;
       }
-      // A fact that is not set differs from a set fact whose field value is unknown.
+      // JSON encodes an unset fact as null and an unknown value as [null].
       const values = distinguishingFacts.map((fact) => {
         const state = next.facts.get(fact);
         return state && [state.value];
@@ -220,9 +218,8 @@ export function sequenceError(norm: Norm): string | undefined {
 }
 
 /**
- * The instance after each message the norm permits next from either agent,
- * or nothing for a message that ends the instance. Field values and time are
- * unknown, so a test that needs them can go either way.
+ * The search has no field values or elapsed times. It keeps a possible next
+ * message unless a check rules it out.
  */
 function nextInstances(
   norm: Norm,
@@ -244,7 +241,10 @@ function nextInstances(
   return permitted.map((message) => updateInstance(message, instance));
 }
 
-/** The facts that an earlier message must set: those the precondition reads and the effect clears. */
+/**
+ * Lists facts that a sequence must be able to establish, including facts the
+ * message only clears.
+ */
 export function factsNeeded({
   precondition,
   effect,
@@ -254,7 +254,7 @@ export function factsNeeded({
   return [...factsRead, ...factsCleared];
 }
 
-/** Every test in a condition, at any depth. No condition has none. */
+/** Includes tests under `not` and in every branch of `and` and `or`. */
 export function testsIn(condition?: Condition): readonly Test[] {
   if (condition === undefined) {
     return [];
@@ -271,13 +271,15 @@ export function testsIn(condition?: Condition): readonly Test[] {
   return [condition];
 }
 
-/** The facts a test reads. */
 function factsIn(test: Test): readonly Fact[] {
   const facts = valuesIn(test).filter((item) => "fact" in item);
   return facts.map((item) => item.fact);
 }
 
-/** The values a test reads. */
+/**
+ * Lists operands in order, including the fact that supplies the duration for
+ * `elapsed`.
+ */
 export function valuesIn(test: Test): readonly Value[] {
   if ("fact" in test) {
     return [test];
@@ -294,7 +296,6 @@ export function valuesIn(test: Test): readonly Value[] {
   return test.subset;
 }
 
-/** Each requirement of a condition that the message fails, in words. A requirement that reads a missing value could go either way, and is not listed. */
 function preconditionViolations(
   condition: Condition,
   message: ParsedMessage,
@@ -309,7 +310,10 @@ function preconditionViolations(
   );
 }
 
-/** Whether the condition holds, or undefined when it could go either way. */
+/**
+ * An unknown result stays unknown under `not`. A false operand decides `and`,
+ * and a true operand decides `or`.
+ */
 function evaluateCondition(
   condition: Condition,
   message: ParsedMessage,
@@ -328,7 +332,6 @@ function evaluateCondition(
   return testHolds(condition, message, facts);
 }
 
-/** `decisive` at the first condition with that result, which skips the rest: false decides an `and`, true an `or`. */
 function evaluateParts(
   parts: readonly Condition[],
   decisive: boolean,
@@ -349,9 +352,9 @@ function evaluateParts(
 }
 
 /**
- * Whether a test holds. A test does not hold when a fact it reads is not set. It is
- * undefined when a value it reads is missing, so that it could go either
- * way, unless both of its operands are the same field or fact.
+ * An unset fact makes the test false. During sequence search a set fact can
+ * have an unknown value. Equality and subset tests still hold when both
+ * operands refer to the same field or set fact.
  */
 function testHolds(
   test: Test,
@@ -389,7 +392,6 @@ function testHolds(
   return Array.isArray(left) && left.every((item) => isItem(item, right));
 }
 
-/** Whether the seconds a set fact holds have passed since it was set, or undefined when its value is missing. */
 function hasElapsed(
   fact: Fact,
   message: ParsedMessage,
@@ -405,7 +407,6 @@ function hasElapsed(
   );
 }
 
-/** The value in the message or instance. A fact that is not set has none. */
 function valueOf(item: Value, message: ParsedMessage, facts: Facts): unknown {
   if ("field" in item) {
     return Object.hasOwn(message.content, item.field)
