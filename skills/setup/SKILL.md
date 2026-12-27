@@ -66,7 +66,7 @@ compare against them.
 | The sender of a blocked client message | Is not told. | Receives HTTP 422 with `message_blocked`. | Reads the feedback as the reply. |
 | Client Agents discover | What the PAP Server lists. | The norms as well. | The norms as well. |
 | The Server Agent | Does not change. | Does not change. | Reads the norms, and receives and sends structured messages. |
-| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. | As in client enforcement. A reply that cannot be checked is not delivered. |
+| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. | As in client enforcement. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
 | You add | A proxy. | A proxy. | A proxy, and a hook in the PAP Server. |
 
 Shadow mode changes nothing for either agent. The owner sees each exchange
@@ -146,8 +146,8 @@ and run one proxy process.
    else the address serves keeps working. It passes no WebSocket and holds
    each request body in memory: when the address serves a WebSocket or
    takes large uploads, send the proxy only `/.well-known/poppy.json`, the
-   endpoints named in the `poppy.json` the proxy returns and, with
-   enforcement, `/pap/skills/`.
+   endpoints named in the `poppy.json` the proxy returns, with the paths
+   under each, and, with enforcement, the paths under `/pap/skills/`.
 3. Leave the PAP Server's configured domain as it is.
 4. With enforcement, leave no way to the endpoints `poppy.json` names except
    through the proxy: a message that does not pass the proxy is not checked.
@@ -162,10 +162,12 @@ is two wraps, around the service and around the agent. Without an SDK to
 wrap, build the behaviour that page describes into the PAP Server.
 
 Set the proxy to `full-enforcement` first, then deploy the hooked PAP
-Server. Between the two, a blocked client message still reaches the Server
-Agent, and `sharness` receives no reply to check. In the other order Client
-Agents lose replies: the hook keeps back the reply to a message the proxy
-did not check first.
+Server. In the other order Client Agents lose replies: the hook keeps back
+the reply to a message the proxy did not check first. Between the two steps,
+a blocked client message reaches the Server Agent, and `sharness` receives
+no reply to check. To leave no such interval, start the hooked PAP Server
+beside the running one, then restart the proxy once with the new mode and
+with `PROXY_UPSTREAM` set to the hooked one.
 
 The Server Agent receives no turn for a blocked client message. The PAP
 Server still records the message, with the feedback as its reply, so a
@@ -242,11 +244,12 @@ Send each message with the owner's own Client Agent, or as the
   Agent receives HTTP 422 with `message_blocked`. In full enforcement it
   reads the feedback as the reply, and nothing from the Server Agent. The
   telemetry system shows the message blocked, with its feedback.
-- In full enforcement, start an exchange under one of the owner's norms. The
-  Server Agent answers with a message the norm permits, structured where
-  the norm says so, and the telemetry system shows each message allowed. In
-  this mode only the hook sends `sharness` a reply, so the reply's events
-  show that the hook is in place.
+- In full enforcement, start an exchange under one of the owner's norms,
+  with a message the owner agrees to: the Server Agent acts on it. The
+  Server Agent answers with a message the norm permits, structured where the
+  norm says so, and the telemetry system shows each message allowed. In this
+  mode only the hook sends `sharness` a reply, so the reply's events show
+  that the hook is in place.
 
 When a test fails, fix it or undo the change.
 

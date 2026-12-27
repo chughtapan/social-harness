@@ -54,8 +54,9 @@ docker compose up -d postgres sharness
 
 `sharness` is at `http://localhost:4319`. Add `grafana` to the command for
 the Grafana in [Show events in the owner's telemetry system](telemetry.md).
-The compose file gives `sharness` no directory: for the owner's norms, add
-the mount and `SHARNESS_DIRECTORY` to its `sharness` service.
+`compose.yaml` gives `sharness` no directory: for the owner's norms, mount
+their directory in its `sharness` service and name the mounted path in
+`SHARNESS_DIRECTORY`.
 
 ## On Railway
 

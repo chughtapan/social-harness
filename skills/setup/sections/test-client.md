@@ -19,9 +19,10 @@ You need Node 24 and a public HTTPS address where you can host two files.
    node pap/kit/company/validate/index.ts keygen --base-url https://<host>/<path>
    ```
 
-3. Host `.poppy/agent.json` and `.poppy/jwks.json`, unchanged, at that
-   address. The PAP Server fetches them from there, and so does the proxy
-   with enforcement, so both must be able to reach it. Keep
+3. Host `.poppy/agent.json` and `.poppy/jwks.json`, unchanged, as
+   `https://<host>/<path>/agent.json` and `https://<host>/<path>/jwks.json`.
+   The PAP Server fetches them from there, and so does the proxy with
+   enforcement, so both must be able to reach that address. Keep
    `.poppy/private-key.jwk` to yourself.
 
 A PAP Server that admits only approved Client Agents refuses the test agent

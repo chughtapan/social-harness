@@ -54,15 +54,23 @@ a reply to a message that did not pass that proxy is kept back.
 
 An allowed reply passes as it is. A blocked reply is not recorded in the
 conversation, so no Client Agent reads it. `sharness` keeps it, with its
-result. The Server Agent receives the same turn again, with the feedback at
-the start of its text, ahead of the client message's own, and answers once
-more. When that answer is blocked too, the Client Agent reads a fixed
-sentence as the reply: `The agent could not answer this message.` A reply
-with both text and data is not sent to `sharness`, which takes one or the
-other: the hook blocks it with the feedback
-`Give a reply text or data, not both.` A reply is kept back when `sharness`
-cannot be reached, does not answer in ten seconds or answers with an error:
-one line is logged and the Client Agent reads the fixed sentence.
+result. The Server Agent receives the same turn again and answers once more.
+The turn's text now starts with these lines, ahead of the client message's
+own text:
+
+```text
+Your reply to this message was blocked and was not delivered.
+<feedback>
+Answer the message again.
+```
+
+When that answer is blocked too, the Client Agent reads a fixed sentence as
+the reply: `The agent could not answer this message.` A reply with both text
+and data is not sent to `sharness`, which takes one or the other: the hook
+blocks it with the feedback `Give a reply text or data, not both.` A reply
+is kept back when `sharness` cannot be reached, does not answer in ten
+seconds or answers with an error: one line is logged and the Client Agent
+reads the fixed sentence.
 
 The hook sends `sharness` each reply it checks once, as the server's, under
 the PAP conversation ID. The replies to the message that starts a
