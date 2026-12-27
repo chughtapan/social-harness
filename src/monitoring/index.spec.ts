@@ -23,13 +23,13 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { type BaseEvent, createEventRegistry } from "../events.js";
-import { createFirewallEvent, registerFirewallEvents } from "../firewall.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import {
-  ConversationMessageEvent,
+  ConversationMessageReceivedEvent,
   createEventStore,
   type EventStore,
+  registerStoreEvents,
 } from "../storage.js";
 import {
   registerMonitoringEvents,
@@ -70,25 +70,23 @@ function checked(
 ) {
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
-  const base = { conversationId, timestamp };
-  return [
-    ConversationMessageEvent.make({
-      ...base,
-      type: "conversation.message",
-      message,
-    }),
-    createFirewallEvent(
-      allowed ? { type: "allowed" } : { type: "blocked", feedback: [] },
-      { ...base, msgId: message.id, client },
-    ),
-  ] as const;
+  const base = { conversationId, timestamp, message, client };
+  const received = ConversationMessageReceivedEvent.make({
+    ...base,
+    type: "conversation.message-received",
+  });
+  const delivered = { ...base, type: "conversation.message-delivered" };
+  const events: readonly [typeof received, ...BaseEvent[]] = allowed
+    ? [received, delivered]
+    : [received];
+  return events;
 }
 
 const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
   const registry = createEventRegistry();
   yield* registerConversationEvents(registry);
-  yield* registerFirewallEvents(registry);
+  yield* registerStoreEvents(registry);
   yield* registerMonitoringEvents(registry);
   const store = yield* createEventStore(registry).pipe(
     Effect.provideService(SqlClient.SqlClient, sql),
@@ -102,7 +100,7 @@ function withStarts(
 ): ReadonlyArray<readonly BaseEvent[]> {
   const started = new Set<string>();
   return batches.map((batch) => {
-    const [, { conversationId, timestamp, client }] = batch;
+    const [{ conversationId, timestamp, client }] = batch;
     const isFirst = !started.has(conversationId);
     started.add(conversationId);
     const start = { type: "conversation.started", conversationId, timestamp };

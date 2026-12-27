@@ -32,6 +32,7 @@ import {
   Stream,
 } from "effect";
 import { BaseEvent, type EventRegistry, type EventTypes } from "./events.js";
+import { AgentCard } from "./identity.js";
 import { type ConversationId, Message } from "./messages.js";
 
 const databaseEnvironment = Config.all({
@@ -62,21 +63,24 @@ const events = pgTable("events", {
 
 /** A stored message, including one the firewall blocked. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations list it among the events an agent sees.
-export const ConversationMessageEvent = Schema.Struct({
+export const ConversationMessageReceivedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("conversation.message"),
+  type: Schema.Literal("conversation.message-received"),
   message: Message,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
 });
 /**
  * A stored message, including one the firewall blocked.
  *
  * @category Conversation events
  */
-export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
+export type ConversationMessageReceivedEvent =
+  typeof ConversationMessageReceivedEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
-    readonly "conversation.message": ConversationMessageEvent;
+    readonly "conversation.message-received": ConversationMessageReceivedEvent;
   }
 }
 
@@ -107,7 +111,10 @@ const StoredFields = Schema.Struct({
   cursor: Cursor,
   /** The message event that the event names in its `msgId`, if it names one. */
   messageEvent: Schema.optionalWith(
-    Schema.Struct({ ...ConversationMessageEvent.fields, cursor: Cursor }),
+    Schema.Struct({
+      ...ConversationMessageReceivedEvent.fields,
+      cursor: Cursor,
+    }),
     { nullable: true },
   ),
 });
@@ -185,7 +192,10 @@ export const databaseLayer = PgClient.layerConfig(
 
 /** Registers the message event. */
 export function registerStoreEvents(registry: EventRegistry) {
-  return registry.register("conversation.message", ConversationMessageEvent);
+  return registry.register(
+    "conversation.message-received",
+    ConversationMessageReceivedEvent,
+  );
 }
 
 /** Creates the event store on the database, and its table if the database lacks it. */
@@ -373,7 +383,7 @@ function messageEventOf(db: Database) {
         eq(named.conversationId, events.conversationId),
         lt(named.position, events.position),
         expression`${events.payload} ->> 'msgId' IS NOT NULL`,
-        expression`${named.payload} ->> 'type' = 'conversation.message'`,
+        expression`${named.payload} ->> 'type' = 'conversation.message-received'`,
         expression`${named.payload} -> 'message' ->> 'id' = ${events.payload} ->> 'msgId'`,
       ),
     )

@@ -74,7 +74,7 @@ const check = Effect.fnUntraced(function* (
     ),
   });
   const sent = {
-    type: "conversation.message" as const,
+    type: "conversation.message-received" as const,
     conversationId: ConversationId.make("conversation"),
     timestamp: 0,
     message,

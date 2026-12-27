@@ -350,8 +350,7 @@ it("reports the cursor of the last event in the store", () =>
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
     const filter = {
-      "conversation.message": {},
-      "firewall.allowed": {},
+      "conversation.message-delivered": {},
       "conversation.closed": {},
     };
     const first = yield* store.readPage({ filter });
@@ -385,16 +384,10 @@ it.prop(
         started,
         ...sent.flatMap((message) => [
           {
-            type: "conversation.message",
+            type: "conversation.message-delivered",
             conversationId,
             timestamp: 0,
             message,
-          },
-          {
-            type: "firewall.allowed",
-            conversationId,
-            timestamp: 0,
-            msgId: message.id,
             client,
           },
         ]),

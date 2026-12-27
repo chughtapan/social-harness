@@ -54,6 +54,36 @@ The Client Agent that started the conversation.
 
 </div>
 
+### `ConversationMessageDeliveredEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageDeliveredEvent</span>` {`
+`  readonly type: "conversation.message-delivered";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationmessagedeliveredevent-timestamp)`: number;`
+`   readonly  `[`client`](#conversationmessagedeliveredevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly message:  `[`Message`](/reference/messages#message)`;`
+`}`
+</pre>
+
+The firewall allowed a message, so its recipient can read it.
+
+<div className="reference-member" id="conversationmessagedeliveredevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="conversationmessagedeliveredevent-client">
+
+`client`
+
+The Client Agent of the conversation.
+
+</div>
+
 ### `ConversationClosedEvent`
 
 <pre className="reference-signature">
@@ -90,24 +120,33 @@ The Client Agent of the conversation.
 Identifies a conversation. Social Harness makes it, except for a PAP server
 that uses `POST /pap/messages`, which supplies its own.
 
-### `ConversationMessageEvent`
+### `ConversationMessageReceivedEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageEvent</span>` {`
-`  readonly type: "conversation.message";`
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageReceivedEvent</span>` {`
+`  readonly type: "conversation.message-received";`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationmessageevent-timestamp)`: number;`
+`   readonly  `[`timestamp`](#conversationmessagereceivedevent-timestamp)`: number;`
+`   readonly  `[`client`](#conversationmessagereceivedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly message:  `[`Message`](/reference/messages#message)`;`
 `}`
 </pre>
 
 A stored message, including one the firewall blocked.
 
-<div className="reference-member" id="conversationmessageevent-timestamp">
+<div className="reference-member" id="conversationmessagereceivedevent-timestamp">
 
 `timestamp`
 
 Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="conversationmessagereceivedevent-client">
+
+`client`
+
+The Client Agent of the conversation.
 
 </div>
 

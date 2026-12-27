@@ -19,7 +19,6 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import { BaseEvent, type EventRegistry } from "./events.js";
 import {
-  createFirewallEvent,
   firewall,
   type FirewallBlockedEvent,
   type FirewallRule,
@@ -39,7 +38,7 @@ import {
   updateInstance,
 } from "./norms/index.js";
 import {
-  ConversationMessageEvent,
+  ConversationMessageReceivedEvent,
   type Cursor,
   type EventStore,
   type Page,
@@ -78,6 +77,21 @@ const ConversationStartedEvent = Schema.Struct({
  */
 type ConversationStartedEvent = typeof ConversationStartedEvent.Type;
 
+const ConversationMessageDeliveredEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("conversation.message-delivered"),
+  message: Message,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
+});
+/**
+ * The firewall allowed a message, so its recipient can read it.
+ *
+ * @category Conversation events
+ */
+type ConversationMessageDeliveredEvent =
+  typeof ConversationMessageDeliveredEvent.Type;
+
 const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("conversation.closed"),
@@ -90,6 +104,7 @@ type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 declare module "./events.js" {
   interface EventTypes {
     readonly "conversation.started": ConversationStartedEvent;
+    readonly "conversation.message-delivered": ConversationMessageDeliveredEvent;
     readonly "conversation.closed": ConversationClosedEvent;
   }
 }
@@ -156,6 +171,10 @@ export const registerConversationEvents = Effect.fn(
   "registerConversationEvents",
 )(function* (registry: EventRegistry) {
   yield* registry.register("conversation.started", ConversationStartedEvent);
+  yield* registry.register(
+    "conversation.message-delivered",
+    ConversationMessageDeliveredEvent,
+  );
   yield* registry.register("conversation.closed", ConversationClosedEvent);
 });
 
@@ -252,7 +271,7 @@ interface ConversationState {
 interface ConversationsContext {
   readonly store: EventStore;
   readonly norms: readonly Norm[];
-  readonly serverFirewall: FirewallRule;
+  readonly serverFirewall: ReturnType<typeof firewall>;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
   /** The locks of the sends and closes in progress. */
@@ -298,11 +317,12 @@ const send = Effect.fn("send")(function* (
   }
 
   const arrivedAt = yield* Clock.currentTimeMillis;
-  const messageEvent = ConversationMessageEvent.make({
-    type: "conversation.message",
+  const messageEvent = ConversationMessageReceivedEvent.make({
+    type: "conversation.message-received",
     conversationId,
     timestamp: arrivedAt,
     message,
+    client,
   });
   const started = ConversationStartedEvent.make({
     type: "conversation.started",
@@ -314,36 +334,28 @@ const send = Effect.fn("send")(function* (
     conversation.client ? [messageEvent] : [started, messageEvent],
   );
 
-  const parsed = parseMessage(context.norms, messageEvent);
-  const result = yield* Either.match(parsed, {
-    onLeft: (feedback) =>
-      Effect.succeed<SendResult>({ type: "blocked", feedback: [feedback] }),
-    onRight: (parsedMessage) => {
-      const firewallContext = {
-        client,
-        instance: conversation.activeInstances.get(
-          parsedMessage.header.norm.name,
-        ),
-        activeInstances: [...conversation.activeInstances.values()],
-      };
-      const checking: Effect.Effect<SendResult, unknown> =
-        context.serverFirewall.check(parsedMessage, firewallContext);
-      return Effect.mapError(
-        checking,
-        () => new ConversationError({ type: "unavailable" }),
-      );
-    },
-  });
-
-  const checkedAt = yield* Clock.currentTimeMillis;
-  const checked = {
+  const checking = context.serverFirewall.checkReceived(
+    context.norms,
+    messageEvent,
+    conversation.activeInstances,
+  );
+  const result = yield* Effect.mapError(
+    checking,
+    () => new ConversationError({ type: "unavailable" }),
+  );
+  if (result.type === "firewall.blocked") {
+    yield* context.store.append([result]);
+    return { type: "blocked", feedback: result.feedback };
+  }
+  const delivered = ConversationMessageDeliveredEvent.make({
+    type: "conversation.message-delivered",
     conversationId,
-    timestamp: checkedAt,
-    msgId: message.id,
+    timestamp: result.timestamp,
+    message,
     client,
-  };
-  yield* context.store.append([createFirewallEvent(result, checked)]);
-  return result;
+  });
+  yield* context.store.append([result, delivered]);
+  return { type: "allowed" };
 });
 
 /**
@@ -426,7 +438,7 @@ function visibleEvents(fields: {
 }) {
   return {
     "conversation.closed": fields,
-    "firewall.allowed": fields,
+    "conversation.message-delivered": fields,
     "firewall.blocked": fields,
   };
 }
@@ -446,12 +458,12 @@ function eventsFor(
     return [{ type: "closed", conversationId, timestamp, cursor }];
   }
 
+  if (event.type === "conversation.message-delivered") {
+    return [messageFor(event, cursor)];
+  }
   const { messageEvent } = event;
   if (messageEvent === undefined) {
     return [];
-  }
-  if (event.type === "firewall.allowed") {
-    return [messageFor(messageEvent, cursor)];
   }
 
   // Only the client that sent a blocked message sees it, with its feedback.
@@ -464,7 +476,14 @@ function eventsFor(
 
 /** A stored message as an agent sees it, at a cursor. */
 function messageFor(
-  { conversationId, timestamp, message }: ConversationMessageEvent,
+  {
+    conversationId,
+    timestamp,
+    message,
+  }: Pick<
+    ConversationMessageReceivedEvent,
+    "conversationId" | "timestamp" | "message"
+  >,
   cursor: Cursor,
 ): WithCursor<ConversationEvent> {
   return { type: "message", conversationId, timestamp, message, cursor };
@@ -534,7 +553,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
     const filter = {
       "conversation.started": { conversationId },
       "conversation.closed": { conversationId },
-      "firewall.allowed": { conversationId },
+      "conversation.message-delivered": { conversationId },
     };
     page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
@@ -546,10 +565,9 @@ const loadConversation = Effect.fn("loadConversation")(function* (
       if (event.type === "conversation.started") {
         client = event.client;
       }
-      const { messageEvent } = event;
-      if (event.type === "firewall.allowed" && messageEvent) {
-        awaitingReply = messageEvent.message.sender !== "server";
-        applyMessage(norms, activeInstances, messageEvent);
+      if (event.type === "conversation.message-delivered") {
+        awaitingReply = event.message.sender !== "server";
+        applyMessage(norms, activeInstances, event);
       }
     }
     cursor = page.cursor;
@@ -571,7 +589,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
 function applyMessage(
   norms: readonly Norm[],
   activeInstances: Map<string, Instance>,
-  messageEvent: ConversationMessageEvent,
+  messageEvent: ConversationMessageDeliveredEvent,
 ) {
   const parsed = Either.getOrUndefined(parseMessage(norms, messageEvent));
   if (parsed === undefined) {

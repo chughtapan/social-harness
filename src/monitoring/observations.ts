@@ -14,7 +14,6 @@ import {
   type NormName,
 } from "../norms/index.js";
 import {
-  type CheckedMessage,
   readInferredTypes,
   type TypeInferenceConfig,
 } from "./type-inference.js";
@@ -128,8 +127,8 @@ interface BaseObservation {
 /** The filter for the events monitoring observes. */
 export const OBSERVED_EVENTS = {
   "conversation.started": {},
-  "firewall.allowed": {},
-  "firewall.blocked": {},
+  "conversation.message-received": {},
+  "conversation.message-delivered": {},
 };
 
 /**
@@ -158,19 +157,12 @@ export function createObservationReader(
     if (event.type === "conversation.started") {
       return observeStart(instances, event);
     }
-    const { messageEvent } = event;
-    if (messageEvent === undefined) {
-      return [];
+    if (event.type === "conversation.message-received") {
+      return observeSilence(instances, event);
     }
-    const checked = { ...event, messageEvent };
     const inferredTypes =
-      inference &&
-      (yield* readInferredTypes(store, inference, checked, infers));
-    return observe(norms, instances, {
-      client: event.client,
-      checked,
-      inferredTypes,
-    });
+      inference && (yield* readInferredTypes(store, inference, event, infers));
+    return observeDelivery(norms, instances, event, inferredTypes);
   });
 }
 
@@ -190,32 +182,29 @@ export function clientKey({ clientId, userId, agentId }: AgentCard): string {
   return JSON.stringify([clientId, userId, agentId]);
 }
 
-function observe(
+/** The observations at a message's arrival: the instances its Client Agent has left silent. */
+function observeSilence(
+  instances: ReadonlyMap<string, ActiveInstance>,
+  received: EventTypes["conversation.message-received"],
+): readonly MonitoringObservation[] {
+  const { client, conversationId, message, timestamp } = received;
+  const base = { client, conversationId, msgId: message.id, timestamp };
+  return abandon(instances, clientKey(client), timestamp, false).map(
+    (norm) => ({ ...base, feature: "instances-abandoned", norm }),
+  );
+}
+
+function observeDelivery(
   norms: readonly Norm[],
   /** The active instances of every client, by conversation and norm. */
   instances: Map<string, ActiveInstance>,
-  {
-    client,
-    checked,
-    inferredTypes,
-  }: {
-    readonly client: AgentCard;
-    readonly checked: CheckedMessage;
-    readonly inferredTypes?: readonly MessageTypeRef[];
-  },
+  delivered: EventTypes["conversation.message-delivered"],
+  inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
-  const { conversationId, message, timestamp } = checked.messageEvent;
+  const { client, conversationId, message, timestamp } = delivered;
   const base = { client, conversationId, msgId: message.id, timestamp };
   const key = clientKey(client);
-  const observations: MonitoringObservation[] = abandon(
-    instances,
-    key,
-    timestamp,
-    false,
-  ).map((norm) => ({ ...base, feature: "instances-abandoned", norm }));
-  if (checked.type === "firewall.blocked") {
-    return observations;
-  }
+  const observations: MonitoringObservation[] = [];
   const fromServer = message.sender === "server";
   const types = inferredTypes ?? [decodeMessageType(message.fields)];
   for (const messageType of types) {

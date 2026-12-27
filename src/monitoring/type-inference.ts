@@ -5,14 +5,8 @@ import type {
   DecisionConfig,
   DecisionProviderError,
 } from "../decision-provider.js";
-import type {
-  ConversationMessageEvent,
-  Cursor,
-  EventStore,
-  StoredEvent,
-  WithCursor,
-} from "../storage.js";
-import { BaseEvent, type EventTypes } from "../events.js";
+import type { Cursor, EventStore, StoredEvent } from "../storage.js";
+import { BaseEvent } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
@@ -48,28 +42,23 @@ declare module "../events.js" {
 export const readInferredTypes = Effect.fnUntraced(function* (
   store: EventStore,
   inference: TypeInference,
-  checked: CheckedMessage,
+  delivered: DeliveredMessage,
   infers: boolean,
 ) {
-  const { conversationId, messageEvent, type } = checked;
-  if (type === "firewall.blocked" || !isSay(messageEvent.message.fields)) {
+  if (!isSay(delivered.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, conversationId);
-  const stored = storedTypes(events, messageEvent.cursor);
+  const events = yield* readConversation(store, delivered.conversationId);
+  const stored = storedTypes(events, delivered.cursor);
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, checked, events);
+  const inferring = inferMessageTypes(store, inference, delivered, events);
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
 
-/** A stored message with its firewall result. */
-export type CheckedMessage = EventTypes[
-  | "firewall.allowed"
-  | "firewall.blocked"] & {
-  readonly messageEvent: WithCursor<ConversationMessageEvent>;
-};
+/** A delivered message, as the store returns it. */
+export type DeliveredMessage = StoredEvent<"conversation.message-delivered">;
 
 /** What monitoring needs to infer message types. */
 export type TypeInferenceConfig = Pick<
@@ -83,7 +72,9 @@ interface TypeInference extends TypeInferenceConfig {
 }
 
 type ConversationEvents = ReadonlyArray<
-  StoredEvent<"firewall.allowed" | "monitoring.type-inference-run">
+  StoredEvent<
+    "conversation.message-delivered" | "monitoring.type-inference-run"
+  >
 >;
 
 const readConversation = Effect.fnUntraced(function* (
@@ -94,7 +85,7 @@ const readConversation = Effect.fnUntraced(function* (
   let cursor: Cursor | undefined;
   for (;;) {
     const filter = {
-      "firewall.allowed": { conversationId },
+      "conversation.message-delivered": { conversationId },
       "monitoring.type-inference-run": { conversationId },
     };
     const page = yield* store.readPage({ filter, cursor });
@@ -117,17 +108,18 @@ function storedTypes(events: ConversationEvents, messageCursor: Cursor) {
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
-  { conversationId, msgId, messageEvent }: CheckedMessage,
+  delivered: DeliveredMessage,
   events: ConversationEvents,
 ) {
-  const messageTypes = yield* askMessageTypes(inference, messageEvent, events);
+  const { conversationId, message, cursor } = delivered;
+  const messageTypes = yield* askMessageTypes(inference, delivered, events);
   const timestamp = yield* Clock.currentTimeMillis;
   const inferred = MonitoringTypeInferenceRunEvent.make({
     type: "monitoring.type-inference-run",
     conversationId,
     timestamp,
-    msgId,
-    messageCursor: messageEvent.cursor,
+    msgId: message.id,
+    messageCursor: cursor,
     messageTypes,
   });
   yield* store.append([inferred]);
@@ -142,7 +134,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 /** Asks one question for each message type the sender may use, all in one request. */
 function askMessageTypes(
   inference: TypeInference,
-  { message, cursor }: CheckedMessage["messageEvent"],
+  { message, cursor }: DeliveredMessage,
   events: ConversationEvents,
 ) {
   return Effect.gen(function* () {
@@ -178,8 +170,8 @@ function askMessageTypes(
 
 /** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
 function conversationThrough(events: ConversationEvents, last: Cursor) {
-  const delivered = events.flatMap(({ type, messageEvent }) =>
-    type === "firewall.allowed" && messageEvent ? [messageEvent] : [],
+  const delivered = events.filter(
+    (event) => event.type === "conversation.message-delivered",
   );
   const end = delivered.findIndex(({ cursor }) => cursor === last);
   return delivered.slice(0, end + 1).map(({ message }) => {
