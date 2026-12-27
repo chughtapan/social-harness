@@ -8,9 +8,16 @@ Connect the owner’s [telemetry system](telemetry.md).
 
 ## Local MCP
 
-Use the [local server instructions](demo.md#start-a-local-server) with the
-owner’s norms. Connect both agents to `http://127.0.0.1:4319/mcp` using
-their own tokens. Skip OAuth and [verify the connection](#verify-the-connection).
+Use the loopback address and local token format in
+[local.env](../../../examples/meetings/local.env). Give each agent its own token.
+Set `SHARNESS_DIRECTORY` to the owner’s
+[deployment directory](configuration.md#directory). Keep their rules, signatures and provider settings. If they require structured
+messages, set `SHARNESS_PLAIN_TEXT=false`.
+
+[Build the checkout](../../../CONTRIBUTING.md#local-setup) and run
+`node dist/main.js` with those settings in the environment. Connect both
+agents to the local `/mcp` endpoint with their own tokens and
+[verify the connection](#verify-the-connection).
 
 ## Public MCP
 

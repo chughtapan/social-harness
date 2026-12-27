@@ -27,22 +27,14 @@ when the `pap` adapter runs.
 | `occurred_at_ms` | When the event occurred, in milliseconds since the epoch. |
 | `payload` | The rest of the event as JSON. Its `type` names the kind of event. |
 
-An exchange leaves these events.
-[Events](../../../docs/reference/events.mdx) lists every type and its
-fields.
+Count `conversation.message-received` events. An allowed message also
+appears in `conversation.message-delivered`. In each conversation, look for
+`firewall.allowed` or `firewall.blocked` after the receipt and before
+the next receipt. If the check cannot finish, `sharness` records no firewall result.
+See [Events](../../../docs/reference/events.mdx) for the fields.
 
-| `payload.type` | Says | Holds |
-| --- | --- | --- |
-| `conversation.message-received` | A message arrived. | `message`: its `id`, its `sender` and, in `fields`, what it says. |
-| `firewall.allowed` | The message was allowed. | `msgId`, the message's ID. |
-| `firewall.blocked` | The message was blocked. | `msgId`, the `feedback`, and in `rule` what blocked it: `norm`, `text` or the name of a firewall rule's file. |
-| `conversation.message-delivered` | The recipient of an allowed message can read it. | The same `message`. |
-
-Count messages by `conversation.message-received`, because an allowed
-message is in two events. The result of a message is the next firewall event
-of its conversation. For a deployment with a proxy, the PAP Server
-handles delivery. In shadow mode it delivers each message whatever
-the result. With enforcement it can still refuse a request whose message
+With a proxy, the PAP Server handles delivery. In shadow mode it delivers
+each message regardless of the result. With enforcement it can still refuse a request whose message
 `sharness` allowed, such as one whose Session it does not accept.
 
 A reply has `sender` set to `server`. A client message identifies its sender

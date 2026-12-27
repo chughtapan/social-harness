@@ -86,7 +86,7 @@ type PapClientAgentsVariables = Config.Config.Success<
 >;
 
 const papEnvironment = Config.all({
-  /** The `pap` adapter requires this bearer token. */
+  /** For an existing PAP Server, use the `pap` adapter and supply this bearer token. */
   SHARNESS_PAP_API_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
   ),

@@ -7,9 +7,9 @@ read_when:
 
 Set the [server variables](../../../docs/reference/configuration.mdx)
 and the variables for each adapter in `SHARNESS_ADAPTERS`.
-For an existing PAP Server, configure the [proxy](proxy.md#run-the-reference)
-and, in full enforcement, the [hook](hook.md#add-the-reference).
-Give each the same `SHARNESS_PAP_API_KEY` as `sharness`.
+For an existing PAP Server, select `pap`. Use the same `SHARNESS_PAP_API_KEY`
+on `sharness`, the [proxy](proxy.md#run-the-reference) and, in full
+enforcement, the [hook](hook.md#add-the-reference).
 
 The standard `OTEL_*` variables configure tracing and metrics.
 

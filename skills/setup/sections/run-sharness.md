@@ -7,8 +7,7 @@ both on the platform the owner already uses, beside the PAP Server.
   [Social Harness repository](https://github.com/chughtapan/social-harness).
   This root image listens on port `4319` and serves `POST /pap/messages`. Set
   `SHARNESS_DATABASE_URL` and `SHARNESS_PAP_API_KEY`. Generate a random key
-  for a new deployment. Keep the existing key when changing modes. Follow
-  [Configuration](configuration.md) to connect the proxy and hook.
+  for a new deployment. Keep the existing key when changing modes.
 - **PostgreSQL**: use the owner's own when they have one, with a database for
   Social Harness alone. `sharness` creates its tables when it starts.
 
@@ -16,11 +15,8 @@ both on the platform the owner already uses, beside the PAP Server.
 
 ## Norms
 
-With no norms of the owner's, `sharness` has only its built-in `message`
-norm: it allows every text message and blocks every structured one. Shadow
-mode can run that way. Enforcement needs the norms the owner chose. Give
-`sharness` a directory of norms, as [Norm files](norms.md#norm-files) says,
-in one of two ways:
+Shadow mode can use the built-in `message` norm alone. For the owner’s
+norms, supply a [deployment directory](configuration.md#directory).
 
 - Mount the directory into the root image and name it in
   `SHARNESS_DIRECTORY`.
@@ -29,12 +25,8 @@ in one of two ways:
   `SHARNESS_HOST`, `SHARNESS_PORT` and `SHARNESS_ADAPTERS` as the root image
   does: set them to `0.0.0.0`, `4319` and `pap`.
 
-A norm with a [text rule](norms.md#text-rules) needs the decision provider:
-without one, `sharness` blocks each message that includes the rule's field.
-Set the
-[provider's variables](../../../docs/reference/configuration.mdx#decisionprovidervariables)
-with a key the owner gives you, and tell the owner that each message with
-such a field is sent to the provider.
+If a norm uses [text rules](norms.md#text-rules), configure the
+[decision provider](../../../docs/reference/configuration.mdx#decisionprovidervariables).
 
 Before you deploy a directory, run the root image with `validate-config`
 and the directory. It checks the norms, rules and signatures without a

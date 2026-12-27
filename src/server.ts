@@ -74,7 +74,7 @@ const serverEnvironment = Config.all({
 });
 
 /**
- * `sharness` requires a host, a port and a list of adapters at startup.
+ * `sharness` requires a host, port, adapter list and PostgreSQL connection URL.
  *
  * @category Server variables
  */

@@ -36,8 +36,8 @@ node pap/kit/company/validate/index.ts check https://<public address> --only con
 ```
 
 `--only conversations.` keeps to the tests whose names start that way. Run
-them once before you connect and once after, and compare the two runs. In
-shadow mode, connecting changes no result.
+them once before you connect and once after, and compare the two runs. Adding a
+shadow proxy to a PAP Server changes no result.
 
 With enforcement these results change, because `sharness` takes a message
 with either text or data. Any other change is a fault in the setup.

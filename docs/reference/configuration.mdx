@@ -6,7 +6,7 @@ title: Configuration
 
 ### ServerVariables
 
-`sharness` requires a host, a port and a list of adapters at startup.
+`sharness` requires a host, port, adapter list and PostgreSQL connection URL.
 
 #### Properties
 
@@ -112,7 +112,7 @@ identifier.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | The `pap` adapter requires this bearer token. |
+| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | For an existing PAP Server, use the `pap` adapter and supply this bearer token. |
 
 ## Decision provider variables
 

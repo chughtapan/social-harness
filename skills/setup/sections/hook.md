@@ -93,12 +93,19 @@ The feedback is not sent to `sharness`, which wrote it.
 
 ## The Server Agent's turns
 
-The hook changes what the Server Agent receives in two cases only: it gives
-a turn again after a blocked reply, and it keeps back the turn of a blocked
-client message. A structured client message is the turn's `data`, and a
-structured reply is a reply with `data`. The norms that say what each may
-hold are the skill `sharness` serves at `GET /pap/skills/norms/SKILL.md`:
-give it to the Server Agent the way it already receives its instructions.
+Load the norms skill with
+[`GET /pap/skills/norms/SKILL.md`](../../../docs/adapters/pap.md#get-papskillsnormsskillmd)
+from `sharness` before the Server Agent answers its first turn. Give it the
+skill through its usual instructions. If it reads the skill only at startup,
+restart the PAP Server after `sharness` loads new norms.
+
+- Tell the Server Agent it can send message types whose `sender` is
+  `server` or `either`.
+- Pass the turn’s `data` and `text` to the Server Agent. On a retry the hook
+  puts feedback in `text`, even when the client supplied `data`.
+- Let the Server Agent reply with `data` for a structured message or
+  `text` for a `say`. Keep the structured fields in conversation history.
+  See `respond` in [pap-server.ts](../references/pap-server.ts).
 
 ## Not checked
 
