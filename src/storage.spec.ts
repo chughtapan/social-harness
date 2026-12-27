@@ -1,4 +1,4 @@
-/** @file What the event store promises of appends and reads. */
+/** @file Readers see whole batches in commit order. */
 
 import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
@@ -173,7 +173,6 @@ it("streams to a subscriber the events its filter matches, those stored before i
 
 type Received = ConversationMessageReceivedEvent;
 
-/** The message event of a `say` with this message ID. */
 function messageEvent(
   id: string,
   base: Pick<Received, "conversationId" | "client" | "timestamp">,
@@ -185,7 +184,6 @@ function messageEvent(
   });
 }
 
-/** The filter for message events with these fields. */
 function messageEvents(fields: Partial<Omit<Received, "type">> = {}) {
   return { "conversation.message-received": fields };
 }
