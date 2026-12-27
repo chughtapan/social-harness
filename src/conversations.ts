@@ -14,6 +14,7 @@ import {
   type ParseResult,
   RcMap,
   Schema,
+  Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentCard } from "./identity.js";
@@ -40,15 +41,17 @@ import {
 } from "./norms/index.js";
 import {
   ConversationMessageEvent,
+  type Cursor,
   type EventStore,
   type Page,
   PAGE_SIZE,
+  START_CURSOR,
   type StoredEvent,
   type WithCursor,
 } from "./storage.js";
 
 /** The parts of the read contract: a cursor, a page of entries and its size. */
-export { cursorSchema, PAGE_SIZE, type WithCursor } from "./storage.js";
+export { Cursor, PAGE_SIZE, START_CURSOR, type WithCursor } from "./storage.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -124,7 +127,7 @@ export interface Conversations {
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
   /** The cursor of the last event in the store. */
-  readonly lastCursor: Effect.Effect<string, SqlError.SqlError>;
+  readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
   readonly state: (
     id: ConversationId,
   ) => Effect.Effect<
@@ -209,7 +212,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 interface ConversationReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
-  readonly cursor?: string;
+  readonly cursor?: Cursor;
   /** The seconds to wait for a first visible event. Omit to return at once. */
   readonly wait?: number;
 }
@@ -224,7 +227,7 @@ interface ConversationState {
   /** The instance under way for each norm, by the norm's name. */
   readonly activeInstances: ReadonlyMap<string, Instance>;
   /** The last event this state includes. */
-  readonly cursor?: string;
+  readonly cursor?: Cursor;
 }
 
 /** What one server's conversation operations share. */
@@ -323,20 +326,22 @@ const readEvents = Effect.fn("readEvents")(function* (
   reader: Participant,
   { conversationId, cursor, wait }: ConversationReadEventsParams = {},
 ) {
-  const readAfter = (cursor = "0") =>
+  const readAfter = (cursor = START_CURSOR) =>
     readPage(context, reader, cursor, conversationId);
   let page = yield* readAfter(cursor);
   if (page.entries.length > 0 || !wait) {
     return page;
   }
 
-  const pollUntilEvents = Effect.gen(function* () {
+  const filter = { conversationId };
+  const waitForEvents = Effect.gen(function* () {
     while (page.entries.length === 0) {
-      yield* Effect.sleep("250 millis");
+      const later = context.store.subscribe({ filter, cursor: page.cursor });
+      yield* Stream.runHead(later);
       page = yield* readAfter(page.cursor);
     }
   });
-  yield* Effect.timeoutOption(pollUntilEvents, Duration.seconds(wait));
+  yield* Effect.timeoutOption(waitForEvents, Duration.seconds(wait));
   return page;
 });
 
@@ -344,7 +349,7 @@ const readEvents = Effect.fn("readEvents")(function* (
 const readPage = Effect.fn("readPage")(function* (
   context: ConversationsContext,
   reader: Participant,
-  cursor: string,
+  cursor: Cursor,
   conversationId?: ConversationId,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
@@ -361,7 +366,7 @@ const readPage = Effect.fn("readPage")(function* (
   let next = cursor;
   for (;;) {
     const page = yield* store.readPage({
-      conversationId,
+      filter: { conversationId },
       client,
       cursor: next,
     });
@@ -385,7 +390,7 @@ const readPage = Effect.fn("readPage")(function* (
 });
 
 /** The later of two cursors. Cursors compare as numbers. */
-function laterOf(one: string, other: string) {
+function laterOf(one: Cursor, other: Cursor) {
   return BigInt(one) > BigInt(other) ? one : other;
 }
 
@@ -418,7 +423,7 @@ function eventsFor(
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
   blocked: FirewallBlockedEvent,
-  cursor: string,
+  cursor: Cursor,
 ): WithCursor<ConversationMessageEvent> {
   const text = blocked.feedback.join("\n");
   const reply = ConversationMessageEvent.make({
@@ -476,7 +481,7 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let { cursor, client, closed, awaitingReply } = previous;
   let page;
   do {
-    page = yield* store.readPage({ conversationId, cursor });
+    page = yield* store.readPage({ filter: { conversationId }, cursor });
     for (const event of page.entries) {
       if (isClosedEvent(event)) {
         closed = true;

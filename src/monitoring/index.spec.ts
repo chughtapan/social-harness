@@ -71,7 +71,9 @@ function checked(id: string, day: number, message: Message, allowed = true) {
 
 const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
-  const store = yield* createEventStore().pipe(
+  const registry = createEventRegistry();
+  yield* registerFirewallEvents(registry);
+  const store = yield* createEventStore(registry).pipe(
     Effect.provideService(SqlClient.SqlClient, sql),
   );
   return { sql, store };
@@ -93,10 +95,8 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureConfig)(
     config.signatures,
   );
-  const registry = createEventRegistry();
-  yield* registerFirewallEvents(registry);
   yield* Effect.withClock(
-    startMonitoring(store, registry, norms, { signatures, typeInference }),
+    startMonitoring(store, norms, { signatures, typeInference }),
     quickClock,
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });

@@ -45,8 +45,9 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
   type Conversations,
-  cursorSchema,
+  Cursor,
   MAXIMUM_WAIT_SECONDS,
+  START_CURSOR,
   type WithCursor,
 } from "../../conversations.js";
 import { AgentCard } from "../../identity.js";
@@ -110,7 +111,7 @@ const decodeAgentCard = Schema.decodeUnknown(AgentCard);
 
 const isIssuedConversationId = Schema.is(IssuedConversationId);
 
-const isCursor = Schema.is(cursorSchema);
+const isCursor = Schema.is(Cursor);
 
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
@@ -489,7 +490,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   const { id, action, url } = route;
   const { cursor, wait } = yield* readQuery(url.searchParams);
   const returnsEvents = action === "events" || wait > 0;
-  if (returnsEvents && cursor !== "0") {
+  if (returnsEvents && cursor !== START_CURSOR) {
     if (id === undefined) {
       return yield* invalidCursor();
     }
@@ -545,7 +546,7 @@ interface ConversationRoute {
 
 function readQuery(searchParams: URLSearchParams) {
   return Effect.gen(function* () {
-    const cursor = searchParams.get("cursor") ?? "0";
+    const cursor = searchParams.get("cursor") ?? START_CURSOR;
     const seconds = searchParams.get("wait") ?? "0";
     if (!isCursor(cursor)) {
       return yield* invalidCursor();
@@ -563,10 +564,10 @@ function requireVisibleCursor(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: string,
+  cursor: Cursor,
 ) {
   return Effect.gen(function* () {
-    const precedingCursor = String(BigInt(cursor) - 1n);
+    const precedingCursor = Cursor.make(String(BigInt(cursor) - 1n));
     const page = yield* conversations.readEvents(client, {
       conversationId,
       cursor: precedingCursor,
@@ -582,7 +583,7 @@ function readEventPage(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: string,
+  cursor: Cursor,
   wait: number,
 ) {
   return Effect.gen(function* () {

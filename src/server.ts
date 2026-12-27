@@ -146,7 +146,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   yield* registerMonitoringEvents(registry);
 
   const database = yield* Layer.build(options.database);
-  const store = yield* Effect.provide(createEventStore(), database);
+  const store = yield* Effect.provide(createEventStore(registry), database);
   const rules = options.rules ?? [yield* textRuleCheck(decisions)];
   const conversations = yield* createConversations(store, norms, rules);
   const skill = normsSkill(norms);
@@ -162,8 +162,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     store,
     skill,
     monitoring:
-      monitoring &&
-      (yield* startMonitoring(store, registry, norms, monitoring)),
+      monitoring && (yield* startMonitoring(store, norms, monitoring)),
     registry,
   };
   return server;

@@ -7,6 +7,7 @@ import type {
 } from "../decision-provider.js";
 import type {
   ConversationMessageEvent,
+  Cursor,
   EventStore,
   StoredEvent,
   WithCursor,
@@ -70,9 +71,9 @@ const readConversation = Effect.fnUntraced(function* (
   conversationId: ConversationId,
 ) {
   const events: StoredEvent[] = [];
-  let cursor: string | undefined;
+  let cursor: Cursor | undefined;
   for (;;) {
-    const page = yield* store.readPage({ conversationId, cursor });
+    const page = yield* store.readPage({ filter: { conversationId }, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {
       return events;
@@ -82,7 +83,7 @@ const readConversation = Effect.fnUntraced(function* (
 });
 
 /** The types first stored for the message at the cursor, if any are. */
-function storedTypes(events: readonly StoredEvent[], messageCursor: string) {
+function storedTypes(events: readonly StoredEvent[], messageCursor: Cursor) {
   return events
     .filter((event) => isInferredTypes(event))
     .find((event) => event.messageCursor === messageCursor)?.messageTypes;
@@ -152,7 +153,7 @@ function askMessageTypes(
 }
 
 /** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
-function conversationThrough(events: readonly StoredEvent[], last: string) {
+function conversationThrough(events: readonly StoredEvent[], last: Cursor) {
   const delivered = events.flatMap(({ type, messageEvent }) =>
     type === "allowed" && messageEvent ? [messageEvent] : [],
   );

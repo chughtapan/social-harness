@@ -1,12 +1,12 @@
 /**
  * @file Monitoring, which reads the messages the firewall checked and appends
- * an alert for each finding of the signatures in its configuration. It never
+ * an alert each time a signature in its configuration raises one. It never
  * blocks a message.
  *
  * Each event gives observations, and each observation adds one to a feature. A
  * signature is a query: it reads features, filters and groups their
  * observations, and aggregates each group over time. A group that reaches the
- * thresholds is a finding, which is stored as one alert.
+ * thresholds raises one alert.
  * In this folder, a function whose name starts with `create` returns something
  * that keeps state from one observation to the next.
  */
@@ -20,10 +20,11 @@ import {
   Record as Records,
   Schedule,
   Schema,
+  Stream,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { EventRegistry } from "../events.js";
-import type { EventStore } from "../storage.js";
+import type { EventRegistry, EventTypes } from "../events.js";
+import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
@@ -121,14 +122,10 @@ export function registerMonitoringEvents(registry: EventRegistry) {
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
-  registry: EventRegistry,
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
-  const allowed = yield* registry.lookup("allowed");
-  const blocked = yield* registry.lookup("blocked");
   const historyEnd = BigInt(yield* retried(store.lastCursor));
-  const isFirewallEvent = Schema.is(Schema.Union(allowed, blocked));
   const readObservations = createObservationReader(store, {
     norms,
     typeInference,
@@ -137,37 +134,34 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     createSignatureRunner(name, signature),
   );
 
-  const monitoring = Effect.gen(function* () {
-    let cursor: string | undefined;
-    for (;;) {
-      const page = yield* retried(store.readPage({ cursor }));
-      for (const event of page.entries) {
-        const isNew = BigInt(event.cursor) > historyEnd;
-        const { messageEvent } = event;
-        const observations =
-          isFirewallEvent(event) && messageEvent
-            ? yield* retried(
-                readObservations({ ...event, messageEvent }, isNew),
-              )
-            : [];
-        // The history is run too, so that the signatures count it.
-        const timestamp = yield* Clock.currentTimeMillis;
-        const alerts = runners.flatMap(
-          (alertAt) => alertAt(observations, timestamp) ?? [],
-        );
-        if (!isNew) {
-          continue;
-        }
-        const delaySeconds = (timestamp - event.timestamp) / 1000;
-        yield* Metric.update(monitoringDelay, delaySeconds);
-        yield* retried(store.append(alerts));
-      }
-      cursor = page.cursor;
-      if (page.entries.length === 0) {
-        yield* Effect.sleep(PAUSE);
-      }
+  const filter = { types: ["allowed", "blocked"] } as const;
+  let cursor: Cursor | undefined;
+  const observe = Effect.fnUntraced(function* (
+    event: StoredEvent<EventTypes["allowed" | "blocked"]>,
+  ) {
+    cursor = event.cursor;
+    const { messageEvent } = event;
+    if (messageEvent === undefined) {
+      return;
     }
+    const isNew = BigInt(event.cursor) > historyEnd;
+    const checked = { ...event, messageEvent };
+    const observations = yield* retried(readObservations(checked, isNew));
+    // The history is run too, so that the signatures count it.
+    const timestamp = yield* Clock.currentTimeMillis;
+    const alerts = runners.flatMap(
+      (alertAt) => alertAt(observations, timestamp) ?? [],
+    );
+    if (!isNew) {
+      return;
+    }
+    const delaySeconds = (timestamp - event.timestamp) / 1000;
+    yield* Metric.update(monitoringDelay, delaySeconds);
+    yield* retried(store.append(alerts));
   });
+  // A subscription that failed starts again after the last event observed.
+  const results = Stream.suspend(() => store.subscribe({ filter, cursor }));
+  const monitoring = retried(Stream.runForEach(results, observe));
   return yield* Effect.forkScoped(monitoring);
 });
 

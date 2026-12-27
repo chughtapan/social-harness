@@ -83,7 +83,7 @@ Unix milliseconds when the event occurred.
 ### `WithCursor`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: string };`
+<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: `[`Cursor`](/reference/storage#cursor)` };`
 </pre>
 
 An event with the cursor that resumes after it.
@@ -93,7 +93,7 @@ An event with the cursor that resumes after it.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
 `  entries: readonly T[];`
-`  `[`cursor`](#page-cursor)`: string;`
+`  `[`cursor`](#page-cursor)`: `[`Cursor`](/reference/storage#cursor)`;`
 `  hasMore: boolean;`
 `}`
 </pre>
@@ -129,7 +129,7 @@ Pass to the next read to continue after these entries.
 `     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
+`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<`[`Cursor`](/reference/storage#cursor)`, SqlError.SqlError>;`
 `  readonly state: (`
 `     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
 `  ) => Effect.Effect<`
@@ -216,7 +216,7 @@ check could not be completed. The sender can retry an unavailable check.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>` {`
 `   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: string;`
+`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
 `   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
 `}`
 </pre>
@@ -247,7 +247,7 @@ The seconds to wait for a first visible event. Omit to return at once.
 `   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
 `  readonly closed: boolean;`
 `   readonly  `[`activeInstances`](#conversationstate-activeinstances)`: ReadonlyMap<string, `[`Instance`](/reference/norms#instance)`>;`
-`   readonly  `[`cursor`](#conversationstate-cursor)`?: string;`
+`   readonly  `[`cursor`](#conversationstate-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
 `}`
 </pre>
 

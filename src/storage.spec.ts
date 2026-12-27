@@ -2,12 +2,21 @@
 
 import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, Exit, FastCheck as fc, Struct } from "effect";
+import {
+  Chunk,
+  Effect,
+  Exit,
+  FastCheck as fc,
+  Fiber,
+  Stream,
+  Struct,
+} from "effect";
 import { expect } from "vitest";
-import type { BaseEvent } from "./events.js";
 import { openTestDatabase } from "../tests/support/database.js";
-import { ConversationId } from "./messages.js";
-import { createEventStore, PAGE_SIZE } from "./storage.js";
+import { type BaseEvent, createEventRegistry } from "./events.js";
+import { createFirewallEvent, registerFirewallEvents } from "./firewall.js";
+import { ConversationId, MsgId } from "./messages.js";
+import { createEventStore, type Cursor, PAGE_SIZE } from "./storage.js";
 
 const conversationId = fc
   .constantFrom("one", "two")
@@ -33,7 +42,7 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const open = createEventStore().pipe(
+      const open = createEventStore(createEventRegistry()).pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const store = yield* open;
@@ -58,10 +67,10 @@ it.prop(
         [id, saved.filter((each) => each.conversationId === id)],
       ] as const) {
         const read: BaseEvent[] = [];
-        let cursor: string | undefined;
+        let cursor: Cursor | undefined;
         do {
           const page = yield* reopened.readPage({
-            conversationId: filter,
+            filter: { conversationId: filter },
             cursor,
           });
           read.push(...page.entries.map(Struct.omit("cursor")));
@@ -85,7 +94,7 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* createEventStore().pipe(
+      const store = yield* createEventStore(createEventRegistry()).pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
       );
       const total = appended.flat().length;
@@ -112,3 +121,31 @@ it.prop(
     }),
   { fastCheck: { numRuns: 15 } },
 );
+
+it("streams to a subscriber the events of the types it names, those stored before it subscribed and those stored after", () =>
+  Effect.gen(function* () {
+    const { sql } = yield* openTestDatabase();
+    const registry = createEventRegistry();
+    yield* registerFirewallEvents(registry);
+    const store = yield* createEventStore(registry).pipe(
+      Effect.provideService(SqlClient.SqlClient, sql),
+    );
+    const base = { conversationId: ConversationId.make("one"), timestamp: 1 };
+    const allowed = (id: string) =>
+      createFirewallEvent(
+        { type: "allowed" },
+        { ...base, msgId: MsgId.make(id) },
+      );
+    const other = { ...base, type: "another" };
+
+    yield* store.append([other, allowed("before")]);
+    const filter = { types: ["allowed"] } as const;
+    const firstTwo = Stream.runCollect(
+      Stream.take(store.subscribe({ filter }), 2),
+    );
+    const subscribed = yield* Effect.fork(firstTwo);
+    yield* store.append([other, allowed("after")]);
+
+    const received = Chunk.toReadonlyArray(yield* Fiber.join(subscribed));
+    expect(received.map((event) => event.msgId)).toEqual(["before", "after"]);
+  }));

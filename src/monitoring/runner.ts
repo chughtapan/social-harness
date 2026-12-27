@@ -1,5 +1,5 @@
 /**
- * @file What every signature type has, and the runner that makes a finding when
+ * @file What every signature type has, and the runner that raises an alert when
  * the observations of a message bring a group of a signature to its thresholds.
  */
 
