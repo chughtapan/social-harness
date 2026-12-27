@@ -1,7 +1,7 @@
-/** @file MCP clients compare their replies and event histories with the conversation model. */
+/** @file Checks conversation histories and cursor resumption through MCP and the conversation service. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Record } from "effect";
+import { Clock, Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "../firewall/index.js";
 import {
@@ -13,6 +13,7 @@ import {
   readMessages,
   type ReadParams,
   say,
+  send,
   type SignedIn,
 } from "../../tests/support/host.js";
 import { inProcessServer } from "../../tests/support/in-process-server.js";
@@ -341,6 +342,90 @@ it.prop(
     }),
   { fastCheck: { numRuns: 15 } },
 );
+
+it("starts an MCP read without a cursor after existing messages", () =>
+  Effect.gen(function* () {
+    const { signInAs } = yield* inProcessServer();
+    const client = yield* signInAs("bob");
+    const server = yield* signInAs("alice");
+    const { conversationId } = yield* send(client, {
+      message: say("already sent"),
+    });
+    const start = yield* callTool(client, "read_events", { conversationId });
+    expect(start).toMatchObject({ events: [], hasMore: false });
+
+    const message = say("new reply");
+    yield* send(server, { conversationId, message });
+    const page = yield* callTool(client, "read_events", {
+      conversationId,
+      cursor: start.cursor,
+    });
+    expect(page.events).toMatchObject([
+      { data: { message: { fields: message } } },
+    ]);
+    const next = yield* callTool(client, "read_events", {
+      conversationId,
+      cursor: page.cursor,
+    });
+    expect(next).toMatchObject({ events: [], hasMore: false });
+  }));
+
+for (const scenario of [
+  "after a message",
+  "on an empty page",
+  "during a wait",
+] as const) {
+  it(`advances past hidden events ${scenario} and resumes exactly once`, () =>
+    Effect.gen(function* () {
+      const { conversations } = yield* inProcessServer();
+      const reader = agent("reader");
+      const conversationId = ConversationId.make("mine");
+      const { cursor } = yield* conversations.readEvents(reader);
+      const first = messageFrom(reader, say("first"), "first");
+      if (scenario === "after a message") {
+        yield* conversations.send(conversationId, first);
+      }
+      const other = agent("other", { userId: "other" });
+      const hidden = conversations.send(
+        ConversationId.make("other"),
+        messageFrom(other, say("private"), "private"),
+      );
+      let page;
+      if (scenario === "during a wait") {
+        // The timeout expires only after the other agent's message commits.
+        const expire = yield* Effect.once(Effect.orDie(hidden));
+        const clock = Object.assign(Clock.make(), {
+          sleep: () => expire,
+        });
+        page = yield* Effect.withClock(
+          conversations.readEvents(reader, { cursor, wait: 1 }),
+          clock,
+        );
+      } else {
+        yield* hidden;
+        page = yield* conversations.readEvents(reader, { cursor });
+      }
+      expect(page.entries).toMatchObject(
+        scenario === "after a message" ? [{ message: first }] : [],
+      );
+      expect(page.hasMore).toBe(false);
+      expect(page.cursor).not.toBe(cursor);
+      expect(page.cursor).toBe(
+        (yield* conversations.readEvents(reader)).cursor,
+      );
+
+      const later = messageFrom(reader, say("later"), "later");
+      yield* conversations.send(conversationId, later);
+      const resumed = yield* conversations.readEvents(reader, {
+        cursor: page.cursor,
+      });
+      expect(resumed.entries).toMatchObject([{ message: later }]);
+      const next = yield* conversations.readEvents(reader, {
+        cursor: resumed.cursor,
+      });
+      expect(next.entries).toEqual([]);
+    }));
+}
 
 it("reports the cursor of the last event in the store", () =>
   Effect.gen(function* () {
