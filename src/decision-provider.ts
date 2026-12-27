@@ -1,4 +1,4 @@
-/** @file The firewall and monitoring ask Jev multiple-choice questions. */
+/** @file Sends multiple-choice questions to Jev and validates the answers. */
 
 import {
   FetchHttpClient,
