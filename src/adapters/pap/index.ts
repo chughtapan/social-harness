@@ -26,6 +26,7 @@ import {
   Config,
   Data,
   Effect,
+  Either,
   Option,
   Predicate,
   RcMap,
@@ -174,6 +175,12 @@ const decodeSubmission = Schema.decodeUnknownOption(
   Schema.parseJson(serverSubmission),
 );
 
+const decodeAlias = Schema.decodeUnknownOption(
+  Schema.parseJson(
+    Schema.Struct({ conversationId: ConversationId, alias: ConversationId }),
+  ),
+);
+
 const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
 
 const RESPONSE_STATUS = {
@@ -254,26 +261,68 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
+/** The second IDs of conversations: for each alias, the conversation it names. */
+export interface ConversationAliases {
+  /** Makes `alias` name the conversation. An alias that names one already keeps it. */
+  readonly add: (
+    alias: ConversationId,
+    conversationId: ConversationId,
+  ) => Effect.Effect<void, SqlError.SqlError>;
+  /** The conversation `id` names: the one it is an alias of, or else `id`. */
+  readonly resolve: (
+    id: ConversationId,
+  ) => Effect.Effect<ConversationId, SqlError.SqlError>;
+}
+
+/** The aliases kept in PostgreSQL, in a table created if the database lacks it. */
+export const storedAliases = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* Effect.mapError(
+    sql`CREATE TABLE IF NOT EXISTS pap_aliases (
+      alias text PRIMARY KEY,
+      conversation_id text NOT NULL
+    )`,
+    () => "Could not create the pap_aliases table in PostgreSQL.",
+  );
+  const aliases: ConversationAliases = {
+    add: (alias, conversationId) =>
+      sql`INSERT INTO pap_aliases (alias, conversation_id)
+        VALUES (${alias}, ${conversationId}) ON CONFLICT DO NOTHING`.pipe(
+        Effect.asVoid,
+      ),
+    resolve: (id) =>
+      sql<{
+        conversationId: ConversationId;
+      }>`SELECT conversation_id AS "conversationId" FROM pap_aliases WHERE alias = ${id}`.pipe(
+        Effect.map(([named]) => named?.conversationId ?? id),
+      ),
+  };
+  return aliases;
+}).pipe(Effect.withSpan("storedAliases"));
+
 /**
  * Serves a PAP server that holds the key: `POST /pap/messages`, where it
- * submits a message from either agent, and `GET /pap/tasks`, the tasks
- * response that lists the norms skill. Serves the skill's text to anyone at
+ * submits a message from either agent, `POST /pap/conversations`, where it
+ * gives a conversation an alias, and `GET /pap/tasks`, the tasks response
+ * that lists the norms skill. Serves the skill's text to anyone at
  * `/pap/skills/norms/SKILL.md`, the `url` the tasks response gives it.
  */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
   { send }: Pick<Conversations, "send">,
   skill: NormsSkill,
+  aliases: ConversationAliases,
 ) {
   const pap: PapVariables = yield* papEnvironment;
   const runtime = yield* Effect.runtime();
   const run = Runtime.runPromise(runtime);
   const requireKey = requireApiKey(pap.SHARNESS_PAP_API_KEY);
-  app.post(
-    "/pap/messages",
-    requireKey,
-    express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(send, request, response)),
+  const readBody = express.text({ type: "application/json" });
+  app.post("/pap/messages", requireKey, readBody, (request, response) =>
+    run(respondToServer(send, aliases, request, response)),
+  );
+  app.post("/pap/conversations", requireKey, readBody, (request, response) =>
+    run(respondToAlias(aliases, request, response)),
   );
   const publishedSkill = publishSkill(skill, "/pap");
   const answer = toNodeHandler({
@@ -887,15 +936,38 @@ function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
 
 const respondToServer = Effect.fnUntraced(function* (
   send: Conversations["send"],
+  aliases: ConversationAliases,
   request: ExpressRequest,
   response: ExpressResponse,
 ) {
-  const answer = yield* answerPapServer(send, request.body);
+  const answer = yield* answerPapServer(send, aliases, request.body);
   response.status(answer.status).json(answer.body);
+});
+
+/** Keeps the alias a PAP server gives a conversation. */
+const respondToAlias = Effect.fn("respondToAlias")(function* (
+  aliases: ConversationAliases,
+  request: ExpressRequest,
+  response: ExpressResponse,
+) {
+  const named = Option.getOrUndefined(decodeAlias(request.body));
+  if (named === undefined) {
+    response.status(INVALID_REQUEST.status).json(INVALID_REQUEST.body);
+    return;
+  }
+  const added = yield* Effect.either(
+    aliases.add(named.alias, named.conversationId),
+  );
+  const status = Either.match(added, {
+    onLeft: () => RESPONSE_STATUS.unavailable,
+    onRight: () => 204,
+  });
+  response.status(status).end();
 });
 
 const answerPapServer = Effect.fn("answerPapServer")(function* (
   send: Conversations["send"],
+  aliases: ConversationAliases,
   body: unknown,
 ) {
   const submission = Option.getOrUndefined(decodeSubmission(body));
@@ -907,7 +979,10 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
   if (fields === undefined) {
     return INVALID_REQUEST;
   }
-  const sending = send(conversationId, { id, sender, fields });
+  const sending = Effect.gen(function* () {
+    const named = yield* aliases.resolve(conversationId);
+    return yield* send(named, { id, sender, fields });
+  });
   const result = yield* sending.pipe(
     Effect.map((sent) => ({ ...sent, conversationId })),
     Effect.catchTag("ConversationError", ({ type }) =>

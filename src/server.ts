@@ -19,6 +19,7 @@ import { mcpApp } from "./adapters/mcp/index.js";
 import {
   mountClientAgents,
   mountServerEndpoint,
+  storedAliases,
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
 import { createEventStore, type EventStore } from "./database.js";
@@ -222,7 +223,8 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
 ) {
   const app = express();
   if (adapters.includes("pap")) {
-    yield* mountServerEndpoint(app, conversations, skill);
+    const aliases = yield* storedAliases;
+    yield* mountServerEndpoint(app, conversations, skill, aliases);
   }
   if (adapters.includes("pap-client-agents")) {
     yield* mountClientAgents(app, conversations, skill);

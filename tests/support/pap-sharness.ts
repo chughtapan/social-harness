@@ -27,7 +27,8 @@ export const papSharness = Effect.fn("papSharness")(function* (apiKey: string) {
   const app = express();
   const send = () =>
     Effect.fail(new ConversationError({ type: "unavailable" }));
-  const mounting = mountServerEndpoint(app, { send }, skill);
+  const aliases = { add: () => Effect.void, resolve: Effect.succeed };
+  const mounting = mountServerEndpoint(app, { send }, skill, aliases);
   const settings = new Map([["SHARNESS_PAP_API_KEY", apiKey]]);
   yield* Effect.withConfigProvider(mounting, ConfigProvider.fromMap(settings));
   const port = yield* listening(app);

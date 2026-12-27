@@ -60,11 +60,12 @@
  * `sharness` keeps an allowed message that the PAP Server then refuses.
  *
  * A first message has no conversation ID until the PAP Server accepts it, so
- * the proxy gives `sharness` an ID made from the sender and the request ID,
- * and uses it for the rest of the conversation. It keeps the conversations
- * it has seen start in memory: run one process. After a restart, the later
- * messages of an open conversation reach `sharness` under the PAP Server's
- * conversation ID, as a new conversation, and are checked as before.
+ * the proxy sends it to `sharness` under an ID made from the sender and the
+ * request ID. When the PAP Server accepts the message, the proxy gives
+ * `sharness` the PAP Server's conversation ID as an alias, with
+ * `POST /pap/conversations`, and sends every later message under that ID.
+ * When the alias does not arrive, one line is logged and `sharness` takes the
+ * later messages as a new conversation.
  * Enforcement in the proxy is for a PAP Server without the hook.
  *
  * A PAP Server with the enforcement hook, `hook.ts`, sends its own messages
@@ -103,7 +104,7 @@ import {
 } from "node:http";
 import { request as httpsRequest } from "node:https";
 
-/** How many copied message IDs, and how many started conversations, the proxy remembers. */
+/** How many copied message IDs the proxy remembers. */
 const COPIED_LIMIT = 100_000;
 
 /** How long `sharness` has to answer one message. */
@@ -172,7 +173,6 @@ export function reverseProxy(options: ProxyOptions): Send {
     ...options,
     copied: new Map(),
     queues: new Map(),
-    started: new Map(),
   };
   return (request) => forward(proxy, request);
 }
@@ -255,8 +255,6 @@ interface Proxy extends ProxyOptions {
   readonly copied: Map<string, Result>;
   /** The last waiting message of each conversation that has one. */
   readonly queues: Map<string, Promise<unknown>>;
-  /** The ID `sharness` knows each conversation by, for each the proxy saw start with enforcement, by the PAP Server's ID. */
-  readonly started: Map<string, string>;
   /** The path of the tasks endpoint, once a discovery document of the PAP Server has said where it is. */
   tasksPath?: string;
 }
@@ -305,7 +303,7 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
       return;
     }
     if (conversationId === undefined && checked !== undefined) {
-      remember(proxy.started, conversation, checked);
+      alias(proxy, conversation, checked);
     }
     const opening = conversationId === undefined ? message : undefined;
     for (const found of [opening, ...events.map(serverReply)]) {
@@ -774,7 +772,7 @@ async function check(
   }
   return result.type === "blocked"
     ? refusal(422, "message_blocked", result.feedback.join("\n"))
-    : (proxy.started.get(conversation) ?? conversation);
+    : conversation;
 }
 
 /** The proxy's own answer to a request it does not forward: a PAP error response. */
@@ -812,15 +810,14 @@ function inLine<Done>(
   conversationId: string,
   task: () => Promise<Done>,
 ): Promise<Done> {
-  const conversation = proxy.started.get(conversationId) ?? conversationId;
-  const earlier = proxy.queues.get(conversation) ?? Promise.resolve();
+  const earlier = proxy.queues.get(conversationId) ?? Promise.resolve();
   const done = earlier.then(task);
   const last = done.then(() => {
-    if (proxy.queues.get(conversation) === last) {
-      proxy.queues.delete(conversation);
+    if (proxy.queues.get(conversationId) === last) {
+      proxy.queues.delete(conversationId);
     }
   });
-  proxy.queues.set(conversation, last);
+  proxy.queues.set(conversationId, last);
   return done;
 }
 
@@ -836,30 +833,58 @@ type Result =
  */
 async function send(
   proxy: Proxy,
-  named: string,
+  conversationId: string,
   message: Message,
 ): Promise<Result | undefined> {
-  const conversationId = proxy.started.get(named) ?? named;
   const key = `${conversationId} ${message.id}`;
   const arrived = proxy.copied.get(key);
   if (arrived !== undefined) {
     return arrived;
   }
-  const request = new Request(new URL("/pap/messages", proxy.sharnessUrl), {
+  const request = posted(proxy, "/pap/messages", {
+    conversationId,
+    ...message,
+  });
+  const subject = `message ${message.id} in conversation ${conversationId}`;
+  const result = await askSharness(proxy, request, subject, resultOf);
+  if (result === undefined) {
+    return undefined;
+  }
+  proxy.copied.set(key, result);
+  const [oldest] = proxy.copied.keys();
+  if (proxy.copied.size > COPIED_LIMIT && oldest !== undefined) {
+    proxy.copied.delete(oldest);
+  }
+  return result;
+}
+
+/**
+ * Gives `sharness` the PAP Server's ID of a conversation as an alias of
+ * `conversationId`, the ID its first message was sent under, before any
+ * later message of the conversation.
+ */
+function alias(proxy: Proxy, serverId: string, conversationId: string): void {
+  inLine(proxy, serverId, async () => {
+    const body = { conversationId, alias: serverId };
+    const request = posted(proxy, "/pap/conversations", body);
+    const subject = `the alias ${serverId} of conversation ${conversationId}`;
+    await askSharness(proxy, request, subject, () => true);
+  }).catch((error: unknown) => {
+    proxy.log(String(error));
+  });
+}
+
+/** A `POST` of `body` as JSON to `path` of `sharness`, with the key. */
+function posted(proxy: Proxy, path: string, body: JsonObject): Request {
+  return new Request(new URL(path, proxy.sharnessUrl), {
     method: "POST",
     headers: {
       authorization: `Bearer ${proxy.apiKey}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ conversationId, ...message }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(COPY_TIMEOUT_MS),
   });
-  const subject = `message ${message.id} in conversation ${conversationId}`;
-  const result = await askSharness(proxy, request, subject, resultOf);
-  if (result !== undefined) {
-    remember(proxy.copied, key, result);
-  }
-  return result;
 }
 
 /** The result in the body of a response of `sharness` to a message, or nothing when the body holds none. */
@@ -873,19 +898,6 @@ function resultOf(body: string): Result | undefined {
     return { type: "blocked", feedback: feedback.map(String) };
   }
   return result.type === "allowed" ? { type: "allowed" } : undefined;
-}
-
-/** Keeps `value` at `key` in `kept` and drops the oldest entry past the limit. */
-function remember<Value>(
-  kept: Map<string, Value>,
-  key: string,
-  value: Value,
-): void {
-  kept.set(key, value);
-  const [oldest] = kept.keys();
-  if (kept.size > COPIED_LIMIT && oldest !== undefined) {
-    kept.delete(oldest);
-  }
 }
 
 /** The value `text` holds as JSON, or nothing when it is not JSON. */

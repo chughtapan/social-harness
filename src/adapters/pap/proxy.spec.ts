@@ -66,6 +66,12 @@ const ECHO = {
 
 const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
+/** The body of a request that gives a conversation an alias. */
+const Alias = Schema.Struct({
+  conversationId: Schema.String,
+  alias: Schema.String,
+});
+
 /** The text of a message that `checking` blocks. */
 const BLOCKED = "bad";
 
@@ -618,16 +624,26 @@ interface Setup {
 }
 
 /**
- * Social Harness as a send that keeps each body it receives in `copies`,
- * blocks a message whose text is `BLOCKED` and allows any other. It gives
- * the result of a client message once `allowed` is open, when given.
+ * Social Harness as a send that keeps each message it receives in `copies`,
+ * under the conversation its ID names or is an alias of, blocks a message
+ * whose text is `BLOCKED` and allows any other. It gives the result of a
+ * client message once `allowed` is open, when given.
  */
 function checking(copies: Copy[], allowed?: Effect.Latch): Send {
+  const aliases = new Map<string, string>();
   return (request) =>
     Effect.runPromise(
       Effect.gen(function* () {
         const body: unknown = yield* Effect.tryPromise(() => request.json());
-        const copy = Schema.decodeUnknownSync(SentCopy)(body);
+        if (new URL(request.url).pathname === "/pap/conversations") {
+          const named = Schema.decodeUnknownSync(Alias)(body);
+          aliases.set(named.alias, named.conversationId);
+          return new Response(null, { status: 204 });
+        }
+        const sent = Schema.decodeUnknownSync(SentCopy)(body);
+        const conversationId =
+          aliases.get(sent.conversationId) ?? sent.conversationId;
+        const copy = { ...sent, conversationId };
         copies.push(copy);
         if (allowed !== undefined && copy.sender !== "server") {
           yield* allowed.await;

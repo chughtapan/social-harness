@@ -93,6 +93,7 @@ operator sees them, so they are fixed.
 | raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
 | finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
 | alert | The event monitoring appends for a finding | alarm, warning, notification |
+| alias | A second ID a PAP server gives a conversation, when its first message was sent before the server's own ID existed | link, mapping, external ID |
 | telemetry system | Where an owner already watches their services: their collector, logs and dashboards, outside Social Harness | monitoring, observability stack, activity |
 
 ## Still to settle

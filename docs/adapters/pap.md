@@ -62,6 +62,19 @@ Social Harness returns HTTP `200` for either result with `conversationId` and `t
 | `404` | Unknown conversation for this sender. |
 | `503` | Social Harness could not complete the check. |
 
+## `POST /pap/conversations`
+
+The PAP Server gives a conversation a second ID. Social Harness then takes either ID as `conversationId` in `POST /pap/messages`. A PAP Server uses this when it sends a first message before the conversation has the ID its later messages carry.
+
+The request carries the same headers as `POST /pap/messages`.
+
+| JSON field | Value |
+| --- | --- |
+| `conversationId` | The ID the conversation has. |
+| `alias` | The second ID. |
+
+Social Harness returns HTTP `204`. The statuses `400`, `401` and `503` mean what they mean for `POST /pap/messages`.
+
 ## `GET /pap/tasks`
 
 Social Harness returns a PAP tasks response whose `skill_index` lists the `norms` skill. The request carries the same `Authorization` header as `POST /pap/messages`.
