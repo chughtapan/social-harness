@@ -91,7 +91,7 @@ sequenceDiagram
 
 ## Events
 
-Social Harness uses an event-driven architecture. Services record changes, such as new messages, firewall results and alerts, in a shared append-only [event store](./reference/storage.mdx#eventstore). Other services subscribe to these events and act on them.
+Services record changes, such as new messages, firewall results and alerts, in a shared append-only [event store](./reference/storage.mdx#eventstore). Other services subscribe to these events and act on them.
 
 ## Get started
 
