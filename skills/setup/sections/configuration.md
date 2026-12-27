@@ -35,7 +35,7 @@ it logs a warning and starts with the revision unknown.
 ## Firewall
 
 Each `.json` file directly inside `rules/` is one
-[firewall rule](../../../docs/reference/firewall.mdx#rule-types). Name the
+[firewall rule](../../../docs/reference/firewall/rules.mdx#rule-types). Name the
 file `<priority>-<name>.json`, such as `10-burst.json`. The firewall runs the
 rules from the lowest priority to the highest, then checks the message
 against its norm. When a rule blocks a message, the server stores which rule
