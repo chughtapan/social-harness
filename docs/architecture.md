@@ -20,9 +20,8 @@ flowchart LR
 
 ## Actors
 
-- **User** — The person a Client Agent acts for.
-- **Client Agent** — An agent that acts on behalf of a User.
-- **Server Agent** — An agent that exchanges messages with multiple Client Agents.
+- **Client Agent** — Starts a conversation on behalf of a **User**, the person it represents.
+- **Server Agent** — Exchanges messages with Client Agents on behalf of a service.
 
 ## Agent identity
 
@@ -36,57 +35,22 @@ The Agent ID is OPTIONAL. When present, it MUST be unique within the Client ID a
 
 ## Messages
 
-A [**message**](./reference/messages.mdx#message) identifies its sender and carries its content in `fields`. For structured messages, the sender MUST specify the [norm](./concepts/norms.md) (`norm`) and **message type** (`type`) in `fields`. The message type’s JSON Schema defines the remaining fields.
+Agents exchange messages within a conversation. Each [**message**](./reference/messages.mdx#message) has an identifier, a sender and structured content. Every message MUST identify a [norm](./concepts/norms.md) and a [message type](./concepts/norms.md#message-types). An adapter MAY supply these on the sender’s behalf.
 
 ## Conversations
 
-A Client Agent MAY have multiple independent [**conversations**](./reference/conversations.mdx#conversations) with the Server Agent for the same User. A Client Agent can access only conversations it started.
-
-Each conversation has an append-only [list of events](./reference/storage.mdx#eventstore). The first message starts the conversation and is its first [`message` event](./reference/conversations.mdx#conversationevent). Closing the conversation adds a `closed` event. See the Personal Agent Protocol (PAP) 1.0 for [sending messages](https://personalagentprotocol.org/docs/1.0/spec#sending-messages), [reading events](https://personalagentprotocol.org/docs/1.0/spec#reading-events) and [closing a conversation](https://personalagentprotocol.org/docs/1.0/spec#closing).
+A Client Agent starts a [**conversation**](./reference/conversations.mdx#conversations) by [sending its first message](https://personalagentprotocol.org/docs/1.0/spec#sending-messages) to the Server Agent. A Client Agent MAY have multiple independent conversations with the same Server Agent. Client Agents with the same Client ID and User ID [share conversations](https://personalagentprotocol.org/docs/1.0/spec#user-ids), even if their Agent IDs differ. Each conversation has an append-only [history of events](https://personalagentprotocol.org/docs/1.0/spec#reading-events). Either agent MAY [close the conversation](https://personalagentprotocol.org/docs/1.0/spec#closing), after which Social Harness MUST reject further messages.
 
 ## Norms
 
-Social Harness serves [norms](./concepts/norms.md) to agents through the `norms` skill.
-
-An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
+A [norm](./concepts/norms.md) describes how agents exchange messages. It specifies which messages each agent may send, in what order, and what information each message must contain. Social Harness MUST publish a skill for each norm. Agents MUST be able to discover the available norms and retrieve each skill independently.
 
 ## Firewall
 
-The [firewall](./reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies. It runs a list of rules in order until one blocks the message. Each deployment can add its own rules, which run before the norm is checked. A rule can look beyond the message itself, for example at the sender’s recent activity or at alerts from monitoring.
-
-```mermaid
-sequenceDiagram
-    participant Adapter
-    participant SH as Social Harness
-    participant Firewall
-
-    Adapter->>SH: Message
-    SH->>Firewall: Message and conversation context
-    alt Allowed
-        Firewall-->>SH: Allow
-        SH->>SH: Start, update, or end the instance
-        SH-->>Adapter: allowed
-    else Blocked
-        Firewall-->>SH: Block with feedback
-        SH-->>Adapter: blocked
-    else Check unavailable
-        Firewall--xSH: Check failed
-        SH-->>Adapter: unavailable (retry)
-    end
-```
+The [firewall](./reference/firewall.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
 
 [Firewall](./concepts/firewall.md) describes what each agent sees when a message is blocked.
 
 ## Monitoring
 
-[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
-
-## Events
-
-Services record changes, such as new messages, firewall results and alerts, in a shared append-only [event store](./reference/storage.mdx#eventstore). Other services subscribe to these events and act on them.
-
-## Get started
-
-- [Setup](https://github.com/chughtapan/social-harness/blob/main/skills/setup/SKILL.md)
-- [PAP adapter](./adapters/pap.md)
-- [MCP adapter](./adapters/mcp.md)
+[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. A deployment MAY define [signatures](./concepts/monitoring.md#signatures) that describe patterns of activity. Monitoring MUST raise an alert when a signature matches. Monitoring MUST NOT block messages.

@@ -36,10 +36,10 @@
     "format:check": "oxfmt --check .",
     "typecheck": "nx run-many -t typecheck",
     "check": "pnpm lint && pnpm format:check",
-    "docs:reference": "node scripts/reference.ts",
+    "docs:reference": "typedoc",
     "docs:dev": "cd docs && mint dev --no-open",
     "docs:open": "cd docs && mint dev",
-    "docs:check": "node scripts/reference.ts --check && cd docs && mint broken-links",
+    "docs:check": "typedoc --out node_modules/.cache/reference && git diff --no-index -- docs/reference node_modules/.cache/reference && cd docs && mint broken-links",
     "prepare": "husky",
     "test:affected": "nx affected -t test"
   },
@@ -161,6 +161,8 @@
     "mint": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",
+    "typedoc": "catalog:",
+    "typedoc-plugin-markdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

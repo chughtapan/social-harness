@@ -317,6 +317,7 @@ export interface FirewallRule {
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
+/** @category Firewall rules */
 type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
 /**
