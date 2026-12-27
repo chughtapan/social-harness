@@ -6,7 +6,7 @@ title: Storage
 
 ### Cursor
 
-> **Cursor**&lt;`E` = [`BaseEvent`](/reference/events#baseevent)&gt; = `string` & \{ `[stream]`: `Types.Invariant`&lt;`E`&gt;; \}
+> **Cursor**&lt;`E` = [`BaseEvent`](/reference/events#baseevent)&gt; = `string` & \{ `stream`: `Types.Invariant`&lt;`E`&gt;; \}
 
 An opaque place in an ordered stream of events of type E. A read starts
 after its cursor. Following returned cursors with the same filter preserves
@@ -22,7 +22,7 @@ order without skipping or repeating events.
 
 | Name | Type |
 | ------ | ------ |
-| `[stream]` | `Types.Invariant`&lt;`E`&gt; |
+| `stream` | `Types.Invariant`&lt;`E`&gt; |
 
 ***
 
@@ -32,14 +32,14 @@ order without skipping or repeating events.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-cursor"></a> `cursor` | `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
-| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages#message); `client`: [`AgentCard`](/reference/identity#agentcard); `cursor`: `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \}; \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
+| <a id="property-cursor"></a> `cursor` | `string` & \{ `stream`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
+| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages#message); `client`: [`AgentCard`](/reference/identity#agentcard); `cursor`: `string` & \{ `stream`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \}; \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
 | `messageEvent.conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
 | `messageEvent.timestamp` | `number` | - |
 | `messageEvent.type` | `"conversation.message-received"` | - |
 | `messageEvent.message` | [`Message`](/reference/messages#message) | - |
 | `messageEvent.client` | [`AgentCard`](/reference/identity#agentcard) | - |
-| `messageEvent.cursor` | `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
+| `messageEvent.cursor` | `string` & \{ `stream`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
 
 ***
 
