@@ -1,4 +1,4 @@
-/** @file A norm describes how agents exchange messages. */
+/** @file Exposes norm loading and message checks to the rest of the server. */
 // safer-arch-ignore no-inventory-barrel: Exports only the names other folders use; each sibling file has its own job.
 
 /** Either agent can send plain text with `message.say`. */

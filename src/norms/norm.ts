@@ -1,4 +1,4 @@
-/** @file Norms constrain who may send a message and when. */
+/** @file Defines the types for norm declarations and instance facts. */
 
 import { type JSONSchema, Schema } from "effect";
 

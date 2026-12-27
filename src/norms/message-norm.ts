@@ -1,4 +1,4 @@
-/** @file Either agent can send plain text with `message.say`. */
+/** @file Defines the built-in norm for plain text messages. */
 import { Schema } from "effect";
 import { MessageTypeName, type Norm, NormName } from "./norm.js";
 
