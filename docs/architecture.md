@@ -20,9 +20,8 @@ flowchart LR
 
 ## Actors
 
-- **User** — The person a Client Agent acts for.
-- **Client Agent** — An agent that acts on behalf of a User.
-- **Server Agent** — An agent that exchanges messages with multiple Client Agents.
+- **Client Agent** — Starts a conversation on behalf of a **User**, the person it represents.
+- **Server Agent** — Exchanges messages with Client Agents in conversations they start.
 
 ## Agent identity
 
@@ -36,7 +35,9 @@ The Agent ID is OPTIONAL. When present, it MUST be unique within the Client ID a
 
 ## Messages
 
-A [**message**](./reference/messages.mdx#message) identifies its sender and carries its content in `fields`. For structured messages, the sender MUST specify the [norm](./concepts/norms.md) (`norm`) and **message type** (`type`) in `fields`. The message type’s JSON Schema defines the remaining fields.
+Agents exchange messages within a conversation. Each [**message**](./reference/messages.mdx#message) has an identifier, a sender and structured content.
+
+Every message MUST identify a [norm](./concepts/norms.md) and a [message type](./concepts/norms.md#message-types). An adapter MAY supply these on the sender’s behalf.
 
 ## Conversations
 
@@ -44,13 +45,11 @@ A Client Agent starts a [**conversation**](./reference/conversations.mdx#convers
 
 ## Norms
 
-Social Harness serves [norms](./concepts/norms.md) to agents through the `norms` skill.
-
-An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
+A [norm](./concepts/norms.md) describes how agents exchange messages. It specifies which messages each agent may send, in what order, and what information each message must contain. Social Harness MUST publish a skill for each norm. Agents MUST be able to discover the available norms and retrieve each skill independently.
 
 ## Firewall
 
-The [firewall](./reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies. It runs a list of rules in order until one blocks the message. Each deployment can add its own rules, which run before the norm is checked. A rule can look beyond the message itself, for example at the sender’s recent activity or at alerts from monitoring.
+The [firewall](./reference/firewall.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
 
 ```mermaid
 sequenceDiagram
@@ -77,7 +76,7 @@ sequenceDiagram
 
 ## Monitoring
 
-[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
+[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. A deployment MAY define [signatures](./concepts/monitoring.md#signatures) that describe patterns of activity. Monitoring MUST raise an alert when a signature matches. Monitoring MUST NOT block messages.
 
 ## Events
 

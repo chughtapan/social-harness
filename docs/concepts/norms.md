@@ -14,7 +14,7 @@ read_when:
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
+In [`Message.fields`](../reference/messages.mdx#message-fields), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
 
 ## Message types
 
@@ -29,6 +29,8 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name`
 | `effect` | Whether the message starts or ends an instance of the norm (`startInstance`, `endInstance`), and the facts it removes or establishes (`clearFacts`, `setFacts`). |
 
 ## Instances and facts
+
+An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
 
 A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
 
