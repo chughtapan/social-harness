@@ -17,8 +17,8 @@ message, its sender or the result: those are in the events.
 ## Events
 
 `sharness` appends every event to the `events` table of its database. Give
-the owner's tool a database user that can only read the `events` and
-`pap_aliases` tables.
+the owner’s tool read-only access to `events`. Include `pap_aliases` only
+when the `pap` adapter runs.
 
 | Column | Holds |
 | --- | --- |
@@ -40,23 +40,24 @@ fields.
 
 Count messages by `conversation.message-received`, because an allowed
 message is in two events. The result of a message is the next firewall event
-of its conversation. The events say what `sharness` decided, and the PAP
-Server does the delivering. In shadow mode it delivers each message whatever
+of its conversation. For a deployment with a proxy, the PAP Server
+handles delivery. In shadow mode it delivers each message whatever
 the result. With enforcement it can still refuse a request whose message
 `sharness` allowed, such as one whose Session it does not accept.
 
-A message's `sender` is the string `server` for a reply, and for a client
-message an object with `clientId` (the Session's `iss`), `userId` (its `sub`)
-and `agentId`. Each of these events also names the conversation's Client
-Agent, in `payload.client`. The `fields` of a text message are the `norm`
-`message`, the `type` `say` and the `text`.
+A reply has `sender` set to `server`. A client message identifies its sender
+by `clientId`, `userId` and, when present, `agentId`. With PAP, `clientId`
+and `userId` come from the Session’s `iss` and `sub`. Each of these events
+identifies the conversation’s Client Agent in `payload.client`. For plain
+text, `fields` contains `norm` set to `message`, `type` set to `say` and
+the `text`.
 
 A signature that raises an alert appends a `monitoring.alert` event, with
 the `signature` and the `reason`.
 
-With enforcement, a conversation's `conversation_id` is not the PAP Server's
-ID for it. The `pap_aliases` table gives the `conversation_id` for the PAP
-Server's ID, its `alias`.
+In full enforcement, the proxy assigns a conversation ID before the PAP
+Server does. The `pap_aliases` table maps the PAP Server’s ID (`alias`)
+to the ID that `sharness` uses (`conversation_id`).
 
 Messages in each direction:
 
@@ -76,7 +77,8 @@ WHERE payload->>'type' IN ('firewall.allowed', 'firewall.blocked')
 GROUP BY 1;
 ```
 
-One conversation, in order, by the PAP Server's ID for it:
+For MCP, filter `events` by `conversation_id` and order by `position`.
+For the `pap` adapter, look up the PAP Server’s conversation ID as well.
 
 ```sql
 SELECT position,

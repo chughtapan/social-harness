@@ -5,22 +5,21 @@ description: Set up Social Harness for an owner's Server Agent, new or already r
 
 # Setup
 
-Give this skill an owner's Server Agent. It connects the Server Agent to
-Social Harness and shows the owner each exchange in their telemetry system.
+Client Agents exchange messages with the owner’s Server Agent. In shadow
+mode, `sharness` checks copies of those messages. In full enforcement, the
+firewall checks each message before the other agent receives it. A PAP
+Server handles the Personal Agent Protocol (PAP) for the Server Agent
+and verifies the Session that signs each request.
 
-The **Server Agent** is the owner's agent. **Client Agents** send it
-messages, usually through a **PAP Server**: the service that speaks the
-Personal Agent Protocol (PAP, `poppy` in its paths) and verifies the
-**Session** that signs each request. `sharness` is the process that runs
-Social Harness. It checks each message against the owner's **norms**, which
-say what each agent may send. Its result is `allowed`, or `blocked` with
-**feedback**: sentences that tell the sender what to change. An **exchange**
-is one client message and its reply.
+Use the [Social Harness checkout](https://github.com/chughtapan/social-harness)
+for the linked documentation, examples and build files. If you started
+from an installed package, use its matching revision.
 
-For a demo, follow [Show the owner how it works](sections/demo.md) instead.
-To test a deployment that exists, do steps 1 and 5, and skip a comparison
-you have no earlier result for. To change its mode, start from step 1,
-which finds what is already there.
+- **Demo** — Follow [Show the owner how it works](sections/demo.md).
+- **Verify an existing deployment** — [Survey](#1-survey) it, run the
+  applicable [checks](#5-test) and [report](#6-report) the results. Skip
+  comparisons without a baseline. Leave the configuration unchanged.
+- **Connect or change modes** — Start with the survey and reuse what works.
 
 ## Inputs
 
@@ -43,7 +42,7 @@ you could not find.
 
 | Question | Where to look |
 | --- | --- |
-| What serves the Server Agent to Client Agents? | Its entry point and dependencies: a PAP Server, or nothing yet. |
+| How do Client Agents reach the Server Agent? | Look for a PAP Server, a direct MCP connection to `sharness` or an agent that needs hosting. |
 | Does `sharness` already run for this owner? | A `sharness` service, `SHARNESS_*` variables, a proxy with `PROXY_MODE`. Reuse what exists and do only the steps that are missing. |
 | What is the owner's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains. |
 | Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
@@ -52,12 +51,16 @@ you could not find.
 | Is the PAP Server built on a PAP SDK, and can a change to it be tested and deployed? | Its dependencies, its tests and how a deployment starts. |
 | How does the Server Agent get its instructions, and what does it do with a structured message? | The code that answers a message: the prompt it builds, the files it loads, and whether it reads a message's `data`. |
 
-For a PAP Server, save the bytes of `/.well-known/poppy.json`, the status
-and body of a `POST` with no Session to the conversations endpoint, and a
+For an existing PAP Server, save the bytes of `/.well-known/poppy.json`,
+the status and body of a `POST` with no Session to the conversations endpoint, and a
 response from whatever else the public address serves. Steps 4 and 5
 compare against them.
 
 ### 2. Choose a mode
+
+A Server Agent can connect directly to `sharness` over MCP for enforcement.
+For a PAP Server, choose between these two modes. The proxy alone cannot
+enforce the norms on replies.
 
 | | Shadow mode | Full enforcement |
 | --- | --- | --- |
@@ -69,45 +72,31 @@ compare against them.
 | While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
 | You add | A proxy. | A proxy, and a hook in the PAP Server. |
 
-Shadow mode changes nothing for either agent. The owner sees each exchange
-and the result `sharness` gives each message.
-
-The owner's norms describe structured messages. Text falls under the
-built-in `message` norm, which allows any text. Until the owner has norms of
-their own, the result is `allowed` for every text message and `blocked` for
-every structured one. An owner with norms of their own can remove that norm
-by setting `SHARNESS_PLAIN_TEXT` to `false`: every text message is then
-blocked.
-
-Full enforcement holds both agents to the norms.
-
-Client enforcement is incomplete, so do not set it up. It is the mode in
-which the proxy alone holds Client Agents to the norms and the Server Agent
-does not change. `PROXY_MODE` has no value for it.
+By default, the built-in `message` norm permits plain text. Set
+`SHARNESS_PLAIN_TEXT=false` to require structured messages. The owner
+must then supply at least one norm.
 
 Social Harness takes an agent's message with either text or data. Any other
 client message is delivered unrecorded in shadow mode and refused with
 enforcement: one a person wrote, one with both text and data, and one with
 neither, such as a message with only `context`.
 
-When nothing serves the Server Agent yet:
+Explain what you found, what you plan to add and which live checks you
+will run. Tell the owner that `sharness` stores each message it checks and
+what the [decision provider](sections/norms.md#text-rules) will receive.
+Mention the interruption if you plan to test a shadow deployment with
+`sharness` offline.
 
-- **With enforcement**, `sharness` serves its Client Agents itself, over
-  MCP, PAP or both, and holds both agents to the norms. Follow
-  [Host a Server Agent](sections/host.md) in place of steps 3 to 5, then
-  report.
-- **In shadow mode**, or when the owner wants a PAP Server of their own,
-  start one as [Start a PAP Server](sections/pap-server.md) says and save
-  its responses as in step 1. Then continue as for a PAP Server that exists.
+Propose shadow mode unless the owner asks for enforcement. For enforcement,
+agree on who the clients are, what they can ask for, what the Server Agent
+can commit to and whether either agent can send text. See the
+[norm language](sections/norms.md). Wait for the owner’s answer. If no
+mode fits, explain what is missing and stop.
 
-Tell the owner in a few lines what you found, the mode you propose, what
-you will add, and what the tests do, from the top of step 5. Say that
-`sharness` keeps each message it checks in its database. Propose shadow mode
-unless they ask for enforcement. With enforcement, work out the norms with
-them: who the clients are, what they may ask of the Server Agent, what it
-may commit to, and whether either may still send text.
-[Norm language](sections/norms.md) has the syntax. Wait for their answer.
-When no mode fits, say what is missing and stop.
+- For direct MCP hosting, follow [Host a Server Agent](sections/host.md)
+  instead of steps 3 to 5, then [report](#6-report).
+- For shadow mode or a separate PAP Server, [start a PAP Server](sections/pap-server.md)
+  if needed and save its responses as in step 1. Continue with step 3.
 
 ### 3. Run `sharness` and connect the telemetry system
 
@@ -116,9 +105,9 @@ Follow [Run Social Harness](sections/run-sharness.md), then
 
 ### 4. Connect
 
-Before you connect, write the undo steps and run PAP's conversation tests as
-[Test client](sections/test-client.md) says. Step 5 compares against their
-results.
+Before you connect, write the undo steps. Run the agreed
+[PAP conversation tests](sections/test-client.md#run-paps-conversation-tests)
+and save the results for step 5.
 
 **Proxy.** Shadow mode and full enforcement both put a proxy in front of the
 PAP Server.
@@ -205,9 +194,10 @@ To undo: remove these with the hook.
 
 ### 5. Test
 
-The tests send messages to the live Server Agent, and in shadow mode they
-stop `sharness` once. Tell the owner before you start, unless you did in
-step 2.
+These checks send live messages and can cause the Server Agent to act.
+Agree on the exchanges with the owner before sending them. For a directly
+hosted Server Agent, use the [MCP checks](sections/host.md#verify-the-connection)
+and then [report](#6-report).
 
 Send each message with the owner's own Client Agent, or as the
 [test client](sections/test-client.md). Then see each of these yourself.
@@ -223,8 +213,9 @@ Send each message with the owner's own Client Agent, or as the
 - A `POST` with no Session is refused. In shadow mode the response is the
   one you saved.
 - Whatever else the public address serves answers as it did.
-- In shadow mode, the Client Agent still receives its reply with `sharness`
-  stopped. Start `sharness` again.
+- In shadow mode, run the outage check only if the owner approved the
+  interruption. Stop `sharness` and check that the Client Agent still
+  receives its reply. Restart `sharness` even if the check fails.
 
 **The owner's telemetry system shows the exchange.**
 
@@ -246,26 +237,26 @@ Send each message with the owner's own Client Agent, or as the
   hook sends `sharness` a reply, so the reply's events show that the hook is
   in place.
 
-When a test fails, fix it or undo the change.
+If a check fails during setup, fix or undo your change. For verification
+alone, report the failure.
 
 ### 6. Report
 
-Walk the owner through that exchange in their telemetry system, and with
-enforcement through the blocked message. Then give them this, with no key,
-password or Session in it:
+Show the owner the exchanges you verified. Include only applicable items
+and mark skipped checks with the reason. Omit keys, passwords and Sessions.
 
 ```text
 Mode:        <shadow mode | full enforcement>
 Added:       <each thing you added, and where it runs>
-Endpoint:    <the public conversations endpoint Client Agents use>
+Endpoint:    <the endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>
 Telemetry:   <where the owner sees the events>
 Credentials: <where each key and password is kept>
-Tests:       <each test in step 5: seen, failed or not run, with the reason>
+Tests:       <checks passed, failed or skipped>
 Not checked: <what this mode does not record or hold to the norms>
 Test data:   <what the tests left: messages in the events, the test agent>
 To undo:     <the steps that undo the change>
 ```
 
-[Proxy](sections/proxy.md) and [Hook](sections/hook.md) say what each mode
-leaves out, for `Not checked`.
+For PAP deployments, see the limits of the [proxy](sections/proxy.md)
+and [hook](sections/hook.md#not-checked).

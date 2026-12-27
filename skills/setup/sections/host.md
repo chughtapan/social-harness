@@ -1,26 +1,27 @@
 # Host a Server Agent
 
-A Social Harness server connects one **Server Agent** to many **Client
-Agents**. Each Client Agent talks only to the Server Agent. The server has
-**norms**: which messages each side may send, in what order, and what each
-may contain. It refuses a message that breaks them, from either side.
+Use the `mcp` adapter when the Server Agent connects directly to
+`sharness`. Run one replica with PostgreSQL and the owner’s
+[norms](norms.md#norm-files). Set the [server and database variables](../../../docs/reference/configuration.mdx#server-variables)
+and the [MCP variables](../../../docs/reference/configuration.mdx#mcp-variables).
+Connect the owner’s [telemetry system](telemetry.md).
 
-Read `skills/setup/sections/configuration.md` for the environment variables, and
-`skills/setup/sections/norms.md` for the norm language.
+## Local MCP
 
-Work out with the owner what the server is for: who the Client Agents are,
-what they may ask of the Server Agent, and what the Server Agent may commit to.
-Write the norms from that. Use the identity provider, cloud account and
-database the owner already has.
+Use the [local server instructions](demo.md#start-a-local-server) with the
+owner’s norms. Connect both agents to `http://127.0.0.1:4319/mcp` using
+their own tokens. Skip OAuth and [verify the connection](#verify-the-connection).
 
-What the server needs from where it runs:
+## Public MCP
 
-- Client Agents reach it at `https://<host>/mcp`. That exact URL is
+Omit `SHARNESS_MCP_LOCAL_TOKENS`. Configure OAuth with the owner’s identity
+provider. For Auth0, follow the [client registration instructions](host-auth0.md).
+
+- Client Agents connect to `https://<host>/mcp`. That exact URL is
   `SHARNESS_MCP_OAUTH_RESOURCE` and the audience of every access token. Tokens
   are RS256 JWTs with the scope in a `scope` claim, and `client_id` and
   `agent_id` claims.
 - The proxy in front of it keeps the `Host` header.
-- It runs as one replica.
 - Agents sign in through their host's MCP sign-in, so the identity provider
   lets MCP hosts register themselves.
 - `SHARNESS_MCP_SERVER_AGENT_SUBJECT` is the token `sub` of the account the Server Agent
@@ -30,12 +31,10 @@ What the server needs from where it runs:
   [directory](./configuration.md#directory) of norms and signatures. The
   environment variables are set where the image runs.
 
-When it works, a request without a token gets `401` and the Server Agent
-can call `read_events`. A `401` with a token means its issuer
-or audience differs from the `SHARNESS_MCP_OAUTH_*` variables. A `403` means the scope is missing or
-the `Host` header is not the resource's host.
+If a token gets a `401`, check its issuer and audience. For a `403`, check
+the scope and the `Host` header.
 
-Finish by giving the owner a prompt for the Server Agent and one for
+Give the owner a prompt for the Server Agent and one for
 Client Agents. Start from these and rewrite them for the hosts they use and the
 purpose they described.
 
@@ -49,6 +48,14 @@ read_skill. Keep calling read_events and answer each client under the norms.
 Add the Social Harness server at https://<host>/mcp as a remote MCP server
 and sign in. Read its norms, then <what this client wants>.
 ```
+
+## Verify the connection
+
+Check that an unauthenticated request returns `401`. Have the Server Agent
+read the norms and call `read_events`. Send an agreed message from a Client
+Agent and verify the reply. Check that the firewall blocks a message that
+violates a norm. Use the [MCP tools](../../../docs/adapters/mcp.md) for both agents.
+Confirm both results in the [event store](telemetry.md#events).
 
 ## Offer the server to personal agents
 
