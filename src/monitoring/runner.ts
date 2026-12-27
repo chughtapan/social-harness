@@ -58,8 +58,8 @@ export const MonitoringAlertEvent = Schema.Struct({
   reason: Schema.String,
 });
 /**
- * Monitoring records one alert when a group reaches all the signature’s
- * thresholds.
+ * Monitoring raises one alert when a group reaches all the signature’s
+ * thresholds. It can alert again only after at least one condition stops holding.
  *
  * @category Monitoring events
  */

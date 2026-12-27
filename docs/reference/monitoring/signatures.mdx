@@ -2,121 +2,135 @@
 title: Signatures
 ---
 
-## `CountSignature`
+## Signatures
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">CountSignature</span>` {`
-`   readonly  `[`windowHours`](#countsignature-windowhours)`: number;`
-`   readonly  `[`threshold`](#countsignature-threshold)`: number;`
-`}`
-</pre>
+### CountSignature
 
 The signature compares a rolling count with a threshold at each matching
 event.
 
-<div className="reference-member" id="countsignature-windowhours">
+#### Extended by
 
-`windowHours`
+- [`ClientConversationsStarted`](/reference/monitoring/signatures.mdx#clientconversationsstarted)
+- [`ClientMessagesDelivered`](/reference/monitoring/signatures.mdx#clientmessagesdelivered)
+- [`ClientUnfinishedInstances`](/reference/monitoring/signatures.mdx#clientunfinishedinstances)
+- [`TotalMessagesDelivered`](/reference/monitoring/signatures.mdx#totalmessagesdelivered)
+- [`MessageTypeClients`](/reference/monitoring/signatures.mdx#messagetypeclients)
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
 
-The window excludes observations exactly this many hours old.
+#### Properties
 
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-windowhours"></a> `windowHours` | `number` | The window excludes observations exactly this many hours old. |
+| <a id="property-threshold"></a> `threshold` | `number` | The count must reach at least this value. |
 
-<div className="reference-member" id="countsignature-threshold">
+***
 
-`threshold`
-
-The count must reach at least this value.
-
-</div>
-
-## `ClientConversationsStarted`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientConversationsStarted</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "client-conversations-started";`
-`}`
-</pre>
+### ClientConversationsStarted
 
 A Client Agent started at least `threshold` conversations.
 
-## `ClientMessagesDelivered`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientMessagesDelivered</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "client-messages-delivered";`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`}`
-</pre>
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type"></a> `type` | `"client-conversations-started"` |
+
+***
+
+### ClientMessagesDelivered
 
 In one Client Agent’s conversations, the agents exchanged at least
 `threshold` messages of this type.
 
-## `ClientUnfinishedInstances`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientUnfinishedInstances</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "client-unfinished-instances";`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
-`}`
-</pre>
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-1"></a> `type` | `"client-messages-delivered"` |
+| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
+
+***
+
+### ClientUnfinishedInstances
 
 In a Client Agent’s conversations, at least `threshold` more instances of the
 norm started than ended.
 
-## `ClientAbandonment`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ClientAbandonment</span>` {`
-`  readonly type: "client-abandonment";`
-`   readonly  `[`usualAbandonment`](#clientabandonment-usualabandonment)`: number;`
-`}`
-</pre>
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-2"></a> `type` | `"client-unfinished-instances"` |
+| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
+
+***
+
+### ClientAbandonment
 
 A Client Agent abandons far more instances than usual, over all time. Its
 score goes up with each instance it abandons and down with each it completes
 (a threshold random walk).
 
-<div className="reference-member" id="clientabandonment-usualabandonment">
+#### Properties
 
-`usualAbandonment`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type-3"></a> `type` | `"client-abandonment"` | - |
+| <a id="property-usualabandonment"></a> `usualAbandonment` | `number` | The share of instances that legitimate Client Agents abandon, above 0 and below 0.8. |
 
-The share of instances that legitimate Client Agents abandon, above 0 and below 0.8.
+***
 
-</div>
-
-## `TotalMessagesDelivered`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">TotalMessagesDelivered</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "total-messages-delivered";`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`}`
-</pre>
+### TotalMessagesDelivered
 
 Across all conversations, the agents exchanged at least `threshold`
 messages of this type.
 
-## `MessageTypeClients`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClients</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`  readonly type: "message-type-clients";`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`}`
-</pre>
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-4"></a> `type` | `"total-messages-delivered"` |
+| <a id="property-messagetype-1"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
+
+***
+
+### MessageTypeClients
 
 At least `threshold` distinct Client Agents sent or received a message of
 this type.
 
-## `IncreaseSignature`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">IncreaseSignature</span>`  extends  `[`CountSignature`](/reference/monitoring/signatures#countsignature)` {`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`increaseThreshold`](#increasesignature-increasethreshold)`: number;`
-`}`
-</pre>
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-5"></a> `type` | `"message-type-clients"` |
+| <a id="property-messagetype-2"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
+
+***
+
+### IncreaseSignature
 
 A signature raises an alert when the count reaches `threshold` and the
 excess reaches `increaseThreshold`. The excess grows with each increase in
@@ -125,30 +139,50 @@ starts at zero. It tracks an exponentially weighted moving average of
 hourly increases with a one-day half-life. It excludes the current hour and
 the previous two hours.
 
-<div className="reference-member" id="increasesignature-increasethreshold">
+#### Extends
 
-`increaseThreshold`
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
-The minimum excess above the usual rate.
+#### Extended by
 
-</div>
+- [`TotalMessagesDeliveredIncrease`](/reference/monitoring/signatures.mdx#totalmessagesdeliveredincrease)
+- [`MessageTypeClientsIncrease`](/reference/monitoring/signatures.mdx#messagetypeclientsincrease)
 
-## `TotalMessagesDeliveredIncrease`
+#### Properties
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">TotalMessagesDeliveredIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
-`  readonly type: "total-messages-delivered-increase";`
-`}`
-</pre>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-messagetype-3"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) | - |
+| <a id="property-increasethreshold"></a> `increaseThreshold` | `number` | The minimum excess above the usual rate. |
+
+***
+
+### TotalMessagesDeliveredIncrease
 
 The count of `total-messages-delivered` increases much faster than usual.
 
-## `MessageTypeClientsIncrease`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageTypeClientsIncrease</span>`  extends  `[`IncreaseSignature`](/reference/monitoring/signatures#increasesignature)` {`
-`  readonly type: "message-type-clients-increase";`
-`}`
-</pre>
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-6"></a> `type` | `"total-messages-delivered-increase"` |
+
+***
+
+### MessageTypeClientsIncrease
 
 The count of `message-type-clients` increases much faster than usual.
+
+#### Extends
+
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-7"></a> `type` | `"message-type-clients-increase"` |
