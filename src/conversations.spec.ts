@@ -110,7 +110,7 @@ function outcomeOf(
     return { reply: { reason: "unknown_conversation" } };
   }
   if (fields === null) {
-    const event = { conversationId, type: "conversation.closed" };
+    const event = { conversationId, type: "closed" };
     return {
       reply: { conversationId },
       next: { ...conversation, closed: true },
@@ -131,7 +131,7 @@ function checked(
   const { id: conversationId, client, active } = conversation;
   const event = (sender: Name, sent: object) => ({
     conversationId,
-    type: "conversation.message",
+    type: "message",
     message: { sender: participantOf(sender), fields: sent },
   });
   const decision = decide(author, fields, active);

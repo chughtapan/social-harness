@@ -27,7 +27,7 @@ import {
 import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
-  type Message,
+  Message,
   MsgId,
   type Participant,
 } from "./messages.js";
@@ -97,8 +97,12 @@ declare module "./events.js" {
 /** The schema of events visible to an agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
 export const ConversationEvent = Schema.Union(
-  ConversationMessageEvent,
-  ConversationClosedEvent,
+  Schema.Struct({
+    ...BaseEvent.fields,
+    type: Schema.Literal("message"),
+    message: Message,
+  }),
+  Schema.Struct({ ...BaseEvent.fields, type: Schema.Literal("closed") }),
 );
 /**
  * A message in a conversation, or the event that closes it.
@@ -437,8 +441,9 @@ function eventsFor(
   reader: Participant,
   event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
+  const { conversationId, timestamp, cursor } = event;
   if (event.type === "conversation.closed") {
-    return [event];
+    return [{ type: "closed", conversationId, timestamp, cursor }];
   }
 
   const { messageEvent } = event;
@@ -446,26 +451,33 @@ function eventsFor(
     return [];
   }
   if (event.type === "firewall.allowed") {
-    const delivered = { ...messageEvent, cursor: event.cursor };
-    return [delivered];
+    return [messageFor(messageEvent, cursor)];
   }
 
   // Only the client that sent a blocked message sees it, with its feedback.
   if (reader === "server" || messageEvent.message.sender === "server") {
     return [];
   }
-  const reply = replyWithFeedback(event, event.cursor);
-  return [messageEvent, reply];
+  const reply = replyWithFeedback(event, cursor);
+  return [messageFor(messageEvent, messageEvent.cursor), reply];
+}
+
+/** A stored message as an agent sees it, at a cursor. */
+function messageFor(
+  { conversationId, timestamp, message }: ConversationMessageEvent,
+  cursor: Cursor,
+): WithCursor<ConversationEvent> {
+  return { type: "message", conversationId, timestamp, message, cursor };
 }
 
 /** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
 function replyWithFeedback(
   blocked: FirewallBlockedEvent,
   cursor: Cursor,
-): WithCursor<ConversationMessageEvent> {
+): WithCursor<ConversationEvent> {
   const text = blocked.feedback.join("\n");
-  const reply = ConversationMessageEvent.make({
-    type: "conversation.message",
+  return {
+    type: "message",
     conversationId: blocked.conversationId,
     timestamp: blocked.timestamp,
     message: {
@@ -473,8 +485,8 @@ function replyWithFeedback(
       sender: "server",
       fields: say(text),
     },
-  });
-  return { cursor, ...reply };
+    cursor,
+  };
 }
 
 const close = Effect.fn("close")(function* (

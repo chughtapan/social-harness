@@ -7,7 +7,7 @@ title: Conversations
 ### `ConversationEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationClosedEvent`](/reference/events#conversationclosedevent)`  |  `[`ConversationMessageEvent`](/reference/events#conversationmessageevent)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  = { readonly type: "message"; readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly message: `[`Message`](/reference/messages#message)`; } | { readonly type: "closed"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; };`
 </pre>
 
 A message in a conversation, or the event that closes it.

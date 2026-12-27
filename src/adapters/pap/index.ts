@@ -611,7 +611,7 @@ function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
     id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),
   };
-  if (event.type === "conversation.closed") {
+  if (event.type === "closed") {
     return { ...common, ...RESPONDER, type: "state", closed: true };
   }
   const { id, sender, fields } = event.message;

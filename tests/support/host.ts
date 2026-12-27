@@ -115,7 +115,7 @@ export const readMessages = Effect.fn("readMessages")(function* (
   const { events, cursor } = yield* readEvents(agent, params);
   const entries = events
     .map(({ data }) => data)
-    .filter((event) => event.type === "conversation.message");
+    .filter((event) => event.type === "message");
   return { entries, cursor };
 });
 
