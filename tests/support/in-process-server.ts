@@ -28,7 +28,7 @@ export interface InProcessServerOptions {
   /** The server includes the built-in `message` norm by default. */
   readonly norms?: ReadonlyMap<string, string>;
   /** The rule that replaces the check of described fields. */
-  readonly firewall?: FirewallRule;
+  readonly rule?: FirewallRule;
 }
 
 /** Each server uses an isolated database schema. */
@@ -37,7 +37,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const { sql } = yield* openTestDatabase();
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
-  const rule = options.firewall ?? (yield* textRuleCheck());
+  const rule = options.rule ?? (yield* textRuleCheck());
   const services = conversationsLayer(norms).pipe(
     Layer.provide(firewallLayer(norms, [rule])),
     Layer.provideMerge(testStoreLayer(sql)),
