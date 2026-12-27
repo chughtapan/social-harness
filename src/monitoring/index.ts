@@ -160,11 +160,11 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     cursor = event.cursor;
     const isNew = BigInt(event.cursor) > historyEnd;
     const observations = yield* retried(readObservations(event, isNew));
-    const timestamp = yield* Clock.currentTimeMillis;
+    const timestamp = isNew ? yield* Clock.currentTimeMillis : undefined;
     const matches = runners.flatMap(
       (run) => run(observations, timestamp) ?? [],
     );
-    if (!isNew) {
+    if (timestamp === undefined) {
       return;
     }
     const delaySeconds = (timestamp - event.timestamp) / 1000;

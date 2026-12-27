@@ -89,9 +89,8 @@ declare module "../events.js" {
 
 /**
  * Pass all observations from one event together, in append order. The runner
- * checks thresholds at the event time and timestamps matches with the
- * supplied current time. A group can raise another alert only after a
- * condition stops holding.
+ * checks thresholds at the event time. Supply the current time for new
+ * events or `undefined` to replay history without reporting matches.
  */
 export function createSignatureRunner(
   name: MonitoringAlertEvent["signature"],
@@ -102,7 +101,7 @@ export function createSignatureRunner(
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
-    timestamp: MonitoringAlertEvent["timestamp"],
+    timestamp: MonitoringAlertEvent["timestamp"] | undefined,
   ): MonitoringAlertEvent | MonitoringSignatureActivityEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
@@ -139,7 +138,10 @@ export function createSignatureRunner(
       });
     }
     group.isRaised = holds();
-    if (!group.isRaised || (wasRaised && (!recordActivity || netWeight <= 0))) {
+    if (timestamp === undefined || !group.isRaised) {
+      return undefined;
+    }
+    if (wasRaised && (!recordActivity || netWeight <= 0)) {
       return undefined;
     }
     const match = {
