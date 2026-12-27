@@ -3,15 +3,14 @@
 import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { MonitoringAggregate } from "./aggregates.js";
+import type {
+  MonitoringFeature,
+  MonitoringObservation,
+} from "./observations.js";
 import { BaseEvent } from "../events.js";
-import { AgentCard } from "../identity.js";
+import { AgentCard, agentCardKey } from "../identity.js";
 import { MsgId } from "../messages.js";
 import { MessageTypeRef, type NormName } from "../norms/index.js";
-import {
-  clientKey,
-  type MonitoringFeature,
-  type MonitoringObservation,
-} from "./observations.js";
 
 /**
  * Each signature selects observations by feature and can restrict them to one
@@ -58,8 +57,8 @@ export const MonitoringAlertEvent = Schema.Struct({
   reason: Schema.String,
 });
 /**
- * Monitoring records one alert when a group reaches all the signature’s
- * thresholds.
+ * Monitoring raises one alert when a group reaches all the signature’s
+ * thresholds. It can alert again only after at least one condition stops holding.
  *
  * @category Monitoring events
  */
@@ -95,7 +94,7 @@ export function createSignatureRunner(
       return undefined;
     }
     const { conversationId, msgId, timestamp: observedAt } = first;
-    const client = clientKey(first.client);
+    const client = agentCardKey(first.client);
     const key = isPerClient ? client : "";
     const group = groups.get(key) ?? {
       conditions: signature.createConditions(),

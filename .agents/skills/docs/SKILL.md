@@ -85,9 +85,9 @@ already answers the question and the checks allow it.
 | Field or parameter | Explain meaning the type leaves unclear. For a timestamp, name the event and clock. For an optional field, explain omission. |
 | Private helper or inline comment | Explain the invariant a maintainer could accidentally break. |
 
-For example, `conversations.ts` records conversation changes and filters events
-for each participant. The visibility rule for blocked messages belongs on the
-event contract. Link to the owning specification for protocol guarantees.
+For example, `conversations/index.ts` records conversation changes and filters
+events for each participant. The visibility rule for blocked messages belongs
+on the event contract. Link to the owning specification for protocol guarantees.
 
 Distinguish what an author asserts from what a signature proves. Describe
 permissions by current authority. For a notification, say whether it carries

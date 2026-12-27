@@ -5,8 +5,8 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Context, Effect, Layer, Redacted } from "effect";
 import { randomBytes } from "node:crypto";
 import type { EventRegistry } from "../../src/events.js";
-import { conversationEventSchemas } from "../../src/conversations.js";
-import { firewallEventSchemas } from "../../src/firewall.js";
+import { conversationEventSchemas } from "../../src/conversations/index.js";
+import { firewallEventSchemas } from "../../src/firewall/index.js";
 import { monitoringEventSchemas } from "../../src/monitoring/index.js";
 import { eventStoreLayer } from "../../src/storage.js";
 

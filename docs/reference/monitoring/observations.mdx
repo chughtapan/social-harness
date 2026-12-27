@@ -2,127 +2,161 @@
 title: Observations
 ---
 
-## `MonitoringObservation`
+## Observations
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringObservation</span>` =`
-`   |  `[`ConversationStarted`](/reference/monitoring/observations#conversationstarted)
-`   |  `[`MessageDelivered`](/reference/monitoring/observations#messagedelivered)
-`   |  `[`InstanceStarted`](/reference/monitoring/observations#instancestarted)
-`   |  `[`InstanceEnded`](/reference/monitoring/observations#instanceended)
-`   |  `[`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned)
-`   |  `[`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)`;`
-</pre>
+### MonitoringObservation
+
+> **MonitoringObservation** = [`ConversationStarted`](/reference/monitoring/observations#conversationstarted) \| [`MessageDelivered`](/reference/monitoring/observations#messagedelivered) \| [`InstanceStarted`](/reference/monitoring/observations#instancestarted) \| [`InstanceEnded`](/reference/monitoring/observations#instanceended) \| [`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned) \| [`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)
 
 Each observation records one feature of an event. A single delivery can
 count as a message and also start or end an instance.
 
-## `ConversationStarted`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStarted</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
-`  readonly feature: "conversations-started";`
-`}`
-</pre>
+### ConversationStarted
 
 A Client Agent started a conversation. The start counts even if the
 firewall blocks its first message.
 
-## `MessageDelivered`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MessageDelivered</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
-`  readonly feature: "messages-delivered";`
-`   readonly messageType:  `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`}`
-</pre>
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature"></a> `feature` | `"conversations-started"` |
+
+***
+
+### MessageDelivered
 
 The server delivered a message from one agent to the other. With type
 inference, each inferred type counts as a separate delivery observation.
 
-## `InstanceStarted`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceStarted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
-`  readonly feature: "instances-started";`
-`}`
-</pre>
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature-1"></a> `feature` | `"messages-delivered"` |
+| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](/reference/norms#messagetyperef) |
+
+***
+
+### InstanceStarted
 
 A delivered message started an instance. The same message can also end it.
 
-## `InstanceEnded`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceEnded</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
-`  readonly feature: "instances-ended";`
-`}`
-</pre>
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature-2"></a> `feature` | `"instances-started"` |
+
+***
+
+### InstanceEnded
 
 A delivered message ended an instance, even if the Client Agent had already
 abandoned it.
 
-## `InstanceAbandoned`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceAbandoned</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
-`  readonly feature: "instances-abandoned";`
-`}`
-</pre>
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature-3"></a> `feature` | `"instances-ended"` |
+
+***
+
+### InstanceAbandoned
 
 The Server Agent sent the last message in the instance. Monitoring records
 abandonment once, when the Client Agent starts another conversation or when
 a message arrives in any of its conversations more than 30 minutes after
 that delivery. Silence alone triggers no observation.
 
-## `InstanceCompleted`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceCompleted</span>`  extends  `[`InstanceObservation`](/reference/monitoring/observations#instanceobservation)` {`
-`  readonly feature: "instances-completed";`
-`}`
-</pre>
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature-4"></a> `feature` | `"instances-abandoned"` |
+
+***
+
+### InstanceCompleted
 
 The instance ended without the Client Agent ever abandoning it.
 
-## `InstanceObservation`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
-`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
-`}`
-</pre>
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-feature-5"></a> `feature` | `"instances-completed"` |
+
+***
+
+### InstanceObservation
 
 The norm belongs to the instance, even when another conversation reveals
 abandonment.
 
-## `BaseObservation`
+#### Extends
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`msgId`](#baseobservation-msgid)`?: `[`MsgId`](/reference/messages#msgid)`;`
-`   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
-`}`
-</pre>
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
+
+#### Extended by
+
+- [`InstanceStarted`](/reference/monitoring/observations#instancestarted)
+- [`InstanceEnded`](/reference/monitoring/observations#instanceended)
+- [`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned)
+- [`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms#normname) |
+
+***
+
+### BaseObservation
 
 All observations from one event share its Client Agent, conversation and
 time. For abandonment, the conversation that reveals it can differ from the
 one the client abandoned.
 
-<div className="reference-member" id="baseobservation-msgid">
+#### Extended by
 
-`msgId`
+- [`ConversationStarted`](/reference/monitoring/observations#conversationstarted)
+- [`MessageDelivered`](/reference/monitoring/observations#messagedelivered)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
-Only message events supply a message ID.
+#### Properties
 
-</div>
-
-<div className="reference-member" id="baseobservation-timestamp">
-
-`timestamp`
-
-The event time in Unix milliseconds. Concurrent conversations can produce
-timestamps out of order.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | - |
+| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-msgid"></a> `msgId?` | [`MsgId`](/reference/messages#msgid) | Only message events supply a message ID. |
+| <a id="property-timestamp"></a> `timestamp` | `number` | The event time in Unix milliseconds. Concurrent conversations can produce timestamps out of order. |

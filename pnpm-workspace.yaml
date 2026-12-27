@@ -7,7 +7,7 @@ packages:
   - "tests/*"
 
 catalog:
-  "@chughtapan/safer-architecture-lsp": 0.3.3
+  "@chughtapan/safer-architecture-lsp": 0.3.4
   "@datalayer/personal-agent-protocol": 1.0.4
   "@effect/cli": 0.77.0
   "@effect/language-service": ^0.87.1
@@ -49,6 +49,8 @@ catalog:
   mint: 4.2.749
   nx: ^22.7.5
   oxfmt: ^0.7.0
+  typedoc: 0.28.20
+  typedoc-plugin-markdown: 4.14.1
   typescript: npm:@typescript/typescript6@6.0.2
   vitest: 3.2.4
 

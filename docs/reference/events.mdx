@@ -2,302 +2,174 @@
 title: Events
 ---
 
-## `BaseEvent`
+## Events
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">BaseEvent</span>` {`
-`  readonly type: string;`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#baseevent-timestamp)`: number;`
-`}`
-</pre>
+### BaseEvent
 
 Shared by every event in the append-only store.
 
-<div className="reference-member" id="baseevent-timestamp">
+#### Properties
 
-`timestamp`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type-3"></a> `type` | `string` | - |
+| <a id="property-conversationid-3"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-3"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
-Unix milliseconds when the event occurred.
+***
 
-</div>
+### EventTypes
+
+Maps each stored event’s `type` to its payload.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-conversationstarted"></a> `conversation.started` | [`ConversationStartedEvent`](/reference/events#conversationstartedevent) |
+| <a id="property-conversationmessage-delivered"></a> `conversation.message-delivered` | [`ConversationMessageDeliveredEvent`](/reference/events#conversationmessagedeliveredevent) |
+| <a id="property-conversationclosed"></a> `conversation.closed` | [`ConversationClosedEvent`](/reference/events#conversationclosedevent) |
+| <a id="property-firewallallowed"></a> `firewall.allowed` | [`FirewallAllowedEvent`](/reference/events#firewallallowedevent) |
+| <a id="property-firewallblocked"></a> `firewall.blocked` | [`FirewallBlockedEvent`](/reference/events#firewallblockedevent) |
+| <a id="property-monitoringalert"></a> `monitoring.alert` | [`MonitoringAlertEvent`](/reference/events#monitoringalertevent) |
+| <a id="property-monitoringtype-inference-run"></a> `monitoring.type-inference-run` | [`MonitoringTypeInferenceRunEvent`](/reference/events#monitoringtypeinferencerunevent) |
+| <a id="property-conversationmessage-received"></a> `conversation.message-received` | [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent) |
 
 ## Conversation events
 
-### `ConversationStartedEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStartedEvent</span>` {`
-`  readonly type: "conversation.started";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationstartedevent-timestamp)`: number;`
-`   readonly  `[`client`](#conversationstartedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`}`
-</pre>
+### ConversationStartedEvent
 
 A Client Agent started a conversation, whether or not its first message
 was allowed.
 
-<div className="reference-member" id="conversationstartedevent-timestamp">
+#### Properties
 
-`timestamp`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type"></a> `type` | `"conversation.started"` | - |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent that started the conversation. |
+| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
-Unix milliseconds when the event occurred.
+***
 
-</div>
-
-<div className="reference-member" id="conversationstartedevent-client">
-
-`client`
-
-The Client Agent that started the conversation.
-
-</div>
-
-### `ConversationMessageDeliveredEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageDeliveredEvent</span>` {`
-`  readonly type: "conversation.message-delivered";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationmessagedeliveredevent-timestamp)`: number;`
-`   readonly  `[`client`](#conversationmessagedeliveredevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly message:  `[`Message`](/reference/messages#message)`;`
-`}`
-</pre>
+### ConversationMessageDeliveredEvent
 
 The firewall allowed a message, so its recipient can read it.
 
-<div className="reference-member" id="conversationmessagedeliveredevent-timestamp">
+#### Properties
 
-`timestamp`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type-1"></a> `type` | `"conversation.message-delivered"` | - |
+| <a id="property-message"></a> `message` | [`Message`](/reference/messages#message) | - |
+| <a id="property-client-1"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
+| <a id="property-conversationid-1"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-1"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
-Unix milliseconds when the event occurred.
+***
 
-</div>
+### ConversationClosedEvent
 
-<div className="reference-member" id="conversationmessagedeliveredevent-client">
+#### Properties
 
-`client`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type-2"></a> `type` | `"conversation.closed"` | - |
+| <a id="property-client-2"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
+| <a id="property-conversationid-2"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-2"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
-The Client Agent of the conversation.
+***
 
-</div>
+### ConversationId
 
-### `ConversationClosedEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationClosedEvent</span>` {`
-`  readonly type: "conversation.closed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
-`   readonly  `[`client`](#conversationclosedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationclosedevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-<div className="reference-member" id="conversationclosedevent-client">
-
-`client`
-
-The Client Agent of the conversation.
-
-</div>
-
-### `ConversationId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
-</pre>
+> **ConversationId** = `string` & `Brand`&lt;`"ConversationId"`&gt;
 
 Social Harness assigns the ID unless a PAP server supplies its own through
 `POST /pap/messages`.
 
-### `ConversationMessageReceivedEvent`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageReceivedEvent</span>` {`
-`  readonly type: "conversation.message-received";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationmessagereceivedevent-timestamp)`: number;`
-`   readonly  `[`client`](#conversationmessagereceivedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly message:  `[`Message`](/reference/messages#message)`;`
-`}`
-</pre>
+### ConversationMessageReceivedEvent
 
 A message arrived, whether or not the firewall allows it.
 
-<div className="reference-member" id="conversationmessagereceivedevent-timestamp">
+#### Properties
 
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-<div className="reference-member" id="conversationmessagereceivedevent-client">
-
-`client`
-
-The Client Agent of the conversation.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid-8"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-8"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
+| <a id="property-type-8"></a> `type` | `"conversation.message-received"` | - |
+| <a id="property-message-1"></a> `message` | [`Message`](/reference/messages#message) | - |
+| <a id="property-client-6"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
 
 ## Firewall events
 
-### `FirewallAllowedEvent`
+### FirewallAllowedEvent
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
-`  readonly type: "firewall.allowed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
-`   readonly  `[`client`](#firewallallowedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
-`}`
-</pre>
+#### Properties
 
-<div className="reference-member" id="firewallallowedevent-timestamp">
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid-4"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-4"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
+| <a id="property-type-4"></a> `type` | `"firewall.allowed"` | - |
+| <a id="property-msgid"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
+| <a id="property-client-3"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
 
-`timestamp`
+***
 
-Unix milliseconds when the event occurred.
+### FirewallBlockedEvent
 
-</div>
+#### Properties
 
-<div className="reference-member" id="firewallallowedevent-client">
-
-`client`
-
-The Client Agent of the conversation.
-
-</div>
-
-### `FirewallBlockedEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
-`  readonly type: "firewall.blocked";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
-`   readonly  `[`client`](#firewallblockedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
-
-<div className="reference-member" id="firewallblockedevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-<div className="reference-member" id="firewallblockedevent-client">
-
-`client`
-
-The Client Agent of the conversation.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid-5"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-5"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
+| <a id="property-type-5"></a> `type` | `"firewall.blocked"` | - |
+| <a id="property-msgid-1"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
+| <a id="property-client-4"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
+| <a id="property-feedback"></a> `feedback` | readonly `string`[] | - |
+| <a id="property-rule"></a> `rule` | `string` & `Brand`&lt;`"RuleName"`&gt; | The first blocking rule’s filename without `.json`, or `norm` or `text` for a built-in rule. |
 
 ## Monitoring events
 
-### `MonitoringAlertEvent`
+### MonitoringAlertEvent
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAlertEvent</span>` {`
-`  readonly type: "monitoring.alert";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
-`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
-`   readonly  `[`msgId`](#monitoringalertevent-msgid)`?: (`[`MsgId`](/reference/messages#msgid)`) | undefined;`
-`   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
-`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
-`  readonly norm?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
-`   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
-`}`
-</pre>
+Monitoring raises one alert when a group reaches all the signature’s
+thresholds. It can alert again only after at least one condition stops holding.
 
-Monitoring records one alert when a group reaches all the signature’s
-thresholds.
+#### Properties
 
-<div className="reference-member" id="monitoringalertevent-timestamp">
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid-6"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-6"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
+| <a id="property-type-6"></a> `type` | `"monitoring.alert"` | - |
+| <a id="property-signature"></a> `signature` | `string` & `Brand`&lt;`"SignatureName"`&gt; | The deployment chooses this name for the signature. |
+| <a id="property-msgid-2"></a> `msgId?` | [`MsgId`](/reference/messages#msgid) | Only message events supply a message ID. |
+| <a id="property-client-5"></a> `client?` | [`AgentCard`](/reference/identity#agentcard) | Only per-client signatures identify a Client Agent. |
+| <a id="property-messagetype"></a> `messageType?` | [`MessageTypeRef`](/reference/norms#messagetyperef) | - |
+| <a id="property-norm"></a> `norm?` | [`NormName`](/reference/norms#normname) | - |
+| <a id="property-reason"></a> `reason` | `string` | Reports each value and its threshold at the triggering event. |
 
-`timestamp`
+***
 
-Unix milliseconds when the event occurred.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-client">
-
-`client`
-
-Only per-client signatures identify a Client Agent.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-msgid">
-
-`msgId`
-
-Only message events supply a message ID.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-signature">
-
-`signature`
-
-The deployment chooses this name for the signature.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-reason">
-
-`reason`
-
-Reports each value and its threshold at the triggering event.
-
-</div>
-
-### `MonitoringTypeInferenceRunEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringTypeInferenceRunEvent</span>` {`
-`  readonly type: "monitoring.type-inference-run";`
-`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`timestamp`](#monitoringtypeinferencerunevent-timestamp)`: number;`
-`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
-`   readonly  `[`messageCursor`](#monitoringtypeinferencerunevent-messagecursor)`: string;`
-`   readonly messageTypes: readonly  `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
-`}`
-</pre>
+### MonitoringTypeInferenceRunEvent
 
 Monitoring stores the inferred types for a delivered `say` so replay can
 reuse them.
 
-<div className="reference-member" id="monitoringtypeinferencerunevent-timestamp">
+#### Properties
 
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-<div className="reference-member" id="monitoringtypeinferencerunevent-messagecursor">
-
-`messageCursor`
-
-The cursor of the delivered event, because adapters can reuse a message ID.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid-7"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-timestamp-7"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
+| <a id="property-type-7"></a> `type` | `"monitoring.type-inference-run"` | - |
+| <a id="property-msgid-3"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
+| <a id="property-messagecursor"></a> `messageCursor` | `string` | The cursor of the delivered event, because adapters can reuse a message ID. |
+| <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageTypeRef`](/reference/norms#messagetyperef)[] | - |

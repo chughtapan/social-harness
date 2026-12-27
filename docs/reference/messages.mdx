@@ -2,47 +2,33 @@
 title: Messages
 ---
 
-## `MsgId`
+## Messages
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MsgId</span>` = string & Brand<"MsgId">;`
-</pre>
+### MsgId
+
+> **MsgId** = `string` & `Brand`&lt;`"MsgId"`&gt;
 
 Social Harness assigns the ID over MCP. Over PAP, the caller supplies the
 request or reply ID.
 
-## `Participant`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Participant</span>`  =  `[`AgentCard`](/reference/identity#agentcard)` | "server";`
-</pre>
+### Participant
+
+> **Participant** = [`AgentCard`](/reference/identity#agentcard) \| `"server"`
 
 Either agent in a conversation.
 
-## `Message`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Message</span>` {`
-`   readonly  `[`fields`](#message-fields)`: { readonly [x: string]: unknown; };`
-`   readonly id:  `[`MsgId`](/reference/messages#msgid)`;`
-`   readonly  `[`sender`](#message-sender)`: `[`Participant`](/reference/messages#participant)`;`
-`}`
-</pre>
+### Message
 
 A message from either participant.
 
-<div className="reference-member" id="message-fields">
+#### Properties
 
-`fields`
-
-The fields MUST conform to the message type's schema.
-
-</div>
-
-<div className="reference-member" id="message-sender">
-
-`sender`
-
-Use "server" for messages sent by or on behalf of the Server Agent.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-id"></a> `id` | [`MsgId`](/reference/messages#msgid) | - |
+| <a id="property-sender"></a> `sender` | [`Participant`](/reference/messages#participant) | Use "server" for messages sent by or on behalf of the Server Agent. |
+| <a id="property-fields"></a> `fields` | \{\[`key`: `string`\]: `unknown`; \} | The message type’s schema applies to all fields except `norm` and `type`. |

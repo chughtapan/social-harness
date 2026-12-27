@@ -49,10 +49,7 @@ export interface ParsedMessage {
  */
 export function parseMessage(
   norms: readonly Norm[],
-  {
-    message,
-    timestamp,
-  }: {
+  event: {
     readonly message: {
       readonly sender: unknown;
       readonly fields: Readonly<Record<string, unknown>>;
@@ -60,6 +57,7 @@ export function parseMessage(
     readonly timestamp: number;
   },
 ): Either.Either<ParsedMessage, string> {
+  const { message, timestamp } = event;
   const { norm: normName, type, ...content } = message.fields;
   const norm = norms.find(({ name }) => name === normName);
   if (norm === undefined) {

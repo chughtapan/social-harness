@@ -4,200 +4,166 @@ title: Conversations
 
 ## Conversation operations
 
-### `ConversationEvent`
+### ConversationEvent
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  = { readonly type: "message"; readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly message: `[`Message`](/reference/messages#message)`; } | { readonly type: "closed"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; };`
-</pre>
+> **ConversationEvent** = \{ `type`: `"message"`; `message`: [`Message`](/reference/messages#message); `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \} \| \{ `type`: `"closed"`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}
 
 When the firewall blocks a Client Agent’s message, only that agent sees
 the message and feedback in its history.
 
-### `Conversations`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Conversations</span>` {`
-`   readonly  `[`send`](#conversations-send)`: (`
-`     conversationId:  `[`ConversationId`](/reference/events#conversationid)`,`
-`     message:  `[`Message`](/reference/messages#message)`,`
-`  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`readEvents`](#conversations-readevents)`: (`
-`     reader:  `[`Participant`](/reference/messages#participant)`,`
-`     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
-`  ) => Effect.Effect<`
-`    `[`Page`](/reference/storage#page)`<`[`WithCursor`](/reference/storage#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
-`    SqlError.SqlError | ParseResult.ParseError`
-`  >;`
-`   readonly  `[`close`](#conversations-close)`: (`
-`     conversationId:  `[`ConversationId`](/reference/events#conversationid)`,`
-`     participant:  `[`Participant`](/reference/messages#participant)`,`
-`   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<`[`Cursor`](/reference/storage#cursor)`, SqlError.SqlError>;`
-`   readonly  `[`state`](#conversations-state)`: (`
-`     id:  `[`ConversationId`](/reference/events#conversationid)`,`
-`  ) => Effect.Effect<`
-`    `[`ConversationState`](/reference/conversations#conversationstate)`,`
-`    SqlError.SqlError | ParseResult.ParseError`
-`  >;`
-`}`
-</pre>
+### Conversations
 
 Adapters supply verified identities and decide which conversation IDs callers may use.
 
-<div className="reference-member" id="conversations-send">
+#### Properties
 
-`send`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The last cursor in the entire store, including events the reader cannot see. |
+
+#### Methods
+
+##### send()
+
+> `readonly` **send**(`conversationId`: [`ConversationId`](/reference/events#conversationid), `message`: [`Message`](/reference/messages#message)): `Effect.Effect`&lt;[`SendResult`](/reference/conversations#sendresult), [`OperationError`](/reference/conversations#operationerror)&gt;
 
 Only a Client Agent can start a conversation. Its first message starts
 the conversation even if the firewall blocks it.
 
-</div>
+###### Parameters
 
-<div className="reference-member" id="conversations-readevents">
+| Parameter | Type |
+| ------ | ------ |
+| `conversationId` | [`ConversationId`](/reference/events#conversationid) |
+| `message` | [`Message`](/reference/messages#message) |
 
-`readEvents`
+###### Returns
+
+`Effect.Effect`&lt;[`SendResult`](/reference/conversations#sendresult), [`OperationError`](/reference/conversations#operationerror)&gt;
+
+##### readEvents()
+
+> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 Each Client Agent sees only conversations it started. The Server Agent can
 read every conversation.
 
-</div>
+###### Parameters
 
-<div className="reference-member" id="conversations-close">
+| Parameter | Type |
+| ------ | ------ |
+| `reader` | [`Participant`](/reference/messages#participant) |
+| `params?` | [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams) |
 
-`close`
+###### Returns
+
+`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+
+##### close()
+
+> `readonly` **close**(`conversationId`: [`ConversationId`](/reference/events#conversationid), `participant`: [`Participant`](/reference/messages#participant)): `Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations#operationerror)&gt;
 
 Either participant can close the conversation. Closing it again has no effect.
 
-</div>
+###### Parameters
 
-<div className="reference-member" id="conversations-lastcursor">
+| Parameter | Type |
+| ------ | ------ |
+| `conversationId` | [`ConversationId`](/reference/events#conversationid) |
+| `participant` | [`Participant`](/reference/messages#participant) |
 
-`lastCursor`
+###### Returns
 
-The last cursor in the entire store, including events the reader cannot see.
+`Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations#operationerror)&gt;
 
-</div>
+##### state()
 
-<div className="reference-member" id="conversations-state">
-
-`state`
+> `readonly` **state**(`id`: [`ConversationId`](/reference/events#conversationid)): `Effect.Effect`&lt;[`ConversationState`](/reference/conversations#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 An unknown conversation has no `client`.
 
-</div>
+###### Parameters
 
-### `SendResult`
+| Parameter | Type |
+| ------ | ------ |
+| `id` | [`ConversationId`](/reference/events#conversationid) |
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SendResult</span>`  =  `[`SendAllowedResult`](/reference/conversations#sendallowedresult)`  |  `[`SendBlockedResult`](/reference/conversations#sendblockedresult)`;`
-</pre>
+###### Returns
 
-### `SendAllowedResult`
+`Effect.Effect`&lt;[`ConversationState`](/reference/conversations#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendAllowedResult</span>` {`
-`  readonly type: "allowed";`
-`}`
-</pre>
+***
 
-### `SendBlockedResult`
+### SendResult
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">SendBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
+> **SendResult** = [`SendAllowedResult`](/reference/conversations#sendallowedresult) \| [`SendBlockedResult`](/reference/conversations#sendblockedresult)
 
-### `OperationError`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">OperationError</span>` =`
-`   |  `[`ConversationError`](/reference/conversations#conversationerror)
-`  | SqlError.SqlError`
-`  | ParseResult.ParseError;`
-</pre>
+### SendAllowedResult
 
-### `ConversationError`
+#### Properties
 
-<pre className="reference-signature">
-<span className="reference-keyword">class</span> <span className="reference-name">ConversationError</span>` extends Data.TaggedError("ConversationError")<{`
-`  readonly type: "unknown_conversation" | "closed" | "unavailable";`
-`}> {}`
-</pre>
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type"></a> `type` | `"allowed"` |
+
+***
+
+### SendBlockedResult
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-1"></a> `type` | `"blocked"` |
+| <a id="property-feedback"></a> `feedback` | readonly `string`[] |
+
+***
+
+### OperationError
+
+> **OperationError** = [`ConversationError`](/reference/conversations#conversationerror) \| `SqlError.SqlError` \| `ParseResult.ParseError`
+
+***
+
+### ConversationError
 
 Callers outside the conversation receive `unknown_conversation`.
 After closure, sends fail with `closed`. The sender can retry an `unavailable` check.
 
-### `ConversationReadEventsParams`
+#### Properties
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/events#conversationid)`;`
-`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
-`   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
-`}`
-</pre>
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-2"></a> `type` | `"closed"` \| `"unknown_conversation"` \| `"unavailable"` |
+
+***
+
+### ConversationReadEventsParams
 
 Omit `conversationId` to read across all conversations visible to the participant.
 
-<div className="reference-member" id="conversationreadeventsparams-cursor">
+#### Properties
 
-`cursor`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Omit to start at the beginning. |
+| <a id="property-wait"></a> `wait?` | `number` | Wait up to this many seconds for the first visible event. Omit to return at once. |
 
-Omit to start at the beginning.
+***
 
-</div>
+### ConversationState
 
-<div className="reference-member" id="conversationreadeventsparams-wait">
+#### Properties
 
-`wait`
-
-Wait up to this many seconds for the first visible event. Omit to return at once.
-
-</div>
-
-### `ConversationState`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationState</span>` {`
-`   readonly  `[`client`](#conversationstate-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
-`  readonly closed: boolean;`
-`   readonly  `[`activeInstances`](#conversationstate-activeinstances)`: ReadonlyMap<string, `[`Instance`](/reference/norms#instance)`>;`
-`   readonly  `[`cursor`](#conversationstate-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationstate-client">
-
-`client`
-
-The Client Agent that started the conversation.
-
-</div>
-
-<div className="reference-member" id="conversationstate-awaitingreply">
-
-`awaitingReply`
-
-True while the conversation is open and the Client Agent sent the last
-delivered message.
-
-</div>
-
-<div className="reference-member" id="conversationstate-activeinstances">
-
-`activeInstances`
-
-The instance under way for each norm, by the norm's name.
-
-</div>
-
-<div className="reference-member" id="conversationstate-cursor">
-
-`cursor`
-
-The cursor of the last event this state includes.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-client"></a> `client?` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent that started the conversation. |
+| <a id="property-awaitingreply"></a> `awaitingReply` | `boolean` | True while the conversation is open and the Client Agent sent the last delivered message. |
+| <a id="property-closed"></a> `closed` | `boolean` | - |
+| <a id="property-activeinstances"></a> `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt; | The instance under way for each norm, by the norm's name. |
+| <a id="property-cursor-1"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | The cursor of the last event this state includes. |

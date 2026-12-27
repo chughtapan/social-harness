@@ -13,13 +13,13 @@ import {
 import {
   conversationEventSchemas,
   conversationsLayer,
-} from "./conversations.js";
+} from "./conversations/index.js";
 import { decisionConfig } from "./decision-provider.js";
 import {
+  firewallConfig,
   firewallEventSchemas,
   firewallLayer,
-  textRuleCheck,
-} from "./firewall.js";
+} from "./firewall/index.js";
 import {
   Monitoring,
   monitoringConfig,
@@ -32,6 +32,7 @@ import { databaseLayer, eventStoreLayer } from "./storage.js";
 /** Each map pairs a filename without its extension with the file’s contents. */
 interface Directory {
   readonly norms: ReadonlyMap<string, string>;
+  readonly rules: ReadonlyMap<string, string>;
   readonly signatures: ReadonlyMap<string, string>;
   /** The deployer records the directory revision in `REVISION`. */
   readonly revision: string;
@@ -39,6 +40,7 @@ interface Directory {
 
 const NO_DIRECTORY: Directory = {
   norms: new Map(),
+  rules: new Map(),
   signatures: new Map(),
   revision: "unknown",
 };
@@ -64,7 +66,7 @@ const serverEnvironment = Config.all({
   ),
   /**
    * Optional. The server reads `.lisp` files from `norms` and `.json` files
-   * from `signatures` in this directory.
+   * from `rules` and `signatures` in this directory.
    */
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
@@ -86,9 +88,10 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
     onNone: () => Effect.map(serverConfig, (config) => config.directory),
     onSome: (path) => readDirectory(resolve(path)),
   });
-  const { norms } = yield* directoryConfig(directory);
+  const { norms, firewall } = yield* directoryConfig(directory);
   return {
     norms: norms.map((norm) => norm.name),
+    rules: [...firewall.rules.keys()],
     signatures: [...directory.signatures.keys()],
   };
 });
@@ -96,15 +99,14 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
 /** Runs until the process stops. */
 export const serve = Effect.fn("serve")(function* () {
   const config = yield* serverConfig;
-  const { norms, decisions, monitoring } = yield* directoryConfig(
+  const { norms, firewall, monitoring } = yield* directoryConfig(
     config.directory,
   );
-  const rule = yield* textRuleCheck(decisions);
   const services = Layer.mergeAll(
     conversationsLayer(norms),
     monitoringLayer(norms, monitoring),
   ).pipe(
-    Layer.provide(firewallLayer(norms, [rule])),
+    Layer.provide(firewallLayer(norms, firewall)),
     Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
     Layer.provideMerge(databaseLayer),
   );
@@ -143,12 +145,18 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
 ) {
   const norms = yield* serverNorms(directory.norms);
   const decisions = yield* decisionConfig;
+  const signatureNames = new Set(directory.signatures.keys());
+  const firewall = yield* firewallConfig(
+    directory.rules,
+    signatureNames,
+    decisions,
+  );
   const monitoring = yield* monitoringConfig(
     norms,
     directory.signatures,
     decisions,
   );
-  return { norms, decisions, monitoring };
+  return { norms, firewall, monitoring };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
@@ -162,6 +170,7 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   }
   const contents: Directory = {
     norms: yield* readFiles(directory, "norms", ".lisp"),
+    rules: yield* readFiles(directory, "rules", ".json"),
     signatures: yield* readFiles(directory, "signatures", ".json"),
     revision: revision === "" ? NO_DIRECTORY.revision : revision,
   };

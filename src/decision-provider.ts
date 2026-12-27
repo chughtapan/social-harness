@@ -44,7 +44,7 @@ const MAXIMUM_RESPONSE_BYTES = 1_048_576;
 const MODEL = Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_MODEL");
 
 const decisionProviderEnvironment = Config.all({
-  /** Set the model to enable Jev, the supported decision provider. */
+  /** Set the model to enable Jev. Omit it to ignore the other provider settings. */
   SHARNESS_DECISION_PROVIDER_MODEL: MODEL,
   /** The provider's API key. */
   SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
