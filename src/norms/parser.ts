@@ -1,11 +1,4 @@
-/**
- * @file Parses the text of a norm into a norm: reads the text, then checks
- * that the norm is well formed.
- *
- * The well-formedness checks work on the norm, not on its text. They guarantee
- * that every fact and field a message type names exists and that every
- * precondition can be evaluated.
- */
+/** @file Checks norm declarations before agents can use them. */
 
 import { Either, type JSONSchema, Record as Records, Schema } from "effect";
 import { formats } from "./fields.js";
@@ -27,7 +20,6 @@ import {
   type Value,
 } from "./norm.js";
 
-/** The bound attributes each field type accepts. */
 const BOUNDS = {
   string: [":min-length", ":max-length"],
   integer: [":minimum", ":maximum"],
@@ -39,13 +31,14 @@ const BOUNDS = {
 
 type FieldType = keyof typeof BOUNDS;
 
-/** A message carries its type beside its fields, and `?sender` and `?recipient` name its agents. A field inside a record may use these names. */
+/**
+ * Only top-level fields reserve these names. `?sender` and `?recipient` refer
+ * to the agents, and `type` identifies the message type.
+ */
 const RESERVED = ["type", "sender", "recipient"];
 
-/** Matches a symbol that is a number, using JSON's number syntax. */
 const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 
-/** What an attribute takes, in words, and its value if the expression is one. */
 interface AttributeValue<A> {
   readonly takes: string;
   readonly parse: (expression: SExpression) => A | undefined;
@@ -86,13 +79,12 @@ const FORMAT = symbolValue(
   (text): text is keyof typeof formats => Object.hasOwn(formats, text),
 );
 
-/** The refusal of a field whose bounds are out of order or not whole, or of a record that names two fields alike. */
 const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
 /**
- * Parses the text of a norm: one `norm` clause followed by one `message`
- * clause per message type. Fails with the first error in the text or the norm.
+ * Reads one `norm` declaration followed by a `message` declaration for each
+ * type. Returns the first syntax, type or sequence error.
  */
 export function parseNorm(text: string): OrError<Norm> {
   return Either.gen(function* () {
@@ -129,15 +121,8 @@ export function parseNorm(text: string): OrError<Norm> {
   });
 }
 
-/** A value, or the error that kept the text from giving one. */
 type OrError<A> = Either.Either<A, string>;
 
-/**
- * Parses a `message` clause: its name, its sender and limit, its fields, and
- * at most one precondition and one effect. `comment` is what the comments
- * above and inside the clause say. Fails with the first error the clause shows
- * on its own.
- */
 function parseMessageType(
   clause: Clause,
   comment?: string,
@@ -204,13 +189,11 @@ function parseMessageType(
   });
 }
 
-/** One bracketed clause, such as `(field topic :type string)`: its first word and the parts after it. */
 interface Clause {
   readonly firstWord: string;
   readonly parts: readonly SExpression[];
 }
 
-/** A symbol, a quoted string or a list. */
 type SExpression =
   | SymbolExpression
   | { readonly kind: "string"; readonly value: string }
@@ -221,7 +204,6 @@ interface SymbolExpression {
   readonly value: string;
 }
 
-/** The clauses that start with `firstWord`. */
 function clausesOf(
   clauses: readonly Clause[],
   firstWord: string,
@@ -229,12 +211,10 @@ function clausesOf(
   return clauses.filter((clause) => clause.firstWord === firstWord);
 }
 
-/** Parses `(precondition condition)`. */
 function parsePrecondition({ parts }: Clause): OrError<Condition> {
   return parseOperand("precondition", parts, parseCondition);
 }
 
-/** Parses a condition: a fact’s name, or an operator applied to conditions or values. */
 function parseCondition(expression: SExpression): OrError<Condition> {
   return Either.gen(function* () {
     if (expression.kind !== "list") {
@@ -297,7 +277,6 @@ function parseCondition(expression: SExpression): OrError<Condition> {
   });
 }
 
-/** Parses the operands of `and` or `or`. */
 function parseConditions(
   operator: string,
   operands: readonly SExpression[],
@@ -308,7 +287,6 @@ function parseConditions(
   return Either.all(operands.map(parseCondition));
 }
 
-/** Parses the only operand of an operator. */
 function parseOperand<A>(
   operator: string,
   [operand, ...rest]: readonly SExpression[],
@@ -320,7 +298,6 @@ function parseOperand<A>(
   return parse(operand);
 }
 
-/** Parses the two operands of an operator, each with its own parser. */
 function parseOperandPair<A, B>(
   operator: string,
   [left, right, ...rest]: readonly SExpression[],
@@ -333,7 +310,6 @@ function parseOperandPair<A, B>(
   return Either.all([parseLeft(left), parseRight(right)]);
 }
 
-/** Parses a value that can be a list: a field or a fact. */
 function parseList(expression: SExpression): OrError<ListValue> {
   return Either.gen(function* () {
     const value = yield* parseValue(expression);
@@ -344,11 +320,10 @@ function parseList(expression: SExpression): OrError<ListValue> {
   });
 }
 
-/** Parses `(effect ...)`, whose parts start or end the instance and set or clear facts. */
 function parseEffect({ parts }: Clause): OrError<Effect> {
   return Either.gen(function* () {
     const changes = yield* Either.all(parts.map(parseEffectChange));
-    // Parentheses keep an item without a fact apart from a fact of that name.
+    // A fact can share a name with an action such as start-instance.
     const changed = changes.map(({ fact, kind }) => fact ?? `(${kind})`);
     if (hasDuplicates(changed)) {
       return yield* Either.left(
@@ -380,7 +355,6 @@ function parseEffect({ parts }: Clause): OrError<Effect> {
   });
 }
 
-/** One item of an effect. */
 type EffectChange =
   | { readonly kind: "start-instance" | "end-instance"; readonly fact?: never }
   | { readonly kind: "clear"; readonly fact: Fact }
@@ -390,7 +364,6 @@ type EffectChange =
       readonly content: FactContent;
     };
 
-/** Parses `(start-instance)`, `(end-instance)`, `(clear fact)`, `(set fact)` or `(set fact ?value)`. */
 function parseEffectChange(expression: SExpression): OrError<EffectChange> {
   return Either.gen(function* () {
     const parts = expression.kind === "list" ? expression.values : [];
@@ -419,7 +392,10 @@ function parseEffectChange(expression: SExpression): OrError<EffectChange> {
   });
 }
 
-/** Parses a value: `?sender` and `?recipient` are the message’s agents, any other `?name` is a field, and a bare name is a fact. */
+/**
+ * The names `?sender` and `?recipient` refer to the agents. Other names with
+ * `?` refer to fields. Bare names refer to facts.
+ */
 function parseValue(expression: SExpression): OrError<Value> {
   return Either.gen(function* () {
     const name = symbolText(expression);
@@ -437,7 +413,6 @@ function parseValue(expression: SExpression): OrError<Value> {
   });
 }
 
-/** Parses the name of a norm, message type or field. Fails if it is not a valid name. */
 function parseName<A extends string>(
   schema: Schema.Schema<A, string>,
   name?: string,
@@ -450,7 +425,6 @@ function parseName<A extends string>(
   );
 }
 
-/** Parses a fact's name. */
 function parseFact(expression?: SExpression): OrError<Fact> {
   const name = symbolText(expression);
   if (!isFact(name)) {
@@ -459,17 +433,13 @@ function parseFact(expression?: SExpression): OrError<Fact> {
   return Either.right(name);
 }
 
-/** A clause after its first word: its name, its attributes and the clauses inside it. */
 interface Node {
   /** A `norm`, `message` or `field` clause has a name. An `item` clause has none. */
   readonly name?: string;
-  /** Each `:key value` pair, by key. */
   readonly attributes: ReadonlyMap<string, SExpression>;
-  /** Every part that is neither the name nor an attribute. */
   readonly clauses: readonly SExpression[];
 }
 
-/** Parses `field` clauses into the JSON Schema of an object that has exactly those fields. */
 function parseFields(
   nodes: readonly Node[],
 ): OrError<JSONSchema.JsonSchema7Object> {
@@ -488,10 +458,6 @@ function parseFields(
   });
 }
 
-/**
- * Parses a `field` clause: its name, whether it is optional, its description
- * and its shape. A field may not be named `norm`.
- */
 function parseField(node: Node): OrError<Field> {
   return Either.gen(function* () {
     if (node.name === "norm") {
@@ -506,7 +472,6 @@ function parseField(node: Node): OrError<Field> {
   });
 }
 
-/** One field as declared: its name, whether a message may omit it, and the JSON Schema of its value. */
 interface Field {
   readonly name: string;
   readonly optional: boolean;
@@ -514,14 +479,9 @@ interface Field {
 }
 
 /**
- * Parses the shape a `field` or `item` clause gives into its JSON Schema: its
- * type, the bounds and format that type accepts, a record's fields and a
- * list's item. `also` lists the other attributes the clause may carry.
- *
- * All bounds are inclusive. A string's bounds count code points and a list's
- * count items. A record contains fields, a list at most one item, and other
- * types nothing. Without an item, a list holds nonempty strings, which the
- * list's own format can constrain.
+ * Bounds include both endpoints. String lengths count code points. A list
+ * without an `item` clause accepts nonempty strings and applies its format to
+ * each string.
  */
 function parseShape(
   node: Node,
@@ -578,7 +538,6 @@ function parseShape(
   });
 }
 
-/** Parses an `item` clause into the JSON Schema of each item of its list. */
 function parseItem(clause: Clause): OrError<JSONSchema.JsonSchema7> {
   return Either.gen(function* () {
     const node = yield* parseNode(clause);
@@ -587,9 +546,8 @@ function parseItem(clause: Clause): OrError<JSONSchema.JsonSchema7> {
 }
 
 /**
- * Parses the `field` clauses inside a record into the record's JSON Schema.
- * The fields have distinct names and no descriptions, because a description
- * covers a top-level field as a whole.
+ * Only top-level fields carry descriptions. A record’s description covers all
+ * its fields.
  */
 function parseRecord(
   clauses: readonly Clause[],
@@ -609,7 +567,6 @@ function parseRecord(
   });
 }
 
-/** Whether a type takes these clauses: fields in a record, at most one item in a list, and none in any other type. */
 function takesClauses(type: FieldType, clauses: readonly Clause[]): boolean {
   if (type === "record") {
     return clauses.every(({ firstWord }) => firstWord === "field");
@@ -619,7 +576,6 @@ function takesClauses(type: FieldType, clauses: readonly Clause[]): boolean {
   return areItems && clauses.length <= maxItems;
 }
 
-/** Whether the bounds are in order and, for a string or list, whole numbers of zero or more. */
 function areBounds(type: FieldType, low?: number, high?: number): boolean {
   if (low !== undefined && high !== undefined && low > high) {
     return false;
@@ -635,12 +591,10 @@ function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
 }
 
-/** Parses the node's clauses. Fails if one is not bracketed or does not start with a word. */
 function parseClauses({ clauses }: Node): OrError<readonly Clause[]> {
   return Either.all(clauses.map(parseClause));
 }
 
-/** Parses a bracketed clause into its first word and the parts after it. */
 function parseClause(expression: SExpression): OrError<Clause> {
   if (expression.kind !== "list") {
     return Either.left("Expected a parenthesized declaration.");
@@ -652,11 +606,6 @@ function parseClause(expression: SExpression): OrError<Clause> {
   return Either.right({ firstWord: head.value, parts });
 }
 
-/**
- * Parses a clause into its node. The name of a `norm`, `message` or `field`
- * clause comes straight after its first word, and the rest of any clause is
- * attributes and clauses. Fails if such a clause has no name.
- */
 function parseNode({ firstWord, parts }: Clause): OrError<Node> {
   const isNamed = firstWord !== "item";
   const name = isNamed ? symbolText(parts[0]) : undefined;
@@ -682,18 +631,15 @@ function parseNode({ firstWord, parts }: Clause): OrError<Node> {
       );
     }
     attributes.set(key, value);
-    // The next part is this attribute's value.
     index += 1;
   }
   return Either.right({ name, attributes, clauses });
 }
 
-/** Whether a part is an attribute's key, such as `:type`. */
 function isAttributeKey(part: SExpression): part is SymbolExpression {
   return part.kind === "symbol" && part.value.startsWith(":");
 }
 
-/** Fails if the node has an attribute outside `allowed`, which catches a misspelled attribute. */
 function checkAttributes(
   node: Node,
   allowed: readonly string[],
@@ -706,7 +652,6 @@ function checkAttributes(
   return Either.void;
 }
 
-/** Parses an attribute, or returns undefined if the node has none. Fails if its value is not what the attribute takes. */
 function parseAttribute<A>(
   node: Node,
   key: string,
@@ -718,7 +663,6 @@ function parseAttribute<A>(
   return requireAttribute(node, key, value);
 }
 
-/** Parses an attribute. Fails if the node has none, or if its value is not what the attribute takes. */
 function requireAttribute<A>(
   node: Node,
   key: string,
@@ -732,7 +676,6 @@ function requireAttribute<A>(
   return Either.right(value);
 }
 
-/** An attribute that takes one of the symbols `isSymbol` accepts. */
 function symbolValue<A extends string>(
   takes: string,
   isSymbol: (text: string) => text is A,
@@ -744,18 +687,14 @@ function symbolValue<A extends string>(
   return { takes, parse };
 }
 
-/** Returns the expression's text if it is a symbol. */
 function symbolText(expression?: SExpression): string | undefined {
   return expression?.kind === "symbol" ? expression.value : undefined;
 }
 
 /**
- * Reads `text` into its top-level expressions: parenthesized lists, strings
- * quoted with JSON escaping, and symbols, which are any other run of
- * characters.
- *
- * A `;` starts a comment that runs to the end of the line. A comment inside a
- * top-level expression belongs to it, and any other comment to the next one.
+ * Quoted strings use JSON escaping. A semicolon outside a string starts a
+ * line comment. Comments belong to the enclosing top-level expression or,
+ * between expressions, to the next one.
  */
 function readSExpressions(text: string): OrError<TopLevelExpressions> {
   const roots: SExpression[] = [];
@@ -793,14 +732,11 @@ function readSExpressions(text: string): OrError<TopLevelExpressions> {
   return Either.right({ expressions: roots, comments });
 }
 
-/** The top-level expressions of a text, and what the comments of each say. */
 interface TopLevelExpressions {
   readonly expressions: readonly SExpression[];
-  /** For each expression in turn, what the comments above and inside it say. */
   readonly comments: ReadonlyArray<string | undefined>;
 }
 
-/** Adds one token to the innermost open list, skipping whitespace and comments. Returns an error message if the token is not acceptable. */
 function acceptToken(
   token: string,
   stack: SExpression[][],
@@ -838,10 +774,6 @@ function acceptToken(
   return undefined;
 }
 
-/**
- * What comments say: the text of each after its semicolons, one to a line.
- * Undefined if none says anything.
- */
 function commentText(tokens: readonly string[]): string | undefined {
   const texts = tokens.map((token) => token.replace(/^;+/u, "").trim());
   const said = texts.filter((text) => text !== "");
@@ -849,10 +781,8 @@ function commentText(tokens: readonly string[]): string | undefined {
 }
 
 /**
- * Returns the first error in the norm, if any. In a well-formed norm each
- * message type is declared once, at least one starts an instance and one ends
- * it, every one is well formed, and all that set a fact give it the same type
- * of value. An error never quotes the text.
+ * A fact has one value type across all message types, so a precondition can
+ * use it regardless of which message set it.
  */
 function normError(messageTypes: readonly MessageType[]): string | undefined {
   const names = messageTypes.map(({ name }) => name);
@@ -880,10 +810,8 @@ function normError(messageTypes: readonly MessageType[]): string | undefined {
   return undefined;
 }
 
-/** The type of each fact's value, such as `integer` or `list of string`. */
 type FactTypes = ReadonlyMap<Fact, string | undefined>;
 
-/** Each fact a message type sets, with the type of the value it gives. */
 function setFactTypes(messageType: MessageType) {
   const setFacts = Records.toEntries(messageType.effect?.setFacts ?? {});
   return setFacts.map(([fact, content]) => {
@@ -892,7 +820,6 @@ function setFactTypes(messageType: MessageType) {
   });
 }
 
-/** The type of the value a fact is set to. A flag is a boolean, and an agent is named by its role. */
 function valueType(
   { fieldsSchema }: MessageType,
   content: FactContent,
@@ -911,7 +838,6 @@ function valueType(
   return schema && typeOf(schema);
 }
 
-/** A schema’s type. A list’s type includes the type of its items. */
 function typeOf(schema: JSONSchema.JsonSchema7): string | undefined {
   if (!("type" in schema)) {
     return undefined;
@@ -926,13 +852,6 @@ function typeOf(schema: JSONSchema.JsonSchema7): string | undefined {
   return `list of ${typeOf(items)}`;
 }
 
-/**
- * Returns the first error in a message type, if any. `factTypes` holds
- * the type of every fact that some message type in the norm sets.
- *
- * The precondition and effect name only facts in `factTypes` and required
- * fields, and each test compares values of suitable types.
- */
 function messageTypeError(
   messageType: MessageType,
   factTypes: FactTypes,
@@ -957,7 +876,6 @@ function messageTypeError(
   return undefined;
 }
 
-/** Whether a test’s values have the types its operator needs. */
 function isWellTyped(
   test: Test,
   messageType: MessageType,
@@ -982,7 +900,6 @@ function isWellTyped(
   return isList && left === right;
 }
 
-/** Whether a name appears more than once. */
 function hasDuplicates(names: ReadonlyArray<string | undefined>): boolean {
   const distinctNames = new Set(names);
   return distinctNames.size !== names.length;

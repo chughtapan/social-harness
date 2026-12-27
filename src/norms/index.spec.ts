@@ -1,4 +1,7 @@
-/** @file What docs/concepts/norms.md says of norms, instances, facts, preconditions and field constraints. */
+/**
+ * @file Checks the rules in docs/concepts/norms.md against generated message
+ * sequences and field values.
+ */
 
 import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
@@ -19,7 +22,6 @@ import {
 
 const facts = ["a", "b", "c"];
 
-/** A condition on which facts are set. */
 type Condition =
   | string
   | readonly ["not", Condition]
@@ -40,7 +42,6 @@ const { condition } = fc.letrec<{ condition: Condition }>((tie) => ({
 
 type Role = "client" | "server";
 
-/** A message type without fields, as a norm might declare it. */
 interface Step {
   readonly sender: Role | "either";
   readonly start: boolean;
@@ -64,7 +65,6 @@ const declared: fc.Arbitrary<Step> = fc.record(
   { requiredKeys: ["sender", "start", "end", "clear", "set"] },
 );
 
-/** A message type that includes only what the table of instances lets it include. */
 const permitted = declared.map((step): Step => {
   const set = step.end ? [] : step.set;
   const clear = step.clear.filter((fact) => !set.includes(fact));
@@ -84,7 +84,6 @@ const parses = (text: string) =>
 
 type Fields = Readonly<Record<string, unknown>>;
 
-/** Sends messages of the norm in turn, and says whether each was allowed. */
 function conversation(text: string) {
   const norm = Either.getOrThrow(parseNorm(text));
   let instance: Instance | undefined;
@@ -108,7 +107,6 @@ function conversation(text: string) {
   };
 }
 
-/** Whether a message type includes only what the table of instances lets it include, and does not set and clear one fact. */
 const isPermitted = (step: Step) => {
   const { start, end, clear, set } = step;
   const isUnconditional =
@@ -127,7 +125,6 @@ const written = (needed: Condition): string =>
     ? needed
     : `(${needed[0]} ${needed.slice(1).map(written).join(" ")})`;
 
-/** The norm that declares each step as the message type `m` and its index. */
 const normTextOf = (steps: readonly Step[]) =>
   [
     "(norm sample)",
@@ -146,13 +143,15 @@ const normTextOf = (steps: readonly Step[]) =>
     ]),
   ].join("\n");
 
-/** What an active instance holds: the facts that are set and how many messages of each type it accepted. */
 interface Active {
   readonly facts: ReadonlySet<string>;
   readonly counts: ReadonlyMap<Step, number>;
 }
 
-/** Whether some permitted sequence starts and ends an instance, and for each fact read or cleared some sequence sets it. */
+/**
+ * The search can use different sequences to reach each fact and to end an
+ * instance.
+ */
 function isReachable(steps: readonly Step[]) {
   const unset = new Set(
     steps.flatMap((step) => [
@@ -184,7 +183,6 @@ function isReachable(steps: readonly Step[]) {
   return ends && unset.size === 0;
 }
 
-/** The active instance after a message, unless the message is blocked or ends it. */
 function after(
   step: Step,
   sender: Role,
@@ -309,7 +307,10 @@ it("replaces a fact's value each time it is set, and holds elapsed once that man
   );
 });
 
-/** A few values of each kind, so that two of them are often the same, and records whose fields come in either order. */
+/**
+ * A small set of values makes equality likely. Records vary the order of
+ * their fields.
+ */
 const item = fc.constantFrom("mon", "tue", "wed");
 const slots = fc.array(item, { maxLength: 3 });
 const booking = fc
@@ -447,7 +448,6 @@ const textOfLength = (length: number) =>
     })
     .map((points) => points.join(""));
 
-/** Bounds, a count within them and a count outside them. */
 const bounds = fc
   .tuple(fc.integer({ min: 1, max: 4 }), fc.nat({ max: 3 }))
   .map(([minimum, span]) => ({
@@ -488,7 +488,6 @@ const formats: Readonly<
   ],
 };
 
-/** A field's declaration, with values that fit it and values that do not. */
 interface Shape {
   readonly declaration: string;
   readonly fits: fc.Arbitrary<unknown>;
@@ -544,7 +543,6 @@ const listOf = (inner: Shape) =>
     };
   });
 
-/** A record with a required field and an optional one. */
 const recordOf = (inner: Shape): Shape => ({
   declaration: `:type record (field must ${inner.declaration}) (field may ${inner.declaration} :optional true)`,
   fits: fc.record(
