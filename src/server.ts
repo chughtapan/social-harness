@@ -138,11 +138,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   return server;
 });
 
-/**
- * What a server runs from its directory: the norms it publishes, its decision
- * provider and what monitoring runs. Fails with what to fix if a norm or
- * signature is invalid or a variable they depend on is.
- */
+/** The norms, decision provider and monitoring a server runs from its directory. */
 export const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
 ) {

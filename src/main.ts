@@ -2,13 +2,6 @@
 /**
  * @file The `sharness` executable. It starts the server its environment and
  * directory describe, and exports its spans.
- *
- * With no arguments it serves until stopped. `validate-config` says whether
- * a server would start, without serving: on the directory it is given, or
- * with no directory on the server variables and the directory they name.
- * `--help` prints the usage. Arguments it cannot read print what is wrong
- * and exit with status 1. An expected startup failure prints one line and
- * exits with status 1.
  */
 import { Args, Command } from "@effect/cli";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
@@ -48,11 +41,7 @@ const validateConfig = Command.make(
     ),
 ).pipe(
   Command.withDescription(
-    [
-      "Says whether a server would start on a directory's norms and signatures.",
-      "With no directory it reads the server variables and the directory they name.",
-      "It does not read the adapter or database variables.",
-    ].join(" "),
+    "Says whether a server would start on a directory's norms and signatures.",
   ),
 );
 
@@ -69,7 +58,7 @@ const sharness = Command.make("sharness", {}, () =>
   Command.withSubcommands([validateConfig]),
 );
 
-/** Runs the command line. The command-line parser prints what is wrong with the arguments. */
+/** Runs the command line. */
 function main() {
   const cli = Command.run(sharness, {
     name: "sharness",
@@ -82,11 +71,7 @@ function main() {
   );
 }
 
-/**
- * Prints the norms and signatures a server would run from the directory at
- * `path`, or with no path from the directory the server variables name. Fails
- * with what to fix if it would not start on them.
- */
+/** Prints the norms and signatures a server would run. */
 function validate(path?: string) {
   return Effect.gen(function* () {
     const directory =
