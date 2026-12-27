@@ -22,7 +22,6 @@ import {
   ConfigError,
   Effect,
   Layer,
-  Metric,
   type ParseResult,
   Schema,
 } from "effect";
@@ -43,16 +42,6 @@ type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 const DATABASE_UNAVAILABLE =
   "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
-
-const appendDuration = Metric.timer(
-  "sharness.store.append.duration",
-  "Milliseconds to append events",
-);
-
-const readPageDuration = Metric.timer(
-  "sharness.store.read_page.duration",
-  "Milliseconds to read a page of events",
-);
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -195,8 +184,7 @@ export const createEventStore = Effect.fn("createEventStore")(function* () {
 
   const store: EventStore = {
     append: (events) => append(sql, db, events),
-    readPage: (params) =>
-      Metric.trackDuration(readPage(db, params), readPageDuration),
+    readPage: (params) => readPage(db, params),
     lastCursor: lastCursor(db),
   };
   return store;
@@ -230,77 +218,72 @@ function createMissingTable(sql: SqlClient.SqlClient) {
   });
 }
 
-function append(
+const append = Effect.fn("appendEvents")(function* (
   sql: SqlClient.SqlClient,
   db: Database,
   newEvents: readonly BaseEvent[],
 ) {
-  return Effect.gen(function* () {
-    if (newEvents.length === 0) {
-      return;
-    }
-    const rows = newEvents.map(({ conversationId, timestamp, ...payload }) => ({
-      conversationId,
-      timestamp,
-      payload,
-    }));
-    // A cursor must never advance past events that have yet to commit.
-    const lockAndInsert = Effect.gen(function* () {
-      yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
-      yield* db.insert(events).values(rows);
-    });
-    const saving = sql.withTransaction(lockAndInsert);
-    yield* Metric.trackDuration(saving, appendDuration);
+  if (newEvents.length === 0) {
+    return;
+  }
+  const rows = newEvents.map(({ conversationId, timestamp, ...payload }) => ({
+    conversationId,
+    timestamp,
+    payload,
+  }));
+  // A cursor must never advance past events that have yet to commit.
+  const lockAndInsert = Effect.gen(function* () {
+    yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
+    yield* db.insert(events).values(rows);
   });
-}
+  yield* sql.withTransaction(lockAndInsert);
+});
 
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
 /** Reads the page of events that follows a cursor. */
-function readPage(
+const readPage = Effect.fn("readEventPage")(function* (
   db: Database,
   { conversationId, client, cursor = "0" }: StoreReadEventsParams = {},
 ) {
-  return Effect.gen(function* () {
-    const position = yield* positionOf(cursor);
-    const conditions: SQL[] = [gt(events.position, position)];
-    if (conversationId !== undefined) {
-      conditions.push(eq(events.conversationId, conversationId));
-    }
-    if (client !== undefined) {
-      const owner = clientOf(db);
-      const clientJson = JSON.stringify(client);
-      conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
-    }
+  const position = yield* positionOf(cursor);
+  const conditions: SQL[] = [gt(events.position, position)];
+  if (conversationId !== undefined) {
+    conditions.push(eq(events.conversationId, conversationId));
+  }
+  if (client !== undefined) {
+    const owner = clientOf(db);
+    const clientJson = JSON.stringify(client);
+    conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
+  }
 
-    // One row more than the page holds shows whether another page follows.
-    const rows = yield* db
-      .select({
-        position: events.position,
-        conversationId: events.conversationId,
-        timestamp: events.timestamp,
-        payload: events.payload,
-        messageEvent: expression<unknown>`(${messageEventOf(db)})`,
-      })
-      .from(events)
-      .where(and(...conditions))
-      .orderBy(events.position)
-      .limit(PAGE_SIZE + 1);
-    const entries: StoredEvent[] = [];
-    for (const row of rows.slice(0, PAGE_SIZE)) {
-      const messageEvent = yield* decodeNamedMessageEvent(row.messageEvent);
-      entries.push({
-        ...row.payload,
-        conversationId: ConversationId.make(row.conversationId),
-        timestamp: row.timestamp,
-        cursor: String(row.position),
-        ...(messageEvent === null ? {} : { messageEvent }),
-      });
-    }
-    const last = entries.at(-1)?.cursor ?? String(position);
-    return { entries, cursor: last, hasMore: rows.length > PAGE_SIZE };
-  });
-}
+  // One row more than the page holds shows whether another page follows.
+  const rows = yield* db
+    .select({
+      position: events.position,
+      conversationId: events.conversationId,
+      timestamp: events.timestamp,
+      payload: events.payload,
+      messageEvent: expression<unknown>`(${messageEventOf(db)})`,
+    })
+    .from(events)
+    .where(and(...conditions))
+    .orderBy(events.position)
+    .limit(PAGE_SIZE + 1);
+  const entries: StoredEvent[] = [];
+  for (const row of rows.slice(0, PAGE_SIZE)) {
+    const messageEvent = yield* decodeNamedMessageEvent(row.messageEvent);
+    entries.push({
+      ...row.payload,
+      conversationId: ConversationId.make(row.conversationId),
+      timestamp: row.timestamp,
+      cursor: String(row.position),
+      ...(messageEvent === null ? {} : { messageEvent }),
+    });
+  }
+  const last = entries.at(-1)?.cursor ?? String(position);
+  return { entries, cursor: last, hasMore: rows.length > PAGE_SIZE };
+});
 
 /** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
 function clientOf(db: Database) {

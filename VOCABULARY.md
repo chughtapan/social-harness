@@ -94,6 +94,14 @@ operator sees them, so they are fixed.
 | finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
 | alert | The event monitoring appends for a finding | alarm, warning, notification |
 
+## Telemetry
+
+| Word | Means | Not |
+| --- | --- | --- |
+| span | The record of one run of an operation, with how long it took | timer, duration metric |
+| metric | A number the server reports about itself that no span holds | feature, aggregate, statistic |
+| delay | The time from an event's timestamp until a reader has handled it | lag, latency, events behind |
+
 ## Still to settle
 
 Nothing at present.

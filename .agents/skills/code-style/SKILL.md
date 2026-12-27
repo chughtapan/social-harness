@@ -71,6 +71,26 @@ A function lives at module level and receives what it uses as arguments. A
 traced function is an `Effect.fn("name")` constant. State that several
 functions share travels in one named context value, passed first.
 
+## Telemetry
+
+A span times an operation: make its function an `Effect.fn("name")` constant.
+Add a metric only for what no span measures.
+
+```ts
+const monitoringDelay = Metric.histogram(
+  "sharness.monitoring.delay",
+  MetricBoundaries.exponential({ start: 0.001, factor: 2, count: 16 }),
+  "Time from an event's timestamp until monitoring has observed it",
+).pipe(Metric.tagged("unit", "s"));
+```
+
+- Declare a metric beside the code that records it.
+- Name it `sharness.<component>.<what>`, and follow
+  [OpenTelemetry's naming](https://opentelemetry.io/docs/specs/semconv/general/naming/)
+  for the rest: the name holds no unit.
+- Record base units, seconds and bytes, and state the unit in the `unit` tag.
+- Give a tag only a few fixed values, never an identifier.
+
 ## Names stand alone
 
 A name says what the thing is to a reader who has not seen the rest of the

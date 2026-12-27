@@ -10,7 +10,6 @@ import {
   Config,
   Data,
   Effect,
-  Metric,
   Option,
   Record as Records,
   type Redacted,
@@ -47,11 +46,6 @@ const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
 
 /** The largest response body that is read, in bytes. */
 const MAXIMUM_RESPONSE_BYTES = 1_048_576;
-
-const answerDuration = Metric.timer(
-  "sharness.decision_provider.answer.duration",
-  "Milliseconds the decision provider takes to answer",
-);
 
 const MODEL = Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_MODEL");
 
@@ -156,11 +150,7 @@ export interface DecisionProvider {
 /** Batches independent questions about the same state into one request. Sends the request up to twice more after a transient failure. */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
-    answer: ({ state, questions }) =>
-      Metric.trackDuration(
-        answerQuestions(client, state, questions),
-        answerDuration,
-      ),
+    answer: ({ state, questions }) => answerQuestions(client, state, questions),
   };
 }
 

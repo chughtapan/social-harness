@@ -111,10 +111,7 @@ const telemetryExport = Layer.unwrapEffect(
     const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
       Config.withDefault("sharness"),
     );
-    // The metrics SDK leaves this variable to the application.
-    const exportIntervalMillis = yield* Config.integer(
-      "OTEL_METRIC_EXPORT_INTERVAL",
-    ).pipe(Config.withDefault(60_000));
+
     const telemetry = NodeSdk.layer(() => {
       const spanExporter = new OTLPTraceExporter();
       const metricExporter = new OTLPMetricExporter();
@@ -123,7 +120,6 @@ const telemetryExport = Layer.unwrapEffect(
         spanProcessor: new BatchSpanProcessor(spanExporter),
         metricReader: new PeriodicExportingMetricReader({
           exporter: metricExporter,
-          exportIntervalMillis,
         }),
       };
     });
