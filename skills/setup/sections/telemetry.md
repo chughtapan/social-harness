@@ -94,9 +94,7 @@ WHERE conversation_id IN (
 ORDER BY position;
 ```
 
-Blocked messages, newest first, each with its feedback. In client
-enforcement a first message that was blocked has no ID at the PAP Server, so
-find it here:
+Blocked messages, newest first, each with its feedback:
 
 ```sql
 SELECT to_timestamp(occurred_at_ms / 1000.0) AS sent_at,

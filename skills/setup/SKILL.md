@@ -82,8 +82,8 @@ blocked.
 Full enforcement holds both agents to the norms.
 
 Client enforcement, in which the proxy alone holds Client Agents to the
-norms and the Server Agent does not change, is incomplete. `PROXY_MODE`
-does not take it.
+norms and the Server Agent does not change, is incomplete. `PROXY_MODE` has
+no value for it.
 
 Social Harness takes an agent's message with either text or data. Any other
 client message is delivered unrecorded in shadow mode and refused with
@@ -120,7 +120,7 @@ Before you connect, write the undo steps and run PAP's conversation tests as
 [Test client](sections/test-client.md) says. Step 5 compares against their
 results.
 
-**Proxy.** Every mode puts a proxy in front of the PAP Server.
+**Proxy.** Both modes put a proxy in front of the PAP Server.
 [Proxy](sections/proxy.md) says what it does in each mode and how to run
 [`proxy.ts`](references/proxy.ts), the reference code. Adapt it to the
 owner's setup: run it as it is, port it to their language, or build its
@@ -235,14 +235,15 @@ Send each message with the owner's own Client Agent, or as the
 
 - The tasks endpoint lists the owner's skills and `norms`, and the `norms`
   entry's URL returns the skill.
-- Send a client message the norms refuse. The Client Agent reads the
+- Send a client message the norms block. The Client Agent reads the
   feedback as the reply, and nothing from the Server Agent. The telemetry
   system shows the message blocked, with its feedback.
 - Start an exchange under one of the owner's norms, with a message the owner
   agrees to: the Server Agent acts on it. The Server Agent answers with a
   message the norm permits, structured where the norm says so, and the
-  telemetry system shows each message allowed. Only the hook sends
-  `sharness` a reply, so the reply's events show that the hook is in place.
+  telemetry system shows each message allowed. With enforcement only the
+  hook sends `sharness` a reply, so the reply's events show that the hook is
+  in place.
 
 When a test fails, fix it or undo the change.
 

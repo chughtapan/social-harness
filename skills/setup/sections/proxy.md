@@ -32,7 +32,7 @@ The proxy reads these environment variables once, when it starts.
 
 ## Requests
 
-In every mode the proxy keeps each request's path, query, body and `Host`,
+In both modes the proxy keeps each request's path, query, body and `Host`,
 so the PAP Server verifies the Session the Client Agent signed. It sends
 each request once and never retries, because a Session is accepted once.
 
@@ -99,8 +99,8 @@ In `full-enforcement` mode the proxy reads no reply: the hook checks each
 one. The hook checks the replies to a first message before the PAP Server's
 ID has its alias, so with each first message the proxy gives the hook the ID
 it sent the message under, in the `Sharness-Conversation` request header.
-The proxy removes both headers it writes for the hook from every request a
-client sends, in every mode, so only the proxy tells the hook anything.
+The proxy removes the two headers it writes for the hook from every request
+a client sends, in either mode, so only the proxy tells the hook anything.
 
 ## Norm discovery
 
