@@ -11,8 +11,8 @@ import {
   Stream,
 } from "effect";
 import type { EventTypes } from "../events.js";
-import { type AgentCard, clientKey } from "../identity.js";
 import type { Instance, ParsedMessage } from "../norms/index.js";
+import { type AgentCard, agentCardKey } from "../identity.js";
 import {
   type Cursor,
   type EventFilter,
@@ -20,10 +20,11 @@ import {
   type StoredEvent,
 } from "../storage.js";
 
-/** A rule file's name without `.json`, or `norm` or `text` for a built-in rule. */
+/** Accepts names of built-in and configured rules. */
 export const RuleName = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("RuleName"),
 );
+/** A configured rule’s priority is part of its name. */
 export type RuleName = typeof RuleName.Type;
 
 /**
@@ -122,7 +123,7 @@ class ClientMessageLimit
             return ALLOWED;
           }
           const now = message.timestamp;
-          const client = clientKey(context.client);
+          const client = agentCardKey(context.client);
           const times = allowedAt.get(client) ?? [];
           const recent = times.filter((time) => now - time < window);
           if (recent.length >= this.limit) {
@@ -174,13 +175,13 @@ class ClientAlert
     const rule: FirewallRule = {
       check: (message, { client }) =>
         Effect.sync(() => {
-          const alertAt = raisedAt.get(clientKey(client));
+          const alertAt = raisedAt.get(agentCardKey(client));
           return this.blocks(message, alertAt) ? NOT_ACCEPTED_NOW : ALLOWED;
         }),
     };
     const record = (alert: StoredEvent<"monitoring.alert">) => {
       if (alert.signature === this.signature && alert.client !== undefined) {
-        raisedAt.set(clientKey(alert.client), alert.timestamp);
+        raisedAt.set(agentCardKey(alert.client), alert.timestamp);
       }
     };
     return Effect.gen(function* () {
@@ -213,7 +214,7 @@ class MessageTypeAlert
           const { norm, messageType } = message.header;
           const alertAt = raisedAt.get(`${norm.name}.${messageType.name}`);
           const now = message.timestamp;
-          const firstAt = startedAt.get(clientKey(client)) ?? now;
+          const firstAt = startedAt.get(agentCardKey(client)) ?? now;
           const isNew = now - firstAt < newFor;
           return isNew && this.blocks(message, alertAt)
             ? NOT_ACCEPTED_NOW
@@ -223,7 +224,7 @@ class MessageTypeAlert
     const events = { "monitoring.alert": {}, "conversation.started": {} };
     const record = (event: StoredEvent<keyof typeof events>) => {
       if (event.type === "conversation.started") {
-        const client = clientKey(event.client);
+        const client = agentCardKey(event.client);
         startedAt.set(client, startedAt.get(client) ?? event.timestamp);
         return;
       }
@@ -262,7 +263,7 @@ export const readRuleFiles = Effect.fnUntraced(function* (
   ruleTexts: ReadonlyMap<string, string>,
   signatureNames: ReadonlySet<string>,
 ) {
-  const rules: [RuleName, FirewallRuleType][] = [];
+  const rules: Array<[RuleName, FirewallRuleType]> = [];
   for (const [name, text] of ruleTexts) {
     if (!RULE_FILE_NAME.test(name)) {
       return yield* Effect.fail(

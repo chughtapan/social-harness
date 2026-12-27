@@ -37,7 +37,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const { sql } = yield* openTestDatabase();
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
-  const config = yield* firewallConfig(new Map(), new Set());
+  const config = yield* Effect.orDie(firewallConfig(new Map(), new Set()));
   const firewall = options.rule
     ? { ...config, createTextRule: Effect.succeed(options.rule) }
     : config;

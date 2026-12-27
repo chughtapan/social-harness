@@ -133,7 +133,7 @@ A message arrived, whether or not the firewall allows it.
 | <a id="property-msgid-1"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
 | <a id="property-client-4"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
 | <a id="property-feedback"></a> `feedback` | readonly `string`[] | - |
-| <a id="property-rule"></a> `rule` | `string` & `Brand`&lt;`"RuleName"`&gt; | The firewall records only the first rule that blocks the message. |
+| <a id="property-rule"></a> `rule` | `string` & `Brand`&lt;`"RuleName"`&gt; | The first blocking rule’s filename without `.json`, or `norm` or `text` for a built-in rule. |
 
 ## Monitoring events
 

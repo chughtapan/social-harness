@@ -44,7 +44,7 @@ export const AgentCard = Schema.Struct({
  */
 export type AgentCard = typeof AgentCard.Type;
 
-/** Two cards have the same key only if all their IDs match. */
-export function clientKey({ clientId, userId, agentId }: AgentCard): string {
+/** Identifies the same Client Agent across conversations. */
+export function agentCardKey({ clientId, userId, agentId }: AgentCard): string {
   return JSON.stringify([clientId, userId, agentId]);
 }

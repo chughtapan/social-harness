@@ -7,7 +7,7 @@ import { Duration, Effect, Schema } from "effect";
 import type { EventTypes } from "../events.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import type { StoredEvent } from "../storage.js";
-import { type AgentCard, clientKey } from "../identity.js";
+import { type AgentCard, agentCardKey } from "../identity.js";
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -194,7 +194,7 @@ function observeDelivery(
 ): readonly MonitoringObservation[] {
   const { client, conversationId, message, timestamp } = deliveredEvent;
   const base = { client, conversationId, msgId: message.id, timestamp };
-  const key = clientKey(client);
+  const key = agentCardKey(client);
   const observations: MonitoringObservation[] = [];
   const fromServer = message.sender === "server";
   const types = inferredTypes ?? [decodeMessageType(message.fields)];
@@ -219,7 +219,7 @@ function abandon(
   base: BaseObservation,
   startsConversation: boolean,
 ): readonly MonitoringObservation[] {
-  const client = clientKey(base.client);
+  const client = agentCardKey(base.client);
   const ofClient = [...instances.values()].filter(
     (instance) => instance.client === client,
   );

@@ -31,8 +31,6 @@ import {
   jevClient,
   makeDecisionProvider,
 } from "../decision-provider.js";
-import { Firewall, firewallConfig, firewallLayer } from "./index.js";
-import { textRuleCheck } from "./text.js";
 import { ConversationId, type Participant } from "../messages.js";
 import { parseMessage, parseNorm } from "../norms/index.js";
 import {
@@ -40,6 +38,7 @@ import {
   EventStore,
   PAGE_SIZE,
 } from "../storage.js";
+import { Firewall, firewallConfig, firewallLayer } from "./index.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -137,7 +136,9 @@ const check = Effect.fnUntraced(function* (
   minimumProbability?: number,
 ) {
   const client = agent("client");
-  const rule = yield* textRuleCheck(
+  const config = yield* firewallConfig(
+    new Map(),
+    new Set(),
     provider && {
       provider: makeDecisionProvider({
         timeoutMilliseconds: 5000,
@@ -147,6 +148,7 @@ const check = Effect.fnUntraced(function* (
       maximumConcurrentChecks: 4,
     },
   );
+  const rule = yield* config.createTextRule;
   const message = messageFrom(client, {
     ...ask,
     ...Object.fromEntries(

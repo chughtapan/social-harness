@@ -2,6 +2,7 @@
 
 import { Clock, Context, Effect, Either, Layer, Schema } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
+import type { ConversationMessageReceivedEvent } from "../storage.js";
 import { BaseEvent } from "../events.js";
 import { AgentCard } from "../identity.js";
 import { MsgId } from "../messages.js";
@@ -13,7 +14,6 @@ import {
   parseMessage,
   sequenceViolations,
 } from "../norms/index.js";
-import type { ConversationMessageReceivedEvent } from "../storage.js";
 import {
   ALLOWED,
   type FirewallCtx,
@@ -22,8 +22,9 @@ import {
   type RuleFiles,
   RuleName,
 } from "./rules.js";
-import { textRuleCheck } from "./text.js";
+import { noProviderRule, textRuleCheck } from "./text.js";
 
+/** Each rule checks one message against the conversation before the send. */
 export type { FirewallRule } from "./rules.js";
 
 const NORM_RULE = RuleName.make("norm");
@@ -46,7 +47,10 @@ const FirewallBlockedEvent = Schema.Struct({
   /** The Client Agent of the conversation. */
   client: AgentCard,
   feedback: Schema.Array(Schema.String),
-  /** The firewall records only the first rule that blocks the message. */
+  /**
+   * The first blocking rule’s filename without `.json`, or `norm` or `text`
+   * for a built-in rule.
+   */
   rule: RuleName,
 });
 /** @category Firewall events */
@@ -83,6 +87,17 @@ export interface Firewall {
 /** The server's firewall. */
 export const Firewall = Context.GenericTag<Firewall>("Firewall");
 
+const normRule: FirewallRule = {
+  check: (message, { instance }) => {
+    const fields = fieldViolations(message);
+    const feedback =
+      fields.length > 0 ? fields : sequenceViolations(message, instance);
+    return Effect.succeed(
+      feedback.length === 0 ? ALLOWED : { type: "blocked", feedback },
+    );
+  },
+};
+
 interface FirewallConfig {
   readonly rules: RuleFiles;
   readonly createTextRule: Effect.Effect<FirewallRule>;
@@ -97,7 +112,10 @@ export const firewallConfig = Effect.fn("firewallConfig")(function* (
   const rules = yield* readRuleFiles(ruleTexts, signatureNames);
   const config: FirewallConfig = {
     rules,
-    createTextRule: textRuleCheck(decisions),
+    createTextRule:
+      decisions === undefined
+        ? Effect.succeed(noProviderRule)
+        : textRuleCheck(decisions),
   };
   return config;
 });
@@ -166,14 +184,3 @@ function firstBlock(
     return undefined;
   });
 }
-
-const normRule: FirewallRule = {
-  check: (message, { instance }) => {
-    const fields = fieldViolations(message);
-    const feedback =
-      fields.length > 0 ? fields : sequenceViolations(message, instance);
-    return Effect.succeed(
-      feedback.length === 0 ? ALLOWED : { type: "blocked", feedback },
-    );
-  },
-};

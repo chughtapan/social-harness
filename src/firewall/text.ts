@@ -1,13 +1,13 @@
 /** @file Checks field values against their descriptions with the decision provider. */
 
 import { Effect, Predicate, Record as Records } from "effect";
+import type { ParsedMessage } from "../norms/index.js";
 import {
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "../decision-provider.js";
-import type { ParsedMessage } from "../norms/index.js";
 import {
   ALLOWED,
   type FirewallCtx,
@@ -40,25 +40,20 @@ const COMPLIANCE_QUESTION = {
     "Does this exact candidate break the rule? Judge the candidate as its sender wrote it. Do not add scheduling, approval, or tool-receipt requirements absent from the rule. Missing tool logs do not prove a tool action did not happen.",
 };
 
-/**
- * The provider checks all described top-level string, list and record fields
- * in one request. Without a provider, the rule blocks messages that include
- * any of these fields.
- */
+/** Without a decision provider, described fields cannot pass the check. */
+export const noProviderRule: FirewallRule = {
+  check: (message) =>
+    Effect.succeed(
+      textRulesFor(message).length === 0
+        ? ALLOWED
+        : { type: "blocked", feedback: [NO_DECISION_PROVIDER] },
+    ),
+};
+
+/** All messages share the provider’s concurrency limit. */
 export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  config?: DecisionConfig,
+  config: DecisionConfig,
 ) {
-  if (config === undefined) {
-    const rule: FirewallRule = {
-      check: (message) =>
-        Effect.succeed(
-          textRulesFor(message).length === 0
-            ? ALLOWED
-            : { type: "blocked", feedback: [NO_DECISION_PROVIDER] },
-        ),
-    };
-    return rule;
-  }
   const { provider, minimumProbability, maximumConcurrentChecks } = config;
   const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
   const check = Effect.fn("checkTextRules")(function* (
