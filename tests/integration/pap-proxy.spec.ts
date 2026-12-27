@@ -1,42 +1,20 @@
 /** @file Tests a PAP Server connected to a `sharness` process by the setup skill's proxy and hook. */
 
-import { Effect, Schedule } from "effect";
+import { Command } from "@effect/platform";
+import { Effect, Schedule, Schema } from "effect";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { enforcement } from "../../skills/setup/references/hook.js";
-import {
-  papServer,
-  type PapServerOptions,
-} from "../../skills/setup/references/pap-server.js";
-import { sessionVerifier } from "../../skills/setup/references/proxy.js";
 import { say } from "../support/host.js";
-import {
-  AGENT_ID,
-  clientAgent,
-  eventsOf,
-  SENDER,
-  texts,
-} from "../support/pap-client.js";
-import {
-  CONVERSATIONS,
-  DOMAIN,
-  freePort,
-  nodeProcess,
-  proxyTo,
-  referenceFile,
-  sendToPort,
-  served,
-} from "../support/pap-server.js";
 import {
   PROCESS_TEST_TIMEOUT_MS,
   processTrace,
   papServer as startSharness,
 } from "./server-fixture.js";
 
-/** What the PAP Server publishes about its owner. */
-const OWNER = {
-  domain: DOMAIN,
-  name: "Owner",
-  description: "Books meetings with the owner",
+const SENDER = {
+  clientId: "https://agent.example/agent.json",
+  userId: "usr_test_000000",
+  agentId: "agt_1",
 };
 
 /** The booking norm of the norms page, with no field a decision provider checks. */
@@ -96,34 +74,18 @@ it(
   processTrace(
     Effect.gen(function* () {
       const sharness = yield* startSharness({ norms: { booking: BOOKING } });
-      const proxyPort = yield* freePort;
-      const client = clientAgent(sendToPort(proxyPort, DOMAIN));
-      const server = papServer({
-        ...OWNER,
-        agent: {
-          respond: ({ text }) =>
-            Promise.resolve([{ text: `reply: ${text ?? ""}` }]),
-        },
-        fetch: client.network,
-      });
-      const serverPort = yield* served(server);
-      const settings = {
-        PROXY_UPSTREAM: `http://127.0.0.1:${serverPort}`,
-        PROXY_PORT: String(proxyPort),
-        PROXY_PATH: CONVERSATIONS,
-        SHARNESS_URL: sharness.endpoint.origin,
-        SHARNESS_PAP_API_KEY: sharness.apiKey,
-      };
-      yield* nodeProcess(referenceFile("proxy.ts"), settings, "listening");
-      const { chat } = yield* client.connect(DOMAIN, { agentId: AGENT_ID });
-      const started = yield* chat.start({ text: "hello" }, { wait: 0 });
-      const id = started.conversation_id;
-      // No offer came first, so the booking norm does not permit this pick.
       const picked = pick(OTHER_SLOT);
-      const page = yield* chat.send(id, { data: picked }, { wait: 0 });
-
+      const { id, messages } = yield* exchange(sharness, "shadow", [
+        { text: "hello" },
+        { data: picked },
+      ]);
       const answers = ["hello", ""].map((text) => `reply: ${text}`);
-      expect(texts(eventsOf(page))).toEqual(["hello", ...answers]);
+      expect(messages).toMatchObject([
+        { text: "hello" },
+        { text: answers[0] },
+        { data: picked },
+        { text: answers[1] },
+      ]);
       const [greeted, answered] = answers.map(say);
       const checked = yield* checkedBy(sharness, 4);
       expect(checked).toMatchObject([
@@ -144,53 +106,14 @@ it(
   processTrace(
     Effect.gen(function* () {
       const sharness = yield* startSharness({ norms: { booking: BOOKING } });
-      const reached = {
-        sharnessUrl: sharness.endpoint.origin,
-        apiKey: sharness.apiKey,
-        log: console.error,
-      };
-      const hook = enforcement({ ...reached, send: fetch });
-      const turns: Turn[] = [];
-      // The Server Agent follows the booking norm once its first offer, of too many slots, is blocked.
-      const agent: ServerAgent = {
-        respond: (turn) => {
-          turns.push(turn);
-          if (turn.data?.type === "pick") {
-            return Promise.resolve([{ text: BOOKED }]);
-          }
-          const offer = turn.text === undefined ? CROWDED : OFFER;
-          return Promise.resolve([{ data: offer }]);
-        },
-      };
-      const client = clientAgent((request) => front(request));
-      const server = papServer({
-        ...OWNER,
-        agent: hook.agent(agent),
-        fetch: client.network,
-      });
-      const serverPort = yield* served(hook.service(server));
-      const verifySession = yield* Effect.tryPromise(() =>
-        sessionVerifier(client.network),
-      );
-      const front = proxyTo(
-        sendToPort(serverPort, DOMAIN),
-        fetch,
-        { mode: "full-enforcement", verifySession },
-        reached,
-      );
-      const { chat, skills } = yield* client.connect(DOMAIN, {
-        agentId: AGENT_ID,
-      });
-
-      const [norms] = yield* skills;
-      expect(norms?.name).toBe("norms");
-      expect(norms?.text).toContain("## booking");
-
-      const started = yield* chat.start({ data: REQUEST }, { wait: 0 });
-      const id = started.conversation_id;
-      yield* chat.send(id, { data: pick(OTHER_SLOT) }, { wait: 0 });
       const chosen = pick(SLOTS[0] ?? "");
-      const page = yield* chat.send(id, { data: chosen }, { wait: 0 });
+      const { skills, messages, turns } = yield* exchange(
+        sharness,
+        "full-enforcement",
+        [{ data: REQUEST }, { data: pick(OTHER_SLOT) }, { data: chosen }],
+      );
+      expect(skills[0]).toBe("skill norms");
+      expect(skills[1]).toContain("## booking");
 
       const checked = yield* checkedBy(sharness, 6);
       expect(checked).toMatchObject([
@@ -206,7 +129,7 @@ it(
       const [, crowded, , unoffered] = checked.map(({ feedback }) =>
         (feedback ?? []).join("\n"),
       );
-      expect(eventsOf(page).map(({ message }) => message)).toMatchObject([
+      expect(messages).toMatchObject([
         { role: "user", data: REQUEST },
         { role: "company", data: OFFER },
         { role: "user", data: pick(OTHER_SLOT) },
@@ -225,11 +148,43 @@ it(
   PROCESS_TEST_TIMEOUT_MS,
 );
 
-/** The agent a PAP Server of the setup skill answers with. */
-type ServerAgent = PapServerOptions["agent"];
+const decodeExchange = Schema.decodeUnknown(
+  Schema.parseJson(
+    Schema.Struct({
+      id: Schema.String,
+      skills: Schema.Array(Schema.String),
+      messages: Schema.Array(Schema.Unknown),
+      turns: Schema.Array(
+        Schema.Struct({
+          data: Schema.Unknown,
+          text: Schema.NullOr(Schema.String),
+        }),
+      ),
+    }),
+  ),
+);
 
-/** What a Server Agent receives for one message. */
-type Turn = Parameters<ServerAgent["respond"]>[0];
+function exchange(
+  { endpoint, apiKey }: Sharness,
+  mode: string,
+  sent: readonly object[],
+) {
+  const script = fileURLToPath(new URL("./pap_exchange.py", import.meta.url));
+  const command = Command.make("python3", script, mode).pipe(
+    Command.env({
+      SHARNESS_URL: endpoint.origin,
+      SHARNESS_PAP_API_KEY: apiKey,
+      EXCHANGE: JSON.stringify({
+        sent,
+        booked: BOOKED,
+        offer: OFFER,
+        crowded: CROWDED,
+      }),
+    }),
+    Command.stderr("inherit"),
+  );
+  return Command.string(command).pipe(Effect.flatMap(decodeExchange));
+}
 
 /** A running `sharness` process with the `pap` adapter. */
 type Sharness = Effect.Effect.Success<ReturnType<typeof startSharness>>;

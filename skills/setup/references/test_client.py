@@ -44,7 +44,7 @@ def message_of(text: str) -> Message:
     raise ValueError("Give the message as JSON with text or with data.")
 
 
-async def run(args, http, folder=Path(".poppy"), **options):
+async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
     if len(args) < 2 or args[1] not in ("skills", "send", "read"):
         raise ValueError(USAGE)
     domain, command, *rest = args
@@ -74,6 +74,7 @@ async def run(args, http, folder=Path(".poppy"), **options):
         pairwise_user_id=users[company.identifier],
         issuer=company.identifier,
         tenant_id="test",
+        agent_id=agent_id,
         company=company,
     )
     transport = SessionHttpClient(reactor=reactor, http_client=http)
