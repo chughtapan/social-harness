@@ -1,4 +1,4 @@
-/** @file The firewall treats an uncertain judgment differently from a failed check. */
+/** @file Checks how the firewall handles text rules and provider failures. */
 
 import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";

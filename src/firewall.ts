@@ -1,4 +1,4 @@
-/** @file The firewall decides whether a message can reach its recipient. */
+/** @file Checks a message against its norm and the deployment’s rules. */
 import {
   Clock,
   Effect,
