@@ -1,4 +1,4 @@
-/** @file Integration tests run the built `sharness` process on loopback. */
+/** @file Manages the lifetime of sharness processes and their test resources. */
 
 import type { TestContext } from "vitest";
 import { FileSystem } from "@effect/platform";

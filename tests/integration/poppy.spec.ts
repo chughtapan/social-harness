@@ -1,4 +1,4 @@
-/** @file A `sharness` process serves the Poppy endpoint on its listener, next to MCP. */
+/** @file Checks PAP and MCP exchanges through a running sharness server. */
 
 import {
   FetchHttpClient,
