@@ -67,7 +67,7 @@ declare function read_events(input: {
 }): EventResult<ConversationEvent>;
 ```
 
-Agents MAY also subscribe to events using MCP Events.
+Agents MAY subscribe to `org.social-harness/conversation` through MCP Events and filter by `conversationId`. Unlike `read_events`, which starts at the beginning when the caller omits the cursor, a subscription without a cursor starts after the latest stored event.
 
 ### close_conversation
 
