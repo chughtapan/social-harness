@@ -50,7 +50,7 @@ import {
   MAXIMUM_WAIT_SECONDS,
   type WithCursor,
 } from "../../conversations.js";
-import { AgentCard, AgentId, ClientId, UserId } from "../../identity.js";
+import { AgentCard } from "../../identity.js";
 import {
   ConversationId,
   IssuedConversationId,
@@ -156,9 +156,9 @@ const decodeClientPost = Schema.decodeUnknown(Schema.parseJson(clientPost));
 const SKILL_CACHING = { "cache-control": "max-age=300" };
 
 const clientClaims = Schema.Struct({
-  iss: ClientId,
-  sub: UserId,
-  agent_id: Schema.optional(AgentId),
+  iss: AgentCard.fields.clientId,
+  sub: AgentCard.fields.userId,
+  agent_id: AgentCard.fields.agentId,
 }).pipe(Schema.rename({ iss: "clientId", sub: "userId", agent_id: "agentId" }));
 
 const serverSubmission = Schema.Struct({
