@@ -105,7 +105,7 @@ restart the PAP Server after `sharness` loads new norms.
   puts feedback in `text`, even when the client supplied `data`.
 - Let the Server Agent reply with `data` for a structured message or
   `text` for a `say`. Keep the structured fields in conversation history.
-  See `respond` in [pap-server.ts](../references/pap-server.ts).
+  See `respond` in [pap_server.py](../references/pap_server.py).
 
 ## Not checked
 

@@ -78,6 +78,9 @@ The result should report no broken internal links.
 
 ## Integration tests
 
+Before running `pnpm test:python` or the integration suite, install the PAP
+examples’ dependencies with `python3 -m pip install -r skills/setup/tests/requirements.txt`.
+
 Put tests that start a `sharness` process in `tests/integration`. Keep other
 tests beside the code they exercise.
 

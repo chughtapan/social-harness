@@ -2,7 +2,7 @@
 
 A PAP Server answers only a client whose Session it can verify. The PAP
 validator creates such a client, a test agent, and runs PAP's own
-conversation tests as it. [`test-client.ts`](../references/test-client.ts)
+conversation tests as it. [`test_client.py`](../references/test_client.py)
 sends one message that you choose, or reads a conversation, as the same test
 agent.
 
@@ -61,10 +61,10 @@ not close. The messages stay in the events: name them in the report.
 ## Send one message
 
 The validator sends only its own messages. To send one you choose, copy
-`test-client.ts` into the folder and install the PAP SDK there:
+`test_client.py` into the folder and install the PAP SDK with Python 3.11 or later.
 
 ```sh
-npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol
+python3 -m pip install personal-agent-protocol==1.0.4
 ```
 
 Run the conversation tests first: they give the test agent its User ID at
@@ -73,7 +73,7 @@ where the client reads the test agent. `<domain>` is `organization.domain`
 in `poppy.json`.
 
 ```sh
-node test-client.ts <domain> send '{"text": "Hello"}'
+python3 test_client.py <domain> send '{"text": "Hello"}'
 ```
 
 Once the PAP Server has finished answering, the client prints the
@@ -94,7 +94,7 @@ under a `booking` norm of the owner's, and the Server Agent answers with an
 offer:
 
 ```sh
-node test-client.ts <domain> send '{"data": {"norm": "booking", "type": "request", "topic": "Roadmap"}}'
+python3 test_client.py <domain> send '{"data": {"norm": "booking", "type": "request", "topic": "Roadmap"}}'
 ```
 
 ```text
@@ -108,9 +108,9 @@ error code, such as `HTTP 503 temporarily_unavailable`, and exits with
 status 1. A blocked message is answered, not refused: the client prints the
 feedback as the reply.
 
-`node test-client.ts <domain> read <conversation id>` prints a conversation
+`python3 test_client.py <domain> read <conversation id>` prints a conversation
 the same way and sends nothing.
 
-`node test-client.ts <domain> skills` prints each skill the tasks endpoint
+`python3 test_client.py <domain> skills` prints each skill the tasks endpoint
 lists: a line with its name, then its text. It prints nothing when the PAP
 Server lists none.

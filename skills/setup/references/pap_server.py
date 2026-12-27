@@ -6,7 +6,12 @@ import os
 import httpx
 import uvicorn
 from personal_agent_protocol.company import (
-    COMPANY_AGENTS, CompanyConfig, Reply, Turn, build_company, company_app,
+    COMPANY_AGENTS,
+    CompanyConfig,
+    Reply,
+    Turn,
+    build_company,
+    company_app,
 )
 from reactor import PluginManifest
 
@@ -17,7 +22,9 @@ class ServerAgent:
         return [Reply(text=f"The placeholder agent received: {turn.text or ''}")]
 
 
-def pap_server(agent, http: httpx.AsyncClient, *, domain: str, name: str, description: str, **options):
+def pap_server(
+    agent, http: httpx.AsyncClient, *, domain: str, name: str, description: str, **options
+):
     class Plugin:
         def provide_contributions(self, contributions):
             contributions.contribute(COMPANY_AGENTS, agent, contribution_id="agent")

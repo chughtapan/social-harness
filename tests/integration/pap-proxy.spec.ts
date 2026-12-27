@@ -183,7 +183,10 @@ function exchange(
     }),
     Command.stderr("inherit"),
   );
-  return Command.string(command).pipe(Effect.flatMap(decodeExchange));
+  return Effect.gen(function* () {
+    const output = yield* Command.string(command);
+    return yield* decodeExchange(output);
+  });
 }
 
 /** A running `sharness` process with the `pap` adapter. */

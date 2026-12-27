@@ -22,15 +22,26 @@ DISCOVERY = "/.well-known/poppy.json"
 CONVERSATION = "sharness-conversation"
 FEEDBACK = "sharness-feedback"
 HOP_HEADERS = {
-    "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
-    "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade",
+    "connection",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "proxy-connection",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
 }
 LOG = logging.getLogger("proxy")
 
 
 def end_to_end(headers):
-    removed = HOP_HEADERS | {name.strip().lower() for name in headers.get("connection", "").split(",")}
-    return [(name.lower(), value) for name, value in headers.raw if name.decode().lower() not in removed]
+    removed = HOP_HEADERS | {
+        name.strip().lower() for name in headers.get("connection", "").split(",")
+    }
+    return [
+        (name.lower(), value) for name, value in headers.raw if name.decode().lower() not in removed
+    ]
 
 
 def document(data, default=None):
@@ -54,7 +65,10 @@ def claims(request):
 def session_verifier(http, **options):
     """Verify the signed request before enforcement. The PAP Server owns replay detection."""
     from personal_agent_protocol import AgentIdentityClient
-    from personal_agent_protocol.company import IdentityClientResolver, MemoryReplayCache
+    from personal_agent_protocol.company import (
+        IdentityClientResolver,
+        MemoryReplayCache,
+    )
     from personal_agent_protocol.company.verify import verify_session_jwt
 
     identity = AgentIdentityClient(http_client=http, **options)
@@ -144,7 +158,7 @@ class Proxy:
         body = await request.body()
         outgoing = httpx.Request(request.method, target, headers=headers, content=body)
         if path == self.path or path.startswith(self.path + "/"):
-            return await self.conversation(request, outgoing, path[len(self.path):], body)
+            return await self.conversation(request, outgoing, path[len(self.path) :], body)
         if self.mode != "shadow" and request.method in ("GET", "HEAD"):
             if path.startswith("/pap/skills/"):
                 skill = await asyncio.wait_for(self.sharness.request(request.method, path), 3)
@@ -155,7 +169,9 @@ class Proxy:
                 if self.tasks_path is None:
                     url = self.upstream.base_url.copy_with(path=DISCOVERY)
                     with suppress(httpx.HTTPError):
-                        await self.discovery(httpx.Request("GET", url, headers={"host": headers["host"]}))
+                        await self.discovery(
+                            httpx.Request("GET", url, headers={"host": headers["host"]})
+                        )
                 if path == (self.tasks_path or self.default_tasks()):
                     return await self.tasks(outgoing)
         return stream(await self.upstream.send(outgoing, stream=True))
@@ -200,7 +216,11 @@ class Proxy:
         existing = own.get("skill_index") or {}
         if not isinstance(existing, dict) or not isinstance(existing.get("skills", []), list):
             return buffered(response)
-        own["skill_index"] = {**index, **existing, "skills": existing.get("skills", []) + index["skills"]}
+        own["skill_index"] = {
+            **index,
+            **existing,
+            "skills": existing.get("skills", []) + index["skills"],
+        }
         return JSONResponse(own) if missing else rewritten(response, own)
 
     async def conversation(self, request, outgoing, route, body):
@@ -230,8 +250,13 @@ class Proxy:
         first = None
         if "message" in posted:
             if not valid:
-                return JSONResponse({"error": "invalid_request", "error_description":
-                    "Send a request ID and an agent's message with either text or data."}, 400)
+                return JSONResponse(
+                    {
+                        "error": "invalid_request",
+                        "error_description": "Send a request ID and an agent's message with either text or data.",
+                    },
+                    400,
+                )
             try:
                 sender = await self.verify(request)
             except Exception as error:
@@ -239,13 +264,17 @@ class Proxy:
                 return JSONResponse({"error": "invalid_session"}, 400)
             if conversation is None:
                 first = first_id(sender, request_id)
-            result = await self.check(conversation or first, {"id": request_id, "message": message, "sender": sender})
+            result = await self.check(
+                conversation or first, {"id": request_id, "message": message, "sender": sender}
+            )
             if isinstance(result, Response):
                 return result
             if result["type"] == "blocked":
                 feedback = "\n".join(result["feedback"])
                 if self.mode == "client-enforcement":
-                    return JSONResponse({"error": "message_blocked", "error_description": feedback}, 422)
+                    return JSONResponse(
+                        {"error": "message_blocked", "error_description": feedback}, 422
+                    )
                 outgoing.headers[FEEDBACK] = quote(feedback, safe="")
             if first and self.mode == "full-enforcement":
                 outgoing.headers[CONVERSATION] = first
@@ -299,7 +328,9 @@ class Proxy:
                     for frame in frames:
                         lines = frame.splitlines()
                         if not any(line.startswith(b"event:") for line in lines):
-                            data = b"\n".join(line[5:].lstrip() for line in lines if line.startswith(b"data:"))
+                            data = b"\n".join(
+                                line[5:].lstrip() for line in lines if line.startswith(b"data:")
+                            )
                             self.replies(conversation, [document(data)])
                 yield chunk
             if not events:
@@ -321,7 +352,9 @@ class Proxy:
             message = event.get("message")
             fields = content(message)
             if fields and message.get("role") == "company" and isinstance(message.get("id"), str):
-                self.copy(conversation, {"id": message["id"], "sender": "server", "message": fields})
+                self.copy(
+                    conversation, {"id": message["id"], "sender": "server", "message": fields}
+                )
 
     def copy(self, conversation, submission, accepted=None):
         task = asyncio.create_task(self.check(conversation, submission, accepted))
@@ -336,12 +369,20 @@ class Proxy:
             if key in self.results:
                 return self.results[key]
             try:
-                response = await asyncio.wait_for(self.sharness.post(
-                    "/pap/messages", headers=self.authorization,
-                    json={"conversationId": conversation, **submission},
-                ), timeout=10)
+                response = await asyncio.wait_for(
+                    self.sharness.post(
+                        "/pap/messages",
+                        headers=self.authorization,
+                        json={"conversationId": conversation, **submission},
+                    ),
+                    timeout=10,
+                )
                 result = document(response.content, {})
-                if response.status_code == 400 and result.get("type") == "invalid_request" and self.mode != "shadow":
+                if (
+                    response.status_code == 400
+                    and result.get("type") == "invalid_request"
+                    and self.mode != "shadow"
+                ):
                     return JSONResponse({"error": "invalid_request"}, 400)
                 response.raise_for_status()
                 if result.get("type") == "blocked" and isinstance(result.get("feedback"), list):
@@ -349,7 +390,9 @@ class Proxy:
                 elif result.get("type") != "allowed":
                     raise ValueError("Missing firewall result")
             except (httpx.HTTPError, asyncio.TimeoutError, ValueError) as error:
-                LOG.warning("Could not check message %s in %s: %s", submission["id"], conversation, error)
+                LOG.warning(
+                    "Could not check message %s in %s: %s", submission["id"], conversation, error
+                )
                 return unavailable()
             self.results[key] = result
             if len(self.results) > 100_000:
@@ -358,10 +401,14 @@ class Proxy:
 
     async def alias(self, conversation, assigned):
         try:
-            response = await asyncio.wait_for(self.sharness.post(
-                "/pap/conversations", headers=self.authorization,
-                json={"conversationId": conversation, "alias": assigned},
-            ), timeout=10)
+            response = await asyncio.wait_for(
+                self.sharness.post(
+                    "/pap/conversations",
+                    headers=self.authorization,
+                    json={"conversationId": conversation, "alias": assigned},
+                ),
+                timeout=10,
+            )
             if response.status_code == 409:
                 return JSONResponse({"error": "conversation_id_conflict"}, 409)
             response.raise_for_status()
@@ -373,7 +420,9 @@ class Proxy:
 
 def buffered(response):
     result = Response(response.content, response.status_code)
-    result.raw_headers = [(k, v) for k, v in end_to_end(response.headers) if k != b"content-encoding"]
+    result.raw_headers = [
+        (k, v) for k, v in end_to_end(response.headers) if k != b"content-encoding"
+    ]
     if "content-encoding" in response.headers:
         result.headers["content-length"] = str(len(response.content))
     return result
@@ -390,11 +439,14 @@ def rewritten(response, data):
 def stream(response, body=None):
     async def deliver(scope, receive, send):
         try:
-            result = StreamingResponse(body or response.aiter_raw(), status_code=response.status_code)
+            result = StreamingResponse(
+                body or response.aiter_raw(), status_code=response.status_code
+            )
             result.raw_headers = end_to_end(response.headers)
             await result(scope, receive, send)
         finally:
             await response.aclose()
+
     return deliver
 
 
@@ -414,9 +466,17 @@ async def main():
         httpx.AsyncClient(base_url=setting("SHARNESS_URL"), timeout=10) as sharness,
         httpx.AsyncClient() as public,
     ):
-        proxy = Proxy(upstream, setting("PROXY_PATH"), sharness, setting("SHARNESS_PAP_API_KEY"),
-                      mode=mode, verify=session_verifier(public) if mode != "shadow" else None)
-        config = uvicorn.Config(proxy, host="0.0.0.0", port=port, lifespan="off", proxy_headers=False)
+        proxy = Proxy(
+            upstream,
+            setting("PROXY_PATH"),
+            sharness,
+            setting("SHARNESS_PAP_API_KEY"),
+            mode=mode,
+            verify=session_verifier(public) if mode != "shadow" else None,
+        )
+        config = uvicorn.Config(
+            proxy, host="0.0.0.0", port=port, lifespan="off", proxy_headers=False
+        )
         await uvicorn.Server(config).serve()
         if proxy.pending:
             _, waiting = await asyncio.wait(proxy.pending, timeout=10)

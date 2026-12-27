@@ -5,19 +5,20 @@ The proxy is a reverse proxy in front of an existing PAP Server. It sends
 [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages), in
 one of two modes: `shadow` or `full-enforcement`. The PAP Server needs no
 change in `shadow` mode. In `full-enforcement` mode it also runs the
-[hook](hook.md). [`proxy.ts`](../references/proxy.ts) is the reference.
+[hook](hook.md). [`proxy.py`](../references/proxy.py) is the reference.
 
 ## Run the reference
 
-Run `node proxy.ts` with Node 24, behind TLS termination, where it can reach
-the PAP Server and `sharness`. [Connect](../SKILL.md#4-connect) says how the
-requests of the public address reach it. Shadow mode needs no package.
-`full-enforcement` mode needs the PAP SDK, installed in the proxy's folder
-in a package of type `module`:
+Run `python3 proxy.py` behind TLS termination where it can reach the PAP
+Server and `sharness`. See [Connect](../SKILL.md#4-connect) for routing.
+Install the proxy dependencies with Python 3.11 or later.
 
 ```sh
-npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol
+python3 -m pip install httpx 'starlette>=0.46,<2' uvicorn
 ```
+
+For `full-enforcement`, also install the PAP SDK with
+`python3 -m pip install personal-agent-protocol==1.0.4`.
 
 The proxy reads these environment variables once, when it starts.
 

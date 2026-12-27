@@ -44,7 +44,7 @@ export interface Hook {
   /** An agent that answers with `inner` and delivers only the replies `sharness` allows. */
   readonly agent: (inner: CompanyAgent) => CompanyAgent;
   /** `service` itself, which from then on keeps for the agent what the proxy tells the hook in a request. */
-  readonly service: (service: CompanyService) => CompanyService;
+  readonly service: <T extends Pick<CompanyService, "handle">>(service: T) => T;
 }
 
 /**

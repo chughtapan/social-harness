@@ -1,46 +1,93 @@
-/** @file Tests the reply checks and blocked-message answers of the setup skill's TypeScript hook. */
+/** @file Exercises the TypeScript hook at the PAP service and agent boundaries. */
 
-import type { Reply, Turn } from "@datalayer/personal-agent-protocol/server";
+import type {
+  CompanyRequest,
+  Reply,
+  Turn,
+} from "@datalayer/personal-agent-protocol/server";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "../../../src/firewall/index.js";
-import { say } from "../../../src/norms/index.js";
 import {
-  AGENT_ID,
-  CLIENT_ID,
-  clientAgent,
-  eventsOf,
-  SENDER,
-  texts,
-} from "../../../tests/support/pap-client.js";
-import {
-  API_KEY,
-  company,
-  DOMAIN,
-  proxyTo,
-  serverSend,
-} from "../../../tests/support/pap-server.js";
-import { papSharness } from "../../../tests/support/pap-sharness.js";
-import { enforcement, UNANSWERED } from "../references/hook.js";
-import { sessionVerifier } from "../references/proxy.js";
+  enforcement,
+  type HookOptions,
+  UNANSWERED,
+} from "../references/hook.js";
 
-/** The feedback `rule` gives for a blocked message. */
-const FEEDBACK = ["Do not share the address.", "Ask for a time instead."];
-
-/** Blocks a message whose text names the address. */
-const rule: FirewallRule = {
-  check: ({ content }) => {
-    const names =
-      typeof content.text === "string" && content.text.includes("address");
-    return Effect.succeed(
-      names ? { type: "blocked", feedback: FEEDBACK } : { type: "allowed" },
-    );
-  },
+const feedback = ["Do not share the address.", "Ask for a time instead."];
+const turn: Turn = {
+  conversationId: "cnv_shop",
+  author: "agent",
+  scopes: [],
+  clientId: "https://agent.example/agent.json",
+  isDirect: false,
+  supportsOperations: false,
+  context: {},
 };
 
+function shop(
+  answer: (input: Turn) => readonly Reply[] = ({ text }) => [
+    { text: `re: ${text}` },
+  ],
+  send?: HookOptions["send"],
+) {
+  const turns: Turn[] = [];
+  const logs: string[] = [];
+  const checked: unknown[] = [];
+  const hook = enforcement({
+    sharnessUrl: "https://sharness.example",
+    apiKey: "test",
+    log: (line) => logs.push(line),
+    send:
+      send ??
+      ((request) =>
+        Effect.runPromise(
+          Effect.gen(function* () {
+            const body = yield* Effect.tryPromise(() => request.text());
+            const message: unknown = JSON.parse(body);
+            checked.push(message);
+            return Response.json(
+              body.includes("address")
+                ? { type: "blocked", feedback }
+                : { type: "allowed" },
+            );
+          }),
+        )),
+  });
+  const agent = hook.agent({
+    respond: (input) => {
+      turns.push(input);
+      return Promise.resolve(answer(input));
+    },
+  });
+  const respond = (
+    input: Partial<Turn>,
+    headers: Record<string, string> = {},
+  ) => {
+    const service = hook.service({
+      handle: (_request: CompanyRequest) =>
+        Effect.runPromise(
+          Effect.gen(function* () {
+            const body = yield* Effect.tryPromise(() =>
+              agent.respond({ ...turn, ...input }),
+            );
+            return { status: 200, headers: {}, body };
+          }),
+        ),
+    });
+    return Effect.tryPromise(() =>
+      service.handle({
+        method: "POST",
+        url: "https://shop.example/poppy/conversations",
+        headers,
+      }),
+    );
+  };
+  return { respond, turns, checked, logs };
+}
+
 it.prop(
-  "sends Social Harness each reply once, as the server's, after the client message it answers and in the conversation of that message, for the message that starts a conversation and for each later one",
+  "checks each reply once under the proxy's initial ID and then the server's ID",
   [
     fc.array(fc.string({ minLength: 1, maxLength: 20 }), {
       minLength: 1,
@@ -49,232 +96,123 @@ it.prop(
   ],
   ([later]) =>
     Effect.gen(function* () {
-      const { chat, exchanged } = yield* world();
-      const { conversation_id: id } = yield* chat.start(
+      const { respond, checked } = shop();
+      yield* respond(
         { text: "first" },
-        { requestId: "req_0", wait: 0 },
+        { "sharness-conversation": "first-id" },
       );
-      // The client reads the first reply again from a page and a stream, before the messages that follow.
-      yield* chat.read(id);
-      yield* chat.stream(id, 2);
-      for (const [index, words] of later.entries()) {
-        const requestId = `req_${index + 1}`;
-        yield* chat.send(id, { text: words }, { requestId, wait: 0 });
-      }
-
-      const messages = ["first", ...later];
-      const checked = yield* exchanged(2 * messages.length);
+      for (const text of later) {yield* respond({ text });}
       expect(checked).toMatchObject(
-        messages.flatMap((words, index) => [
-          {
-            id: `req_${index}`,
-            sender: SENDER,
-            fields: say(words),
-            result: "allowed",
-          },
-          { sender: "server", fields: say(`re: ${words}`), result: "allowed" },
-        ]),
+        ["first", ...later].map((text, index) => ({
+          conversationId: index === 0 ? "first-id" : turn.conversationId,
+          sender: "server",
+          message: { text: `re: ${text}` },
+        })),
       );
-      const conversations = checked.map((message) => message.conversationId);
-      expect(new Set(conversations).size).toBe(1);
     }),
   { fastCheck: { numRuns: 10 } },
 );
 
-it("keeps a blocked reply from the client and gives the agent the feedback to answer once more, and the client receives that answer, or a fixed text when it is blocked too", () =>
+it("retries a blocked reply once with feedback and withholds a second blocked answer", () =>
   Effect.gen(function* () {
-    const { chat, turns } = yield* world({
-      rule,
-      respond: ({ text = "" }) => {
-        if (text.endsWith("always")) {
-          return [{ text: "the address again" }];
-        }
-        const retried = text.includes(FEEDBACK.join("\n"));
-        return [{ text: retried ? "at noon" : "the address" }];
+    const { respond, turns } = shop(({ text = "" }) => [
+      {
+        text:
+          text.includes(feedback.join("\n")) && text.endsWith("where")
+            ? "at noon"
+            : "the address",
       },
-    });
-    const started = yield* chat.start({ text: "where" });
-    const page = yield* chat.send(
-      started.conversation_id,
-      { text: "always" },
-      { wait: 0 },
-    );
-
-    expect(texts(eventsOf(page))).toEqual([
-      "where",
-      "at noon",
-      "always",
-      UNANSWERED,
+    ]);
+    expect((yield* respond({ text: "where" })).body).toEqual([
+      { text: "at noon" },
+    ]);
+    expect((yield* respond({ text: "always" })).body).toEqual([
+      { text: UNANSWERED },
     ]);
     expect(turns).toHaveLength(4);
-    expect(turns[1]?.text).toContain(FEEDBACK.join("\n"));
+    expect(turns[1]?.text).toContain(feedback.join("\n"));
     expect(turns[1]?.text).toContain("where");
   }));
 
-it("answers a client message that Social Harness blocked with the feedback, which the client reads as the reply, and gives the agent no turn for it, for the message that starts a conversation and for a later one", () =>
+it("answers blocked first and later messages with feedback without calling the agent", () =>
   Effect.gen(function* () {
-    const { chat, turns, exchanged } = yield* world({ rule });
-    const blocked = { text: "my address" };
-    const started = yield* chat.start(blocked, { wait: 0 });
-    const id = started.conversation_id;
-    yield* chat.send(id, { text: "one" }, { wait: 0 });
-    const page = yield* chat.send(id, blocked, { wait: 0 });
-
-    const feedback = FEEDBACK.join("\n");
-    expect(texts(eventsOf(page))).toEqual([
-      blocked.text,
-      feedback,
-      "one",
-      "re: one",
-      blocked.text,
-      feedback,
+    const { respond, turns, checked } = shop();
+    const blocked = {
+      "sharness-feedback": encodeURIComponent(feedback.join("\n")),
+    };
+    const reply = [{ text: feedback.join("\n") }];
+    expect(
+      (yield* respond(
+        { text: "my address" },
+        { ...blocked, "sharness-conversation": "initial" },
+      )).body,
+    ).toEqual(reply);
+    expect((yield* respond({ text: "one" })).body).toEqual([
+      { text: "re: one" },
     ]);
-    expect(turns.map((turn) => turn.text)).toEqual(["one"]);
-    const checked = yield* exchanged(4);
+    expect((yield* respond({ text: "my address" }, blocked)).body).toEqual(
+      reply,
+    );
+    expect(turns.map(({ text }) => text)).toEqual(["one"]);
     expect(checked).toMatchObject([
-      { sender: SENDER, fields: say(blocked.text), result: "blocked" },
-      { sender: SENDER, fields: say("one"), result: "allowed" },
-      { sender: "server", fields: say("re: one"), result: "allowed" },
-      { sender: SENDER, fields: say(blocked.text), result: "blocked" },
+      { sender: "server", message: { text: "re: one" } },
     ]);
-    const conversations = checked.map((message) => message.conversationId);
-    expect(new Set(conversations).size).toBe(1);
   }));
 
-it("gives the agent a structured client message as the turn's data, and the client each reply as the agent wrote it, a text or data", () =>
+it("preserves structured turns and separate text and data replies", () =>
   Effect.gen(function* () {
-    const offered = { norm: "booking", type: "ask", day: "tuesday" };
-    const { chat, turns, exchanged } = yield* world({
-      respond: () => [{ text: "Not on monday." }, { data: offered }],
-    });
     const asked = { norm: "booking", type: "ask", day: "monday" };
-    const page = yield* chat.start({ data: asked }, { wait: 0 });
-
+    const replies = [
+      { text: "Not on monday." },
+      { data: { ...asked, day: "tuesday" } },
+    ];
+    const { respond, turns, checked } = shop(() => replies);
+    expect((yield* respond({ data: asked })).body).toEqual(replies);
     expect(turns).toMatchObject([{ data: asked }]);
-    const messages = eventsOf(page).map(({ message }) => message);
-    expect(messages).toMatchObject([
-      { role: "user", data: asked },
-      { role: "company", text: "Not on monday." },
-      { role: "company", data: offered },
-    ]);
-    expect(yield* exchanged(3)).toMatchObject([
-      { sender: SENDER, fields: asked, result: "allowed" },
-      { sender: "server", fields: say("Not on monday."), result: "allowed" },
-      { sender: "server", fields: offered, result: "allowed" },
-    ]);
+    expect(checked).toMatchObject(
+      replies.map((message) => ({ sender: "server", message })),
+    );
   }));
 
-it("blocks a reply that carries both text and data, and tells the agent to give one of them", () =>
+it("asks for a single content type before checking a mixed reply", () =>
   Effect.gen(function* () {
     const data = { norm: "booking", type: "ask", day: "tuesday" };
-    const { chat, turns, exchanged } = yield* world({
-      respond: ({ text = "" }) =>
-        text.startsWith("when") ? [{ text: "On tuesday.", data }] : [{ data }],
-    });
-    const page = yield* chat.start({ text: "when" }, { wait: 0 });
-
+    const { respond, turns, checked } = shop(({ text }) =>
+      text === "when" ? [{ text: "Tuesday", data }] : [{ data }],
+    );
+    expect((yield* respond({ text: "when" })).body).toEqual([{ data }]);
     expect(turns).toHaveLength(2);
     expect(turns[1]?.text).toContain("Give a reply text or data, not both.");
-    const messages = eventsOf(page).map(({ message }) => message);
-    expect(messages).toMatchObject([{ text: "when" }, { data }]);
-    expect(yield* exchanged(2)).toMatchObject([
-      { fields: say("when") },
-      { sender: "server", fields: data, result: "allowed" },
-    ]);
+    expect(checked).toMatchObject([{ sender: "server", message: { data } }]);
   }));
 
-it("answers with a fixed text and logs one line when Social Harness cannot be reached for a reply", () =>
+it("withholds the reply and logs once when Social Harness is unreachable", () =>
   Effect.gen(function* () {
-    const { chat, logs } = yield* world({ unreachable: true });
-    const page = yield* chat.start({ text: "hello" }, { wait: 0 });
-
-    expect(texts(eventsOf(page))).toEqual(["hello", UNANSWERED]);
+    const { respond, logs } = shop(undefined, () =>
+      Promise.reject(new Error("connection refused")),
+    );
+    expect((yield* respond({ text: "hello" })).body).toEqual([
+      { text: UNANSWERED },
+    ]);
     expect(logs).toHaveLength(1);
   }));
 
-it("keeps back the reply to a message that reached the server without the proxy, which Social Harness has not checked", () =>
+it("withholds a reply for an unknown conversation", () =>
   Effect.gen(function* () {
-    const { chat } = yield* world({ direct: true });
-    const page = yield* chat.start({ text: "hello" }, { wait: 0 });
-
-    expect(texts(eventsOf(page))).toEqual(["hello", UNANSWERED]);
-  }));
-
-it("delivers the agent's opening of a Direct Conversation, which answers no client message, as the agent wrote it, without Social Harness", () =>
-  Effect.gen(function* () {
-    const hook = enforcement({
-      sharnessUrl: "https://sharness.example",
-      apiKey: API_KEY,
-      send: () => Promise.reject(new Error("connection refused")),
-      log: () => {},
-    });
-    const opening = [{ text: "Your order has shipped." }];
-    const agent = hook.agent({ respond: () => Promise.resolve(opening) });
-    const replies = yield* Effect.tryPromise(() =>
-      agent.respond({
-        conversationId: "cnv_direct",
-        author: "agent",
-        scopes: [],
-        clientId: CLIENT_ID,
-        isDirect: true,
-        supportsOperations: false,
-        opening: true,
-        context: {},
-      }),
+    const { respond } = shop(undefined, () =>
+      Promise.resolve(new Response(null, { status: 404 })),
     );
-
-    expect(replies).toEqual(opening);
+    expect((yield* respond({ text: "hello" })).body).toEqual([
+      { text: UNANSWERED },
+    ]);
   }));
 
-/** How one world's agent and Social Harness behave. */
-interface Behaviour {
-  /** The agent's replies to a turn. Without it the agent repeats the text. */
-  readonly respond?: (turn: Turn) => readonly Reply[];
-  /** The rule of Social Harness after its norm check. Without it, the server's own. */
-  readonly rule?: FirewallRule;
-  /** Whether Social Harness cannot be reached for a reply. */
-  readonly unreachable?: boolean;
-  /** Whether the client reaches the server without the proxy. */
-  readonly direct?: boolean;
-}
-
-/**
- * A PAP server with the hook, a signed PAP client that reaches it through the
- * proxy in full-enforcement mode, and Social Harness, which the hook and the
- * proxy both send to. `turns` holds each turn the agent answered, `logs` each
- * line the hook logged, and `exchanged` reads what Social Harness has checked.
- */
-const world = Effect.fn("world")(function* (behaviour: Behaviour = {}) {
-  const turns: Turn[] = [];
-  const logs: string[] = [];
-  const sharness = yield* papSharness(API_KEY, {
-    rule: behaviour.rule,
-  });
-  const hook = enforcement({
-    sharnessUrl: "https://sharness.example",
-    apiKey: API_KEY,
-    send: behaviour.unreachable
-      ? () => Promise.reject(new Error("connection refused"))
-      : sharness.send,
-    log: (line) => logs.push(line),
-  });
-  const respond = (turn: Turn) => {
-    turns.push(turn);
-    const replies = behaviour.respond?.(turn) ?? [{ text: `re: ${turn.text}` }];
-    return Promise.resolve(replies);
-  };
-  const agent = clientAgent((request) => front(request));
-  const served = company(agent.network, hook.agent({ respond }));
-  const server = serverSend(hook.service(served));
-  const verifySession = yield* Effect.tryPromise(() =>
-    sessionVerifier(agent.network),
-  );
-  const front = behaviour.direct
-    ? server
-    : proxyTo(server, sharness.send, {
-        mode: "full-enforcement",
-        verifySession,
-      });
-  const client = yield* agent.connect(DOMAIN, { agentId: AGENT_ID });
-  return { ...client, turns, logs, exchanged: sharness.exchanged };
-});
+it("delivers a Direct Conversation opening without a check", () =>
+  Effect.gen(function* () {
+    const opening = [{ text: "Your order has shipped." }];
+    const { respond, checked } = shop(() => opening);
+    expect((yield* respond({ isDirect: true, opening: true })).body).toEqual(
+      opening,
+    );
+    expect(checked).toEqual([]);
+  }));

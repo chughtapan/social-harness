@@ -8,9 +8,18 @@ from pathlib import Path
 import httpx
 import jwt
 from personal_agent_protocol import (
-    SESSION_SIGNERS, SIGNERS, ConversationClient, DelegatedSessionSigner,
-    DiscoveryClient, InMemoryDelegatedKeys, JoseSigner, Message,
-    PersonalAgentProtocolError, SessionClient, SessionHttpClient, TasksClient,
+    SESSION_SIGNERS,
+    SIGNERS,
+    ConversationClient,
+    DelegatedSessionSigner,
+    DiscoveryClient,
+    InMemoryDelegatedKeys,
+    JoseSigner,
+    Message,
+    PersonalAgentProtocolError,
+    SessionClient,
+    SessionHttpClient,
+    TasksClient,
     build_pap_reactor,
 )
 from personal_agent_protocol.apis import conversation_endpoint
@@ -23,7 +32,6 @@ USAGE = """Usage: python test_client.py DOMAIN skills
 
 
 class AgentKeys:
-
     def __init__(self, key):
         self.signer = JoseSigner(jwt.PyJWK.from_dict(key).key, key_id=key["kid"])
 
@@ -58,7 +66,9 @@ async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
         client_id = config["client_id"]
         users = config["user_ids"]
     except (OSError, ValueError, TypeError, KeyError, jwt.PyJWTError) as error:
-        raise ValueError(f"Create the test agent in {folder} first, with the PAP validator's keygen.") from error
+        raise ValueError(
+            f"Create the test agent in {folder} first, with the PAP validator's keygen."
+        ) from error
 
     reactor, _ = build_pap_reactor(
         http_client=http,
@@ -68,7 +78,9 @@ async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
     discovery = DiscoveryClient(reactor=reactor, http_client=http)
     company = await discovery.discover(domain)
     if not isinstance(users, dict) or not isinstance(users.get(company.identifier), str):
-        raise ValueError(f"Run the PAP validator's check against {domain} first: it gives the test agent its User ID there.")
+        raise ValueError(
+            f"Run the PAP validator's check against {domain} first: it gives the test agent its User ID there."
+        )
     session = await SessionClient(reactor=reactor, http_client=http).start(
         client_id=client_id,
         pairwise_user_id=users[company.identifier],
@@ -103,7 +115,9 @@ async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
     lines = [f"conversation {conversation_id}"]
     for event in page.events:
         if event.message is not None:
-            lines.append(event.message.model_dump_json(include={"role", "text", "data"}, exclude_none=True))
+            lines.append(
+                event.message.model_dump_json(include={"role", "text", "data"}, exclude_none=True)
+            )
     return lines
 
 

@@ -1,8 +1,8 @@
 # Start a PAP Server
 
-[`pap-server.ts`](../references/pap-server.ts) is a PAP Server for one
-Server Agent that nothing serves yet. It is built on the TypeScript PAP SDK,
-`@datalayer/personal-agent-protocol`, which publishes the discovery document
+[`pap_server.py`](../references/pap_server.py) is a PAP Server for one
+Server Agent that nothing serves yet. It is built on the Python PAP SDK,
+`personal-agent-protocol`, which publishes the discovery document
 at `/.well-known/poppy.json`, serves the conversations endpoint at
 `/poppy/conversations`, verifies the Session JWT of each request and records
 each conversation.
@@ -10,13 +10,13 @@ each conversation.
 ## Run the reference
 
 Copy the file into a folder and replace the body of `respond` with a call to
-the Server Agent. Install the SDK there, in a package of type `module`:
+the Server Agent. Install the SDK with Python 3.11 or later.
 
 ```sh
-npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol
+python3 -m pip install 'personal-agent-protocol[server]==1.0.4'
 ```
 
-Run `node pap-server.ts` with Node 24. The server reads these environment
+Run `python3 pap_server.py`. The server reads these environment
 variables once, when it starts.
 
 | Variable | Holds |
@@ -38,11 +38,11 @@ whose host resolves to a private address.
 
 Conversations and Sessions are kept in the SDK's `MemoryCompanyStore`, in
 the server's process, and are lost when it stops. To keep them, implement
-the SDK's `CompanyStore` interface and contribute it at `CompanyStores`
+the SDK's `CompanyStore` interface and contribute it at `COMPANY_STORES`
 beside the agent. Run one process until you do.
 
 The server has no OAuth issuer, so no user signs in and `respond` learns
-which Client Agent wrote (`turn.clientId`), never which account. It offers
+which Client Agent wrote (`turn.client_id`), never which account. It offers
 no scopes, no operations that need approval, no feedback endpoint and no web
 browsing.
 
