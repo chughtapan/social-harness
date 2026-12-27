@@ -1,4 +1,7 @@
-/** @file The observations monitoring makes at each event. */
+/**
+ * @file Monitoring turns one conversation event into zero or more
+ * observations for signatures.
+ */
 
 import { Duration, Effect, Schema } from "effect";
 import type { EventTypes } from "../events.js";
@@ -17,13 +20,13 @@ import {
   type TypeInferenceConfig,
 } from "./type-inference.js";
 
-/** How long a client can leave the server's last message of an instance unanswered. */
 const SILENCE = Duration.toMillis("30 minutes");
 
 const decodeMessageType = Schema.decodeUnknownSync(MessageTypeRef);
 
 /**
- * What monitoring saw at one event. Its `feature` says what kind.
+ * Each observation records one feature of an event. A single delivery can
+ * count as a message and also start or end an instance.
  *
  * @category Observations
  */
@@ -35,12 +38,12 @@ export type MonitoringObservation =
   | InstanceAbandoned
   | InstanceCompleted;
 
-/** The kinds of observation. */
+/** Signatures assign weights by feature. */
 export type MonitoringFeature = MonitoringObservation["feature"];
 
 /**
- * A Client Agent started a conversation, whether or not its first
- * message was delivered.
+ * A Client Agent started a conversation. The start counts even if the
+ * firewall blocks its first message.
  *
  * @category Observations
  */
@@ -49,8 +52,8 @@ interface ConversationStarted extends BaseObservation {
 }
 
 /**
- * A message from either agent was delivered to the other. A `say` with several
- * inferred message types adds one for each.
+ * The server delivered a message from one agent to the other. With type
+ * inference, each inferred type counts as a separate delivery observation.
  *
  * @category Observations
  */
@@ -60,7 +63,7 @@ interface MessageDelivered extends BaseObservation {
 }
 
 /**
- * A message started an instance.
+ * A delivered message started an instance. The same message can also end it.
  *
  * @category Observations
  */
@@ -69,7 +72,8 @@ interface InstanceStarted extends InstanceObservation {
 }
 
 /**
- * A message ended an instance.
+ * A delivered message ended an instance, even if the Client Agent had already
+ * abandoned it.
  *
  * @category Observations
  */
@@ -78,10 +82,10 @@ interface InstanceEnded extends InstanceObservation {
 }
 
 /**
- * The Server Agent sent the last message of an instance, and the Client Agent
- * stayed silent for 30 minutes or started another conversation. Monitoring sees
- * this at the next message or new conversation of the Client Agent, and never
- * if none comes.
+ * The Server Agent sent the last message in the instance. Monitoring records
+ * abandonment once, when the Client Agent starts another conversation or when
+ * a message arrives in any of its conversations more than 30 minutes after
+ * that delivery. Silence alone triggers no observation.
  *
  * @category Observations
  */
@@ -90,7 +94,7 @@ interface InstanceAbandoned extends InstanceObservation {
 }
 
 /**
- * An instance ended, and the Client Agent had not abandoned it.
+ * The instance ended without the Client Agent ever abandoning it.
  *
  * @category Observations
  */
@@ -99,31 +103,38 @@ interface InstanceCompleted extends InstanceObservation {
 }
 
 /**
- * What an observation of an instance has.
+ * The norm belongs to the instance, even when another conversation reveals
+ * abandonment.
  *
  * @category Observations
  */
 interface InstanceObservation extends BaseObservation {
-  /** The norm of the instance. */
   readonly norm: NormName;
 }
 
 /**
- * What every observation has.
+ * All observations from one event share its Client Agent, conversation and
+ * time. For abandonment, the conversation that reveals it can differ from the
+ * one the client abandoned.
  *
  * @category Observations
  */
 interface BaseObservation {
-  /** The Client Agent of the conversation. */
   readonly client: AgentCard;
   readonly conversationId: ConversationId;
-  /** The message at which monitoring saw it, if it saw it at a message. */
+  /** Only message events supply a message ID. */
   readonly msgId?: MsgId;
-  /** Unix milliseconds when the event occurred. It can be before that of an earlier observation, because conversations are checked at the same time. */
+  /**
+   * The event time in Unix milliseconds. Concurrent conversations can produce
+   * timestamps out of order.
+   */
   readonly timestamp: number;
 }
 
-/** The filter for the events monitoring observes. */
+/**
+ * Monitoring checks for abandonment on receipt, even if the firewall later
+ * blocks delivery.
+ */
 export const OBSERVED_EVENTS = {
   "conversation.started": {},
   "conversation.message-received": {},
@@ -131,10 +142,9 @@ export const OBSERVED_EVENTS = {
 };
 
 /**
- * Returns a function that takes the stored events in append order and gives the
- * observations of each. With `typeInference`, a `say` has its inferred types
- * in place of the one it names. Only with `infers` does the function infer the
- * types of a `say` that has none stored.
+ * Pass events in append order. With type inference enabled, inferred types
+ * replace `say`. Set `infers` only for new events so replay reuses stored
+ * results without calling the provider.
  */
 export function createObservationReader(
   store: EventStore,
@@ -169,25 +179,24 @@ export function createObservationReader(
   });
 }
 
-/** An instance that has started and not ended. */
 interface ActiveInstance {
-  /** The {@link clientKey} of its Client Agent. */
   readonly client: string;
   readonly norm: NormName;
-  /** When its last message was delivered, and from which side. */
   readonly timestamp: number;
   readonly fromServer: boolean;
   isAbandoned: boolean;
 }
 
-/** A string that is the same for two equal clients. */
+/**
+ * Groups observations across all conversations of the same client
+ * application, user and agent.
+ */
 export function clientKey({ clientId, userId, agentId }: AgentCard): string {
   return JSON.stringify([clientId, userId, agentId]);
 }
 
 function observeDelivery(
   norms: readonly Norm[],
-  /** The active instances of every client, by conversation and norm. */
   instances: Map<string, ActiveInstance>,
   deliveredEvent: EventTypes["conversation.message-delivered"],
   inferredTypes?: readonly MessageTypeRef[],
@@ -214,7 +223,6 @@ function observeDelivery(
   return observations;
 }
 
-/** Marks those of a client's instances that an event shows it has abandoned, and returns an observation of each. */
 function abandon(
   instances: ReadonlyMap<string, ActiveInstance>,
   base: BaseObservation,
@@ -240,12 +248,14 @@ function abandon(
   }));
 }
 
-/** Adds a delivered message to its instance, and returns what happened to the instance. A message can start one only if none is active. */
+/**
+ * Inferred types can suggest a second start for an active instance. Keep the
+ * existing instance and its abandonment history.
+ */
 function applyEffect(
   instances: Map<string, ActiveInstance>,
   key: string,
   effect: Norm["messageTypes"][number]["effect"],
-  /** The instance as this message would leave it. */
   latest: ActiveInstance,
 ): ReadonlyArray<
   Extract<MonitoringObservation, InstanceObservation>["feature"]
