@@ -2,16 +2,16 @@
 
 import { Clock, Effect, Schema } from "effect";
 import type {
-  ConversationMessageEvent,
-  EventStore,
-  StoredEvent,
-  WithCursor,
-} from "../database.js";
-import type {
   DecisionConfig,
   DecisionProviderError,
 } from "../decision-provider.js";
 import type { ConversationId, Message } from "../messages.js";
+import type {
+  ConversationMessageEvent,
+  EventStore,
+  StoredEvent,
+  WithCursor,
+} from "../storage.js";
 import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 

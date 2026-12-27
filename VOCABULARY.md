@@ -19,7 +19,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | append | Save events at the end of the list | write, insert, store |
 
 `position` is the name of the database column and appears only in
-`src/database.ts`.
+`src/storage.ts`.
 
 ## Conversations
 

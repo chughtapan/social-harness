@@ -19,15 +19,6 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import type { AgentCard } from "./identity.js";
 import {
-  BaseEvent,
-  ConversationMessageEvent,
-  type EventStore,
-  type Page,
-  PAGE_SIZE,
-  type StoredEvent,
-  type WithCursor,
-} from "./database.js";
-import {
   firewall,
   type FirewallBlockedEvent,
   type FirewallEvent,
@@ -47,9 +38,18 @@ import {
   say,
   updateInstance,
 } from "./norms/index.js";
+import {
+  BaseEvent,
+  ConversationMessageEvent,
+  type EventStore,
+  type Page,
+  PAGE_SIZE,
+  type StoredEvent,
+  type WithCursor,
+} from "./storage.js";
 
 /** The parts of the read contract: a cursor, a page of entries and its size. */
-export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
+export { cursorSchema, PAGE_SIZE, type WithCursor } from "./storage.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly

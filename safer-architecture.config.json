@@ -55,12 +55,12 @@
       "reason": "The checks that hold messages to the norms, and the decisions they reach"
     },
     {
-      "name": "database",
+      "name": "storage",
       "roots": [
-        "src/database.ts"
+        "src/storage.ts"
       ],
       "entrypoints": [
-        "src/database.ts"
+        "src/storage.ts"
       ],
       "reason": "Append and read events in a shared PostgreSQL table"
     },
