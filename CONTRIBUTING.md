@@ -28,9 +28,6 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-pnpm installs the locked dependencies, then Nx builds the packages in dependency
-order. Both commands should exit with status 0.
-
 ## Make the change
 
 Branch from `main` and keep one coherent change in the pull request, including
@@ -68,9 +65,8 @@ pnpm test:affected
 pnpm check
 ```
 
-Each command should exit with status 0. Build before lint so typed linting can
-resolve package declarations. Choose additional tests by the callers your
-change affects. CI runs the full gate on the pull request.
+Build before lint so typed linting can resolve package declarations. Choose
+additional tests based on the callers your change affects.
 
 For a documentation change, also check site links:
 
@@ -82,9 +78,8 @@ The result should report no broken internal links.
 
 ## Integration tests
 
-The tests under `tests/integration` run a real `sharness` process and sign
-several owners' agents in to it. Use this workspace only for tests that start a `sharness` process. Keep
-every other test beside the code it exercises.
+Put tests that start a `sharness` process in `tests/integration`. Keep other
+tests beside the code they exercise.
 
 Run commands from the repository root. Nx builds the packages each target
 needs. The suites use disposable directories and free loopback ports, so local
@@ -93,9 +88,6 @@ execution needs permission to bind sockets.
 ```bash
 pnpm nx run @social-harness/integration-tests:test:integration
 ```
-
-Every `sharness` process keeps its agents on the PostgreSQL server that
-`SHARNESS_PG_TEST_URL` names.
 
 ## Documentation
 
