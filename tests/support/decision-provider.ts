@@ -13,7 +13,7 @@ const StateRules = Schema.Struct({
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];
 
-/** Supply answers by rule ID. Unlisted rules get `otherwise` with probability one. */
+/** Supply answers by rule ID. Unlisted rules use `otherwise`. */
 export function answersTo(
   request: DecisionRequest,
   choices: Readonly<Record<string, Answer>> = {},
