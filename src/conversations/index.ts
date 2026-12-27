@@ -420,13 +420,14 @@ const readEvents = Effect.fn("readEvents")(function* (
   });
   yield* collect(through);
   if (!entries.length && wait) {
-    const waiting = Effect.gen(function* () {
-      while (!entries.length) {
-        yield* Stream.runHead(store.subscribe({ filter, cursor: scanned }));
-        yield* collect(yield* store.lastCursor);
-      }
-    });
-    yield* Effect.timeoutOption(waiting, Duration.seconds(wait));
+    const waiting = store.subscribe({ filter, cursor: scanned }).pipe(
+      Stream.filter((event) => eventsFor(reader, event).length > 0),
+      Stream.runHead,
+    );
+    const result = yield* Effect.timeoutOption(waiting, Duration.seconds(wait));
+    if (Option.isSome(result)) {
+      yield* collect(yield* store.lastCursor);
+    }
   }
   const hasMore = entries.length > limit;
   const visible = entries.slice(0, limit);

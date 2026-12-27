@@ -37,16 +37,20 @@ declare function read_skill(input: { uri: SkillUri }): { text: string };
 ### send_message
 
 ```typescript
-/**
- * The conversation ID confirms that Social Harness accepted the request.
- * Use `read_events` to see the outcome.
- */
+/** Sends a message in a new or existing conversation. */
 declare function send_message(input: {
+  /** A Client Agent starts a new conversation when omitted. */
   conversationId?: ConversationId;
 
-  /** The `fields` of the `Message`. */
+  /** The fields of the message. */
   message: Record<string, unknown>;
-}): ConversationRef;
+}): {
+  /** The conversation in which Social Harness accepted the message. */
+  conversationId: ConversationId;
+
+  /** Identifies the place before the outcome of this send. */
+  cursor: Cursor<ConversationEvent>;
+};
 ```
 
 ### read_events

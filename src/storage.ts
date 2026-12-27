@@ -308,13 +308,18 @@ const append = Effect.fn("appendEvents")(function* (
       .insert(events)
       .values(rows)
       .returning({ position: events.position });
-    const last = inserted.at(-1);
-    if (!last) {
+    // RETURNING does not guarantee the order of the inserted rows.
+    const last = inserted.reduce<bigint | undefined>(
+      (latest, row) =>
+        latest === undefined || row.position > latest ? row.position : latest,
+      undefined,
+    );
+    if (last === undefined) {
       return yield* Effect.dieMessage(
         "The database returned no cursor for the appended events.",
       );
     }
-    return decodeCursor(String(last.position));
+    return decodeCursor(String(last));
   });
   return yield* Effect.ensuring(
     sql.withTransaction(lockAndInsert),
