@@ -84,7 +84,7 @@ export interface ServeOptions {
   readonly rules?: readonly FirewallRule[];
 }
 
-/** Validates a server's config. */
+/** Validates if a configuration is correct. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
 ) {

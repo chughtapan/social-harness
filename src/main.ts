@@ -31,7 +31,7 @@ const validateConfigCommand = Command.make(
   { directory: Args.optional(Args.directory({ name: "directory" })) },
   ({ directory }) =>
     validate(directory).pipe(Effect.catchAll(exitUnsuccessfully)),
-).pipe(Command.withDescription("Validates the server's config."));
+).pipe(Command.withDescription("Validates if a configuration is correct."));
 
 const sharness = Command.make("sharness", {}, () =>
   run().pipe(Effect.catchAll(exitUnsuccessfully)),
@@ -58,7 +58,7 @@ function main() {
   );
 }
 
-/** Validates the config and prints its norms and signatures. */
+/** Validates the configuration and prints its norms and signatures. */
 function validate(path: Option.Option<string>) {
   return Effect.gen(function* () {
     const { norms, signatures } = yield* validateConfig(path);
