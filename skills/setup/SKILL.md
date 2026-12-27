@@ -59,15 +59,15 @@ compare against them.
 
 ### 2. Choose a mode
 
-| | Shadow mode | Client enforcement | Full enforcement |
-| --- | --- | --- | --- |
-| A client message | Delivered. `sharness` records the result. | Held until `sharness` allows it. A blocked one goes no further. | Held until `sharness` gives its result. The Server Agent gets no turn for a blocked one. |
-| A reply | Delivered. `sharness` records the result once a Client Agent reads the reply. | As in shadow mode. | Held until `sharness` allows it. The Server Agent gets a blocked reply's feedback and answers once more. |
-| The sender of a blocked client message | Is not told. | Receives HTTP 422 with `message_blocked`. | Reads the feedback as the reply. |
-| Client Agents discover | What the PAP Server lists. | The norms as well. | The norms as well. |
-| The Server Agent | Does not change. | Does not change. | Reads the norms, and receives and sends structured messages. |
-| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. | As in client enforcement. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
-| You add | A proxy. | A proxy. | A proxy, and a hook in the PAP Server. |
+| | Shadow mode | Full enforcement |
+| --- | --- | --- |
+| A client message | Delivered. `sharness` records the result. | Held until `sharness` gives its result. The Server Agent gets no turn for a blocked one. |
+| A reply | Delivered. `sharness` records the result once a Client Agent reads the reply. | Held until `sharness` allows it. The Server Agent gets a blocked reply's feedback and answers once more. |
+| The sender of a blocked client message | Is not told. | Reads the feedback as the reply. |
+| Client Agents discover | What the PAP Server lists. | The norms as well. |
+| The Server Agent | Does not change. | Reads the norms, and receives and sends structured messages. |
+| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
+| You add | A proxy. | A proxy, and a hook in the PAP Server. |
 
 Shadow mode changes nothing for either agent. The owner sees each exchange
 and the result `sharness` gives each message.
@@ -79,16 +79,11 @@ every structured one. An owner with norms of their own can remove that norm
 by setting `SHARNESS_PLAIN_TEXT` to `false`: every text message is then
 blocked.
 
-Client enforcement holds Client Agents to the norms and leaves the Server
-Agent as it is. Use it for norms that say only what a client may send. When
-they let a client send a structured message, the Server Agent must already
-read one: the proxy forwards a client message as it is, so a structured one
-reaches the Server Agent as the message's `data`. A Client Agent built on a
-PAP SDK learns that its message was blocked and not why, because a PAP
-client keeps an error's description from its agent.
+Full enforcement holds both agents to the norms.
 
-Full enforcement holds both agents to the norms. A norm in which the server
-sends a structured message needs it.
+Client enforcement, in which the proxy alone holds Client Agents to the
+norms and the Server Agent does not change, is incomplete. `PROXY_MODE`
+does not take it.
 
 Social Harness takes an agent's message with either text or data. Any other
 client message is delivered unrecorded in shadow mode and refused with
@@ -175,7 +170,7 @@ Server Agent that reads the PAP Server's stored conversation finds both
 there.
 
 To undo: deploy the PAP Server without the two wraps, then set the proxy to
-another mode or remove it.
+`shadow` mode or remove it.
 
 **The Server Agent's norms.** Under full enforcement the Server Agent's
 replies are held to the norms, so it has to know them. They are the skill
@@ -240,16 +235,14 @@ Send each message with the owner's own Client Agent, or as the
 
 - The tasks endpoint lists the owner's skills and `norms`, and the `norms`
   entry's URL returns the skill.
-- Send a client message the norms refuse. In client enforcement the Client
-  Agent receives HTTP 422 with `message_blocked`. In full enforcement it
-  reads the feedback as the reply, and nothing from the Server Agent. The
-  telemetry system shows the message blocked, with its feedback.
-- In full enforcement, start an exchange under one of the owner's norms,
-  with a message the owner agrees to: the Server Agent acts on it. The
-  Server Agent answers with a message the norm permits, structured where the
-  norm says so, and the telemetry system shows each message allowed. In this
-  mode only the hook sends `sharness` a reply, so the reply's events show
-  that the hook is in place.
+- Send a client message the norms refuse. The Client Agent reads the
+  feedback as the reply, and nothing from the Server Agent. The telemetry
+  system shows the message blocked, with its feedback.
+- Start an exchange under one of the owner's norms, with a message the owner
+  agrees to: the Server Agent acts on it. The Server Agent answers with a
+  message the norm permits, structured where the norm says so, and the
+  telemetry system shows each message allowed. Only the hook sends
+  `sharness` a reply, so the reply's events show that the hook is in place.
 
 When a test fails, fix it or undo the change.
 
@@ -260,7 +253,7 @@ enforcement through the blocked message. Then give them this, with no key,
 password or Session in it:
 
 ```text
-Mode:        <shadow mode | client enforcement | full enforcement>
+Mode:        <shadow mode | full enforcement>
 Added:       <each thing you added, and where it runs>
 Endpoint:    <the public conversations endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>

@@ -60,6 +60,7 @@ interface Shadow {
 }
 
 interface Enforcing {
+  /** `client-enforcement` is incomplete, and `PROXY_MODE` does not take it. */
   readonly mode: "client-enforcement" | "full-enforcement";
   /** Verifies the Session of a client message. */
   readonly verifySession: VerifySession;
@@ -940,14 +941,8 @@ function isObject(value: unknown): value is JsonObject {
 async function main() {
   const port = Number(setting("PROXY_PORT"));
   const mode = process.env.PROXY_MODE ?? "shadow";
-  if (
-    mode !== "shadow" &&
-    mode !== "client-enforcement" &&
-    mode !== "full-enforcement"
-  ) {
-    console.error(
-      "Set PROXY_MODE to shadow, client-enforcement or full-enforcement.",
-    );
+  if (mode !== "shadow" && mode !== "full-enforcement") {
+    console.error("Set PROXY_MODE to shadow or full-enforcement.");
     process.exit(1);
   }
   const proxy = reverseProxy({

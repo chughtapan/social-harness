@@ -47,13 +47,11 @@ with either text or data. Any other change is a fault in the setup.
 | `conversations.follow-up` | Fails with `invalid_request`: its message has both text and data. |
 | `conversations.retry-follow-up`, `conversations.request-id-other-url`, `conversations.message-preserved`, `conversations.request-id-other-conversation` | Skipped: they continue from `conversations.follow-up`. |
 | `conversations.context-only` | Fails with `invalid_request`: its message has neither. |
-| `conversations.data-only` | Its data names no norm, so the message is blocked. In client enforcement the test fails with `message_blocked`. In full enforcement it passes, with the feedback as the reply. |
+| `conversations.data-only` | Still passes. Its data names no norm, so the message is blocked, and its reply is the feedback. |
 
 The validator's other messages are text, which `sharness` allows unless
-`SHARNESS_PLAIN_TEXT` is `false`. When it is, in client enforcement
-`conversations.start` fails with `message_blocked` and the tests after it
-are skipped. In full enforcement the results stay as in the table: each text
-message is answered with its feedback.
+`SHARNESS_PLAIN_TEXT` is `false`. When it is, the results stay as in the
+table: each text message is answered with its feedback.
 
 Each conversation carries the text `Validator test message. Please ignore.`
 The validator closes its conversations when it ends and lists any it could
@@ -105,9 +103,9 @@ conversation cnv_psc79PiCDkKVYytX3h6P5g
 ```
 
 When the request is refused, the client prints the HTTP status and the
-error code, such as `HTTP 422 message_blocked`, and exits with status 1. In
-full enforcement a blocked message is answered, not refused: the client
-prints the feedback as the reply.
+error code, such as `HTTP 503 temporarily_unavailable`, and exits with
+status 1. A blocked message is answered, not refused: the client prints the
+feedback as the reply.
 
 `node test-client.ts <domain> read <conversation id>` prints a conversation
 the same way and sends nothing.

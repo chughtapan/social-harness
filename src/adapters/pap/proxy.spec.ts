@@ -614,8 +614,7 @@ it("names the modes and stops when PROXY_MODE holds none of them", () =>
     const stopped = yield* stoppedWith(PROXY_FILE, settings);
 
     expect(stopped).toEqual({
-      errors:
-        "Set PROXY_MODE to shadow, client-enforcement or full-enforcement.\n",
+      errors: "Set PROXY_MODE to shadow or full-enforcement.\n",
       exitCode: 1,
     });
   }).pipe(Effect.provide(NodeContext.layer)));
