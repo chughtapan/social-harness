@@ -1,4 +1,4 @@
-/** @file All adapters on a server share one firewall and event store. */
+/** @file Configures and starts the services and adapters for one deployment. */
 import type { SqlClient } from "@effect/sql";
 import { FileSystem } from "@effect/platform";
 import {
