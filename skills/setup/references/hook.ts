@@ -37,20 +37,21 @@
  * conversation, so no Client Agent reads it. `sharness` keeps it, with its
  * result. The Server Agent receives the same turn again, with the feedback
  * at the start of its text, ahead of the client message's own, and answers
- * once more. When that answer is blocked too, the Client Agent reads the text
- * of `UNANSWERED` as the reply. A reply with both text and data is blocked
- * without a check, because `sharness` takes one or the other. A reply is kept
- * back when `sharness` cannot be reached, does not answer in ten seconds or
- * answers with an error: one line is logged and the Client Agent reads
- * `UNANSWERED`.
+ * once more. When that answer is blocked too, the Client Agent reads a fixed
+ * sentence, `UNANSWERED`, as the reply. A reply with both text and data is
+ * blocked without a check, because `sharness` takes one or the other. A
+ * reply is kept back when `sharness` cannot be reached, does not answer in
+ * ten seconds or answers with an error: one line is logged and the Client
+ * Agent reads `UNANSWERED`.
  *
- * Each reply is sent once, as the server's, under the PAP conversation ID.
- * The replies to the message that starts a conversation go under the ID the
- * proxy names in the `Sharness-Conversation` request header, because
- * `sharness` learns the PAP Server's ID only after them. A reply is checked
- * before the SDK gives it an ID, so the hook gives it one. The turns of one
- * conversation run one at a time, so its replies reach `sharness` in order.
- * `UNANSWERED`, which the hook writes itself, is not sent.
+ * The hook sends `sharness` each reply it checks once, as the server's, under
+ * the PAP conversation ID. The replies to the message that starts a
+ * conversation go under the ID the proxy names in the `Sharness-Conversation`
+ * request header, because `sharness` learns the PAP Server's ID only after
+ * them. A reply is checked before the SDK gives it an ID, so the hook gives
+ * it one. The turns of one conversation run one at a time, so its replies
+ * reach `sharness` in order. `UNANSWERED`, which the hook writes itself, is
+ * not sent.
  *
  * The proxy forwards a client message that `sharness` blocked with the
  * feedback in the `Sharness-Feedback` request header. The Server Agent does
@@ -70,11 +71,13 @@
  *
  * The hook checks what the Server Agent says, not what it does. What the
  * agent did while it wrote a blocked reply stays done, and it may do it again
- * when it answers once more. The hook does not check the opening turn of a
- * Direct Conversation, which no client message has started in `sharness`, or
- * a message the SDK writes without the agent, such as its answer to a handoff
- * request. The order of each conversation's turns is kept in this process:
- * run one process.
+ * when it answers once more. Of a reply the hook checks the text or the data
+ * and nothing else the reply holds, such as an operation or links, and a
+ * reply with neither passes without a check. The hook does not check the
+ * opening turn of a Direct Conversation, which no client message has started
+ * in `sharness`, or a message the SDK writes without the agent, such as its
+ * answer to a handoff request. The order of each conversation's turns is kept
+ * in this process: run one process.
  */
 
 import type {

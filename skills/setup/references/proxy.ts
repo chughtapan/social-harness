@@ -95,9 +95,9 @@
  * `sharness` the PAP Server's conversation ID as an alias, with
  * `POST /pap/conversations`, and only then passes the response on. Every
  * later message goes under the PAP Server's ID. When `sharness` does not take
- * the alias, the Client Agent receives HTTP 503 in place of the response. It
- * sends the request again with the same request ID, and the PAP Server
- * answers as it did the first time.
+ * the alias, the Client Agent receives HTTP 503 in place of the response.
+ * The Client Agent sends the request again with the same request ID, and the
+ * PAP Server answers as it did the first time.
  *
  * In both enforcement modes a Client Agent discovers the norms of `sharness`
  * through the PAP Server's own discovery. The proxy adds the skills that
@@ -112,8 +112,9 @@
  * `tasks.endpoint` in the `poppy.json` it returns. It sends each `GET` under
  * `/pap/skills/` to `sharness`, which serves the skill's text there, so that
  * path must reach the proxy at the public address. When `sharness` does not
- * answer with its skills in three seconds, the Client Agent receives the PAP
- * Server's own tasks response and one line is logged.
+ * answer with its skills in three seconds, the Client Agent receives what the
+ * PAP Server itself answers, a 404 when it has no tasks endpoint, and one
+ * line is logged.
  *
  * In `full-enforcement` mode the proxy reads no reply. With each first
  * message it names the ID that `sharness` knows the new conversation by to

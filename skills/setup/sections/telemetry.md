@@ -17,12 +17,13 @@ message, its sender or the result: those are in the events.
 ## Events
 
 `sharness` appends every event to the `events` table of its database. Give
-the owner's tool a read-only database user.
+the owner's tool a database user that can only read the `events` and
+`pap_aliases` tables.
 
 | Column | Holds |
 | --- | --- |
 | `conversation_id` | The conversation the event belongs to. |
-| `position` | The order of events. |
+| `position` | The order of events, across all conversations. |
 | `occurred_at_ms` | When the event occurred, in milliseconds since the epoch. |
 | `payload` | The rest of the event as JSON. Its `type` names the kind of event. |
 
@@ -39,7 +40,10 @@ fields.
 
 Count messages by `conversation.message-received`, because an allowed
 message is in two events. The result of a message is the next firewall event
-of its conversation.
+of its conversation. The events say what `sharness` decided, and the PAP
+Server does the delivering. In shadow mode it delivers each message whatever
+the result. With enforcement it can still refuse a request whose message
+`sharness` allowed, such as one whose Session it does not accept.
 
 A message's `sender` is the string `server` for a reply, and for a client
 message an object with `clientId` (the Session's `iss`), `userId` (its `sub`)
@@ -123,3 +127,5 @@ each direction, results, each Client Agent's activity and alerts. Give it
 `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and a new
 `GF_SECURITY_ADMIN_PASSWORD`. It is ready when `GET /api/health` reports
 `database: ok`. Sign in as `admin` and open the Social Harness dashboard.
+The dashboard counts messages and results. To show the owner one exchange,
+run the conversation query above in Grafana's Explore view.

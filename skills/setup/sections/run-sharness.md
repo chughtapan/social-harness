@@ -7,7 +7,7 @@ both on the platform the owner already uses, beside the PAP Server.
   [Social Harness repository](https://github.com/chughtapan/social-harness).
   The image listens on port `4319` and serves `POST /pap/messages`. Set
   `SHARNESS_DATABASE_URL` and a new random `SHARNESS_PAP_API_KEY`. Only the
-  proxy and the hook send it requests, so it needs no public address.
+  proxy and the PAP Server send it requests, so it needs no public address.
 - **PostgreSQL**: use the owner's own when they have one, with a database for
   Social Harness alone. `sharness` creates its tables when it starts.
 
@@ -27,9 +27,15 @@ mode needs no more. With enforcement, give it the norms the owner chose, as
   `SHARNESS_HOST`, `SHARNESS_PORT` and `SHARNESS_ADAPTERS` as the image
   above does: set them to `0.0.0.0`, `4319` and `pap`.
 
-Before you deploy a directory, run the image with `validate-config` and the
-directory. It needs no database and no variables. It prints the norms the
-directory holds, or what to fix:
+A norm with a described field needs the decision provider: without one,
+`sharness` blocks each message that includes the field. Set the
+[provider's variables](../../../docs/reference/configuration.mdx#decisionprovidervariables)
+with a key the owner gives you, and tell the owner that each message with
+such a field is sent to the provider.
+
+Before you deploy a directory, run the image above with `validate-config`
+and the directory. It needs no database and no variables. It prints the
+norms the directory holds, or what to fix:
 
 ```sh
 docker run --rm -v <directory>:/server <image> validate-config /server
@@ -46,6 +52,8 @@ docker compose up -d postgres sharness
 
 `sharness` is at `http://localhost:4319`. Add `grafana` to the command for
 the Grafana in [Show events in the owner's telemetry system](telemetry.md).
+The compose file gives `sharness` no directory: for the owner's norms, add
+the mount and `SHARNESS_DIRECTORY` to its `sharness` service.
 
 ## On Railway
 
