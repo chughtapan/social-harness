@@ -1,4 +1,4 @@
-/** @file What docs/architecture.md says of conversations, observed through the agents' MCP connections. */
+/** @file MCP clients compare their replies and event histories with the conversation model. */
 
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Record } from "effect";
@@ -25,7 +25,6 @@ const norms = new Map(
   ]),
 );
 
-/** Blocks the text `refused`, and cannot check the text `failing`. */
 const rule: FirewallRule = {
   check: (message) => {
     switch (message.content.text) {
@@ -39,7 +38,7 @@ const rule: FirewallRule = {
   },
 };
 
-/** The Server Agent and four Client Agents, of which the last three each differ from the first in one ID. */
+/** Each remaining client differs from the first in just one ID. */
 const agents = {
   server: "alice",
   first: { issuer: "app", subject: "user", agentId: "one" },
@@ -70,7 +69,6 @@ const step = fc.record({
   fields: fc.option(message, { freq: 4 }),
 });
 
-/** Every agent signed in to a server. */
 const signInAll = (server: Server) =>
   Effect.all(Record.map(agents, (owner) => server.signInAs(owner)));
 
@@ -78,7 +76,6 @@ type Server = Effect.Effect.Success<ReturnType<typeof inProcessServer>>;
 
 type Client = Exclude<Name, "server">;
 
-/** A conversation as the documentation describes it. */
 interface Conversation {
   readonly id: string;
   readonly client: Client;
@@ -87,13 +84,11 @@ interface Conversation {
   readonly active: readonly string[];
 }
 
-/** An event, and the agents that see it. */
 interface Shown {
   readonly readers: readonly Name[];
   readonly event: { readonly conversationId: string };
 }
 
-/** What the author is told, the conversation afterwards if it changes, and the events it gains. */
 interface Outcome {
   readonly reply: object;
   readonly next?: Conversation;
@@ -122,7 +117,6 @@ function outcomeOf(
     : checked(conversation, author, fields);
 }
 
-/** The outcome of a message in an open conversation of its author. */
 function checked(
   conversation: Conversation,
   author: Name,
@@ -172,7 +166,6 @@ const participantOf = (name: Name) => {
   return agent(agentId, { clientId: issuer, userId: subject });
 };
 
-/** Whether the firewall allows a message, blocks it or cannot check it. */
 function resultOf(
   author: Name,
   { norm = "", type, text }: Fields,
@@ -187,7 +180,6 @@ function resultOf(
   return mayOpen || mayClose ? "allowed" : "refused";
 }
 
-/** Sends the fields, or closes the conversation without any, and returns what the agent is told. */
 const submit = (
   author: SignedIn,
   fields: Fields | null,
@@ -260,7 +252,6 @@ it.prop(
   { fastCheck: { numRuns: 40 } },
 );
 
-/** What a reader has read by following its cursor. */
 interface Followed {
   readonly entries: readonly unknown[];
   readonly cursor?: string;

@@ -1,4 +1,4 @@
-/** @file What a field's description lets a message contain, as the decision provider judges it, and what the firewall does without a judgment. */
+/** @file Checks how the firewall handles text rules and provider failures. */
 
 import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";
@@ -45,10 +45,8 @@ const judgment = fc.record({
   percent: fc.integer({ min: 50, max: 100 }),
 });
 
-/** How a test's provider answers. The test's firewall gives it its limits. */
 type Answering = Pick<DecisionClient, "answer">;
 
-/** Checks a message with these described fields. An unavailable check gives the provider's error. */
 const check = Effect.fnUntraced(function* (
   fields: readonly FieldName[],
   provider?: Answering & { readonly timeoutMilliseconds?: number },

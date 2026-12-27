@@ -1,4 +1,4 @@
-/** @file PAP endpoints for Client Agents and for servers that already speak PAP. */
+/** @file Handles PAP requests from Client Agents and existing PAP servers. */
 import {
   AgentIdentityClient,
   chooseProtocolVersion,
@@ -76,8 +76,8 @@ const papClientAgentsEnvironment = Config.all({
 });
 
 /**
- * What the `pap-client-agents` adapter reads. It serves the PAP endpoints to Client
- * Agents itself, while the Server Agent uses MCP.
+ * The `pap-client-agents` adapter serves PAP endpoints for Client Agents
+ * while the Server Agent uses MCP.
  *
  * @category PAP variables
  */
@@ -93,8 +93,8 @@ const papEnvironment = Config.all({
 });
 
 /**
- * What the `pap` adapter reads. It serves `POST /pap/messages` and the norms
- * skill to an existing PAP server.
+ * The `pap` adapter serves `POST /pap/messages` and the norms skill for an
+ * existing PAP server.
  *
  * @category PAP variables
  */
@@ -128,7 +128,6 @@ const wellFormedString = Schema.String.pipe(
 /** The largest size of a message's text, measured in bytes of its JSON encoding. */
 const MAXIMUM_TEXT_BYTES = 32_768;
 
-/** Text must fit its JSON representation before the adapter maps it to a message. */
 const messageText = wellFormedString.pipe(
   Schema.filter(
     (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
@@ -209,7 +208,6 @@ export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   mountClientAgentEndpoints(app, endpoints);
 });
 
-/** Paths and fetch handler mounted on the server's listener. */
 interface ClientAgentEndpoints {
   readonly paths: readonly string[];
   readonly fetch: (request: Request) => ReturnType<typeof fetch>;
@@ -339,11 +337,7 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app.get(servedSkill.skillUrl, answerSkill);
 });
 
-/**
- * Serves the endpoints at their paths on the server's listener. A request
- * under them whose body the JSON parser refused gets PAP's `invalid_request`,
- * instead of the framework's HTML page.
- */
+/** Malformed JSON gets PAP's `invalid_request` instead of Express's HTML error page. */
 function mountClientAgentEndpoints(
   app: Express,
   { paths, fetch }: ClientAgentEndpoints,
@@ -378,10 +372,7 @@ function mountClientAgentEndpoints(
   app.use(refuseUnreadableBody);
 }
 
-/**
- * Creates the table of accepted requests if the database lacks it. A row
- * holds a request's key, the digest of its path and body, and its conversation.
- */
+/** The digest covers the request path and body. */
 function createMissingRequestTable(sql: SqlClient.SqlClient) {
   return sql`CREATE TABLE IF NOT EXISTS pap_requests (
     key text PRIMARY KEY,
@@ -393,7 +384,6 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 /** One lock for each request key, kept only while a post holds it or waits for it. */
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
-/** What the endpoints for Client Agents take: their configuration and the shared conversations. */
 interface EndpointsOptions {
   /** The public HTTPS URL the endpoints are served under. */
   readonly url: URL;
@@ -406,12 +396,10 @@ interface EndpointsOptions {
   readonly ca?: string;
 }
 
-/** What requests to one PAP endpoint share. */
 interface EndpointContext {
   readonly conversations: Conversations;
   /** The database that holds the accepted requests. */
   readonly sql: SqlClient.SqlClient;
-  /** The locks of the posts in progress. */
   readonly requestLocks: RequestLocks;
   /** The audience its Session JWTs name. */
   readonly identifier: string;
@@ -423,7 +411,6 @@ interface EndpointContext {
   readonly conversationsPath: string;
 }
 
-/** Answers every request, with an error response when it fails. */
 function respondToClient(context: EndpointContext, request: Request) {
   return answerClient(context, request).pipe(
     Effect.catchTags({
@@ -601,7 +588,6 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
 
 type Route = StartRoute | ConversationRoute;
 
-/** Starts a conversation. */
 interface StartRoute {
   readonly url: URL;
   readonly action: "start";
@@ -701,11 +687,7 @@ function contentOf(fields: Message["fields"]) {
   return { data: fields };
 }
 
-/**
- * Does a request once, and returns the ID of its conversation. A repeated
- * request gets the conversation of the first. Copies of one request run one at
- * a time, so each later copy finds the first.
- */
+/** Copies of one request run one at a time so retries reuse the first conversation ID. */
 const acceptPost = Effect.fn("postPapRequest")(function* (
   context: EndpointContext,
   client: AgentCard,
@@ -761,10 +743,7 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   return yield* Effect.scoped(waitThenAccept);
 });
 
-/**
- * The conversation of the request that first used the key, or nothing if none
- * has. Fails if that request was a different one.
- */
+/** An unused key has no conversation. Reusing a key with a different path or body fails. */
 function originalConversation(
   { conversations, sql }: EndpointContext,
   client: AgentCard,
@@ -796,7 +775,6 @@ function originalConversation(
   });
 }
 
-/** Does what the request asks, and returns the ID of its conversation. */
 function performPost(
   conversations: Conversations,
   client: AgentCard,
@@ -823,7 +801,6 @@ function performPost(
       );
     }
     const message = { id: post.id, sender: client, fields };
-    // An owned conversation has its ID. A start gets a new one.
     const conversationId = id ?? (yield* newConversationId);
     yield* conversations.send(conversationId, message);
     return conversationId;
@@ -858,7 +835,6 @@ function serveSkill(
   return { text, index, tasksUrl, skillsUrl, skillUrl };
 }
 
-/** The norms skill, its index and the URLs that serve them. */
 interface ServedSkill {
   readonly text: string;
   readonly index: object;

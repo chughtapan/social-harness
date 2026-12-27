@@ -1,4 +1,4 @@
-/** @file What docs/reference/configuration.mdx says of local bearer tokens. */
+/** @file Local MCP bearer token configuration and expiry. */
 import { scopedLive as it } from "@effect/vitest";
 import { verifyBearerToken } from "@modelcontextprotocol/server";
 import { Effect, FastCheck as fc, Redacted } from "effect";
@@ -9,7 +9,6 @@ afterEach(() => vi.restoreAllMocks());
 
 const token = fc.stringMatching(/^[A-Za-z0-9._~-]{1,20}$/u);
 
-/** Starts local authentication with the token of each of its two subjects. */
 const start = (
   [server, client]: readonly [string, string],
   host = "127.0.0.1",

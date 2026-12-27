@@ -1,4 +1,4 @@
-/** @file Authentication of MCP callers, by a local token or an OAuth issuer. */
+/** @file Authenticates MCP callers with local tokens or OAuth. */
 import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/client";
 import {
   type BearerAuthMiddlewareOptions,
@@ -18,8 +18,7 @@ const serverAgentEnvironment = Config.all({
 });
 
 /**
- * What the `mcp` adapter reads, with the variables of one way to
- * authenticate.
+ * Configure the Server Agent's subject and one authentication method.
  *
  * @category MCP variables
  */
@@ -38,8 +37,8 @@ const localEnvironment = Config.all({
 
 /**
  * Tokens from the environment, for a local experiment. The host is
- * `127.0.0.1` or `::1`, and the tokens expire one hour after startup. When
- * it is set, the OAuth variables are not read.
+ * `127.0.0.1` or `::1`, and the tokens expire one hour after startup. With
+ * `SHARNESS_MCP_LOCAL_TOKENS` set, the adapter ignores the OAuth variables.
  *
  * @category MCP variables
  */
@@ -81,10 +80,9 @@ const oauthConfig = Config.map(
 
 const authenticationConfig = Config.orElse(localConfig, () => oauthConfig);
 
-/** How MCP callers prove who they are. */
 type AuthenticationConfig = Config.Config.Success<typeof authenticationConfig>;
 
-/** What the `mcp` adapter reads from the environment: the Server Agent's subject and how MCP callers prove who they are. */
+/** The Server Agent's subject and the local token or OAuth settings. */
 export const mcpConfig = Config.zipWith(
   serverAgentEnvironment,
   authenticationConfig,
@@ -158,7 +156,6 @@ const localAuthentication = Effect.fn("localAuthentication")(function* (
   };
 });
 
-/** The subject of each token in `subject=token` pairs. Every token is nonempty and distinct. */
 function readLocalTokens(tokens: Redacted.Redacted) {
   const subjectByToken = new Map<string, string>();
   for (const pair of Redacted.value(tokens).split(",")) {

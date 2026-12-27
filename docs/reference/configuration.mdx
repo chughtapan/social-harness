@@ -15,7 +15,7 @@ title: Configuration
 `}`
 </pre>
 
-What every server reads.
+The server reads these settings before it starts any adapters.
 
 <div className="reference-member" id="servervariables-sharness_host">
 
@@ -37,8 +37,8 @@ The port to listen on.
 
 `SHARNESS_ADAPTERS`
 
-The adapters to serve, separated by commas: `mcp`, `pap` and
-`pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
+List adapters separated by commas. Each reads its own variables.
+`pap-client-agents` requires `mcp`.
 
 </div>
 
@@ -46,7 +46,8 @@ The adapters to serve, separated by commas: `mcp`, `pap` and
 
 `SHARNESS_DIRECTORY`
 
-Optional. The directory of norms and signatures.
+Optional. The server reads `.lisp` files from `norms` and `.json` files
+from `signatures` in this directory.
 
 </div>
 
@@ -60,7 +61,7 @@ Optional. The directory of norms and signatures.
 `}`
 </pre>
 
-Where the events are stored.
+The server stores events in PostgreSQL.
 
 <div className="reference-member" id="databasevariables-sharness_database_url">
 
@@ -120,8 +121,7 @@ Infer message types for `say` messages. Defaults to false.
 `}`
 </pre>
 
-What the `mcp` adapter reads, with the variables of one way to
-authenticate.
+Configure the Server Agent's subject and one authentication method.
 
 <div className="reference-member" id="mcpvariables-sharness_mcp_server_agent_subject">
 
@@ -140,8 +140,8 @@ The subject of the Server Agent's access token. Every other subject is a Client 
 </pre>
 
 Tokens from the environment, for a local experiment. The host is
-`127.0.0.1` or `::1`, and the tokens expire one hour after startup. When
-it is set, the OAuth variables are not read.
+`127.0.0.1` or `::1`, and the tokens expire one hour after startup. With
+`SHARNESS_MCP_LOCAL_TOKENS` set, the adapter ignores the OAuth variables.
 
 <div className="reference-member" id="mcplocalvariables-sharness_mcp_local_tokens">
 
@@ -202,8 +202,8 @@ The scope an access token must carry.
 `}`
 </pre>
 
-What the `pap-client-agents` adapter reads. It serves the PAP endpoints to Client
-Agents itself, while the Server Agent uses MCP.
+The `pap-client-agents` adapter serves PAP endpoints for Client Agents
+while the Server Agent uses MCP.
 
 <div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_url">
 
@@ -237,8 +237,8 @@ Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` o
 `}`
 </pre>
 
-What the `pap` adapter reads. It serves `POST /pap/messages` and the norms
-skill to an existing PAP server.
+The `pap` adapter serves `POST /pap/messages` and the norms skill for an
+existing PAP server.
 
 <div className="reference-member" id="papvariables-sharness_pap_api_key">
 
@@ -262,14 +262,14 @@ The key the PAP server presents as a bearer token.
 `}`
 </pre>
 
-The provider that judges the fields a norm describes. Without it, the
-server blocks a message that includes a described string, list or record field.
+Without a provider, the default firewall blocks messages that include
+a described string, list or record field.
 
 <div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_model">
 
 `SHARNESS_DECISION_PROVIDER_MODEL`
 
-The model to use at Jev, the one provider supported. Setting it turns the provider on.
+Set the model to enable Jev, the supported decision provider.
 
 </div>
 
@@ -285,7 +285,8 @@ The provider's API key.
 
 `SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`
 
-From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it.
+Choose a threshold from 0.5 to 1. The firewall blocks the message if the
+probability of any chosen option falls below it. The default is 0.8.
 
 </div>
 
@@ -293,7 +294,8 @@ From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's an
 
 `SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`
 
-Default 15000. The time all of one check's requests may take together.
+Allow this many milliseconds for a check, including retries. Use a positive
+integer. The default is 15000.
 
 </div>
 
@@ -301,6 +303,6 @@ Default 15000. The time all of one check's requests may take together.
 
 `SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`
 
-From 1 to 32, default 4. How many checks may ask the provider at once.
+Limit concurrent checks to an integer from 1 to 32. The default is 4.
 
 </div>
