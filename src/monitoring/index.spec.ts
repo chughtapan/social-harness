@@ -18,7 +18,7 @@ import {
   Schema,
 } from "effect";
 import { expect } from "vitest";
-import type { BaseEvent } from "../events.js";
+import type { BaseEvent, EventTypes } from "../events.js";
 import type { AgentCard } from "../identity.js";
 import {
   openTestDatabase,
@@ -76,7 +76,10 @@ function checked(
     ...base,
     type: "conversation.message-received",
   });
-  const delivered = { ...base, type: "conversation.message-delivered" };
+  const delivered: EventTypes["conversation.message-delivered"] = {
+    ...base,
+    type: "conversation.message-delivered",
+  };
   const events: readonly [typeof messageEvent, ...BaseEvent[]] = allowed
     ? [messageEvent, delivered]
     : [messageEvent];
@@ -97,8 +100,13 @@ function withStarts(
     const [{ conversationId, timestamp, client }] = batch;
     const isFirst = !started.has(conversationId);
     started.add(conversationId);
-    const start = { type: "conversation.started", conversationId, timestamp };
-    return isFirst ? [{ ...start, client }, ...batch] : batch;
+    const start: EventTypes["conversation.started"] = {
+      type: "conversation.started",
+      conversationId,
+      timestamp,
+      client,
+    };
+    return isFirst ? [start, ...batch] : batch;
   });
 }
 
