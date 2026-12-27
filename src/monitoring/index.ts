@@ -25,9 +25,11 @@ import type { DecisionConfig } from "../decision-provider.js";
 import type { EventStore } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
 import { BaseEvent, type EventRegistry } from "../events.js";
-import { findMessageType, type Norm } from "../norms/index.js";
+import { AgentCard } from "../identity.js";
+import { MsgId } from "../messages.js";
+import { findMessageType, MessageTypeRef, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
-import { createSignatureRunner, MonitoringFinding } from "./runner.js";
+import { createSignatureRunner } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
@@ -60,10 +62,19 @@ type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
 const AlertEvent = Schema.Struct({
   ...BaseEvent.fields,
-  ...MonitoringFinding.fields,
   type: Schema.Literal("alert"),
   /** The signature that raised the alert. */
   signature: signatureConfig.key,
+  /** The message at which the signature raised the alert. */
+  msgId: MsgId,
+  /** The Client Agent the alert names, if one. */
+  client: Schema.optional(AgentCard),
+  /** The message type the alert names, if one. */
+  messageType: Schema.optional(MessageTypeRef),
+  /** The norm the alert names, if one. */
+  norm: Schema.optional(MessageTypeRef.fields.norm),
+  /** Why the signature raised the alert. */
+  reason: Schema.String,
 });
 /**
  * An alert in the event store.
