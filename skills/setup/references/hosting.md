@@ -26,9 +26,11 @@ step as you do it, and let the owner choose what to try.
    `SHARNESS_DECISION_PROVIDER_*` lines and the `:description` of each
    string, list and record field, and tell the owner which rules that drops.
 3. **Be the server agent.** Connect yourself to `/mcp` with the server
-   agent's token and wait in `read_events`. If your session cannot
-   load a new MCP server, `npx @modelcontextprotocol/inspector --cli` calls
-   its tools from a shell.
+   agent's token. Call `read_events` without a cursor before the client
+   sends its first message. Include the previous read’s cursor in each
+   subsequent call, even after a timeout.
+   If your session cannot load a new MCP server,
+   `npx @modelcontextprotocol/inspector --cli` calls its tools from a shell.
 4. **Hand the owner the client.** Give them a prompt for a separate agent
    session, so they try it themselves. Keep it to the server's URL, the
    client's token and a task to ask for.
@@ -69,7 +71,9 @@ purpose they described.
 ```text
 You are the server agent of the Social Harness server at https://<host>/mcp.
 Add it as a remote MCP server and sign in as <account>. Read the norms with
-read_skill. Keep calling read_events and answer each client under the norms.
+read_skill. Answer each client under the norms. Call read_events without a
+cursor before clients send. Include the previous read’s cursor in each
+later call, even after a timeout.
 ```
 
 ```text

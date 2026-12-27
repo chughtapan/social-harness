@@ -25,11 +25,11 @@ import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
   ConversationEvent,
+  type ConversationReadEventsParams,
   Conversations,
   eventCursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
-  START_CURSOR,
 } from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -43,9 +43,16 @@ import { mcpAuthentication, mcpConfig } from "./authentication.js";
 
 const SKILL_URI = "skill://norms/SKILL.md";
 
-const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+const INSTRUCTIONS = `The server publishes its norms at ${SKILL_URI}, also available through read_skill. A Client Agent can start a conversation by omitting the conversation ID from send_message.
 
-const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+send_message returns a conversation ID and a cursor. The sender can pass both to read_events to read the sent message and any replies.`;
+
+const conversationFilter = {
+  conversationId: Schema.optional(ConversationId).annotations({
+    description:
+      "Without a conversation ID, the read covers all of the agent’s conversations.",
+  }),
+};
 
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
@@ -72,7 +79,7 @@ const sendInput = Schema.Struct({
     description: "A Client Agent starts a new conversation when omitted.",
   }),
   message: MessageFields.annotations({
-    description: "The fields of the Message.",
+    description: "The message content.",
   }),
 });
 
@@ -88,7 +95,7 @@ const SEND_MESSAGE = {
           "The conversation in which Social Harness accepted the message.",
       }),
       cursor: eventCursor.annotations({
-        description: "Identifies the place before the outcome of this send.",
+        description: "A read from this cursor includes the sent message.",
       }),
     }),
   ),
@@ -97,7 +104,8 @@ const SEND_MESSAGE = {
 const readInput = Schema.Struct({
   ...conversationFilter,
   cursor: Schema.optional(eventCursor).annotations({
-    description: "Omitting the cursor starts at the beginning.",
+    description:
+      "The read resumes after this cursor. Without one, the agent receives only new events.",
   }),
   wait: Schema.optional(
     Schema.Number.pipe(
@@ -105,11 +113,10 @@ const readInput = Schema.Struct({
       Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
     ),
   ).annotations({
-    description: `Maximum time in seconds to wait for an event. Omission returns immediately.`,
+    description:
+      "Maximum time in seconds to wait for an event. By default, the call returns immediately.",
   }),
 });
-
-type ReadInput = typeof readInput.Type;
 
 const readOutput = Schema.Struct({
   events: Schema.Array(
@@ -120,7 +127,7 @@ const readOutput = Schema.Struct({
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
   cursor: eventCursor.annotations({
-    description: "The place from which the next read resumes.",
+    description: "Where the next read resumes.",
   }),
   hasMore: Schema.Boolean.annotations({
     description: "Whether another matching event is available after this page.",
@@ -128,14 +135,15 @@ const readOutput = Schema.Struct({
 });
 
 const READ_EVENTS = {
-  description: "Returns a page of conversation events visible to the agent.",
+  description: "Returns messages and reports when a conversation ends.",
   inputSchema: standardSchema(readInput),
   outputSchema: standardSchema(readOutput),
   annotations: READ_ONLY,
 };
 
 const CLOSE_CONVERSATION = {
-  description: "Closes the conversation. Either participant can close it.",
+  description:
+    "Either participant can close the conversation. A closed conversation accepts no further messages.",
   inputSchema: standardSchema(conversationReference),
   outputSchema: standardSchema(conversationReference),
 };
@@ -224,7 +232,7 @@ function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
     webhookSender: nodeWebhookSender(),
   });
   events.registerEvent("org.social-harness/conversation", {
-    description: "Conversation messages and closures visible to this agent.",
+    description: "Conversation events.",
     inputSchema: standardSchema(Schema.Struct(conversationFilter)),
     payloadSchema: standardSchema(ConversationEvent),
     check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
@@ -255,7 +263,6 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
   });
 }
 
-/** A subscription without a cursor starts after the last event in the store. */
 function checkSubscription(
   principal: string | null,
   cursor: string | null,
@@ -277,7 +284,7 @@ function checkSubscription(
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   reader: Participant,
-  input: ReadInput & { readonly maxEvents?: number },
+  input: ConversationReadEventsParams,
 ) {
   const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);
@@ -301,7 +308,7 @@ function registerTools(context: ToolContext) {
     sendMessage(caller, input),
   );
   registerTool(context, "read_events", READ_EVENTS, (input) =>
-    readEventResult(caller, { ...input, cursor: input.cursor ?? START_CURSOR }),
+    readEventResult(caller, input),
   );
   registerTool(
     context,
@@ -348,7 +355,7 @@ function sendMessage(
   });
 }
 
-/** The firewall blocked the Server Agent's message. */
+/** The Server Agent receives feedback as a tool error. */
 class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
   readonly feedback: readonly string[];
 }> {}
@@ -400,7 +407,7 @@ function failedResult(error: unknown) {
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
   yield* Effect.logError("A tool call ended unexpectedly", defect);
   return errorResult(
-    "The server could not complete this call. Try again; if it keeps failing, check the server's log.",
+    "The server could not complete this call. Try again later.",
   );
 });
 

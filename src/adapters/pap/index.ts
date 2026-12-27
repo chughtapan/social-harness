@@ -566,7 +566,7 @@ function readEventPage(
       working: state.awaitingReply,
       closed: state.closed,
       events: page.entries.map(wireEvent),
-      cursor: page.cursor,
+      cursor: page.entries.at(-1)?.cursor ?? cursor,
       has_more: page.hasMore,
     } satisfies ConversationEventPage;
   });

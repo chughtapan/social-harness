@@ -34,7 +34,7 @@ it(
       };
       expect(yield* received(server, start, 1)).toMatchObject([opening]);
 
-      const { cursor } = yield* callTool(client, "read_events");
+      const cursor = yield* currentCursor(client);
       const waiting = yield* Effect.fork(
         callTool(client, "read_events", { cursor, wait: 50 }),
       );

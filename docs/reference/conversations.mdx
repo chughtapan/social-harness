@@ -42,9 +42,9 @@ the conversation even if the firewall blocks it.
 > `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 Each Client Agent sees only conversations it started. The Server Agent can
-read every conversation. For the same filter, following the returned
-cursor preserves order without gaps or duplicates. Only visible events
-advance a supplied cursor. A send cursor includes the outcome of that send.
+read every conversation. For the same reader and filter, following the returned
+cursor preserves order without gaps or duplicates. Once caught up, the cursor
+advances past hidden events so subsequent reads do not scan them again.
 
 ###### Parameters
 
@@ -172,7 +172,7 @@ Omit `conversationId` to read across all conversations visible to the participan
 | ------ | ------ | ------ |
 | <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events#conversationid) | - |
 | <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; | Reads resume strictly after this opaque cursor. Omission starts from now. |
-| <a id="property-maxevents"></a> `maxEvents?` | `number` | A subscriber may request fewer events than a full page. |
+| <a id="property-maxevents"></a> `maxEvents?` | `number` | Maximum number of visible events, up to the page limit. |
 | <a id="property-wait"></a> `wait?` | `number` | Wait up to this many seconds for the first visible event. Omit to return at once. |
 
 ***

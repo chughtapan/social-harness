@@ -171,5 +171,5 @@ reuse them.
 | <a id="property-timestamp-7"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-7"></a> `type` | `"monitoring.type-inference-run"` | - |
 | <a id="property-msgid-3"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
-| <a id="property-messagecursor"></a> `messageCursor` | `string` & \{ `stream`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | The cursor of the delivered event, because adapters can reuse a message ID. |
+| <a id="property-messagecursor"></a> `messageCursor` | [`Cursor`](/reference/storage#cursor)&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt; | The cursor of the delivered event, because adapters can reuse a message ID. |
 | <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageTypeRef`](/reference/norms#messagetyperef)[] | - |
