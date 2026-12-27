@@ -3,6 +3,7 @@
 import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";
 import {
+  Array as Arr,
   Context,
   Duration,
   Effect,
@@ -26,13 +27,17 @@ import {
 } from "./decision-provider.js";
 import {
   Firewall,
+  firewallConfig,
   firewallLayer,
-  ruleConfig,
   textRuleCheck,
 } from "./firewall.js";
 import { ConversationId, type Participant } from "./messages.js";
 import { parseMessage, parseNorm } from "./norms/index.js";
-import { ConversationMessageReceivedEvent, EventStore } from "./storage.js";
+import {
+  ConversationMessageReceivedEvent,
+  EventStore,
+  PAGE_SIZE,
+} from "./storage.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -83,7 +88,7 @@ const openFirewall = Effect.fn(function* (
   const texts = new Map(
     Object.entries(rules).map(([name, rule]) => [name, JSON.stringify(rule)]),
   );
-  const config = yield* ruleConfig(texts, new Map([["busy", ""]]));
+  const config = yield* firewallConfig(texts, new Set(["busy"]));
   const layer = firewallLayer(norms, config, yield* textRuleCheck());
   const building = Effect.provideService(Layer.build(layer), EventStore, store);
   return Context.get(yield* building, Firewall);
@@ -141,9 +146,7 @@ const check = Effect.fnUntraced(function* (
     },
   );
   const message = messageFrom(client, {
-    norm: "asked",
-    type: "ask",
-    seats: 1,
+    ...ask,
     ...Object.fromEntries(
       fields.map((name) => [name, describedFields[name].value]),
     ),
@@ -276,14 +279,14 @@ it.prop(
 
 it("runs the rule files from the lowest priority to the highest, then the norm rule and the text rule, and names the rule that blocks", () =>
   Effect.gen(function* () {
-    const limit = (limit: number) => ({
+    const atMost = (limit: number) => ({
       type: "client-message-limit",
       limit,
       windowMinutes: 1,
     });
     const firewall = yield* openFirewall(yield* openStore, {
-      "10-second": limit(1),
-      "9-first": limit(2),
+      "10-second": atMost(1),
+      "9-first": atMost(2),
     });
     const [limited, other] = [agent("one"), agent("two")];
     const broken = { ...ask, seats: "many", topic: "Thesis" };
@@ -393,7 +396,11 @@ it("blocks new Client Agents on a message type for `blockHours` after a signatur
   Effect.gen(function* () {
     const store = yield* openStore;
     const [old, recent, unseen] = [agent("old"), agent("new"), agent("unseen")];
+    const others = Arr.makeBy(PAGE_SIZE + 1, (index) =>
+      stored("conversation.started", 0, { client: agent(`other-${index}`) }),
+    );
     yield* store.append([
+      ...others,
       stored("conversation.started", 0, { client: old }),
       stored("conversation.started", 600, { client: recent }),
       stored("conversation.started", 610, { client: old }),

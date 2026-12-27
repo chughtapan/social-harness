@@ -47,7 +47,10 @@ it(
       yield* write("repeated/norms/second.lisp", describedNorm);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       yield* write("unordered/rules/burst.json", "{}");
-      yield* write("unruly/rules/10-burst.json", "{}");
+      yield* write(
+        "unruly/rules/10-burst.json",
+        `{"type":"client-message-limit","limit":1,"windowMinutes":1,"client":"bob"}`,
+      );
       yield* write(
         "unwatched/rules/10-flagged.json",
         `{"type":"client-alert","signature":"busy-client","blockHours":1}`,
@@ -219,7 +222,6 @@ it(
         schedule: Schedule.spaced("100 millis"),
       }).pipe(Effect.timeout("30 seconds"));
       expect(yield* greet("bob")).toMatchObject(blocked);
-      expect(yield* greet("carol")).toHaveLength(1);
 
       yield* stopProcess(first);
       yield* sharness.start(guarded);

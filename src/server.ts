@@ -16,9 +16,9 @@ import {
 } from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
 import {
+  firewallConfig,
   firewallEventSchemas,
   firewallLayer,
-  ruleConfig,
   textRuleCheck,
 } from "./firewall.js";
 import {
@@ -89,10 +89,10 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
     onNone: () => Effect.map(serverConfig, (config) => config.directory),
     onSome: (path) => readDirectory(resolve(path)),
   });
-  const { norms, rules } = yield* directoryConfig(directory);
+  const { norms, firewall } = yield* directoryConfig(directory);
   return {
     norms: norms.map((norm) => norm.name),
-    rules: rules.map(([name]) => name),
+    rules: [...firewall.keys()],
     signatures: [...directory.signatures.keys()],
   };
 });
@@ -100,7 +100,7 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
 /** Runs until the process stops. */
 export const serve = Effect.fn("serve")(function* () {
   const config = yield* serverConfig;
-  const { norms, decisions, rules, monitoring } = yield* directoryConfig(
+  const { norms, decisions, firewall, monitoring } = yield* directoryConfig(
     config.directory,
   );
   const textRule = yield* textRuleCheck(decisions);
@@ -108,7 +108,7 @@ export const serve = Effect.fn("serve")(function* () {
     conversationsLayer(norms),
     monitoringLayer(norms, monitoring),
   ).pipe(
-    Layer.provide(firewallLayer(norms, rules, textRule)),
+    Layer.provide(firewallLayer(norms, firewall, textRule)),
     Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
     Layer.provideMerge(databaseLayer),
   );
@@ -147,13 +147,14 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
 ) {
   const norms = yield* serverNorms(directory.norms);
   const decisions = yield* decisionConfig;
-  const rules = yield* ruleConfig(directory.rules, directory.signatures);
+  const signatureNames = new Set(directory.signatures.keys());
+  const firewall = yield* firewallConfig(directory.rules, signatureNames);
   const monitoring = yield* monitoringConfig(
     norms,
     directory.signatures,
     decisions,
   );
-  return { norms, decisions, rules, monitoring };
+  return { norms, decisions, firewall, monitoring };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {

@@ -245,6 +245,7 @@ function createMissingTable(sql: SqlClient.SqlClient) {
   )`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
+    yield* sql`CREATE INDEX IF NOT EXISTS events_type ON events ((payload ->> 'type'),position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
   });
 }

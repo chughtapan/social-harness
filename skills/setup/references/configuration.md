@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Configure the server environment, norms and monitoring signatures.
+description: Configure the server environment, norms, firewall rules and monitoring signatures.
 read_when:
   - You are running `sharness`
 ---
@@ -14,8 +14,8 @@ for required settings and defaults.
 
 The standard `OTEL_*` variables configure tracing and metrics.
 
-`sharness` refuses to start if a required variable is missing, a variable,
-norm or signature is invalid, or the port is in use. It must also reach
+`sharness` refuses to start if a required variable is missing, a variable
+or a file in its directory is invalid, or the port is in use. It must also reach
 the database and any configured OAuth issuer. Restart `sharness` after
 changing the environment or directory.
 
@@ -41,6 +41,15 @@ file `<priority>-<name>.json`, such as `10-burst.json`. The firewall runs the
 rules from the lowest priority to the highest, then checks the message
 against its norm. When a rule blocks a message, the server stores which rule
 blocked it. For `10-burst.json` it stores `10-burst`.
+
+The file names a rule type in `type`. Its other fields configure the rule:
+
+```json
+{ "type": "client-message-limit", "limit": 20, "windowMinutes": 1 }
+```
+
+A rule that reads alerts names one of the [signatures](#monitoring) in
+`signature`.
 
 ## Monitoring
 
