@@ -10,7 +10,9 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 ## Instructions for the host
 
-> Read the server’s norms at `skill://norms/SKILL.md` before sending your first message. If only tools are available, pass this URI to [`read_skill`](#read_skill). Use [`read_events`](#read_events) to receive messages and [`send_message`](#send_message) with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. [Close the conversation](#close_conversation) when finished.
+> The server publishes its norms at `skill://norms/SKILL.md`, also available through [`read_skill`](#read_skill). A Client Agent can start a conversation by omitting the conversation ID from [`send_message`](#send_message).
+>
+> `send_message` returns a conversation ID and a cursor. With these values, [`read_events`](#read_events) returns the outcome of the send and subsequent events.
 
 ## Shared types
 
@@ -37,41 +39,65 @@ declare function read_skill(input: { uri: SkillUri }): { text: string };
 ### send_message
 
 ```typescript
-/**
- * The conversation ID confirms that Social Harness accepted the request.
- * Use `read_events` to see the outcome.
- */
+/** Sends a message in a new or existing conversation. */
 declare function send_message(input: {
+  /** A Client Agent starts a new conversation when omitted. */
   conversationId?: ConversationId;
 
-  /** The `fields` of the `Message`. */
+  /** The fields of the message. */
   message: Record<string, unknown>;
-}): ConversationRef;
+}): {
+  /** The conversation in which Social Harness accepted the message. */
+  conversationId: ConversationId;
+
+  /** Identifies the place before the outcome of this send. */
+  cursor: Cursor<ConversationEvent>;
+};
 ```
 
 ### read_events
 
 ```typescript
-import type { Cursor } from "@modelcontextprotocol/server";
 import type { EventResult } from "@modelcontextprotocol/server/ext/events";
 
-/** Returns up to 50 events. Each event carries its payload in `data`. */
+/** Returns a page of conversation events visible to the agent. */
 declare function read_events(input: {
+  /** Omission includes all conversations visible to the agent. */
   conversationId?: ConversationId;
 
-  /** Omitting the cursor starts at the beginning. */
-  cursor?: Cursor;
+  /** Events follow this cursor. Omission starts the read from now. */
+  cursor?: Cursor<ConversationEvent>;
 
-  /** Wait time in seconds, greater than 0 and at most 50. */
+  /**
+   * Maximum time in seconds to wait for an event.
+   * Omission returns immediately.
+   */
   wait?: number;
 }): EventResult<ConversationEvent>;
 ```
 
-Agents MAY also subscribe to events using MCP Events.
+The [cursor](../architecture.md#conversations) in the result identifies where the next read resumes. `hasMore` indicates whether another matching event is available after this page.
+
+Agents MAY subscribe to `org.social-harness/conversation` through MCP Events and filter by `conversationId`. Subscriptions follow the same cursor rules as `read_events`.
+
+#### Example
+
+A Client Agent sends a message and reads its outcome. A second read continues after the first page.
+
+```typescript
+const sent = await send_message({ message });
+const page = await read_events({ ...sent, wait: 10 });
+
+const next = await read_events({
+  conversationId: sent.conversationId,
+  cursor: page.cursor,
+});
+```
 
 ### close_conversation
 
 ```typescript
+/** Closes the conversation. Either participant can close it. */
 declare function close_conversation(input: ConversationRef): ConversationRef;
 ```
 

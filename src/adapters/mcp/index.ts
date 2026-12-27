@@ -29,7 +29,6 @@ import {
   eventCursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
-  START_CURSOR,
 } from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -43,9 +42,15 @@ import { mcpAuthentication, mcpConfig } from "./authentication.js";
 
 const SKILL_URI = "skill://norms/SKILL.md";
 
-const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+const INSTRUCTIONS = `The server publishes its norms at ${SKILL_URI}, also available through read_skill. A Client Agent can start a conversation by omitting the conversation ID from send_message.
 
-const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+send_message returns a conversation ID and a cursor. With these values, read_events returns the outcome of the send and subsequent events.`;
+
+const conversationFilter = {
+  conversationId: Schema.optional(ConversationId).annotations({
+    description: "Omission includes all conversations visible to the agent.",
+  }),
+};
 
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
@@ -97,7 +102,8 @@ const SEND_MESSAGE = {
 const readInput = Schema.Struct({
   ...conversationFilter,
   cursor: Schema.optional(eventCursor).annotations({
-    description: "Omitting the cursor starts at the beginning.",
+    description:
+      "Events follow this opaque cursor in order. Omission starts the read from now.",
   }),
   wait: Schema.optional(
     Schema.Number.pipe(
@@ -301,7 +307,7 @@ function registerTools(context: ToolContext) {
     sendMessage(caller, input),
   );
   registerTool(context, "read_events", READ_EVENTS, (input) =>
-    readEventResult(caller, { ...input, cursor: input.cursor ?? START_CURSOR }),
+    readEventResult(caller, input),
   );
   registerTool(
     context,
