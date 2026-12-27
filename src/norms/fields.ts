@@ -1,7 +1,4 @@
-/**
- * @file The formats a string field can require, and whether the fields of a
- * message meet their JSON Schema.
- */
+/** @file Checks message content against the JSON Schema for its type. */
 
 import { Ajv, type ErrorObject } from "ajv";
 import { Record as Records } from "effect";
@@ -21,10 +18,8 @@ const DURATION_DATE_PATTERN = /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u;
 const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u;
 
 /**
- * Whether text is written in each format a string field can require, as JSON
- * Schema defines them: an RFC 3339 `date`, `time` or `date-time`, or an ISO
- * 8601 `duration`. A date must exist, so `2026-02-30` is not one. Letters are
- * upper case.
+ * String fields support RFC 3339 dates, times and date-times and ISO 8601
+ * durations. Use uppercase letters and valid calendar dates.
  */
 export const formats = {
   date: isDate,
@@ -42,7 +37,7 @@ for (const [name, isWritten] of Records.toEntries(formats)) {
   validator.addFormat(name, isWritten);
 }
 
-/** Returns each way the content of a message breaks the fields schema of its message type, in words. */
+/** Returns feedback for each field error or an empty list on success. */
 export function fieldViolations({
   header,
   content,
@@ -87,7 +82,6 @@ function isDate(text: string): boolean {
   return midnight.toISOString().startsWith(text);
 }
 
-/** Whether `text` is an ISO 8601 duration such as `P1D` or `PT30M`: a date part, then an optional time part after `T`, with at least one component. */
 function isDuration(text: string): boolean {
   // This refuses `P` and `P1DT`, which the patterns of the two parts accept.
   if (!LAST_COMPONENT_PATTERN.test(text)) {
