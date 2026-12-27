@@ -21,7 +21,7 @@ flowchart LR
 ## Actors
 
 - **Client Agent** — Starts a conversation on behalf of a **User**, the person it represents.
-- **Server Agent** — Exchanges messages with Client Agents in conversations they start.
+- **Server Agent** — Exchanges messages with Client Agents on behalf of a service.
 
 ## Agent identity
 
@@ -35,9 +35,7 @@ The Agent ID is OPTIONAL. When present, it MUST be unique within the Client ID a
 
 ## Messages
 
-Agents exchange messages within a conversation. Each [**message**](./reference/messages.mdx#message) has an identifier, a sender and structured content.
-
-Every message MUST identify a [norm](./concepts/norms.md) and a [message type](./concepts/norms.md#message-types). An adapter MAY supply these on the sender’s behalf.
+Agents exchange messages within a conversation. Each [**message**](./reference/messages.mdx#message) has an identifier, a sender and structured content. Every message MUST identify a [norm](./concepts/norms.md) and a [message type](./concepts/norms.md#message-types). An adapter MAY supply these on the sender’s behalf.
 
 ## Conversations
 
@@ -51,35 +49,8 @@ A [norm](./concepts/norms.md) describes how agents exchange messages. It specifi
 
 The [firewall](./reference/firewall.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
 
-```mermaid
-sequenceDiagram
-    participant Adapter
-    participant SH as Social Harness
-    participant Firewall
-
-    Adapter->>SH: Message
-    SH->>Firewall: Message and conversation context
-    alt Allowed
-        Firewall-->>SH: Allow
-        SH->>SH: Start, update, or end the instance
-        SH-->>Adapter: allowed
-    else Blocked
-        Firewall-->>SH: Block with feedback
-        SH-->>Adapter: blocked
-    else Check unavailable
-        Firewall--xSH: Check failed
-        SH-->>Adapter: unavailable (retry)
-    end
-```
-
 [Firewall](./concepts/firewall.md) describes what each agent sees when a message is blocked.
 
 ## Monitoring
 
 [Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. A deployment MAY define [signatures](./concepts/monitoring.md#signatures) that describe patterns of activity. Monitoring MUST raise an alert when a signature matches. Monitoring MUST NOT block messages.
-
-## Get started
-
-- [Setup](https://github.com/chughtapan/social-harness/blob/main/skills/setup/SKILL.md)
-- [PAP adapter](./adapters/pap.md)
-- [MCP adapter](./adapters/mcp.md)
