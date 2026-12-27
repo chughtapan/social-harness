@@ -21,6 +21,7 @@
         "group": "Concepts",
         "pages": [
           "concepts/norms",
+          "concepts/firewall",
           "concepts/monitoring"
         ]
       },
@@ -42,12 +43,12 @@
           {
             "group": "Monitoring",
             "pages": [
-              "reference/monitoring",
               "reference/monitoring/observations",
               "reference/monitoring/signatures"
             ]
           },
           "reference/decision-provider",
+          "reference/events",
           "reference/storage",
           "reference/configuration"
         ]

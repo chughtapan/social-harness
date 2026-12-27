@@ -46,8 +46,9 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
   type Conversations,
-  cursorSchema,
+  Cursor,
   MAXIMUM_WAIT_SECONDS,
+  START_CURSOR,
   type WithCursor,
 } from "../../conversations.js";
 import { AgentCard } from "../../identity.js";
@@ -111,7 +112,7 @@ const decodeAgentCard = Schema.decodeUnknown(AgentCard);
 
 const isIssuedConversationId = Schema.is(IssuedConversationId);
 
-const isCursor = Schema.is(cursorSchema);
+const isCursor = Schema.is(Cursor);
 
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
@@ -235,7 +236,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const run = Runtime.runPromise(runtime);
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
-    const publishedSkill = publishSkill(skill, rootUrl);
+    const servedSkill = serveSkill(skill, rootUrl);
     const context: EndpointContext = {
       conversations,
       sql,
@@ -243,11 +244,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       identifier,
       resolveClient: clientResolver(options),
       replayCache: new MemoryReplayCache(),
-      publishedSkill,
+      servedSkill,
       publicOrigin: url.origin,
       conversationsPath,
     };
-    const skillPaths = [publishedSkill.tasksUrl, publishedSkill.skillsUrl].map(
+    const skillPaths = [servedSkill.tasksUrl, servedSkill.skillsUrl].map(
       (skillUrl) => new URL(skillUrl).pathname,
     );
     const endpoints: ClientAgentEndpoints = {
@@ -324,18 +325,18 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app.post("/pap/conversations", requireKey, readBody, (request, response) =>
     run(respondToAlias(aliases, request, response)),
   );
-  const publishedSkill = publishSkill(skill, "/pap");
+  const servedSkill = serveSkill(skill, "/pap");
   const answer = toNodeHandler({
     fetch: ({ method, url }) => {
       const { pathname } = new URL(url);
-      const found = answerSkillRequest(publishedSkill, method, pathname);
+      const found = answerSkillRequest(servedSkill, method, pathname);
       return Promise.resolve(found ?? new Response(null, { status: 404 }));
     },
   });
   const answerSkill: RequestHandler = (request, response) =>
     answer(request, response);
-  app.get(publishedSkill.tasksUrl, requireKey, answerSkill);
-  app.get(publishedSkill.skillUrl, answerSkill);
+  app.get(servedSkill.tasksUrl, requireKey, answerSkill);
+  app.get(servedSkill.skillUrl, answerSkill);
 });
 
 /**
@@ -416,7 +417,7 @@ interface EndpointContext {
   readonly identifier: string;
   readonly resolveClient: ResolveClient;
   readonly replayCache: MemoryReplayCache;
-  readonly publishedSkill: PublishedSkill;
+  readonly servedSkill: ServedSkill;
   /** The origin that clients address, whatever host the request reached. */
   readonly publicOrigin: string;
   readonly conversationsPath: string;
@@ -439,11 +440,11 @@ const answerClient = Effect.fn("papRequest")(function* (
   context: EndpointContext,
   request: Request,
 ) {
-  const { conversations, publishedSkill } = context;
+  const { conversations, servedSkill } = context;
   const requestUrl = new URL(request.url);
   const publicTarget = context.publicOrigin + requestUrl.pathname;
   const skillResponse = answerSkillRequest(
-    publishedSkill,
+    servedSkill,
     request.method,
     publicTarget,
   );
@@ -560,7 +561,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   const { id, action, url } = route;
   const { cursor, wait } = yield* readQuery(url.searchParams);
   const returnsEvents = action === "events" || wait > 0;
-  if (returnsEvents && cursor !== "0") {
+  if (returnsEvents && cursor !== START_CURSOR) {
     if (id === undefined) {
       return yield* invalidCursor();
     }
@@ -616,7 +617,7 @@ interface ConversationRoute {
 
 function readQuery(searchParams: URLSearchParams) {
   return Effect.gen(function* () {
-    const cursor = searchParams.get("cursor") ?? "0";
+    const cursor = searchParams.get("cursor") ?? START_CURSOR;
     const seconds = searchParams.get("wait") ?? "0";
     if (!isCursor(cursor)) {
       return yield* invalidCursor();
@@ -634,16 +635,15 @@ function requireVisibleCursor(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: string,
+  cursor: Cursor,
 ) {
   return Effect.gen(function* () {
-    const precedingCursor = String(BigInt(cursor) - 1n);
+    const precedingCursor = Cursor.make(String(BigInt(cursor) - 1n));
     const page = yield* conversations.readEvents(client, {
       conversationId,
       cursor: precedingCursor,
     });
-    const [event] = page.entries;
-    if (event?.cursor !== cursor) {
+    if (!page.entries.some((event) => event.cursor === cursor)) {
       return yield* invalidCursor();
     }
   });
@@ -653,7 +653,7 @@ function readEventPage(
   conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: string,
+  cursor: Cursor,
   wait: number,
 ) {
   return Effect.gen(function* () {
@@ -688,7 +688,7 @@ function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
   const role = sender === "server" ? "company" : "user";
   return {
     ...common,
-    type: event.type,
+    type: "message",
     message: { id, role, author: { type: "agent" }, ...contentOf(fields) },
   };
 }
@@ -845,10 +845,10 @@ function fieldsOf({ text, data }: MessageContent) {
  * Advertise the same norms skill as MCP. `rootUrl` is a URL, or a path for a
  * skill whose `url` is relative to the tasks endpoint that lists it.
  */
-function publishSkill(
+function serveSkill(
   { name, description, text }: NormsSkill,
   rootUrl: string,
-): PublishedSkill {
+): ServedSkill {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
   const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
@@ -859,7 +859,7 @@ function publishSkill(
 }
 
 /** The norms skill, its index and the URLs that serve them. */
-interface PublishedSkill {
+interface ServedSkill {
   readonly text: string;
   readonly index: object;
   readonly tasksUrl: string;
@@ -870,7 +870,7 @@ interface PublishedSkill {
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */
 function answerSkillRequest(
-  { text, index, tasksUrl, skillUrl }: PublishedSkill,
+  { text, index, tasksUrl, skillUrl }: ServedSkill,
   method: string,
   target: string,
 ) {

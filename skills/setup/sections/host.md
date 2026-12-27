@@ -1,7 +1,7 @@
 # Host a Server Agent
 
 A Social Harness server connects one **Server Agent** to many **Client
-Agents**. Each Client Agent talks only to the Server Agent. The server publishes
+Agents**. Each Client Agent talks only to the Server Agent. The server has
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 

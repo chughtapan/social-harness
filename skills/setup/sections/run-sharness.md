@@ -16,7 +16,7 @@ both on the platform the owner already uses, beside the PAP Server.
 
 With no norms of the owner's, `sharness` allows every text message, which is
 all shadow mode needs. With enforcement, give it the norms the owner chose,
-as [Publishing norms](norms.md#publishing-norms) says. The
+as [Norm files](norms.md#norm-files) says. The
 [skill Dockerfile](../Dockerfile) builds an image with the directory in it.
 With the image above, mount the directory and name it in
 `SHARNESS_DIRECTORY`.

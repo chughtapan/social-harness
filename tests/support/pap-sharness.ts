@@ -11,14 +11,16 @@ import {
   mountServerEndpoint,
   storedAliases,
 } from "../../src/adapters/pap/index.js";
-import { isFirewallEvent } from "../../src/firewall.js";
 import {
   inProcessServer,
   type InProcessServerOptions,
 } from "./in-process-server.js";
 import { listening, sendToPort } from "./pap-server.js";
 
-/** The text of the one norm the server publishes unless a test names others. */
+/** The events that hold the result of a message's check. */
+const FIREWALL_EVENTS = { "firewall.allowed": {}, "firewall.blocked": {} };
+
+/** The text of the one norm the server has unless a test names others. */
 const BOOKING = `(norm booking :description "Ask for a day.")
 (message ask :sender either
   (field day :type string)
@@ -27,7 +29,7 @@ const BOOKING = `(norm booking :description "Ask for a day.")
 /**
  * The `pap` adapter of a server whose key is `apiKey`, as a send that reaches
  * it whatever host the request names, and the text of the norms skill it
- * publishes. `exchanged` waits until the server has checked `count` messages,
+ * serves. `exchanged` waits until the server has checked `count` messages,
  * then returns every message it has checked, in the order of the checks, with
  * its conversation and its result.
  */
@@ -51,12 +53,20 @@ export const papSharness = Effect.fn("papSharness")(function* (
   yield* Effect.withConfigProvider(mounting, ConfigProvider.fromMap(settings));
   const port = yield* listening(app);
   const checked = Effect.gen(function* () {
-    const { entries } = yield* store.readPage();
-    return entries.flatMap((event) => {
-      const { conversationId, messageEvent } = event;
-      return isFirewallEvent(event) && messageEvent !== undefined
-        ? [{ conversationId, ...messageEvent.message, result: event.type }]
-        : [];
+    let page = yield* store.readPage({ filter: FIREWALL_EVENTS });
+    let events = page.entries;
+    while (page.hasMore) {
+      page = yield* store.readPage({
+        filter: FIREWALL_EVENTS,
+        cursor: page.cursor,
+      });
+      events = [...events, ...page.entries];
+    }
+    return events.flatMap(({ conversationId, messageEvent, type }) => {
+      const result = type === "firewall.allowed" ? "allowed" : "blocked";
+      return messageEvent === undefined
+        ? []
+        : [{ conversationId, ...messageEvent.message, result }];
     });
   }).pipe(Effect.orDie);
   const exchanged = Effect.fn("papSharness.exchanged")(function* (

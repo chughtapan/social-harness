@@ -1,6 +1,6 @@
 ---
 title: Norms
-description: Message types, field constraints, instances and facts in a published norm.
+description: Message types, field constraints, instances and facts in a norm.
 read_when:
   - You are defining a norm
   - You need a complete booking example
@@ -10,17 +10,18 @@ read_when:
 
 | Field | Meaning |
 | --- | --- |
-| `name` | Identifies the norm. The name MUST be unique among the server’s published norms. |
+| `name` | Identifies the norm. The name MUST be unique among the server’s norms. |
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match the `name` of one of its `messageTypes`.
+In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
 
 ## Message types
 
 | Field | Meaning |
 | --- | --- |
 | `name` | Identifies the message type. The name MUST be unique within the norm. |
+| `comment` | What the norm’s comments say about the message type. |
 | `sender` | Which agent may send the message: `client`, `server` or `either`. |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
 | `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
@@ -115,7 +116,7 @@ The Client Agent requests a meeting, and the Server Agent offers one to three ti
 
 In this Lisp shorthand, `message` declares a message type and `:sender` names its sender. Each message requires exactly the content fields shown. `?slot` is the message’s `slot` field, `?sender` and `?recipient` are its two agents, and `offered` is a fact.
 
-A fact set without a value is `true`. For a `list` field, `:format` applies to each item in the array.
+A fact set without a value is `true`. For a `list` field, `:format` applies to each item in the array. A `;` comment inside a `message`, or between it and the declaration before it, is part of its `comment`.
 
 ```lisp
 (norm booking
@@ -145,6 +146,7 @@ A fact set without a value is `true`. For a `list` field, `:format` applies to e
   (effect
     (end-instance)))
 
+; Decline when no offered slot suits you, or when you have none to offer.
 (message decline
   :sender either
   (effect

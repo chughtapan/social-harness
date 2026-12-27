@@ -263,14 +263,14 @@ function checkedBy({ sql }: Sharness, count: number) {
     SELECT result.conversation_id AS "conversationId",
       sent.payload -> 'message' -> 'sender' AS "sender",
       sent.payload -> 'message' -> 'fields' AS "fields",
-      result.payload ->> 'type' AS "result",
+      split_part(result.payload ->> 'type', '.', 2) AS "result",
       result.payload -> 'feedback' AS "feedback"
     FROM events result
     JOIN events sent
       ON sent.conversation_id = result.conversation_id
-      AND sent.payload ->> 'type' = 'message'
+      AND sent.payload ->> 'type' = 'conversation.message-received'
       AND sent.payload -> 'message' ->> 'id' = result.payload ->> 'msgId'
-    WHERE result.payload ->> 'type' IN ('allowed', 'blocked')
+    WHERE result.payload ->> 'type' IN ('firewall.allowed', 'firewall.blocked')
     ORDER BY result.position`.pipe(
     Effect.filterOrFail((rows) => rows.length >= count),
     Effect.retry(Schedule.spaced("50 millis")),

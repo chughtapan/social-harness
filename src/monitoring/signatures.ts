@@ -5,7 +5,6 @@
  */
 
 import { Schema } from "effect";
-import type { MonitoringConditions, MonitoringSignature } from "./runner.js";
 import { MessageTypeRef } from "../norms/index.js";
 import {
   createClientCount,
@@ -14,22 +13,16 @@ import {
   createScore,
   type MonitoringAggregate,
 } from "./aggregates.js";
+import {
+  MonitoringAlertEvent,
+  type MonitoringConditions,
+  type MonitoringSignature,
+} from "./runner.js";
 
 /** The share of instances an abuser is assumed to abandon. */
 const ABUSER_ABANDONMENT = 0.8;
 /** The score at which the random walk is 99% sure of an abuser, at a 5% chance of a false one. */
 const ABUSER_SCORE = Math.log(0.99 / 0.05);
-
-const SignatureName = Schema.NonEmptyTrimmedString.pipe(
-  Schema.brand("SignatureName"),
-);
-
-/**
- * The name a deployment assigns to a signature.
- *
- * @category Alert event
- */
-export type SignatureName = typeof SignatureName.Type;
 
 const threshold = Schema.Int.pipe(Schema.positive());
 
@@ -272,11 +265,11 @@ const SIGNATURE_TYPES = [
 /** Each signature under the name its alerts carry. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes its signature files with this schema.
 export const signatureConfig = Schema.Record({
-  key: SignatureName,
+  key: MonitoringAlertEvent.fields.signature,
   value: Schema.Union(...SIGNATURE_TYPES),
 });
 
 /** The decoded signatures of a deployment, each under its name. */
 export type SignatureConfig = Readonly<
-  Record<SignatureName, MonitoringSignature>
+  Record<MonitoringAlertEvent["signature"], MonitoringSignature>
 >;

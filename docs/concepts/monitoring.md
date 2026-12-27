@@ -10,7 +10,7 @@ Monitoring makes **observations** of each message. A **signature** counts the ob
 
 ## Observations
 
-An [observation](../reference/monitoring/observations.mdx) is one thing monitoring saw at a message, such as a Client Agent starting a conversation. Its feature says what kind it is.
+An [observation](../reference/monitoring/observations.mdx) is one thing monitoring saw at an event, such as a Client Agent starting a conversation. Its feature says what kind it is.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
@@ -22,10 +22,10 @@ Each deployment decides which [signatures](../reference/monitoring/signatures.md
 
 ## Alerts
 
-Monitoring MUST append one [`AlertEvent`](../reference/monitoring.mdx#alertevent) for each alert a signature raises. The alert includes:
+Monitoring MUST append one [`MonitoringAlertEvent`](../reference/events.mdx#monitoringalertevent) for each alert a signature raises. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
-- `conversationId` and `msgId`: The conversation and message.
+- `conversationId` and `msgId`: The conversation, and the message if the alert was raised at one.
 - `signature`: The name the deployment gave the signature.
 - `reason`: The reason for the alert.
 - `client`, `messageType` and `norm`: The Client Agent, message type or norm it concerns, if any.
@@ -34,7 +34,7 @@ For example, a signature named `client-requests` raises an alert about one Clien
 
 ```json
 {
-  "type": "alert",
+  "type": "monitoring.alert",
   "timestamp": 1795528800000,
   "conversationId": "conversation-42",
   "msgId": "message-7",

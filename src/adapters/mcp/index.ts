@@ -26,9 +26,10 @@ import {
   ConversationError,
   ConversationEvent,
   type Conversations,
-  cursorSchema,
+  Cursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
+  START_CURSOR,
 } from "../../conversations.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -84,7 +85,7 @@ const SEND_MESSAGE = {
 
 const readInput = Schema.Struct({
   ...conversationFilter,
-  cursor: Schema.optional(cursorSchema).annotations({
+  cursor: Schema.optional(Cursor).annotations({
     description: "Omitting the cursor starts at the beginning.",
   }),
   wait: Schema.optional(
@@ -107,7 +108,7 @@ const readOutput = Schema.Struct({
       data: ConversationEvent,
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
-  cursor: cursorSchema,
+  cursor: Cursor,
   hasMore: Schema.Boolean,
 });
 
@@ -132,7 +133,7 @@ const CONVERSATION_ERRORS = {
 
 /**
  * The application that serves MCP at `/mcp` behind the configured verifier,
- * and publishes issuer metadata when available.
+ * and serves issuer metadata when available.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
   { host, port, skill }: McpAppConfig,
@@ -267,13 +268,14 @@ function checkSubscription(
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
     if (cursor === null) {
-      const latest = yield* conversations.lastCursor;
-      return { events: [], cursor: latest, hasMore: false };
+      const lastCursor = yield* conversations.lastCursor;
+      return { events: [], cursor: lastCursor, hasMore: false };
     }
+    const startCursor = yield* Schema.decode(Cursor)(cursor);
     return yield* readEventResult(
       conversations,
       subscriber,
-      { conversationId, cursor },
+      { conversationId, cursor: startCursor },
       maxEvents,
     );
   });
@@ -296,7 +298,9 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
   });
   return {
     events,
-    cursor: cut ? (kept.at(-1)?.cursor ?? input.cursor ?? "0") : page.cursor,
+    cursor: cut
+      ? (kept.at(-1)?.cursor ?? input.cursor ?? START_CURSOR)
+      : page.cursor,
     hasMore: cut || page.hasMore,
   } satisfies EventResult<ConversationEvent>;
 });

@@ -22,12 +22,29 @@ import {
   mountServerEndpoint,
   storedAliases,
 } from "./adapters/pap/index.js";
-import { type Conversations, createConversations } from "./conversations.js";
-import { createEventStore, type EventStore } from "./database.js";
+import {
+  type Conversations,
+  createConversations,
+  registerConversationEvents,
+} from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
-import { type FirewallRule, textRuleCheck } from "./firewall.js";
-import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
+import { createEventRegistry } from "./events.js";
+import {
+  type FirewallRule,
+  registerFirewallEvents,
+  textRuleCheck,
+} from "./firewall.js";
+import {
+  monitoringConfig,
+  registerMonitoringEvents,
+  startMonitoring,
+} from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
+import {
+  createEventStore,
+  type EventStore,
+  registerStoreEvents,
+} from "./storage.js";
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
 interface Directory {
@@ -133,8 +150,14 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
   const { norms, decisions, monitoring } = yield* directoryConfig(directory);
 
+  const registry = createEventRegistry();
+  yield* registerStoreEvents(registry);
+  yield* registerConversationEvents(registry);
+  yield* registerFirewallEvents(registry);
+  yield* registerMonitoringEvents(registry);
+
   const database = yield* Layer.build(options.database);
-  const store = yield* Effect.provide(createEventStore(), database);
+  const store = yield* Effect.provide(createEventStore(registry), database);
   const rules = options.rules ?? [yield* textRuleCheck(decisions)];
   const conversations = yield* createConversations(store, norms, rules);
   const skill = normsSkill(norms);
@@ -173,7 +196,7 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
-  /** The norms skill the adapters publish. */
+  /** The norms skill the adapters serve. */
   readonly skill: NormsSkill;
   /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */
   readonly monitoring?: Effect.Effect.Success<
@@ -184,7 +207,7 @@ interface Server {
 /**
  * Reads the text of each norm file in `norms` and each signature file in
  * `signatures` by its name, and the revision in `REVISION`, which whoever
- * publishes the directory writes.
+ * deploys the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;

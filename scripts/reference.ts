@@ -16,13 +16,18 @@ import ts from "typescript";
 const PAGES = {
   Identity: ["Agent identity"],
   Messages: ["Messages"],
-  Conversations: ["Conversation events", "Conversation operations"],
+  Conversations: ["Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects", "Instances"],
-  Firewall: ["Firewall rules", "Firewall events"],
-  Monitoring: ["Alert event"],
+  Firewall: ["Firewall rules"],
   "Monitoring/Observations": ["Observations"],
   "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
+  Events: [
+    "Events",
+    "Conversation events",
+    "Firewall events",
+    "Monitoring events",
+  ],
   Storage: ["Event store"],
   Configuration: [
     "Server variables",

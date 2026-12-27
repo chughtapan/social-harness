@@ -55,12 +55,22 @@
       "reason": "The checks that hold messages to the norms, and the decisions they reach"
     },
     {
-      "name": "database",
+      "name": "events",
       "roots": [
-        "src/database.ts"
+        "src/events.ts"
       ],
       "entrypoints": [
-        "src/database.ts"
+        "src/events.ts"
+      ],
+      "reason": "Components register and look up event schemas here, so that a reader imports no writer"
+    },
+    {
+      "name": "storage",
+      "roots": [
+        "src/storage.ts"
+      ],
+      "entrypoints": [
+        "src/storage.ts"
       ],
       "reason": "Append and read events in a shared PostgreSQL table"
     },
@@ -93,7 +103,7 @@
       "entrypoints": [
         "src/norms/index.ts"
       ],
-      "reason": "Published norms, their message types and instance transitions"
+      "reason": "Norms, their message types and instance transitions"
     },
     {
       "name": "monitoring",
@@ -139,7 +149,7 @@
       "reason": "Norm definitions and transitions are independent of the protocol adapters"
     }
   ],
-  "maxFolderChildren": 12,
+  "maxFolderChildren": 20,
   "maxPublicExports": 25,
   "disabledRules": [
     {

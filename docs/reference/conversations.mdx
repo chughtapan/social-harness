@@ -2,136 +2,38 @@
 title: Conversations
 ---
 
-## Conversation events
-
-### `ConversationClosedEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationClosedEvent</span>` {`
-`  readonly type: "closed";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
-`}`
-</pre>
-
-<div className="reference-member" id="conversationclosedevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
+## Conversation operations
 
 ### `ConversationEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  =  `[`ConversationClosedEvent`](/reference/conversations#conversationclosedevent)`  |  `[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`;`
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  = { readonly type: "message"; readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly message: `[`Message`](/reference/messages#message)`; } | { readonly type: "closed"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; };`
 </pre>
 
 A message in a conversation, or the event that closes it.
-
-### `BaseEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">BaseEvent</span>` {`
-`  readonly type: string;`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#baseevent-timestamp)`: number;`
-`}`
-</pre>
-
-Shared by every event in the append-only store.
-
-<div className="reference-member" id="baseevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-### `ConversationMessageEvent`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageEvent</span>` {`
-`  readonly type: "message";`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#conversationmessageevent-timestamp)`: number;`
-`   readonly message:  `[`Message`](/reference/messages#message)`;`
-`}`
-</pre>
-
-A stored message, including one the firewall blocked.
-
-<div className="reference-member" id="conversationmessageevent-timestamp">
-
-`timestamp`
-
-Unix milliseconds when the event occurred.
-
-</div>
-
-### `WithCursor`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: string };`
-</pre>
-
-An event with the cursor that resumes after it.
-
-### `Page`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
-`  entries: readonly T[];`
-`  `[`cursor`](#page-cursor)`: string;`
-`  hasMore: boolean;`
-`}`
-</pre>
-
-The cursor resumes after the last entry, including at the end of the list.
-
-<div className="reference-member" id="page-cursor">
-
-`cursor`
-
-Pass to the next read to continue after these entries.
-
-</div>
-
-### `ConversationId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
-</pre>
-
-Identifies a conversation. Social Harness makes it, except for a PAP server
-that uses `POST /pap/messages`, which supplies its own.
-
-## Conversation operations
 
 ### `Conversations`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">Conversations</span>` {`
 `   readonly  `[`send`](#conversations-send)`: (`
-`     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
+`     conversationId:  `[`ConversationId`](/reference/events#conversationid)`,`
 `     message:  `[`Message`](/reference/messages#message)`,`
 `  ) => Effect.Effect<`[`SendResult`](/reference/conversations#sendresult)`, `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`readEvents`](#conversations-readevents)`: (`
 `     reader:  `[`Participant`](/reference/messages#participant)`,`
 `     params?:  `[`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)`,`
 `  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
+`    `[`Page`](/reference/storage#page)`<`[`WithCursor`](/reference/storage#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
 `  readonly close: (`
-`     conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`,`
+`     conversationId:  `[`ConversationId`](/reference/events#conversationid)`,`
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
-`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
+`   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<`[`Cursor`](/reference/storage#cursor)`, SqlError.SqlError>;`
 `  readonly state: (`
-`     id:  `[`ConversationId`](/reference/conversations#conversationid)`,`
+`     id:  `[`ConversationId`](/reference/events#conversationid)`,`
 `  ) => Effect.Effect<`
 `    `[`ConversationState`](/reference/conversations#conversationstate)`,`
 `    SqlError.SqlError | ParseResult.ParseError`
@@ -215,8 +117,8 @@ check could not be completed. The sender can retry an unavailable check.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">ConversationReadEventsParams</span>` {`
-`   readonly conversationId?:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: string;`
+`   readonly conversationId?:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`cursor`](#conversationreadeventsparams-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
 `   readonly  `[`wait`](#conversationreadeventsparams-wait)`?: number;`
 `}`
 </pre>
@@ -247,7 +149,7 @@ The seconds to wait for a first visible event. Omit to return at once.
 `   readonly  `[`awaitingReply`](#conversationstate-awaitingreply)`: boolean;`
 `  readonly closed: boolean;`
 `   readonly  `[`activeInstances`](#conversationstate-activeinstances)`: ReadonlyMap<string, `[`Instance`](/reference/norms#instance)`>;`
-`   readonly  `[`cursor`](#conversationstate-cursor)`?: string;`
+`   readonly  `[`cursor`](#conversationstate-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
 `}`
 </pre>
 
@@ -263,7 +165,7 @@ The Client Agent that started the conversation.
 
 `awaitingReply`
 
-Whether the last allowed message is the Client Agent’s.
+Whether the last delivered message is the Client Agent’s.
 
 </div>
 
@@ -279,6 +181,6 @@ The instance under way for each norm, by the norm's name.
 
 `cursor`
 
-The last event this state includes.
+The cursor of the last event this state includes.
 
 </div>

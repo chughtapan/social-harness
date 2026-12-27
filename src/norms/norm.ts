@@ -73,6 +73,8 @@ export interface Norm {
 export interface MessageType {
   /** Identifies the message type within its norm. */
   readonly name: MessageTypeName;
+  /** What the comments in the text of the norm say about the message type, one comment to a line. */
+  readonly comment?: string;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
   /** How many messages of this type an instance permits. A message type that starts an instance has no limit. */

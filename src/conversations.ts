@@ -14,28 +14,15 @@ import {
   type ParseResult,
   RcMap,
   Schema,
+  Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentCard } from "./identity.js";
-import {
-  BaseEvent,
-  ConversationMessageEvent,
-  type EventStore,
-  type Page,
-  PAGE_SIZE,
-  type StoredEvent,
-  type WithCursor,
-} from "./database.js";
-import {
-  firewall,
-  type FirewallBlockedEvent,
-  type FirewallEvent,
-  type FirewallRule,
-  isFirewallEvent,
-} from "./firewall.js";
+import { BaseEvent, type EventRegistry } from "./events.js";
+import { firewall, type FirewallRule } from "./firewall.js";
+import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
-  type Message,
+  Message,
   MsgId,
   type Participant,
 } from "./messages.js";
@@ -46,9 +33,19 @@ import {
   say,
   updateInstance,
 } from "./norms/index.js";
+import {
+  ConversationMessageReceivedEvent,
+  type Cursor,
+  type EventStore,
+  type Page,
+  PAGE_SIZE,
+  START_CURSOR,
+  type StoredEvent,
+  type WithCursor,
+} from "./storage.js";
 
 /** The parts of the read contract: a cursor, a page of entries and its size. */
-export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
+export { Cursor, PAGE_SIZE, START_CURSOR, type WithCursor } from "./storage.js";
 
 /**
  * The longest a read may wait for something new. Clients and proxies commonly
@@ -62,30 +59,68 @@ const EMPTY_CONVERSATION: ConversationState = {
   activeInstances: new Map(),
 };
 
+const ConversationStartedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("conversation.started"),
+  /** The Client Agent that started the conversation. */
+  client: AgentCard,
+});
+/**
+ * A Client Agent started a conversation, whether or not its first message
+ * was allowed.
+ *
+ * @category Conversation events
+ */
+type ConversationStartedEvent = typeof ConversationStartedEvent.Type;
+
+const ConversationMessageDeliveredEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("conversation.message-delivered"),
+  message: Message,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
+});
+/**
+ * The firewall allowed a message, so its recipient can read it.
+ *
+ * @category Conversation events
+ */
+type ConversationMessageDeliveredEvent =
+  typeof ConversationMessageDeliveredEvent.Type;
+
 const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("closed"),
+  type: Schema.Literal("conversation.closed"),
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
 });
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 
+declare module "./events.js" {
+  interface EventTypes {
+    readonly "conversation.started": ConversationStartedEvent;
+    readonly "conversation.message-delivered": ConversationMessageDeliveredEvent;
+    readonly "conversation.closed": ConversationClosedEvent;
+  }
+}
+
 /** The schema of events visible to an agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
 export const ConversationEvent = Schema.Union(
-  ConversationMessageEvent,
-  ConversationClosedEvent,
+  Schema.Struct({
+    ...BaseEvent.fields,
+    type: Schema.Literal("message"),
+    message: Message,
+  }),
+  Schema.Struct({ ...BaseEvent.fields, type: Schema.Literal("closed") }),
 );
 /**
  * A message in a conversation, or the event that closes it.
  *
- * @category Conversation events
+ * @category Conversation operations
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
-
-/** A closed event ends the conversation for both participants. */
-const isClosedEvent = Schema.is(ConversationClosedEvent);
-
-const isMessage = Schema.is(ConversationMessageEvent);
 
 /**
  * The shared conversation operations used by both adapters.
@@ -118,7 +153,7 @@ export interface Conversations {
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
   /** The cursor of the last event in the store. */
-  readonly lastCursor: Effect.Effect<string, SqlError.SqlError>;
+  readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
   readonly state: (
     id: ConversationId,
   ) => Effect.Effect<
@@ -126,6 +161,18 @@ export interface Conversations {
     SqlError.SqlError | ParseResult.ParseError
   >;
 }
+
+/** Registers the events of a conversation. */
+export const registerConversationEvents = Effect.fn(
+  "registerConversationEvents",
+)(function* (registry: EventRegistry) {
+  yield* registry.register("conversation.started", ConversationStartedEvent);
+  yield* registry.register(
+    "conversation.message-delivered",
+    ConversationMessageDeliveredEvent,
+  );
+  yield* registry.register("conversation.closed", ConversationClosedEvent);
+});
 
 /** The shared conversation operations used by both adapters. */
 export const createConversations = Effect.fn("createConversations")(function* (
@@ -145,7 +192,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
   const context: ConversationsContext = {
     store,
     norms,
-    serverFirewall: firewall(rules),
+    serverFirewall: firewall(norms, rules),
     cache,
     locks,
   };
@@ -154,7 +201,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
       withConversationLock(locks, id, send(context, id, message)),
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
-    readEvents: (reader, params) => readEvents(context, reader, params),
+    readEvents: (reader, params) => readEvents(store, reader, params),
     lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
@@ -198,7 +245,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 interface ConversationReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
-  readonly cursor?: string;
+  readonly cursor?: Cursor;
   /** The seconds to wait for a first visible event. Omit to return at once. */
   readonly wait?: number;
 }
@@ -207,20 +254,20 @@ interface ConversationReadEventsParams {
 interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
-  /** Whether the last allowed message is the Client Agent’s. */
+  /** Whether the last delivered message is the Client Agent’s. */
   readonly awaitingReply: boolean;
   readonly closed: boolean;
   /** The instance under way for each norm, by the norm's name. */
   readonly activeInstances: ReadonlyMap<string, Instance>;
-  /** The last event this state includes. */
-  readonly cursor?: string;
+  /** The cursor of the last event this state includes. */
+  readonly cursor?: Cursor;
 }
 
 /** What one server's conversation operations share. */
 interface ConversationsContext {
   readonly store: EventStore;
   readonly norms: readonly Norm[];
-  readonly serverFirewall: FirewallRule;
+  readonly serverFirewall: ReturnType<typeof firewall>;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
   /** The locks of the sends and closes in progress. */
@@ -230,7 +277,7 @@ interface ConversationsContext {
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
-/** Runs the operation while no other runs on the conversation. Sends and closes on one conversation run one at a time. */
+/** Runs the operation while no other runs on the conversation. */
 function withConversationLock<A, E, R>(
   locks: ConversationLocks,
   id: ConversationId,
@@ -244,11 +291,9 @@ function withConversationLock<A, E, R>(
 }
 
 /**
- * Saves the message event when the message arrives, checks the message
- * against its conversation as stored, and saves the result event. A message
- * that does not parse is blocked without asking the firewall. A message whose
- * check cannot be completed stays stored without a result. The next load
- * applies an allowed message to its norm instance.
+ * Saves the message event, checks the message, and saves the firewall event
+ * and, if allowed, the delivered event. A message whose check cannot be
+ * completed gets no firewall event.
  */
 const send = Effect.fn("send")(function* (
   context: ConversationsContext,
@@ -266,88 +311,84 @@ const send = Effect.fn("send")(function* (
   }
 
   const arrivedAt = yield* Clock.currentTimeMillis;
-  const messageEvent: ConversationMessageEvent = {
-    type: "message",
+  const messageEvent = ConversationMessageReceivedEvent.make({
+    type: "conversation.message-received",
     conversationId,
     timestamp: arrivedAt,
     message,
-  };
-  yield* context.store.append([messageEvent]);
-
-  const parsed = parseMessage(context.norms, messageEvent);
-  const result = yield* Either.match(parsed, {
-    onLeft: (feedback) =>
-      Effect.succeed<SendResult>({ type: "blocked", feedback: [feedback] }),
-    onRight: (parsedMessage) => {
-      const firewallContext = {
-        client,
-        instance: conversation.activeInstances.get(
-          parsedMessage.header.norm.name,
-        ),
-        activeInstances: [...conversation.activeInstances.values()],
-      };
-      const checking: Effect.Effect<SendResult, unknown> =
-        context.serverFirewall.check(parsedMessage, firewallContext);
-      return Effect.mapError(
-        checking,
-        () => new ConversationError({ type: "unavailable" }),
-      );
-    },
+    client,
   });
-
-  const checkedAt = yield* Clock.currentTimeMillis;
-  const firewallEvent: FirewallEvent = {
-    ...result,
+  const startedEvent = ConversationStartedEvent.make({
+    type: "conversation.started",
     conversationId,
-    timestamp: checkedAt,
-    msgId: message.id,
-  };
-  yield* context.store.append([firewallEvent]);
-  return result;
+    timestamp: arrivedAt,
+    client,
+  });
+  yield* context.store.append(
+    conversation.client ? [messageEvent] : [startedEvent, messageEvent],
+  );
+
+  const checking = context.serverFirewall.checkMessageEvent(
+    messageEvent,
+    conversation.activeInstances,
+  );
+  const firewallEvent = yield* Effect.mapError(
+    checking,
+    () => new ConversationError({ type: "unavailable" }),
+  );
+  if (firewallEvent.type === "firewall.blocked") {
+    yield* context.store.append([firewallEvent]);
+    return { type: "blocked", feedback: firewallEvent.feedback };
+  }
+  const deliveredEvent = ConversationMessageDeliveredEvent.make({
+    type: "conversation.message-delivered",
+    conversationId,
+    timestamp: arrivedAt,
+    message,
+    client,
+  });
+  yield* context.store.append([firewallEvent, deliveredEvent]);
+  return { type: "allowed" };
 });
 
-/**
- * Reads a page of the events the reader sees. With `wait`, a read that finds
- * none tries again until one appears or the seconds run out. Each try
- * continues from the last one's cursor, so it does not start over at events
- * hidden from the reader.
- */
+/** Reads a page of the events the reader sees. If there are none, waits up to `wait` seconds for the first. */
 const readEvents = Effect.fn("readEvents")(function* (
-  context: ConversationsContext,
+  store: EventStore,
   reader: Participant,
-  { conversationId, cursor, wait }: ConversationReadEventsParams = {},
+  {
+    conversationId,
+    cursor = START_CURSOR,
+    wait,
+  }: ConversationReadEventsParams = {},
 ) {
-  const readAfter = (cursor = "0") =>
-    readPage(context, reader, cursor, conversationId);
-  let page = yield* readAfter(cursor);
+  let page = yield* readPage(store, reader, cursor, conversationId);
   if (page.entries.length > 0 || !wait) {
     return page;
   }
 
-  const pollUntilEvents = Effect.gen(function* () {
+  const filter = visibleEvents({ conversationId });
+  const waitForEvents = Effect.gen(function* () {
     while (page.entries.length === 0) {
-      yield* Effect.sleep("250 millis");
-      page = yield* readAfter(page.cursor);
+      const later = store.subscribe({ filter, cursor: page.cursor });
+      yield* Stream.runHead(later);
+      page = yield* readPage(store, reader, page.cursor, conversationId);
     }
   });
-  yield* Effect.timeoutOption(pollUntilEvents, Duration.seconds(wait));
+  yield* Effect.timeoutOption(waitForEvents, Duration.seconds(wait));
   return page;
 });
 
 /** One page of the events the reader sees after the cursor. */
 const readPage = Effect.fn("readPage")(function* (
-  context: ConversationsContext,
+  store: EventStore,
   reader: Participant,
-  cursor: string,
+  cursor: Cursor,
   conversationId?: ConversationId,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
-  const nothingNew = { entries, cursor, hasMore: false };
-
-  const { store } = context;
   const last = yield* store.lastCursor;
   if (cursor === last) {
-    return nothingNew;
+    return { entries, cursor, hasMore: false };
   }
 
   // A client reads only its own conversations, and learns nothing of another's.
@@ -355,8 +396,7 @@ const readPage = Effect.fn("readPage")(function* (
   let next = cursor;
   for (;;) {
     const page = yield* store.readPage({
-      conversationId,
-      client,
+      filter: visibleEvents({ conversationId, client }),
       cursor: next,
     });
     for (const stored of page.entries) {
@@ -372,60 +412,68 @@ const readPage = Effect.fn("readPage")(function* (
     }
     if (!page.hasMore) {
       // The reader has passed every event up to `last`, including the ones it cannot see.
-      return { entries, cursor: laterOf(page.cursor, last), hasMore: false };
+      const isPast = BigInt(page.cursor) > BigInt(last);
+      return { entries, cursor: isPast ? page.cursor : last, hasMore: false };
     }
     next = page.cursor;
   }
 });
 
-/** The later of two cursors. Cursors compare as numbers. */
-function laterOf(one: string, other: string) {
-  return BigInt(one) > BigInt(other) ? one : other;
+/** The filter for the events that show an agent something, among those with these fields. */
+function visibleEvents(fields: {
+  readonly conversationId?: ConversationId;
+  readonly client?: AgentCard;
+}) {
+  return {
+    "conversation.closed": fields,
+    "conversation.message-delivered": fields,
+    "firewall.blocked": fields,
+  };
 }
 
 /** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
 function eventsFor(
   reader: Participant,
-  event: StoredEvent,
+  event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  if (isClosedEvent(event)) {
-    return [event];
+  const { conversationId, timestamp, cursor } = event;
+  if (event.type === "conversation.closed") {
+    return [{ type: "closed", conversationId, timestamp, cursor }];
   }
 
+  if (event.type === "conversation.message-delivered") {
+    const { message } = event;
+    return [{ type: "message", conversationId, timestamp, message, cursor }];
+  }
   const { messageEvent } = event;
-  if (!isFirewallEvent(event) || messageEvent === undefined) {
-    return [];
-  }
-  if (event.type === "allowed") {
-    const delivered = { ...messageEvent, cursor: event.cursor };
-    return [delivered];
-  }
-
   // Only the client that sent a blocked message sees it, with its feedback.
-  if (reader === "server" || messageEvent.message.sender === "server") {
+  if (
+    messageEvent === undefined ||
+    reader === "server" ||
+    messageEvent.message.sender === "server"
+  ) {
     return [];
   }
-  const reply = replyWithFeedback(event, event.cursor);
-  return [messageEvent, reply];
-}
-
-/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
-function replyWithFeedback(
-  blocked: FirewallBlockedEvent,
-  cursor: string,
-): WithCursor<ConversationMessageEvent> {
-  const text = blocked.feedback.join("\n");
-  return {
-    cursor,
-    type: "message",
-    conversationId: blocked.conversationId,
-    timestamp: blocked.timestamp,
-    message: {
-      id: MsgId.make(`feedback_${cursor}`),
-      sender: "server",
-      fields: say(text),
+  return [
+    {
+      type: "message",
+      conversationId,
+      timestamp: messageEvent.timestamp,
+      message: messageEvent.message,
+      cursor: messageEvent.cursor,
     },
-  };
+    {
+      type: "message",
+      conversationId,
+      timestamp,
+      message: {
+        id: MsgId.make(`feedback_${cursor}`),
+        sender: "server",
+        fields: say(event.feedback.join("\n")),
+      },
+      cursor,
+    },
+  ];
 }
 
 const close = Effect.fn("close")(function* (
@@ -441,11 +489,12 @@ const close = Effect.fn("close")(function* (
     return;
   }
   const closedAt = yield* Clock.currentTimeMillis;
-  const closedEvent: ConversationEvent = {
-    type: "closed",
+  const closedEvent = ConversationClosedEvent.make({
+    type: "conversation.closed",
     conversationId,
     timestamp: closedAt,
-  };
+    client,
+  });
   yield* context.store.append([closedEvent]);
 });
 
@@ -453,13 +502,7 @@ function isParticipant(participant: Participant, client: AgentCard) {
   return participant === "server" || isDeepStrictEqual(client, participant);
 }
 
-/**
- * Loads a conversation from its events. The sender of its first stored
- * message is its client, whether or not that message's check completed. The
- * store holds no instances: each allowed message starts, updates or ends one
- * as it is read. The cache keeps the result, so the next load reads only the
- * events after it. Only committed events enter the cache.
- */
+/** Loads a conversation from its events, reading only those after the last load. */
 const loadConversation = Effect.fn("loadConversation")(function* (
   { store, norms, cache }: ConversationsContext,
   conversationId: ConversationId,
@@ -468,22 +511,37 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   const previous = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
   const activeInstances = new Map(previous.activeInstances);
   let { cursor, client, closed, awaitingReply } = previous;
+  const filter = {
+    "conversation.started": { conversationId },
+    "conversation.closed": { conversationId },
+    "conversation.message-delivered": { conversationId },
+  };
   let page;
   do {
-    page = yield* store.readPage({ conversationId, cursor });
+    page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
-      if (isClosedEvent(event)) {
+      if (event.type === "conversation.closed") {
         closed = true;
         awaitingReply = false;
         activeInstances.clear();
       }
-      if (isMessage(event) && event.message.sender !== "server") {
-        client ??= event.message.sender;
+      if (event.type === "conversation.started") {
+        client = event.client;
       }
-      const { messageEvent } = event;
-      if (isFirewallEvent(event) && event.type === "allowed" && messageEvent) {
-        awaitingReply = messageEvent.message.sender !== "server";
-        applyMessage(norms, activeInstances, messageEvent);
+      if (event.type !== "conversation.message-delivered") {
+        continue;
+      }
+      awaitingReply = event.message.sender !== "server";
+      const parsed = Either.getOrUndefined(parseMessage(norms, event));
+      if (parsed === undefined) {
+        continue;
+      }
+      const { name } = parsed.header.norm;
+      const updated = updateInstance(parsed, activeInstances.get(name));
+      if (updated === undefined) {
+        activeInstances.delete(name);
+      } else {
+        activeInstances.set(name, updated);
       }
     }
     cursor = page.cursor;
@@ -500,22 +558,3 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   }
   return conversation;
 });
-
-/** Updates the norm instance of an allowed message. Skips a message that no longer parses. */
-function applyMessage(
-  norms: readonly Norm[],
-  activeInstances: Map<string, Instance>,
-  messageEvent: ConversationMessageEvent,
-) {
-  const parsed = Either.getOrUndefined(parseMessage(norms, messageEvent));
-  if (parsed === undefined) {
-    return;
-  }
-  const { name } = parsed.header.norm;
-  const updated = updateInstance(parsed, activeInstances.get(name));
-  if (updated === undefined) {
-    activeInstances.delete(name);
-  } else {
-    activeInstances.set(name, updated);
-  }
-}
