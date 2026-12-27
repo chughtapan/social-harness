@@ -1,4 +1,4 @@
-/** @file MCP tools, skill discovery and event subscriptions for either participant. */
+/** @file Exposes conversations and the norms skill over MCP. */
 import {
   createMcpExpressApp,
   requireBearerAuth,
@@ -160,14 +160,12 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
   return app;
 });
 
-/** What serving MCP takes from the server's configuration. */
 interface McpAppConfig {
   readonly host: string;
   readonly port: number;
   readonly skill: NormsSkill;
 }
 
-/** The handler that answers MCP requests. */
 type McpHandler = ReturnType<typeof createMcpHandler>;
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */
@@ -327,7 +325,6 @@ function registerTools(context: ToolContext) {
   );
 }
 
-/** What the tools of one caller's connection share. */
 interface ToolContext {
   readonly mcp: McpServer;
   readonly conversations: Conversations;
@@ -357,7 +354,7 @@ function sendMessage(
   });
 }
 
-/** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
+/** Agents cannot choose a new conversation's ID. */
 function conversationToSendIn(
   conversations: Conversations,
   conversationId?: ConversationId,
@@ -393,7 +390,6 @@ function registerTool<A, I, B extends object, J extends object>(
   });
 }
 
-/** A tool's description and its schemas in the form the MCP SDK takes. */
 interface ToolDefinition<A, I, B, J> {
   readonly description: string;
   readonly inputSchema: StandardSchemaWithJSON<I, A>;
@@ -401,7 +397,7 @@ interface ToolDefinition<A, I, B, J> {
   readonly annotations?: typeof READ_ONLY;
 }
 
-/** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
+/** A failure or defect becomes a tool error with guidance for the caller. */
 function toolResult(execution: Effect.Effect<object, unknown>) {
   const succeeding = Effect.map(execution, (structuredContent) => ({
     structuredContent,
@@ -439,8 +435,7 @@ function errorResult(text: string) {
 }
 
 /**
- * Converts an Effect schema to the Standard Schema form the MCP SDK takes.
- * The SDK needs a JSON Schema alongside the validator, which Effect's own
+ * The MCP SDK needs a JSON Schema alongside the validator, which Effect's own
  * conversion does not include. Unknown fields are rejected.
  */
 function standardSchema<A, I>(
