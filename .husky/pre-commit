@@ -1,13 +1,5 @@
 #!/usr/bin/env sh
-#
-# Everything here is gated on what is staged, so a commit that touches nothing
-# relevant pays nothing. The heavy checks live at pre-push and in CI.
-#
-# Formatting never fails a commit. Small, frequent commits are the norm here and
-# a fix-then-retry cycle would multiply across every one of them. Re-staging is
-# scoped to paths already staged, so an unrelated working-tree edit can never be
-# swept in. oxfmt is resolved by absolute path because git invokes hooks without
-# node_modules/.bin on PATH.
+# Re-staging includes every change in each selected file, even unstaged edits.
 set -e
 
 ROOT="$(git rev-parse --show-toplevel)"
