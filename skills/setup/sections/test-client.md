@@ -1,34 +1,87 @@
 # Test client
 
 A PAP Server answers only a client whose Session it can verify. The PAP
-validator is such a client. It needs Node 22.18 or later and a public HTTPS
-address where you can host two files.
+validator creates such a client, a test agent, and runs PAP's own
+conversation tests as it. [`test-client.ts`](../references/test-client.ts)
+sends one message that you choose as the same test agent.
 
-1. Clone the
+You need Node 24 and a public HTTPS address where you can host two files.
+
+## Create the test agent
+
+1. Make a folder for the test agent and work in it. Clone the
    [Personal Agent Protocol repository](https://github.com/personal-agent-protocol/personal-agent-protocol)
-   at the version in the PAP Server's `poppy.json`.
-2. Create the test agent:
+   into it as `pap`, at the version in the PAP Server's `poppy.json`.
+2. Create the test agent. The validator keeps it in `.poppy`:
 
    ```sh
-   node kit/company/validate/index.ts keygen --base-url https://<host>/<path>
+   node pap/kit/company/validate/index.ts keygen --base-url https://<host>/<path>
    ```
 
 3. Host `.poppy/agent.json` and `.poppy/jwks.json`, unchanged, at that
-   address. The PAP Server fetches them from there, so it must be able to
-   reach it. Keep `.poppy/private-key.jwk` to yourself.
-4. Run the conversation tests against the PAP Server's public address:
+   address. The PAP Server fetches them from there, and so does the proxy
+   with enforcement, so both must be able to reach it. Keep
+   `.poppy/private-key.jwk` to yourself.
 
-   ```sh
-   node kit/company/validate/index.ts check https://<public address> --only conversations.
-   ```
+A PAP Server that admits only approved Client Agents refuses the test agent
+with `invalid_session`. Ask the owner to admit its `client_id`, from
+`.poppy/config.json`, for the test.
 
-Run it once before you connect and once after. Connecting must not change
-which tests pass.
+## Run PAP's conversation tests
+
+```sh
+node pap/kit/company/validate/index.ts check https://<public address> --only conversations.
+```
+
+Run them once before you connect and once after. In shadow mode, connecting
+changes no result.
+
+With enforcement these results change, because `sharness` takes a message
+with either text or data. Any other change is a fault in the setup.
+
+| Test | Result with enforcement |
+| --- | --- |
+| `conversations.follow-up` | Fails with `invalid_request`: its message has both text and data. |
+| `conversations.retry-follow-up`, `conversations.request-id-other-url`, `conversations.message-preserved`, `conversations.request-id-other-conversation` | Skipped: they continue from `conversations.follow-up`. |
+| `conversations.context-only` | Fails with `invalid_request`: its message has neither. |
+| `conversations.data-only` | In client enforcement, fails with `message_blocked`: its data names no norm. |
 
 Each conversation carries the text `Validator test message. Please ignore.`
 The validator closes its conversations when it ends and lists any it could
 not close. The messages stay in the events: name them in the report.
 
-A PAP Server that admits only approved Client Agents refuses the test agent
-with `invalid_session`. Ask the owner to admit its `client_id`, from
-`.poppy/config.json`, for the test.
+## Send one message
+
+The validator sends only its own messages. For a message of the owner's
+norms, copy `test-client.ts` into the folder and install the PAP SDK there:
+
+```sh
+npm init -y
+npm pkg set type=module
+npm install @datalayer/personal-agent-protocol
+```
+
+Run the conversation tests first: they give the test agent its User ID at
+the PAP Server. Then send a message. `<domain>` is `organization.domain` in
+`poppy.json`.
+
+```sh
+node test-client.ts <domain> send '{"data": {"norm": "booking", "type": "request", "topic": "Roadmap"}}'
+```
+
+The client prints the conversation's ID and every message the conversation
+then holds, one to a line:
+
+```text
+conversation cnv_Kcm7biYum6L9BXHzPuKX6Q
+{"role":"user","data":{"norm":"booking","type":"request","topic":"Roadmap"}}
+{"role":"company","data":{"norm":"booking","type":"offer","slots":["2026-11-23T10:00:00Z","2026-11-23T14:00:00Z"],"length":"PT30M"}}
+```
+
+Give the conversation's ID as a last argument to continue it. A text
+message is `'{"text": "Hello"}'`. When the request is refused, the client
+prints the HTTP status and the error code, such as
+`HTTP 422 message_blocked`, and exits with status 1.
+
+`node test-client.ts <domain> skills` prints each skill the tasks endpoint
+lists, and its text.

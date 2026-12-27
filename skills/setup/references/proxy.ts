@@ -112,6 +112,12 @@
  * request a client sends, in every mode, so only the proxy tells the hook
  * anything.
  *
+ * The proxy keeps in memory the result of each message it has sent
+ * `sharness`, the last 100,000, and the order of each conversation's
+ * messages: run one process. After a restart, a message that arrives again,
+ * such as a reply that a Client Agent reads again, is sent to `sharness`
+ * again, which records it twice.
+ *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.
  */

@@ -12,7 +12,10 @@ The **Server Agent** is the owner's agent. **Client Agents** send it
 messages, usually through a **PAP Server**: the service that speaks the
 Personal Agent Protocol (PAP, `poppy` in its paths) and verifies the
 **Session** that signs each request. `sharness` is the process that runs
-Social Harness. An **exchange** is one client message and its reply.
+Social Harness. It checks each message against the owner's **norms**, which
+say what each agent may send. Its result is `allowed`, or `blocked` with
+**feedback**: sentences that tell the sender what to change. An **exchange**
+is one client message and its reply.
 
 For a demo, follow [Show the owner how it works](sections/demo.md) instead.
 To test a deployment that exists, do steps 1 and 5.
@@ -21,13 +24,12 @@ To test a deployment that exists, do steps 1 and 5.
 
 - The Server Agent's repository or folder.
 - Access to where it is deployed.
-- The owner's answers in step 2: the conversations endpoints, and the mode.
+- The owner's answers in step 2: the mode, and with enforcement the norms.
 
 ## Outputs
 
-- `sharness` running beside the Server Agent, connected by one pattern.
-- Each exchange on the chosen endpoints shown in the owner's telemetry
-  system.
+- `sharness` running beside the Server Agent, connected in one mode.
+- Each exchange shown in the owner's telemetry system.
 - The report in step 6.
 
 ## Process
@@ -40,45 +42,62 @@ you could not find.
 | Question | Where to look |
 | --- | --- |
 | What serves the Server Agent to Client Agents? | Its entry point and dependencies: a PAP Server, or nothing yet. |
-| Does `sharness` already run for this owner? | A `sharness` service, `SHARNESS_*` variables, calls to `/pap/messages`. Reuse what exists and do only the steps that are missing. |
+| Does `sharness` already run for this owner? | A `sharness` service, `SHARNESS_*` variables, a proxy with `PROXY_MODE`. Reuse what exists and do only the steps that are missing. |
 | What is the owner's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains. |
 | Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
-| What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and each conversations endpoint. |
-| Which conversations endpoints does the Server Agent answer? | The code behind each endpoint in `poppy.json`. |
+| What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and the conversations endpoint. |
 | Does it answer a tasks endpoint, and which skills does it list? | `tasks.endpoint` in `poppy.json`, and its response. |
-| Can a change to the PAP Server be tested and deployed? | Its tests and how a deployment starts. |
+| Is the PAP Server built on a PAP SDK, and can a change to it be tested and deployed? | Its dependencies, its tests and how a deployment starts. |
+| How does the Server Agent get its instructions, and what does it do with a structured message? | The code that answers a message: the prompt it builds, the files it loads, and whether it reads a message's `data`. |
 
 For a PAP Server, save the bytes of `/.well-known/poppy.json` and the status
-and body of a `POST` with no Session to one conversations endpoint. Steps 4
+and body of a `POST` with no Session to the conversations endpoint. Steps 4
 and 5 compare against them.
 
-### 2. Choose a pattern and a mode
+### 2. Choose a mode
 
-In **shadow mode** every message is delivered as before, and `sharness`
-records the firewall's result for it. With **enforcement** a blocked message
-is not delivered, and its sender gets the feedback.
-
-Choose the first pattern that fits.
-
-| Pattern | Use when | Sees | Modes |
+| | Shadow mode | Client enforcement | Full enforcement |
 | --- | --- | --- | --- |
-| Proxy | A proxy like [`proxy.ts`](references/proxy.ts) can sit in front of the PAP Server, and nothing at its address needs WebSockets. No change to the PAP Server. | Client messages, and replies a Client Agent reads. | Shadow mode. Enforcement for client messages. Enforcement for replies too with the hook. |
-| Calls in the PAP Server | The owner wants enforcement, or the Proxy does not fit. You can test and deploy a change to the PAP Server. | Every message. | Either. |
-| New Server Agent | Nothing serves the Server Agent yet. | Every message. | Either, below. |
+| A client message | Delivered. `sharness` records the result. | Held until `sharness` allows it. The Server Agent never receives a blocked one. | As in client enforcement. |
+| A reply | Delivered. `sharness` records the result once a Client Agent reads the reply. | As in shadow mode. | Held until `sharness` allows it. The Server Agent gets a blocked reply's feedback and answers once more. |
+| The sender of a blocked client message | Is not told. | Receives HTTP 422 with `message_blocked`. | Reads the feedback as the reply. |
+| Client Agents discover | What the PAP Server lists. | The norms as well. | The norms as well. |
+| The Server Agent | Does not change. | Does not change. | Reads the norms, and receives and sends structured messages. |
+| While `sharness` is down | Messages are delivered and not recorded. | Client Agents receive HTTP 503. | Client Agents receive HTTP 503. |
+| You add | A proxy. | A proxy. | A proxy, and a hook in the PAP Server. |
 
-For a new Server Agent:
+Client enforcement holds Client Agents to the norms and leaves the Server
+Agent as it is. Use it for norms that say only what a client may send, and
+only when the Server Agent already reads a structured message: the proxy
+forwards a client message as it is, so a structured one reaches the Server
+Agent as the message's `data`. A Client Agent built on a PAP SDK learns
+that its message was blocked and not why, because a PAP client keeps an
+error's description from its agent.
 
-- **With enforcement**, `sharness` serves its Client Agents over MCP, PAP or
-  both. Follow [Host a Server Agent](sections/host.md) in place of steps 3
-  to 5, then report.
-- **In shadow mode**, the owner runs a PAP Server. Start it as the header of
-  [`pap-server.ts`](references/pap-server.ts) says, save its responses as in
-  step 1, then continue with the Proxy.
+Full enforcement holds both agents to the norms. A norm in which the server
+sends a structured message needs it.
 
-Tell the owner in a few lines what you found, the pattern, and what you will
-add. Propose the conversations endpoints and the mode: shadow mode first,
-unless they ask for enforcement. Wait for their answer. When no pattern
-fits, say what is missing and stop.
+Social Harness takes an agent's message with either text or data. Any other
+message, such as one a person wrote, is delivered unrecorded in shadow mode
+and refused with enforcement.
+
+When nothing serves the Server Agent yet:
+
+- **With enforcement**, `sharness` serves its Client Agents itself, over
+  MCP, PAP or both, and holds both agents to the norms. Follow
+  [Host a Server Agent](sections/host.md) in place of steps 3 to 5, then
+  report.
+- **In shadow mode**, or when the owner wants a PAP Server of their own,
+  start one as the header of [`pap-server.ts`](references/pap-server.ts)
+  says and save its responses as in step 1. Then continue as for a PAP
+  Server that exists.
+
+Tell the owner in a few lines what you found, the mode you propose and what
+you will add. Propose shadow mode unless they ask for enforcement. With
+enforcement, work out the norms with them: who the clients are, what they
+may ask of the Server Agent, and what it may commit to.
+[Norm language](sections/norms.md) has the syntax. Wait for their answer.
+When no mode fits, say what is missing and stop.
 
 ### 3. Run `sharness` and connect the telemetry system
 
@@ -89,72 +108,90 @@ Follow [Run Social Harness](sections/run-sharness.md), then
 
 Write the undo steps first.
 
-**Proxy.** `proxy.ts` is reference code. Adapt it to the owner's setup: run
-it as it is, port it to their language, or build its behaviour into the
-reverse proxy they already run. Whatever you build keeps what its header
-promises: each request forwarded once and unchanged, a copy of each client
-message and each reply, and no effect on delivery when a copy fails.
-
-With enforcement, set `PROXY_MODE=enforcement`. The proxy then holds each
-client message until `sharness` allows it and answers a blocked one itself,
-with the feedback. Replies are copied as in shadow mode, so the Server Agent
-is never blocked.
+**Proxy.** Every mode puts a proxy like
+[`proxy.ts`](references/proxy.ts) in front of the PAP Server. It is
+reference code. Adapt it to the owner's setup: run it as it is, port it to
+their language, or build its behaviour into the reverse proxy they already
+run. Whatever you build keeps what the header promises for its mode.
+[A meeting request in shadow mode](sections/calls-example.md) shows the two
+requests it sends `sharness` for one exchange. Set the mode in `PROXY_MODE`,
+and run one proxy process.
 
 1. Through the proxy's own address, confirm `poppy.json` matches the saved
-   bytes. It gains a `tasks` entry when the PAP Server had none.
+   bytes. With enforcement it gains a `tasks` entry when the PAP Server had
+   none.
 2. Send the public address to the proxy, and keep the `Host` header. With a
    reverse proxy such as nginx in front, that is one upstream change. On a
-   platform, move the domain from the PAP Server to the proxy.
+   platform, move the domain from the PAP Server to the proxy. The proxy
+   passes no WebSocket: when the address serves more than the PAP Server,
+   send the proxy only `/.well-known/poppy.json`, the PAP Server's endpoints
+   and, with enforcement, `/pap/skills/`.
 3. Leave the PAP Server's configured domain as it is.
+4. With enforcement, leave no other way to the PAP Server: a message that
+   does not pass the proxy is not checked.
 
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
 
-**Hook.** To block replies as well, on a PAP Server built on a PAP SDK, add
-the hook as its header says: [`hook.ts`](references/hook.ts) for TypeScript,
-[`hook.py`](references/hook.py) for Python. It is two wraps, around the
-service and around the agent. The hook sends each message to `sharness` and
-applies the result. Keep a proxy in front in shadow mode: it stops copying
-what the hook has sent. Adapt the hook for another SDK or language.
+**Hook.** Full enforcement also adds the hook to the PAP Server, as its
+header says: [`hook.ts`](references/hook.ts) for the TypeScript PAP SDK,
+[`hook.py`](references/hook.py) for the Python one. It is two wraps, around
+the service and around the agent. Without an SDK to wrap, build the
+behaviour the header describes into the PAP Server.
 
-To undo: remove the two wraps and deploy.
+Set the proxy to `full-enforcement` first, then deploy the hooked PAP
+Server. Between the two, no message is held back and no reply is recorded.
+In the other order Client Agents lose replies: the hook keeps back the reply
+to a message the proxy did not check first.
 
-**Calls in the PAP Server.** Without an SDK to hook, write the calls. After the PAP Server verifies a client message,
-and before it delivers a reply, send the message to
-[`POST /pap/messages`](https://github.com/chughtapan/social-harness/blob/main/docs/adapters/pap.md#post-papmessages)
-in conversation order. The [meeting request](sections/calls-example.md) shows the
-two requests.
+The PAP Server still records a blocked client message, with the feedback as
+its reply. The Server Agent receives no turn for it.
 
-- In shadow mode, deliver without waiting. A failed call changes nothing.
-- With enforcement, wait for the result. Give a blocked client message's
-  `feedback` to the Client Agent as the reply, and keep the message from the
-  Server Agent. Give a blocked reply's `feedback` to the Server Agent, and
-  keep the reply from the Client Agent.
+To undo: deploy the PAP Server without the two wraps, then set the proxy
+back to its earlier mode.
 
-To undo: deploy the PAP Server without the calls.
+**The Server Agent's norms.** Under full enforcement the Server Agent's
+replies are held to the norms, so it has to know them. They are the skill
+`sharness` serves, without a key, at `/pap/skills/norms/SKILL.md`: the text
+Client Agents read. Work from how the Server Agent is built, which you found
+in step 1.
 
-**Norm discovery.** Client Agents find the norms in the tasks response,
-beside the owner's own skills. The proxy and the hooks add them. With calls
-you wrote, add the skills from `GET /pap/tasks` to the PAP Server's tasks
-response. In every case send `GET /pap/skills/` on the public address to
-`sharness`: through the proxy, or through the PAP Server with a hook.
+1. Give it the skill the way it already gets its instructions: in its
+   prompt, or as a file or skill it loads. Read the text from `sharness`,
+   not from a copy, so that the Server Agent knows the norms `sharness`
+   enforces. When the PAP Server reads it only as it starts, restart the
+   PAP Server after `sharness` restarts with new norms.
+2. Tell it that it is the server: it sends the message types whose `sender`
+   is `server` or `either`.
+3. Show it each structured client message. The turn's `data` holds the
+   fields, with `norm` and `type`.
+4. Let it answer with a structured message: a reply with `data`. A text
+   reply is a `say` under the `message` norm.
+5. Pass it the turn's text even when the turn has `data`. After a blocked
+   reply, the hook gives the turn again with the feedback as its text.
+6. Keep structured messages, received and sent, in what the Server Agent
+   remembers of a conversation, as it keeps text. A norm's later messages
+   depend on its earlier ones.
+
+To undo: remove these with the hook.
 
 ### 5. Test
 
 Tell the owner before you start: the tests send messages to the live Server
-Agent and stop `sharness` once.
+Agent, and in shadow mode they stop `sharness` once.
 
-Complete one exchange on a chosen endpoint with the owner's own Client
-Agent, or with the [test client](sections/test-client.md). Then see each
-of these yourself.
+Send each message with the owner's own Client Agent, or as the
+[test client](sections/test-client.md). Then see each of these yourself.
 
 **Messages still flow.**
 
-- The Client Agent receives its reply.
-- `poppy.json` and the `POST` with no Session return what you saved, apart
-  from a new `tasks` entry.
-- The tasks endpoint lists the owner's skills and `norms`, and the `norms`
-  entry's URL returns the skill.
+- The Client Agent receives the reply to a text message.
+- PAP's conversation tests give the results they gave before you connected,
+  apart from those the test client's page lists for enforcement.
+- `poppy.json` returns what you saved. With enforcement it may have a new
+  `tasks` entry.
+- A `POST` with no Session is refused. In shadow mode the response is the
+  one you saved.
 - In shadow mode, the Client Agent still receives its reply with `sharness`
   stopped. Start `sharness` again.
 
@@ -163,28 +200,39 @@ of these yourself.
 - One client message, then one reply, each followed by `allowed` or
   `blocked`, from the Client Agent's `clientId` and `userId`.
 - Reading the conversation again adds no event.
-- With the Proxy, an exchange on an endpoint the owner left out adds no
-  event.
 
-**With enforcement, a blocked message stops.** Send a message the norms
-refuse. The Client Agent receives the feedback, and the Server Agent never
-receives the message.
+**With enforcement, the norms hold.**
+
+- The tasks endpoint lists the owner's skills and `norms`, and the `norms`
+  entry's URL returns the skill.
+- Send a client message the norms refuse. The Server Agent receives nothing,
+  and the telemetry system shows the message `blocked` with its feedback.
+  In client enforcement the Client Agent receives HTTP 422 with
+  `message_blocked`. In full enforcement it reads the feedback as the reply.
+- In full enforcement, start an exchange under one of the owner's norms. The
+  Server Agent answers with a message the norm permits, structured where
+  the norm says so, and the telemetry system shows each message `allowed`.
 
 When a test fails, fix it or undo the change.
 
 ### 6. Report
 
-Walk the owner through that exchange in their telemetry system. Then give
-them this, with no key, password or Session in it:
+Walk the owner through that exchange in their telemetry system, and with
+enforcement through the blocked message. Then give them this, with no key,
+password or Session in it:
 
 ```text
-Pattern:     <proxy | calls in the PAP Server | sharness serves the Client Agents>
-Mode:        <shadow mode | enforcement>
-Endpoints:   <the conversations endpoints Social Harness sees>
+Mode:        <shadow mode | client enforcement | full enforcement>
+Added:       <proxy | proxy and hook | sharness serves the Client Agents>
+Endpoint:    <the conversations endpoint Social Harness sees>
+Norms:       <the norms sharness holds messages to, and where their files are>
 Telemetry:   <where the owner sees the events>
 Credentials: <where each key and password is kept>
 Tests:       <each test in step 5: seen, failed or not run, with the reason>
-Not seen:    <what this pattern does not see>
+Not checked: <what this mode does not record or hold to the norms>
 Test data:   <the test messages left in the events>
 To undo:     <the steps that undo the change>
 ```
+
+The headers of `proxy.ts` and of the hook say what each mode leaves out, for
+`Not checked`.

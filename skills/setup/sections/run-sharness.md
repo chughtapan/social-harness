@@ -12,6 +12,18 @@ both on the platform the owner already uses, beside the PAP Server.
 
 `sharness` is running when a `POST /pap/messages` with no key returns `401`.
 
+## Norms
+
+With no norms of the owner's, `sharness` allows every text message, which is
+all shadow mode needs. With enforcement, give it the norms the owner chose,
+as [Publishing norms](norms.md#publishing-norms) says. The
+[skill Dockerfile](../Dockerfile) builds an image with the directory in it.
+With the image above, mount the directory and name it in
+`SHARNESS_DIRECTORY`.
+
+Run the image with `validate-config <directory>` before you deploy a
+directory: it prints the norms the directory holds, or what to fix.
+
 ## On one machine
 
 From the repository root, copy `.env.example` to `.env` unless `.env`

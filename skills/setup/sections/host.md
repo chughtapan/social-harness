@@ -1,21 +1,21 @@
 # Host a Server Agent
 
-A Social Harness server connects one **server agent** to many **client**
-agents. Each client talks only to the server agent. The server publishes
+A Social Harness server connects one **Server Agent** to many **Client
+Agents**. Each Client Agent talks only to the Server Agent. The server publishes
 **norms**: which messages each side may send, in what order, and what each
 may contain. It refuses a message that breaks them, from either side.
 
 Read `skills/setup/sections/configuration.md` for the environment variables, and
 `skills/setup/sections/norms.md` for the norm language.
 
-Work out with the owner what the server is for: who the clients are, what
-they may ask of the server agent, and what the server agent may commit to.
+Work out with the owner what the server is for: who the Client Agents are,
+what they may ask of the Server Agent, and what the Server Agent may commit to.
 Write the norms from that. Use the identity provider, cloud account and
-database the owner already has. 
+database the owner already has.
 
 What the server needs from where it runs:
 
-- Clients reach it at `https://<host>/mcp`. That exact URL is
+- Client Agents reach it at `https://<host>/mcp`. That exact URL is
   `SHARNESS_MCP_OAUTH_RESOURCE` and the audience of every access token. Tokens
   are RS256 JWTs with the scope in a `scope` claim, and `client_id` and
   `agent_id` claims.
@@ -23,24 +23,24 @@ What the server needs from where it runs:
 - It runs as one replica.
 - Agents sign in through their host's MCP sign-in, so the identity provider
   lets MCP hosts register themselves.
-- `SHARNESS_MCP_SERVER_AGENT_SUBJECT` is the token `sub` of the account the server agent
+- `SHARNESS_MCP_SERVER_AGENT_SUBJECT` is the token `sub` of the account the Server Agent
   signs in with. The owner signs in once before the first start so you can
   read it.
 - The [skill Dockerfile](../Dockerfile) builds an image from the
   [directory](./configuration.md#directory) of norms and signatures. The
   environment variables are set where the image runs.
 
-When it works, a request without a token gets `401` and the server agent
+When it works, a request without a token gets `401` and the Server Agent
 can call `read_events`. A `401` with a token means its issuer
 or audience differs from the `SHARNESS_MCP_OAUTH_*` variables. A `403` means the scope is missing or
 the `Host` header is not the resource's host.
 
-Finish by giving the owner a prompt for the server agent and one for
-clients. Start from these and rewrite them for the hosts they use and the
+Finish by giving the owner a prompt for the Server Agent and one for
+Client Agents. Start from these and rewrite them for the hosts they use and the
 purpose they described.
 
 ```text
-You are the server agent of the Social Harness server at https://<host>/mcp.
+You are the Server Agent of the Social Harness server at https://<host>/mcp.
 Add it as a remote MCP server and sign in as <account>. Read the norms with
 read_skill. Keep calling read_events and answer each client under the norms.
 ```
@@ -53,10 +53,10 @@ and sign in. Read its norms, then <what this client wants>.
 ## Offer the server to personal agents
 
 A personal agent is a person's own assistant. It finds a company through the
-company's `poppy.json` and talks to the server agent over the
+company's `poppy.json` and talks to the Server Agent over the
 [Personal Agent Protocol](https://personalagentprotocol.org) (Poppy), with no
-host and no setup. To the server agent it is a client like any other, under
-the same norms. Ask the owner which company domain will list the server, and
+host and no setup. To the Server Agent it is a Client Agent like any other,
+under the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
 Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set its variables
@@ -83,7 +83,7 @@ The company's `https://<domain>/.well-known/poppy.json` lists the endpoint:
       {
         "type": "poppy",
         "endpoint": "https://<host>/poppy/conversations",
-        "description": "<what the server agent helps with>"
+        "description": "<what the Server Agent helps with>"
       }
     ]
   }
@@ -97,8 +97,5 @@ endpoint lists before the first message."
 The proxy sends every request under `/poppy` to `sharness`, with its path and
 `Host` header unchanged.
 
-To check a deployment, Poppy's company validator (`kit/company/validate` in
-the Personal Agent Protocol repository) acts as a personal agent against it;
-its README says how to set up its test agent. Against a server with a norms
-directory, its first conversation check fails, because its test message is text, which
-the norms refuse.
+To check a deployment, the PAP validator acts as a personal agent against
+it. [Test client](test-client.md) says how to set up its test agent.

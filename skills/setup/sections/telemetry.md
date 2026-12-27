@@ -28,7 +28,12 @@ the owner's tool a read-only database user.
 A message event holds the message in `payload.message`. Its `sender` is the
 string `server` for a reply, and for a client message an object with
 `clientId` (the Session's `iss`), `userId` (its `sub`) and `agentId`. The
-firewall event for a message is the next event of its conversation.
+firewall event for a message is the next event of its conversation. A
+`blocked` event holds the feedback in `payload.feedback`.
+
+With enforcement, a conversation's `conversation_id` is not the PAP Server's
+ID for it. The `pap_aliases` table gives the `conversation_id` for the PAP
+Server's ID, its `alias`.
 
 Messages in each direction:
 
@@ -48,12 +53,16 @@ WHERE payload->>'type' IN ('allowed', 'blocked')
 GROUP BY 1;
 ```
 
-One conversation, in order:
+One conversation, in order, by the PAP Server's ID for it:
 
 ```sql
 SELECT position, payload->>'type' AS type, payload #> '{message,sender}' AS sender
 FROM events
-WHERE conversation_id = '<conversation id>'
+WHERE conversation_id IN (
+  SELECT '<conversation id>'
+  UNION
+  SELECT conversation_id FROM pap_aliases WHERE alias = '<conversation id>'
+)
 ORDER BY position;
 ```
 
