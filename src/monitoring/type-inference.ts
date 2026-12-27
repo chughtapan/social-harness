@@ -1,4 +1,7 @@
-/** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
+/**
+ * @file Monitoring asks the decision provider which structured messages a
+ * plain-text `say` represents.
+ */
 
 import { Clock, Effect, Schema } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
@@ -7,7 +10,7 @@ import { BaseEvent } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
-/** The message types monitoring inferred for one `say`. */
+/** A single delivery can match several message types or none. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
 export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -19,7 +22,8 @@ export const MonitoringTypeInferenceRunEvent = Schema.Struct({
 });
 
 /**
- * The message types monitoring inferred for one `say`.
+ * Monitoring stores the inferred types for a delivered `say` so replay can
+ * reuse them.
  *
  * @category Monitoring events
  */
@@ -33,8 +37,10 @@ declare module "../events.js" {
 }
 
 /**
- * The types stored for a delivered `say`, and nothing for any other message.
- * With `infers`, a `say` that has none stored has its types inferred and stored.
+ * Returns `undefined` for structured messages so monitoring uses their
+ * declared type. For `say`, an empty list means no types count. Replay uses
+ * only stored results. Live inference logs a provider failure and returns an
+ * empty list without storing a result.
  */
 export const readInferredTypes = Effect.fnUntraced(function* (
   store: EventStore,
@@ -68,14 +74,16 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   );
 });
 
-/** What monitoring needs to infer message types. */
+/**
+ * Monitoring counts each candidate whose probability meets the provider
+ * configuration’s minimum.
+ */
 export type TypeInferenceConfig = Pick<
   DecisionConfig,
   "provider" | "minimumProbability"
 >;
 
 interface TypeInference extends TypeInferenceConfig {
-  /** The norms whose message types a `say` can have. */
   readonly norms: readonly Norm[];
 }
 
@@ -105,7 +113,10 @@ const readConversation = Effect.fnUntraced(function* (
   }
 });
 
-/** Asks which types a delivered `say` has, and stores them in one event. */
+/**
+ * The conversation may already include later deliveries. The provider sees
+ * only messages through the candidate.
+ */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   { provider, norms, minimumProbability }: TypeInference,
@@ -171,7 +182,6 @@ function senderRole({ sender }: Message): Sender {
   return sender === "server" ? "server" : "client";
 }
 
-/** The message types that this sender may use. */
 function messageTypesOf(norms: readonly Norm[], sender: Sender) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
@@ -184,7 +194,6 @@ function messageTypesOf(norms: readonly Norm[], sender: Sender) {
   return found;
 }
 
-/** Sent with every request. Each question tells the provider to apply them first. */
 function instructionsFor(sender: Sender) {
   const sends =
     sender === "client"
