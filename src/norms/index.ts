@@ -1,14 +1,11 @@
-/** @file Exposes norm loading and message checks to the rest of the server. */
-// safer-arch-ignore no-inventory-barrel: Exports only the names other folders use; each sibling file has its own job.
+/** @file Loads server norms, defines plain text and publishes the norms skill. */
 
-/** Either agent can send plain text with `message.say`. */
-export { isSay, MESSAGE_NORM, say } from "./message-norm.js";
+import { Config, Effect, Either, Schema } from "effect";
+import { MessageTypeName, type Norm, NormName } from "./norm.js";
+import { parseNorm } from "./parser.js";
 
-/** A server parses the norms in its directory once, at startup. */
-export { parseNorm } from "./parser.js";
-
-/** Both adapters serve the same norms skill. */
-export { type NormsSkill, normsSkill } from "./skill.js";
+/** Parses one norm from its source text. */
+export { parseNorm };
 
 /** Agents identify a message type by its norm and its name within that norm. */
 export { MessageTypeRef, type Norm, type NormName } from "./norm.js";
@@ -25,5 +22,114 @@ export {
   sequenceViolations,
   updateInstance,
 } from "./instance.js";
-/** Includes the built-in norm by default. */
-export { serverNorms } from "./server-norms.js";
+
+/** Each `say` starts and ends its own instance. */
+export const MESSAGE_NORM: Norm = {
+  name: NormName.make("message"),
+  description: "Either agent can send a text message.",
+  messageTypes: [
+    {
+      name: MessageTypeName.make("say"),
+      sender: "either",
+      fieldsSchema: {
+        type: "object",
+        properties: { text: { type: "string" } },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      effect: { startInstance: true, endInstance: true },
+    },
+  ],
+};
+
+const Say = Schema.Struct({
+  norm: Schema.Literal("message"),
+  type: Schema.Literal("say"),
+  text: Schema.String,
+});
+type Say = typeof Say.Type;
+
+/** Rejects extra fields even when the message includes `text`. */
+export const isSay = Schema.is(Say, { onExcessProperty: "error" });
+
+const normEnvironment = Config.all({
+  /** Enables the built-in `message` norm by default. */
+  SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
+    Config.withDefault(true),
+  ),
+});
+
+/**
+ * A deployment can disable the built-in `message` norm.
+ *
+ * @category Norm variables
+ */
+type NormVariables = Config.Config.Success<typeof normEnvironment>;
+
+const SKILL_NAME = "norms";
+const SKILL_DESCRIPTION =
+  "Read the server’s norms before sending your first message.";
+const SKILL_INTRODUCTION = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+---
+
+# Norms
+
+For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s \`fieldsSchema\` is the JSON Schema of the remaining fields. [Norms](https://github.com/chughtapan/social-harness/blob/main/docs/concepts/norms.md) defines \`precondition\` and \`effect\`.
+`;
+
+/** The name and description match the front matter in the full skill text. */
+export interface NormsSkill {
+  readonly name: string;
+  readonly description: string;
+  readonly text: string;
+}
+
+/**
+ * Parses the supplied texts and includes the built-in norm when
+ * `SHARNESS_PLAIN_TEXT` is on. Rejects invalid norms, duplicate names
+ * and an empty set of norms.
+ */
+export const serverNorms = Effect.fn("serverNorms")(function* (
+  texts: ReadonlyMap<string, string>,
+) {
+  const variables: NormVariables = yield* normEnvironment;
+  const builtIn = variables.SHARNESS_PLAIN_TEXT ? [MESSAGE_NORM] : [];
+  const checked = Either.gen(function* () {
+    const parsed = yield* Either.all([...texts].map(parseFile));
+    const norms: readonly Norm[] = [...builtIn, ...parsed];
+    if (norms.length === 0) {
+      return yield* Either.left("there is no norm");
+    }
+    const names = norms.map((norm) => norm.name);
+    const repeated = names.find((name, index) => names.indexOf(name) !== index);
+    if (repeated !== undefined) {
+      return yield* Either.left(`two norms are named ${repeated}`);
+    }
+    return norms;
+  });
+  return yield* Either.mapLeft(
+    checked,
+    (reason) => `The norms are invalid: ${reason}`,
+  );
+});
+
+/** Publishes each norm as JSON under its name, including message comments. */
+export function normsSkill(norms: readonly Norm[]): NormsSkill {
+  const normSections = norms.map(({ name, description, messageTypes }) => {
+    const norm = JSON.stringify({ name, description, messageTypes }, null, 2);
+    return `## ${name}\n\n\`\`\`json\n${norm}\n\`\`\``;
+  });
+  const text = [SKILL_INTRODUCTION, ...normSections].join("\n\n");
+  return { name: SKILL_NAME, description: SKILL_DESCRIPTION, text };
+}
+
+/** Wraps plain text in the fields of the built-in `message` norm. */
+export function say(text: string): Say {
+  return { norm: "message", type: "say", text };
+}
+
+function parseFile([file, text]: readonly [string, string]) {
+  return Either.mapLeft(parseNorm(text), (reason) => `${file}: ${reason}`);
+}
