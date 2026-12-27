@@ -1,46 +1,58 @@
 ---
 name: norm-synthesis
-description: Mine candidate Social Harness norms from recorded agent interactions and evaluate whether independent customer and service agents can use them to complete real tasks through the firewall.
+description: Draft Social Harness norms from recorded conversations, improve field descriptions using saved messages, and evaluate whether agents can complete tasks through the firewall.
 ---
 
 # Norm synthesis
 
-Give this skill recorded conversations. It drafts Social Harness norms from those traces and tests whether customers can still complete the same tasks through the firewall.
+Draft or refine norms from recorded conversations and measure how well agents can complete the same tasks through the firewall.
+
+For a change limited to field descriptions, keep the rest of the norm intact. Use [Check field descriptions](references/field-descriptions.md) in place of steps 1 and 2. If you have live trials, continue with step 3. Otherwise report the replay results and leave task completion unverified.
 
 ## Inputs
 
-For trace-collection runs, read run.json. Its saved IntellAgent event describes intent and its execution records what reached the target. In older files, treat request, goal and success as proposal metadata. Credit only decisions supported by delivered turns, tool evidence or resulting state.
+Start with the conversations, service policy, any existing norm and the workspace's trial setup. Use the requested outcome and constraints. By default, preserve completed tasks first, then reduce the number of delivered messages. Record your assumptions and stay within the trial budget.
 
-Use the existing conversation and tool traces, the service agent's instructions and normal tools, its isolated test environment, and the Social Harness checkout. A customer agent can be a fresh model conversation acting for the guest. Give it the guest's goal and the facts the guest would actually know.
+For trace-collection runs, read `run.json`. Match the target repository and revision. The saved IntellAgent event describes intent and its execution records what reached the target. In older files, treat request, goal and success as proposal metadata. Credit only decisions supported by delivered turns, tool evidence or resulting state.
+
+Plain conversations support drafting. Replay needs structured messages. If you turn plain text into candidate messages, label them as examples you wrote.
+
+For a live trial, use the service agent's normal instructions and tools in an isolated environment. Give the customer agent only the goal and facts the customer would know.
 
 ## Outputs
 
-Keep candidate Lisp documents and a single study record. For each candidate, record the source conversations and turns, the norm version tested, the customer's goal and observable success criteria, the baseline outcome through the service's normal interface, and the outcome through the firewall. Link evidence for both. Report which user decisions were exercised and which remain open.
+Choose a fresh output directory. Save each candidate as `<candidate>/norms/<name>.lisp`, one file per norm. Before evaluating a candidate, run `sharness validate-config <candidate>` or `node dist/main.js validate-config <candidate>` in a built checkout. Verify the output names every candidate norm.
+
+Keep one study record. Link each candidate to its source turns, version and results. For live trials, record each customer's goal, success criteria and evidence for the outcomes with and without the firewall. Count delivered messages and blocked attempts separately.
 
 ## Process
 
-1. Read the traces. Identify user goals, choices, information exchanged and outcomes. Check the applicable service policy before treating earlier behavior as correct. Reserve related tasks for evaluation before drafting. If the data is too sparse for a held-out case, record that limitation.
+1. Read the traces. Identify user goals, choices, information exchanged and outcomes. Check the applicable service policy before treating earlier behavior as correct. Reserve tasks for evaluation before drafting. Keep attempts at the same task together. If the data is too sparse for a held-out case, record that limitation.
 
-2. Draft for coverage first. Add a short Lisp comment beside acts that agents could confuse. Explain when to choose each act and how to recover if an expected reply never arrives, using only facts visible to that agent. If a trace suggests unclear wording, test a comment-only revision with fresh agents before attributing the failure to the documentation.
+2. Draft for coverage first. Decide what each agent knows when it sends a message and what the recipient needs to act. Let the sender supply known details together. Leave room for information the sender learns later. Put a short Lisp comment on each message type an agent might confuse with another. Explain when to use it and how to recover if an expected reply never arrives.
 
-   Use missed outcomes in the direct-versus-firewall comparison to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. Test the combined candidate against the same criteria.
+   Walk through an ordinary exchange, a declined request and a retry after a block. Check who can send the next message and how the conversation ends under the trial's turn rules. Give messages with different permissions separate types. Use facts and preconditions for order and `:max-per-instance` to bound repetition. Check who can reset a limit by starting another instance.
 
-   Once it preserves the required outcomes, minimize its free-form string fields and rerun those checks. Record the count for each candidate: count each field path per act where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
+   Use the [norm language](../setup/references/norms.md) for types, formats, bounds and comparisons. For other limits on what agents can say, [check field descriptions](references/field-descriptions.md) before the next trial.
 
-   Give every string field a `:description` stating exactly what the sender may put there, even when the string has a validated format. For lists of strings, describe each allowed item on the list field. Describe nested strings in the enclosing record description.
+   Use names and references both agents can discover through their interfaces. Keep evaluator-only database keys and invented ID mappings out of agent inputs.
 
-   For each required field, establish how the sender learns its value and how the recipient understands it at that turn. Use customer-visible service names or references obtained in the interaction. If the two parties need a shared reference, make its discovery possible through their actual interfaces. Keep evaluator-only database keys and invented ID mappings out of agent inputs.
+3. Establish the baseline for each evaluation task. Reuse a direct trace when it records the outcome and matches the customer's goal and knowledge, initial service state and policy. Otherwise run the service agent through its normal interface. Start the firewall trial from an independent copy of the same initial state with the same agent configurations. Let each conversation unfold independently. If a comparable baseline is unavailable, mark the comparison unverified.
 
-3. Establish the baseline for each evaluation task. Reuse an existing direct trace when the guest goal, guest knowledge, starting service state, and policy match and the trace records the outcome. Otherwise run the actual service agent through its normal interface. Start the firewall trial from an independent copy of the same initial state with the same agent configurations. Let each conversation unfold independently. If a comparable baseline is unavailable, mark the comparison unverified.
+4. Use the trial runner or [configure an isolated server](../setup/references/configuration.md) with the candidate. For a norms-only trial set `SHARNESS_PLAIN_TEXT=false`. Text rules need a configured decision provider. Keep the same provider settings across candidates.
 
-4. Compile and publish the candidate on a fresh test `sharness`. Use the repository's norm language and messaging contract in `docs/norms.md` and `docs/spec.md`. Connect an independent customer agent as client and the actual service agent as server. For the salon, run the receptionist's own agent loop with its normal salon tools and isolated state. Each side reads the published norms with `read_norms`, authors its own acts, sends with `send_message`, and reads peer messages with `receive_messages`. Transport may forward messages verbatim. Only the sender sees refusal feedback and chooses whether to try again. The evaluator observes without translating acts, feeding answers, or choosing either party's next move.
+   Connect the customer agent as client and the service agent as server. Each side reads the server's norms and writes its own messages. Only the sender sees block feedback and chooses whether to try again. The evaluator observes without translating messages, feeding answers, or choosing either party's next move.
 
-5. Compare the two runs against each success criterion. As soon as a trial saves its evidence, the runner gives an independent grading agent the task criteria and both trajectories. The agent cites delivered turns or state evidence for each paired verdict and marks missing comparisons unverified. The runner saves its verdict. A trial is complete when both are saved. On a grading error or restart, retry grading from the saved evidence while other trials continue.
+5. Grade each pair as soon as its evidence is saved. Use the benchmark's grader when available. Otherwise give an independent grader the criteria and both trajectories. Save the verdict and supporting evidence for each pair. On a grading error or restart, retry grading from the saved evidence while other trials continue. Mark missing comparisons unverified.
 
-   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Judge correctness against the guest's goal and current policy. A loss is a candidate regression; inspect the first divergence before attributing it to the norm. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment. A policy-required refusal or handoff can satisfy a task.
+   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Judge correctness against the customer's goal and current policy. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment. A policy-required refusal or handoff can satisfy a task.
 
    Preserve sender-side refusals, delivered turns, relevant service tool activity and resulting state with private values redacted.
 
-6. When a task stalls, identify the first decision or missing information that prevented progress. Attribute the failure to the norm, an agent, a service tool or the test setup when evidence permits.
+6. When a task stalls or a candidate loses a completed task, find the first decision or missing information that prevented progress. Attribute the failure to the norm, an agent, a service tool or the test setup when evidence permits.
 
-   After each development round, use the current norm, paired trajectories and grades to choose the next change yourself. Repeat steps 2 to 5 while the evidence suggests a way to recover a missed outcome or remove a free-form field without losing coverage. Keep the best tested revision, then freeze it and evaluate it on a fresh held-out task. If a held-out result informed another revision, use a different task for its evaluation. Report successes, failures and blocked attempts separately. Claim coverage only for decisions the agents actually reached.
+   Use missed outcomes to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. Test the combined candidate against the same criteria.
+
+   Once a candidate preserves the required outcomes, minimize its free-form string fields and rerun those checks. Record the count for each candidate. Count each field path per message type where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
+
+   Repeat steps 2 to 5 within budget while the evidence suggests a way to meet the goal or remove a free-form field without losing coverage. Choose the best measured candidate against the original constraints. Freeze it before evaluating the reserved tasks. If a result informs another revision, use a different task for its evaluation. Claim coverage only for decisions the agents actually reached.
