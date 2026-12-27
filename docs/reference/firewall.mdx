@@ -15,13 +15,34 @@ title: Firewall
 `}`
 </pre>
 
-The firewall implements the same interface as its rules. It runs them in order until one blocks.
+The firewall runs its rules in order until one blocks.
 
 <div className="reference-member" id="firewallrule-check">
 
 `check`
 
 Fail the effect if the check cannot finish. The sender can retry.
+
+</div>
+
+### `Firewall`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Firewall</span>` {`
+`   readonly  `[`check`](#firewall-check)`: (`
+`     messageEvent:  `[`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent)`,`
+`     activeInstances: ReadonlyMap<string,  `[`Instance`](/reference/norms#instance)`>,`
+`  ) => Effect.Effect<FirewallEvent, unknown>;`
+`}`
+</pre>
+
+Checks each message that arrives.
+
+<div className="reference-member" id="firewall-check">
+
+`check`
+
+Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
 </div>
 

@@ -198,7 +198,7 @@ it.prop(
   [fc.array(step, { minLength: 20, maxLength: 40 }), fc.nat()],
   ([steps, resumption]) =>
     Effect.gen(function* () {
-      const server = yield* inProcessServer({ norms, firewall: rule });
+      const server = yield* inProcessServer({ norms, rule });
       const connections = yield* signInAll(server);
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];

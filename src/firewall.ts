@@ -1,8 +1,10 @@
 /** @file Checks a message against its norm and the deployment’s rules. */
 import {
   Clock,
+  Context,
   Effect,
   Either,
+  Layer,
   Predicate,
   Record as Records,
   Schema,
@@ -14,7 +16,7 @@ import {
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { BaseEvent, type EventRegistry } from "./events.js";
+import { BaseEvent } from "./events.js";
 import { AgentCard } from "./identity.js";
 import { MsgId } from "./messages.js";
 import {
@@ -79,16 +81,14 @@ declare module "./events.js" {
   }
 }
 
-/** Registers both outcomes of a completed check. */
-export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
-  function* (registry: EventRegistry) {
-    yield* registry.register("firewall.allowed", FirewallAllowedEvent);
-    yield* registry.register("firewall.blocked", FirewallBlockedEvent);
-  },
-);
+/** The schemas of both outcomes of a completed check. */
+export const firewallEventSchemas = {
+  "firewall.allowed": Schema.typeSchema(FirewallAllowedEvent),
+  "firewall.blocked": Schema.typeSchema(FirewallBlockedEvent),
+};
 
 /**
- * The firewall implements the same interface as its rules. It runs them in order until one blocks.
+ * The firewall runs its rules in order until one blocks.
  *
  * @category Firewall rules
  */
@@ -100,36 +100,32 @@ export interface FirewallRule {
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
+type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
+
+/**
+ * Checks each message that arrives.
+ *
+ * @category Firewall rules
+ */
+export interface Firewall {
+  /** Returns the firewall event for the caller to save. Fails if the check cannot be completed. */
+  readonly check: (
+    messageEvent: ConversationMessageReceivedEvent,
+    activeInstances: ReadonlyMap<string, Instance>,
+  ) => Effect.Effect<FirewallEvent, unknown>;
+}
+/** The server's firewall. */
+export const Firewall = Context.GenericTag<Firewall>("Firewall");
+
 /** Checks the norm before applying deployment rules in order. */
-export function firewall(
+export function firewallLayer(
   norms: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
   const check = Effect.fn("check")(function* (
-    message: ParsedMessage,
-    context: FirewallCtx,
-  ): Effect.fn.Return<FirewallResult, unknown> {
-    const violations = [
-      fieldViolations(message),
-      sequenceViolations(message, context.instance),
-    ];
-    const feedback = violations.find((found) => found.length > 0);
-    if (feedback !== undefined) {
-      return { type: "blocked", feedback };
-    }
-    for (const rule of rules) {
-      const result = yield* rule.check(message, context);
-      if (result.type === "blocked") {
-        return result;
-      }
-    }
-    return { type: "allowed" };
-  });
-
-  const checkMessageEvent = Effect.fn("checkMessageEvent")(function* (
     messageEvent: ConversationMessageReceivedEvent,
     activeInstances: ReadonlyMap<string, Instance>,
-  ): Effect.fn.Return<FirewallAllowedEvent | FirewallBlockedEvent, unknown> {
+  ): Effect.fn.Return<FirewallEvent, unknown> {
     const { conversationId, client, message } = messageEvent;
     const result = yield* Either.match(parseMessage(norms, messageEvent), {
       onLeft: (feedback) =>
@@ -138,7 +134,7 @@ export function firewall(
           feedback: [feedback],
         }),
       onRight: (parsed) =>
-        check(parsed, {
+        checkMessage(rules, parsed, {
           client,
           instance: activeInstances.get(parsed.header.norm.name),
           activeInstances: [...activeInstances.values()],
@@ -154,7 +150,7 @@ export function firewall(
           feedback: result.feedback,
         });
   });
-  return { check, checkMessageEvent };
+  return Layer.succeed(Firewall, { check });
 }
 
 /**
@@ -241,6 +237,30 @@ export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
   });
   return { check } satisfies FirewallRule;
 });
+
+function checkMessage(
+  rules: readonly FirewallRule[],
+  message: ParsedMessage,
+  context: FirewallCtx,
+): Effect.Effect<FirewallResult, unknown> {
+  return Effect.gen(function* () {
+    const violations = [
+      fieldViolations(message),
+      sequenceViolations(message, context.instance),
+    ];
+    const feedback = violations.find((found) => found.length > 0);
+    if (feedback !== undefined) {
+      return { type: "blocked", feedback };
+    }
+    for (const rule of rules) {
+      const result = yield* rule.check(message, context);
+      if (result.type === "blocked") {
+        return result;
+      }
+    }
+    return { type: "allowed" };
+  });
+}
 
 interface TextRule {
   readonly field: string;

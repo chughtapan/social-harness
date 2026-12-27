@@ -34,11 +34,11 @@ const CLIENT_ID = `${BASE_URL}/agent.json`;
 /** The User ID the PAP validator keeps for the test agent at the PAP Server. */
 const USER_IDS = { [`https://${DOMAIN}`]: "usr_validator_000000" };
 
-/** The text of a message that `firewall` blocks. */
+/** The text of a message that `rule` blocks. */
 const BLOCKED = "bad";
 
 /** Blocks a message whose text is `BLOCKED`. */
-const firewall: FirewallRule = {
+const rule: FirewallRule = {
   check: ({ content }) =>
     Effect.succeed(
       content.text === BLOCKED
@@ -112,7 +112,7 @@ it("prints the name and the text of each skill the PAP Server lists", () =>
 
 it("prints the HTTP status and the error code of a request that is refused, as the proxy refuses a blocked message in client-enforcement mode, and exits with status 1", () =>
   Effect.gen(function* () {
-    const sharness = yield* papSharness(API_KEY, { firewall });
+    const sharness = yield* papSharness(API_KEY, { rule });
     const { ran, turns } = yield* world({ enforcedBy: sharness.send });
     const refused = yield* ran(
       DOMAIN,

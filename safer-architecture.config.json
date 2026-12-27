@@ -62,7 +62,7 @@
       "entrypoints": [
         "src/events.ts"
       ],
-      "reason": "Components register and look up event schemas here, so that a reader imports no writer"
+      "reason": "The fields every event shares and the schema of each event type, so that a reader imports no writer"
     },
     {
       "name": "storage",

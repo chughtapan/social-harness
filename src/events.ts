@@ -1,5 +1,5 @@
-/** @file Registers event schemas by type for decoding stored events. */
-import { Effect, Schema } from "effect";
+/** @file Declares the fields every event shares and maps event types to the schemas that decode them. */
+import { Schema } from "effect";
 import { ConversationId } from "./messages.js";
 
 /** Extend these fields when defining a stored event. */
@@ -21,38 +21,7 @@ export type BaseEvent = typeof BaseEvent.Type;
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Components fill it.
 export interface EventTypes {}
 
-/** Readers use these schemas to decode stored events. */
-export interface EventRegistry {
-  /** Adds the schema of one event type. Fails if the type is already registered. */
-  readonly register: <T extends keyof EventTypes, I>(
-    type: T,
-    schema: Schema.Schema<EventTypes[T], I>,
-  ) => Effect.Effect<void, string>;
-  /** Returns the schema registered for that type. Fails if nobody registered it. */
-  readonly lookup: <T extends keyof EventTypes>(
-    type: T,
-  ) => Effect.Effect<Schema.Schema<EventTypes[T]>, string>;
-}
-
-/** Each server registers its event types once before readers start. */
-export function createEventRegistry(): EventRegistry {
-  const schemas: Partial<Record<keyof EventTypes, Schema.Schema.AnyNoContext>> =
-    {};
-  return {
-    register: (type, schema) =>
-      Effect.suspend(() => {
-        if (schemas[type] !== undefined) {
-          return Effect.fail(`The event type ${type} is registered twice.`);
-        }
-        schemas[type] = Schema.typeSchema(schema);
-        return Effect.void;
-      }),
-    lookup: (type) =>
-      Effect.suspend(() => {
-        const schema = schemas[type];
-        return schema === undefined
-          ? Effect.fail(`No component registered the event type ${type}.`)
-          : Effect.succeed(schema);
-      }),
-  };
-}
+/** Readers use these schemas to decode stored events. Each component supplies those of its events. */
+export type EventRegistry = {
+  readonly [T in keyof EventTypes]: Schema.Schema<EventTypes[T]>;
+};

@@ -32,11 +32,11 @@ const AGENT_ID = "agt_1";
 /** The Client Agent as Social Harness records the sender of its messages. */
 const SENDER = { clientId: CLIENT_ID, userId: CLIENT_USER, agentId: AGENT_ID };
 
-/** The feedback `firewall` gives for a blocked message. */
+/** The feedback `rule` gives for a blocked message. */
 const FEEDBACK = ["Do not share the address.", "Ask for a time instead."];
 
 /** Blocks a message whose text names the address. */
-const firewall: FirewallRule = {
+const rule: FirewallRule = {
   check: ({ content }) => {
     const names =
       typeof content.text === "string" && content.text.includes("address");
@@ -91,7 +91,7 @@ it.prop(
 it("keeps a blocked reply from the client and gives the agent the feedback to answer once more, and the client receives that answer, or a fixed text when it is blocked too", () =>
   Effect.gen(function* () {
     const { chat, turns } = yield* world({
-      firewall,
+      rule,
       respond: ({ text = "" }) => {
         if (text.endsWith("always")) {
           return [{ text: "the address again" }];
@@ -120,7 +120,7 @@ it("keeps a blocked reply from the client and gives the agent the feedback to an
 
 it("answers a client message that Social Harness blocked with the feedback, which the client reads as the reply, and gives the agent no turn for it, for the message that starts a conversation and for a later one", () =>
   Effect.gen(function* () {
-    const { chat, turns, exchanged } = yield* world({ firewall });
+    const { chat, turns, exchanged } = yield* world({ rule });
     const blocked = { text: "my address" };
     const started = yield* chat.start(blocked, { wait: 0 });
     const id = started.conversation_id;
@@ -238,7 +238,7 @@ interface Behaviour {
   /** The agent's replies to a turn. Without it the agent repeats the text. */
   readonly respond?: (turn: Turn) => readonly Reply[];
   /** The rule of Social Harness after its norm check. Without it, the server's own. */
-  readonly firewall?: FirewallRule;
+  readonly rule?: FirewallRule;
   /** Whether Social Harness cannot be reached for a reply. */
   readonly unreachable?: boolean;
   /** Whether the client reaches the server without the proxy. */
@@ -255,7 +255,7 @@ const world = Effect.fn("world")(function* (behaviour: Behaviour = {}) {
   const turns: Turn[] = [];
   const logs: string[] = [];
   const sharness = yield* papSharness(API_KEY, {
-    firewall: behaviour.firewall,
+    rule: behaviour.rule,
   });
   const hook = enforcement({
     sharnessUrl: "https://sharness.example",

@@ -42,7 +42,7 @@ interface MonitoringCondition {
  * Monitoring records the triggering event’s conversation and the time it
  * raises the alert.
  */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
 export const MonitoringAlertEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("monitoring.alert"),

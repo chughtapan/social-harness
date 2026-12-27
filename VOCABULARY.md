@@ -51,11 +51,13 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | instance | One run of a norm inside a conversation | session, bare `active` |
 | text rule | A description of the content a field may contain | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
-| decision provider | The service that answers questions about text rules | model, LLM, judge |
+| decision provider | What answers questions about text rules | model, LLM, judge |
 | config | Values an operator chooses. Prose says "configuration" | options, settings |
 | validate | Identify missing or invalid configuration values | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |
 | context | Information a function receives about the current operation | env, state |
+| service | A component of the server, such as the firewall or monitoring. A function reads it from the Effect context | manager, client, handle |
+| layer | Creates a service. Named `<service>Layer` | factory, module, provider |
 | concurrency limit | The maximum number of simultaneous checks using the decision provider | permits |
 
 ## Norms

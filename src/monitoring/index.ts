@@ -6,7 +6,10 @@
 import {
   Clock,
   Config,
+  Context,
   Effect,
+  Fiber,
+  Layer,
   Metric,
   MetricBoundaries,
   Record as Records,
@@ -15,9 +18,8 @@ import {
   Stream,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { EventRegistry } from "../events.js";
-import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { findMessageType, type Norm } from "../norms/index.js";
+import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
 import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
@@ -60,17 +62,32 @@ const decodeSignatures = Schema.decodeUnknown(
   }),
 );
 
+/** The schemas of the monitoring events. */
+export const monitoringEventSchemas = {
+  "monitoring.alert": Schema.typeSchema(MonitoringAlertEvent),
+  "monitoring.type-inference-run": Schema.typeSchema(
+    MonitoringTypeInferenceRunEvent,
+  ),
+};
+
 /** Monitoring shares one inference configuration across all signatures. */
 export interface MonitoringConfig {
   readonly signatures: SignatureConfig;
   readonly typeInference?: TypeInferenceConfig;
 }
 
+/** Records an alert each time a signature raises one. */
+export interface Monitoring {
+  /** Waits until monitoring stops, which happens only if it fails. */
+  readonly join: Effect.Effect<void>;
+}
+/** The server's monitoring. */
+export const Monitoring = Context.GenericTag<Monitoring>("Monitoring");
+
 /**
  * Reads signature files by signature name. Rejects invalid signatures and
  * unknown norms or message types. Enabling `SHARNESS_INFER_MESSAGE_TYPES`
- * requires a decision provider even if no signatures exist. With no signature
- * files, returns `undefined`.
+ * requires a decision provider even if no signatures exist.
  */
 export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   norms: readonly Norm[],
@@ -84,9 +101,6 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
       "SHARNESS_INFER_MESSAGE_TYPES is on, but no decision provider infers message types. Set the decision provider variables or turn it off.",
     );
   }
-  if (signatureTexts.size === 0) {
-    return undefined;
-  }
   const signatures = yield* Effect.mapError(
     decodeSignatures(Object.fromEntries(signatureTexts)),
     ({ message }) => `The signatures are invalid: ${message}`,
@@ -99,29 +113,29 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Registers alerts and type inference results with the event store. */
-export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
-  function* (registry: EventRegistry) {
-    yield* registry.register("monitoring.alert", MonitoringAlertEvent);
-    yield* registry.register(
-      "monitoring.type-inference-run",
-      MonitoringTypeInferenceRunEvent,
-    );
-  },
-);
+/** Monitoring runs until the layer's scope closes. Without signatures, it observes nothing. */
+export function monitoringLayer(
+  norms: readonly Norm[],
+  config: MonitoringConfig,
+) {
+  return Layer.scoped(Monitoring, startMonitoring(norms, config));
+}
 
 /**
  * Starts a scoped background fiber. Monitoring replays stored events to
  * rebuild signature state. Only new events can trigger fresh inference or
  * append alerts.
  */
-export const startMonitoring = Effect.fn("startMonitoring")(function* (
-  store: EventStore,
+const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
+  if (Records.isEmptyRecord(signatures)) {
+    return Monitoring.of({ join: Effect.never });
+  }
+  const store = yield* EventStore;
   const historyEnd = BigInt(yield* retried(store.lastCursor));
-  const readObservations = createObservationReader(store, norms, typeInference);
+  const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
   );
@@ -149,7 +163,8 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
   );
   const monitoring = retried(Stream.runForEach(events, observe));
-  return yield* Effect.forkScoped(monitoring);
+  const fiber = yield* Effect.forkScoped(monitoring);
+  return Monitoring.of({ join: Fiber.join(fiber) });
 });
 
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
@@ -173,8 +188,8 @@ function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
 }
 
 /** Retries SQL failures indefinitely. Other errors terminate the fiber. */
-function retried<A, E extends { readonly _tag: string }>(
-  query: Effect.Effect<A, E>,
+function retried<A, E extends { readonly _tag: string }, R>(
+  query: Effect.Effect<A, E, R>,
 ) {
   const logged = Effect.tapError(query, (error) =>
     Effect.logWarning("Monitoring could not use its database", error),

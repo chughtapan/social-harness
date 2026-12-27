@@ -1,12 +1,8 @@
 /** @file Serves the `pap` adapter's routes on a loopback socket over a test database. */
 
-import { SqlClient } from "@effect/sql";
 import { ConfigProvider, Effect } from "effect";
 import express from "express";
-import {
-  mountServerEndpoint,
-  storedAliases,
-} from "../../src/adapters/pap/index.js";
+import { mountServerEndpoint } from "../../src/adapters/pap/index.js";
 import {
   inProcessServer,
   type InProcessServerOptions,
@@ -34,17 +30,12 @@ export const papSharness = Effect.fn("papSharness")(function* (
   options: InProcessServerOptions = {},
 ) {
   const norms = options.norms ?? new Map([["booking", BOOKING]]);
-  const { conversations, store, skill, database } = yield* inProcessServer({
+  const { context, store, skill } = yield* inProcessServer({
     ...options,
     norms,
   });
-  const aliases = yield* Effect.provideService(
-    storedAliases,
-    SqlClient.SqlClient,
-    database.sql,
-  ).pipe(Effect.orDie);
   const app = express();
-  const mounting = mountServerEndpoint(app, conversations, skill, aliases);
+  const mounting = Effect.provide(mountServerEndpoint(app, skill), context);
   const settings = new Map([["SHARNESS_PAP_API_KEY", apiKey]]);
   yield* Effect.withConfigProvider(mounting, ConfigProvider.fromMap(settings));
   const port = yield* listening(app);

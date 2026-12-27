@@ -5,13 +5,13 @@
 
 import { Clock, Effect, Schema } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { BaseEvent } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
+import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 
 /** A single delivery can match several message types or none. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
 export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("monitoring.type-inference-run"),
@@ -43,7 +43,6 @@ declare module "../events.js" {
  * empty list without storing a result.
  */
 export const readInferredTypes = Effect.fnUntraced(function* (
-  store: EventStore,
   inference: TypeInference,
   deliveredEvent: StoredEvent<"conversation.message-delivered">,
   infers: boolean,
@@ -51,7 +50,7 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   if (!isSay(deliveredEvent.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, deliveredEvent.conversationId);
+  const events = yield* readConversation(deliveredEvent.conversationId);
   const stored = events
     .filter((event) => event.type === "monitoring.type-inference-run")
     .find(
@@ -60,7 +59,7 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, deliveredEvent, events);
+  const inferring = inferMessageTypes(inference, deliveredEvent, events);
   return yield* Effect.catchTag(
     inferring,
     "DecisionProviderError",
@@ -94,9 +93,9 @@ type ConversationEvents = ReadonlyArray<
 >;
 
 const readConversation = Effect.fnUntraced(function* (
-  store: EventStore,
   conversationId: ConversationId,
 ) {
+  const store = yield* EventStore;
   const events: Array<ConversationEvents[number]> = [];
   let cursor: Cursor | undefined;
   const filter = {
@@ -118,7 +117,6 @@ const readConversation = Effect.fnUntraced(function* (
  * only messages through the candidate.
  */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
-  store: EventStore,
   { provider, norms, minimumProbability }: TypeInference,
   {
     conversationId,
@@ -127,6 +125,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   }: StoredEvent<"conversation.message-delivered">,
   events: ConversationEvents,
 ) {
+  const store = yield* EventStore;
   const sender = senderRole(message);
   let messageTypes = messageTypesOf(norms, sender);
   if (messageTypes.length > 0) {

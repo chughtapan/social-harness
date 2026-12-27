@@ -1,16 +1,21 @@
 /** @file The MCP client calls the server handler without opening a socket. */
 
-import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect, Layer } from "effect";
-import type { FirewallRule } from "../../src/firewall.js";
+import { Context, Effect, Layer } from "effect";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { serve } from "../../src/server.js";
-import { openTestDatabase } from "./database.js";
+import { Conversations, conversationsLayer } from "../../src/conversations.js";
+import {
+  firewallLayer,
+  type FirewallRule,
+  textRuleCheck,
+} from "../../src/firewall.js";
+import { normsSkill, serverNorms } from "../../src/norms/index.js";
+import { EventStore } from "../../src/storage.js";
+import { openTestDatabase, testStoreLayer } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -23,30 +28,27 @@ export interface InProcessServerOptions {
   /** The server includes the built-in `message` norm by default. */
   readonly norms?: ReadonlyMap<string, string>;
   /** The rule that replaces the check of described fields. */
-  readonly firewall?: FirewallRule;
+  readonly rule?: FirewallRule;
 }
 
 /** Each server uses an isolated database schema. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
-  const database = yield* openTestDatabase();
-  const directory = {
-    norms: options.norms ?? new Map<string, string>(),
-    signatures: new Map<string, string>(),
-    revision: "test",
-  };
-  const { conversations, store, skill } = yield* Effect.orDie(
-    serve({
-      directory,
-      database: Layer.succeed(SqlClient.SqlClient, database.sql),
-      rules: options.firewall && [options.firewall],
-    }),
+  const { sql } = yield* openTestDatabase();
+  const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
+  const rule = options.rule ?? (yield* textRuleCheck());
+  const services = conversationsLayer(norms).pipe(
+    Layer.provide(firewallLayer(norms, [rule])),
+    Layer.provideMerge(testStoreLayer(sql)),
   );
-  const handler = yield* mcpHandler(
-    conversations,
-    { issuer, subject: "alice" },
-    skill,
+  const context = yield* Layer.build(services);
+  const conversations = Context.get(context, Conversations);
+  const store = Context.get(context, EventStore);
+  const skill = normsSkill(norms);
+  const handler = yield* Effect.provide(
+    mcpHandler({ issuer, subject: "alice" }, skill),
+    context,
   );
   const signInAs = (owner: Owner) =>
     Effect.gen(function* () {
@@ -64,7 +66,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
       const signedIn: SignedIn = { mcp };
       return signedIn;
     });
-  return { conversations, store, skill, database, signInAs };
+  return { context, conversations, store, skill, sql, signInAs };
 });
 
 /** An owner by subject under the test issuer, or by its full identity. */

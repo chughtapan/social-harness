@@ -68,14 +68,14 @@ const ECHO = {
 
 const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
-/** The text of a message that `firewall` blocks. */
+/** The text of a message that `rule` blocks. */
 const BLOCKED = "bad";
 
-/** The feedback `firewall` gives for a blocked message. */
+/** The feedback `rule` gives for a blocked message. */
 const FEEDBACK = ["Name a day.", "Then ask again."];
 
 /** Blocks a message whose text is `BLOCKED`. */
-const firewall: FirewallRule = {
+const rule: FirewallRule = {
   check: ({ content }) =>
     Effect.succeed(
       content.text === BLOCKED
@@ -436,7 +436,7 @@ it("when it enforces, holds a client message until Social Harness allows it, the
 
 it("in client-enforcement mode, keeps a blocked message from the server and answers the client with 422 and the feedback, for a first message, for the same request sent again and for a later message", () =>
   Effect.gen(function* () {
-    const sharness = yield* papSharness(API_KEY, { firewall });
+    const sharness = yield* papSharness(API_KEY, { rule });
     const { chat, client, server } = yield* world(AGENT_ID, sharness.send, {
       mode: "client-enforcement",
     });
@@ -571,7 +571,7 @@ it("when it enforces, answers a first message with 503 until Social Harness know
 
 it("in full-enforcement mode, tells the server's hook the ID Social Harness knows a conversation by, with the message that starts it and no other, and forwards a blocked message with its feedback", () =>
   Effect.gen(function* () {
-    const sharness = yield* papSharness(API_KEY, { firewall });
+    const sharness = yield* papSharness(API_KEY, { rule });
     const { chat, server } = yield* world(AGENT_ID, sharness.send, {
       mode: "full-enforcement",
     });
