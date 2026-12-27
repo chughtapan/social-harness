@@ -80,10 +80,12 @@ in `full-enforcement` mode the proxy sends it to `sharness` under an ID made
 from the sender and the request ID. When the PAP Server accepts the message,
 the proxy gives `sharness` the PAP Server's conversation ID as an alias,
 with `POST /pap/conversations`, and only then passes the response on. Every
-later message goes under the PAP Server's ID. When `sharness` does not take
-the alias, the Client Agent receives HTTP 503 in place of the response. The
-Client Agent sends the request again, signed anew, with the same request ID,
-and the PAP Server answers as it did the first time.
+later message goes under the PAP Server's ID.
+
+If the ID already names another conversation, the Client Agent receives
+HTTP 409 with `conversation_id_conflict`. If `sharness` is unavailable,
+the Client Agent receives HTTP 503 and retries with the same request ID
+and a fresh Session. The PAP Server returns its original response.
 
 ## Replies
 

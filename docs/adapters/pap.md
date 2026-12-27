@@ -73,7 +73,7 @@ The request carries the same headers as `POST /pap/messages`.
 | `conversationId` | The ID the conversation has. |
 | `alias` | The second ID. |
 
-Social Harness returns HTTP `204`. The statuses `400`, `401` and `503` mean what they mean for `POST /pap/messages`.
+Social Harness returns HTTP `204` when it assigns the alias or the same conversation already has it. If the alias names another conversation, Social Harness MUST keep the original assignment and return HTTP `409`. The statuses `400`, `401` and `503` mean what they mean for `POST /pap/messages`.
 
 ## `GET /pap/tasks`
 

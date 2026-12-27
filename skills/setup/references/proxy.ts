@@ -371,8 +371,7 @@ function withRepliesCopied(
 /**
  * The PAP Server's response to an allowed first message, passed on once
  * `sharness` knows the conversation by the ID the response names as well as
- * by `first`, the ID the message was checked under. When `sharness` does not
- * take the alias, the Client Agent is asked to send the request again.
+ * by `first`, the ID the message was checked under.
  */
 async function started(
   proxy: Enforcer,
@@ -384,8 +383,9 @@ async function started(
   if (page?.conversationId === undefined) {
     return passedBack(response, bytes);
   }
-  if (!(await alias(proxy, page.conversationId, first))) {
-    return unavailable();
+  const failure = await alias(proxy, page.conversationId, first);
+  if (failure !== undefined) {
+    return failure;
   }
   if (proxy.mode === "client-enforcement") {
     for (const reply of page.events.map(serverReply)) {
@@ -911,21 +911,24 @@ async function send(
   return result;
 }
 
-/**
- * Gives `sharness` the PAP Server's ID of a conversation as an alias of
- * `conversationId`, the ID its first message was sent under. Resolves to
- * whether `sharness` took it.
- */
+/** Only a temporary failure should ask the Client Agent to retry. */
 async function alias(
   proxy: Proxy,
   serverId: string,
   conversationId: string,
-): Promise<boolean> {
+): Promise<Response | undefined> {
   const body = { conversationId, alias: serverId };
   const request = posted(proxy, "/pap/conversations", body);
   const subject = `the alias ${serverId} of conversation ${conversationId}`;
-  const taken = await askSharness(proxy, request, subject, () => true);
-  return taken === true;
+  const result = await askSharness<true | Response>(
+    proxy,
+    request,
+    subject,
+    () => true,
+    (status) =>
+      status === 409 ? refusal(409, "conversation_id_conflict") : undefined,
+  );
+  return result === true ? undefined : (result ?? unavailable());
 }
 
 function posted(proxy: Proxy, path: string, body: JsonObject): Request {

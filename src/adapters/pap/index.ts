@@ -869,7 +869,7 @@ const respondToAlias = Effect.fn("respondToAlias")(function* (
   );
   const status = Either.match(added, {
     onLeft: () => RESPONSE_STATUS.unavailable,
-    onRight: () => 204,
+    onRight: (accepted) => (accepted ? 204 : 409),
   });
   response.status(status).end();
 });
@@ -906,17 +906,22 @@ function createMissingAliasTable(sql: SqlClient.SqlClient) {
   )`;
 }
 
-/** Makes `alias` name the conversation. An alias that names one already keeps it. */
+/** Accept retries only when the alias still names the same conversation. */
 const addAlias = Effect.fnUntraced(function* (
   alias: ConversationId,
   conversationId: ConversationId,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`INSERT INTO pap_aliases (alias, conversation_id)
-    VALUES (${alias}, ${conversationId}) ON CONFLICT DO NOTHING`;
+  const inserted = yield* sql`INSERT INTO pap_aliases (alias, conversation_id)
+    VALUES (${alias}, ${conversationId}) ON CONFLICT DO NOTHING
+    RETURNING alias`;
+  if (inserted.length > 0) {
+    return true;
+  }
+  return (yield* resolveAlias(alias)) === conversationId;
 });
 
-/** The conversation `id` names: the one it is an alias of, or else `id`. */
+/** A PAP Server can send either ID after it assigns an alias. */
 const resolveAlias = Effect.fnUntraced(function* (id: ConversationId) {
   const sql = yield* SqlClient.SqlClient;
   const [named] = yield* sql<{
