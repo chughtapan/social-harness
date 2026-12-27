@@ -191,13 +191,6 @@ export function sendToPort(port: number, host?: string): Send {
 
 type Settings = Readonly<Record<string, string>>;
 
-function startNode(file: string, settings: Settings) {
-  return Command.make(process.execPath, file).pipe(
-    Command.env(settings),
-    Command.start,
-  );
-}
-
 /** Starts `node file` with `settings` as its environment and waits until it writes `ready` to standard error. */
 export const nodeProcess = Effect.fn("nodeProcess")(function* (
   file: string,
@@ -236,3 +229,10 @@ export const stoppedWith = Effect.fn("stoppedWith")(function* (
   );
   return { errors, exitCode: yield* started.exitCode };
 });
+
+function startNode(file: string, settings: Settings) {
+  return Command.make(process.execPath, file).pipe(
+    Command.env(settings),
+    Command.start,
+  );
+}

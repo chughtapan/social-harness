@@ -101,6 +101,7 @@ export type ProxyOptions = ProxyConnections & ProxyMode;
 export function reverseProxy(options: ProxyOptions): Send {
   const proxy: Proxy = {
     ...options,
+    conversationsPath: options.conversationsPath.replace(/\/$/u, ""),
     copied: new Map(),
     queues: new Map(),
   };
@@ -190,7 +191,7 @@ type Proxy = ProxyOptions & Learned;
 /** Sends `request` to the PAP Server at most once, because a Session is accepted once. */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const base = proxy.conversationsPath.replace(/\/$/u, "");
+  const base = proxy.conversationsPath;
   if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) {
     return await forwardOutside(proxy, request, url);
   }
@@ -240,11 +241,8 @@ async function shadowed(
   }
   const response = await proxy
     .sendUpstream(upstreamRequest(proxy, arrived, true))
-    .catch(() => undefined);
-  accepted.resolve(response?.ok === true);
-  if (response === undefined) {
-    return unreachable();
-  }
+    .catch(unreachable);
+  accepted.resolve(response.ok);
   const opening = conversationId === undefined ? sent : undefined;
   return withRepliesCopied(proxy, response, conversationId, opening);
 }
@@ -258,38 +256,33 @@ async function enforced(
   if (checked instanceof Response) {
     return checked;
   }
-  const { conversationId } = routed;
+  const { first, feedback } = checked;
   const copies = proxy.mode === "client-enforcement";
-  const feedback = checked?.feedback?.join("\n");
   if (copies && feedback !== undefined) {
     return refusal(422, "message_blocked", feedback);
   }
-  // The ID a first message was checked under: the PAP Server has yet to name the conversation.
-  const first =
-    conversationId === undefined ? checked?.conversation : undefined;
-  // The proxy reads the response to a first message, and replies where it copies them.
-  const reads = copies || first !== undefined;
-  const upstream = upstreamRequest(proxy, arrived, reads);
+  const upstream = upstreamRequest(
+    proxy,
+    arrived,
+    copies || first !== undefined,
+  );
   if (!copies) {
-    tellHook(upstream.headers, { conversation: first, feedback });
+    tellHook(upstream.headers, checked);
   }
-  const response = await proxy.sendUpstream(upstream).catch(() => undefined);
-  if (response === undefined) {
-    return unreachable();
-  }
+  const response = await proxy.sendUpstream(upstream).catch(unreachable);
   if (first !== undefined && response.ok && response.body !== null) {
     return await started(proxy, response, first);
   }
   return copies
-    ? withRepliesCopied(proxy, response, conversationId)
+    ? withRepliesCopied(proxy, response, routed.conversationId)
     : passedBack(response);
 }
 
 type Enforcer = Proxy & Enforcing;
 
-function tellHook(headers: Headers, told: Told): void {
-  if (told.conversation !== undefined) {
-    headers.set(CONVERSATION_HEADER, told.conversation);
+function tellHook(headers: Headers, told: HookHeaders): void {
+  if (told.first !== undefined) {
+    headers.set(CONVERSATION_HEADER, told.first);
   }
   if (told.feedback !== undefined) {
     headers.set(FEEDBACK_HEADER, encodeURIComponent(told.feedback));
@@ -297,9 +290,9 @@ function tellHook(headers: Headers, told: Told): void {
 }
 
 /** What the proxy tells the hook about the client message of one request. */
-interface Told {
-  /** The ID `sharness` knows the conversation by, for a message that starts one. */
-  readonly conversation?: string;
+interface HookHeaders {
+  /** A first message needs a temporary ID until the PAP Server assigns one. */
+  readonly first?: string;
   /** The feedback of the message, when `sharness` blocked it. */
   readonly feedback?: string;
 }
@@ -370,11 +363,10 @@ function withRepliesCopied(
     if (conversation === undefined) {
       return;
     }
-    for (const found of [opening, ...events.map(serverReply)]) {
-      if (found !== undefined) {
-        copy(proxy, conversation, found);
-      }
+    if (opening !== undefined) {
+      copy(proxy, conversation, opening);
     }
+    copyReplies(proxy, conversation, events);
   });
   return passedBack(response, response.body.pipeThrough(watcher));
 }
@@ -399,11 +391,7 @@ async function started(
     return failure;
   }
   if (proxy.mode === "client-enforcement") {
-    for (const reply of page.events.map(serverReply)) {
-      if (reply !== undefined) {
-        copy(proxy, page.conversationId, reply);
-      }
-    }
+    copyReplies(proxy, page.conversationId, page.events);
   }
   return passedBack(response, bytes);
 }
@@ -459,7 +447,7 @@ async function tasksPath(proxy: Proxy, url: URL): Promise<string> {
 }
 
 function besideConversations(proxy: Proxy): string {
-  const conversations = proxy.conversationsPath.replace(/\/$/u, "");
+  const conversations = proxy.conversationsPath;
   return `${conversations.slice(0, conversations.lastIndexOf("/"))}/tasks`;
 }
 
@@ -555,8 +543,11 @@ async function withSharnessSkills(
   }
   const text = await response.text();
   const own = missing ? {} : parsed(text);
-  const listed = isObject(own) ? await sharnessSkills(proxy) : undefined;
-  if (!isObject(own) || listed === undefined) {
+  if (!isObject(own)) {
+    return new Response(text, response);
+  }
+  const listed = await sharnessSkills(proxy);
+  if (listed === undefined) {
     return new Response(text, response);
   }
   const index = isObject(own.skill_index) ? own.skill_index : {};
@@ -596,35 +587,26 @@ function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
   });
 }
 
-/**
- * What `read` finds in the body of the response of `sharness` to `request`.
- * A request that fails or is answered with nothing to find
- * resolves to nothing and is logged in one line that ends with `subject`.
- */
-async function askSharness<Found extends object | true>(
+/** Log a failed check or lookup once, including failures while reading the response. */
+async function askSharness<Found>(
   proxy: Proxy,
   request: Request,
   subject: string,
   read: (body: string) => Found | undefined,
   refused?: (status: number, body: string) => Found | undefined,
 ): Promise<Found | undefined> {
-  const found = await proxy
-    .sendSharness(request)
-    .then(async (response) => {
-      const body = await response.text();
-      const inBody = response.ok
-        ? read(body)
-        : refused?.(response.status, body);
-      return inBody ?? `answered ${response.status}`;
-    })
-    .catch(
-      (error: unknown) =>
-        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  if (typeof found !== "string") {
-    return found;
+  try {
+    const response = await proxy.sendSharness(request);
+    const body = await response.text();
+    const found = response.ok ? read(body) : refused?.(response.status, body);
+    if (found !== undefined) {
+      return found;
+    }
+    proxy.log(`Social Harness answered ${response.status} for ${subject}`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    proxy.log(`Social Harness did not answer: ${reason} for ${subject}`);
   }
-  proxy.log(`Social Harness ${found} for ${subject}`);
   return undefined;
 }
 
@@ -634,10 +616,8 @@ type JsonObject = Readonly<Record<string, unknown>>;
 type Content = { readonly text: string } | { readonly data: JsonObject };
 
 /** One message to send `sharness`: the body of a `POST /pap/messages` request, without its conversation. */
-interface Message {
-  readonly id: string;
+interface Message extends Carried {
   readonly sender: Sender | "server";
-  readonly message: Content;
 }
 
 /** The sender that the Session JWT of `request` names, or nothing when it names none. The signature is not verified. */
@@ -657,6 +637,19 @@ function sessionClaims(request: Request): JsonObject | undefined {
   const payload = Buffer.from(jwt.split(".")[1] ?? "", "base64url");
   const claims = parsed(payload.toString());
   return isObject(claims) ? claims : undefined;
+}
+
+function copyReplies(
+  proxy: Proxy,
+  conversationId: string,
+  events: readonly unknown[],
+): void {
+  for (const event of events) {
+    const reply = serverReply(event);
+    if (reply !== undefined) {
+      copy(proxy, conversationId, reply);
+    }
+  }
 }
 
 function serverReply(event: unknown): Message | undefined {
@@ -756,18 +749,12 @@ function frameEvent(frame: string): unknown {
   return parsed(data.join("\n"));
 }
 
-/**
- * Sends `sharness` the client message of a request before the PAP Server
- * receives it. Resolves to the result, and to the Client Agent's response
- * when `sharness` does not take the message, when its Session does not
- * verify, or when `sharness` gives no result. Resolves to nothing for a
- * request with no message.
- */
+/** Return the hook headers for a checked message or a refusal for the Client Agent. */
 async function check(
   proxy: Enforcer,
   { request, url }: Arrived,
   { conversationId, carried, unread }: ConversationRequest,
-): Promise<Checked | Response | undefined> {
+): Promise<HookHeaders | Response> {
   if (carried === undefined) {
     return unread === true
       ? refusal(
@@ -775,7 +762,7 @@ async function check(
           "invalid_request",
           "Send a request ID and an agent's message with either text or data.",
         )
-      : undefined;
+      : {};
   }
   const sender = await proxy
     .verifySession(request, url)
@@ -806,17 +793,11 @@ async function check(
   if (result instanceof Response) {
     return result;
   }
-  return result.type === "blocked"
-    ? { conversation, feedback: result.feedback }
-    : { conversation };
-}
-
-/** A client message with a result from `sharness`. */
-interface Checked {
-  /** The ID `sharness` knows the message's conversation by. */
-  readonly conversation: string;
-  /** The feedback, when `sharness` blocked the message. */
-  readonly feedback?: readonly string[];
+  return {
+    first: conversationId === undefined ? conversation : undefined,
+    feedback:
+      result.type === "blocked" ? result.feedback.join("\n") : undefined,
+  };
 }
 
 function refusal(

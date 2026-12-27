@@ -11,9 +11,9 @@ import { sessionVerifier } from "../../skills/setup/references/proxy.js";
 import { say } from "../support/host.js";
 import {
   AGENT_ID,
-  SENDER,
   clientAgent,
   eventsOf,
+  SENDER,
   texts,
 } from "../support/pap-client.js";
 import {

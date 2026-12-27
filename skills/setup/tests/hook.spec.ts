@@ -5,14 +5,13 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "../../../src/firewall/index.js";
-import { enforcement, UNANSWERED } from "../references/hook.js";
-import { sessionVerifier } from "../references/proxy.js";
+import { say } from "../../../src/norms/index.js";
 import {
   AGENT_ID,
-  SENDER,
   CLIENT_ID,
   clientAgent,
   eventsOf,
+  SENDER,
   texts,
 } from "../../../tests/support/pap-client.js";
 import {
@@ -23,7 +22,8 @@ import {
   serverSend,
 } from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
-import { say } from "../../../src/norms/index.js";
+import { enforcement, UNANSWERED } from "../references/hook.js";
+import { sessionVerifier } from "../references/proxy.js";
 
 /** The feedback `rule` gives for a blocked message. */
 const FEEDBACK = ["Do not share the address.", "Ask for a time instead."];

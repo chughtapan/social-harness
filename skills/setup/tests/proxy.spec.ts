@@ -10,19 +10,15 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Fiber, Schema } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "../../../src/firewall/index.js";
-import {
-  type ProxyMode,
-  type Send,
-  sessionVerifier,
-} from "../references/proxy.js";
+import { say } from "../../../src/norms/index.js";
 import {
   AGENT_ID,
-  SENDER,
   CLIENT_ID,
   CLIENT_USER,
   clientAgent,
   eventsOf,
   eventually,
+  SENDER,
   texts,
 } from "../../../tests/support/pap-client.js";
 import {
@@ -44,7 +40,11 @@ import {
   stoppedWithoutEach,
 } from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
-import { say } from "../../../src/norms/index.js";
+import {
+  type ProxyMode,
+  type Send,
+  sessionVerifier,
+} from "../references/proxy.js";
 
 const PROXY_FILE = referenceFile("proxy.ts");
 const SHOP = `https://${DOMAIN}`;

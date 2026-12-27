@@ -6,7 +6,6 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
 import type { Send } from "../references/proxy.js";
-import { papServer } from "../references/pap-server.js";
 import {
   CLIENT_ID,
   clientAgent,
@@ -24,6 +23,7 @@ import {
   serverSend,
   stoppedWithoutEach,
 } from "../../../tests/support/pap-server.js";
+import { papServer } from "../references/pap-server.js";
 
 const echo: CompanyAgent = {
   respond: ({ text }) => Promise.resolve([{ text: `reply: ${text}` }]),
@@ -144,12 +144,13 @@ it("runs under Node as its environment configures it and publishes its domain to
     );
     const document: unknown = yield* Effect.tryPromise(() => response.json());
 
+    const endpoint: unknown = expect.stringContaining(`https://${DOMAIN}/`);
     expect(document).toMatchObject({
       organization: { name: "Owner", domain: DOMAIN },
       agent: {
         protocols: [
           {
-            endpoint: expect.stringContaining(`https://${DOMAIN}/`),
+            endpoint,
             description: SETTINGS.PAP_DESCRIPTION,
           },
         ],

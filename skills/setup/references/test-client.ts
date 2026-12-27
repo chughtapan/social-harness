@@ -83,6 +83,21 @@ export async function run(
   return await work.catch((error: unknown) => failed([refusal(error)]));
 }
 
+/**
+ * A Session as `connect` gives it, with the PAP Server's conversations
+ * endpoint, or one line that says why the agent cannot read or send there.
+ */
+export async function connectToConversations(asked: Connection) {
+  const connected = await connect(asked);
+  if (typeof connected === "string") {
+    return connected;
+  }
+  const endpoint = conversationEndpoint(connected.company.document);
+  return endpoint === undefined
+    ? `${asked.domain} names no conversations endpoint.`
+    : { ...connected, endpoint };
+}
+
 function failed(lines: readonly string[]): Output {
   return { lines, status: 1 };
 }
@@ -207,21 +222,6 @@ async function connect({ agent, domain, fetch }: Connection) {
     return found;
   };
   return { company, session, conversations, readSkills };
-}
-
-/**
- * A Session as `connect` gives it, with the PAP Server's conversations
- * endpoint, or one line that says why the agent cannot read or send there.
- */
-export async function connectToConversations(asked: Connection) {
-  const connected = await connect(asked);
-  if (typeof connected === "string") {
-    return connected;
-  }
-  const endpoint = conversationEndpoint(connected.company.document);
-  return endpoint === undefined
-    ? `${asked.domain} names no conversations endpoint.`
-    : { ...connected, endpoint };
 }
 
 async function skills(asked: Asked): Promise<Output> {

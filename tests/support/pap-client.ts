@@ -4,12 +4,12 @@ import type {
   ConversationEvent,
   ConversationResponse,
 } from "@datalayer/personal-agent-protocol";
-import { connectToConversations } from "../../skills/setup/references/test-client.js";
 import { JoseSigner } from "@datalayer/personal-agent-protocol/server";
 import { Chunk, Effect, Stream } from "effect";
 import { generateKeyPairSync } from "node:crypto";
 import { vi } from "vitest";
 import type { Send } from "../../skills/setup/references/proxy.js";
+import { connectToConversations } from "../../skills/setup/references/test-client.js";
 
 /** The origin the Client Agent publishes its documents at. */
 const CLIENT_ORIGIN = "https://agent.example";
@@ -20,7 +20,9 @@ export const CLIENT_ID = `${CLIENT_ORIGIN}/agent.json`;
 /** The pairwise user ID of the Client Agent's Session, which its Session JWTs name as `sub`. */
 export const CLIENT_USER = "usr_test_000000";
 
+/** The optional agent_id claim used by the signed client. */
 export const AGENT_ID = "agt_1";
+/** The sender recorded when the Session includes the agent ID. */
 export const SENDER = {
   clientId: CLIENT_ID,
   userId: CLIENT_USER,
@@ -71,7 +73,7 @@ export function clientAgent(server: Send) {
       }),
     );
     if (typeof connected === "string") {
-      return yield* Effect.fail(new Error(connected));
+      return yield* Effect.fail(connected);
     }
     const { conversations, endpoint, session, readSkills } = connected;
     const skills = Effect.tryPromise(readSkills).pipe(

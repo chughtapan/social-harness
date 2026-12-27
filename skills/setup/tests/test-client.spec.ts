@@ -11,8 +11,6 @@ import { Effect, FastCheck as fc } from "effect";
 import { generateKeyPairSync } from "node:crypto";
 import { expect } from "vitest";
 import type { FirewallRule } from "../../../src/firewall/index.js";
-import { type Send, sessionVerifier } from "../references/proxy.js";
-import { run } from "../references/test-client.js";
 import {
   API_KEY,
   company,
@@ -23,6 +21,8 @@ import {
   serverSend,
 } from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
+import { type Send, sessionVerifier } from "../references/proxy.js";
+import { run } from "../references/test-client.js";
 
 /** Where the test agent publishes its documents, as the PAP validator's `keygen` is told. */
 const BASE_URL = "https://agent.example/poppy-test";
