@@ -149,19 +149,23 @@ function publish(
       page.converter.convertSymbol(page, symbol);
     }
   }
+  removeDuplicates(context);
+}
+
+function removeDuplicates({ project }: Context) {
   // A derived interface links to its base, which lists the shared fields.
-  for (const field of context.project.getReflectionsByKind(Kind.Property)) {
+  for (const field of project.getReflectionsByKind(Kind.Property)) {
     if (
       field.isDeclaration() &&
       field.inheritedFrom &&
       field.parent?.kind === Kind.Interface
     ) {
-      context.project.removeReflection(field);
+      project.removeReflection(field);
     }
   }
   // A service's Context tag shares the interface's name.
-  for (const tag of context.project.getReflectionsByKind(Kind.Variable)) {
-    context.project.removeReflection(tag);
+  for (const tag of project.getReflectionsByKind(Kind.Variable)) {
+    project.removeReflection(tag);
   }
 }
 
