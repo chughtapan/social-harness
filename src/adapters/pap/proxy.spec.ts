@@ -397,7 +397,7 @@ it("with enforcement, keeps a blocked message from the server and answers the cl
     const blocked = {
       status: 422,
       body: {
-        error: "org.social-harness/blocked",
+        error: "message_blocked",
         error_description: FEEDBACK.join("\n"),
       },
     };
@@ -448,6 +448,28 @@ it("with enforcement, answers 400 with invalid_session to a message whose Sessio
     expect(posted(server)).toHaveLength(1);
   }));
 
+it("with enforcement, answers 400 with invalid_request to a message a person wrote, and sends it to neither Social Harness nor the server", () =>
+  Effect.gen(function* () {
+    const copies: Copy[] = [];
+    const { proxy, server } = yield* world(AGENT_ID, checking(copies), {
+      enforcement: true,
+    });
+    const written = new Request(SHOP + CONVERSATIONS, {
+      method: "POST",
+      body: JSON.stringify({
+        id: "req_person",
+        message: { author: { type: "human" }, text: "one" },
+      }),
+    });
+    const response = yield* Effect.tryPromise(() => proxy(written));
+    const body: unknown = yield* Effect.tryPromise(() => response.json());
+
+    expect(response.status).toBe(400);
+    expect(body).toMatchObject({ error: "invalid_request" });
+    expect(copies).toEqual([]);
+    expect(posted(server)).toEqual([]);
+  }));
+
 it("with enforcement, keeps a message from the server and answers 503 when Social Harness gives no result, and logs one line", () =>
   Effect.gen(function* () {
     const away: Send = () =>
@@ -459,7 +481,7 @@ it("with enforcement, keeps a message from the server and answers 503 when Socia
 
     expect(answered(client)).toEqual({
       status: 503,
-      body: { error: "org.social-harness/unavailable" },
+      body: { error: "temporarily_unavailable" },
     });
     expect(client.responses.at(-1)?.headers["retry-after"]).toBe("5");
     expect(posted(server)).toEqual([]);

@@ -39,11 +39,14 @@
  * With enforcement, the proxy sends `sharness` each client message before the
  * PAP Server receives it and waits for the result. An allowed message is
  * forwarded as the Client Agent sent it. A blocked message is not forwarded:
- * the Client Agent receives HTTP 422 with the error
- * `org.social-harness/blocked` and the feedback as `error_description`, and
- * nothing about the message is in the conversation. When `sharness` does not
- * answer with a result in ten seconds, the message is not forwarded and the
- * Client Agent receives HTTP 503 with `org.social-harness/unavailable`.
+ * the Client Agent receives HTTP 422 with the error `message_blocked` and
+ * the feedback as `error_description`, and nothing about the message is in
+ * the conversation. When `sharness` does not answer with a result in ten
+ * seconds, the message is not forwarded and the Client Agent receives HTTP
+ * 503 with `temporarily_unavailable`. A message that `sharness` does not
+ * take, one a person wrote or one with neither text nor data, is not
+ * forwarded either: the Client Agent receives HTTP 400 with
+ * `invalid_request`. No response names `sharness`.
  * Replies are copied as in shadow mode, so no result changes what the Server
  * Agent says.
  *
@@ -271,11 +274,9 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
   }
   const body = await request.arrayBuffer();
   const route = url.pathname.slice(base.length);
-  const { conversationId, sent } = conversationRequest(request, route, body);
-  const checked =
-    sent === undefined
-      ? undefined
-      : await check(proxy, request, url, sent, conversationId);
+  const routed = conversationRequest(request, route, body);
+  const { conversationId, sent } = routed;
+  const checked = await check(proxy, request, url, routed);
   if (checked instanceof Response) {
     return checked;
   }
@@ -324,7 +325,7 @@ function conversationRequest(
   request: Request,
   route: string,
   body: ArrayBuffer,
-): { readonly conversationId?: string; readonly sent?: Message } {
+): ConversationRequest {
   const [segment, ...action] = route.split("/").filter((part) => part !== "");
   const named =
     segment === undefined
@@ -335,7 +336,22 @@ function conversationRequest(
     return named;
   }
   const sent = clientMessage(request, body);
-  return sent === undefined ? named : { ...named, sent };
+  if (sent !== undefined) {
+    return { ...named, sent };
+  }
+  const posted = parsed(Buffer.from(body).toString());
+  const unread = isObject(posted) && posted.message !== undefined;
+  return { ...named, unread };
+}
+
+/** What a request under the conversations path asks for. */
+interface ConversationRequest {
+  /** The conversation it names. */
+  readonly conversationId?: string;
+  /** The client message it carries, when `sharness` takes it. */
+  readonly sent?: Message;
+  /** Whether it carries a message that `sharness` does not take. */
+  readonly unread?: boolean;
 }
 
 /** The PAP Server's response for the client, with the conversation events in `body` reported to `copyEvents` as they pass. */
@@ -707,21 +723,26 @@ function frameEvent(frame: string): unknown {
 }
 
 /**
- * With enforcement, sends `sharness` the client message `sent` before the PAP
- * Server receives it. Resolves to the ID `sharness` knows the conversation
- * by when the message is allowed, and to the Client Agent's response when it
- * is not, when its Session does not verify, or when `sharness` gives no
- * result. In shadow mode it resolves to nothing.
+ * With enforcement, sends `sharness` the client message of a request before
+ * the PAP Server receives it. Resolves to the ID `sharness` knows the
+ * conversation by when the message is allowed, and to the Client Agent's
+ * response when it is not, when `sharness` does not take it, when its Session
+ * does not verify, or when `sharness` gives no result. Resolves to nothing in
+ * shadow mode and for a request with no message.
  */
 async function check(
   proxy: Proxy,
   request: Request,
   url: URL,
-  sent: Message,
-  conversationId?: string,
+  { conversationId, sent, unread }: ConversationRequest,
 ): Promise<string | Response | undefined> {
   if (proxy.verifySession === undefined) {
     return undefined;
+  }
+  if (sent === undefined) {
+    return unread === true
+      ? refusal(400, "invalid_request", "Send an agent's text or data.")
+      : undefined;
   }
   const sender = await proxy
     .verifySession(request, url)
@@ -747,12 +768,12 @@ async function check(
     send(proxy, conversation, message),
   );
   if (result === undefined) {
-    const unavailable = refusal(503, "org.social-harness/unavailable");
+    const unavailable = refusal(503, "temporarily_unavailable");
     unavailable.headers.set("retry-after", "5");
     return unavailable;
   }
   return result.type === "blocked"
-    ? refusal(422, "org.social-harness/blocked", result.feedback.join("\n"))
+    ? refusal(422, "message_blocked", result.feedback.join("\n"))
     : (proxy.started.get(conversation) ?? conversation);
 }
 
