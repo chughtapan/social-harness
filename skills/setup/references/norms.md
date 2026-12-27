@@ -173,7 +173,7 @@ name and description, and the names of the facts that are set. A description
 that depends on earlier messages, on other conversations or on instructions
 given elsewhere cannot be judged from these.
 
-## Publishing norms
+## Norm files
 
 The norm documents are in `norms/` in the server's
 [directory](./configuration.md#directory). At startup `sharness` compiles every

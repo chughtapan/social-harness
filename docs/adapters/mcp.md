@@ -80,5 +80,5 @@ declare function close_conversation(input: ConversationRef): ConversationRef;
 - [Setup](https://github.com/chughtapan/social-harness/blob/main/skills/setup/SKILL.md)
 - [Messages](../architecture.md#messages)
 - [Conversations](../architecture.md#conversations)
-- [Blocked messages](../architecture.md#firewall)
+- [Blocked messages](../concepts/firewall.md#blocked-messages)
 - [Norms](../concepts/norms.md)

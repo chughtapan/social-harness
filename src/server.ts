@@ -172,7 +172,7 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
-  /** The norms skill the adapters publish. */
+  /** The norms skill the adapters serve. */
   readonly skill: NormsSkill;
   /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */
   readonly monitoring?: Effect.Effect.Success<
@@ -183,7 +183,7 @@ interface Server {
 /**
  * Reads the text of each norm file in `norms` and each signature file in
  * `signatures` by its name, and the revision in `REVISION`, which whoever
- * publishes the directory writes.
+ * deploys the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;

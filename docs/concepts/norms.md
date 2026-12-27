@@ -1,6 +1,6 @@
 ---
 title: Norms
-description: Message types, field constraints, instances and facts in a published norm.
+description: Message types, field constraints, instances and facts in a norm.
 read_when:
   - You are defining a norm
   - You need a complete booking example
@@ -10,11 +10,11 @@ read_when:
 
 | Field | Meaning |
 | --- | --- |
-| `name` | Identifies the norm. The name MUST be unique among the server’s published norms. |
+| `name` | Identifies the norm. The name MUST be unique among the server’s norms. |
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match the `name` of one of its `messageTypes`.
+In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
 
 ## Message types
 

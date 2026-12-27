@@ -28,7 +28,7 @@ const describedFields = {
 type FieldName = keyof typeof describedFields;
 const names = ["topic", "slots", "place"] as const;
 
-const published = [
+const norms = [
   Either.getOrThrow(
     parseNorm(
       `(norm asked)
@@ -79,7 +79,7 @@ const check = Effect.fnUntraced(function* (
     timestamp: 0,
     message,
   };
-  const parsed = Either.getOrThrow(parseMessage(published, sent));
+  const parsed = Either.getOrThrow(parseMessage(norms, sent));
   const context = { client, activeInstances: [] };
   return yield* firewall([rule]).check(parsed, context).pipe(Effect.merge);
 });
