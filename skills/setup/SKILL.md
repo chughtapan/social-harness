@@ -162,12 +162,12 @@ is two wraps, around the service and around the agent. Without an SDK to
 wrap, build the behaviour that page describes into the PAP Server.
 
 Set the proxy to `full-enforcement` first, then deploy the hooked PAP
-Server. In the other order Client Agents lose replies: the hook keeps back
-the reply to a message the proxy did not check first. Between the two steps,
-a blocked client message reaches the Server Agent, and `sharness` receives
-no reply to check. To leave no such interval, start the hooked PAP Server
-beside the running one, then restart the proxy once with the new mode and
-with `PROXY_UPSTREAM` set to the hooked one.
+Server. In the other order Client Agents lose replies: the hook cannot check
+the reply to a first message until the proxy is in that mode. Between the
+two steps, a blocked client message reaches the Server Agent, and `sharness`
+receives no reply to check. To leave no such interval, start the hooked PAP
+Server beside the running one, then restart the proxy once with the new mode
+and with `PROXY_UPSTREAM` set to the hooked one.
 
 The Server Agent receives no turn for a blocked client message. The PAP
 Server still records the message, with the feedback as its reply, so a

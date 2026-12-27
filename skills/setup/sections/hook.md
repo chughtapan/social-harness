@@ -48,15 +48,15 @@ hook = enforcement()
 
 Run the PAP Server behind the proxy in `full-enforcement` mode. `sharness`
 takes a reply only in a conversation a client message has started there, so
-a reply to a message that did not pass that proxy is kept back.
+the reply to a message that did not come through the proxy is kept back.
 
 ## Replies
 
 An allowed reply passes as it is. A blocked reply is not recorded in the
 conversation, so no Client Agent reads it. `sharness` keeps it, with its
 result. The Server Agent receives the same turn again and answers once more.
-The turn's text now starts with these lines, ahead of the client message's
-own text:
+The turn's text is now these lines, then an empty line and the client
+message's own text when it has one:
 
 ```text
 Your reply to this message was blocked and was not delivered.
