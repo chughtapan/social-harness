@@ -13,7 +13,7 @@ Shared by every event in the append-only store.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-type-3"></a> `type` | `string` | - |
-| <a id="property-conversationid-3"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-3"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-3"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
 ***
@@ -26,14 +26,14 @@ Maps each stored event’s `type` to its payload.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-conversationstarted"></a> `conversation.started` | [`ConversationStartedEvent`](#conversationstartedevent) |
-| <a id="property-conversationmessage-delivered"></a> `conversation.message-delivered` | [`ConversationMessageDeliveredEvent`](#conversationmessagedeliveredevent) |
-| <a id="property-conversationclosed"></a> `conversation.closed` | [`ConversationClosedEvent`](#conversationclosedevent) |
-| <a id="property-firewallallowed"></a> `firewall.allowed` | [`FirewallAllowedEvent`](#firewallallowedevent) |
-| <a id="property-firewallblocked"></a> `firewall.blocked` | [`FirewallBlockedEvent`](#firewallblockedevent) |
-| <a id="property-monitoringalert"></a> `monitoring.alert` | [`MonitoringAlertEvent`](#monitoringalertevent) |
-| <a id="property-monitoringtype-inference-run"></a> `monitoring.type-inference-run` | [`MonitoringTypeInferenceRunEvent`](#monitoringtypeinferencerunevent) |
-| <a id="property-conversationmessage-received"></a> `conversation.message-received` | [`ConversationMessageReceivedEvent`](#conversationmessagereceivedevent) |
+| <a id="property-conversationstarted"></a> `conversation.started` | [`ConversationStartedEvent`](/reference/events.mdx#conversationstartedevent) |
+| <a id="property-conversationmessage-delivered"></a> `conversation.message-delivered` | [`ConversationMessageDeliveredEvent`](/reference/events.mdx#conversationmessagedeliveredevent) |
+| <a id="property-conversationclosed"></a> `conversation.closed` | [`ConversationClosedEvent`](/reference/events.mdx#conversationclosedevent) |
+| <a id="property-firewallallowed"></a> `firewall.allowed` | [`FirewallAllowedEvent`](/reference/events.mdx#firewallallowedevent) |
+| <a id="property-firewallblocked"></a> `firewall.blocked` | [`FirewallBlockedEvent`](/reference/events.mdx#firewallblockedevent) |
+| <a id="property-monitoringalert"></a> `monitoring.alert` | [`MonitoringAlertEvent`](/reference/events.mdx#monitoringalertevent) |
+| <a id="property-monitoringtype-inference-run"></a> `monitoring.type-inference-run` | [`MonitoringTypeInferenceRunEvent`](/reference/events.mdx#monitoringtypeinferencerunevent) |
+| <a id="property-conversationmessage-received"></a> `conversation.message-received` | [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent) |
 
 ## Conversation events
 
@@ -47,8 +47,8 @@ was allowed.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-type"></a> `type` | `"conversation.started"` | - |
-| <a id="property-client"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent that started the conversation. |
-| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent that started the conversation. |
+| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
 ***
@@ -62,9 +62,9 @@ The firewall allowed a message, so its recipient can read it.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-type-1"></a> `type` | `"conversation.message-delivered"` | - |
-| <a id="property-message"></a> `message` | [`Message`](messages.mdx#message) | - |
-| <a id="property-client-1"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent of the conversation. |
-| <a id="property-conversationid-1"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-message"></a> `message` | [`Message`](/reference/messages.mdx#message) | - |
+| <a id="property-client-1"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent of the conversation. |
+| <a id="property-conversationid-1"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-1"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
 ***
@@ -76,8 +76,8 @@ The firewall allowed a message, so its recipient can read it.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-type-2"></a> `type` | `"conversation.closed"` | - |
-| <a id="property-client-2"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent of the conversation. |
-| <a id="property-conversationid-2"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-client-2"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent of the conversation. |
+| <a id="property-conversationid-2"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-2"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 
 ***
@@ -99,11 +99,11 @@ A message arrived, whether or not the firewall allows it.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid-8"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-8"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-8"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-8"></a> `type` | `"conversation.message-received"` | - |
-| <a id="property-message-1"></a> `message` | [`Message`](messages.mdx#message) | - |
-| <a id="property-client-6"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent of the conversation. |
+| <a id="property-message-1"></a> `message` | [`Message`](/reference/messages.mdx#message) | - |
+| <a id="property-client-6"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent of the conversation. |
 
 ## Firewall events
 
@@ -113,11 +113,11 @@ A message arrived, whether or not the firewall allows it.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid-4"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-4"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-4"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-4"></a> `type` | `"firewall.allowed"` | - |
-| <a id="property-msgid"></a> `msgId` | [`MsgId`](messages.mdx#msgid) | - |
-| <a id="property-client-3"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent of the conversation. |
+| <a id="property-msgid"></a> `msgId` | [`MsgId`](/reference/messages.mdx#msgid) | - |
+| <a id="property-client-3"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent of the conversation. |
 
 ***
 
@@ -127,11 +127,11 @@ A message arrived, whether or not the firewall allows it.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid-5"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-5"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-5"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-5"></a> `type` | `"firewall.blocked"` | - |
-| <a id="property-msgid-1"></a> `msgId` | [`MsgId`](messages.mdx#msgid) | - |
-| <a id="property-client-4"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | The Client Agent of the conversation. |
+| <a id="property-msgid-1"></a> `msgId` | [`MsgId`](/reference/messages.mdx#msgid) | - |
+| <a id="property-client-4"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent of the conversation. |
 | <a id="property-feedback"></a> `feedback` | readonly `string`[] | - |
 
 ## Monitoring events
@@ -145,14 +145,14 @@ thresholds. It can alert again only after at least one condition stops holding.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid-6"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-6"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-6"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-6"></a> `type` | `"monitoring.alert"` | - |
 | <a id="property-signature"></a> `signature` | `string` & `Brand`&lt;`"SignatureName"`&gt; | The deployment chooses this name for the signature. |
-| <a id="property-msgid-2"></a> `msgId?` | [`MsgId`](messages.mdx#msgid) | Only message events supply a message ID. |
-| <a id="property-client-5"></a> `client?` | [`AgentCard`](identity.mdx#agentcard) | Only per-client signatures identify a Client Agent. |
-| <a id="property-messagetype"></a> `messageType?` | [`MessageTypeRef`](norms.mdx#messagetyperef) | - |
-| <a id="property-norm"></a> `norm?` | [`NormName`](norms.mdx#normname) | - |
+| <a id="property-msgid-2"></a> `msgId?` | [`MsgId`](/reference/messages.mdx#msgid) | Only message events supply a message ID. |
+| <a id="property-client-5"></a> `client?` | [`AgentCard`](/reference/identity.mdx#agentcard) | Only per-client signatures identify a Client Agent. |
+| <a id="property-messagetype"></a> `messageType?` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) | - |
+| <a id="property-norm"></a> `norm?` | [`NormName`](/reference/norms.mdx#normname) | - |
 | <a id="property-reason"></a> `reason` | `string` | Reports each value and its threshold at the triggering event. |
 
 ***
@@ -166,9 +166,9 @@ reuse them.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid-7"></a> `conversationId` | [`ConversationId`](#conversationid) | - |
+| <a id="property-conversationid-7"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
 | <a id="property-timestamp-7"></a> `timestamp` | `number` | Unix milliseconds when the event occurred. |
 | <a id="property-type-7"></a> `type` | `"monitoring.type-inference-run"` | - |
-| <a id="property-msgid-3"></a> `msgId` | [`MsgId`](messages.mdx#msgid) | - |
+| <a id="property-msgid-3"></a> `msgId` | [`MsgId`](/reference/messages.mdx#msgid) | - |
 | <a id="property-messagecursor"></a> `messageCursor` | `string` | The cursor of the delivered event, because adapters can reuse a message ID. |
-| <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageTypeRef`](norms.mdx#messagetyperef)[] | - |
+| <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageTypeRef`](/reference/norms.mdx#messagetyperef)[] | - |

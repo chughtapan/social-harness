@@ -12,7 +12,7 @@ The firewall runs its rules in order until one blocks.
 
 ##### check()
 
-> **check**(`message`: [`ParsedMessage`](norms.mdx#parsedmessage), `ctx`: [`FirewallCtx`](#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](#firewallresult), `unknown`&gt;
+> **check**(`message`: [`ParsedMessage`](/reference/norms.mdx#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall.mdx#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
@@ -20,18 +20,18 @@ Fail the effect if the check cannot finish. The sender can retry.
 
 | Parameter | Type |
 | ------ | ------ |
-| `message` | [`ParsedMessage`](norms.mdx#parsedmessage) |
-| `ctx` | [`FirewallCtx`](#firewallctx) |
+| `message` | [`ParsedMessage`](/reference/norms.mdx#parsedmessage) |
+| `ctx` | [`FirewallCtx`](/reference/firewall.mdx#firewallctx) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallResult`](#firewallresult), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
 
 ***
 
 ### FirewallEvent
 
-> **FirewallEvent** = [`FirewallAllowedEvent`](events.mdx#firewallallowedevent) \| [`FirewallBlockedEvent`](events.mdx#firewallblockedevent)
+> **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events.mdx#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events.mdx#firewallblockedevent)
 
 ***
 
@@ -43,7 +43,7 @@ Checks each message that arrives.
 
 ##### check()
 
-> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](norms.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](#firewallevent), `unknown`&gt;
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norms.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
@@ -51,12 +51,12 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 
 | Parameter | Type |
 | ------ | ------ |
-| `messageEvent` | [`ConversationMessageReceivedEvent`](events.mdx#conversationmessagereceivedevent) |
-| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](norms.mdx#instance)&gt; |
+| `messageEvent` | [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent) |
+| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norms.mdx#instance)&gt; |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallEvent`](#firewallevent), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
 
 ***
 
@@ -68,15 +68,15 @@ Rules see the conversation’s active instances before this message takes effect
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-client"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | - |
-| <a id="property-instance"></a> `instance?` | [`Instance`](norms.mdx#instance) | The active instance of the message’s norm, if there is one. |
-| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](norms.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | - |
+| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norms.mdx#instance) | The active instance of the message’s norm, if there is one. |
+| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norms.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
 
 ***
 
 ### FirewallResult
 
-> **FirewallResult** = [`FirewallAllowedResult`](#firewallallowedresult) \| [`FirewallBlockedResult`](#firewallblockedresult)
+> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall.mdx#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall.mdx#firewallblockedresult)
 
 A completed check either permits delivery or explains what the sender can correct.
 

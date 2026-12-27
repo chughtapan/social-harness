@@ -28,8 +28,8 @@ Names one message type of one norm.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-norm-2"></a> `norm` | [`NormName`](#normname) |
-| <a id="property-type"></a> `type` | [`MessageTypeName`](#messagetypename) |
+| <a id="property-norm-2"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
+| <a id="property-type"></a> `type` | [`MessageTypeName`](/reference/norms.mdx#messagetypename) |
 
 ***
 
@@ -49,9 +49,9 @@ A norm describes how agents exchange messages.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-name"></a> `name` | [`NormName`](#normname) |
+| <a id="property-name"></a> `name` | [`NormName`](/reference/norms.mdx#normname) |
 | <a id="property-description"></a> `description` | `string` |
-| <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageType`](#messagetype)[] |
+| <a id="property-messagetypes"></a> `messageTypes` | readonly [`MessageType`](/reference/norms.mdx#messagetype)[] |
 
 ***
 
@@ -63,13 +63,13 @@ The sender, field and sequence constraints for one type of message.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-name-1"></a> `name` | [`MessageTypeName`](#messagetypename) | - |
+| <a id="property-name-1"></a> `name` | [`MessageTypeName`](/reference/norms.mdx#messagetypename) | - |
 | <a id="property-comment"></a> `comment?` | `string` | Comments above and inside the declaration appear one per line. |
-| <a id="property-sender-1"></a> `sender` | [`Sender`](#sender) | - |
+| <a id="property-sender-1"></a> `sender` | [`Sender`](/reference/norms.mdx#sender) | - |
 | <a id="property-fieldsschema"></a> `fieldsSchema` | `JSONSchema.JsonSchema7Object` | - |
 | <a id="property-maxperinstance"></a> `maxPerInstance?` | `number` | Omit the limit for unlimited use. A type that starts an instance must omit it. |
-| <a id="property-precondition"></a> `precondition?` | [`Condition`](#condition) | The condition must hold before the message takes effect. Omit it for types that start an instance. |
-| <a id="property-effect"></a> `effect?` | [`Effect`](#effect) | - |
+| <a id="property-precondition"></a> `precondition?` | [`Condition`](/reference/norms.mdx#condition) | The condition must hold before the message takes effect. Omit it for types that start an instance. |
+| <a id="property-effect"></a> `effect?` | [`Effect`](/reference/norms.mdx#effect) | - |
 
 ## Preconditions
 
@@ -83,7 +83,7 @@ A fact belongs to one norm.
 
 ### Condition
 
-> **Condition** = [`Test`](#test) \| \{ `and`: readonly [`Condition`](#condition)[]; \} \| \{ `or`: readonly [`Condition`](#condition)[]; \} \| \{ `not`: [`Condition`](#condition); \}
+> **Condition** = [`Test`](/reference/norms.mdx#test) \| \{ `and`: readonly [`Condition`](/reference/norms.mdx#condition)[]; \} \| \{ `or`: readonly [`Condition`](/reference/norms.mdx#condition)[]; \} \| \{ `not`: [`Condition`](/reference/norms.mdx#condition); \}
 
 Combine tests with `and` to require all of them or `or` to require at least
 one. Use `not` to reverse the result.
@@ -92,7 +92,7 @@ one. Use `not` to reverse the result.
 
 ### Test
 
-> **Test** = \{ `fact`: [`Fact`](#fact); \} \| \{ `equals`: readonly \[[`Value`](#value), [`Value`](#value)\]; \} \| \{ `member`: readonly \[[`Value`](#value), [`ListValue`](#listvalue)\]; \} \| \{ `subset`: readonly \[[`ListValue`](#listvalue), [`ListValue`](#listvalue)\]; \} \| \{ `elapsed`: \{ `fact`: [`Fact`](#fact); \}; \}
+> **Test** = \{ `fact`: [`Fact`](/reference/norms.mdx#fact); \} \| \{ `equals`: readonly \[[`Value`](/reference/norms.mdx#value), [`Value`](/reference/norms.mdx#value)\]; \} \| \{ `member`: readonly \[[`Value`](/reference/norms.mdx#value), [`ListValue`](/reference/norms.mdx#listvalue)\]; \} \| \{ `subset`: readonly \[[`ListValue`](/reference/norms.mdx#listvalue), [`ListValue`](/reference/norms.mdx#listvalue)\]; \} \| \{ `elapsed`: \{ `fact`: [`Fact`](/reference/norms.mdx#fact); \}; \}
 
 A test fails if it reads an unset fact.
 
@@ -107,7 +107,7 @@ A test fails if it reads an unset fact.
 
 ### Value
 
-> **Value** = [`ListValue`](#listvalue) \| \{ `participant`: `"sender"` \| `"recipient"`; \}
+> **Value** = [`ListValue`](/reference/norms.mdx#listvalue) \| \{ `participant`: `"sender"` \| `"recipient"`; \}
 
 A test can compare required message fields, facts from the active instance
 and the roles `"client"` and `"server"`.
@@ -116,7 +116,7 @@ and the roles `"client"` and `"server"`.
 
 ### ListValue
 
-> **ListValue** = \{ `field`: `string`; \} \| \{ `fact`: [`Fact`](#fact); \}
+> **ListValue** = \{ `field`: `string`; \} \| \{ `fact`: [`Fact`](/reference/norms.mdx#fact); \}
 
 Only fields and facts can supply a list to `member` or `subset`.
 
@@ -133,8 +133,8 @@ the conversation. Every other message requires an active instance.
 | ------ | ------ | ------ |
 | <a id="property-startinstance"></a> `startInstance?` | `true` | A message that starts an instance cannot clear facts. |
 | <a id="property-endinstance"></a> `endInstance?` | `true` | A message that ends an instance cannot set or clear facts. With `startInstance`, one message completes the exchange. |
-| <a id="property-clearfacts"></a> `clearFacts?` | readonly [`Fact`](#fact)[] | - |
-| <a id="property-setfacts"></a> `setFacts?` | `Readonly`&lt;`Record`&lt;[`Fact`](#fact), [`FactContent`](#factcontent)&gt;&gt; | Setting a fact again replaces its value and timestamp. A message cannot also clear that fact. |
+| <a id="property-clearfacts"></a> `clearFacts?` | readonly [`Fact`](/reference/norms.mdx#fact)[] | - |
+| <a id="property-setfacts"></a> `setFacts?` | `Readonly`&lt;`Record`&lt;[`Fact`](/reference/norms.mdx#fact), [`FactContent`](/reference/norms.mdx#factcontent)&gt;&gt; | Setting a fact again replaces its value and timestamp. A message cannot also clear that fact. |
 
 ***
 
@@ -155,8 +155,8 @@ A message’s norm, message type and sender.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-norm"></a> `norm` | [`Norm`](#norm) |
-| <a id="property-messagetype"></a> `messageType` | [`MessageType`](#messagetype) |
+| <a id="property-norm"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) |
+| <a id="property-messagetype"></a> `messageType` | [`MessageType`](/reference/norms.mdx#messagetype) |
 | <a id="property-sender"></a> `sender` | `"client"` \| `"server"` |
 
 ***
@@ -170,7 +170,7 @@ checks.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-header"></a> `header` | [`MessageHeader`](#messageheader) | - |
+| <a id="property-header"></a> `header` | [`MessageHeader`](/reference/norms.mdx#messageheader) | - |
 | <a id="property-content"></a> `content` | `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt; | The message’s fields other than `norm` and `type`. |
 | <a id="property-timestamp"></a> `timestamp` | `number` | When the message arrived, in Unix milliseconds. |
 
@@ -178,7 +178,7 @@ checks.
 
 ### parseMessage()
 
-> **parseMessage**(`norms`: readonly [`Norm`](#norm)[], `event`: \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \}): `Either`&lt;[`ParsedMessage`](#parsedmessage), `string`&gt;
+> **parseMessage**(`norms`: readonly [`Norm`](/reference/norms.mdx#norm)[], `event`: \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \}): `Either`&lt;[`ParsedMessage`](/reference/norms.mdx#parsedmessage), `string`&gt;
 
 Resolves the norm and message type or returns feedback if the server lacks
 either one.
@@ -187,7 +187,7 @@ either one.
 
 | Parameter | Type |
 | ------ | ------ |
-| `norms` | readonly [`Norm`](#norm)[] |
+| `norms` | readonly [`Norm`](/reference/norms.mdx#norm)[] |
 | `event` | \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \} |
 | `event.message` | \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \} |
 | `event.message.sender` | `unknown` |
@@ -196,7 +196,7 @@ either one.
 
 #### Returns
 
-`Either`&lt;[`ParsedMessage`](#parsedmessage), `string`&gt;
+`Either`&lt;[`ParsedMessage`](/reference/norms.mdx#parsedmessage), `string`&gt;
 
 ***
 
@@ -208,15 +208,15 @@ A conversation can have one active instance per norm.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-norm-1"></a> `norm` | [`Norm`](#norm) | - |
-| <a id="property-facts"></a> `facts` | [`Facts`](#facts) | - |
-| <a id="property-messagecounts"></a> `messageCounts` | `ReadonlyMap`&lt;[`MessageTypeName`](#messagetypename), `number`&gt; | Counts delivered messages by type. A missing entry counts as zero. |
+| <a id="property-norm-1"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) | - |
+| <a id="property-facts"></a> `facts` | [`Facts`](/reference/norms.mdx#facts) | - |
+| <a id="property-messagecounts"></a> `messageCounts` | `ReadonlyMap`&lt;[`MessageTypeName`](/reference/norms.mdx#messagetypename), `number`&gt; | Counts delivered messages by type. A missing entry counts as zero. |
 
 ***
 
 ### updateInstance()
 
-> **updateInstance**(`message`: [`ParsedMessage`](#parsedmessage), `instance?`: [`Instance`](#instance)): [`Instance`](#instance) \| `undefined`
+> **updateInstance**(`message`: [`ParsedMessage`](/reference/norms.mdx#parsedmessage), `instance?`: [`Instance`](/reference/norms.mdx#instance)): [`Instance`](/reference/norms.mdx#instance) \| `undefined`
 
 Starts, updates or ends the instance with an allowed message.
 Returns the active instance, or nothing if the message ended it.
@@ -225,18 +225,18 @@ Returns the active instance, or nothing if the message ended it.
 
 | Parameter | Type |
 | ------ | ------ |
-| `message` | [`ParsedMessage`](#parsedmessage) |
-| `instance?` | [`Instance`](#instance) |
+| `message` | [`ParsedMessage`](/reference/norms.mdx#parsedmessage) |
+| `instance?` | [`Instance`](/reference/norms.mdx#instance) |
 
 #### Returns
 
-[`Instance`](#instance) \| `undefined`
+[`Instance`](/reference/norms.mdx#instance) \| `undefined`
 
 ***
 
 ### Facts
 
-> **Facts** = `ReadonlyMap`&lt;[`Fact`](#fact), [`FactState`](#factstate)&gt;
+> **Facts** = `ReadonlyMap`&lt;[`Fact`](/reference/norms.mdx#fact), [`FactState`](/reference/norms.mdx#factstate)&gt;
 
 Clearing a fact removes its entry.
 

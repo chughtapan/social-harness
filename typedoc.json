@@ -6,6 +6,7 @@
   "readme": "none",
   "out": "docs/reference",
   "router": "module",
+  "publicPath": "/reference",
   "fileExtension": ".mdx",
   "hidePageHeader": true,
   "hidePageTitle": true,

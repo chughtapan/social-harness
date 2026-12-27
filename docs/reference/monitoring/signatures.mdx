@@ -11,12 +11,12 @@ event.
 
 #### Extended by
 
-- [`ClientConversationsStarted`](#clientconversationsstarted)
-- [`ClientMessagesDelivered`](#clientmessagesdelivered)
-- [`ClientUnfinishedInstances`](#clientunfinishedinstances)
-- [`TotalMessagesDelivered`](#totalmessagesdelivered)
-- [`MessageTypeClients`](#messagetypeclients)
-- [`IncreaseSignature`](#increasesignature)
+- [`ClientConversationsStarted`](/reference/monitoring/signatures.mdx#clientconversationsstarted)
+- [`ClientMessagesDelivered`](/reference/monitoring/signatures.mdx#clientmessagesdelivered)
+- [`ClientUnfinishedInstances`](/reference/monitoring/signatures.mdx#clientunfinishedinstances)
+- [`TotalMessagesDelivered`](/reference/monitoring/signatures.mdx#totalmessagesdelivered)
+- [`MessageTypeClients`](/reference/monitoring/signatures.mdx#messagetypeclients)
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
 
 #### Properties
 
@@ -33,7 +33,7 @@ A Client Agent started at least `threshold` conversations.
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Properties
 
@@ -50,14 +50,14 @@ In one Client Agent’s conversations, the agents exchanged at least
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
 | <a id="property-type-1"></a> `type` | `"client-messages-delivered"` |
-| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](../norms.mdx#messagetyperef) |
+| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
 
 ***
 
@@ -68,14 +68,14 @@ norm started than ended.
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
 | <a id="property-type-2"></a> `type` | `"client-unfinished-instances"` |
-| <a id="property-norm"></a> `norm` | [`NormName`](../norms.mdx#normname) |
+| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
 
 ***
 
@@ -101,14 +101,14 @@ messages of this type.
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
 | <a id="property-type-4"></a> `type` | `"total-messages-delivered"` |
-| <a id="property-messagetype-1"></a> `messageType` | [`MessageTypeRef`](../norms.mdx#messagetyperef) |
+| <a id="property-messagetype-1"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
 
 ***
 
@@ -119,14 +119,14 @@ this type.
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
 | <a id="property-type-5"></a> `type` | `"message-type-clients"` |
-| <a id="property-messagetype-2"></a> `messageType` | [`MessageTypeRef`](../norms.mdx#messagetyperef) |
+| <a id="property-messagetype-2"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
 
 ***
 
@@ -141,18 +141,18 @@ the previous two hours.
 
 #### Extends
 
-- [`CountSignature`](#countsignature)
+- [`CountSignature`](/reference/monitoring/signatures.mdx#countsignature)
 
 #### Extended by
 
-- [`TotalMessagesDeliveredIncrease`](#totalmessagesdeliveredincrease)
-- [`MessageTypeClientsIncrease`](#messagetypeclientsincrease)
+- [`TotalMessagesDeliveredIncrease`](/reference/monitoring/signatures.mdx#totalmessagesdeliveredincrease)
+- [`MessageTypeClientsIncrease`](/reference/monitoring/signatures.mdx#messagetypeclientsincrease)
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-messagetype-3"></a> `messageType` | [`MessageTypeRef`](../norms.mdx#messagetyperef) | - |
+| <a id="property-messagetype-3"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) | - |
 | <a id="property-increasethreshold"></a> `increaseThreshold` | `number` | The minimum excess above the usual rate. |
 
 ***
@@ -163,7 +163,7 @@ The count of `total-messages-delivered` increases much faster than usual.
 
 #### Extends
 
-- [`IncreaseSignature`](#increasesignature)
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
 
 #### Properties
 
@@ -179,7 +179,7 @@ The count of `message-type-clients` increases much faster than usual.
 
 #### Extends
 
-- [`IncreaseSignature`](#increasesignature)
+- [`IncreaseSignature`](/reference/monitoring/signatures.mdx#increasesignature)
 
 #### Properties
 

@@ -84,6 +84,7 @@ export function load(app: MarkdownApplication) {
     Converter.EVENT_CREATE_SIGNATURE,
     (context, signature, node) => {
       if (node && ts.isMethodSignature(node) && node.type) {
+        context.project.removeTypeReflections(signature.type);
         signature.type = context.converter.convertType(
           context.withScope(signature),
           node.type,
@@ -132,7 +133,8 @@ function publish(
       if (
         ts.isTypeAliasDeclaration(node) &&
         (ts.isTypeQueryNode(node.type) ||
-          node.type.getText().startsWith("Config.Config.Success<"))
+          (ts.isTypeReferenceNode(node.type) &&
+            node.type.typeName.getText() === "Config.Config.Success"))
       ) {
         schemas.set(type, symbol);
       }
@@ -145,8 +147,9 @@ function publish(
       publishSchema(page, node, type, symbol, schemas);
     } else {
       // Keep the names written in service signatures, including imported types.
-      page.convertingTypeNode = true;
-      page.converter.convertSymbol(page, symbol);
+      const scope = page.withScope(page.scope);
+      scope.convertingTypeNode = true;
+      scope.converter.convertSymbol(scope, symbol);
     }
   }
   removeDuplicates(context);
@@ -204,10 +207,12 @@ function publishField(
     }
     const named = schemas.get(type);
     if (named) {
+      scope.project.removeTypeReflections(member.type);
       member.type = scope.createSymbolReference(named, scope);
     }
   } else {
     const value = member.flags.isOptional ? type.getNonNullableType() : type;
+    scope.project.removeTypeReflections(member.type);
     member.type = fieldType(scope.withScope(member), value, schemas);
   }
 }
@@ -225,11 +230,8 @@ function publishSchema(
   entry.comment = page.getNodeComment(node, false);
   page.finalizeDeclarationReflection(entry);
   const scope = page.withScope(entry);
-  scope.convertingTypeNode = false;
   if (type.isUnionOrIntersection()) {
-    entry.type = type.isUnion()
-      ? new UnionType(type.types.map((part) => fieldType(scope, part, schemas)))
-      : scope.converter.convertType(scope, type);
+    entry.type = fieldType(scope, type, schemas, symbol);
     return;
   }
   const members = ts.isClassDeclaration(node)
@@ -267,9 +269,14 @@ function classFields(
     );
 }
 
-function fieldType(scope: Context, type: ts.Type, schemas: Schemas): SomeType {
+function fieldType(
+  scope: Context,
+  type: ts.Type,
+  schemas: Schemas,
+  owner?: ts.Symbol,
+): SomeType {
   const name = schemas.get(type);
-  if (name) {
+  if (name && name !== owner) {
     return scope.createSymbolReference(name, scope);
   }
   if (type.isUnion() && !(type.flags & ts.TypeFlags.Boolean)) {
@@ -282,7 +289,11 @@ function fieldType(scope: Context, type: ts.Type, schemas: Schemas): SomeType {
   if (array.type === "array") {
     const item = type.getNumberIndexType();
     assert(item);
-    array.elementType = fieldType(scope, item, schemas);
+    const named = schemas.get(item);
+    if (named) {
+      scope.project.removeTypeReflections(array.elementType);
+      array.elementType = scope.createSymbolReference(named, scope);
+    }
   }
   return result;
 }
