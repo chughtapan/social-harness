@@ -15,13 +15,13 @@ title: Firewall
 `}`
 </pre>
 
-The firewall is itself a rule. It runs its rules in order until one blocks.
+The firewall implements the same interface as its rules. It runs them in order until one blocks.
 
 <div className="reference-member" id="firewallrule-check">
 
 `check`
 
-Allows or blocks a message before it reaches its recipient.
+Fail the effect if the check cannot finish. The sender can retry.
 
 </div>
 
@@ -35,7 +35,7 @@ Allows or blocks a message before it reaches its recipient.
 `}`
 </pre>
 
-What Social Harness knows about the message’s conversation.
+Rules see the conversation’s active instances before this message takes effect.
 
 <div className="reference-member" id="firewallctx-instance">
 
@@ -49,7 +49,7 @@ The active instance of the message’s norm, if there is one.
 
 `activeInstances`
 
-All active instances in the conversation.
+Lists all active instances in the conversation, including `instance` when present.
 
 </div>
 
