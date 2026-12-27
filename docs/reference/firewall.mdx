@@ -25,6 +25,12 @@ Fail the effect if the check cannot finish. The sender can retry.
 
 </div>
 
+### `FirewallEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">FirewallEvent</span>`  =  `[`FirewallAllowedEvent`](/reference/events#firewallallowedevent)`  |  `[`FirewallBlockedEvent`](/reference/events#firewallblockedevent)`;`
+</pre>
+
 ### `Firewall`
 
 <pre className="reference-signature">
@@ -32,7 +38,7 @@ Fail the effect if the check cannot finish. The sender can retry.
 `   readonly  `[`check`](#firewall-check)`: (`
 `     messageEvent:  `[`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent)`,`
 `     activeInstances: ReadonlyMap<string,  `[`Instance`](/reference/norms#instance)`>,`
-`  ) => Effect.Effect<FirewallEvent, unknown>;`
+`  ) => Effect.Effect<`[`FirewallEvent`](/reference/firewall#firewallevent)`, unknown>;`
 `}`
 </pre>
 

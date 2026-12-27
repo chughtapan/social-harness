@@ -108,6 +108,7 @@ A deployment can enable type inference for plain text.
 `SHARNESS_INFER_MESSAGE_TYPES`
 
 Infer message types for `say` messages. Defaults to false.
+Enabling inference requires a decision provider even without signatures.
 
 </div>
 
@@ -268,7 +269,7 @@ a described string, list or record field.
 
 `SHARNESS_DECISION_PROVIDER_MODEL`
 
-Set the model to enable Jev, the supported decision provider.
+Set the model to enable Jev. Omit it to ignore the other provider settings.
 
 </div>
 

@@ -42,7 +42,10 @@ const monitoringDelay = Metric.histogram(
 ).pipe(Metric.tagged("unit", "s"));
 
 const monitoringEnvironment = Config.all({
-  /** Infer message types for `say` messages. Defaults to false. */
+  /**
+   * Infer message types for `say` messages. Defaults to false.
+   * Enabling inference requires a decision provider even without signatures.
+   */
   SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
     "SHARNESS_INFER_MESSAGE_TYPES",
   ).pipe(Config.withDefault(false)),
