@@ -1,4 +1,4 @@
-/** @file Agents share a conversation but can see different events. */
+/** @file Records conversation changes and filters events for each participant. */
 import type { SqlError } from "@effect/sql";
 import {
   Cache,

@@ -1,4 +1,4 @@
-/** @file Client and Server Agents exchange messages within a conversation. */
+/** @file Defines message formats and issues message and conversation IDs. */
 import { Effect, Schema } from "effect";
 import { randomBytes } from "node:crypto";
 import { AgentCard } from "./identity.js";
