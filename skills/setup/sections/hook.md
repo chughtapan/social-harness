@@ -55,8 +55,8 @@ the reply to a message that did not come through the proxy is kept back.
 An allowed reply passes as it is. A blocked reply is not recorded in the
 conversation, so no Client Agent reads it. `sharness` keeps it, with its
 result. The Server Agent receives the same turn again and answers once more.
-The turn's text is now these lines, then an empty line and the client
-message's own text when it has one:
+The turn's text is now these lines. When the client message has text of its
+own, an empty line and that text follow them:
 
 ```text
 Your reply to this message was blocked and was not delivered.
