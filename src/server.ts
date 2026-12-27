@@ -10,6 +10,7 @@ import {
   Console,
   Effect,
   Layer,
+  Option,
   Order,
 } from "effect";
 import express, { type Express } from "express";
@@ -83,6 +84,21 @@ export interface ServeOptions {
   readonly rules?: readonly FirewallRule[];
 }
 
+/** Validates if a configuration is correct. */
+export const validateConfig = Effect.fn("validateConfig")(function* (
+  path: Option.Option<string>,
+) {
+  const directory = yield* Option.match(path, {
+    onNone: () => Effect.map(serverConfig, (config) => config.directory),
+    onSome: (path) => readDirectory(resolve(path)),
+  });
+  const { norms } = yield* directoryConfig(directory);
+  return {
+    norms: norms.map((norm) => norm.name),
+    signatures: [...directory.signatures.keys()],
+  };
+});
+
 /**
  * Reads the server variables and the directory they name. Fails with what to
  * fix if a variable is missing or invalid or the directory cannot be read.
@@ -114,13 +130,7 @@ export const serverConfig = Effect.gen(function* () {
  */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
-  const norms = yield* serverNorms(directory.norms);
-  const decisions = yield* decisionConfig;
-  const monitoring = yield* monitoringConfig(
-    norms,
-    directory.signatures,
-    decisions,
-  );
+  const { norms, decisions, monitoring } = yield* directoryConfig(directory);
 
   const database = yield* Layer.build(options.database);
   const store = yield* Effect.provide(createEventStore(), database);
@@ -142,6 +152,20 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
       monitoring && (yield* startMonitoring(store, norms, monitoring)),
   };
   return server;
+});
+
+/** The config a server reads from its directory. */
+const directoryConfig = Effect.fn("directoryConfig")(function* (
+  directory: Directory,
+) {
+  const norms = yield* serverNorms(directory.norms);
+  const decisions = yield* decisionConfig;
+  const monitoring = yield* monitoringConfig(
+    norms,
+    directory.signatures,
+    decisions,
+  );
+  return { norms, decisions, monitoring };
 });
 
 /** A running server. */
