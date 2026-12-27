@@ -10,10 +10,9 @@ the reference.
 ## Run the reference
 
 Run `node proxy.ts` with Node 24 at the PAP Server's public address, behind
-TLS termination, and move the PAP Server to another address. With
-enforcement, only the proxy may reach the conversations endpoint there.
-Shadow mode needs no package. The enforcement modes need the PAP SDK,
-installed in the proxy's folder in a package of type `module`:
+TLS termination, and move the PAP Server to another address. Shadow mode
+needs no package. The enforcement modes need the PAP SDK, installed in the
+proxy's folder in a package of type `module`:
 
 ```sh
 npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol

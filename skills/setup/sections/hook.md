@@ -46,10 +46,9 @@ hook = enforcement()
 | `SHARNESS_URL` | The base URL of `sharness`, without `/pap/messages`. |
 | `SHARNESS_PAP_API_KEY` | The key `sharness` expects. |
 
-Run the PAP Server behind the proxy in `full-enforcement` mode, with its
-conversations endpoint reachable only through the proxy. `sharness` takes a
-reply only in a conversation a client message has started there, so a reply
-to a message that did not pass that proxy is kept back.
+Run the PAP Server behind the proxy in `full-enforcement` mode. `sharness`
+takes a reply only in a conversation a client message has started there, so
+a reply to a message that did not pass that proxy is kept back.
 
 ## Replies
 

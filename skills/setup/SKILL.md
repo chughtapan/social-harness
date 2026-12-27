@@ -149,9 +149,8 @@ and run one proxy process.
    endpoints named in the `poppy.json` the proxy returns and, with
    enforcement, `/pap/skills/`.
 3. Leave the PAP Server's configured domain as it is.
-4. With enforcement, leave no way to the PAP Server's conversations endpoint
-   except through the proxy: a message that does not pass the proxy is not
-   checked.
+4. With enforcement, leave no way to the endpoints `poppy.json` names except
+   through the proxy: a message that does not pass the proxy is not checked.
 
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
