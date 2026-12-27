@@ -262,14 +262,14 @@ The key the PAP server presents as a bearer token.
 `}`
 </pre>
 
-The provider that judges the fields a norm describes. Without it, the
-server blocks a message that includes a described string, list or record field.
+Without a provider, the default firewall blocks messages that include
+a described string, list or record field.
 
 <div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_model">
 
 `SHARNESS_DECISION_PROVIDER_MODEL`
 
-The model to use at Jev, the one provider supported. Setting it turns the provider on.
+Set the model to enable Jev, the supported decision provider.
 
 </div>
 
@@ -285,7 +285,8 @@ The provider's API key.
 
 `SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`
 
-From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it.
+Choose a threshold from 0.5 to 1. The firewall blocks the message if the
+probability of any chosen option falls below it. The default is 0.8.
 
 </div>
 
@@ -293,7 +294,8 @@ From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's an
 
 `SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`
 
-Default 15000. The time all of one check's requests may take together.
+Allow this many milliseconds for a check, including retries. Use a positive
+integer. The default is 15000.
 
 </div>
 
@@ -301,6 +303,6 @@ Default 15000. The time all of one check's requests may take together.
 
 `SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`
 
-From 1 to 32, default 4. How many checks may ask the provider at once.
+Limit concurrent checks to an integer from 1 to 32. The default is 4.
 
 </div>
