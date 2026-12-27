@@ -252,13 +252,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
-/**
- * Serves a PAP server that holds the key: `POST /pap/messages`, where it
- * submits a message from either agent, `POST /pap/conversations`, where it
- * gives a conversation an alias, and `GET /pap/tasks`, the tasks response
- * that lists the norms skill. Serves the skill's text to anyone at
- * `/pap/skills/norms/SKILL.md`, the `url` the tasks response gives it.
- */
+/** PAP Servers submit messages and assign aliases. Anyone can read the norms skill. */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
   skill: NormsSkill,
@@ -758,10 +752,7 @@ function fieldsOf({ text, data }: MessageContent) {
  * Advertise the same norms skill as MCP. `rootUrl` is a URL, or a path for a
  * skill whose `url` is relative to the tasks endpoint that lists it.
  */
-function serveSkill(
-  { name, description, text }: NormsSkill,
-  rootUrl: string,
-): ServedSkill {
+function serveSkill({ name, description, text }: NormsSkill, rootUrl: string) {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
   const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
@@ -771,14 +762,7 @@ function serveSkill(
   return { text, index, tasksUrl, skillsUrl, skillUrl };
 }
 
-interface ServedSkill {
-  readonly text: string;
-  readonly index: object;
-  readonly tasksUrl: string;
-  /** The URL that every skill is served under. */
-  readonly skillsUrl: string;
-  readonly skillUrl: string;
-}
+type ServedSkill = ReturnType<typeof serveSkill>;
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */
 function answerSkillRequest(
@@ -874,7 +858,6 @@ const respondToAlias = Effect.fn("respondToAlias")(function* (
 });
 
 const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
-  const conversations = yield* Conversations;
   const submission = Option.getOrUndefined(decodeSubmission(body));
   if (submission === undefined) {
     return INVALID_REQUEST;
@@ -885,6 +868,7 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
     return INVALID_REQUEST;
   }
   const sending = Effect.gen(function* () {
+    const conversations = yield* Conversations;
     const named = yield* resolveAlias(conversationId);
     return yield* conversations.send(named, { id, sender, fields });
   });

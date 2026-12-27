@@ -100,7 +100,7 @@ const monitoringStoreRules = {
 
 /** A skill's reference code runs on Node alone once an owner copies it out, so it uses promises and reads the process environment. */
 const skillReferenceRules = {
-  files: ["skills/**/*.ts"],
+  files: ["skills/setup/references/**/*.ts"],
   rules: {
     "agent-code-guard/async-keyword": "off",
     "agent-code-guard/promise-type": "off",

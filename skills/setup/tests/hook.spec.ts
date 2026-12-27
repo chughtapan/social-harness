@@ -4,15 +4,13 @@ import type { Reply, Turn } from "@datalayer/personal-agent-protocol/server";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "../../firewall/index.js";
+import type { FirewallRule } from "../../../src/firewall/index.js";
+import { enforcement, UNANSWERED } from "../references/hook.js";
+import { sessionVerifier } from "../references/proxy.js";
 import {
-  enforcement,
-  UNANSWERED,
-} from "../../../skills/setup/references/hook.js";
-import { sessionVerifier } from "../../../skills/setup/references/proxy.js";
-import {
+  AGENT_ID,
+  SENDER,
   CLIENT_ID,
-  CLIENT_USER,
   clientAgent,
   eventsOf,
   texts,
@@ -25,12 +23,7 @@ import {
   serverSend,
 } from "../../../tests/support/pap-server.js";
 import { papSharness } from "../../../tests/support/pap-sharness.js";
-import { say } from "../../norms/index.js";
-
-const AGENT_ID = "agt_1";
-
-/** The Client Agent as Social Harness records the sender of its messages. */
-const SENDER = { clientId: CLIENT_ID, userId: CLIENT_USER, agentId: AGENT_ID };
+import { say } from "../../../src/norms/index.js";
 
 /** The feedback `rule` gives for a blocked message. */
 const FEEDBACK = ["Do not share the address.", "Ask for a time instead."];

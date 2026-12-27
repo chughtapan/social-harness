@@ -6,13 +6,12 @@ import { enforcement } from "../../skills/setup/references/hook.js";
 import {
   papServer,
   type PapServerOptions,
-  respond,
 } from "../../skills/setup/references/pap-server.js";
 import { sessionVerifier } from "../../skills/setup/references/proxy.js";
 import { say } from "../support/host.js";
 import {
-  CLIENT_ID,
-  CLIENT_USER,
+  AGENT_ID,
+  SENDER,
   clientAgent,
   eventsOf,
   texts,
@@ -32,11 +31,6 @@ import {
   processTrace,
   papServer as startSharness,
 } from "./server-fixture.js";
-
-const AGENT_ID = "agt_1";
-
-/** The Client Agent as `sharness` records the sender of its messages. */
-const SENDER = { clientId: CLIENT_ID, userId: CLIENT_USER, agentId: AGENT_ID };
 
 /** What the PAP Server publishes about its owner. */
 const OWNER = {
@@ -106,7 +100,10 @@ it(
       const client = clientAgent(sendToPort(proxyPort, DOMAIN));
       const server = papServer({
         ...OWNER,
-        agent: { respond },
+        agent: {
+          respond: ({ text }) =>
+            Promise.resolve([{ text: `reply: ${text ?? ""}` }]),
+        },
         fetch: client.network,
       });
       const serverPort = yield* served(server);
@@ -125,9 +122,7 @@ it(
       const picked = pick(OTHER_SLOT);
       const page = yield* chat.send(id, { data: picked }, { wait: 0 });
 
-      const answers = ["hello", ""].map(
-        (text) => `The placeholder agent received: ${text}`,
-      );
+      const answers = ["hello", ""].map((text) => `reply: ${text}`);
       expect(texts(eventsOf(page))).toEqual(["hello", ...answers]);
       const [greeted, answered] = answers.map(say);
       const checked = yield* checkedBy(sharness, 4);

@@ -140,24 +140,15 @@ async function answer(
     return [{ text: told.feedback }];
   }
   const conversationId = told.conversationId ?? turn.conversationId;
-  const first = await checkReplies(
-    options,
-    conversationId,
-    await inner.respond(turn),
-  );
-  if (first.feedback.length === 0) {
-    return first.complete
-      ? first.delivered
-      : [...first.delivered, { text: UNANSWERED }];
+  const replies = await inner.respond(turn);
+  const first = await checkReplies(options, conversationId, replies);
+  let { delivered, complete } = first;
+  if (first.feedback.length > 0) {
+    const retryReplies = await inner.respond(retry(turn, first.feedback));
+    const second = await checkReplies(options, conversationId, retryReplies);
+    delivered = [...delivered, ...second.delivered];
+    complete = complete && second.complete && second.feedback.length === 0;
   }
-  const second = await checkReplies(
-    options,
-    conversationId,
-    await inner.respond(retry(turn, first.feedback)),
-  );
-  const delivered = [...first.delivered, ...second.delivered];
-  const complete =
-    first.complete && second.complete && second.feedback.length === 0;
   return complete ? delivered : [...delivered, { text: UNANSWERED }];
 }
 
@@ -245,24 +236,22 @@ async function check(
     body: JSON.stringify({ conversationId, id, sender: "server", message }),
     signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
-  const found = await options
-    .send(request)
-    .then(async (response) => {
-      const result = response.ok
-        ? resultOf(parsed(await response.text()))
-        : undefined;
-      return result ?? `answered ${response.status} with no result`;
-    })
-    .catch(
-      (error: unknown) =>
-        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+  const subject = `reply ${id} in conversation ${conversationId}`;
+  try {
+    const response = await options.send(request);
+    const result = response.ok
+      ? resultOf(parsed(await response.text()))
+      : undefined;
+    if (result !== undefined) {
+      return result;
+    }
+    options.log(
+      `Social Harness answered ${response.status} with no result for ${subject}`,
     );
-  if (typeof found !== "string") {
-    return found;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    options.log(`Social Harness did not answer: ${reason} for ${subject}`);
   }
-  options.log(
-    `Social Harness ${found} for reply ${id} in conversation ${conversationId}`,
-  );
   return undefined;
 }
 

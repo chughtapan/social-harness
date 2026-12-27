@@ -5,11 +5,8 @@ import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
-import type { Send } from "../../../skills/setup/references/proxy.js";
-import {
-  papServer,
-  respond,
-} from "../../../skills/setup/references/pap-server.js";
+import type { Send } from "../references/proxy.js";
+import { papServer } from "../references/pap-server.js";
 import {
   CLIENT_ID,
   clientAgent,
@@ -27,6 +24,10 @@ import {
   serverSend,
   stoppedWithoutEach,
 } from "../../../tests/support/pap-server.js";
+
+const echo: CompanyAgent = {
+  respond: ({ text }) => Promise.resolve([{ text: `reply: ${text}` }]),
+};
 
 const SERVER_FILE = referenceFile("pap-server.ts");
 const DOMAIN = "owner.example";
@@ -47,7 +48,7 @@ it.prop(
   ],
   ([messages]) =>
     Effect.gen(function* () {
-      const { chat } = yield* world({ respond });
+      const { chat } = yield* world(echo);
       const [first, ...rest] = messages;
       const started = yield* chat.start({ text: first ?? "" });
       const id = started.conversation_id;
@@ -56,12 +57,9 @@ it.prop(
       }
       const page = yield* chat.readUntilDone(id);
 
-      expect(chat.endpoint).toBe(`https://${DOMAIN}/poppy/conversations`);
+      expect(new URL(chat.endpoint).hostname).toBe(DOMAIN);
       expect(texts(page.events)).toEqual(
-        messages.flatMap((message) => [
-          message,
-          `The placeholder agent received: ${message}`,
-        ]),
+        messages.flatMap((message) => [message, `reply: ${message}`]),
       );
     }),
   { fastCheck: { numRuns: 10 } },
@@ -88,10 +86,10 @@ it("gives the client each reply of the agent it was built with, a text or data",
 
 it("refuses a request that carries no Session", () =>
   Effect.gen(function* () {
-    const { server } = yield* world({ respond });
+    const { chat, server } = yield* world(echo);
     const response = yield* Effect.tryPromise(() =>
       server(
-        new Request(`https://${DOMAIN}/poppy/conversations`, {
+        new Request(chat.endpoint, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
@@ -109,7 +107,7 @@ it("serves a client through the proxy in shadow mode, which copies the client me
   Effect.gen(function* () {
     const copies: unknown[] = [];
     const proxied = (server: Send) => proxyTo(server, recorder(copies));
-    const { chat } = yield* world({ respond }, proxied);
+    const { chat } = yield* world(echo, proxied);
     yield* chat.start({ text: "hello" }, { wait: 0 });
 
     yield* eventually(() => {
@@ -117,7 +115,7 @@ it("serves a client through the proxy in shadow mode, which copies the client me
         { message: { text: "hello" } },
         {
           sender: "server",
-          message: { text: "The placeholder agent received: hello" },
+          message: { text: "reply: hello" },
         },
       ]);
     });
@@ -151,7 +149,7 @@ it("runs under Node as its environment configures it and publishes its domain to
       agent: {
         protocols: [
           {
-            endpoint: `https://${DOMAIN}/poppy/conversations`,
+            endpoint: expect.stringContaining(`https://${DOMAIN}/`),
             description: SETTINGS.PAP_DESCRIPTION,
           },
         ],

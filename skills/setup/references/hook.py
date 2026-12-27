@@ -148,7 +148,7 @@ class _CheckingAgent:
             again, feedback, checked = await self._checked(
                 conversation_id, await self._inner.respond(_retry(turn, feedback))
             )
-            delivered = [*delivered, *again]
+            delivered.extend(again)
             complete = complete and checked and not feedback
         return delivered if complete else [*delivered, Reply(text=UNANSWERED)]
 

@@ -1,20 +1,10 @@
 /** @file A Client Agent built with the PAP SDK signs requests to a PAP Server for tests. */
 
-import {
-  buildPapReactor,
-  ConversationClient,
-  type ConversationEvent,
-  type ConversationResponse,
-  DelegatedSessionSigner,
-  discoverCompany,
-  fetchSkill,
-  InMemoryDelegatedKeys,
-  SessionClient,
-  SessionFetchClient,
-  SessionSigners,
-  Signers,
-  TasksClient,
+import type {
+  ConversationEvent,
+  ConversationResponse,
 } from "@datalayer/personal-agent-protocol";
+import { connectToConversations } from "../../skills/setup/references/test-client.js";
 import { JoseSigner } from "@datalayer/personal-agent-protocol/server";
 import { Chunk, Effect, Stream } from "effect";
 import { generateKeyPairSync } from "node:crypto";
@@ -30,20 +20,14 @@ export const CLIENT_ID = `${CLIENT_ORIGIN}/agent.json`;
 /** The pairwise user ID of the Client Agent's Session, which its Session JWTs name as `sub`. */
 export const CLIENT_USER = "usr_test_000000";
 
-/**
- * A Client Agent with a signing key of its own. `network` is a fetch that
- * answers for the Client Agent's origin with the documents it publishes and
- * sends every other request to `server`.
- *
- * `connect` resolves to a PAP client that discovered the server at `domain`
- * through `network` and holds a Session there, which names `agent.agentId`
- * when given. `chat` sends an agent's messages in conversations at
- * `chat.endpoint`, the conversations endpoint the server published, and
- * reads their events: a page with `read`, the first `count` of a stream,
- * which is then closed, with `stream`. `skills` reads the tasks endpoint
- * that the discovery document named and returns each skill listed there,
- * with the text read from the skill's URL.
- */
+export const AGENT_ID = "agt_1";
+export const SENDER = {
+  clientId: CLIENT_ID,
+  userId: CLIENT_USER,
+  agentId: AGENT_ID,
+};
+
+/** Publish the test agent's documents in memory and route other requests to the server. */
 export function clientAgent(server: Send) {
   const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: "key-1" };
@@ -73,52 +57,26 @@ export function clientAgent(server: Send) {
     domain: string,
     agent: { readonly agentId?: string } = {},
   ) {
-    const custody = new InMemoryDelegatedKeys();
-    const sessionSigner = new DelegatedSessionSigner({ custody, signer });
-    /* eslint-disable @typescript-eslint/no-unsafe-assignment -- The installed @datalayer/reactor exports none of the types the PAP SDK declarations name, so the reactor and its contribution points are untyped. */
-    const contributes = [
-      { point: Signers, value: signer, options: { id: "agent-key" } },
-      {
-        point: SessionSigners,
-        value: sessionSigner,
-        options: { id: "delegated" },
-      },
-    ];
-    const options = { fetch: network, assertSafeUrl: () => {} };
-    const host = { name: "host", version: "1", contributes };
-    const reactor = buildPapReactor(options, [host]);
-    const company = yield* Effect.tryPromise(() =>
-      discoverCompany(domain, { reactor, ...options }),
-    );
-    const sessions = new SessionClient({ reactor, fetch: network });
-    const session = yield* Effect.tryPromise(() =>
-      sessions.start({
-        clientId: CLIENT_ID,
-        pairwiseUserId: CLIENT_USER,
-        issuer: `https://${domain}`,
-        tenantId: "tenant",
-        company,
-        ...agent,
+    const connected = yield* Effect.tryPromise(() =>
+      connectToConversations({
+        domain,
+        fetch: network,
+        agent: {
+          clientId: CLIENT_ID,
+          userIds: { [`https://${domain}`]: CLIENT_USER },
+          signer,
+          tenantId: "tenant",
+          ...agent,
+        },
       }),
     );
-    const transport = new SessionFetchClient({ reactor, fetch: network });
-    const conversations = new ConversationClient({ reactor, transport });
-    const skills = Effect.gen(function* () {
-      const tasks = new TasksClient({ transport });
-      const listed = yield* Effect.tryPromise(() =>
-        tasks.get(company, { session, fresh: true }),
-      );
-      const read = [];
-      for (const skill of listed.skills) {
-        const bytes = yield* Effect.tryPromise(() =>
-          fetchSkill(skill, { reactor, ...options }),
-        );
-        read.push({ name: skill.name, text: new TextDecoder().decode(bytes) });
-      }
-      return read;
-    }).pipe(Effect.withSpan("clientAgent.skills"));
-    /* eslint-enable @typescript-eslint/no-unsafe-assignment -- The code below uses typed values only. */
-    const endpoint = company.document.agent?.protocols[0]?.endpoint ?? "";
+    if (typeof connected === "string") {
+      return yield* Effect.fail(new Error(connected));
+    }
+    const { conversations, endpoint, session, readSkills } = connected;
+    const skills = Effect.tryPromise(readSkills).pipe(
+      Effect.withSpan("clientAgent.skills"),
+    );
     const agentMessage = (content: Content) => ({
       author: { type: "agent" as const },
       ...content,

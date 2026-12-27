@@ -39,7 +39,7 @@ from personal_agent_protocol.demo.kit import (
 from personal_agent_protocol.models import Author, ConversationEvent
 from reactor import PluginManifest
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "skills" / "setup" / "references"))
+sys.path.insert(0, str(Path(__file__).parents[1] / "references"))
 
 from hook import CONVERSATION_HEADER, FEEDBACK_HEADER, UNANSWERED, enforcement  # noqa: E402
 
@@ -196,18 +196,13 @@ class World:
     HTTP in this process, and Social Harness in memory.
     """
 
-    reactor: Any
-    http: httpx.AsyncClient
+    conversations: ConversationClient
     session: PapSession
     endpoint: str
     #: Each turn the agent answered.
     turns: list[Turn]
     #: Each body Social Harness received with the key.
     received: list[Submission]
-
-    def __post_init__(self) -> None:
-        transport = SessionHttpClient(reactor=self.reactor, http_client=self.http)
-        self.conversations = ConversationClient(transport=transport)
 
     async def say(
         self,
@@ -317,7 +312,9 @@ async def world(
             request.headers[FEEDBACK_HEADER] = quote("\n".join(FEEDBACK), safe="")
 
     http.event_hooks["request"].append(as_the_proxy)
-    return World(reactor, http, session, endpoint, turns, received)
+    transport = SessionHttpClient(reactor=reactor, http_client=http)
+    client = ConversationClient(transport=transport)
+    return World(client, session, endpoint, turns, received)
 
 
 def texts(events: Sequence[ConversationEvent]) -> list[str]:

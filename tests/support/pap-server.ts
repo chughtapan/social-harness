@@ -189,16 +189,22 @@ export function sendToPort(port: number, host?: string): Send {
   };
 }
 
+type Settings = Readonly<Record<string, string>>;
+
+function startNode(file: string, settings: Settings) {
+  return Command.make(process.execPath, file).pipe(
+    Command.env(settings),
+    Command.start,
+  );
+}
+
 /** Starts `node file` with `settings` as its environment and waits until it writes `ready` to standard error. */
 export const nodeProcess = Effect.fn("nodeProcess")(function* (
   file: string,
-  settings: Readonly<Record<string, string>>,
+  settings: Settings,
   ready: string,
 ) {
-  const command = Command.make(process.execPath, file).pipe(
-    Command.env(settings),
-  );
-  const started = yield* Command.start(command);
+  const started = yield* startNode(file, settings);
   yield* started.stderr.pipe(
     Stream.decodeText(),
     Stream.takeUntil((line) => line.includes(ready)),
@@ -209,7 +215,7 @@ export const nodeProcess = Effect.fn("nodeProcess")(function* (
 /** What `stoppedWith` gives for each of `settings` left empty in turn. */
 export const stoppedWithoutEach = Effect.fn("stoppedWithoutEach")(function* (
   file: string,
-  settings: Readonly<Record<string, string>>,
+  settings: Settings,
 ) {
   const stopped = [];
   for (const name of Object.keys(settings)) {
@@ -221,12 +227,9 @@ export const stoppedWithoutEach = Effect.fn("stoppedWithoutEach")(function* (
 /** What `node file` writes to standard error and the code it exits with, with `settings` as its environment. */
 export const stoppedWith = Effect.fn("stoppedWith")(function* (
   file: string,
-  settings: Readonly<Record<string, string>>,
+  settings: Settings,
 ) {
-  const command = Command.make(process.execPath, file).pipe(
-    Command.env(settings),
-  );
-  const started = yield* Command.start(command);
+  const started = yield* startNode(file, settings);
   const errors = yield* started.stderr.pipe(
     Stream.decodeText(),
     Stream.mkString,

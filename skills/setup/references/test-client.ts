@@ -47,13 +47,16 @@ export interface Output {
   readonly status: 0 | 1;
 }
 
-interface Asked {
+interface Connection {
   readonly agent: TestAgent;
   /** The PAP Server's `organization.domain`. */
   readonly domain: string;
+  readonly fetch?: typeof fetch;
+}
+
+interface Asked extends Connection {
   /** The arguments after the command's name. */
   readonly rest: readonly string[];
-  readonly options: ClientOptions;
 }
 
 const COMMANDS: Readonly<Record<string, (asked: Asked) => Promise<Output>>> = {
@@ -76,7 +79,7 @@ export async function run(
   if (typeof agent === "string") {
     return failed([agent]);
   }
-  const work = command({ agent, domain, rest, options });
+  const work = command({ agent, domain, rest, fetch: options.fetch });
   return await work.catch((error: unknown) => failed([refusal(error)]));
 }
 
@@ -105,6 +108,8 @@ interface TestAgent {
   readonly userIds: JsonObject;
   /** Signs with the agent's private key. */
   readonly signer: JoseSigner;
+  readonly tenantId: string;
+  readonly agentId?: string;
 }
 
 /** The test agent kept in `folder`, or one line that says what is missing there. */
@@ -124,7 +129,7 @@ function testAgent(folder: string): TestAgent | string {
   }
   const privateKey = createPrivateKey({ key, format: "jwk" });
   const signer = new JoseSigner({ privateKey, algorithm: "ES256", keyId });
-  return { clientId, userIds, signer };
+  return { clientId, userIds, signer, tenantId: "test" };
 }
 
 function jsonIn(path: string): JsonObject | undefined {
@@ -152,10 +157,10 @@ function isObject(value: unknown): value is JsonObject {
  * requests in it, or one line that says why the agent has no Session there.
  * Rejects when the PAP Server cannot be discovered.
  */
-async function connect({ agent, domain, options: given }: Asked) {
-  const sending = given.fetch === undefined ? {} : { fetch: given.fetch };
+async function connect({ agent, domain, fetch }: Connection) {
+  const sending = fetch === undefined ? {} : { fetch };
   const reaching =
-    given.fetch === undefined ? {} : { ...sending, assertSafeUrl: () => {} };
+    fetch === undefined ? {} : { ...sending, assertSafeUrl: () => {} };
   const custody = new InMemoryDelegatedKeys();
   const sessionSigner = new DelegatedSessionSigner({
     custody,
@@ -184,21 +189,31 @@ async function connect({ agent, domain, options: given }: Asked) {
     clientId: agent.clientId,
     pairwiseUserId: userId,
     issuer: identifier,
-    tenantId: "test",
+    tenantId: agent.tenantId,
+    agentId: agent.agentId,
     company,
   });
   const transport = new SessionFetchClient({ reactor, ...sending });
   const conversations = new ConversationClient({ reactor, transport });
   /* eslint-enable @typescript-eslint/no-unsafe-assignment -- The code below uses typed values only. */
   const tasks = new TasksClient({ transport });
-  return { company, session, conversations, tasks, discovery };
+  const readSkills = async () => {
+    const listed = await tasks.get(company, { session, fresh: true });
+    const found = [];
+    for (const skill of listed.skills) {
+      const bytes = await fetchSkill(skill, discovery);
+      found.push({ name: skill.name, text: new TextDecoder().decode(bytes) });
+    }
+    return found;
+  };
+  return { company, session, conversations, readSkills };
 }
 
 /**
  * A Session as `connect` gives it, with the PAP Server's conversations
  * endpoint, or one line that says why the agent cannot read or send there.
  */
-async function connectToConversations(asked: Asked) {
+export async function connectToConversations(asked: Connection) {
   const connected = await connect(asked);
   if (typeof connected === "string") {
     return connected;
@@ -214,13 +229,8 @@ async function skills(asked: Asked): Promise<Output> {
   if (typeof connected === "string") {
     return failed([connected]);
   }
-  const { company, session, tasks, discovery } = connected;
-  const listed = await tasks.get(company, { session, fresh: true });
-  const lines: string[] = [];
-  for (const skill of listed.skills) {
-    const bytes = await fetchSkill(skill, discovery);
-    lines.push(`skill ${skill.name}`, new TextDecoder().decode(bytes));
-  }
+  const listed = await connected.readSkills();
+  const lines = listed.flatMap(({ name, text }) => [`skill ${name}`, text]);
   return { lines, status: 0 };
 }
 
@@ -271,13 +281,15 @@ async function printed(
   id: string,
 ): Promise<Output> {
   const page = await conversations.readUntilDone(endpoint, id, { session });
-  const messages = page.events.flatMap((event) =>
-    event.message === undefined ? [] : [event.message],
-  );
-  const lines = messages.map(({ role, text, data }) =>
-    JSON.stringify({ role, text, data }),
-  );
-  return { lines: [`conversation ${id}`, ...lines], status: 0 };
+  const lines = [`conversation ${id}`];
+  for (const { message } of page.events) {
+    if (message === undefined) {
+      continue;
+    }
+    const { role, text, data } = message;
+    lines.push(JSON.stringify({ role, text, data }));
+  }
+  return { lines, status: 0 };
 }
 
 /** What a message says: text, or the fields of a structured message. */
