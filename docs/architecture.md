@@ -40,9 +40,7 @@ A [**message**](./reference/messages.mdx#message) identifies its sender and carr
 
 ## Conversations
 
-A Client Agent MAY have multiple independent [**conversations**](./reference/conversations.mdx#conversations) with the Server Agent for the same User. A Client Agent can access only conversations it started.
-
-Each conversation has an append-only [list of events](./reference/storage.mdx#eventstore). The first message starts the conversation and is its first [`message` event](./reference/conversations.mdx#conversationevent). Closing the conversation adds a `closed` event. See the Personal Agent Protocol (PAP) 1.0 for [sending messages](https://personalagentprotocol.org/docs/1.0/spec#sending-messages), [reading events](https://personalagentprotocol.org/docs/1.0/spec#reading-events) and [closing a conversation](https://personalagentprotocol.org/docs/1.0/spec#closing).
+A Client Agent starts a [**conversation**](./reference/conversations.mdx#conversations) by [sending its first message](https://personalagentprotocol.org/docs/1.0/spec#sending-messages) to the Server Agent. A Client Agent MAY have multiple independent conversations with the same Server Agent. Client Agents with the same Client ID and User ID [share conversations](https://personalagentprotocol.org/docs/1.0/spec#user-ids), even if their Agent IDs differ. Either agent MAY [close a conversation](https://personalagentprotocol.org/docs/1.0/spec#closing), after which Social Harness MUST reject further messages in it.
 
 ## Norms
 
@@ -84,6 +82,8 @@ sequenceDiagram
 ## Events
 
 Services record changes, such as new messages, firewall results and alerts, in a shared append-only [event store](./reference/storage.mdx#eventstore). Other services subscribe to these events and act on them.
+
+Each conversation has an append-only [list of events](https://personalagentprotocol.org/docs/1.0/spec#reading-events). The first message starts the conversation and is its first [`message` event](./reference/conversations.mdx#conversationevent). Closing the conversation adds a `closed` event.
 
 ## Get started
 
