@@ -3,12 +3,20 @@
  * @file The `sharness` executable. It starts the server its environment and
  * directory describe, and exports its spans.
  *
- * With no arguments it serves until stopped. `--help` prints the usage. Any
- * other arguments print the usage to standard error and exit with status 1.
- * An expected startup failure prints one line and exits with status 1.
+ * With no arguments it serves until stopped. `validate-config` says whether
+ * a server would start, without serving: on the directory it is given, or
+ * with no directory on the server variables and the directory they name.
+ * `--help` prints the usage. Arguments it cannot read print what is wrong
+ * and exit with status 1. An expected startup failure prints one line and
+ * exits with status 1.
  */
+import { Args, Command } from "@effect/cli";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
-import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
+import {
+  NodeContext,
+  NodeFileSystem,
+  NodeRuntime,
+} from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
@@ -21,29 +29,75 @@ import {
   Layer,
   Option,
 } from "effect";
+import { resolve } from "node:path";
 import packageJson from "../package.json" with { type: "json" };
 import { databaseLayer } from "./database.js";
-import { serve, serverConfig } from "./server.js";
+import {
+  directoryConfig,
+  readDirectory,
+  serve,
+  serverConfig,
+} from "./server.js";
 
-/** The usage text, which says where the configuration is described. */
-const HELP_MESSAGE = [
-  "Usage: sharness [--help]",
-  "",
-  "The server reads its configuration from SHARNESS_* environment variables.",
-  "skills/setup/references/configuration.md in this package describes it.",
-].join("\n");
+const validateConfig = Command.make(
+  "validate-config",
+  { directory: Args.optional(Args.directory({ name: "directory" })) },
+  ({ directory }) =>
+    validate(Option.getOrUndefined(directory)).pipe(
+      Effect.catchAll(exitUnsuccessfully),
+    ),
+).pipe(
+  Command.withDescription(
+    [
+      "Says whether a server would start on a directory's norms and signatures.",
+      "With no directory it reads the server variables and the directory they name.",
+      "It does not read the adapter or database variables.",
+    ].join(" "),
+  ),
+);
 
-/** Runs the command line, and prints an expected startup failure as one line. */
+const sharness = Command.make("sharness", {}, () =>
+  run().pipe(Effect.catchAll(exitUnsuccessfully)),
+).pipe(
+  Command.withDescription(
+    [
+      "Serves until stopped.",
+      "The server reads its configuration from SHARNESS_* environment variables.",
+      "skills/setup/references/configuration.md in this package describes it.",
+    ].join(" "),
+  ),
+  Command.withSubcommands([validateConfig]),
+);
+
+/** Runs the command line. The command-line parser prints what is wrong with the arguments. */
 function main() {
-  const args = process.argv.slice(2);
-  if (args.length === 0) {
-    const serving = run().pipe(Effect.catchAll(exitUnsuccessfully));
-    NodeRuntime.runMain(serving);
-  } else if (args.length === 1 && args[0] === "--help") {
-    NodeRuntime.runMain(Console.log(HELP_MESSAGE));
-  } else {
-    NodeRuntime.runMain(exitUnsuccessfully(HELP_MESSAGE));
-  }
+  const cli = Command.run(sharness, {
+    name: "sharness",
+    version: packageJson.version,
+  });
+  cli(process.argv).pipe(
+    Effect.catchAll(() => exitWithStatus(1)),
+    Effect.provide(NodeContext.layer),
+    NodeRuntime.runMain,
+  );
+}
+
+/**
+ * Prints the norms and signatures a server would run from the directory at
+ * `path`, or with no path from the directory the server variables name. Fails
+ * with what to fix if it would not start on them.
+ */
+function validate(path?: string) {
+  return Effect.gen(function* () {
+    const directory =
+      path === undefined
+        ? (yield* serverConfig).directory
+        : yield* readDirectory(resolve(path));
+    const { norms } = yield* directoryConfig(directory);
+    const published = norms.map((norm) => norm.name).join(", ");
+    const signatures = [...directory.signatures.keys()].join(", ") || "none";
+    yield* Console.log(`norms: ${published}\nsignatures: ${signatures}`);
+  }).pipe(Effect.mapError(startupMessage));
 }
 
 /** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
@@ -136,7 +190,14 @@ const exportDiagnostics = Layer.effectDiscard(
 /** Prints `line` to standard error and sets the exit status to 1. */
 const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
   yield* Console.error(line);
-  process.exitCode = 1;
+  yield* exitWithStatus(1);
 });
+
+/** Sets the status the process exits with. */
+function exitWithStatus(status: number) {
+  return Effect.sync(() => {
+    process.exitCode = status;
+  });
+}
 
 main();

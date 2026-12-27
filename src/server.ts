@@ -114,13 +114,7 @@ export const serverConfig = Effect.gen(function* () {
  */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
-  const norms = yield* serverNorms(directory.norms);
-  const decisions = yield* decisionConfig;
-  const monitoring = yield* monitoringConfig(
-    norms,
-    directory.signatures,
-    decisions,
-  );
+  const { norms, decisions, monitoring } = yield* directoryConfig(directory);
 
   const database = yield* Layer.build(options.database);
   const store = yield* Effect.provide(createEventStore(), database);
@@ -144,6 +138,24 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   return server;
 });
 
+/**
+ * What a server runs from its directory: the norms it publishes, its decision
+ * provider and what monitoring runs. Fails with what to fix if a norm or
+ * signature is invalid or a variable they depend on is.
+ */
+export const directoryConfig = Effect.fn("directoryConfig")(function* (
+  directory: Directory,
+) {
+  const norms = yield* serverNorms(directory.norms);
+  const decisions = yield* decisionConfig;
+  const monitoring = yield* monitoringConfig(
+    norms,
+    directory.signatures,
+    decisions,
+  );
+  return { norms, decisions, monitoring };
+});
+
 /** A running server. */
 interface Server {
   readonly conversations: Conversations;
@@ -161,7 +173,9 @@ interface Server {
  * `signatures` by its name, and the revision in `REVISION`, which whoever
  * publishes the directory writes.
  */
-const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
+export const readDirectory = Effect.fn("readDirectory")(function* (
+  directory: string,
+) {
   const filesystem = yield* FileSystem.FileSystem;
   const reading = filesystem.readFileString(join(directory, "REVISION"));
   const revision = (yield* Effect.orElseSucceed(reading, () => "")).trim();

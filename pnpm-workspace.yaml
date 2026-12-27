@@ -9,10 +9,13 @@ packages:
 catalog:
   "@chughtapan/safer-architecture-lsp": 0.3.2
   "@datalayer/personal-agent-protocol": 1.0.4
+  "@effect/cli": 0.77.0
   "@effect/language-service": ^0.87.1
   "@effect/opentelemetry": 0.64.0
   "@effect/platform": 0.97.1
   "@effect/platform-node": ^0.108.0
+  "@effect/printer": 0.51.0
+  "@effect/printer-ansi": 0.51.0
   "@effect/sql": ^0.52.0
   "@effect/sql-drizzle": 0.51.0
   "@effect/sql-pg": ^0.53.0
