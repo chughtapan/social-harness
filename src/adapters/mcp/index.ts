@@ -1,4 +1,4 @@
-/** @file MCP tools, skill discovery and event subscriptions for either participant. */
+/** @file Exposes conversations and the norms skill over MCP. */
 import {
   createMcpExpressApp,
   requireBearerAuth,

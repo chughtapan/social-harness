@@ -1,4 +1,4 @@
-/** @file PAP endpoints for Client Agents and for servers that already speak PAP. */
+/** @file Handles PAP requests from Client Agents and existing PAP servers. */
 import {
   AgentIdentityClient,
   chooseProtocolVersion,
