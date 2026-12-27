@@ -2,34 +2,20 @@
 title: Architecture
 ---
 
-Social Harness is deployed as a middlebox to monitor and control interactions between agents. It connects agents over existing integration protocols such as MCP and PAP. Communication norms constrain when agents may speak, what they may communicate, and what information each message must include. At runtime, firewalls enforce deployment-specific communication policies, while intrusion detection monitors each agent’s workload and each user’s activity across conversations. Its alerts can reveal gaps in existing policies and inform updates to them.
+Social Harness is deployed as a middlebox to monitor and control interactions between agents. It connects agents over existing integration protocols such as MCP and PAP. It does not require access to agents’ private context, skills, memories, or business logic.
+
+Communication norms constrain when agents may speak, what they may communicate, and what information each message must include. The firewall enforces deployment-specific communication policies. Monitoring tracks each agent’s workload and each user’s activity across conversations.
 
 ```mermaid
 flowchart LR
-    subgraph X[" "]
+    A[Client Agent] <-->|messages| H
+    subgraph H[Social Harness]
         direction TB
-        A["Client Agent"] <--> M["Message"]
-        M <--> B["Server Agent"]
+        F[Firewall]
+        M[Monitoring]
     end
-    X --- C["Conversation"]
-    C --- E[("Event store")]
-    E <-->|events| S
-    X --> S
-    K -.-> S
-    subgraph K["Configuration"]
-        direction TB
-        N["Norms"]
-        R["Rules"]
-        G["Signatures"]
-    end
-    subgraph S["Services"]
-        direction TB
-        T["Monitoring"]
-        F["Firewall"]
-    end
-    classDef base fill:#dff5ef,stroke:#207864,color:#143e35,stroke-width:2px
-    class M base
-    style X fill:none,stroke:#207864,stroke-dasharray:4 4
+    H <-->|messages| B[Server Agent]
+    style H fill:#dff5ef,stroke:#207864,color:#143e35,stroke-width:2px
 ```
 
 ## Actors
