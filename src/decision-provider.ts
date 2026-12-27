@@ -77,7 +77,7 @@ const decisionProviderEnvironment = Config.all({
     }),
     Config.withDefault(15_000),
   ),
-  /** Limit concurrent field checks across messages to an integer from 1 to 32. The default is 4. */
+  /** Limit concurrent field checks across messages to an integer from 1 to 32. The default is 8. */
   SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
     "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
   ).pipe(
@@ -85,7 +85,7 @@ const decisionProviderEnvironment = Config.all({
       message: "Expected an integer from 1 to 32",
       validation: (checks) => checks >= 1 && checks <= 32,
     }),
-    Config.withDefault(4),
+    Config.withDefault(8),
   ),
 });
 
