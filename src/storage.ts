@@ -118,6 +118,12 @@ const StoredFields = Schema.Struct({
     { nullable: true },
   ),
 });
+/**
+ * What the store adds to each event it returns.
+ *
+ * @category Event store
+ */
+type StoredFields = typeof StoredFields.Type;
 
 /**
  * Keeps events of every type in one ordered list.
@@ -160,7 +166,7 @@ export type WithCursor<T> = T & { readonly cursor: Cursor };
  * @category Event store
  */
 export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
-  typeof StoredFields.Type;
+  StoredFields;
 
 /**
  * The cursor resumes after the last entry, including at the end of the list.
@@ -271,8 +277,10 @@ const append = Effect.fn("appendEvents")(function* (
     yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
     yield* db.insert(events).values(rows);
   });
-  yield* sql.withTransaction(lockAndInsert);
-  yield* PubSub.publish(appended, undefined);
+  yield* Effect.ensuring(
+    sql.withTransaction(lockAndInsert),
+    PubSub.publish(appended, undefined),
+  );
 });
 
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
@@ -293,6 +301,10 @@ const readPage = Effect.fn("readEventPage")(function* <
   cursor: Cursor,
 ) {
   const types = Records.keys(filter);
+  const entries: Array<StoredEvent<T>> = [];
+  if (types.length === 0) {
+    return { entries, cursor, hasMore: false };
+  }
   // The server registers every event type before it starts a reader.
   const schemas = yield* Effect.orDie(Effect.all(types.map(registry.lookup)));
   const stored = Schema.extend(Schema.Union(...schemas), StoredFields);
@@ -327,7 +339,6 @@ const readPage = Effect.fn("readEventPage")(function* <
     .where(and(gt(events.position, BigInt(cursor)), or(...matches)))
     .orderBy(events.position)
     .limit(PAGE_SIZE + 1);
-  const entries: Array<StoredEvent<T>> = [];
   for (const row of rows.slice(0, PAGE_SIZE)) {
     const event = yield* decodeEvent({
       ...row.payload,

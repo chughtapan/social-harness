@@ -510,7 +510,7 @@ interface Standing {
   >;
 }
 
-/** Moves the score for the instances a message shows are abandoned or ended. A request starts its conversation. Returns whether the score newly reached that of an abuser. */
+/** Moves the score for the instances a message shows are abandoned or ended. A request starts its conversation. Returns whether the score newly reached that of an abuser when the message arrived, before its delivery ended an instance. */
 function updateScore(
   standing: Standing,
   message: {
@@ -531,6 +531,7 @@ function updateScore(
       standing.score = Math.min(highestScore, standing.score + abandoned);
     }
   }
+  const newlyReached = standing.score === highestScore && !wasReached;
   if (allowed && type === "confirm" && standing.open.delete(id)) {
     const ended = Math.log(0.2 / (1 - usualAbandonment));
     standing.score = Math.max(0, standing.score + ended);
@@ -539,7 +540,7 @@ function updateScore(
   if (allowed && (type === "request" || continues)) {
     standing.open.set(id, { minute, held: type === "hold" });
   }
-  return standing.score === highestScore && !wasReached;
+  return newlyReached;
 }
 
 it.prop(

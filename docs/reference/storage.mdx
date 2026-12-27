@@ -12,6 +12,25 @@ title: Storage
 
 The position of an event in the list. A read continues after it.
 
+### `StoredFields`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoredFields</span>` {`
+`   readonly cursor:  `[`Cursor`](/reference/storage#cursor)`;`
+`   readonly  `[`messageEvent`](#storedfields-messageevent)`?: { readonly type: "conversation.message-received"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly client: `[`AgentCard`](/reference/identity#agentcard)`; readonly message: `[`Message`](/reference/messages#message)`; readonly cursor: `[`Cursor`](/reference/storage#cursor)`; } | undefined;`
+`}`
+</pre>
+
+What the store adds to each event it returns.
+
+<div className="reference-member" id="storedfields-messageevent">
+
+`messageEvent`
+
+The message event that the event names in its `msgId`, if it names one.
+
+</div>
+
 ### `EventStore`
 
 <pre className="reference-signature">
@@ -81,7 +100,7 @@ An event with the cursor that resumes after it.
 
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">StoredEvent</span>`<T extends keyof EventTypes> = EventTypes[T] &`
-`  typeof StoredFields.Type;`
+`  `[`StoredFields`](/reference/storage#storedfields)`;`
 </pre>
 
 An event of one of the types `T`, as the store returns it.

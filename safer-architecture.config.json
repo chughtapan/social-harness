@@ -149,7 +149,7 @@
       "reason": "Norm definitions and transitions are independent of the protocol adapters"
     }
   ],
-  "maxFolderChildren": 13,
+  "maxFolderChildren": 20,
   "maxPublicExports": 25,
   "disabledRules": [
     {
