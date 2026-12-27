@@ -7,6 +7,7 @@
 import { SqlClient } from "@effect/sql";
 import { Effect, Schema } from "effect";
 import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
+import { Conversations } from "../../src/conversations.js";
 import { ConversationId } from "../../src/messages.js";
 import {
   inProcessServer,
@@ -38,13 +39,15 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const alice = yield* opened.signInAs("alice");
   const agent = yield* poppyAgent(COMPANY);
   const endpoint = yield* clientAgentEndpoints({
-    conversations: opened.conversations,
     skill: opened.skill,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLocalAgents: true,
     ca: agent.cert,
-  }).pipe(Effect.provideService(SqlClient.SqlClient, opened.database.sql));
+  }).pipe(
+    Effect.provideService(Conversations, opened.conversations),
+    Effect.provideService(SqlClient.SqlClient, opened.database.sql),
+  );
   // A response as a test reads it: its status and its JSON body, null without one.
   const send = (request: Request) =>
     Effect.gen(function* () {

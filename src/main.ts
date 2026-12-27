@@ -76,11 +76,11 @@ function validate(path: Option.Option<string>) {
 function run() {
   return Effect.gen(function* () {
     const config = yield* serverConfig;
-    const server = yield* serve({ ...config, database: databaseLayer });
+    const monitoring = yield* serve({ ...config, database: databaseLayer });
     // HTTP is served in the background, and monitoring keeps the process running.
-    return yield* server.monitoring === undefined
+    return yield* monitoring === undefined
       ? Effect.never
-      : Fiber.join(server.monitoring);
+      : Fiber.join(monitoring);
   }).pipe(
     Effect.mapError(startupMessage),
     Effect.scoped,

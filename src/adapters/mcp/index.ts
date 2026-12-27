@@ -25,7 +25,7 @@ import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
   ConversationEvent,
-  type Conversations,
+  Conversations,
   Cursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
@@ -135,14 +135,15 @@ const CONVERSATION_ERRORS = {
  * The application that serves MCP at `/mcp` behind the configured verifier,
  * and serves issuer metadata when available.
  */
-export const mcpApp = Effect.fn("mcpApp")(function* (
-  { host, port, skill }: McpAppConfig,
-  conversations: Conversations,
-) {
+export const mcpApp = Effect.fn("mcpApp")(function* ({
+  host,
+  port,
+  skill,
+}: McpAppConfig) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
-  const handler = yield* mcpHandler(conversations, { issuer, subject }, skill);
+  const handler = yield* mcpHandler({ issuer, subject }, skill);
 
   const app = createMcpExpressApp({
     host,
@@ -172,11 +173,11 @@ type McpHandler = ReturnType<typeof createMcpHandler>;
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler: (
-  conversations: Conversations,
   serverAgent: ServerAgent,
   skill: NormsSkill,
-) => Effect.Effect<McpHandler, string> = Effect.fn("mcpHandler")(
-  function* (conversations, serverAgent, skill) {
+) => Effect.Effect<McpHandler, string, Conversations> = Effect.fn("mcpHandler")(
+  function* (serverAgent, skill) {
+    const conversations = yield* Conversations;
     const runtime = yield* Effect.runtime();
     const run = Runtime.runPromise(runtime);
     const skills = yield* loadSkillCatalog(skill.text);

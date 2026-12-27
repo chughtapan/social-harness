@@ -22,6 +22,7 @@ import {
   Chunk,
   Config,
   ConfigError,
+  Context,
   Effect,
   Layer,
   type ParseResult,
@@ -148,6 +149,8 @@ export interface EventStore {
   /** The cursor of the last event, or "0" in an empty store. */
   readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
 }
+/** The server's event store. */
+export const EventStore = Context.GenericTag<EventStore>("EventStore");
 
 /** @category Event store */
 type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
@@ -195,33 +198,29 @@ export const databaseLayer = PgClient.layerConfig(
   ),
 );
 
-/** Registers the message event. */
-export function registerStoreEvents(registry: EventRegistry) {
-  return registry.register(
-    "conversation.message-received",
-    ConversationMessageReceivedEvent,
+/** The event store on the database, which gets the store's table if it lacks it. */
+export function eventStoreLayer(registry: EventRegistry) {
+  const creating = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const db = yield* PgDrizzle.make();
+    yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
+    const appended = yield* PubSub.sliding<undefined>(1);
+    const context = { sql, db, registry, appended };
+
+    const store: EventStore = {
+      append: (events) => append(context, events),
+      readPage: ({ filter, cursor = START_CURSOR }) =>
+        readPage(context, filter, cursor),
+      subscribe: (params) => subscribe(context, params),
+      lastCursor: lastCursor(db),
+    };
+    return store;
+  });
+  return Layer.effect(
+    EventStore,
+    Effect.withSpan(creating, "createEventStore"),
   );
 }
-
-/** Creates the event store on the database, and its table if the database lacks it. */
-export const createEventStore = Effect.fn("createEventStore")(function* (
-  registry: EventRegistry,
-) {
-  const sql = yield* SqlClient.SqlClient;
-  const db = yield* PgDrizzle.make();
-  yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
-  const appended = yield* PubSub.sliding<undefined>(1);
-  const context = { sql, db, registry, appended };
-
-  const store: EventStore = {
-    append: (events) => append(context, events),
-    readPage: ({ filter, cursor = START_CURSOR }) =>
-      readPage(context, filter, cursor),
-    subscribe: (params) => subscribe(context, params),
-    lastCursor: lastCursor(db),
-  };
-  return store;
-});
 
 /**
  * Which events a read or a subscription returns: those of the event types it
@@ -303,8 +302,9 @@ const readPage = Effect.fn("readEventPage")(function* <
   if (types.length === 0) {
     return { entries, cursor, hasMore: false };
   }
-  // The server registers every event type before it starts a reader.
-  const schemas = yield* Effect.orDie(Effect.all(types.map(registry.lookup)));
+  const schemas: Array<Schema.Schema<EventTypes[T]>> = types.map(
+    (type) => registry[type],
+  );
   const stored = Schema.extend(Schema.Union(...schemas), StoredFields);
   const decodeEvent = Schema.decodeUnknown(stored, {
     onExcessProperty: "preserve",

@@ -1,6 +1,5 @@
 /** @file What the event store promises of appends and reads. */
 
-import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import {
   Chunk,
@@ -14,16 +13,14 @@ import {
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
-import { openTestDatabase } from "../tests/support/database.js";
+import type { BaseEvent } from "./events.js";
+import { openTestDatabase, openTestStore } from "../tests/support/database.js";
 import { agent, messageFrom, say } from "../tests/support/host.js";
-import { type BaseEvent, createEventRegistry } from "./events.js";
 import { ConversationId } from "./messages.js";
 import {
   ConversationMessageReceivedEvent,
-  createEventStore,
   type Cursor,
   PAGE_SIZE,
-  registerStoreEvents,
 } from "./storage.js";
 
 const conversationId = fc
@@ -54,7 +51,7 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* openStore(sql);
+      const store = yield* openTestStore(sql);
       const saved: Received[] = [];
       for (const { events, fails } of appended) {
         const unstorable = { ...last, conversationId: id, timestamp: 1e30 };
@@ -70,7 +67,7 @@ it.prop(
         yield* store.append(rest);
         saved.push(...rest);
       }
-      const reopened = yield* openStore(sql);
+      const reopened = yield* openTestStore(sql);
       for (const [filter, expected] of [
         [{}, saved],
         [
@@ -110,7 +107,7 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* openStore(sql);
+      const store = yield* openTestStore(sql);
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* store.readPage({ filter: messageEvents() });
@@ -142,7 +139,7 @@ it.prop(
 it("streams to a subscriber the events its filter matches, those stored before it subscribed and those stored after", () =>
   Effect.gen(function* () {
     const { sql } = yield* openTestDatabase();
-    const store = yield* openStore(sql);
+    const store = yield* openTestStore(sql);
     const [one, two] = ["one", "two"].map((id) => ({
       conversationId: ConversationId.make(id),
       client: agent("one"),
@@ -188,14 +185,4 @@ function messageEvent(
 /** The filter for message events with these fields. */
 function messageEvents(fields: Partial<Omit<Received, "type">> = {}) {
   return { "conversation.message-received": fields };
-}
-
-function openStore(sql: SqlClient.SqlClient) {
-  return Effect.gen(function* () {
-    const registry = createEventRegistry();
-    yield* registerStoreEvents(registry);
-    return yield* createEventStore(registry).pipe(
-      Effect.provideService(SqlClient.SqlClient, sql),
-    );
-  });
 }

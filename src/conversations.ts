@@ -6,10 +6,12 @@ import type { SqlError } from "@effect/sql";
 import {
   Cache,
   Clock,
+  Context,
   Data,
   Duration,
   Effect,
   Either,
+  Layer,
   Option,
   type ParseResult,
   RcMap,
@@ -18,7 +20,7 @@ import {
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { BaseEvent, type EventRegistry } from "./events.js";
-import { firewall, type FirewallRule } from "./firewall.js";
+import { Firewall } from "./firewall.js";
 import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
@@ -36,7 +38,7 @@ import {
 import {
   ConversationMessageReceivedEvent,
   type Cursor,
-  type EventStore,
+  EventStore,
   type Page,
   PAGE_SIZE,
   START_CURSOR,
@@ -161,51 +163,58 @@ export interface Conversations {
     SqlError.SqlError | ParseResult.ParseError
   >;
 }
+/** The server's conversation operations. */
+export const Conversations = Context.GenericTag<Conversations>("Conversations");
 
-/** Registers the events of a conversation. */
-export const registerConversationEvents = Effect.fn(
-  "registerConversationEvents",
-)(function* (registry: EventRegistry) {
-  yield* registry.register("conversation.started", ConversationStartedEvent);
-  yield* registry.register(
-    "conversation.message-delivered",
+/** The schemas of the events of a conversation. */
+export const conversationEventSchemas = {
+  "conversation.started": Schema.typeSchema(ConversationStartedEvent),
+  "conversation.message-received": Schema.typeSchema(
+    ConversationMessageReceivedEvent,
+  ),
+  "conversation.message-delivered": Schema.typeSchema(
     ConversationMessageDeliveredEvent,
-  );
-  yield* registry.register("conversation.closed", ConversationClosedEvent);
-});
+  ),
+  "conversation.closed": Schema.typeSchema(ConversationClosedEvent),
+} satisfies Partial<EventRegistry>;
 
-/** The shared conversation operations used by both adapters. */
-export const createConversations = Effect.fn("createConversations")(function* (
-  store: EventStore,
-  norms: readonly Norm[],
-  rules: readonly FirewallRule[],
-) {
-  const cache = yield* Cache.make<ConversationId, ConversationState>({
-    capacity: 1000,
-    timeToLive: Duration.infinity,
-    // Unused: a load must not store an unknown conversation.
-    lookup: () => Effect.succeed(EMPTY_CONVERSATION),
+/** The conversation operations on the event store, with the firewall checking each message. */
+export function conversationsLayer(norms: readonly Norm[]) {
+  const creating = Effect.gen(function* () {
+    const store = yield* EventStore;
+    const firewall = yield* Firewall;
+    const cache = yield* Cache.make<ConversationId, ConversationState>({
+      capacity: 1000,
+      timeToLive: Duration.infinity,
+      // Unused: a load must not store an unknown conversation.
+      lookup: () => Effect.succeed(EMPTY_CONVERSATION),
+    });
+    const locks: ConversationLocks = yield* RcMap.make({
+      lookup: () => Effect.makeSemaphore(1),
+    });
+    const context: ConversationsContext = {
+      store,
+      norms,
+      firewall,
+      cache,
+      locks,
+    };
+    const conversations: Conversations = {
+      send: (id, message) =>
+        withConversationLock(locks, id, send(context, id, message)),
+      close: (id, participant) =>
+        withConversationLock(locks, id, close(context, id, participant)),
+      readEvents: (reader, params) => readEvents(store, reader, params),
+      lastCursor: store.lastCursor,
+      state: (id) => loadConversation(context, id),
+    };
+    return conversations;
   });
-  const locks: ConversationLocks = yield* RcMap.make({
-    lookup: () => Effect.makeSemaphore(1),
-  });
-  const context: ConversationsContext = {
-    store,
-    norms,
-    serverFirewall: firewall(norms, rules),
-    cache,
-    locks,
-  };
-  return {
-    send: (id, message) =>
-      withConversationLock(locks, id, send(context, id, message)),
-    close: (id, participant) =>
-      withConversationLock(locks, id, close(context, id, participant)),
-    readEvents: (reader, params) => readEvents(store, reader, params),
-    lastCursor: store.lastCursor,
-    state: (id) => loadConversation(context, id),
-  } satisfies Conversations;
-});
+  return Layer.scoped(
+    Conversations,
+    Effect.withSpan(creating, "createConversations"),
+  );
+}
 
 /** @category Conversation operations */
 type SendResult = SendAllowedResult | SendBlockedResult;
@@ -267,7 +276,7 @@ interface ConversationState {
 interface ConversationsContext {
   readonly store: EventStore;
   readonly norms: readonly Norm[];
-  readonly serverFirewall: ReturnType<typeof firewall>;
+  readonly firewall: Firewall;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
   /** The locks of the sends and closes in progress. */
@@ -328,7 +337,7 @@ const send = Effect.fn("send")(function* (
     conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
-  const checking = context.serverFirewall.checkMessageEvent(
+  const checking = context.firewall.checkMessageEvent(
     messageEvent,
     conversation.activeInstances,
   );

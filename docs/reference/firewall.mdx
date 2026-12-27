@@ -25,6 +25,27 @@ Allows or blocks a message before it reaches its recipient.
 
 </div>
 
+### `Firewall`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Firewall</span>`  extends  `[`FirewallRule`](/reference/firewall#firewallrule)` {`
+`   readonly  `[`checkMessageEvent`](#firewall-checkmessageevent)`: (`
+`     messageEvent:  `[`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent)`,`
+`     activeInstances: ReadonlyMap<string,  `[`Instance`](/reference/norms#instance)`>,`
+`  ) => Effect.Effect<FirewallEvent, unknown>;`
+`}`
+</pre>
+
+Checks each message before it reaches its recipient.
+
+<div className="reference-member" id="firewall-checkmessageevent">
+
+`checkMessageEvent`
+
+Checks the message of a message event, and returns the firewall event.
+
+</div>
+
 ### `FirewallCtx`
 
 <pre className="reference-signature">

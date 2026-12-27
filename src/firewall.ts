@@ -4,8 +4,10 @@
  */
 import {
   Clock,
+  Context,
   Effect,
   Either,
+  Layer,
   Predicate,
   Record as Records,
   Schema,
@@ -86,13 +88,11 @@ declare module "./events.js" {
   }
 }
 
-/** Registers the firewall events. */
-export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
-  function* (registry: EventRegistry) {
-    yield* registry.register("firewall.allowed", FirewallAllowedEvent);
-    yield* registry.register("firewall.blocked", FirewallBlockedEvent);
-  },
-);
+/** The schemas of the firewall events. */
+export const firewallEventSchemas = {
+  "firewall.allowed": Schema.typeSchema(FirewallAllowedEvent),
+  "firewall.blocked": Schema.typeSchema(FirewallBlockedEvent),
+} satisfies Partial<EventRegistry>;
 
 /**
  * The firewall is itself a rule. It runs its rules in order until one blocks.
@@ -107,8 +107,25 @@ export interface FirewallRule {
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
-/** Creates the firewall, which checks a message against its norm and then with the rules in order. */
-export function firewall(
+type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
+
+/**
+ * Checks each message before it reaches its recipient.
+ *
+ * @category Firewall rules
+ */
+export interface Firewall extends FirewallRule {
+  /** Checks the message of a message event, and returns the firewall event. */
+  readonly checkMessageEvent: (
+    messageEvent: ConversationMessageReceivedEvent,
+    activeInstances: ReadonlyMap<string, Instance>,
+  ) => Effect.Effect<FirewallEvent, unknown>;
+}
+/** The server's firewall. */
+export const Firewall = Context.GenericTag<Firewall>("Firewall");
+
+/** The firewall that checks a message against its norm and then with the rules in order. */
+export function firewallLayer(
   norms: readonly Norm[],
   rules: readonly FirewallRule[],
 ) {
@@ -133,11 +150,10 @@ export function firewall(
     return { type: "allowed" };
   });
 
-  /** Checks the message of a message event, and returns the firewall event. */
   const checkMessageEvent = Effect.fn("checkMessageEvent")(function* (
     messageEvent: ConversationMessageReceivedEvent,
     activeInstances: ReadonlyMap<string, Instance>,
-  ): Effect.fn.Return<FirewallAllowedEvent | FirewallBlockedEvent, unknown> {
+  ): Effect.fn.Return<FirewallEvent, unknown> {
     const { conversationId, client, message } = messageEvent;
     const result = yield* Either.match(parseMessage(norms, messageEvent), {
       onLeft: (feedback) =>
@@ -162,7 +178,7 @@ export function firewall(
           feedback: result.feedback,
         });
   });
-  return { check, checkMessageEvent };
+  return Layer.succeed(Firewall, { check, checkMessageEvent });
 }
 
 /**

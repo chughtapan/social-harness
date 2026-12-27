@@ -2,10 +2,10 @@
 
 import { Clock, Effect, Schema } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { BaseEvent } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
+import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 
 /** The message types monitoring inferred for one `say`. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
@@ -37,7 +37,6 @@ declare module "../events.js" {
  * With `infers`, a `say` that has none stored has its types inferred and stored.
  */
 export const readInferredTypes = Effect.fnUntraced(function* (
-  store: EventStore,
   inference: TypeInference,
   deliveredEvent: StoredEvent<"conversation.message-delivered">,
   infers: boolean,
@@ -45,7 +44,7 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   if (!isSay(deliveredEvent.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, deliveredEvent.conversationId);
+  const events = yield* readConversation(deliveredEvent.conversationId);
   const stored = events
     .filter((event) => event.type === "monitoring.type-inference-run")
     .find(
@@ -54,7 +53,7 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, deliveredEvent, events);
+  const inferring = inferMessageTypes(inference, deliveredEvent, events);
   return yield* Effect.catchTag(
     inferring,
     "DecisionProviderError",
@@ -86,9 +85,9 @@ type ConversationEvents = ReadonlyArray<
 >;
 
 const readConversation = Effect.fnUntraced(function* (
-  store: EventStore,
   conversationId: ConversationId,
 ) {
+  const store = yield* EventStore;
   const events: Array<ConversationEvents[number]> = [];
   let cursor: Cursor | undefined;
   const filter = {
@@ -107,7 +106,6 @@ const readConversation = Effect.fnUntraced(function* (
 
 /** Asks which types a delivered `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
-  store: EventStore,
   { provider, norms, minimumProbability }: TypeInference,
   {
     conversationId,
@@ -161,6 +159,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
     messageCursor: cursor,
     messageTypes,
   });
+  const store = yield* EventStore;
   yield* store.append([inferred]);
   return messageTypes;
 });

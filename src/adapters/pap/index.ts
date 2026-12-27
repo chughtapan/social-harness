@@ -44,7 +44,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
-  type Conversations,
+  Conversations,
   Cursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
@@ -188,12 +188,10 @@ const RESPONSE_STATUS = {
 /** Serves the endpoints for Client Agents that the `SHARNESS_PAP_CLIENT_AGENTS_*` variables describe. */
 export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   app: Express,
-  conversations: Conversations,
   skill: NormsSkill,
 ) {
   const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
   const endpoints = yield* clientAgentEndpoints({
-    conversations,
     skill,
     url: variables.SHARNESS_PAP_CLIENT_AGENTS_URL,
     identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
@@ -211,7 +209,8 @@ interface ClientAgentEndpoints {
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
-    const { conversations, skill, url, identifier } = options;
+    const { skill, url, identifier } = options;
+    const conversations = yield* Conversations;
     const sql = yield* SqlClient.SqlClient;
     yield* Effect.mapError(
       createMissingRequestTable(sql),
@@ -255,8 +254,8 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
 /** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
-  { send }: Conversations,
 ) {
+  const { send } = yield* Conversations;
   const pap: PapVariables = yield* papEnvironment;
   const runtime = yield* Effect.runtime();
   const run = Runtime.runPromise(runtime);
@@ -330,7 +329,6 @@ interface EndpointsOptions {
   readonly identifier: string;
   /** Whether `.test` agent hostnames resolve to `127.0.0.1`. */
   readonly allowLocalAgents: boolean;
-  readonly conversations: Conversations;
   readonly skill: NormsSkill;
   readonly ca?: string;
 }

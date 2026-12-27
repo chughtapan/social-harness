@@ -4,17 +4,22 @@
  * calls their tools as a host does, through the MCP SDK's handler.
  */
 
-import { SqlClient } from "@effect/sql";
 import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { Effect, Layer } from "effect";
-import type { FirewallRule } from "../../src/firewall.js";
+import { Context, Effect, Layer } from "effect";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { serve } from "../../src/server.js";
-import { openTestDatabase } from "./database.js";
+import { Conversations, conversationsLayer } from "../../src/conversations.js";
+import {
+  firewallLayer,
+  type FirewallRule,
+  textRuleCheck,
+} from "../../src/firewall.js";
+import { normsSkill, serverNorms } from "../../src/norms/index.js";
+import { EventStore } from "../../src/storage.js";
+import { openTestDatabase, openTestStore } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -35,22 +40,19 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
   const database = yield* openTestDatabase();
-  const directory = {
-    norms: options.norms ?? new Map<string, string>(),
-    signatures: new Map<string, string>(),
-    revision: "test",
-  };
-  const { conversations, store, skill } = yield* Effect.orDie(
-    serve({
-      directory,
-      database: Layer.succeed(SqlClient.SqlClient, database.sql),
-      rules: options.firewall && [options.firewall],
-    }),
+  const store = yield* openTestStore(database.sql);
+  const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
+  const rule = options.firewall ?? (yield* textRuleCheck());
+  const services = conversationsLayer(norms).pipe(
+    Layer.provide(firewallLayer(norms, [rule])),
+    Layer.provide(Layer.succeed(EventStore, store)),
   );
-  const handler = yield* mcpHandler(
-    conversations,
-    { issuer, subject: "alice" },
-    skill,
+  const context = yield* Layer.build(services);
+  const conversations = Context.get(context, Conversations);
+  const skill = normsSkill(norms);
+  const handler = yield* Effect.provide(
+    mcpHandler({ issuer, subject: "alice" }, skill),
+    context,
   );
   const signInAs = (owner: Owner) =>
     Effect.gen(function* () {

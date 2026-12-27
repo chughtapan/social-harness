@@ -1,6 +1,6 @@
 /** @file What docs/concepts/monitoring.md says of signatures, alerts and inferred message types, over an event store. */
 
-import { SqlClient } from "@effect/sql";
+import type { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import {
   Clock,
@@ -14,25 +14,21 @@ import {
   Schema,
 } from "effect";
 import { expect } from "vitest";
+import type { BaseEvent } from "../events.js";
 import type { AgentCard } from "../identity.js";
-import { openTestDatabase } from "../../tests/support/database.js";
+import {
+  openTestDatabase,
+  openTestStore,
+} from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import { registerConversationEvents } from "../conversations.js";
 import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
-import { type BaseEvent, createEventRegistry } from "../events.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
+import { ConversationMessageReceivedEvent, EventStore } from "../storage.js";
 import {
-  ConversationMessageReceivedEvent,
-  createEventStore,
-  type EventStore,
-  registerStoreEvents,
-} from "../storage.js";
-import {
-  registerMonitoringEvents,
   signatureConfig,
   startMonitoring,
   type TypeInferenceConfig,
@@ -84,13 +80,7 @@ function checked(
 
 const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
-  const registry = createEventRegistry();
-  yield* registerConversationEvents(registry);
-  yield* registerStoreEvents(registry);
-  yield* registerMonitoringEvents(registry);
-  const store = yield* createEventStore(registry).pipe(
-    Effect.provideService(SqlClient.SqlClient, sql),
-  );
+  const store = yield* openTestStore(sql);
   return { sql, store };
 });
 
@@ -124,8 +114,9 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureConfig)(
     config.signatures,
   );
+  const starting = startMonitoring(norms, { signatures, typeInference });
   yield* Effect.withClock(
-    startMonitoring(store, norms, { signatures, typeInference }),
+    Effect.provideService(starting, EventStore, store),
     quickClock,
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });

@@ -20,8 +20,8 @@ import {
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
 import type { EventRegistry } from "../events.js";
-import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { findMessageType, type Norm } from "../norms/index.js";
+import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
 import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
@@ -65,6 +65,14 @@ const decodeSignatures = Schema.decodeUnknown(
   }),
 );
 
+/** The schemas of the events of monitoring. */
+export const monitoringEventSchemas = {
+  "monitoring.alert": Schema.typeSchema(MonitoringAlertEvent),
+  "monitoring.type-inference-run": Schema.typeSchema(
+    MonitoringTypeInferenceRunEvent,
+  ),
+} satisfies Partial<EventRegistry>;
+
 /** What monitoring runs. */
 export interface MonitoringConfig {
   readonly signatures: SignatureConfig;
@@ -107,29 +115,18 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Registers the events of monitoring. */
-export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
-  function* (registry: EventRegistry) {
-    yield* registry.register("monitoring.alert", MonitoringAlertEvent);
-    yield* registry.register(
-      "monitoring.type-inference-run",
-      MonitoringTypeInferenceRunEvent,
-    );
-  },
-);
-
 /**
  * Starts monitoring in the background, and returns its fiber. The signatures
  * count the events already stored, and raise alerts only at new ones. With
  * `typeInference`, a `say` counts under its inferred message types.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
-  store: EventStore,
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
+  const store = yield* EventStore;
   const historyEnd = BigInt(yield* retried(store.lastCursor));
-  const readObservations = createObservationReader(store, norms, typeInference);
+  const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
   );
@@ -182,8 +179,8 @@ function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
 }
 
 /** Tries again until the database answers, and logs each failure. */
-function retried<A, E extends { readonly _tag: string }>(
-  query: Effect.Effect<A, E>,
+function retried<A, E extends { readonly _tag: string }, R>(
+  query: Effect.Effect<A, E, R>,
 ) {
   const logged = Effect.tapError(query, (error) =>
     Effect.logWarning("Monitoring could not use its database", error),

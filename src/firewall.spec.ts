@@ -12,7 +12,7 @@ import {
   jevClient,
   makeDecisionProvider,
 } from "./decision-provider.js";
-import { firewall, textRuleCheck } from "./firewall.js";
+import { Firewall, firewallLayer, textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
 import { parseMessage, parseNorm } from "./norms/index.js";
 
@@ -81,9 +81,11 @@ const check = Effect.fnUntraced(function* (
   };
   const parsed = Either.getOrThrow(parseMessage(norms, messageEvent));
   const context = { client, activeInstances: [] };
-  return yield* firewall(norms, [rule])
-    .check(parsed, context)
-    .pipe(Effect.merge);
+  const firewall = yield* Effect.provide(
+    Firewall,
+    firewallLayer(norms, [rule]),
+  );
+  return yield* Effect.merge(firewall.check(parsed, context));
 });
 
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>

@@ -21,7 +21,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | append | Save events at the end of the list | write, insert, store |
 | subscribe | Receive the events after a cursor, then each new one as it is saved | follow, tail, watch, poll |
 | event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |
-| event registry | The file where components register their event schemas and look up each other’s | shared types, contracts, schema file |
+| event registry | The schema of each event type. A component exports the schemas of its own events | shared types, contracts, schema file |
 
 `position` is the name of the database column and appears only in
 `src/storage.ts`.
@@ -55,6 +55,8 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | validate | Validate if a configuration is correct | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |
 | context | What a function is given about the work in hand | env, state |
+| service | A component that other components call: the event store, the firewall and conversations. A function reads it from the Effect context | manager, client, handle |
+| layer | What creates a service, named `<service>Layer` | factory, module, provider |
 | concurrency limit | How many checks may ask the decision provider at once | permits |
 
 ## Norms

@@ -4,6 +4,17 @@ import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Context, Effect, Layer, Redacted } from "effect";
 import { randomBytes } from "node:crypto";
+import type { EventRegistry } from "../../src/events.js";
+import { conversationEventSchemas } from "../../src/conversations.js";
+import { firewallEventSchemas } from "../../src/firewall.js";
+import { monitoringEventSchemas } from "../../src/monitoring/index.js";
+import { EventStore, eventStoreLayer } from "../../src/storage.js";
+
+const EVENT_REGISTRY: EventRegistry = {
+  ...conversationEventSchemas,
+  ...firewallEventSchemas,
+  ...monitoringEventSchemas,
+};
 
 const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
   Effect.catchTag("ConfigError", () =>
@@ -35,3 +46,10 @@ export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
   );
   return { url, sql };
 }, Effect.orDie);
+
+/** The event store on the connection, with the schema of every event type. */
+export function openTestStore(sql: SqlClient.SqlClient) {
+  const connection = Layer.succeed(SqlClient.SqlClient, sql);
+  const store = Layer.provide(eventStoreLayer(EVENT_REGISTRY), connection);
+  return Effect.map(Effect.orDie(Layer.build(store)), Context.get(EventStore));
+}

@@ -76,7 +76,7 @@ const adapterStoreRules = {
   },
 };
 
-/** Monitoring is given its store, and names only the store's types. */
+/** Monitoring reads the server's event store from the Effect context, and names only that and the store's types. */
 const monitoringStoreRules = {
   files: ["src/monitoring/**/*.ts"],
   ignores: ["**/*.spec.ts"],
@@ -87,9 +87,10 @@ const monitoringStoreRules = {
         patterns: [
           {
             regex: String.raw`^(\.\./)+storage\.js$`,
+            allowImportNames: ["EventStore"],
             allowTypeImports: true,
             message:
-              "Monitoring uses the store it is given; import its types only.",
+              "Monitoring uses the server's event store; import `EventStore` and the store's types only.",
           },
         ],
       },
