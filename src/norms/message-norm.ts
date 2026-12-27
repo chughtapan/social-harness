@@ -1,11 +1,8 @@
-/**
- * @file The built-in `message` norm. Its one message type, `say`, carries
- * plain text.
- */
+/** @file Defines the built-in norm for plain text messages. */
 import { Schema } from "effect";
 import { MessageTypeName, type Norm, NormName } from "./norm.js";
 
-/** The built-in `message` norm. */
+/** Each `say` starts and ends its own instance. */
 export const MESSAGE_NORM: Norm = {
   name: NormName.make("message"),
   description: "Either agent can send a text message.",
@@ -29,13 +26,12 @@ const Say = Schema.Struct({
   type: Schema.Literal("say"),
   text: Schema.String,
 });
-/** The fields of a `say`. */
 type Say = typeof Say.Type;
 
-/** Whether the fields are exactly those of a `say`, with no others. */
+/** Rejects extra fields even when the message includes `text`. */
 export const isSay = Schema.is(Say, { onExcessProperty: "error" });
 
-/** The fields of a `say` with this text. */
+/** Wraps plain text in the fields of the built-in `message` norm. */
 export function say(text: string): Say {
   return { norm: "message", type: "say", text };
 }

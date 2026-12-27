@@ -1,4 +1,4 @@
-/** @file What a norm is: its message types, their preconditions and effects, and the names and facts they use. */
+/** @file Defines the types for norm declarations and instance facts. */
 
 import { type JSONSchema, Schema } from "effect";
 
@@ -7,21 +7,25 @@ export const Name = Schema.String.pipe(
   Schema.pattern(/^[a-z][a-z0-9-]{0,63}$/u),
 );
 
-/** Identifies a norm. */
+/** Validates names before the server checks uniqueness. */
 export const NormName = Name.pipe(Schema.brand("NormName"));
-/** @category Norm definition */
+/**
+ * Each norm has a unique name on the server.
+ *
+ * @category Norm definition
+ */
 export type NormName = typeof NormName.Type;
 
-/** The message type within its norm. */
+/** Uses the same spelling rules as norm names. */
 export const MessageTypeName = Name.pipe(Schema.brand("MessageTypeName"));
 /**
- * The message type within its norm.
+ * A message type name must be unique within its norm.
  *
  * @category Norm definition
  */
 export type MessageTypeName = typeof MessageTypeName.Type;
 
-/** Names one message type of one norm. */
+/** Validates the `norm` and `type` fields together. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes the message type of stored messages and of its signatures.
 export const MessageTypeRef = Schema.Struct({
   norm: NormName,
@@ -35,20 +39,20 @@ export const MessageTypeRef = Schema.Struct({
 export type MessageTypeRef = typeof MessageTypeRef.Type;
 
 const Sender = Schema.Literal("client", "server", "either");
-/** Recognize the sender of a message declaration. */
+/** Accepts `either` when both agents may send the message. */
 export const isSender = Schema.is(Sender);
 /**
- * Which agent may send a message.
+ * A norm can permit either agent to send a message.
  *
  * @category Norm definition
  */
 type Sender = typeof Sender.Type;
 
 const Fact = Name.pipe(Schema.brand("Fact"));
-/** Whether text is a valid name for a fact. */
+/** Checks whether a name can denote a fact. */
 export const isFact = Schema.is(Fact);
 /**
- * Facts are named within a norm.
+ * A fact belongs to one norm.
  *
  * @category Preconditions
  */
@@ -71,38 +75,46 @@ export interface Norm {
  * @category Norm definition
  */
 export interface MessageType {
-  /** Identifies the message type within its norm. */
   readonly name: MessageTypeName;
-  /** What the comments in the text of the norm say about the message type, one comment to a line. */
+  /** Comments above and inside the declaration appear one per line. */
   readonly comment?: string;
   readonly sender: Sender;
   readonly fieldsSchema: JSONSchema.JsonSchema7Object;
-  /** How many messages of this type an instance permits. A message type that starts an instance has no limit. */
+  /** Omit the limit for unlimited use. A type that starts an instance must omit it. */
   readonly maxPerInstance?: number;
-  /** What must hold in the instance for the norm to permit a message of this type. A message type that starts an instance has no precondition. */
+  /**
+   * The condition must hold before the message takes effect. Omit it for
+   * types that start an instance.
+   */
   readonly precondition?: Condition;
   readonly effect?: Effect;
 }
 
 /**
- * What an allowed message changes. A message type whose effect starts an
- * instance needs no active instance. Every other message type needs one.
+ * A message can start an instance only if its norm has no active instance in
+ * the conversation. Every other message requires an active instance.
  *
  * @category Effects
  */
 export interface Effect {
-  /** Starts an instance. Such a message clears no facts. */
+  /** A message that starts an instance cannot clear facts. */
   readonly startInstance?: true;
-  /** Ends the instance. Such a message sets and clears no facts. With `startInstance`, the one message starts and ends an instance. */
+  /**
+   * A message that ends an instance cannot set or clear facts. With
+   * `startInstance`, one message completes the exchange.
+   */
   readonly endInstance?: true;
   readonly clearFacts?: readonly Fact[];
-  /** The value of each fact to set. */
+  /**
+   * Setting a fact again replaces its value and timestamp. A message cannot
+   * also clear that fact.
+   */
   readonly setFacts?: Readonly<Record<Fact, FactContent>>;
 }
 
 /**
- * What a fact is set to: true for a flag, a field of the message, or the
- * agent that sends or receives it.
+ * A message can set a flag to `true`, copy a required field or record the
+ * sender’s or recipient’s role.
  *
  * @category Effects
  */
@@ -112,9 +124,8 @@ export type FactContent =
   | { readonly participant: "sender" | "recipient" };
 
 /**
- * What must hold for a norm to permit a message: a test, or conditions joined
- * by `and`, `or` and `not`. `and` holds when every condition holds, `or` when
- * at least one does, and `not` when its condition does not.
+ * Combine tests with `and` to require all of them or `or` to require at least
+ * one. Use `not` to reverse the result.
  *
  * @category Preconditions
  */
@@ -125,13 +136,14 @@ export type Condition =
   | { readonly not: Condition };
 
 /**
- * A condition that contains no other condition.
+ * A test fails if it reads an unset fact.
  *
  * - `fact` holds when the fact is set.
  * - `equals` holds when both values are the same.
  * - `member` holds when the first value is an item of the second.
  * - `subset` holds when every item of the first value is an item of the second.
- * - `elapsed` holds when the number of seconds the fact holds has passed since it was set.
+ * - `elapsed` treats the fact’s value as a duration in seconds. It holds
+ *   once that duration has passed since the fact was last set.
  *
  * @category Preconditions
  */
@@ -143,8 +155,8 @@ export type Test =
   | { readonly elapsed: { readonly fact: Fact } };
 
 /**
- * What a condition compares: a field of the message, a fact of the instance,
- * or the agent that sends or receives the message, as "client" or "server".
+ * A test can compare required message fields, facts from the active instance
+ * and the roles `"client"` and `"server"`.
  *
  * @category Preconditions
  */
@@ -153,27 +165,25 @@ export type Value =
   | { readonly participant: "sender" | "recipient" };
 
 /**
- * A value that can be a list: a field of the message or a fact of the
- * instance.
+ * Only fields and facts can supply a list to `member` or `subset`.
  *
  * @category Preconditions
  */
 export type ListValue = { readonly field: string } | { readonly fact: Fact };
 
 /**
- * The facts of an instance that are set.
+ * Clearing a fact removes its entry.
  *
  * @category Instances
  */
 export type Facts = ReadonlyMap<Fact, FactState>;
 
 /**
- * A fact that is set.
+ * The most recent value and time for a fact.
  *
  * @category Instances
  */
 interface FactState {
-  /** A flag has the value true. */
   readonly value: unknown;
   /** Unix milliseconds when the fact was last set. */
   readonly timestamp: number;

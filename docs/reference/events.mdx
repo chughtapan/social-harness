@@ -221,13 +221,14 @@ The Client Agent of the conversation.
 `   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`msgId`](#monitoringalertevent-msgid)`?: (`[`MsgId`](/reference/messages#msgid)`) | undefined;`
 `   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
-`   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
-`   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
+`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`  readonly norm?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
 `   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
 `}`
 </pre>
 
-An alert in the event store.
+Monitoring records one alert when a group reaches all the signature’s
+thresholds.
 
 <div className="reference-member" id="monitoringalertevent-timestamp">
 
@@ -241,7 +242,7 @@ Unix milliseconds when the event occurred.
 
 `client`
 
-The Client Agent the alert names, if one.
+Only per-client signatures identify a Client Agent.
 
 </div>
 
@@ -249,7 +250,7 @@ The Client Agent the alert names, if one.
 
 `msgId`
 
-The message at which the signature raised the alert, if it raised at a message.
+Only message events supply a message ID.
 
 </div>
 
@@ -257,23 +258,7 @@ The message at which the signature raised the alert, if it raised at a message.
 
 `signature`
 
-The signature that raised the alert.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-messagetype">
-
-`messageType`
-
-The message type the alert names, if one.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-norm">
-
-`norm`
-
-The norm the alert names, if one.
+The deployment chooses this name for the signature.
 
 </div>
 
@@ -281,7 +266,7 @@ The norm the alert names, if one.
 
 `reason`
 
-Why the signature raised the alert.
+Reports each value and its threshold at the triggering event.
 
 </div>
 
@@ -298,7 +283,8 @@ Why the signature raised the alert.
 `}`
 </pre>
 
-The message types monitoring inferred for one `say`.
+Monitoring stores the inferred types for a delivered `say` so replay can
+reuse them.
 
 <div className="reference-member" id="monitoringtypeinferencerunevent-timestamp">
 

@@ -1,39 +1,44 @@
-/** @file The aggregates that turn the observations of one group into a value over time. */
+/** @file Computes a running value from a group’s weighted observations. */
 
 import { Duration, Number as Num } from "effect";
 
-/** One hour, in milliseconds. */
 const HOUR = Duration.toMillis("1 hour");
-/** How much weight an hour keeps in the usual rate an hour later. It halves in a day. */
 const HOURLY_DECAY = 2 ** (-1 / 24);
-/** How many times faster than the usual rate the excess drains. */
 const DRAIN = 2;
 
-/** A value over time, kept up to date from the observations of one group. */
+/**
+ * Feed points in event store order. Concurrent conversations can produce
+ * timestamps out of order.
+ */
 export interface MonitoringAggregate {
-  /** Returns the value at a time. A time before the last point still counts every point added so far. */
+  /**
+   * An earlier timestamp does not undo points the aggregate has already
+   * processed.
+   */
   readonly valueAt: (timestamp: number) => number;
-  /** Adds a point. Points come in append order, so a timestamp can be slightly before the last one. */
   readonly add: (point: MonitoringPoint) => void;
 }
 
-/** An observation as an aggregate reads it. */
 interface MonitoringPoint {
   readonly timestamp: number;
-  /** The same for two points of one Client Agent. */
   readonly client: string;
-  /** The weight that the signature gives the observation's feature. */
   readonly weight: number;
 }
 
-/** The weights of the last hours, added up. */
+/**
+ * Sums weights over a rolling window in hours. A point expires exactly at the
+ * window boundary.
+ */
 export function createCount(hours: number): MonitoringAggregate {
   return createWindow(hours, (points) =>
     Num.sumAll(points.map(({ weight }) => weight)),
   );
 }
 
-/** How many clients have a point in the last hours. */
+/**
+ * Counts each Client Agent once per window, regardless of its number of
+ * observations.
+ */
 export function createClientCount(hours: number): MonitoringAggregate {
   return createWindow(
     hours,
@@ -41,7 +46,10 @@ export function createClientCount(hours: number): MonitoringAggregate {
   );
 }
 
-/** The weights added up over all time, held between 0 and `highest` after each. */
+/**
+ * Clamps the running score between zero and `highest` after every
+ * observation.
+ */
 export function createScore(highest: number): MonitoringAggregate {
   let score = 0;
   return {
@@ -53,8 +61,8 @@ export function createScore(highest: number): MonitoringAggregate {
 }
 
 /**
- * How far a count has gone above its usual rate (CUSUM): an excess that
- * increases with the count and drains at twice the count's usual rate.
+ * Tracks excess increases in a count (CUSUM). Each new point contributes only
+ * the change it causes, so a repeat client can contribute zero.
  */
 export function createIncrease(
   count: MonitoringAggregate,
@@ -99,15 +107,17 @@ function createWindow(
 
 interface IncreaseState {
   excess: number;
-  /** The time up to which the excess has drained. */
   drainedTo: number;
-  /** The usual increase in an hour: a moving average that leaves out the hours in `recent`. */
+  /** The hourly moving average excludes the hours in `recent`. */
   usual: number;
   /** The increases of the current hour and the two before it, oldest first. */
   recent: [number, number, number];
 }
 
-/** Drains the excess up to `timestamp`, hour by hour, because the usual increase changes with each hour. */
+/**
+ * Each hour can have a different drain rate, even when no observations
+ * arrive.
+ */
 function drain(state: IncreaseState, timestamp: number) {
   while (state.drainedTo < timestamp) {
     const hourEnd = (Math.floor(state.drainedTo / HOUR) + 1) * HOUR;

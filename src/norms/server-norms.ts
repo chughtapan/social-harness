@@ -1,4 +1,4 @@
-/** @file A server's norms, from the texts of its norm files. */
+/** @file Loads the norms a server offers to both agents. */
 
 import { Config, Effect, Either } from "effect";
 import type { Norm } from "./norm.js";
@@ -6,24 +6,23 @@ import { MESSAGE_NORM } from "./message-norm.js";
 import { parseNorm } from "./parser.js";
 
 const normEnvironment = Config.all({
-  /** Default true. Whether the server has the built-in `message` norm. */
+  /** Enables the built-in `message` norm by default. */
   SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
     Config.withDefault(true),
   ),
 });
 
 /**
- * Which norms the server has beside those in its directory.
+ * A deployment can disable the built-in `message` norm.
  *
  * @category Norm variables
  */
 type NormVariables = Config.Config.Success<typeof normEnvironment>;
 
 /**
- * A server's norms: each text parsed as a norm, and the built-in
- * norm if `SHARNESS_PLAIN_TEXT` is on. `texts` has the text of each norm file
- * under the file's name. Fails with what is wrong if a text is not a
- * well-formed norm, two norms have one name or there is no norm.
+ * Reads norm files by filename and includes the built-in norm when
+ * `SHARNESS_PLAIN_TEXT` is on. Rejects invalid files, duplicate names and an
+ * empty set of norms.
  */
 export const serverNorms = Effect.fn("serverNorms")(function* (
   texts: ReadonlyMap<string, string>,
@@ -49,7 +48,6 @@ export const serverNorms = Effect.fn("serverNorms")(function* (
   );
 });
 
-/** The norm the file's text describes, or what is wrong with the text after the file's name. */
 function parseFile([file, text]: readonly [string, string]) {
   return Either.mapLeft(parseNorm(text), (reason) => `${file}: ${reason}`);
 }

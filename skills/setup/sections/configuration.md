@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: The environment variables and directory of `sharness`, the Social Harness server process.
+description: Configure the server environment, norms and monitoring signatures.
 read_when:
   - You are running `sharness`
 ---
@@ -8,38 +8,20 @@ read_when:
 `sharness` reads its environment variables and its directory when it
 starts.
 
-The [configuration reference](../../../docs/reference/configuration.mdx) lists every
-variable:
-
-- [`ServerVariables`](../../../docs/reference/configuration.mdx#servervariables),
-  which `sharness` always reads. `SHARNESS_ADAPTERS` names the adapters to serve,
-  and each adapter reads its own variables.
-- `mcp` serves [MCP](../../../docs/adapters/mcp.md):
-  [`McpVariables`](../../../docs/reference/configuration.mdx#mcpvariables). A
-  hosted server uses OAuth, with
-  [`McpOAuthVariables`](../../../docs/reference/configuration.mdx#mcpoauthvariables).
-  A local experiment sets
-  [`SHARNESS_MCP_LOCAL_TOKENS`](../../../docs/reference/configuration.mdx#mcplocalvariables).
-- `pap` serves
-  [`POST /pap/messages`](../../../docs/adapters/pap.md#post-papmessages) to an
-  existing PAP server:
-  [`PapVariables`](../../../docs/reference/configuration.mdx#papvariables).
-- `pap-client-agents` serves the PAP endpoints to Client Agents itself, and needs
-  `mcp`:
-  [`PapClientAgentsVariables`](../../../docs/reference/configuration.mdx#papclientagentsvariables).
-- [`DecisionProviderVariables`](../../../docs/reference/configuration.mdx#decisionprovidervariables),
-  for the provider that judges described fields.
+Set `SHARNESS_ADAPTERS` to the adapters you want to serve. Each adapter reads
+its own variables. See the [configuration reference](../../../docs/reference/configuration.mdx)
+for required settings and defaults.
 
 The standard `OTEL_*` variables configure tracing and metrics.
 
-`sharness` refuses to start when a variable is missing or invalid, when the
-norms or signatures are invalid, when a configured OAuth issuer or the
-database cannot be reached, or when the port is in use. It says which variable to fix. Restart
-it to apply a change to a variable or the directory.
+`sharness` refuses to start if a required variable is missing, a variable,
+norm or signature is invalid, or the port is in use. It must also reach
+the database and any configured OAuth issuer. Restart `sharness` after
+changing the environment or directory.
 
 ## Directory
 
-`SHARNESS_DIRECTORY` names the directory that holds what the server enforces:
+`SHARNESS_DIRECTORY` points to the deployment directory.
 
 | Entry | Contents |
 | --- | --- |

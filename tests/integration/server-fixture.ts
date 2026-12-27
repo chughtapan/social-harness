@@ -1,23 +1,4 @@
-/**
- * @file One `sharness` process that hosts every agent of a test.
- *
- * `sharedServer()` prepares a server's environment, database and OAuth issuer
- * and returns it without starting it:
- *
- * - `directory`: a directory of its own.
- * - `start(changes)`: runs the process with `changes` to its environment until
- *   its scope closes or `stopProcess` stops it. Starting again serves the same
- *   database.
- * - `startupFailure(changes)`: runs a process with `changes` to its environment
- *   that must exit before it listens, and returns its exit code and output.
- * - `signInAs(owner)`: an MCP connection as the owner's agent. The owner `SERVER_AGENT_OWNER` is the server
- *   agent's, and any other is a client's.
- *
- * A suite drives the signed-in agents as their hosts do, through the official
- * MCP client and the tool helpers of `tests/support/host.ts`. `received`
- * reads what the conversation event delivers to an agent. `processTrace` makes a
- * trace a vitest test whose children stop with it.
- */
+/** @file Manages the lifetime of sharness processes and their test resources. */
 
 import type { TestContext } from "vitest";
 import { FileSystem } from "@effect/platform";
@@ -55,7 +36,6 @@ import {
 /** The owner whose token signs the server agent in, as `SHARNESS_MCP_SERVER_AGENT_SUBJECT` names it. */
 export const SERVER_AGENT_OWNER = "server-agent-owner";
 
-/** Disposable children listen only on loopback. */
 const LOOPBACK_HOST = "127.0.0.1";
 
 /** Teardown waits for every scoped child after a test is interrupted. */
@@ -64,7 +44,6 @@ const TEARDOWN_TIMEOUT_MS = 60_000;
 /** The longest a test that runs server processes may take. */
 export const PROCESS_TEST_TIMEOUT_MS = 180_000;
 
-/** Decode the payload of an MCP subscription. */
 const decodeEvent = Schema.decodeUnknown(ConversationEvent);
 
 /** The event shared by both participants. */
@@ -84,13 +63,12 @@ const SHUTDOWN_TIMEOUT = Duration.seconds(5);
 
 const POLL_INTERVAL = Duration.millis(25);
 
-/** A child must become ready within thirty seconds, with its output on failure. */
 const READINESS_TIMEOUT = Duration.seconds(30);
 
 /**
- * Prepares one server whose server agent's owner and clients' owners sign in
- * with tokens from its own test issuer. The scope removes its directory and
- * stops its issuer and every process and connection it started.
+ * Call `start` to launch the server. Restarts reuse the same database.
+ * Closing the scope stops child processes and the issuer, closes connections
+ * and removes the temporary directory.
  */
 export const sharedServer = Effect.fn("sharedServer")(function* () {
   const filesystem = yield* FileSystem.FileSystem;
@@ -146,7 +124,6 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
   };
 });
 
-/** The environment variables of a child process. */
 type Environment = Readonly<Record<string, string>>;
 
 /**
@@ -194,13 +171,8 @@ interface PapDirectory {
 }
 
 /**
- * The vitest test function of a real-process trace. A test that times out is
- * failed without waiting for its body, and the worker can exit before an
- * interrupted trace's scope has stopped its children, which then outlive the
- * run. The trace therefore runs as a fiber that an `onTestFinished` hook
- * interrupts, waiting until its scope has stopped every child.
- * @param trace A trace whose scope owns every process it starts.
- * @returns The test function, whose promise settles with the trace.
+ * Vitest can finish a timed-out test before its children stop. The finish
+ * hook interrupts the trace and waits for its scope to release them.
  */
 export function processTrace<E>(
   trace: Effect.Effect<void, E, NodeContext.NodeContext | Scope.Scope>,
@@ -348,7 +320,6 @@ export const stopProcess = Effect.fn("stopProcess")(function* (
   }
 });
 
-/** Whether `child` has exited on its own or by a signal. */
 const hasExited = (child: ChildProcess): boolean =>
   child.exitCode !== null || child.signalCode !== null;
 
@@ -394,7 +365,6 @@ const awaitListening = Effect.fn("awaitListening")(
 const isListening = (running: RunningProcess, endpoint: URL): boolean =>
   running.logs().includes(`sharness listening on ${endpoint.href} (`);
 
-/** Fails with `problem` and the child's output when thirty seconds pass. */
 const withinReadiness = (running: RunningProcess, problem: string) =>
   Effect.timeoutFail({
     duration: READINESS_TIMEOUT,

@@ -1,4 +1,4 @@
-/** @file One server process delivers between its server agent and a client. */
+/** @file Checks two-way delivery, waiting reads and subscriptions. */
 
 import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
@@ -11,8 +11,6 @@ import {
   SERVER_AGENT_OWNER,
   sharedServer,
 } from "./server-fixture.js";
-
-/** Each trace starts one server. */
 
 it(
   "delivers messages in both directions to subscribers and to a waiting read_events",

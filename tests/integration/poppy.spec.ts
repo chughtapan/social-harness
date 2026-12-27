@@ -1,4 +1,4 @@
-/** @file A `sharness` process serves the Poppy endpoint on its listener, next to MCP. */
+/** @file Checks PAP and MCP exchanges through a running sharness server. */
 
 import {
   FetchHttpClient,
@@ -23,8 +23,6 @@ import {
   SERVER_AGENT_OWNER,
   sharedServer,
 } from "./server-fixture.js";
-
-/** Each trace starts one server. */
 
 /** Sends a request as a personal agent built it over HTTP, and reads the status and JSON body of the response. */
 const fetched = (request: Request) =>

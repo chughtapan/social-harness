@@ -1,4 +1,4 @@
-/** @file How the `sharness` binary starts and refuses to start, whom it admits and what it keeps across a restart. */
+/** @file Tests startup, authentication and persistence across `sharness` restarts. */
 
 import {
   FetchHttpClient,
@@ -18,8 +18,6 @@ import {
   sharedServer,
   stopProcess,
 } from "./server-fixture.js";
-
-/** Each trace starts one server, and some of them start it more than once. */
 
 /** A norm with a described string field, which needs a decision provider. */
 const describedNorm = `(norm ping)

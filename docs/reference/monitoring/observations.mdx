@@ -14,7 +14,8 @@ title: Observations
 `   |  `[`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)`;`
 </pre>
 
-What monitoring saw at one event. Its `feature` says what kind.
+Each observation records one feature of an event. A single delivery can
+count as a message and also start or end an instance.
 
 ## `ConversationStarted`
 
@@ -24,8 +25,8 @@ What monitoring saw at one event. Its `feature` says what kind.
 `}`
 </pre>
 
-A Client Agent started a conversation, whether or not its first
-message was delivered.
+A Client Agent started a conversation. The start counts even if the
+firewall blocks its first message.
 
 ## `MessageDelivered`
 
@@ -36,8 +37,8 @@ message was delivered.
 `}`
 </pre>
 
-A message from either agent was delivered to the other. A `say` with several
-inferred message types adds one for each.
+The server delivered a message from one agent to the other. With type
+inference, each inferred type counts as a separate delivery observation.
 
 ## `InstanceStarted`
 
@@ -47,7 +48,7 @@ inferred message types adds one for each.
 `}`
 </pre>
 
-A message started an instance.
+A delivered message started an instance. The same message can also end it.
 
 ## `InstanceEnded`
 
@@ -57,7 +58,8 @@ A message started an instance.
 `}`
 </pre>
 
-A message ended an instance.
+A delivered message ended an instance, even if the Client Agent had already
+abandoned it.
 
 ## `InstanceAbandoned`
 
@@ -67,10 +69,10 @@ A message ended an instance.
 `}`
 </pre>
 
-The Server Agent sent the last message of an instance, and the Client Agent
-stayed silent for 30 minutes or started another conversation. Monitoring sees
-this at the next message or new conversation of the Client Agent, and never
-if none comes.
+The Server Agent sent the last message in the instance. Monitoring records
+abandonment once, when the Client Agent starts another conversation or when
+a message arrives in any of its conversations more than 30 minutes after
+that delivery. Silence alone triggers no observation.
 
 ## `InstanceCompleted`
 
@@ -80,52 +82,39 @@ if none comes.
 `}`
 </pre>
 
-An instance ended, and the Client Agent had not abandoned it.
+The instance ended without the Client Agent ever abandoning it.
 
 ## `InstanceObservation`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">InstanceObservation</span>`  extends  `[`BaseObservation`](/reference/monitoring/observations#baseobservation)` {`
-`   readonly  `[`norm`](#instanceobservation-norm)`: `[`NormName`](/reference/norms#normname)`;`
+`   readonly norm:  `[`NormName`](/reference/norms#normname)`;`
 `}`
 </pre>
 
-What an observation of an instance has.
-
-<div className="reference-member" id="instanceobservation-norm">
-
-`norm`
-
-The norm of the instance.
-
-</div>
+The norm belongs to the instance, even when another conversation reveals
+abandonment.
 
 ## `BaseObservation`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
-`   readonly  `[`client`](#baseobservation-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`msgId`](#baseobservation-msgid)`?: `[`MsgId`](/reference/messages#msgid)`;`
 `   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
 `}`
 </pre>
 
-What every observation has.
-
-<div className="reference-member" id="baseobservation-client">
-
-`client`
-
-The Client Agent of the conversation.
-
-</div>
+All observations from one event share its Client Agent, conversation and
+time. For abandonment, the conversation that reveals it can differ from the
+one the client abandoned.
 
 <div className="reference-member" id="baseobservation-msgid">
 
 `msgId`
 
-The message at which monitoring saw it, if it saw it at a message.
+Only message events supply a message ID.
 
 </div>
 
@@ -133,6 +122,7 @@ The message at which monitoring saw it, if it saw it at a message.
 
 `timestamp`
 
-Unix milliseconds when the event occurred. It can be before that of an earlier observation, because conversations are checked at the same time.
+The event time in Unix milliseconds. Concurrent conversations can produce
+timestamps out of order.
 
 </div>
