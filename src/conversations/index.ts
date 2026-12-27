@@ -424,10 +424,8 @@ const readEvents = Effect.fn("readEvents")(function* (
       Stream.filter((event) => eventsFor(reader, event).length > 0),
       Stream.runHead,
     );
-    const result = yield* Effect.timeoutOption(waiting, Duration.seconds(wait));
-    if (Option.isSome(result)) {
-      yield* collect(yield* store.lastCursor);
-    }
+    yield* Effect.timeoutOption(waiting, Duration.seconds(wait));
+    yield* collect(yield* store.lastCursor);
   }
   const hasMore = entries.length > limit;
   const visible = entries.slice(0, limit);
