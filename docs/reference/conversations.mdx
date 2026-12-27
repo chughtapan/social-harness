@@ -6,7 +6,7 @@ title: Conversations
 
 ### ConversationEvent
 
-> **ConversationEvent** = \{ `type`: `"message"`; `message`: [`Message`](/reference/messages.mdx#message); `conversationId`: [`ConversationId`](/reference/events.mdx#conversationid); `timestamp`: `number`; \} \| \{ `type`: `"closed"`; `conversationId`: [`ConversationId`](/reference/events.mdx#conversationid); `timestamp`: `number`; \}
+> **ConversationEvent** = \{ `type`: `"message"`; `message`: [`Message`](/reference/messages#message); `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \} \| \{ `type`: `"closed"`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}
 
 When the firewall blocks a Client Agent’s message, only that agent sees
 the message and feedback in its history.
@@ -21,13 +21,13 @@ Adapters supply verified identities and decide which conversation IDs callers ma
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage.mdx#cursor), `SqlError.SqlError`&gt; | The last cursor in the entire store, including events the reader cannot see. |
+| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The last cursor in the entire store, including events the reader cannot see. |
 
 #### Methods
 
 ##### send()
 
-> `readonly` **send**(`conversationId`: [`ConversationId`](/reference/events.mdx#conversationid), `message`: [`Message`](/reference/messages.mdx#message)): `Effect.Effect`&lt;[`SendResult`](/reference/conversations.mdx#sendresult), [`OperationError`](/reference/conversations.mdx#operationerror)&gt;
+> `readonly` **send**(`conversationId`: [`ConversationId`](/reference/events#conversationid), `message`: [`Message`](/reference/messages#message)): `Effect.Effect`&lt;[`SendResult`](/reference/conversations#sendresult), [`OperationError`](/reference/conversations#operationerror)&gt;
 
 Only a Client Agent can start a conversation. Its first message starts
 the conversation even if the firewall blocks it.
@@ -36,16 +36,16 @@ the conversation even if the firewall blocks it.
 
 | Parameter | Type |
 | ------ | ------ |
-| `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) |
-| `message` | [`Message`](/reference/messages.mdx#message) |
+| `conversationId` | [`ConversationId`](/reference/events#conversationid) |
+| `message` | [`Message`](/reference/messages#message) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`SendResult`](/reference/conversations.mdx#sendresult), [`OperationError`](/reference/conversations.mdx#operationerror)&gt;
+`Effect.Effect`&lt;[`SendResult`](/reference/conversations#sendresult), [`OperationError`](/reference/conversations#operationerror)&gt;
 
 ##### readEvents()
 
-> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages.mdx#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations.mdx#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage.mdx#page)&lt;[`WithCursor`](/reference/storage.mdx#withcursor)&lt;[`ConversationEvent`](/reference/conversations.mdx#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 Each Client Agent sees only conversations it started. The Server Agent can
 read every conversation.
@@ -54,16 +54,16 @@ read every conversation.
 
 | Parameter | Type |
 | ------ | ------ |
-| `reader` | [`Participant`](/reference/messages.mdx#participant) |
-| `params?` | [`ConversationReadEventsParams`](/reference/conversations.mdx#conversationreadeventsparams) |
+| `reader` | [`Participant`](/reference/messages#participant) |
+| `params?` | [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`Page`](/reference/storage.mdx#page)&lt;[`WithCursor`](/reference/storage.mdx#withcursor)&lt;[`ConversationEvent`](/reference/conversations.mdx#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 ##### close()
 
-> `readonly` **close**(`conversationId`: [`ConversationId`](/reference/events.mdx#conversationid), `participant`: [`Participant`](/reference/messages.mdx#participant)): `Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations.mdx#operationerror)&gt;
+> `readonly` **close**(`conversationId`: [`ConversationId`](/reference/events#conversationid), `participant`: [`Participant`](/reference/messages#participant)): `Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations#operationerror)&gt;
 
 Either participant can close the conversation. Closing it again has no effect.
 
@@ -71,16 +71,16 @@ Either participant can close the conversation. Closing it again has no effect.
 
 | Parameter | Type |
 | ------ | ------ |
-| `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) |
-| `participant` | [`Participant`](/reference/messages.mdx#participant) |
+| `conversationId` | [`ConversationId`](/reference/events#conversationid) |
+| `participant` | [`Participant`](/reference/messages#participant) |
 
 ###### Returns
 
-`Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations.mdx#operationerror)&gt;
+`Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations#operationerror)&gt;
 
 ##### state()
 
-> `readonly` **state**(`id`: [`ConversationId`](/reference/events.mdx#conversationid)): `Effect.Effect`&lt;[`ConversationState`](/reference/conversations.mdx#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+> `readonly` **state**(`id`: [`ConversationId`](/reference/events#conversationid)): `Effect.Effect`&lt;[`ConversationState`](/reference/conversations#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 An unknown conversation has no `client`.
 
@@ -88,17 +88,17 @@ An unknown conversation has no `client`.
 
 | Parameter | Type |
 | ------ | ------ |
-| `id` | [`ConversationId`](/reference/events.mdx#conversationid) |
+| `id` | [`ConversationId`](/reference/events#conversationid) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`ConversationState`](/reference/conversations.mdx#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+`Effect.Effect`&lt;[`ConversationState`](/reference/conversations#conversationstate), `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 ***
 
 ### SendResult
 
-> **SendResult** = [`SendAllowedResult`](/reference/conversations.mdx#sendallowedresult) \| [`SendBlockedResult`](/reference/conversations.mdx#sendblockedresult)
+> **SendResult** = [`SendAllowedResult`](/reference/conversations#sendallowedresult) \| [`SendBlockedResult`](/reference/conversations#sendblockedresult)
 
 ***
 
@@ -125,7 +125,7 @@ An unknown conversation has no `client`.
 
 ### OperationError
 
-> **OperationError** = [`ConversationError`](/reference/conversations.mdx#conversationerror) \| `SqlError.SqlError` \| `ParseResult.ParseError`
+> **OperationError** = [`ConversationError`](/reference/conversations#conversationerror) \| `SqlError.SqlError` \| `ParseResult.ParseError`
 
 ***
 
@@ -150,8 +150,8 @@ Omit `conversationId` to read across all conversations visible to the participan
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
-| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage.mdx#cursor) | Omit to start at the beginning. |
+| <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Omit to start at the beginning. |
 | <a id="property-wait"></a> `wait?` | `number` | Wait up to this many seconds for the first visible event. Omit to return at once. |
 
 ***
@@ -162,8 +162,8 @@ Omit `conversationId` to read across all conversations visible to the participan
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-client"></a> `client?` | [`AgentCard`](/reference/identity.mdx#agentcard) | The Client Agent that started the conversation. |
+| <a id="property-client"></a> `client?` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent that started the conversation. |
 | <a id="property-awaitingreply"></a> `awaitingReply` | `boolean` | True while the conversation is open and the Client Agent sent the last delivered message. |
 | <a id="property-closed"></a> `closed` | `boolean` | - |
-| <a id="property-activeinstances"></a> `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norms.mdx#instance)&gt; | The instance under way for each norm, by the norm's name. |
-| <a id="property-cursor-1"></a> `cursor?` | [`Cursor`](/reference/storage.mdx#cursor) | The cursor of the last event this state includes. |
+| <a id="property-activeinstances"></a> `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt; | The instance under way for each norm, by the norm's name. |
+| <a id="property-cursor-1"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | The cursor of the last event this state includes. |

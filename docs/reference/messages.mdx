@@ -15,7 +15,7 @@ request or reply ID.
 
 ### Participant
 
-> **Participant** = [`AgentCard`](/reference/identity.mdx#agentcard) \| `"server"`
+> **Participant** = [`AgentCard`](/reference/identity#agentcard) \| `"server"`
 
 Either agent in a conversation.
 
@@ -29,6 +29,6 @@ A message from either participant.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-id"></a> `id` | [`MsgId`](/reference/messages.mdx#msgid) | - |
-| <a id="property-sender"></a> `sender` | [`Participant`](/reference/messages.mdx#participant) | Use "server" for messages sent by or on behalf of the Server Agent. |
+| <a id="property-id"></a> `id` | [`MsgId`](/reference/messages#msgid) | - |
+| <a id="property-sender"></a> `sender` | [`Participant`](/reference/messages#participant) | Use "server" for messages sent by or on behalf of the Server Agent. |
 | <a id="property-fields"></a> `fields` | \{\[`key`: `string`\]: `unknown`; \} | The message type’s schema applies to all fields except `norm` and `type`. |

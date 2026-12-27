@@ -6,7 +6,7 @@ title: Observations
 
 ### MonitoringObservation
 
-> **MonitoringObservation** = [`ConversationStarted`](/reference/monitoring/observations.mdx#conversationstarted) \| [`MessageDelivered`](/reference/monitoring/observations.mdx#messagedelivered) \| [`InstanceStarted`](/reference/monitoring/observations.mdx#instancestarted) \| [`InstanceEnded`](/reference/monitoring/observations.mdx#instanceended) \| [`InstanceAbandoned`](/reference/monitoring/observations.mdx#instanceabandoned) \| [`InstanceCompleted`](/reference/monitoring/observations.mdx#instancecompleted)
+> **MonitoringObservation** = [`ConversationStarted`](/reference/monitoring/observations#conversationstarted) \| [`MessageDelivered`](/reference/monitoring/observations#messagedelivered) \| [`InstanceStarted`](/reference/monitoring/observations#instancestarted) \| [`InstanceEnded`](/reference/monitoring/observations#instanceended) \| [`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned) \| [`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)
 
 Each observation records one feature of an event. A single delivery can
 count as a message and also start or end an instance.
@@ -20,7 +20,7 @@ firewall blocks its first message.
 
 #### Extends
 
-- [`BaseObservation`](/reference/monitoring/observations.mdx#baseobservation)
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
 
 #### Properties
 
@@ -37,14 +37,14 @@ inference, each inferred type counts as a separate delivery observation.
 
 #### Extends
 
-- [`BaseObservation`](/reference/monitoring/observations.mdx#baseobservation)
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
 | <a id="property-feature-1"></a> `feature` | `"messages-delivered"` |
-| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](/reference/norms.mdx#messagetyperef) |
+| <a id="property-messagetype"></a> `messageType` | [`MessageTypeRef`](/reference/norms#messagetyperef) |
 
 ***
 
@@ -54,7 +54,7 @@ A delivered message started an instance. The same message can also end it.
 
 #### Extends
 
-- [`InstanceObservation`](/reference/monitoring/observations.mdx#instanceobservation)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
 #### Properties
 
@@ -71,7 +71,7 @@ abandoned it.
 
 #### Extends
 
-- [`InstanceObservation`](/reference/monitoring/observations.mdx#instanceobservation)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
 #### Properties
 
@@ -90,7 +90,7 @@ that delivery. Silence alone triggers no observation.
 
 #### Extends
 
-- [`InstanceObservation`](/reference/monitoring/observations.mdx#instanceobservation)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
 #### Properties
 
@@ -106,7 +106,7 @@ The instance ended without the Client Agent ever abandoning it.
 
 #### Extends
 
-- [`InstanceObservation`](/reference/monitoring/observations.mdx#instanceobservation)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
 #### Properties
 
@@ -123,20 +123,20 @@ abandonment.
 
 #### Extends
 
-- [`BaseObservation`](/reference/monitoring/observations.mdx#baseobservation)
+- [`BaseObservation`](/reference/monitoring/observations#baseobservation)
 
 #### Extended by
 
-- [`InstanceStarted`](/reference/monitoring/observations.mdx#instancestarted)
-- [`InstanceEnded`](/reference/monitoring/observations.mdx#instanceended)
-- [`InstanceAbandoned`](/reference/monitoring/observations.mdx#instanceabandoned)
-- [`InstanceCompleted`](/reference/monitoring/observations.mdx#instancecompleted)
+- [`InstanceStarted`](/reference/monitoring/observations#instancestarted)
+- [`InstanceEnded`](/reference/monitoring/observations#instanceended)
+- [`InstanceAbandoned`](/reference/monitoring/observations#instanceabandoned)
+- [`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)
 
 #### Properties
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms.mdx#normname) |
+| <a id="property-norm"></a> `norm` | [`NormName`](/reference/norms#normname) |
 
 ***
 
@@ -148,15 +148,15 @@ one the client abandoned.
 
 #### Extended by
 
-- [`ConversationStarted`](/reference/monitoring/observations.mdx#conversationstarted)
-- [`MessageDelivered`](/reference/monitoring/observations.mdx#messagedelivered)
-- [`InstanceObservation`](/reference/monitoring/observations.mdx#instanceobservation)
+- [`ConversationStarted`](/reference/monitoring/observations#conversationstarted)
+- [`MessageDelivered`](/reference/monitoring/observations#messagedelivered)
+- [`InstanceObservation`](/reference/monitoring/observations#instanceobservation)
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | - |
-| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](/reference/events.mdx#conversationid) | - |
-| <a id="property-msgid"></a> `msgId?` | [`MsgId`](/reference/messages.mdx#msgid) | Only message events supply a message ID. |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | - |
+| <a id="property-conversationid"></a> `conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
+| <a id="property-msgid"></a> `msgId?` | [`MsgId`](/reference/messages#msgid) | Only message events supply a message ID. |
 | <a id="property-timestamp"></a> `timestamp` | `number` | The event time in Unix milliseconds. Concurrent conversations can produce timestamps out of order. |
