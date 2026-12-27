@@ -7,7 +7,10 @@ import {
 import { Context, Effect, Layer } from "effect";
 import type { SignedIn } from "./host.js";
 import { mcpHandler } from "../../src/adapters/mcp/index.js";
-import { Conversations, conversationsLayer } from "../../src/conversations.js";
+import {
+  Conversations,
+  conversationsLayer,
+} from "../../src/conversations/index.js";
 import {
   firewallConfig,
   firewallLayer,

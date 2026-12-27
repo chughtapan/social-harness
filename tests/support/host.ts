@@ -2,7 +2,7 @@
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
-import { ConversationEvent } from "../../src/conversations.js";
+import { ConversationEvent } from "../../src/conversations/index.js";
 import {
   type AgentCard,
   AgentId,

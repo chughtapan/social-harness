@@ -13,12 +13,7 @@ import {
 import type { EventTypes } from "../events.js";
 import type { Instance, ParsedMessage } from "../norms/index.js";
 import { type AgentCard, agentCardKey } from "../identity.js";
-import {
-  type Cursor,
-  type EventFilter,
-  EventStore,
-  type StoredEvent,
-} from "../storage.js";
+import { type Cursor, type EventFilter, EventStore } from "../storage.js";
 
 /** Accepts names of built-in and configured rules. */
 export const RuleName = Schema.NonEmptyTrimmedString.pipe(
@@ -179,7 +174,7 @@ class ClientAlert
           return this.blocks(message, alertAt) ? NOT_ACCEPTED_NOW : ALLOWED;
         }),
     };
-    const record = (alert: StoredEvent<"monitoring.alert">) => {
+    const record = (alert: EventTypes["monitoring.alert"]) => {
       if (alert.signature === this.signature && alert.client !== undefined) {
         raisedAt.set(agentCardKey(alert.client), alert.timestamp);
       }
@@ -222,7 +217,7 @@ class MessageTypeAlert
         }),
     };
     const events = { "monitoring.alert": {}, "conversation.started": {} };
-    const record = (event: StoredEvent<keyof typeof events>) => {
+    const record = (event: EventTypes[keyof typeof events]) => {
       if (event.type === "conversation.started") {
         const client = agentCardKey(event.client);
         startedAt.set(client, startedAt.get(client) ?? event.timestamp);
@@ -291,7 +286,7 @@ export const readRuleFiles = Effect.fnUntraced(function* (
  */
 const subscribe = Effect.fn("subscribe")(function* <T extends keyof EventTypes>(
   filter: EventFilter<T>,
-  record: (event: StoredEvent<T>) => void,
+  record: (event: EventTypes[T]) => void,
 ) {
   const store = yield* EventStore;
   let cursor: Cursor | undefined;

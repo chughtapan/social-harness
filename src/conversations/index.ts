@@ -16,22 +16,22 @@ import {
   Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import { BaseEvent } from "./events.js";
-import { Firewall } from "./firewall/index.js";
-import { AgentCard } from "./identity.js";
+import { BaseEvent } from "../events.js";
+import { Firewall } from "../firewall/index.js";
+import { AgentCard } from "../identity.js";
 import {
   type ConversationId,
   Message,
   MsgId,
   type Participant,
-} from "./messages.js";
+} from "../messages.js";
 import {
   type Instance,
   type Norm,
   parseMessage,
   say,
   updateInstance,
-} from "./norms/index.js";
+} from "../norms/index.js";
 import {
   ConversationMessageReceivedEvent,
   type Cursor,
@@ -41,10 +41,15 @@ import {
   START_CURSOR,
   type StoredEvent,
   type WithCursor,
-} from "./storage.js";
+} from "../storage.js";
 
 /** Conversation reads share the event store’s cursors and page limit. */
-export { Cursor, PAGE_SIZE, START_CURSOR, type WithCursor } from "./storage.js";
+export {
+  Cursor,
+  PAGE_SIZE,
+  START_CURSOR,
+  type WithCursor,
+} from "../storage.js";
 
 /** Keep long polls below the one-minute timeout common to clients and proxies. */
 export const MAXIMUM_WAIT_SECONDS = 50;
@@ -93,7 +98,7 @@ const ConversationClosedEvent = Schema.Struct({
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 
-declare module "./events.js" {
+declare module "../events.js" {
   interface EventTypes {
     readonly "conversation.started": ConversationStartedEvent;
     readonly "conversation.message-delivered": ConversationMessageDeliveredEvent;

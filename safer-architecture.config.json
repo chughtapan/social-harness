@@ -77,10 +77,10 @@
     {
       "name": "conversations",
       "roots": [
-        "src/conversations.ts"
+        "src/conversations"
       ],
       "entrypoints": [
-        "src/conversations.ts"
+        "src/conversations/index.ts"
       ],
       "reason": "Send messages, read events and close conversations"
     },
@@ -133,6 +133,20 @@
         "adapters"
       ],
       "reason": "Protocol adapters connect agents to the shared services"
+    },
+    {
+      "name": "conversations",
+      "folders": [
+        "conversations"
+      ],
+      "reason": "The conversations service checks each message with the firewall before delivery"
+    },
+    {
+      "name": "firewall",
+      "folders": [
+        "firewall"
+      ],
+      "reason": "The firewall checks messages against their norms"
     },
     {
       "name": "monitoring",

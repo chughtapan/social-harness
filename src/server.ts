@@ -13,7 +13,7 @@ import {
 import {
   conversationEventSchemas,
   conversationsLayer,
-} from "./conversations.js";
+} from "./conversations/index.js";
 import { decisionConfig } from "./decision-provider.js";
 import {
   firewallConfig,
