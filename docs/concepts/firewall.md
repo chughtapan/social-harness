@@ -10,7 +10,7 @@ The [firewall](../reference/firewall.mdx#firewallrule) enforces deployment-speci
 
 ## Blocked messages
 
-If the firewall blocks a message from the Client Agent, Social Harness starts a conversation if needed and replies on the Server Agent’s behalf with the blocking rule’s feedback. The firewall uses `say` for this reply even if the server does not publish the `message` norm. The Server Agent never receives the blocked message, so cannot be influenced by it.
+If the firewall blocks a message from the Client Agent, Social Harness starts a conversation if needed and replies on the Server Agent’s behalf with the blocking rule’s feedback. The firewall uses `say` for this reply even if the server has not configured the `message` norm. The Server Agent never receives the blocked message, so cannot be influenced by it.
 
 If the firewall blocks a message from the Server Agent, Social Harness returns an error with feedback to the Server Agent. The Client Agent sees neither the message nor the feedback.
 
