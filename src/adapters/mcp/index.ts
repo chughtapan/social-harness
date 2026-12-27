@@ -45,7 +45,7 @@ const SKILL_URI = "skill://norms/SKILL.md";
 
 const INSTRUCTIONS = `The server publishes its norms at ${SKILL_URI}, also available through read_skill. A Client Agent can start a conversation by omitting the conversation ID from send_message.
 
-send_message returns a conversation ID and a cursor. With these values, read_events returns the outcome of the send and subsequent events.`;
+send_message returns a conversation ID and a cursor. The sender can pass both to read_events to see whether Social Harness delivered or blocked the message and to read any replies.`;
 
 const conversationFilter = {
   conversationId: Schema.optional(ConversationId).annotations({

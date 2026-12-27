@@ -12,7 +12,7 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 > The server publishes its norms at `skill://norms/SKILL.md`, also available through [`read_skill`](#read_skill). A Client Agent can start a conversation by omitting the conversation ID from [`send_message`](#send_message).
 >
-> `send_message` returns a conversation ID and a cursor. With these values, [`read_events`](#read_events) returns the outcome of the send and subsequent events.
+> `send_message` returns a conversation ID and a cursor. The sender can pass both to [`read_events`](#read_events) to see whether Social Harness delivered or blocked the message and to read any replies.
 
 ## Shared types
 
