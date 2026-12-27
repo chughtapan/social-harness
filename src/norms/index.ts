@@ -1,5 +1,5 @@
 /**
- * @file Published norms, the instances of a norm and the messages each
+ * @file Norms, the instances of a norm and the messages each
  * instance permits.
  */
 // safer-arch-ignore no-inventory-barrel: Exports only the names other folders use; each sibling file has its own job.
@@ -10,7 +10,7 @@ export { isSay, MESSAGE_NORM, say } from "./message-norm.js";
 /** A server parses the norms in its directory once, at startup. */
 export { parseNorm } from "./parser.js";
 
-/** The norms skill both adapters publish. */
+/** The norms skill both adapters serve. */
 export { type NormsSkill, normsSkill } from "./skill.js";
 
 /** What the text of a norm parses into. */
@@ -28,5 +28,5 @@ export {
   sequenceViolations,
   updateInstance,
 } from "./instance.js";
-/** The norms a server publishes, from the texts of its norm files. */
+/** A server's norms, from the texts of its norm files. */
 export { serverNorms } from "./server-norms.js";

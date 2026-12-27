@@ -10,6 +10,7 @@ import {
   Console,
   Effect,
   Layer,
+  Option,
   Order,
 } from "effect";
 import express, { type Express } from "express";
@@ -100,6 +101,21 @@ export interface ServeOptions {
   readonly rules?: readonly FirewallRule[];
 }
 
+/** Validates if a configuration is correct. */
+export const validateConfig = Effect.fn("validateConfig")(function* (
+  path: Option.Option<string>,
+) {
+  const directory = yield* Option.match(path, {
+    onNone: () => Effect.map(serverConfig, (config) => config.directory),
+    onSome: (path) => readDirectory(resolve(path)),
+  });
+  const { norms } = yield* directoryConfig(directory);
+  return {
+    norms: norms.map((norm) => norm.name),
+    signatures: [...directory.signatures.keys()],
+  };
+});
+
 /**
  * Reads the server variables and the directory they name. Fails with what to
  * fix if a variable is missing or invalid or the directory cannot be read.
@@ -131,13 +147,7 @@ export const serverConfig = Effect.gen(function* () {
  */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
-  const norms = yield* serverNorms(directory.norms);
-  const decisions = yield* decisionConfig;
-  const monitoring = yield* monitoringConfig(
-    norms,
-    directory.signatures,
-    decisions,
-  );
+  const { norms, decisions, monitoring } = yield* directoryConfig(directory);
 
   const registry = createEventRegistry();
   yield* registerStoreEvents(registry);
@@ -167,11 +177,25 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   return server;
 });
 
+/** The config a server reads from its directory. */
+const directoryConfig = Effect.fn("directoryConfig")(function* (
+  directory: Directory,
+) {
+  const norms = yield* serverNorms(directory.norms);
+  const decisions = yield* decisionConfig;
+  const monitoring = yield* monitoringConfig(
+    norms,
+    directory.signatures,
+    decisions,
+  );
+  return { norms, decisions, monitoring };
+});
+
 /** A running server. */
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
-  /** The norms skill the adapters publish. */
+  /** The norms skill the adapters serve. */
   readonly skill: NormsSkill;
   /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */
   readonly monitoring?: Effect.Effect.Success<
@@ -182,7 +206,7 @@ interface Server {
 /**
  * Reads the text of each norm file in `norms` and each signature file in
  * `signatures` by its name, and the revision in `REVISION`, which whoever
- * publishes the directory writes.
+ * deploys the directory writes.
  */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;

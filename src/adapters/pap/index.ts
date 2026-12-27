@@ -229,7 +229,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const run = Runtime.runPromise(runtime);
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
-    const publishedSkill = publishSkill(skill, rootUrl);
+    const servedSkill = serveSkill(skill, rootUrl);
     const context: EndpointContext = {
       conversations,
       sql,
@@ -237,12 +237,12 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       identifier,
       resolveClient: clientResolver(options),
       replayCache: new MemoryReplayCache(),
-      publishedSkill,
+      servedSkill,
       publicOrigin: url.origin,
       conversationsPath,
     };
     const endpoints: ClientAgentEndpoints = {
-      paths: [conversationsPath, ...publishedSkill.paths],
+      paths: [conversationsPath, ...servedSkill.paths],
       fetch: (request) => {
         const answering = respondToClient(context, request);
         return run(answering, { signal: request.signal });
@@ -346,7 +346,7 @@ interface EndpointContext {
   readonly identifier: string;
   readonly resolveClient: ResolveClient;
   readonly replayCache: MemoryReplayCache;
-  readonly publishedSkill: PublishedSkill;
+  readonly servedSkill: ServedSkill;
   /** The origin that clients address, whatever host the request reached. */
   readonly publicOrigin: string;
   readonly conversationsPath: string;
@@ -369,11 +369,11 @@ const answerClient = Effect.fn("papRequest")(function* (
   context: EndpointContext,
   request: Request,
 ) {
-  const { conversations, publishedSkill } = context;
+  const { conversations, servedSkill } = context;
   const requestUrl = new URL(request.url);
   const publicTarget = context.publicOrigin + requestUrl.pathname;
   const skillResponse = answerSkillRequest(
-    publishedSkill,
+    servedSkill,
     request.method,
     publicTarget,
   );
@@ -771,10 +771,10 @@ function fieldsOf({ text, data }: MessageContent) {
 }
 
 /** Advertise the same norms skill as MCP. */
-function publishSkill(
+function serveSkill(
   { name, description, text }: NormsSkill,
   rootUrl: string,
-): PublishedSkill {
+): ServedSkill {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
   const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
@@ -786,7 +786,7 @@ function publishSkill(
 }
 
 /** The norms skill, its index and the URLs that serve them. */
-interface PublishedSkill {
+interface ServedSkill {
   readonly text: string;
   readonly index: object;
   readonly tasksUrl: string;
@@ -796,7 +796,7 @@ interface PublishedSkill {
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */
 function answerSkillRequest(
-  { text, index, tasksUrl, skillUrl }: PublishedSkill,
+  { text, index, tasksUrl, skillUrl }: ServedSkill,
   method: string,
   target: string,
 ) {

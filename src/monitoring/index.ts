@@ -160,21 +160,21 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   return yield* Effect.forkScoped(monitoring);
 });
 
-/** Fails if a signature names a norm or message type that is not published. */
+/** Fails if a signature names a norm or message type that the server does not have. */
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
   return Effect.gen(function* () {
     for (const [signature, config] of Records.toEntries(signatures)) {
       const { norm, messageType } = config;
-      const isPublished =
+      const isKnown =
         messageType === undefined
           ? norm === undefined || norms.some(({ name }) => name === norm)
           : findMessageType(norms, messageType) !== undefined;
-      if (!isPublished) {
+      if (!isKnown) {
         const named = messageType
           ? `${messageType.norm}.${messageType.type}`
           : norm;
         return yield* Effect.fail(
-          `The signature ${signature} names ${named}, which is not published. Publish the norm or correct the signature.`,
+          `The signature ${signature} names ${named}, which the server does not have. Add the norm or correct the signature.`,
         );
       }
     }

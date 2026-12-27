@@ -50,7 +50,7 @@ const checkPackedPackage = Effect.gen(function* () {
     Command.workingDirectory(consumer),
   );
   const usage = yield* Command.string(help);
-  if (!usage.includes("Usage: sharness")) {
+  if (!usage.includes("$ sharness")) {
     return yield* new PackCheckError({
       message: `expected the installed sharness --help to print its usage, got:\n${usage}`,
     });

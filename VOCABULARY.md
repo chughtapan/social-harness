@@ -46,12 +46,13 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | result | `allowed`, or `blocked` with feedback. Only ever about one message | decision, verdict, outcome |
 | feedback | The sentences a sender reads when a message is blocked | errors, reasons |
 | firewall rule | One check in the firewall's ordered list | policy, filter |
-| norm | A published protocol that a message is checked against first. An operator writes it as text in a `.lisp` file | rule, document |
+| norm | A protocol that a message is checked against first. An operator writes it as text in a `.lisp` file | rule, document |
 | instance | One run of a norm inside a conversation | session, bare `active` |
 | text rule | What one field may contain, written in words | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
 | decision provider | The service that answers questions about text rules | model, LLM, judge |
 | config | Values an operator chooses. Prose says "configuration" | options, settings |
+| validate | Validate if a configuration is correct | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |
 | context | What a function is given about the work in hand | env, state |
 | concurrency limit | How many checks may ask the decision provider at once | permits |

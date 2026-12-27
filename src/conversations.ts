@@ -343,7 +343,7 @@ const send = Effect.fn("send")(function* (
   const deliveredEvent = ConversationMessageDeliveredEvent.make({
     type: "conversation.message-delivered",
     conversationId,
-    timestamp: firewallEvent.timestamp,
+    timestamp: arrivedAt,
     message,
     client,
   });

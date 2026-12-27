@@ -10,6 +10,7 @@ import { expect, it } from "vitest";
 import {
   fieldViolations,
   type Instance,
+  normsSkill,
   parseMessage,
   parseNorm,
   sequenceViolations,
@@ -224,7 +225,7 @@ function holds(needed: Condition, set: ReadonlySet<string>): boolean {
   return operator === "and" ? !results.includes(false) : results.includes(true);
 }
 
-it("publishes a norm exactly when each message type includes only what it may, each fact read or cleared can be set earlier, and some sequence starts and ends an instance", () => {
+it("accepts a norm exactly when each message type includes only what it may, each fact read or cleared can be set earlier, and some sequence starts and ends an instance", () => {
   fc.assert(
     fc.property(
       fc.oneof(
@@ -371,7 +372,7 @@ it("compares the fields of a message, the values of facts and its two agents, an
   );
 });
 
-it("publishes a condition only on required fields and values its operator can compare, and one type of value for each fact", () => {
+it("accepts a condition only on required fields and values its operator can compare, and one type of value for each fact", () => {
   const types = {
     string: ":type string",
     integer: ":type integer",
@@ -615,8 +616,43 @@ it("parses the text of a norm into a norm with its name and description", () => 
   );
 });
 
+it("gives a message type the comments above and inside its declaration, one to a line without their semicolons, and no other comment", () => {
+  const text = `; Above the norm.
+(norm asking ; Inside the norm.
+  :description "One asks; the other answers.")
+; Send ask (once) to begin.
+;;  Wait for the answer.
+;
+(message ask :sender client
+  (field topic :type string ; Name one topic.
+    :description "A topic; nothing else.")
+  (effect (start-instance)))
+(message answer :sender server (effect (end-instance)))
+; After the last declaration.`;
+  const { description, messageTypes } = Either.getOrThrow(parseNorm(text));
+  const [ask, answer] = messageTypes;
+  expect(description).toBe("One asks; the other answers.");
+  expect(ask).toMatchObject({
+    comment: "Send ask (once) to begin.\nWait for the answer.\nName one topic.",
+    fieldsSchema: {
+      properties: { topic: { description: "A topic; nothing else." } },
+    },
+  });
+  expect(answer?.comment).toBeUndefined();
+});
+
+it("publishes a message type's comment in the norms skill, and none for a message type without one", () => {
+  const text = `(norm asking)
+; Send ask to begin.
+(message ask :sender client (effect (start-instance)))
+(message answer :sender server (effect (end-instance)))`;
+  const skill = normsSkill([Either.getOrThrow(parseNorm(text))]);
+  expect(skill.text).toContain(JSON.stringify("Send ask to begin."));
+  expect(skill.text.match(/"comment"/gu)).toHaveLength(1);
+});
+
 effect(
-  "publishes each example norm, and none with an unknown attribute or an unfinished declaration",
+  "accepts each example norm, and none with an unknown attribute or an unfinished declaration",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

@@ -43,9 +43,9 @@ it to apply a change to a variable or the directory.
 
 | Entry | Contents |
 | --- | --- |
-| `norms/` | The [norm documents](./norms.md#publishing-norms). |
+| `norms/` | The [norm documents](./norms.md#norm-files). |
 | `signatures/` | The [signatures](#monitoring) monitoring runs. Without it, monitoring does not run. |
-| `REVISION` | The directory's revision: any text, such as a commit hash. Whoever publishes the directory writes it. |
+| `REVISION` | The directory's revision: any text, such as a commit hash. Whoever deploys the directory writes it. |
 
 `sharness` prints the revision when it starts listening. Without `REVISION`
 it logs a warning and starts with the revision unknown.

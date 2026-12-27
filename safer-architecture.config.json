@@ -103,7 +103,7 @@
       "entrypoints": [
         "src/norms/index.ts"
       ],
-      "reason": "Published norms, their message types and instance transitions"
+      "reason": "Norms, their message types and instance transitions"
     },
     {
       "name": "monitoring",
