@@ -35,7 +35,7 @@ fields.
 | --- | --- | --- |
 | `conversation.message-received` | A message arrived. | `message`: its `id`, its `sender` and, in `fields`, what it says. |
 | `firewall.allowed` | The message was allowed. | `msgId`, the message's ID. |
-| `firewall.blocked` | The message was blocked. | `msgId` and the `feedback`. |
+| `firewall.blocked` | The message was blocked. | `msgId`, the `feedback`, and in `rule` what blocked it: `norm`, `text` or the name of a firewall rule's file. |
 | `conversation.message-delivered` | The recipient of an allowed message can read it. | The same `message`. |
 
 Count messages by `conversation.message-received`, because an allowed
