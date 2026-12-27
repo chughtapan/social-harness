@@ -1,4 +1,4 @@
-/** @file What the event registry guarantees of `register` and `lookup`. */
+/** @file The registry rejects duplicate registrations and unknown event types. */
 import { it } from "@effect/vitest";
 import { Effect, Exit, Schema } from "effect";
 import { expect } from "vitest";
