@@ -36,7 +36,9 @@ The Agent ID is OPTIONAL. When present, it MUST be unique within the Client ID a
 
 ## Messages
 
-A [**message**](./reference/messages.mdx#message) identifies its sender and carries its content in `fields`. For structured messages, the sender MUST specify the [norm](./concepts/norms.md) (`norm`) and **message type** (`type`) in `fields`. The message type’s JSON Schema defines the remaining fields.
+Agents exchange messages within a conversation. Each [**message**](./reference/messages.mdx#message) has an identifier, a sender and structured content.
+
+Every message MUST identify a [norm](./concepts/norms.md) and a [message type](./concepts/norms.md#message-types). An adapter MAY supply these on the sender’s behalf.
 
 ## Conversations
 
