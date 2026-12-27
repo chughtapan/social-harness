@@ -47,10 +47,10 @@
     {
       "name": "firewall",
       "roots": [
-        "src/firewall.ts"
+        "src/firewall"
       ],
       "entrypoints": [
-        "src/firewall.ts"
+        "src/firewall/index.ts"
       ],
       "reason": "The checks that hold messages to the norms, and the decisions they reach"
     },
@@ -155,10 +155,6 @@
     {
       "rule": "file-implicit-boundary-module",
       "reason": "Modules of one folder import each other directly; a folder's index exports only what other folders use"
-    },
-    {
-      "rule": "shared-kernel-cohesion",
-      "reason": "firewall.ts is one module by choice: its policy, check and record contracts each have a different user"
     },
     {
       "rule": "folder-readme-required",

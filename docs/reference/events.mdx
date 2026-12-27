@@ -134,7 +134,7 @@ A message arrived, whether or not the firewall allows it.
 | <a id="property-msgid-1"></a> `msgId` | [`MsgId`](/reference/messages#msgid) | - |
 | <a id="property-client-4"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | The Client Agent of the conversation. |
 | <a id="property-feedback"></a> `feedback` | readonly `string`[] | - |
-| <a id="property-rule"></a> `rule` | `string` & `Brand`&lt;`"RuleName"`&gt; | `10-burst` for the rule file `10-burst.json`. Otherwise `norm` or `text`. |
+| <a id="property-rule"></a> `rule` | `string` & `Brand`&lt;`"RuleName"`&gt; | The firewall records only the first rule that blocks the message. |
 
 ## Monitoring events
 

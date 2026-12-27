@@ -14,30 +14,32 @@ import {
   Schedule,
 } from "effect";
 import { expect } from "vitest";
-import type { BaseEvent } from "./events.js";
-import type { AgentCard } from "./identity.js";
-import { openTestDatabase, testStoreLayer } from "../tests/support/database.js";
-import { type Answer, answersTo } from "../tests/support/decision-provider.js";
-import { agent, messageFrom } from "../tests/support/host.js";
+import type { BaseEvent } from "../events.js";
+import type { AgentCard } from "../identity.js";
+import {
+  openTestDatabase,
+  testStoreLayer,
+} from "../../tests/support/database.js";
+import {
+  type Answer,
+  answersTo,
+} from "../../tests/support/decision-provider.js";
+import { agent, messageFrom } from "../../tests/support/host.js";
 import {
   type DecisionClient,
   DecisionProviderError,
   jevClient,
   makeDecisionProvider,
-} from "./decision-provider.js";
-import {
-  Firewall,
-  firewallConfig,
-  firewallLayer,
-  textRuleCheck,
-} from "./firewall.js";
-import { ConversationId, type Participant } from "./messages.js";
-import { parseMessage, parseNorm } from "./norms/index.js";
+} from "../decision-provider.js";
+import { Firewall, firewallConfig, firewallLayer } from "./index.js";
+import { textRuleCheck } from "./text.js";
+import { ConversationId, type Participant } from "../messages.js";
+import { parseMessage, parseNorm } from "../norms/index.js";
 import {
   ConversationMessageReceivedEvent,
   EventStore,
   PAGE_SIZE,
-} from "./storage.js";
+} from "../storage.js";
 
 const describedFields = {
   topic: { type: "string", value: "Thesis", description: "The subject." },
@@ -89,7 +91,7 @@ const openFirewall = Effect.fn(function* (
     Object.entries(rules).map(([name, rule]) => [name, JSON.stringify(rule)]),
   );
   const config = yield* firewallConfig(texts, new Set(["busy"]));
-  const layer = firewallLayer(norms, config, yield* textRuleCheck());
+  const layer = firewallLayer(norms, config);
   const building = Effect.provideService(Layer.build(layer), EventStore, store);
   return Context.get(yield* building, Firewall);
 });
