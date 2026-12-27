@@ -1,4 +1,4 @@
-/** @file Tests use the same MCP client for in-process and standalone servers. */
+/** @file Calls MCP tools and decodes their results for tests. */
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";

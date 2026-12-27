@@ -1,4 +1,4 @@
-/** @file Firewall tests select answers by rule ID. */
+/** @file Builds decision provider responses from the answers a test assigns to rules. */
 
 import { Schema } from "effect";
 import type {

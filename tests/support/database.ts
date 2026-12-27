@@ -1,4 +1,4 @@
-/** @file Each test uses its own PostgreSQL schema. */
+/** @file Creates an isolated PostgreSQL schema for each test. */
 
 import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
