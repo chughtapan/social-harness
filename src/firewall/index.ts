@@ -108,16 +108,12 @@ export const firewallConfig = Effect.fn("firewallConfig")(function* (
   ruleTexts: ReadonlyMap<string, string>,
   signatureNames: ReadonlySet<string>,
   decisions?: DecisionConfig,
-) {
+): Effect.fn.Return<FirewallConfig, string> {
   const rules = yield* readRuleFiles(ruleTexts, signatureNames);
-  const config: FirewallConfig = {
-    rules,
-    textFirewallRule:
-      decisions === undefined
-        ? Effect.succeed(noProviderRule)
-        : createTextFirewallRule(decisions),
-  };
-  return config;
+  if (decisions === undefined) {
+    return { rules, textFirewallRule: Effect.succeed(noProviderRule) };
+  }
+  return { rules, textFirewallRule: createTextFirewallRule(decisions) };
 });
 
 /**
