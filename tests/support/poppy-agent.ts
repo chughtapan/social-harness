@@ -1,8 +1,4 @@
-/**
- * @file A personal agent on this machine, as the Poppy endpoint sees one: a
- * client metadata document and key set it serves, and the Session JWTs and
- * delegations it signs. A test can sign them wrongly to see them refused.
- */
+/** @file The personal agent serves its public keys and signs PAP requests. */
 
 import {
   Command,
@@ -87,14 +83,14 @@ export const poppyAgent = Effect.fn("poppyAgent")(function* (audience: string) {
   return { origin, request, cert, file };
 });
 
-/** Whose request it is, what it carries and how it is signed. */
+/** The user ID becomes the session subject. */
 export interface RequestOptions {
   readonly userId: string;
   readonly body?: object;
   readonly signing?: Signing;
 }
 
-/** What a test changes about one Session JWT and its delegation. Each field replaces what the agent would sign. */
+/** Override individual claims or headers to exercise verification failures. */
 export interface Signing {
   readonly sessionHeader?: Readonly<Record<string, unknown>>;
   readonly sessionClaims?: Readonly<Record<string, unknown>>;

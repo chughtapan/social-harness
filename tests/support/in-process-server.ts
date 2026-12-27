@@ -1,8 +1,4 @@
-/**
- * @file The server in a test's own process, on a test database and with no
- * listener. A test signs agents in and
- * calls their tools as a host does, through the MCP SDK's handler.
- */
+/** @file The MCP client calls the server handler without opening a socket. */
 
 import { SqlClient } from "@effect/sql";
 import {
@@ -22,15 +18,15 @@ const issuer = "urn:social-harness:test";
 /** The URL the SDK client addresses; no listener answers it. */
 const endpoint = new URL("http://127.0.0.1/mcp");
 
-/** What a test replaces in the server it opens. */
+/** Tests can supply norms and replace the default text check. */
 export interface InProcessServerOptions {
-  /** The text of each norm file by its name. The server also has the built-in `message` norm. */
+  /** The server includes the built-in `message` norm by default. */
   readonly norms?: ReadonlyMap<string, string>;
   /** The rule that replaces the check of described fields. */
   readonly firewall?: FirewallRule;
 }
 
-/** A server's conversations and event store on a test database, and a sign-in for its agents. */
+/** Each server uses an isolated database schema. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
@@ -80,7 +76,6 @@ type Owner =
       readonly agentId?: string;
     };
 
-/** An SDK client whose requests `answer` answers. The scope closes it. */
 function connect(answer: (request: Request) => ReturnType<typeof fetch>) {
   return Effect.gen(function* () {
     const mcp = new Client(

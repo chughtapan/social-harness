@@ -1,8 +1,4 @@
-/**
- * @file What a test does as an agent's host: call the server's tools over an
- * MCP connection and read their results. The helpers drive a server in the
- * test's own process and a `sharness` process alike.
- */
+/** @file Calls MCP tools and decodes their results for tests. */
 
 import type { Client } from "@modelcontextprotocol/client";
 import { Effect, Schema } from "effect";
@@ -48,6 +44,10 @@ export interface SignedIn {
   readonly mcp: Client;
 }
 
+/**
+ * Tool errors retain the structured fields and the text the model sees
+ * in `message`. Interrupting the call aborts the request.
+ */
 export function callTool<Name extends ToolName>(
   agent: SignedIn,
   name: Name,
@@ -56,11 +56,6 @@ export function callTool<Name extends ToolName>(
   (typeof results)[Name]["Type"],
   Readonly<Record<string, unknown>>
 >;
-/**
- * Calls a tool as `agent` and decodes its result. A call the server answers
- * as failed fails with the result's structured fields and, as `message`, the
- * text a model reads. Interrupting the call aborts its request.
- */
 export function callTool(
   agent: SignedIn,
   name: ToolName,
@@ -101,7 +96,7 @@ export { say } from "../../src/norms/index.js";
 export const messagesOf = (agent: SignedIn, conversationId?: string) =>
   Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);
 
-/** Where a read starts: one conversation or all, after a cursor or from the start. */
+/** Omit the cursor to start at the beginning and the conversation ID to read across conversations. */
 export interface ReadParams {
   readonly conversationId?: string;
   readonly cursor?: string;
@@ -136,7 +131,7 @@ export const readEvents = Effect.fn("readEvents")(function* (
   return { events, cursor: page.cursor };
 });
 
-/** The Client Agent `agentId` of one user of one application, unless told otherwise. */
+/** By default, agents share a user and application. */
 export const agent = (
   agentId: string,
   { clientId = "app", userId = "user" } = {},
