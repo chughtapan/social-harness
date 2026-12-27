@@ -133,7 +133,7 @@ signature raises an alert.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-signature"></a> `signature` | `string` | The signature file's name without `.json`. |
-| <a id="property-blockhours"></a> `blockHours` | `number` | - |
+| <a id="property-blockhours"></a> `blockHours` | `number` | If the signature uses a rolling window, set `blockHours` above `windowHours` so the observations that triggered the alert expire before the block ends. |
 
 ***
 
