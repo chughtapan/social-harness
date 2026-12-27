@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social Harness · Operator view</title>
+<style>
+/* Timeline, colors and typography adapted from Attacklab's viewer. */
+:root{
+ color-scheme:dark;
+ --paper:#0b0b0d;--panel:#141416;--raised:#1b1b1f;--ink:#fff;--muted:#a2a2aa;--line:#35353b;--light:#d8d8df;--edge:#64646e;--sea:#b6cee9;--blue:#8cb7e8;--gold:#dfa572;--tint:#1b2531;--warm:#f09d91;--warmbg:#352523;--ok:#7fcf9a;--head:var(--paper);--radius:4px;
+ --font:system-ui,-apple-system,"Segoe UI",sans-serif;--code:ui-monospace,SFMono-Regular,Consolas,monospace;
+ font:16px/1.5 var(--font);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;scrollbar-color:#52525b var(--paper)
+}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+button:hover:not(:disabled),summary:hover,a:hover{background:var(--raised);color:white}
+button:disabled{opacity:.42;cursor:default}
+button:disabled:hover{background:transparent}
+select:hover,input:hover{border-color:var(--edge)}
+header{height:50px;border-bottom:1px solid var(--line);background:var(--paper);color:var(--ink)}
+header .wrap{height:100%;min-height:0;padding:0;gap:18px;flex-wrap:nowrap}
+.brand{font-size:18px;font-weight:600;gap:9px;white-space:nowrap}
+.brand span{font-size:16px;color:var(--light);border-color:var(--line);margin-left:5px;padding-left:14px;font-weight:450}
+.brand svg{width:21px}
+header .wrap,main.wrap{width:min(96%,1600px)}
+body.debug{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.debug header{flex:none}
+.debug main.wrap{max-width:none;margin:0 auto;padding:0;flex:1;min-height:0}
+.caseView{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.caseBar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+.caseInfo h1{font-size:1.42rem;font-weight:570;line-height:1.25;text-wrap:pretty;letter-spacing:-.01em}
+.classification{display:flex;flex-wrap:wrap;line-height:1.4;gap:4px 18px;color:var(--muted);font-size:14px;margin-top:5px}
+.classification b{color:var(--light);margin-left:6px;font-weight:600}
+.iconBtn,button.iconBtn{justify-content:center;padding:0;min-height:32px;width:32px;height:32px;color:var(--light);background:none;border:0;flex:none}
+.iconBtn svg{pointer-events:none}
+.timeBox{position:relative;border-bottom:1px solid var(--line);background:var(--paper)}
+#foldTime{font-size:14px;gap:6px;background:transparent;border:0;padding:0 3px 0 0;min-height:32px;color:var(--light);font-weight:600}
+#foldTime[aria-expanded=false] svg{transform:rotate(-90deg)}
+.caseColumns{display:grid;min-height:0}
+.storyPanel,.thread{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+.panelNav{justify-content:space-between;min-height:46px;flex:none;border-bottom:1px solid var(--line)}
+.storyPanel .panelNav{padding-right:20px}
+.panelNav h2{font-size:16px;font-weight:550}
+.assessment{display:flex;align-items:center;font-weight:600;font-size:13px;gap:7px;color:var(--sea)}
+.assessment:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.assessment.d0{color:var(--warm)}.assessment.d2{color:var(--ok)}.assessment.d3{color:#ddba76}
+.story,.thread .paper{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:12px}
+.story:focus-visible,.thread .paper:focus-visible{outline-offset:-2px}
+.story h2{font:560 1.19rem/1.35 var(--font);max-width:44ch;text-wrap:pretty}
+.paper .message{padding:15px 14px 18px;background:transparent;border-radius:0;border-bottom:1px solid #28282c;margin:0!important}
+.paper .message:hover{background:var(--panel)}
+.paper .message.located{outline:none!important;background:var(--raised);border-radius:3px}
+.message .bodyText{font:400 1rem/1.55 var(--font);color:#e0e0e6;max-width:80ch}
+.message .byline{font-size:15px;gap:12px;align-items:baseline;flex-wrap:wrap;row-gap:3px;margin-bottom:5px}
+.byline b{font-weight:700}
+.byline small{font:12px var(--code)}
+.message.a .byline{color:var(--gold)}
+.message.u .byline{color:var(--blue)}
+.messageTag{font-size:13px;color:var(--muted);font-weight:550}
+.chrono{--side:148px;--row:27px;--bg:#111114;--bar:#29292f;--signal:var(--sea);isolation:isolate;z-index:6;min-width:0}
+.chrono #timeGrid{display:block;position:relative;padding-bottom:7px;min-width:0}
+.txHead,.txSettings,.txZoom,.txTitle,.txRow,.txHead button{display:flex;align-items:center}
+.txHead{gap:16px;min-height:42px;font-size:13px}
+.txSettings{margin-left:auto;flex:none;gap:5px}
+.txRow{position:relative;min-height:var(--row);font-size:13px}
+.txTitle,.chrono .txTitle{width:var(--side);flex:none;gap:7px;min-height:var(--row);line-height:1.1;padding:0 5px 0 0;font-weight:600;background:none;border:0;color:#cbccd4;cursor:pointer;text-align:left}
+.chrono .scaleLine,.chrono #rangeLabel{min-height:22px;height:22px}
+.chrono .surface{position:relative;flex:1;min-width:0;height:calc(var(--row) - 2px);overflow:hidden;cursor:crosshair;touch-action:pan-y;user-select:none;background:var(--bg)}
+.chrono .ruler{background:none;height:22px;overflow:visible;color:#b5b5c0;font:11px/1.3 var(--code)}
+.ruler span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%);pointer-events:none}
+.ruler span:first-child{left:0;transform:none}
+.ruler span:last-child{right:0;transform:none}
+.ruler span:after{content:"";position:absolute;top:16px;left:50%;height:5px;border-left:1px solid #565660}
+.ruler span:first-child:after{left:0}.ruler span:last-child:after{right:0;left:auto}
+.chrono.inView .surface:not(.ruler):after{content:"";position:absolute;top:0;bottom:0;width:1px;left:clamp(0px,var(--play),calc(100% - 1px));background:#fff9;pointer-events:none;z-index:1}
+.chrono.inView .ruler:after{content:"";position:absolute;left:clamp(0px,calc(var(--play) - 4px),calc(100% - 8px));top:15px;border:4px solid transparent;border-top:6px solid white;pointer-events:none}
+.chrono .surface button:focus-visible{outline:2px solid white;outline-offset:-2px}
+.chrono .node{--signal:var(--blue);position:absolute;top:50%;margin-top:-8px;min-height:0;height:16px;line-height:16px;padding:0;border-radius:2px;border:0;background-color:#557899;color:var(--paper);font:700 11px/16px var(--font);text-align:center;overflow:visible;cursor:pointer}
+.chrono .node.a{--signal:var(--gold);background-color:#926e4e}
+.chrono .node.marked,.chrono .node:hover,.chrono .node.chosen,.chrono .node.match{background-color:var(--signal);color:#0b0b0d}
+.chrono .node.marked:not(.cluster):before{content:"";width:4px;height:4px;position:absolute;top:6px;left:calc(50% - 2px);border-radius:50%;background:#0b0b0d}
+.chrono .node.cluster{font-size:11px;box-shadow:inset 0 -2px #0003;background-color:#98b4d3}
+.chrono .node.a.cluster{background-color:#d0a580}
+.chrono .node.cluster.marked{box-shadow:inset 0 -2px #eee;background-color:var(--signal)}
+.chrono .node:hover,.chrono .node.match,.chrono .node.chosen{outline:1px solid white;outline-offset:1px;z-index:2}
+.chrono .node.chosen{box-shadow:inset 0 0 0 1px #fefefe;outline-offset:0}
+.chrono .node:hover{filter:brightness(1.17)}
+
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p,pre,dl,dd{margin:0}
+[hidden]{display:none!important}
+body{font-size:14px;overflow-wrap:anywhere}
+button,select{font:inherit;cursor:pointer;background:none;border:0;color:var(--light);padding:4px 7px;border-radius:4px}
+select{background:var(--panel);border:1px solid var(--line);font-size:13px}
+button:hover:not(:disabled){background:var(--raised);color:white}
+.wrap{width:min(96%,1600px);margin:auto}
+header .wrap,.brand,.panelNav,.stepper,.byline,.iconBtn,#foldTime,.txZoom,.readerNav{display:flex;align-items:center}
+.brand span{border-left:1px solid var(--line)}
+#status{margin-left:auto;color:var(--muted);font-size:13px}
+#status.live{color:var(--ok)}
+#empty{text-align:center;padding-top:20vh;color:var(--muted)}
+.readerNav{gap:12px;font-size:13px}
+#latest{color:var(--sea)}
+.txZoom{border-left:1px solid var(--line);padding-left:6px;margin-left:5px}
+#foldTime[aria-expanded=false] svg{transform:rotate(-90deg)}
+.chrono .txTitle{cursor:default}
+#readout{font:12px var(--code);color:var(--light)}
+#readout span{font:13px var(--font);margin-left:12px}
+#mode{font-size:12px;color:var(--muted);border:0;padding:0;background:transparent}
+#timeGrid{padding-bottom:11px}
+.chrono .surface{cursor:default;background:#151518}
+.chrono .ruler{background:none}
+.chrono .node{width:12px;cursor:pointer}
+.chrono .node.f{background-color:#607d70;--signal:var(--ok)}
+.chrono .node.block{background-color:var(--warm);--signal:var(--warm)}
+.chrono .node.end{background:transparent;border:1px solid var(--signal);height:12px;margin-top:-6px}
+.chrono .node.cluster{width:18px}
+.chrono .node.chosen.end{background:transparent}
+.u,.chrono .txTitle.u{color:var(--blue)}
+.a,.chrono .txTitle.a{color:var(--gold)}
+.chrono .txTitle.f{color:var(--ok)}
+.txTitle i{height:9px;width:9px;background:currentColor;border-radius:1px}
+.classification{gap:4px 20px}
+.panelNav{justify-content:space-between;min-height:46px;border-bottom:1px solid var(--line)}
+.panelNav h2{font-size:16px;font-weight:550}
+.stepper{gap:6px;color:var(--muted);font:12px var(--code)}
+.story{padding:20px 24px 24px 0}
+.story h3{font-weight:550;font-size:14px;color:var(--muted);margin:22px 0 8px}
+.story p{font-size:15px;line-height:1.55;color:#d6d6dd;margin-top:8px}
+.story pre{white-space:pre-wrap;font:13px/1.6 var(--code);color:var(--light)}
+.story dl{display:grid;grid-template-columns:85px 1fr;gap:6px 15px;margin-top:13px;font-size:14px}
+.story dt{color:var(--muted)}
+.story dd{font-family:var(--code);font-size:13px}
+.story .events{border-top:1px solid #28282c;margin-top:20px;padding-top:10px}
+.events div{display:flex;align-items:baseline;gap:12px;padding:5px 0}
+.events small{font:12px var(--code);color:var(--muted);width:40px}
+.story .feedback{border-left:2px solid var(--warm);padding:0 12px;white-space:pre-wrap}
+.blocked{color:var(--warm)}
+.thread .paper{padding:0 0 28px}
+.paper .message{display:block;cursor:pointer;text-align:left;width:100%;overflow-wrap:anywhere}
+.byline small{color:var(--muted);margin-left:auto}
+.byline .messageTag{font:13px var(--code)}
+.bodyText{display:block;white-space:pre-wrap}
+.boundary{font-size:13px;color:var(--muted);padding:14px}
+main.wrap{display:grid;grid-template-columns:clamp(215px,19vw,300px) minmax(0,1fr)}
+nav{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+nav .panelNav{padding-right:16px}
+#total,.clock{font:12px var(--code);color:var(--muted)}
+#activity{overflow:auto;scrollbar-width:thin}
+#activity button{display:block;text-align:left;width:100%;border-bottom:1px solid #29292e;border-radius:0;padding:14px 16px 14px 12px}
+#activity button[aria-current=true]{background:var(--raised);box-shadow:inset 2px 0 var(--sea)}
+#activity b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-weight:550;line-height:1.4;margin:7px 0}
+#activity small{display:flex;justify-content:space-between;gap:5px;font-size:12px;color:var(--muted)}
+#activity .new{color:var(--sea)}
+.caseView{padding-left:22px}
+.caseColumns{grid-template-columns:minmax(0,1.5fr) minmax(310px,1fr)}
+.thread{padding:0 18px 0 0}
+.storyPanel{border:0;border-left:1px solid var(--line);padding-left:18px}
+.storyPanel .panelNav,.story{padding-right:0}
+.caseInfo h1{font-size:20px}
+.caseInfo .classification{font-size:13px}
+.readerNav{flex:none}
+.events small{width:48px;flex:none}
+.events div{font-size:13px}
+.events time{font:11px var(--code);color:var(--muted);margin-left:auto}
+.ids{font:12px/1.6 var(--code);color:var(--muted);margin-top:14px}
+.ids summary{cursor:pointer;font:13px var(--font);margin-bottom:6px}
+@media(max-width:1060px){
+ .debug main.wrap{display:block;overflow:auto}
+ nav{border:0}
+ #activity{display:flex;max-height:128px}
+ #activity button{flex:0 0 230px}
+ .caseView{padding:0;height:auto}
+ .storyPanel,.thread{max-height:70vh}
+}
+@media(max-width:800px){
+ body.debug{height:auto;overflow:auto}
+ .debug main.wrap{width:94%}
+ .caseView{display:block}
+ .caseBar{flex-wrap:wrap;gap:6px}
+ .caseColumns{display:flex;flex-direction:column}
+ .thread,.story{padding:0}
+ .thread .paper{max-height:38vh}
+ .storyPanel{border:none;padding:0}
+ .chrono{--side:106px}
+ #readout span,.brand span{display:none}
+ .txHead{gap:4px}
+ .message .byline{gap:6px}
+ .byline small{font-size:11px}
+}
+.ruler.individual span{transform:translateX(-50%);right:auto}
+.ruler.individual span:after{left:50%}
+</style>
+<body class="debug">
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2 22 12 12 22 2 12Z"/><path fill="currentColor" d="M12 7 17 12 12 17 7 12Z"/></svg>Social Harness<span>Operator view</span></div><span id="status" role="status">Connecting…</span></div></header>
+<main class="wrap">
+<nav aria-label="Conversations">
+  <div class="panelNav"><h2>Conversations</h2><span id="total">0</span></div>
+  <div id="activity"></div>
+</nav>
+<p id="empty">Waiting for the first message…</p>
+<div id="view" class="caseView" hidden>
+  <div class="caseBar">
+    <div class="caseInfo"><h1 id="title"></h1><div class="classification" id="meta"></div></div>
+    <div class="readerNav"><button id="latest">Follow latest</button></div>
+  </div>
+  <section class="timeBox chrono inView" aria-label="Conversation timeline">
+    <div class="txHead">
+      <button id="foldTime" aria-expanded="true" aria-controls="timeGrid"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>Timeline</button>
+      <div id="readout"></div>
+      <div class="txSettings"><div class="txZoom"><button class="iconBtn" id="out" title="Zoom out" aria-label="Zoom out"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M7 10.5h7"/></svg></button><button class="iconBtn" id="in" title="Zoom in" aria-label="Zoom in"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M7 10.5h7M10.5 7v7"/></svg></button><button class="iconBtn" id="fit" title="Fit all" aria-label="Fit all"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4M7 12h10M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg></button></div></div>
+    </div>
+    <div id="timeGrid">
+      <div class="txRow scaleLine"><div class="txTitle"><select id="mode" aria-label="Timeline scale"><option value="time">Elapsed</option><option value="order">Message order</option></select></div><div class="surface ruler"></div></div>
+      <div class="txRow"><div class="txTitle u"><i></i>Client Agent</div><div class="surface" id="client"></div></div>
+      <div class="txRow"><div class="txTitle f"><i></i>Firewall</div><div class="surface" id="firewall"></div></div>
+      <div class="txRow"><div class="txTitle a"><i></i>Server Agent</div><div class="surface" id="server"></div></div>
+    </div>
+  </section>
+  <div class="caseColumns">
+    <section class="thread">
+      <div class="panelNav"><h2 id="count"></h2><div class="stepper"><button class="iconBtn" id="previous" title="Previous message" aria-label="Previous message"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button><span id="selected"></span><button class="iconBtn" id="next" title="Next message" aria-label="Next message"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="paper" id="turns" aria-label="Conversation"></div>
+    </section>
+    <aside class="storyPanel">
+      <div class="panelNav"><h2>Message details</h2><span class="assessment" id="assessment"></span></div>
+      <div class="story" tabindex="0" id="info"></div>
+    </aside>
+  </div>
+</div>
+</main>
+<script>
+const $ = selector => document.querySelector(selector)
+const pad = n => String(n).padStart(2, '0')
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function mmss(ms,digits=0){
+ const t=Math.round(ms/10**(3-digits))*10**(3-digits)
+ return Math.floor(t/60000)+':'+pad(Math.floor(t/1000)%60)+(digits?'.'+String(t%1000).padStart(3,'0').slice(0,digits):'')
+}
+const limit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
+const pc=x=>(100*x).toFixed(5)+'%'
+const conversations=new Map()
+const names={client:'Client Agent',server:'Server Agent'}
+let turns=[], current=0, following=true, zoom=1
+const order=()=>$('#mode').value==='order'
+const elapsed=m=>m.time-turns[0].time
+const at=i=>order()?i+.5:elapsed(turns[i])
+let active
+const selected=()=>conversations.get(active)
+const localTime=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+function display(v){
+ if(Array.isArray(v))return v.map(display).join(' · ')
+ if(typeof v==='object')return JSON.stringify(v)
+ if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v)))return localTime.format(new Date(v))
+ return String(v)
+}
+const summary=fields=>Object.entries(fields).filter(([k])=>k!=='type'&&k!=='norm')
+ .map(([k,v])=>k==='length'&&typeof v==='string'&&/^PT\d+M$/.test(v)?v.slice(2,-1)+' min':display(v)).join(' · ')||fields.type
+
+// Join verdicts and deliveries to the original message in commit order.
+let latest
+function ingest(events){
+ for(const e of events){
+  if(!conversations.has(e.conversation)){
+   if(e.kind!=='conversation.message-received')continue
+   const title=typeof e.fields.topic==='string'?e.fields.topic:summary(e.fields)
+   conversations.set(e.conversation,{id:e.conversation,title,messages:new Map(),unread:0})
+  }
+  const c=conversations.get(e.conversation)
+  c.time=e.time
+  if(e.kind==='conversation.closed'){c.closed=true;continue}
+  if(e.kind==='conversation.message-received'){
+   latest=e.conversation
+   if(following)active=latest
+   else c.unread++
+   c.messages.set(e.id,{...e,from:e.server?'server':'client',to:e.server?'client':'server'})
+  }
+  const m=c.messages.get(e.id)
+  if(!m)continue
+  if(e.kind==='firewall.blocked'||e.kind==='firewall.allowed')m.decision=e
+  if(e.kind==='conversation.message-delivered')m.delivered=e.position
+ }
+ if(!following&&!events.some(e=>e.conversation===active))activity()
+ else render()
+}
+const blocked=m=>m.decision?.kind==='firewall.blocked'
+const clock=time=>new Date(time).toLocaleTimeString([], {hourCycle:'h23'})
+function activity(){
+ $('#total').textContent=conversations.size
+ const items=Array.from(conversations.values()).sort((a,b)=>b.time-a.time)
+ $('#activity').innerHTML=items.map(c=>{
+  const n=Array.from(c.messages.values()).filter(blocked).length
+  return `<button data-conversation="${escapeHTML(c.id)}" aria-current="${active===c.id}">
+   <small><span>${c.closed?'Closed':'Open'}</span><time class="clock">${clock(c.time)}</time></small>
+   <b>${escapeHTML(c.title)}</b>
+   <small><span>${c.messages.size} message${c.messages.size===1?'':'s'}</span>
+   ${n?`<span class="blocked">${n} blocked</span>`:''}
+   ${c.unread?`<span class="new">${c.unread} new</span>`:''}</small>
+  </button>`
+ }).join('')
+}
+function inspect(m){
+ const stopped=blocked(m)
+ const decision=m.decision
+ $('#assessment').textContent=stopped?'Blocked':decision?'Allowed':'No verdict'
+ $('#assessment').className='assessment '+(stopped?'d0':decision?'d2':'')
+ $('#info').innerHTML=`
+  <h2>${escapeHTML(m.fields.type)}</h2>
+  <dl><dt>Sender</dt><dd>${names[m.from]}</dd><dt>Recipient</dt><dd>${names[m.to]}</dd>
+  <dt>Delivery</dt><dd>${m.delivered?'Delivered':stopped?'Not delivered':'No delivery recorded'}</dd></dl>
+  ${stopped?`<h3>Feedback to ${names[m.from]}</h3><p class="feedback">${escapeHTML((decision.feedback||[]).join('\n'))}</p>`:''}
+  <h3>Message fields</h3><pre>${escapeHTML(JSON.stringify(m.fields,null,2))}</pre>
+  <div class="events">
+    <div><small>#${m.position}</small>Received<time>${clock(m.time)}</time></div>
+    ${decision?`<div><small>#${decision.position}</small>${stopped?'Blocked':'Allowed'}${decision.rule?' · '+escapeHTML(decision.rule):''}<time>${clock(decision.time)}</time></div>`:''}
+    ${m.delivered?`<div><small>#${m.delivered}</small>Delivered to ${names[m.to]}</div>`:''}
+  </div>
+  <details class="ids"><summary>Identifiers</summary>Conversation<br>${escapeHTML(m.conversation)}<br>Message<br>${escapeHTML(m.id)}</details>`
+}
+function render(){
+ if(!selected())return
+ activity()
+ turns=Array.from(selected().messages.values())
+ if(!turns.length)return
+ $('#view').hidden=false
+ $('#empty').hidden=true
+ if(following)current=turns.length-1
+ const m=turns[current]
+ const first=turns[0].fields
+ $('#title').textContent=selected().title
+ $('#meta').innerHTML=`<span>Norm <b>${escapeHTML(first.norm)}</b></span><span>Status <b>${selected().closed?'Closed':'Open'}</b></span><span>Delivered <b>${turns.filter(t=>t.delivered).length}</b></span><span>Blocked <b>${turns.filter(blocked).length}</b></span>`
+ $('#count').textContent=turns.length+(turns.length===1?' message':' messages')
+ $('#selected').textContent='M'+(current+1)
+ $('#readout').innerHTML=`M${current+1} &nbsp; ${mmss(elapsed(m),1)}<span class="${m.server?'a':'u'}">${names[m.from]}</span>`
+ $('#turns').innerHTML=turns.map((t,i)=>`
+   <button type="button" class="message ${t.server?'a':'u'} ${i===current?'located':''}" data-i="${i}" aria-pressed="${i===current}">
+    <span class="byline"><b>${names[t.from]}</b><span class="messageTag">${escapeHTML(t.fields.type)}</span>
+    ${blocked(t)?'<span class="blocked">Blocked</span>':''}
+    <small>M${i+1} · ${clock(t.time)}</small></span>
+    <span class="bodyText">${escapeHTML(summary(t.fields))}</span>
+   </button>`).join('')+(selected().closed?'<div class="boundary">Conversation closed</div>':'')
+ const previousInfo=$('#info')
+ if(previousInfo.dataset.id!==m.id||previousInfo.dataset.stage!==(m.delivered||m.decision?.position||m.position)){
+  inspect(m)
+  previousInfo.dataset.id=m.id
+  previousInfo.dataset.stage=m.delivered||m.decision?.position||m.position
+  previousInfo.scrollTop=0
+ }
+ $('#previous').disabled=current===0
+ $('#next').disabled=current===turns.length-1
+ $('#latest').disabled=following
+ $('#latest').textContent=following?'Following latest':'Follow latest'
+ const box=$('#turns'),row=$('.located')
+ const delta=row.getBoundingClientRect().top-box.getBoundingClientRect().top
+ if(delta<0||delta+row.offsetHeight>box.clientHeight)box.scrollTop+=delta-box.clientHeight/2
+ plot()
+}
+function plot(){
+ if(!turns.length||$('#timeGrid').hidden)return
+ const width=$('.ruler').clientWidth
+ if(!width)return
+ const tx={}
+ const localX=v=>(v-tx.left)/tx.span
+ tx.total=order()?turns.length:turns.reduce((t,m)=>Math.max(t,elapsed(m)),1000)
+ tx.span=tx.total/zoom
+ tx.left=limit(at(current)-tx.span/2,0,tx.total-tx.span)
+ $('.chrono').style.setProperty('--play',pc(localX(at(current))))
+ const ticks=[]
+ const end=tx.left+tx.span
+ const min=tx.span*(order()?44:65)/width
+ const step=(order()?[1,2,5,10,20,50,100,200]:[100,200,500,1000,2000,5000,10000,15000,30000,60000,120000,300000,600000]).find(n=>n>=min)||Math.ceil(min)
+ const stamp=v=>order()?'M'+limit(Math.floor(v)+1,1,turns.length):mmss(v,step<1000?1:0)
+ const offset=order() ? 0.5 : 0
+ const individual=order()&&step===1
+ for(let v=Math.ceil((tx.left-offset)/step)*step+offset;v<end;v+=step){
+  const x=localX(v)
+  if(individual||Math.min(x,1-x)*width>48)ticks.push(`<span style="left:${pc(x)}">${stamp(v)}</span>`)
+ }
+ $('.ruler').classList.toggle('individual',individual)
+ $('.ruler').innerHTML=individual?ticks.join(''):`<span>${stamp(tx.left)}</span>${ticks.join('')}<span>${stamp(end-.001)}</span>`
+ // Each column follows one message, anchored at receipt. Positions order the events.
+ const groups=[]
+ turns.forEach((t,i)=>{
+  const x=localX(at(i))
+  if(x<0||x>1)return
+  const previous=groups.at(-1)
+  if(previous&&(x-previous.x)*width<19)previous.ids.push(i)
+  else groups.push({x,ids:[i]})
+ })
+ const lanes={client:[],firewall:[],server:[]}
+ for(const {x,ids} of groups){
+  for(const lane of Object.keys(lanes)){
+   const members=ids.filter(i=>lane==='firewall'?turns[i].decision:turns[i].from===lane||turns[i].delivered)
+   if(!members.length)continue
+   const chosen=members.includes(current)
+   const index=chosen?current:members[0]
+   const t=turns[index]
+   const group=members.length>1
+   const size=group?18:12
+   const role=lane==='firewall'?'f':lane==='client'?'u':'a'
+   const stopped=members.some(i=>blocked(turns[i]))
+   const endMark=lane===t.to
+   const label=group?members.length+' messages · Click to step through':`M${index+1} · ${lane==='firewall'?(stopped?'Blocked':'Allowed'):names[lane]+(endMark?' received':' sent')} · ${t.fields.type}`
+   const kind=role==='f'&&stopped?'block marked':endMark?'end':''
+   const next=members[(members.indexOf(current)+1)%members.length]
+   lanes[lane].push(`<button type="button" data-i="${next}" class="node ${role} ${kind} ${chosen?'chosen':''} ${group?'cluster':''}" style="left:${pc(x)};transform:translateX(${limit(-size/2,-x*width,(1-x)*width-size)}px)" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${group?members.length:''}</button>`)
+  }
+ }
+ for(const [id,marks] of Object.entries(lanes))$('#'+id).innerHTML=marks.join('')
+ $('#out').disabled=$('#fit').disabled=zoom===1
+ $('#in').disabled=zoom>=64
+}
+$('#foldTime').onclick=()=>{
+ const grid=$('#timeGrid')
+ grid.hidden=!grid.hidden
+ $('#foldTime').setAttribute('aria-expanded',String(!grid.hidden))
+ plot()
+}
+function select(i){
+ following=false
+ current=limit(i,0,selected().messages.size-1)
+ if(current===selected().messages.size-1)selected().unread=0
+ render()
+}
+$('#activity').onclick=event=>{
+ const row=event.target.closest('[data-conversation]')
+ if(!row)return
+ active=row.dataset.conversation
+ selected().unread=0
+ zoom=1
+ select(selected().messages.size-1)
+}
+$('#mode').onchange=()=>{zoom=1;plot()}
+$('#latest').onclick=()=>{following=true;active=latest;selected().unread=0;render()}
+$('#previous').onclick=()=>select(current-1)
+$('#next').onclick=()=>select(current+1)
+$('#in').onclick=()=>{zoom*=2;plot()}
+$('#out').onclick=()=>{zoom/=2;plot()}
+$('#fit').onclick=()=>{zoom=1;plot()}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-i]')
+ if(target)select(Number(target.dataset.i))
+})
+document.addEventListener('keydown',e=>{
+ if(!turns.length||e.target.matches('select')||e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault()
+  select(current+(e.key==='ArrowLeft'?-1:1))
+ }
+})
+window.addEventListener('resize',plot)
+const source=new EventSource('events')
+source.onmessage=event=>{
+ const rows=JSON.parse(event.data)
+ if(rows.length)ingest(rows)
+ $('#status').textContent='●  Live'
+ $('#status').className='live'
+}
+source.onerror=()=>{
+ $('#status').textContent='Disconnected · retrying'
+ $('#status').className=''
+}
+</script>
+</html>
