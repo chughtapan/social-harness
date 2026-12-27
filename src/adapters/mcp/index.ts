@@ -326,28 +326,20 @@ function sendMessage(
     const conversations = yield* Conversations;
     const id = yield* newMsgId;
     const message = { id, sender, fields };
-    const sendingIn = yield* conversationToSendIn(conversationId);
+    // Agents cannot choose a new conversation's ID.
+    if (conversationId !== undefined) {
+      const { client } = yield* conversations.state(conversationId);
+      if (client === undefined) {
+        return yield* new ConversationError({ type: "unknown_conversation" });
+      }
+    }
+    const sendingIn = conversationId ?? (yield* newConversationId);
     const result = yield* conversations.send(sendingIn, message);
     // A Client Agent reads the feedback as a reply in the conversation.
     if (result.type === "blocked" && sender === "server") {
       return yield* new MessageBlocked({ feedback: result.feedback });
     }
     return { conversationId: sendingIn };
-  });
-}
-
-/** Agents cannot choose a new conversation's ID. */
-function conversationToSendIn(conversationId?: ConversationId) {
-  return Effect.gen(function* () {
-    if (conversationId === undefined) {
-      return yield* newConversationId;
-    }
-    const conversations = yield* Conversations;
-    const { client } = yield* conversations.state(conversationId);
-    if (client === undefined) {
-      return yield* new ConversationError({ type: "unknown_conversation" });
-    }
-    return conversationId;
   });
 }
 
