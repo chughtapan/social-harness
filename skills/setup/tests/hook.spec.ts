@@ -1,7 +1,7 @@
 /** @file Exercises the TypeScript hook at the PAP service and agent boundaries. */
 
 import type {
-  CompanyRequest,
+  CompanyService,
   Reply,
   Turn,
 } from "@datalayer/personal-agent-protocol/server";
@@ -26,9 +26,7 @@ const turn: Turn = {
 };
 
 function shop(
-  answer: (input: Turn) => readonly Reply[] = ({ text }) => [
-    { text: `re: ${text}` },
-  ],
+  answer?: (input: Turn) => readonly Reply[],
   send?: HookOptions["send"],
 ) {
   const turns: Turn[] = [];
@@ -57,20 +55,21 @@ function shop(
   const agent = hook.agent({
     respond: (input) => {
       turns.push(input);
-      return Promise.resolve(answer(input));
+      return Promise.resolve(
+        answer?.(input) ?? [{ text: `re: ${input.text}` }],
+      );
     },
   });
   const respond = (
     input: Partial<Turn>,
     headers: Record<string, string> = {},
   ) => {
-    const service = hook.service({
-      handle: (_request: CompanyRequest) =>
+    const reply = () => agent.respond({ ...turn, ...input });
+    const service: Pick<CompanyService, "handle"> = hook.service({
+      handle: () =>
         Effect.runPromise(
           Effect.gen(function* () {
-            const body = yield* Effect.tryPromise(() =>
-              agent.respond({ ...turn, ...input }),
-            );
+            const body = yield* Effect.tryPromise(reply);
             return { status: 200, headers: {}, body };
           }),
         ),
@@ -101,7 +100,9 @@ it.prop(
         { text: "first" },
         { "sharness-conversation": "first-id" },
       );
-      for (const text of later) {yield* respond({ text });}
+      for (const text of later) {
+        yield* respond({ text });
+      }
       expect(checked).toMatchObject(
         ["first", ...later].map((text, index) => ({
           conversationId: index === 0 ? "first-id" : turn.conversationId,

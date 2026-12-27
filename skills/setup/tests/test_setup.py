@@ -9,12 +9,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-import jwt
 import pytest
-from pap_server import pap_server
+from jwt.algorithms import ECAlgorithm
 from personal_agent_protocol import PersonalAgentProtocolError
 from personal_agent_protocol.company import Reply, company_app
 from personal_agent_protocol.demo.kit import AgentIdentity, InProcessNetwork
+
+from pap_server import pap_server
 from proxy import Proxy, session_verifier
 from test_client import run
 
@@ -40,7 +41,7 @@ PROXY = {
 @pytest.fixture
 async def shop(tmp_path):
     client = AgentIdentity(domain="agent.example", name="Test agent", extensions=())
-    key = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(client.private_key))
+    key = json.loads(ECAlgorithm.to_jwk(client.private_key))
     (tmp_path / "private-key.jwk").write_text(json.dumps({**key, "kid": client.kid}))
     config = {"client_id": client.client_id, "user_ids": {ORIGIN: "usr_validator_000000"}}
     (tmp_path / "config.json").write_text(json.dumps(config))
@@ -189,6 +190,7 @@ async def running(script, settings):
         stderr=asyncio.subprocess.PIPE,
     )
     try:
+        assert process.stderr is not None
         while line := await asyncio.wait_for(process.stderr.readline(), 10):
             match = re.search(rb"Uvicorn running on http://0.0.0.0:(\d+)", line)
             if match:

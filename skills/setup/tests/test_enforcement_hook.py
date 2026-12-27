@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -39,9 +37,7 @@ from personal_agent_protocol.demo.kit import (
 from personal_agent_protocol.models import Author, ConversationEvent
 from reactor import PluginManifest
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "references"))
-
-from hook import CONVERSATION_HEADER, FEEDBACK_HEADER, UNANSWERED, enforcement  # noqa: E402
+from hook import CONVERSATION_HEADER, FEEDBACK_HEADER, UNANSWERED, enforcement
 
 DOMAIN = "shop.example"
 SHARNESS_URL = "https://sharness.example"
@@ -85,7 +81,9 @@ async def test_sends_social_harness_each_reply_once_as_the_servers_with_the_key_
     assert len({sent["id"] for sent in shop.received}) == len(shop.received)
 
 
-async def test_keeps_a_blocked_reply_from_the_client_and_gives_the_agent_the_feedback_to_answer_once_more_and_the_client_receives_that_answer_or_a_fixed_text_when_it_is_blocked_too() -> None:
+async def test_keeps_a_blocked_reply_from_the_client_and_gives_the_agent_the_feedback_to_answer_once_more_and_the_client_receives_that_answer_or_a_fixed_text_when_it_is_blocked_too() -> (
+    None
+):
     def respond(turn: Turn) -> Sequence[Reply]:
         text = turn.text or ""
         if text.endswith("always"):
@@ -106,7 +104,9 @@ async def test_keeps_a_blocked_reply_from_the_client_and_gives_the_agent_the_fee
     assert "where" in (shop.turns[1].text or "")
 
 
-async def test_answers_a_client_message_the_proxy_found_blocked_with_the_feedback_which_the_client_reads_as_the_reply_and_gives_the_agent_no_turn_for_it_for_the_message_that_starts_a_conversation_and_for_a_later_one() -> None:
+async def test_answers_a_client_message_the_proxy_found_blocked_with_the_feedback_which_the_client_reads_as_the_reply_and_gives_the_agent_no_turn_for_it_for_the_message_that_starts_a_conversation_and_for_a_later_one() -> (
+    None
+):
     shop = await world()
     started = await shop.say(BLOCKED_TEXT)
     await shop.say("one", started.conversation_id)
@@ -118,7 +118,9 @@ async def test_answers_a_client_message_the_proxy_found_blocked_with_the_feedbac
     assert [sent["message"] for sent in shop.received] == [{"text": "re: one"}]
 
 
-async def test_gives_the_agent_a_structured_client_message_as_the_turns_data_and_the_client_each_reply_as_the_agent_wrote_it_a_text_or_data() -> None:
+async def test_gives_the_agent_a_structured_client_message_as_the_turns_data_and_the_client_each_reply_as_the_agent_wrote_it_a_text_or_data() -> (
+    None
+):
     asked = {"norm": "booking", "type": "ask", "day": "monday"}
     offered = {"norm": "booking", "type": "ask", "day": "tuesday"}
     shop = await world(respond=lambda turn: [Reply(text="Not on monday."), Reply(data=offered)])
@@ -137,7 +139,9 @@ async def test_gives_the_agent_a_structured_client_message_as_the_turns_data_and
     ]
 
 
-async def test_blocks_a_reply_that_carries_both_text_and_data_and_tells_the_agent_to_give_one_of_them() -> None:
+async def test_blocks_a_reply_that_carries_both_text_and_data_and_tells_the_agent_to_give_one_of_them() -> (
+    None
+):
     data = {"norm": "booking", "type": "ask", "day": "tuesday"}
 
     def respond(turn: Turn) -> Sequence[Reply]:
@@ -155,7 +159,9 @@ async def test_blocks_a_reply_that_carries_both_text_and_data_and_tells_the_agen
     assert [sent["message"] for sent in shop.received] == [{"data": data}]
 
 
-async def test_answers_with_a_fixed_text_when_social_harness_cannot_be_reached_or_does_not_know_the_conversation() -> None:
+async def test_answers_with_a_fixed_text_when_social_harness_cannot_be_reached_or_does_not_know_the_conversation() -> (
+    None
+):
     for failure in (httpx.ConnectError("connection refused"), httpx.Response(404)):
         shop = await world(result=lambda sent, failure=failure: failure)
         started = await shop.say("hello")
@@ -163,7 +169,9 @@ async def test_answers_with_a_fixed_text_when_social_harness_cannot_be_reached_o
         assert texts(started.events) == ["hello", UNANSWERED]
 
 
-async def test_delivers_the_agents_opening_of_a_direct_conversation_which_answers_no_client_message_as_the_agent_wrote_it_without_social_harness() -> None:
+async def test_delivers_the_agents_opening_of_a_direct_conversation_which_answers_no_client_message_as_the_agent_wrote_it_without_social_harness() -> (
+    None
+):
     def unreachable(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused")
 
@@ -298,6 +306,7 @@ async def world(
         agent_id="agt_1",
         company=company,
     )
+    assert company.document.agent is not None
     endpoint = company.document.agent.protocols[0].endpoint
 
     conversations = httpx.URL(endpoint).path

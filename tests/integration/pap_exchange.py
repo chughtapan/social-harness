@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import httpx
-import jwt
+from jwt.algorithms import ECAlgorithm
 from personal_agent_protocol.company import Reply, company_app
 from personal_agent_protocol.demo.kit import AgentIdentity, InProcessNetwork
 
@@ -23,8 +23,8 @@ async def exchange(mode, messages, folder):
     network = InProcessNetwork()
     identity = AgentIdentity(domain="agent.example", name="Test agent", extensions=())
     network.add(identity.domain, identity.website())
-    key = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(identity.private_key))
-    (folder / "private-key.jwk").write_text(json.dumps({**key, "kid": identity.kid}))
+    jwk = json.loads(ECAlgorithm.to_jwk(identity.private_key))
+    (folder / "private-key.jwk").write_text(json.dumps({**jwk, "kid": identity.kid}))
     (folder / "config.json").write_text(
         json.dumps(
             {

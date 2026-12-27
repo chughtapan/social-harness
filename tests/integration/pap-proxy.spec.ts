@@ -170,7 +170,14 @@ function exchange(
   sent: readonly object[],
 ) {
   const script = fileURLToPath(new URL("./pap_exchange.py", import.meta.url));
-  const command = Command.make("python3", script, mode).pipe(
+  const command = Command.make(
+    "uv",
+    "run",
+    "--locked",
+    "python",
+    script,
+    mode,
+  ).pipe(
     Command.env({
       SHARNESS_URL: endpoint.origin,
       SHARNESS_PAP_API_KEY: apiKey,

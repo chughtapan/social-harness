@@ -9,7 +9,7 @@ import os
 import re
 from collections import OrderedDict
 from contextlib import suppress
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import quote, unquote, urlsplit
 from weakref import WeakValueDictionary
 
@@ -86,7 +86,7 @@ def session_verifier(http, **options):
             url=f"https://{request.headers['host']}{request.scope['raw_path'].decode('ascii')}",
             resolve=resolve,
             replay_cache=MemoryReplayCache(),
-            now=datetime.now(timezone.utc),
+            now=datetime.now(UTC),
             access_token=authorization[1] if len(authorization) == 2 else None,
         )
         sender = {"iss": session.client_id, "sub": session.sub}
@@ -134,6 +134,7 @@ class Proxy:
         self.mode = mode
         self.verify = verify
         self.tasks_path = None
+        self.discovery_lock = asyncio.Lock()
         self.results = OrderedDict()
         self.locks = WeakValueDictionary()
         self.pending = set()
@@ -142,7 +143,7 @@ class Proxy:
         request = Request(scope, receive)
         try:
             response = await self.forward(request)
-        except (httpx.HTTPError, asyncio.TimeoutError):
+        except (TimeoutError, httpx.HTTPError):
             response = Response(status_code=502)
         await response(scope, receive, send)
 
@@ -167,12 +168,14 @@ class Proxy:
                 if path == DISCOVERY:
                     return await self.discovery(outgoing)
                 if self.tasks_path is None:
-                    url = self.upstream.base_url.copy_with(path=DISCOVERY)
-                    with suppress(httpx.HTTPError):
-                        await self.discovery(
-                            httpx.Request("GET", url, headers={"host": headers["host"]})
-                        )
-                if path == (self.tasks_path or self.default_tasks()):
+                    async with self.discovery_lock:
+                        if self.tasks_path is None:
+                            url = self.upstream.base_url.copy_with(path=DISCOVERY)
+                            probe = httpx.Request("GET", url, headers={"host": headers["host"]})
+                            with suppress(httpx.HTTPError, TimeoutError):
+                                await asyncio.wait_for(self.discovery(probe), 3)
+                            self.tasks_path = self.tasks_path or self.default_tasks()
+                if path == self.tasks_path:
                     return await self.tasks(outgoing)
         return stream(await self.upstream.send(outgoing, stream=True))
 
@@ -210,7 +213,7 @@ class Proxy:
             index = listed.raise_for_status().json()["skill_index"]
             if not isinstance(index["skills"], list):
                 raise ValueError("Invalid skill index")
-        except (httpx.HTTPError, asyncio.TimeoutError, ValueError, KeyError, TypeError) as error:
+        except (TimeoutError, httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             LOG.warning("Could not list norms: %s", error)
             return buffered(response)
         existing = own.get("skill_index") or {}
@@ -257,6 +260,7 @@ class Proxy:
                     },
                     400,
                 )
+            assert self.verify is not None
             try:
                 sender = await self.verify(request)
             except Exception as error:
@@ -357,6 +361,8 @@ class Proxy:
                 )
 
     def copy(self, conversation, submission, accepted=None):
+        if (conversation, submission["id"]) in self.results:
+            return
         task = asyncio.create_task(self.check(conversation, submission, accepted))
         self.pending.add(task)
         task.add_done_callback(self.pending.discard)
@@ -389,7 +395,7 @@ class Proxy:
                     result["feedback"] = [str(line) for line in result["feedback"]]
                 elif result.get("type") != "allowed":
                     raise ValueError("Missing firewall result")
-            except (httpx.HTTPError, asyncio.TimeoutError, ValueError) as error:
+            except (TimeoutError, httpx.HTTPError, ValueError) as error:
                 LOG.warning(
                     "Could not check message %s in %s: %s", submission["id"], conversation, error
                 )
@@ -412,7 +418,7 @@ class Proxy:
             if response.status_code == 409:
                 return JSONResponse({"error": "conversation_id_conflict"}, 409)
             response.raise_for_status()
-        except (httpx.HTTPError, asyncio.TimeoutError) as error:
+        except (TimeoutError, httpx.HTTPError) as error:
             LOG.warning("Could not register conversation %s: %s", assigned, error)
             return unavailable()
         return None

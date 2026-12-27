@@ -7,6 +7,7 @@ Set up a Social Harness checkout, verify your change, and submit it for review.
 - A local checkout of [the repository](https://github.com/chughtapan/social-harness).
 - The Node.js version in `.node-version` and the pnpm version in
   `package.json`. With Corepack, `corepack enable` selects the package manager.
+- [uv](https://docs.astral.sh/uv/) for the Python examples.
 - A PostgreSQL server for the tests, with `SHARNESS_PG_TEST_URL` set to a
   login on it that can create schemas. Each test creates a schema
   of its own and drops it afterward. For example:
@@ -22,6 +23,7 @@ Run these commands from the repository root:
 
 ```bash
 pnpm install --frozen-lockfile
+uv sync --locked
 ```
 
 ```bash
@@ -46,6 +48,8 @@ Dockerfile `FROM`, or the manifest of something built outside the workspace.
 
 | Kind | Source |
 | --- | --- |
+| Python for development and CI | `.python-version` |
+| Python dependencies | `pyproject.toml` |
 | npm dependency range | `catalog` in `pnpm-workspace.yaml` |
 | Forced npm resolution | `overrides` in `pnpm-workspace.yaml` |
 | Supported Node.js range | `engines.node` in the root `package.json` |
@@ -59,6 +63,7 @@ Build as above, run the affected tests, and check lint and formatting:
 
 ```bash
 pnpm test:affected
+pnpm test:python
 ```
 
 ```bash
@@ -77,9 +82,6 @@ pnpm docs:check
 The result should report no broken internal links.
 
 ## Integration tests
-
-Before running `pnpm test:python` or the integration suite, install the PAP
-examples’ dependencies with `python3 -m pip install -r skills/setup/tests/requirements.txt`.
 
 Put tests that start a `sharness` process in `tests/integration`. Keep other
 tests beside the code they exercise.

@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 import pytest
+
 from proxy import Proxy
 
 pytestmark = pytest.mark.anyio

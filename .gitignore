@@ -161,5 +161,8 @@ recordings/
 *.swp
 *.~undo-tree~
 
-# Python bytecode
+# Python
 __pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/

@@ -1,3 +1,0 @@
-personal-agent-protocol[server]==1.0.4
-starlette>=0.46,<2
-pytest>=8
