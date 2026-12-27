@@ -64,8 +64,9 @@ const decisionProviderEnvironment = Config.all({
     Config.withDefault(0.8),
   ),
   /**
-   * Allow this many milliseconds for a check, including retries. Use a positive
-   * integer. The default is 15000.
+   * The timeout covers one batch of questions, including retries. Time spent
+   * waiting for a firewall concurrency slot does not count. Set a positive
+   * integer in milliseconds. The default is 15000.
    */
   SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
     "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
@@ -147,8 +148,7 @@ export interface DecisionProvider {
 }
 
 /**
- * Batches questions about one state and retries transient failures up to twice
- * within one timeout.
+ * Batches questions about one state and retries transient failures up to twice.
  */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
