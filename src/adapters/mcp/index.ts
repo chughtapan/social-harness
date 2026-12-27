@@ -30,7 +30,7 @@ import {
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
   START_CURSOR,
-} from "../../conversations.js";
+} from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
   ConversationId,

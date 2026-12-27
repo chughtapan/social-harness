@@ -3,7 +3,7 @@
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "./firewall.js";
+import type { FirewallRule } from "../firewall/index.js";
 import {
   agent,
   callTool,
@@ -13,9 +13,9 @@ import {
   type ReadParams,
   say,
   type SignedIn,
-} from "../tests/support/host.js";
-import { inProcessServer } from "../tests/support/in-process-server.js";
-import { ConversationId } from "./messages.js";
+} from "../../tests/support/host.js";
+import { inProcessServer } from "../../tests/support/in-process-server.js";
+import { ConversationId } from "../messages.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
     name,

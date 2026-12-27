@@ -43,3 +43,8 @@ export const AgentCard = Schema.Struct({
  * @category Agent identity
  */
 export type AgentCard = typeof AgentCard.Type;
+
+/** Identifies the same Client Agent across conversations. */
+export function agentCardKey({ clientId, userId, agentId }: AgentCard): string {
+  return JSON.stringify([clientId, userId, agentId]);
+}

@@ -4,31 +4,6 @@ title: Firewall
 
 ## Firewall rules
 
-### FirewallRule
-
-The firewall runs its rules in order until one blocks.
-
-#### Methods
-
-##### check()
-
-> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
-
-Fail the effect if the check cannot finish. The sender can retry.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
-| `ctx` | [`FirewallCtx`](/reference/firewall#firewallctx) |
-
-###### Returns
-
-`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
-
-***
-
 ### FirewallEvent
 
 > **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events#firewallblockedevent)
@@ -57,6 +32,31 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 ###### Returns
 
 `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall#firewallevent), `unknown`&gt;
+
+***
+
+### FirewallRule
+
+The firewall runs its rules in order until one blocks.
+
+#### Methods
+
+##### check()
+
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
+
+Fail the effect if the check cannot finish. The sender can retry.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
+| `ctx` | [`FirewallCtx`](/reference/firewall#firewallctx) |
+
+###### Returns
+
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
 
 ***
 
@@ -100,3 +100,71 @@ A completed check either permits delivery or explains what the sender can correc
 | ------ | ------ |
 | <a id="property-type-1"></a> `type` | `"blocked"` |
 | <a id="property-feedback"></a> `feedback` | readonly `string`[] |
+
+## Rule types
+
+### ClientMessageLimit
+
+Allows up to `limit` messages per Client Agent in any `windowMinutes`
+across all conversations. A message counts even if a later rule blocks it.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-2"></a> `type` | `"client-message-limit"` |
+| <a id="property-limit"></a> `limit` | `number` |
+| <a id="property-windowminutes"></a> `windowMinutes` | `number` |
+
+***
+
+### AlertRule
+
+An alert rule blocks Client Agents’ messages for `blockHours` after its
+signature raises an alert.
+
+#### Extended by
+
+- [`ClientAlert`](/reference/firewall#clientalert)
+- [`MessageTypeAlert`](/reference/firewall#messagetypealert)
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-signature"></a> `signature` | `string` | The signature file's name without `.json`. |
+| <a id="property-blockhours"></a> `blockHours` | `number` | - |
+
+***
+
+### ClientAlert
+
+Blocks a Client Agent after an alert that names it.
+
+#### Extends
+
+- [`AlertRule`](/reference/firewall#alertrule)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-3"></a> `type` | `"client-alert"` |
+
+***
+
+### MessageTypeAlert
+
+An alert for a message type alone blocks that type for Client Agents
+who started their first conversation less than `newClientHours` ago.
+
+#### Extends
+
+- [`AlertRule`](/reference/firewall#alertrule)
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-4"></a> `type` | `"message-type-alert"` |
+| <a id="property-newclienthours"></a> `newClientHours` | `number` |

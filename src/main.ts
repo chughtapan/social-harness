@@ -49,8 +49,9 @@ function main() {
 
 function validate(path: Option.Option<string>) {
   return Effect.gen(function* () {
-    const { norms, signatures } = yield* validateConfig(path);
+    const { norms, rules, signatures } = yield* validateConfig(path);
     yield* Console.log(`norms: ${norms.join(", ")}`);
+    yield* Console.log(`rules: ${rules.join(", ") || "none"}`);
     yield* Console.log(`signatures: ${signatures.join(", ") || "none"}`);
   }).pipe(
     Effect.mapError(startupMessage),

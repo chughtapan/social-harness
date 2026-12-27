@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@chughtapan/safer-architecture-lsp':
-      specifier: 0.3.3
-      version: 0.3.3
+      specifier: 0.3.4
+      version: 0.3.4
     '@datalayer/personal-agent-protocol':
       specifier: 1.0.4
       version: 1.0.4
@@ -241,7 +241,7 @@ importers:
     devDependencies:
       '@chughtapan/safer-architecture-lsp':
         specifier: 'catalog:'
-        version: 0.3.3
+        version: 0.3.4
       '@effect/language-service':
         specifier: 'catalog:'
         version: 0.87.1
@@ -348,8 +348,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@chughtapan/safer-architecture-lsp@0.3.3':
-    resolution: {integrity: sha512-V5JdfUallK8N8AtdRC6N7Bl6GvtFO9qySU3SlcBeOaPDd6XcajX9i66KfM+vFxt6CbnDmgATu7qEsrt5SVyjjA==}
+  '@chughtapan/safer-architecture-lsp@0.3.4':
+    resolution: {integrity: sha512-S88OrMw2DHWMb9TpoppMqznpP/GTBuraKw9I9Iv/A2Dzk15o86vq4o5NYi9vIFwxBhFqRFDCPkq/5UQ467ZQ8A==}
     engines: {node: '>=20.19.0'}
     hasBin: true
 
@@ -6925,7 +6925,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@chughtapan/safer-architecture-lsp@0.3.3':
+  '@chughtapan/safer-architecture-lsp@0.3.4':
     dependencies:
       chokidar: 5.0.0
       effect: 3.22.1
