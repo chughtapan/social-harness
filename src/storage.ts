@@ -94,7 +94,7 @@ export const Cursor = Schema.String.pipe(
   Schema.brand("Cursor"),
 );
 /**
- * The position of an event in the list. A read continues after it.
+ * The place of an event in the list. A read continues after it.
  *
  * @category Event store
  */
