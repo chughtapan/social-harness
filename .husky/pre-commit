@@ -7,6 +7,11 @@ ROOT="$(git rev-parse --show-toplevel)"
 STAGED=$(mktemp)
 trap 'rm -f "$STAGED"' EXIT
 
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.py' '*.pyi' > "$STAGED"
+if [ -s "$STAGED" ]; then
+  xargs -0 uv run --locked ruff format --check -- < "$STAGED"
+fi
+
 git diff --cached --name-only --diff-filter=ACMR -z \
   | grep -z -E '\.(m?[jt]sx?|cjs)$' > "$STAGED" || true
 

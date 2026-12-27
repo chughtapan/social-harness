@@ -29,7 +29,7 @@ const sharness = Command.make("sharness", {}, () =>
   Command.withDescription(
     [
       "The server reads its configuration from SHARNESS_* environment variables.",
-      "skills/setup/references/configuration.md in this package describes it.",
+      "skills/setup/sections/configuration.md in this package describes it.",
     ].join(" "),
   ),
   Command.withSubcommands([validateConfigCommand]),

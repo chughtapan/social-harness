@@ -20,6 +20,8 @@
     "dist",
     "!dist/tsconfig.tsbuildinfo",
     "skills",
+    "!skills/setup/tests",
+    "!skills/**/__pycache__",
     "examples",
     "LICENSE"
   ],
@@ -30,11 +32,12 @@
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "test:integration": "nx run-many -t test:integration",
-    "lint": "nx run-many -t lint,arch:check,typecheck,lint:dead-code,lint:agent-files",
+    "test:python": "uv run --locked pytest",
+    "lint": "uv run --locked ruff check && uv run --locked ty check && nx run-many -t lint,arch:check,typecheck,lint:dead-code,lint:agent-files",
     "arch:check": "nx run-many -t arch:check",
-    "format": "oxfmt .",
-    "format:check": "oxfmt --check .",
-    "typecheck": "nx run-many -t typecheck",
+    "format": "oxfmt . && uv run --locked ruff format",
+    "format:check": "oxfmt --check . && uv run --locked ruff format --check",
+    "typecheck": "uv run --locked ty check && nx run-many -t typecheck",
     "check": "pnpm lint && pnpm format:check",
     "docs:reference": "typedoc",
     "docs:dev": "cd docs && mint dev --no-open",
@@ -51,6 +54,9 @@
         "{projectRoot}/tests/support/**/*",
         "{projectRoot}/examples/**/*",
         "{projectRoot}/skills/**/*",
+        "{projectRoot}/pyproject.toml",
+        "{projectRoot}/uv.lock",
+        "{projectRoot}/.python-version",
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/safer-architecture.config.json",
         "sharedGlobals"
@@ -66,7 +72,7 @@
         ]
       },
       "lint": {
-        "command": "eslint src tests/support '*.ts' 'scripts/**/*.ts' --cache --max-warnings=0",
+        "command": "eslint src tests/support skills '*.ts' 'scripts/**/*.ts' --cache --max-warnings=0",
         "inputs": [
           "default",
           "^production",
