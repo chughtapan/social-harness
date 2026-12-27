@@ -104,7 +104,12 @@ export function load(app: MarkdownApplication) {
   app.renderer.on(MarkdownPageEvent.END, (page) => {
     const title = titles.get(page.model.name);
     assert(title);
-    page.contents = `---\ntitle: ${title}\n---\n\n${page.contents}`;
+    // Mintlify serves absolute links without the source file extension.
+    const contents = page.contents.replaceAll(
+      /(\]\(\/reference\/[\w/-]+)\.mdx(?=[#)])/g,
+      "$1",
+    );
+    page.contents = `---\ntitle: ${title}\n---\n\n${contents}`;
   });
 }
 

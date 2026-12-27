@@ -12,7 +12,7 @@ The provider answers multiple-choice questions about the data in `state`.
 
 ##### answer()
 
-> **answer**&lt;`Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](/reference/decision-provider.mdx#choicequestion)&lt;`string`&gt;&gt;&gt;(`input`: \{ `state`: `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider.mdx#jsonvalue)&gt;; `questions`: `Q`; \}): `Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](/reference/decision-provider.mdx#decisionprovidererror)&gt;
+> **answer**&lt;`Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](/reference/decision-provider#choicequestion)&lt;`string`&gt;&gt;&gt;(`input`: \{ `state`: `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider#jsonvalue)&gt;; `questions`: `Q`; \}): `Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)&gt;
 
 Returns each question’s answer under the question’s name.
 
@@ -20,19 +20,19 @@ Returns each question’s answer under the question’s name.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-q"></a> `Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](/reference/decision-provider.mdx#choicequestion)&lt;`string`&gt;&gt; |
+| <a id="type-parameter-q"></a> `Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](/reference/decision-provider#choicequestion)&lt;`string`&gt;&gt; |
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `input` | \{ `state`: `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider.mdx#jsonvalue)&gt;; `questions`: `Q`; \} |
-| `input.state` | `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider.mdx#jsonvalue)&gt; |
+| `input` | \{ `state`: `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider#jsonvalue)&gt;; `questions`: `Q`; \} |
+| `input.state` | `Record`&lt;`string`, [`JsonValue`](/reference/decision-provider#jsonvalue)&gt; |
 | `input.questions` | `Q` |
 
 ###### Returns
 
-`Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](/reference/decision-provider.mdx#decisionprovidererror)&gt;
+`Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)&gt;
 
 ***
 
@@ -56,7 +56,7 @@ Returns each question’s answer under the question’s name.
 
 ### Answer
 
-> **Answer**&lt;`Q` *extends* [`ChoiceQuestion`](/reference/decision-provider.mdx#choicequestion)&gt; = `Q` *extends* [`ChoiceQuestion`](/reference/decision-provider.mdx#choicequestion)&lt;infer Key&gt; ? [`ChoiceAnswer`](/reference/decision-provider.mdx#choiceanswer)&lt;`Key`&gt; : `never`
+> **Answer**&lt;`Q` *extends* [`ChoiceQuestion`](/reference/decision-provider#choicequestion)&gt; = `Q` *extends* [`ChoiceQuestion`](/reference/decision-provider#choicequestion)&lt;infer Key&gt; ? [`ChoiceAnswer`](/reference/decision-provider#choiceanswer)&lt;`Key`&gt; : `never`
 
 Each answer uses the option keys from its question.
 
@@ -64,7 +64,7 @@ Each answer uses the option keys from its question.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-q-1"></a> `Q` *extends* [`ChoiceQuestion`](/reference/decision-provider.mdx#choicequestion) |
+| <a id="type-parameter-q-1"></a> `Q` *extends* [`ChoiceQuestion`](/reference/decision-provider#choicequestion) |
 
 ***
 
@@ -87,7 +87,7 @@ Each answer uses the option keys from its question.
 
 ### JsonValue
 
-> **JsonValue** = `string` \| `number` \| `boolean` \| readonly [`JsonValue`](/reference/decision-provider.mdx#jsonvalue)[] \| \{\[`name`: `string`\]: [`JsonValue`](/reference/decision-provider.mdx#jsonvalue); \}
+> **JsonValue** = `string` \| `number` \| `boolean` \| readonly [`JsonValue`](/reference/decision-provider#jsonvalue)[] \| \{\[`name`: `string`\]: [`JsonValue`](/reference/decision-provider#jsonvalue); \}
 
 The provider uses this data as the shared context for all questions.
 

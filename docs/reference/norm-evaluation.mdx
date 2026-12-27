@@ -12,8 +12,8 @@ A message’s norm, message type and sender.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-norm"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) |
-| <a id="property-messagetype"></a> `messageType` | [`MessageType`](/reference/norms.mdx#messagetype) |
+| <a id="property-norm"></a> `norm` | [`Norm`](/reference/norms#norm) |
+| <a id="property-messagetype"></a> `messageType` | [`MessageType`](/reference/norms#messagetype) |
 | <a id="property-sender"></a> `sender` | `"client"` \| `"server"` |
 
 ***
@@ -27,7 +27,7 @@ checks.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-header"></a> `header` | [`MessageHeader`](/reference/norm-evaluation.mdx#messageheader) | - |
+| <a id="property-header"></a> `header` | [`MessageHeader`](/reference/norm-evaluation#messageheader) | - |
 | <a id="property-content"></a> `content` | `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt; | The message’s fields other than `norm` and `type`. |
 | <a id="property-timestamp"></a> `timestamp` | `number` | When the message arrived, in Unix milliseconds. |
 
@@ -35,7 +35,7 @@ checks.
 
 ### parseMessage()
 
-> **parseMessage**(`norms`: readonly [`Norm`](/reference/norms.mdx#norm)[], `event`: \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \}): `Either`&lt;[`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage), `string`&gt;
+> **parseMessage**(`norms`: readonly [`Norm`](/reference/norms#norm)[], `event`: \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \}): `Either`&lt;[`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `string`&gt;
 
 Resolves the norm and message type or returns feedback if the server lacks
 either one.
@@ -44,7 +44,7 @@ either one.
 
 | Parameter | Type |
 | ------ | ------ |
-| `norms` | readonly [`Norm`](/reference/norms.mdx#norm)[] |
+| `norms` | readonly [`Norm`](/reference/norms#norm)[] |
 | `event` | \{ `message`: \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \}; `timestamp`: `number`; \} |
 | `event.message` | \{ `sender`: `unknown`; `fields`: `Readonly`&lt;`Record`&lt;`string`, `unknown`&gt;&gt;; \} |
 | `event.message.sender` | `unknown` |
@@ -53,7 +53,7 @@ either one.
 
 #### Returns
 
-`Either`&lt;[`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage), `string`&gt;
+`Either`&lt;[`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `string`&gt;
 
 ***
 
@@ -65,15 +65,15 @@ A conversation can have one active instance per norm.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-norm-1"></a> `norm` | [`Norm`](/reference/norms.mdx#norm) | - |
-| <a id="property-facts"></a> `facts` | [`Facts`](/reference/norm-evaluation.mdx#facts) | - |
-| <a id="property-messagecounts"></a> `messageCounts` | `ReadonlyMap`&lt;[`MessageTypeName`](/reference/norms.mdx#messagetypename), `number`&gt; | Counts delivered messages by type. A missing entry counts as zero. |
+| <a id="property-norm-1"></a> `norm` | [`Norm`](/reference/norms#norm) | - |
+| <a id="property-facts"></a> `facts` | [`Facts`](/reference/norm-evaluation#facts) | - |
+| <a id="property-messagecounts"></a> `messageCounts` | `ReadonlyMap`&lt;[`MessageTypeName`](/reference/norms#messagetypename), `number`&gt; | Counts delivered messages by type. A missing entry counts as zero. |
 
 ***
 
 ### updateInstance()
 
-> **updateInstance**(`message`: [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage), `instance?`: [`Instance`](/reference/norm-evaluation.mdx#instance)): [`Instance`](/reference/norm-evaluation.mdx#instance) \| `undefined`
+> **updateInstance**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `instance?`: [`Instance`](/reference/norm-evaluation#instance)): [`Instance`](/reference/norm-evaluation#instance) \| `undefined`
 
 Starts, updates or ends the instance with an allowed message.
 Returns the active instance, or nothing if the message ended it.
@@ -82,18 +82,18 @@ Returns the active instance, or nothing if the message ended it.
 
 | Parameter | Type |
 | ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage) |
-| `instance?` | [`Instance`](/reference/norm-evaluation.mdx#instance) |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
+| `instance?` | [`Instance`](/reference/norm-evaluation#instance) |
 
 #### Returns
 
-[`Instance`](/reference/norm-evaluation.mdx#instance) \| `undefined`
+[`Instance`](/reference/norm-evaluation#instance) \| `undefined`
 
 ***
 
 ### Facts
 
-> **Facts** = `ReadonlyMap`&lt;[`Fact`](/reference/norms.mdx#fact), [`FactState`](/reference/norm-evaluation.mdx#factstate)&gt;
+> **Facts** = `ReadonlyMap`&lt;[`Fact`](/reference/norms#fact), [`FactState`](/reference/norm-evaluation#factstate)&gt;
 
 Clearing a fact removes its entry.
 

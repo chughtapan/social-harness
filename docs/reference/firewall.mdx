@@ -12,7 +12,7 @@ The firewall runs its rules in order until one blocks.
 
 ##### check()
 
-> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall.mdx#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
@@ -20,18 +20,18 @@ Fail the effect if the check cannot finish. The sender can retry.
 
 | Parameter | Type |
 | ------ | ------ |
-| `message` | [`ParsedMessage`](/reference/norm-evaluation.mdx#parsedmessage) |
-| `ctx` | [`FirewallCtx`](/reference/firewall.mdx#firewallctx) |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
+| `ctx` | [`FirewallCtx`](/reference/firewall#firewallctx) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall.mdx#firewallresult), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall#firewallresult), `unknown`&gt;
 
 ***
 
 ### FirewallEvent
 
-> **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events.mdx#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events.mdx#firewallblockedevent)
+> **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events#firewallblockedevent)
 
 ***
 
@@ -43,7 +43,7 @@ Checks each message that arrives.
 
 ##### check()
 
-> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall#firewallevent), `unknown`&gt;
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
@@ -51,12 +51,12 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 
 | Parameter | Type |
 | ------ | ------ |
-| `messageEvent` | [`ConversationMessageReceivedEvent`](/reference/events.mdx#conversationmessagereceivedevent) |
-| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation.mdx#instance)&gt; |
+| `messageEvent` | [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent) |
+| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt; |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall.mdx#firewallevent), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall#firewallevent), `unknown`&gt;
 
 ***
 
@@ -68,15 +68,15 @@ Rules see the conversation’s active instances before this message takes effect
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity.mdx#agentcard) | - |
-| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norm-evaluation.mdx#instance) | The active instance of the message’s norm, if there is one. |
-| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norm-evaluation.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | - |
+| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norm-evaluation#instance) | The active instance of the message’s norm, if there is one. |
+| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norm-evaluation#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
 
 ***
 
 ### FirewallResult
 
-> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall.mdx#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall.mdx#firewallblockedresult)
+> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)
 
 A completed check either permits delivery or explains what the sender can correct.
 
