@@ -45,11 +45,12 @@ const SKILL_URI = "skill://norms/SKILL.md";
 
 const INSTRUCTIONS = `The server publishes its norms at ${SKILL_URI}, also available through read_skill. A Client Agent can start a conversation by omitting the conversation ID from send_message.
 
-send_message returns a conversation ID and a cursor. The sender can pass both to read_events to see whether Social Harness delivered or blocked the message and to read any replies.`;
+send_message returns a conversation ID and a cursor. The sender can pass both to read_events to read the sent message and any replies.`;
 
 const conversationFilter = {
   conversationId: Schema.optional(ConversationId).annotations({
-    description: "Omission includes all conversations visible to the agent.",
+    description:
+      "Without a conversation ID, the read covers all of the agent’s conversations.",
   }),
 };
 
@@ -78,15 +79,14 @@ const sendInput = Schema.Struct({
     description: "A Client Agent starts a new conversation when omitted.",
   }),
   message: MessageFields.annotations({
-    description: "The fields of the Message.",
+    description: "The message content.",
   }),
 });
 
 type SendInput = typeof sendInput.Type;
 
 const SEND_MESSAGE = {
-  description:
-    "Submits a message in a new or existing conversation. The result confirms acceptance. The returned cursor lets read_events show delivery or firewall feedback.",
+  description: "Sends a message in a new or existing conversation.",
   inputSchema: standardSchema(sendInput),
   outputSchema: standardSchema(
     Schema.Struct({
@@ -95,8 +95,7 @@ const SEND_MESSAGE = {
           "The conversation in which Social Harness accepted the message.",
       }),
       cursor: eventCursor.annotations({
-        description:
-          "Identifies the place before delivery or firewall feedback.",
+        description: "A read from this cursor includes the sent message.",
       }),
     }),
   ),
@@ -106,7 +105,7 @@ const readInput = Schema.Struct({
   ...conversationFilter,
   cursor: Schema.optional(eventCursor).annotations({
     description:
-      "Events follow this opaque cursor in order. Omission starts the read from now.",
+      "The read resumes after this cursor. Without one, the agent receives only new events.",
   }),
   wait: Schema.optional(
     Schema.Number.pipe(
@@ -115,7 +114,7 @@ const readInput = Schema.Struct({
     ),
   ).annotations({
     description:
-      "Maximum time in seconds to wait for an event. Omission returns immediately.",
+      "Maximum time in seconds to wait for an event. By default, the call returns immediately.",
   }),
 });
 
@@ -128,8 +127,7 @@ const readOutput = Schema.Struct({
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
   cursor: eventCursor.annotations({
-    description:
-      "Where the next read resumes, even when no events are visible.",
+    description: "Where the next read resumes.",
   }),
   hasMore: Schema.Boolean.annotations({
     description: "Whether another matching event is available after this page.",
@@ -137,8 +135,7 @@ const readOutput = Schema.Struct({
 });
 
 const READ_EVENTS = {
-  description:
-    "Returns a page of conversation events visible to the agent. Without a cursor, the read starts from now.",
+  description: "Returns messages and reports when a conversation ends.",
   inputSchema: standardSchema(readInput),
   outputSchema: standardSchema(readOutput),
   annotations: READ_ONLY,
@@ -235,7 +232,7 @@ function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
     webhookSender: nodeWebhookSender(),
   });
   events.registerEvent("org.social-harness/conversation", {
-    description: "Conversation messages and closures visible to this agent.",
+    description: "Conversation events.",
     inputSchema: standardSchema(Schema.Struct(conversationFilter)),
     payloadSchema: standardSchema(ConversationEvent),
     check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
@@ -358,7 +355,7 @@ function sendMessage(
   });
 }
 
-/** The firewall blocked the Server Agent's message. */
+/** The Server Agent receives feedback as a tool error. */
 class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
   readonly feedback: readonly string[];
 }> {}
@@ -410,7 +407,7 @@ function failedResult(error: unknown) {
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
   yield* Effect.logError("A tool call ended unexpectedly", defect);
   return errorResult(
-    "The server could not complete this call. Try again; if it keeps failing, check the server's log.",
+    "The server could not complete this call. Try again later.",
   );
 });
 

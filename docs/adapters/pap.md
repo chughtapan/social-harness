@@ -37,7 +37,7 @@ When the PAP Adapter serves [conversation events](https://personalagentprotocol.
 
 ## `POST /pap/messages`
 
-The PAP Server sends Social Harness one client message or server reply. Social Harness returns the firewall result.
+The PAP Server sends Social Harness one client message or server reply. Social Harness reports whether it allowed or blocked the message.
 
 ### Request
 
@@ -55,7 +55,7 @@ Content-Type: application/json
 
 ### Response
 
-Social Harness returns HTTP `200` for either result with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a [blocked message](../concepts/firewall.md#blocked-messages) also includes `feedback`, an array of strings.
+Social Harness returns HTTP `200` for either result with `conversationId` and `type` (`"allowed"` or `"blocked"`). The response for a blocked message also includes `feedback`, an array of strings.
 
 | HTTP status | Meaning |
 | --- | --- |
@@ -73,5 +73,4 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 - [Setup](https://github.com/chughtapan/social-harness/blob/main/skills/setup/SKILL.md)
 - [Messages](../architecture.md#messages)
 - [Conversations](../architecture.md#conversations)
-- [Blocked messages](../concepts/firewall.md#blocked-messages)
 - [Norms](../concepts/norms.md)
