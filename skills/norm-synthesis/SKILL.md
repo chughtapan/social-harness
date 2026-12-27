@@ -7,7 +7,7 @@ description: Draft Social Harness norms from recorded conversations, improve fie
 
 Draft or refine norms from recorded conversations and measure how well agents can complete the same tasks through the firewall.
 
-For a change limited to field descriptions, keep the rest of the norm intact. Use [Check field descriptions](references/field-descriptions.md) in place of steps 1 and 2. If you have live trials, continue with step 3. Otherwise report the replay results and leave task completion unverified.
+For a change limited to field descriptions, keep the rest of the norm intact. Follow [Check field descriptions](references/field-descriptions.md) in place of step 2. If you have only saved messages, stop after replay and report task completion as unverified.
 
 ## Inputs
 
@@ -27,17 +27,19 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
 ## Process
 
-1. Read the traces. Identify user goals, choices, information exchanged and outcomes. Check the applicable service policy before treating earlier behavior as correct. Reserve tasks for evaluation before drafting. Keep attempts at the same task together. If the data is too sparse for a held-out case, record that limitation.
+1. Separate any tasks reserved for evaluation from the development data. When drafting a new norm, reserve whole tasks yourself if none were set aside and you have enough examples. For a description change, use all attempts supplied for revision. If no independent tasks remain, say so.
+
+   Read the development traces. Identify user goals, choices, information exchanged and outcomes. Check the service policy before treating earlier behavior as correct.
 
 2. Draft for coverage first. Decide what each agent knows when it sends a message and what the recipient needs to act. Let the sender supply known details together. Leave room for information the sender learns later. Put a short Lisp comment on each message type an agent might confuse with another. Explain when to use it and how to recover if an expected reply never arrives.
 
    Walk through an ordinary exchange, a declined request and a retry after a block. Check who can send the next message and how the conversation ends under the trial's turn rules. Give messages with different permissions separate types. Use facts and preconditions for order and `:max-per-instance` to bound repetition. Check who can reset a limit by starting another instance.
 
-   Use the [norm language](../setup/references/norms.md) for types, formats, bounds and comparisons. For other limits on what agents can say, [check field descriptions](references/field-descriptions.md) before the next trial.
+   Use the [norm language](../setup/references/norms.md) for types, formats, bounds and comparisons. Describe what belongs in each free-form text field. [Check field descriptions](references/field-descriptions.md) before the next trial.
 
    Use names and references both agents can discover through their interfaces. Keep evaluator-only database keys and invented ID mappings out of agent inputs.
 
-3. Establish the baseline for each evaluation task. Reuse a direct trace when it records the outcome and matches the customer's goal and knowledge, initial service state and policy. Otherwise run the service agent through its normal interface. Start the firewall trial from an independent copy of the same initial state with the same agent configurations. Let each conversation unfold independently. If a comparable baseline is unavailable, mark the comparison unverified.
+3. Establish the baseline for each trial task. Reuse a direct trace when it records the outcome and matches the customer's goal and knowledge, initial service state and policy. Otherwise run the service agent through its normal interface. Start the firewall trial from an independent copy of the same initial state with the same agent configurations. Let each conversation unfold independently. If a comparable baseline is unavailable, mark the comparison unverified.
 
 4. Use the trial runner or [configure an isolated server](../setup/references/configuration.md) with the candidate. For a norms-only trial set `SHARNESS_PLAIN_TEXT=false`. Text rules need a configured decision provider. Keep the same provider settings across candidates.
 
@@ -53,6 +55,6 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
    Use missed outcomes to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. Test the combined candidate against the same criteria.
 
-   Once a candidate preserves the required outcomes, minimize its free-form string fields and rerun those checks. Record the count for each candidate. Count each field path per message type where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
+   If you can change the message structure, minimize free-form string fields once the candidate preserves the required outcomes. Record the count for each candidate. Count each field path per message type where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
 
-   Repeat steps 2 to 5 within budget while the evidence suggests a way to meet the goal or remove a free-form field without losing coverage. Choose the best measured candidate against the original constraints. Freeze it before evaluating the reserved tasks. If a result informs another revision, use a different task for its evaluation. Claim coverage only for decisions the agents actually reached.
+   Apply each change and repeat steps 3 to 5 on the development tasks while the evidence suggests an improvement and the budget permits. Choose the best measured candidate against the original constraints. Freeze it before evaluating the reserved tasks. If a result informs another revision, count that task as development data. Claim coverage only for decisions the agents actually reached.
