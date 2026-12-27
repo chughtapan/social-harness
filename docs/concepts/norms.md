@@ -21,8 +21,8 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name`
 | Field | Meaning |
 | --- | --- |
 | `name` | Identifies the message type. The name MUST be unique within the norm. |
-| `comment` | What the norm’s comments say about the message type. |
-| `sender` | Which agent may send the message: `client`, `server` or `either`. |
+| `comment` | Comments above and inside the message declaration. |
+| `sender` | Identifies the agent allowed to send the message (`client`, `server` or `either`). |
 | [`fieldsSchema`](#field-constraints) | JSON Schema for the message’s content. |
 | `maxPerInstance` | The most messages of this type an instance accepts. Unlimited if omitted. |
 | [`precondition`](#preconditions) | Condition that MUST already hold in the instance. |

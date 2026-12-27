@@ -6,7 +6,7 @@ read_when:
   - You need to interpret an alert
 ---
 
-Monitoring makes **observations** of each message. A **signature** counts the observations of some features and raises an alert at a threshold.
+Monitoring makes **observations** of each message. A **signature** tracks observations and raises an alert when its conditions hold.
 
 ## Observations
 
@@ -15,8 +15,6 @@ An [observation](../reference/monitoring/observations.mdx) is one thing monitori
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 
 ## Signatures
-
-A signature lists the features whose observations it counts.
 
 Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs.
 
