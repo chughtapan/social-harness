@@ -12,10 +12,9 @@ import {
   text,
 } from "../../../tests/support/in-process-poppy.js";
 
-/** A request body that starts a conversation. */
 const opening = { id: "opening", message: text("Hello") };
 
-/** Each way in which a request's Session can be wrong when everything else about it is right. */
+/** Each case isolates one Session defect. */
 const defects = (origin: string): Readonly<Record<string, Signing>> => ({
   "an empty agent ID": { sessionClaims: { agent_id: "" } },
   "an agent whose metadata names another client": {
@@ -67,7 +66,6 @@ const defects = (origin: string): Readonly<Record<string, Signing>> => ({
   },
 });
 
-/** The seconds since the epoch, `offset` from now. */
 const secondsFromNow = (offset: number) =>
   Math.floor(Date.now() / 1000) + offset;
 

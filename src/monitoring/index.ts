@@ -1,16 +1,15 @@
 /**
- * @file Monitoring, which reads the events of conversations and appends an
- * alert each time a signature in its configuration raises one. It never blocks
- * a message.
- *
- * In this folder, a function whose name starts with `create` returns something
- * that keeps state from one observation to the next.
+ * @file Monitoring reads conversation events and records alerts without
+ * blocking messages.
  */
 
 import {
   Clock,
   Config,
+  Context,
   Effect,
+  Fiber,
+  Layer,
   Metric,
   MetricBoundaries,
   Record as Records,
@@ -29,12 +28,11 @@ import {
   type TypeInferenceConfig,
 } from "./type-inference.js";
 
-/** The schema of a deployment's signatures, and what it decodes to. */
+/** Each signature file supplies one entry under the name its alerts carry. */
 export { type SignatureConfig, signatureConfig } from "./signatures.js";
-/** What monitoring needs to infer message types. */
+/** Monitoring uses the decision provider to classify plain text. */
 export type { TypeInferenceConfig } from "./type-inference.js";
 
-/** How long to wait before a failed query is tried again. */
 const PAUSE = "1 second";
 
 const monitoringDelay = Metric.histogram(
@@ -44,14 +42,14 @@ const monitoringDelay = Metric.histogram(
 ).pipe(Metric.tagged("unit", "s"));
 
 const monitoringEnvironment = Config.all({
-  /** Default false. Whether monitoring infers the message types of a `say`. */
+  /** Infer message types for `say` messages. Defaults to false. */
   SHARNESS_INFER_MESSAGE_TYPES: Config.boolean(
     "SHARNESS_INFER_MESSAGE_TYPES",
   ).pipe(Config.withDefault(false)),
 });
 
 /**
- * What monitoring does beside running the signatures in the directory.
+ * A deployment can enable type inference for plain text.
  *
  * @category Monitoring variables
  */
@@ -72,20 +70,24 @@ export const monitoringEventSchemas = {
   ),
 };
 
-/** What monitoring runs. */
+/** Monitoring shares one inference configuration across all signatures. */
 export interface MonitoringConfig {
   readonly signatures: SignatureConfig;
-  /** Set if monitoring infers the message types of each new `say`. */
   readonly typeInference?: TypeInferenceConfig;
 }
 
+/** Records an alert each time a signature raises one. */
+export interface Monitoring {
+  /** Waits until monitoring stops, which happens only if it fails. */
+  readonly join: Effect.Effect<void>;
+}
+/** The server's monitoring. */
+export const Monitoring = Context.GenericTag<Monitoring>("Monitoring");
+
 /**
- * What monitoring runs: the signatures in `signatureTexts`, the text of each
- * signature file under the signature's name, and type inference if
- * `SHARNESS_INFER_MESSAGE_TYPES` is on. Returns nothing if there are no
- * signature files. Fails with what is wrong if a text is not a signature, a
- * signature names a norm or message type that is not in `norms`, or type
- * inference is on without a decision provider.
+ * Reads signature files by signature name. Rejects invalid signatures and
+ * unknown norms or message types. Enabling `SHARNESS_INFER_MESSAGE_TYPES`
+ * requires a decision provider even if no signatures exist.
  */
 export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   norms: readonly Norm[],
@@ -99,9 +101,6 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
       "SHARNESS_INFER_MESSAGE_TYPES is on, but no decision provider infers message types. Set the decision provider variables or turn it off.",
     );
   }
-  if (signatureTexts.size === 0) {
-    return undefined;
-  }
   const signatures = yield* Effect.mapError(
     decodeSignatures(Object.fromEntries(signatureTexts)),
     ({ message }) => `The signatures are invalid: ${message}`,
@@ -114,15 +113,26 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
+/** Monitoring runs until the layer's scope closes. Without signatures, it observes nothing. */
+export function monitoringLayer(
+  norms: readonly Norm[],
+  config: MonitoringConfig,
+) {
+  return Layer.scoped(Monitoring, startMonitoring(norms, config));
+}
+
 /**
- * Starts monitoring in the background, and returns its fiber. The signatures
- * count the events already stored, and raise alerts only at new ones. With
- * `typeInference`, a `say` counts under its inferred message types.
+ * Starts a scoped background fiber. Monitoring replays stored events to
+ * rebuild signature state. Only new events can trigger fresh inference or
+ * append alerts.
  */
-export const startMonitoring = Effect.fn("startMonitoring")(function* (
+const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
+  if (Records.isEmptyRecord(signatures)) {
+    return Monitoring.of({ join: Effect.never });
+  }
   const store = yield* EventStore;
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(norms, typeInference);
@@ -153,10 +163,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
   );
   const monitoring = retried(Stream.runForEach(events, observe));
-  return yield* Effect.forkScoped(monitoring);
+  const fiber = yield* Effect.forkScoped(monitoring);
+  return Monitoring.of({ join: Fiber.join(fiber) });
 });
 
-/** Fails if a signature names a norm or message type that the server does not have. */
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
   return Effect.gen(function* () {
     for (const [signature, config] of Records.toEntries(signatures)) {
@@ -177,7 +187,7 @@ function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
   });
 }
 
-/** Tries again until the database answers, and logs each failure. */
+/** Retries SQL failures indefinitely. Other errors terminate the fiber. */
 function retried<A, E extends { readonly _tag: string }, R>(
   query: Effect.Effect<A, E, R>,
 ) {

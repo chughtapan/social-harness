@@ -1,8 +1,8 @@
-/** @file The fields every event shares, and the event registry. */
+/** @file Declares the fields every event shares and maps event types to the schemas that decode them. */
 import { Schema } from "effect";
 import { ConversationId } from "./messages.js";
 
-/** Shared by every event in the append-only store. */
+/** Extend these fields when defining a stored event. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Each component's events extend these fields.
 export const BaseEvent = Schema.Struct({
   type: Schema.String,
@@ -17,11 +17,11 @@ export const BaseEvent = Schema.Struct({
  */
 export type BaseEvent = typeof BaseEvent.Type;
 
-/** The events others may read, by type. Each component adds its own, by declaration merging. */
+/** Each component adds its event types through declaration merging. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Components fill it.
 export interface EventTypes {}
 
-/** The schema of each event type. */
+/** Readers use these schemas to decode stored events. Each component supplies those of its events. */
 export type EventRegistry = {
   readonly [T in keyof EventTypes]: Schema.Schema<EventTypes[T]>;
 };

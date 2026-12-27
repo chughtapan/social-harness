@@ -10,7 +10,8 @@ title: Conversations
 <span className="reference-keyword">type</span> <span className="reference-name">ConversationEvent</span>`  = { readonly type: "message"; readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly message: `[`Message`](/reference/messages#message)`; } | { readonly type: "closed"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; };`
 </pre>
 
-A message in a conversation, or the event that closes it.
+When the firewall blocks a Client Agent’s message, only that agent sees
+the message and feedback in its history.
 
 ### `Conversations`
 
@@ -27,12 +28,12 @@ A message in a conversation, or the event that closes it.
 `    `[`Page`](/reference/storage#page)`<`[`WithCursor`](/reference/storage#withcursor)`<`[`ConversationEvent`](/reference/conversations#conversationevent)`>>,`
 `    SqlError.SqlError | ParseResult.ParseError`
 `  >;`
-`  readonly close: (`
+`   readonly  `[`close`](#conversations-close)`: (`
 `     conversationId:  `[`ConversationId`](/reference/events#conversationid)`,`
 `     participant:  `[`Participant`](/reference/messages#participant)`,`
 `   ) => Effect.Effect<void,  `[`OperationError`](/reference/conversations#operationerror)`>;`
 `   readonly  `[`lastCursor`](#conversations-lastcursor)`: Effect.Effect<`[`Cursor`](/reference/storage#cursor)`, SqlError.SqlError>;`
-`  readonly state: (`
+`   readonly  `[`state`](#conversations-state)`: (`
 `     id:  `[`ConversationId`](/reference/events#conversationid)`,`
 `  ) => Effect.Effect<`
 `    `[`ConversationState`](/reference/conversations#conversationstate)`,`
@@ -41,14 +42,14 @@ A message in a conversation, or the event that closes it.
 `}`
 </pre>
 
-The shared conversation operations used by both adapters.
+Adapters supply verified identities and decide which conversation IDs callers may use.
 
 <div className="reference-member" id="conversations-send">
 
 `send`
 
-The first message under an ID starts the conversation, and only a Client
-Agent's can. The adapter decides which IDs its callers may name.
+Only a Client Agent can start a conversation. Its first message starts
+the conversation even if the firewall blocks it.
 
 </div>
 
@@ -56,9 +57,16 @@ Agent's can. The adapter decides which IDs its callers may name.
 
 `readEvents`
 
-The adapter supplies the reader’s verified identity.
-Returns only events visible to that reader. If it can see none yet,
-waits up to `wait` seconds for the first.
+Each Client Agent sees only conversations it started. The Server Agent can
+read every conversation.
+
+</div>
+
+<div className="reference-member" id="conversations-close">
+
+`close`
+
+Either participant can close the conversation. Closing it again has no effect.
 
 </div>
 
@@ -66,7 +74,15 @@ waits up to `wait` seconds for the first.
 
 `lastCursor`
 
-The cursor of the last event in the store.
+The last cursor in the entire store, including events the reader cannot see.
+
+</div>
+
+<div className="reference-member" id="conversations-state">
+
+`state`
+
+An unknown conversation has no `client`.
 
 </div>
 
@@ -110,8 +126,8 @@ The cursor of the last event in the store.
 `}> {}`
 </pre>
 
-Reject an operation on an unknown or closed conversation, or one whose
-check could not be completed. The sender can retry an unavailable check.
+Callers outside the conversation receive `unknown_conversation`.
+After closure, sends fail with `closed`. The sender can retry an `unavailable` check.
 
 ### `ConversationReadEventsParams`
 
@@ -123,7 +139,7 @@ check could not be completed. The sender can retry an unavailable check.
 `}`
 </pre>
 
-What a participant reads, and how long the read may wait.
+Omit `conversationId` to read across all conversations visible to the participant.
 
 <div className="reference-member" id="conversationreadeventsparams-cursor">
 
@@ -137,7 +153,7 @@ Omit to start at the beginning.
 
 `wait`
 
-The seconds to wait for a first visible event. Omit to return at once.
+Wait up to this many seconds for the first visible event. Omit to return at once.
 
 </div>
 
@@ -165,7 +181,8 @@ The Client Agent that started the conversation.
 
 `awaitingReply`
 
-Whether the last delivered message is the Client Agent’s.
+True while the conversation is open and the Client Agent sent the last
+delivered message.
 
 </div>
 

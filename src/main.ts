@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-/**
- * @file The `sharness` executable. It starts the server its environment and
- * directory describe, and exports its spans and metrics.
- */
+/** @file The sharness CLI validates configuration or runs the server. */
 import { Args, Command } from "@effect/cli";
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import {
@@ -38,7 +35,6 @@ const sharness = Command.make("sharness", {}, () =>
   Command.withSubcommands([validateConfigCommand]),
 );
 
-/** Runs the command line. */
 function main() {
   const cli = Command.run(sharness, {
     name: "sharness",
@@ -51,7 +47,6 @@ function main() {
   );
 }
 
-/** Validates the configuration and prints its norms and signatures. */
 function validate(path: Option.Option<string>) {
   return Effect.gen(function* () {
     const { norms, signatures } = yield* validateConfig(path);
@@ -71,12 +66,10 @@ function run() {
   );
 }
 
-/** What to fix: the problem `error` describes, or the variables to set or correct. */
 function startupMessage(error: string | ConfigError.ConfigError) {
   return ConfigError.isConfigError(error) ? problemsIn(error).join(" ") : error;
 }
 
-/** What to fix in the environment, one sentence for each variable. */
 function problemsIn(error: ConfigError.ConfigError): readonly string[] {
   switch (error._op) {
     case "And":
@@ -127,10 +120,7 @@ const telemetryExport = Layer.unwrapEffect(
   }).pipe(Effect.orDie),
 );
 
-/**
- * Sends OpenTelemetry's own warnings and errors to standard error. The
- * logger is global to the process and stays installed after export stops.
- */
+/** OpenTelemetry keeps this process-wide logger after export stops. */
 const exportDiagnostics = Layer.effectDiscard(
   Effect.sync(() =>
     diag.setLogger(new DiagConsoleLogger(), {
@@ -140,13 +130,11 @@ const exportDiagnostics = Layer.effectDiscard(
   ),
 );
 
-/** Prints `line` to standard error and sets the exit status to 1. */
 const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
   yield* Console.error(line);
   yield* exitWithStatus(1);
 });
 
-/** Sets the exit status. */
 function exitWithStatus(status: number) {
   return Effect.sync(() => {
     process.exitCode = status;

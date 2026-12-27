@@ -1,4 +1,7 @@
-/** @file What docs/concepts/monitoring.md says of signatures, alerts and inferred message types, over an event store. */
+/**
+ * @file Checks signatures, alerts and inference against
+ * docs/concepts/monitoring.md using an event store.
+ */
 
 import type { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
@@ -8,6 +11,7 @@ import {
   Effect,
   Either,
   FastCheck as fc,
+  Layer,
   Number as Num,
   Record as Records,
   Schedule,
@@ -29,8 +33,8 @@ import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import { ConversationMessageReceivedEvent, EventStore } from "../storage.js";
 import {
+  monitoringLayer,
   signatureConfig,
-  startMonitoring,
   type TypeInferenceConfig,
 } from "./index.js";
 
@@ -38,17 +42,19 @@ const agentIds = ["one", "two"] as const;
 const request = { norm: "booking", type: "request" };
 
 const submission = fc.record({
-  /** The Client Agent of the conversation, and which of its conversations. */
   client: fc.constantFrom(...agentIds),
   conversation: fc.nat({ max: 5 }),
   fromServer: fc.boolean(),
   allowed: fc.boolean(),
   fields: fc.constantFrom(request, request, say("Hello")),
-  /** How long after the submission before it. */
+  /** Days since the previous submission. */
   days: fc.constantFrom(0, 0, 1 / 64, 0.5, 3, 7),
 });
 
-/** The system's clock with every sleep cut to a few milliseconds, so that monitoring does not wait between reads. */
+/**
+ * Short sleeps let the subscription poll quickly while event timestamps span
+ * days.
+ */
 const quickClock = Object.assign(Clock.make(), {
   sleep: () => Clock.make().sleep(Duration.millis(5)),
 });
@@ -56,7 +62,6 @@ const quickClock = Object.assign(Clock.make(), {
 /** The documentation leaves the wording to the signature. */
 const reason: unknown = expect.any(String);
 
-/** A message event and, if allowed, its delivered event. */
 function checked(
   id: string,
   client: AgentCard,
@@ -84,7 +89,6 @@ const openStore = Effect.fn(function* () {
   return { sql, store };
 });
 
-/** Adds the started event before each conversation's first message event. */
 function withStarts(
   batches: ReadonlyArray<ReturnType<typeof checked>>,
 ): ReadonlyArray<readonly BaseEvent[]> {
@@ -98,7 +102,6 @@ function withStarts(
   });
 }
 
-/** Starts monitoring and stores the batches. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: SqlClient.SqlClient; store: EventStore },
   batches: ReadonlyArray<readonly BaseEvent[]>,
@@ -114,9 +117,9 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureConfig)(
     config.signatures,
   );
-  const starting = startMonitoring(norms, { signatures, typeInference });
+  const monitoring = monitoringLayer(norms, { signatures, typeInference });
   yield* Effect.withClock(
-    Effect.provideService(starting, EventStore, store),
+    Effect.provideService(Layer.build(monitoring), EventStore, store),
     quickClock,
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
@@ -136,7 +139,10 @@ const alertsAfter = Effect.fn(function* (
   return events.filter(({ type }) => type === "monitoring.alert");
 }, Effect.scoped);
 
-/** Stores the first batches, starts monitoring, stores the rest, and expects exactly these alerts. */
+/**
+ * Batches before startup rebuild state. Only later batches can produce new
+ * alerts.
+ */
 const expectAlerts = Effect.fn(function* ({
   batches,
   stored,
@@ -170,7 +176,6 @@ const expectAlerts = Effect.fn(function* ({
   expect(appended).toEqual(expected);
 });
 
-/** What the signatures count of one submission. */
 interface Counted {
   readonly agentId: string;
   readonly day: number;
@@ -178,7 +183,7 @@ interface Counted {
   readonly requests: boolean;
 }
 
-/** The value each signature reads at `day`, for this client or the whole server, over windows in days. */
+/** The model uses days for both timestamps and window lengths. */
 function valuesAt(
   counted: readonly Counted[],
   agentId: string,
@@ -294,10 +299,12 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-/** When a count rose, and by how much. */
 type Rise = readonly [time: number, rise: number];
 
-/** What the running sum loses between two times in hours, at twice the usual rate of each hour. */
+/**
+ * Split the interval at hour boundaries because the usual rate changes each
+ * hour.
+ */
 function drained(rises: readonly Rise[], from: number, to: number) {
   let total = 0;
   for (let hour = Math.floor(from); hour < to; hour += 1) {
@@ -307,7 +314,10 @@ function drained(rises: readonly Rise[], from: number, to: number) {
   return total;
 }
 
-/** The usual rise in the hour of `at`. An hour's rises count from the third hour after it, and half as much a day later. */
+/**
+ * An increase enters the average three hours after its hour begins. Its
+ * weight halves each day.
+ */
 function usualRise(rises: readonly Rise[], at: number) {
   const decay = 2 ** (-1 / 24);
   const parts = rises.map(([hour, rise]) => {
@@ -388,7 +398,6 @@ it.prop(
   { fastCheck: { numRuns: 12 } },
 );
 
-/** Follows the instances that started in 7 days less those that ended. Returns whether they newly reach the threshold. */
 function startedLessEnded(threshold: number) {
   const changes: Rise[] = [];
   let wasReached = false;
@@ -422,7 +431,6 @@ it.prop(
       fc.record({
         client: fc.constantFrom(...agentIds),
         conversation: fc.nat({ max: 5 }),
-        /** What the server sends when the conversation has an active instance. */
         reply: fc.constantFrom("hold", "confirm"),
         days: fc.constantFrom(0, 0, 0.5, 3, 7),
       }),
@@ -488,10 +496,8 @@ it.prop(
   { fastCheck: { numRuns: 8 } },
 );
 
-/** The score of an abuser, and the highest a score can be. */
 const highestScore = Math.log(0.99 / 0.05);
 
-/** What one client has done with the instances it started. */
 interface Standing {
   score: number;
   /** The last allowed message of each open instance, by conversation. */
@@ -501,7 +507,10 @@ interface Standing {
   >;
 }
 
-/** Moves the score for the instances a message shows are abandoned or ended. A request starts its conversation. Returns whether the score newly reached that of an abuser when the message arrived, before its delivery ended an instance. */
+/**
+ * Receipt can reveal abandonment before delivery lowers the score for a
+ * completed instance. Check for a new alert between those events.
+ */
 function updateScore(
   standing: Standing,
   message: {
@@ -548,7 +557,7 @@ it.prop(
           "confirm",
           "confirm",
         ),
-        /** Which of the client's last conversations the server answers in. */
+        /** Zero selects the most recent conversation. */
         back: fc.nat({ max: 2 }),
         allowed: fc.constantFrom(true, true, true, false),
         minutes: fc.constantFrom(0, 29, 29, 31, 24 * 60),
@@ -601,7 +610,7 @@ it.prop(
           alerts.push({
             client,
             conversationId: id,
-            // A request starts a conversation, which is what shows the abandonment.
+            // Starting another conversation reveals the abandonment.
             msgId: starts ? undefined : message.id,
             signature: "abuser",
           });
@@ -624,10 +633,8 @@ it.prop(
 const probability = fc.constantFrom(0, 0.79, 0.8, 1, 1);
 const TextContent = Schema.parseJson(
   Schema.Struct({
-    /** The probability the provider gives each type. */
     request: Schema.Number,
     confirm: Schema.Number,
-    /** Whether the provider fails to answer. */
     fails: Schema.Boolean,
   }),
 );
@@ -640,7 +647,10 @@ const RequestState = Schema.parseJson(
 );
 type Transcript = (typeof RequestState.Type)["conversation"];
 
-/** A provider that finds in a text the types its content says, and the conversations it was asked about. */
+/**
+ * The provider reads expected classifications from the text and records the
+ * conversation it saw.
+ */
 function textReader() {
   const asked: Transcript[] = [];
   const provider = makeDecisionProvider({
@@ -665,7 +675,6 @@ function textReader() {
   return { asked, provider };
 }
 
-/** A message that names its type, which the provider is not asked about. */
 function typedMessage(sender: string) {
   const type = sender === "server" ? "confirm" : "request";
   const fields = { norm: "booking", type };
@@ -673,24 +682,19 @@ function typedMessage(sender: string) {
   return { fields, text: JSON.stringify(fields), asks: false, found };
 }
 
-/** A text the provider is asked about, and the types it finds unless it fails. */
 function sayWith(content: typeof TextContent.Type) {
   const text = JSON.stringify(content);
   const found = content.fails ? undefined : content;
   return { fields: say(text), text, asks: true, found };
 }
 
-/** What the messages so far count for each client. */
 interface ClientCounts {
   readonly requestDays: Map<string, readonly number[]>;
-  /** The conversations with an active instance. */
   readonly active: Set<string>;
   readonly balances: ReadonlyMap<string, ReturnType<typeof startedLessEnded>>;
-  /** The threshold of the requests. */
   readonly requests: number;
 }
 
-/** Counts a message under the types its content says, and names the signatures it brings to their thresholds. */
 function signaturesReached(
   { requestDays, active, balances, requests }: ClientCounts,
   {
@@ -730,7 +734,6 @@ function signaturesReached(
   return reached;
 }
 
-/** Whether the client's last 7 days reach the threshold at the last of these days, and did not without it. */
 function reaches(threshold: number, days: readonly number[]) {
   const last = days.at(-1) ?? 0;
   return days.filter((day) => day > last - 7).length === threshold;
@@ -750,13 +753,11 @@ it.prop(
           confirm: probability,
           fails: fc.constantFrom(false, false, false, true),
         }),
-        /** Whether the message names its type instead of saying it in a text. */
         typed: fc.boolean(),
         days: fc.constantFrom(0, 0, 0.5, 1, 3),
       }),
       { minLength: 20, maxLength: 40 },
     ),
-    /** After which step monitoring restarts. */
     fc.integer({ min: 6, max: 19 }),
     fc.integer({ min: 1, max: 4 }),
     fc.integer({ min: 1, max: 3 }),
@@ -775,7 +776,6 @@ it.prop(
       const batches: Array<ReturnType<typeof checked>> = [];
       const expected: Array<{
         asked: Transcript[];
-        /** How many events hold the inferred types. */
         inferred: number;
         alerts: object[];
       }> = [];
@@ -792,7 +792,7 @@ it.prop(
         const { fields, text, asks, found } = each.typed
           ? typedMessage(sender)
           : sayWith(content);
-        // Message IDs repeat, within a conversation and between two.
+        // Message IDs can repeat within and across conversations.
         const message = messageFrom(
           sender === "server" ? "server" : client,
           fields,

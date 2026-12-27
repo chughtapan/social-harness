@@ -10,13 +10,15 @@ title: Norms
 <span className="reference-keyword">type</span> <span className="reference-name">NormName</span>` = string & Brand<"NormName">;`
 </pre>
 
+Each norm has a unique name on the server.
+
 ### `MessageTypeName`
 
 <pre className="reference-signature">
 <span className="reference-keyword">type</span> <span className="reference-name">MessageTypeName</span>` = string & Brand<"MessageTypeName">;`
 </pre>
 
-The message type within its norm.
+A message type name must be unique within its norm.
 
 ### `MessageTypeRef`
 
@@ -35,7 +37,7 @@ Names one message type of one norm.
 <span className="reference-keyword">type</span> <span className="reference-name">Sender</span>` = "client" | "server" | "either";`
 </pre>
 
-Which agent may send a message.
+A norm can permit either agent to send a message.
 
 ### `Norm`
 
@@ -53,7 +55,7 @@ A norm describes how agents exchange messages.
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">MessageType</span>` {`
-`   readonly  `[`name`](#messagetype-name)`: `[`MessageTypeName`](/reference/norms#messagetypename)`;`
+`   readonly name:  `[`MessageTypeName`](/reference/norms#messagetypename)`;`
 `   readonly  `[`comment`](#messagetype-comment)`?: string;`
 `   readonly sender:  `[`Sender`](/reference/norms#sender)`;`
 `  readonly fieldsSchema: JSONSchema.JsonSchema7Object;`
@@ -65,19 +67,11 @@ A norm describes how agents exchange messages.
 
 The sender, field and sequence constraints for one type of message.
 
-<div className="reference-member" id="messagetype-name">
-
-`name`
-
-Identifies the message type within its norm.
-
-</div>
-
 <div className="reference-member" id="messagetype-comment">
 
 `comment`
 
-What the comments in the text of the norm say about the message type, one comment to a line.
+Comments above and inside the declaration appear one per line.
 
 </div>
 
@@ -85,7 +79,7 @@ What the comments in the text of the norm say about the message type, one commen
 
 `maxPerInstance`
 
-How many messages of this type an instance permits. A message type that starts an instance has no limit.
+Omit the limit for unlimited use. A type that starts an instance must omit it.
 
 </div>
 
@@ -93,7 +87,8 @@ How many messages of this type an instance permits. A message type that starts a
 
 `precondition`
 
-What must hold in the instance for the norm to permit a message of this type. A message type that starts an instance has no precondition.
+The condition must hold before the message takes effect. Omit it for
+types that start an instance.
 
 </div>
 
@@ -105,7 +100,7 @@ What must hold in the instance for the norm to permit a message of this type. A 
 <span className="reference-keyword">type</span> <span className="reference-name">Fact</span>` = string & Brand<"Fact">;`
 </pre>
 
-Facts are named within a norm.
+A fact belongs to one norm.
 
 ### `Condition`
 
@@ -117,9 +112,8 @@ Facts are named within a norm.
 `   | { readonly not:  `[`Condition`](/reference/norms#condition)` };`
 </pre>
 
-What must hold for a norm to permit a message: a test, or conditions joined
-by `and`, `or` and `not`. `and` holds when every condition holds, `or` when
-at least one does, and `not` when its condition does not.
+Combine tests with `and` to require all of them or `or` to require at least
+one. Use `not` to reverse the result.
 
 ### `Test`
 
@@ -132,13 +126,14 @@ at least one does, and `not` when its condition does not.
 `   | { readonly elapsed: { readonly fact:  `[`Fact`](/reference/norms#fact)` } };`
 </pre>
 
-A condition that contains no other condition.
+A test fails if it reads an unset fact.
 
 - `fact` holds when the fact is set.
 - `equals` holds when both values are the same.
 - `member` holds when the first value is an item of the second.
 - `subset` holds when every item of the first value is an item of the second.
-- `elapsed` holds when the number of seconds the fact holds has passed since it was set.
+- `elapsed` treats the fact’s value as a duration in seconds. It holds
+  once that duration has passed since the fact was last set.
 
 ### `Value`
 
@@ -148,8 +143,8 @@ A condition that contains no other condition.
 `  | { readonly participant: "sender" | "recipient" };`
 </pre>
 
-What a condition compares: a field of the message, a fact of the instance,
-or the agent that sends or receives the message, as "client" or "server".
+A test can compare required message fields, facts from the active instance
+and the roles `"client"` and `"server"`.
 
 ### `ListValue`
 
@@ -157,8 +152,7 @@ or the agent that sends or receives the message, as "client" or "server".
 <span className="reference-keyword">type</span> <span className="reference-name">ListValue</span>`  = { readonly field: string } | { readonly fact:  `[`Fact`](/reference/norms#fact)` };`
 </pre>
 
-A value that can be a list: a field of the message or a fact of the
-instance.
+Only fields and facts can supply a list to `member` or `subset`.
 
 ## Effects
 
@@ -173,14 +167,14 @@ instance.
 `}`
 </pre>
 
-What an allowed message changes. A message type whose effect starts an
-instance needs no active instance. Every other message type needs one.
+A message can start an instance only if its norm has no active instance in
+the conversation. Every other message requires an active instance.
 
 <div className="reference-member" id="effect-startinstance">
 
 `startInstance`
 
-Starts an instance. Such a message clears no facts.
+A message that starts an instance cannot clear facts.
 
 </div>
 
@@ -188,7 +182,8 @@ Starts an instance. Such a message clears no facts.
 
 `endInstance`
 
-Ends the instance. Such a message sets and clears no facts. With `startInstance`, the one message starts and ends an instance.
+A message that ends an instance cannot set or clear facts. With
+`startInstance`, one message completes the exchange.
 
 </div>
 
@@ -196,7 +191,8 @@ Ends the instance. Such a message sets and clears no facts. With `startInstance`
 
 `setFacts`
 
-The value of each fact to set.
+Setting a fact again replaces its value and timestamp. A message cannot
+also clear that fact.
 
 </div>
 
@@ -209,8 +205,8 @@ The value of each fact to set.
 `  | { readonly participant: "sender" | "recipient" };`
 </pre>
 
-What a fact is set to: true for a flag, a field of the message, or the
-agent that sends or receives it.
+A message can set a flag to `true`, copy a required field or record the
+sender’s or recipient’s role.
 
 ## Instances
 
@@ -236,7 +232,8 @@ A message’s norm, message type and sender.
 `}`
 </pre>
 
-A message’s header and content.
+The message identifies a known type but still requires field and sequence
+checks.
 
 <div className="reference-member" id="parsedmessage-content">
 
@@ -272,8 +269,8 @@ When the message arrived, in Unix milliseconds.
 `): Either.Either<`[`ParsedMessage`](/reference/norms#parsedmessage)`, string>;`
 </pre>
 
-Parses a message. Fails with feedback if its norm or message type is not
-one of the server's.
+Resolves the norm and message type or returns feedback if the server lacks
+either one.
 
 ### `Instance`
 
@@ -285,13 +282,13 @@ one of the server's.
 `}`
 </pre>
 
-One execution of a norm that has started and not ended.
+A conversation can have one active instance per norm.
 
 <div className="reference-member" id="instance-messagecounts">
 
 `messageCounts`
 
-How many messages of each type the instance has permitted.
+Counts delivered messages by type. A missing entry counts as zero.
 
 </div>
 
@@ -313,26 +310,18 @@ Returns the active instance, or nothing if the message ended it.
 <span className="reference-keyword">type</span> <span className="reference-name">Facts</span>` = ReadonlyMap<`[`Fact`](/reference/norms#fact)`, `[`FactState`](/reference/norms#factstate)`>;`
 </pre>
 
-The facts of an instance that are set.
+Clearing a fact removes its entry.
 
 ### `FactState`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">FactState</span>` {`
-`   readonly  `[`value`](#factstate-value)`: unknown;`
+`  readonly value: unknown;`
 `   readonly  `[`timestamp`](#factstate-timestamp)`: number;`
 `}`
 </pre>
 
-A fact that is set.
-
-<div className="reference-member" id="factstate-value">
-
-`value`
-
-A flag has the value true.
-
-</div>
+The most recent value and time for a fact.
 
 <div className="reference-member" id="factstate-timestamp">
 

@@ -1,4 +1,4 @@
-/** @file What a field's description lets a message contain, as the decision provider judges it, and what the firewall does without a judgment. */
+/** @file Checks how the firewall handles text rules and provider failures. */
 
 import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";
@@ -12,7 +12,7 @@ import {
   jevClient,
   makeDecisionProvider,
 } from "./decision-provider.js";
-import { Firewall, firewallLayer, textRuleCheck } from "./firewall.js";
+import { textRuleCheck } from "./firewall.js";
 import { ConversationId } from "./messages.js";
 import { parseMessage, parseNorm } from "./norms/index.js";
 
@@ -45,10 +45,8 @@ const judgment = fc.record({
   percent: fc.integer({ min: 50, max: 100 }),
 });
 
-/** How a test's provider answers. The test's firewall gives it its limits. */
 type Answering = Pick<DecisionClient, "answer">;
 
-/** Checks a message with these described fields. An unavailable check gives the provider's error. */
 const check = Effect.fnUntraced(function* (
   fields: readonly FieldName[],
   provider?: Answering & { readonly timeoutMilliseconds?: number },
@@ -81,11 +79,7 @@ const check = Effect.fnUntraced(function* (
   };
   const parsed = Either.getOrThrow(parseMessage(norms, messageEvent));
   const context = { client, activeInstances: [] };
-  const firewall = yield* Effect.provide(
-    Firewall,
-    firewallLayer(norms, [rule]),
-  );
-  return yield* Effect.merge(firewall.check(parsed, context));
+  return yield* Effect.merge(rule.check(parsed, context));
 });
 
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>

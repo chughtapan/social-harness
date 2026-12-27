@@ -1,7 +1,4 @@
-/**
- * @file Shared operations on conversations between a Client Agent and the
- * Server Agent, and the events of a conversation that each participant sees.
- */
+/** @file Records conversation changes and filters events for each participant. */
 import type { SqlError } from "@effect/sql";
 import {
   Cache,
@@ -46,13 +43,10 @@ import {
   type WithCursor,
 } from "./storage.js";
 
-/** The parts of the read contract: a cursor, a page of entries and its size. */
+/** Conversation reads share the event store’s cursors and page limit. */
 export { Cursor, PAGE_SIZE, START_CURSOR, type WithCursor } from "./storage.js";
 
-/**
- * The longest a read may wait for something new. Clients and proxies commonly
- * give up on a request after about a minute, so this stays below that.
- */
+/** Keep long polls below the one-minute timeout common to clients and proxies. */
 export const MAXIMUM_WAIT_SECONDS = 50;
 
 const EMPTY_CONVERSATION: ConversationState = {
@@ -107,7 +101,7 @@ declare module "./events.js" {
   }
 }
 
-/** The schema of events visible to an agent. */
+/** Agents see only messages and closures. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
 export const ConversationEvent = Schema.Union(
   Schema.Struct({
@@ -118,30 +112,30 @@ export const ConversationEvent = Schema.Union(
   Schema.Struct({ ...BaseEvent.fields, type: Schema.Literal("closed") }),
 );
 /**
- * A message in a conversation, or the event that closes it.
+ * When the firewall blocks a Client Agent’s message, only that agent sees
+ * the message and feedback in its history.
  *
  * @category Conversation operations
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
 /**
- * The shared conversation operations used by both adapters.
+ * Adapters supply verified identities and decide which conversation IDs callers may use.
  *
  * @category Conversation operations
  */
 export interface Conversations {
   /**
-   * The first message under an ID starts the conversation, and only a Client
-   * Agent's can. The adapter decides which IDs its callers may name.
+   * Only a Client Agent can start a conversation. Its first message starts
+   * the conversation even if the firewall blocks it.
    */
   readonly send: (
     conversationId: ConversationId,
     message: Message,
   ) => Effect.Effect<SendResult, OperationError>;
   /**
-   * The adapter supplies the reader’s verified identity.
-   * Returns only events visible to that reader. If it can see none yet,
-   * waits up to `wait` seconds for the first.
+   * Each Client Agent sees only conversations it started. The Server Agent can
+   * read every conversation.
    */
   readonly readEvents: (
     reader: Participant,
@@ -150,12 +144,14 @@ export interface Conversations {
     Page<WithCursor<ConversationEvent>>,
     SqlError.SqlError | ParseResult.ParseError
   >;
+  /** Either participant can close the conversation. Closing it again has no effect. */
   readonly close: (
     conversationId: ConversationId,
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
-  /** The cursor of the last event in the store. */
+  /** The last cursor in the entire store, including events the reader cannot see. */
   readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
+  /** An unknown conversation has no `client`. */
   readonly state: (
     id: ConversationId,
   ) => Effect.Effect<
@@ -178,7 +174,7 @@ export const conversationEventSchemas = {
   "conversation.closed": Schema.typeSchema(ConversationClosedEvent),
 };
 
-/** The conversation operations of a server with these norms. */
+/** Serializes sends and closures for each conversation on this server. */
 export function conversationsLayer(norms: readonly Norm[]) {
   return Layer.scoped(Conversations, createConversations(norms));
 }
@@ -191,7 +187,7 @@ const createConversations = Effect.fn("createConversations")(function* (
   const cache = yield* Cache.make<ConversationId, ConversationState>({
     capacity: 1000,
     timeToLive: Duration.infinity,
-    // Unused: a load must not store an unknown conversation.
+    // Never cache an unknown conversation.
     lookup: () => Effect.succeed(EMPTY_CONVERSATION),
   });
   const locks: ConversationLocks = yield* RcMap.make({
@@ -231,8 +227,8 @@ type OperationError =
   | ParseResult.ParseError;
 
 /**
- * Reject an operation on an unknown or closed conversation, or one whose
- * check could not be completed. The sender can retry an unavailable check.
+ * Callers outside the conversation receive `unknown_conversation`.
+ * After closure, sends fail with `closed`. The sender can retry an `unavailable` check.
  *
  * @category Conversation operations
  */
@@ -241,7 +237,7 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 /**
- * What a participant reads, and how long the read may wait.
+ * Omit `conversationId` to read across all conversations visible to the participant.
  *
  * @category Conversation operations
  */
@@ -249,7 +245,7 @@ interface ConversationReadEventsParams {
   readonly conversationId?: ConversationId;
   /** Omit to start at the beginning. */
   readonly cursor?: Cursor;
-  /** The seconds to wait for a first visible event. Omit to return at once. */
+  /** Wait up to this many seconds for the first visible event. Omit to return at once. */
   readonly wait?: number;
 }
 
@@ -257,7 +253,10 @@ interface ConversationReadEventsParams {
 interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
-  /** Whether the last delivered message is the Client Agent’s. */
+  /**
+   * True while the conversation is open and the Client Agent sent the last
+   * delivered message.
+   */
   readonly awaitingReply: boolean;
   readonly closed: boolean;
   /** The instance under way for each norm, by the norm's name. */
@@ -266,19 +265,19 @@ interface ConversationState {
   readonly cursor?: Cursor;
 }
 
-/** What one server's conversation operations share. */
 interface ConversationsContext {
   readonly store: EventStore;
   readonly norms: readonly Norm[];
   readonly firewall: Firewall;
-  /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
 }
 
-/** One lock for each conversation, kept only while an operation holds it or waits for it. */
+/**
+ * One lock for each conversation, kept only while an operation holds it or
+ * waits for it.
+ */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
-/** Runs the operation while no other runs on the conversation. */
 function withConversationLock<A, E, R>(
   locks: ConversationLocks,
   id: ConversationId,
@@ -291,18 +290,13 @@ function withConversationLock<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-/**
- * Saves the message event, checks the message, and saves the firewall event
- * and, if allowed, the delivered event. A message whose check cannot be
- * completed gets no firewall event.
- */
+// An unavailable check leaves a receipt in the store but no firewall or delivery event.
 const send = Effect.fn("send")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
   message: Message,
 ): Effect.fn.Return<SendResult, OperationError> {
   const conversation = yield* loadConversation(context, conversationId);
-  // The first sender under an ID starts the conversation.
   const client = conversation.client ?? message.sender;
   if (client === "server" || !isParticipant(message.sender, client)) {
     return yield* new ConversationError({ type: "unknown_conversation" });
@@ -329,7 +323,7 @@ const send = Effect.fn("send")(function* (
     conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
-  const checking = context.firewall.checkMessageEvent(
+  const checking = context.firewall.check(
     messageEvent,
     conversation.activeInstances,
   );
@@ -352,7 +346,6 @@ const send = Effect.fn("send")(function* (
   return { type: "allowed" };
 });
 
-/** Reads a page of the events the reader sees. If there are none, waits up to `wait` seconds for the first. */
 const readEvents = Effect.fn("readEvents")(function* (
   store: EventStore,
   reader: Participant,
@@ -379,7 +372,6 @@ const readEvents = Effect.fn("readEvents")(function* (
   return page;
 });
 
-/** One page of the events the reader sees after the cursor. */
 const readPage = Effect.fn("readPage")(function* (
   store: EventStore,
   reader: Participant,
@@ -392,7 +384,6 @@ const readPage = Effect.fn("readPage")(function* (
     return { entries, cursor, hasMore: false };
   }
 
-  // A client reads only its own conversations, and learns nothing of another's.
   const client = reader === "server" ? undefined : reader;
   let next = cursor;
   for (;;) {
@@ -412,7 +403,7 @@ const readPage = Effect.fn("readPage")(function* (
       }
     }
     if (!page.hasMore) {
-      // The reader has passed every event up to `last`, including the ones it cannot see.
+      // Advance past hidden events too, so the next read skips them.
       const isPast = BigInt(page.cursor) > BigInt(last);
       return { entries, cursor: isPast ? page.cursor : last, hasMore: false };
     }
@@ -420,7 +411,6 @@ const readPage = Effect.fn("readPage")(function* (
   }
 });
 
-/** The filter for the events that show an agent something, among those with these fields. */
 function visibleEvents(fields: {
   readonly conversationId?: ConversationId;
   readonly client?: AgentCard;
@@ -432,7 +422,6 @@ function visibleEvents(fields: {
   };
 }
 
-/** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
 function eventsFor(
   reader: Participant,
   event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
@@ -447,7 +436,6 @@ function eventsFor(
     return [{ type: "message", conversationId, timestamp, message, cursor }];
   }
   const { messageEvent } = event;
-  // Only the client that sent a blocked message sees it, with its feedback.
   if (
     messageEvent === undefined ||
     reader === "server" ||
@@ -503,7 +491,6 @@ function isParticipant(participant: Participant, client: AgentCard) {
   return participant === "server" || isDeepStrictEqual(client, participant);
 }
 
-/** Loads a conversation from its events, reading only those after the last load. */
 const loadConversation = Effect.fn("loadConversation")(function* (
   { store, norms, cache }: ConversationsContext,
   conversationId: ConversationId,

@@ -1,7 +1,4 @@
-/**
- * @file One append-only PostgreSQL list for all event types, and the fields,
- * cursor and page that every reader of it shares.
- */
+/** @file Stores and retrieves events in commit order across conversations. */
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";
@@ -42,7 +39,7 @@ const databaseEnvironment = Config.all({
 });
 
 /**
- * Where the events are stored.
+ * The server stores events in PostgreSQL.
  *
  * @category Database variables
  */
@@ -51,10 +48,9 @@ type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 const DATABASE_UNAVAILABLE =
   "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
 
-/** Serialize appends so positions follow commit order. */
+// A reader could skip an uncommitted event if another writer committed a higher position first.
 const STORE_LOCK = 1;
 
-/** The payload contains the rest of each event, including its type. */
 const events = pgTable("events", {
   position: bigint({ mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
   conversationId: text("conversation_id").$type<ConversationId>().notNull(),
@@ -62,7 +58,7 @@ const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
-/** A message arrived, whether or not the firewall allows it. */
+/** Conversations record receipt before the firewall checks the message. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations append it.
 export const ConversationMessageReceivedEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -89,7 +85,7 @@ declare module "./events.js" {
 export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
-/** The position of an event in the list, as decimal digits. */
+/** Accepts decimal positions in the database’s nonnegative bigint range. */
 export const Cursor = Schema.String.pipe(
   Schema.pattern(DECIMAL_POSITION),
   Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
@@ -109,7 +105,10 @@ export const START_CURSOR = Cursor.make("0");
 
 const StoredFields = Schema.Struct({
   cursor: Cursor,
-  /** The message event that the event names in its `msgId`, if it names one. */
+  /**
+   * Message IDs can recur. The store finds the most recent preceding message
+   * with this ID in the same conversation.
+   */
   messageEvent: Schema.optionalWith(
     Schema.Struct({
       ...ConversationMessageReceivedEvent.fields,
@@ -119,14 +118,14 @@ const StoredFields = Schema.Struct({
   ),
 });
 /**
- * What the store adds to each event it returns.
+ * Each stored event has a cursor and can refer to an earlier message.
  *
  * @category Event store
  */
 type StoredFields = typeof StoredFields.Type;
 
 /**
- * Keeps events of every type in one ordered list.
+ * Readers see events of all types in commit order.
  *
  * @category Event store
  */
@@ -141,7 +140,7 @@ export interface EventStore {
     params: StoreReadParams<T>,
   ) => Effect.Effect<Page<StoredEvent<T>>, StoreReadError>;
 
-  /** Streams the matching events after the cursor, then each new one as it is saved. */
+  /** Streams matches after the cursor, then waits for this store to append more events. */
   readonly subscribe: <T extends keyof EventTypes>(
     params: StoreReadParams<T>,
   ) => Stream.Stream<StoredEvent<T>, StoreReadError>;
@@ -163,7 +162,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
 export type WithCursor<T> = T & { readonly cursor: Cursor };
 
 /**
- * An event of one of the types `T`, as the store returns it.
+ * The store uses each event’s schema from the event registry to decode it.
  *
  * @category Event store
  */
@@ -171,7 +170,8 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
   StoredFields;
 
 /**
- * The cursor resumes after the last entry, including at the end of the list.
+ * Always resume from the page cursor. Conversation reads can advance it
+ * past hidden events even when the page is empty.
  *
  * @category Event store
  */
@@ -183,9 +183,8 @@ export interface Page<T> {
 }
 
 /**
- * The PostgreSQL connections to the database `SHARNESS_DATABASE_URL` names.
- * Fails with what to fix if the variable is missing or the database cannot
- * be opened.
+ * Opens PostgreSQL connections using `SHARNESS_DATABASE_URL` and reports
+ * configuration or connection errors.
  */
 export const databaseLayer = PgClient.layerConfig(
   Config.map(
@@ -198,7 +197,7 @@ export const databaseLayer = PgClient.layerConfig(
   ),
 );
 
-/** The event store on the database. Creates its table if the database lacks it. */
+/** Creates the events table and indexes if missing. */
 export function eventStoreLayer(registry: EventRegistry) {
   return Layer.effect(EventStore, createEventStore(registry));
 }
@@ -223,8 +222,8 @@ const createEventStore = Effect.fn("createEventStore")(function* (
 });
 
 /**
- * Which events a read or a subscription returns: those of the event types it
- * names. Under each type, the fields an event of that type must equal.
+ * An event must match a listed type and every field specified for that type.
+ * An empty filter matches nothing.
  *
  * @category Event store
  */
@@ -233,7 +232,7 @@ type EventFilter<T extends keyof EventTypes> = {
 };
 
 /**
- * Which events a read or a subscription returns, and after which cursor.
+ * Reads and subscriptions use the same filter and starting position.
  *
  * @category Event store
  */
@@ -269,7 +268,6 @@ const append = Effect.fn("appendEvents")(function* (
     timestamp,
     payload,
   }));
-  // A cursor must never advance past events that have yet to commit.
   const lockAndInsert = Effect.gen(function* () {
     yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
     yield* db.insert(events).values(rows);
@@ -286,7 +284,7 @@ interface StoreContext {
   readonly sql: SqlClient.SqlClient;
   readonly db: Database;
   readonly registry: EventRegistry;
-  /** Tells subscribers that there are new events to read. */
+  /** Subscribers read from PostgreSQL because a wake-up can cover several batches. */
   readonly appended: PubSub.PubSub<undefined>;
 }
 
@@ -373,7 +371,6 @@ function subscribe<T extends keyof EventTypes>(
   return Stream.unwrapScoped(subscribing);
 }
 
-/** The message event that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
 function messageEventOf(db: Database) {
   const named = alias(events, "named");
   return db

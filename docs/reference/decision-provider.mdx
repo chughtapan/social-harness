@@ -15,7 +15,7 @@ title: Decision provider
 `}`
 </pre>
 
-The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
+The provider answers multiple-choice questions about the data in `state`.
 
 <div className="reference-member" id="decisionprovider-answer">
 
@@ -50,7 +50,7 @@ Maps each option’s key to its text.
 `   Q extends  `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`<infer Key> ? `[`ChoiceAnswer`](/reference/decision-provider#choiceanswer)`<Key> : never;`
 </pre>
 
-The answer to a question, whose keys are those of the question’s options.
+Each answer uses the option keys from its question.
 
 ### `ChoiceAnswer`
 
@@ -88,7 +88,7 @@ Maps each option’s key to its probability.
 `   | { readonly [name: string]:  `[`JsonValue`](/reference/decision-provider#jsonvalue)` };`
 </pre>
 
-A provider assesses JSON data supplied by its caller.
+The provider uses this data as the shared context for all questions.
 
 ### `DecisionProviderError`
 
@@ -98,4 +98,4 @@ A provider assesses JSON data supplied by its caller.
 `)<{ readonly transient: boolean }> {}`
 </pre>
 
-The provider gave no usable answer. `transient` is true when sending the request again might succeed.
+The provider gave no usable answer. When `transient` is true, a retry may succeed.

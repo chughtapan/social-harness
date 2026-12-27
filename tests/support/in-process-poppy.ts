@@ -1,8 +1,4 @@
-/**
- * @file The PAP endpoint of a server in a test's own process, with the
- * server agent signed in over MCP and a personal agent that sends the
- * endpoint requests as Poppy defines them.
- */
+/** @file Tests send PAP requests directly to the handler while the Server Agent uses MCP. */
 
 import { Effect, Schema } from "effect";
 import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
@@ -24,12 +20,7 @@ export const JsonBody = Schema.parseJson(
   Schema.Record({ key: Schema.String, value: Schema.Unknown }),
 );
 
-/**
- * A server, as `inProcessServer` makes it with `options`, its server agent
- * Alice signed in, its Poppy endpoint, and a personal agent. `call` sends the endpoint a
- * request to the path under `POPPY_URL`, as the agent's user `userId`,
- * signed as `signing` says.
- */
+/** Signs Alice in as the Server Agent. Pass paths relative to `POPPY_URL` to `call`. */
 export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   options: InProcessServerOptions = {},
 ) {
@@ -43,7 +34,6 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     allowLocalAgents: true,
     ca: agent.cert,
   }).pipe(Effect.provide(opened.context));
-  // A response as a test reads it: its status and its JSON body, null without one.
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));

@@ -15,21 +15,21 @@ title: Firewall
 `}`
 </pre>
 
-The firewall is itself a rule. It runs its rules in order until one blocks.
+The firewall runs its rules in order until one blocks.
 
 <div className="reference-member" id="firewallrule-check">
 
 `check`
 
-Allows or blocks a message before it reaches its recipient.
+Fail the effect if the check cannot finish. The sender can retry.
 
 </div>
 
 ### `Firewall`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Firewall</span>`  extends  `[`FirewallRule`](/reference/firewall#firewallrule)` {`
-`   readonly  `[`checkMessageEvent`](#firewall-checkmessageevent)`: (`
+<span className="reference-keyword">interface</span> <span className="reference-name">Firewall</span>` {`
+`   readonly  `[`check`](#firewall-check)`: (`
 `     messageEvent:  `[`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent)`,`
 `     activeInstances: ReadonlyMap<string,  `[`Instance`](/reference/norms#instance)`>,`
 `  ) => Effect.Effect<FirewallEvent, unknown>;`
@@ -38,9 +38,9 @@ Allows or blocks a message before it reaches its recipient.
 
 Checks each message that arrives.
 
-<div className="reference-member" id="firewall-checkmessageevent">
+<div className="reference-member" id="firewall-check">
 
-`checkMessageEvent`
+`check`
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
@@ -56,7 +56,7 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 `}`
 </pre>
 
-What Social Harness knows about the message’s conversation.
+Rules see the conversation’s active instances before this message takes effect.
 
 <div className="reference-member" id="firewallctx-instance">
 
@@ -70,7 +70,7 @@ The active instance of the message’s norm, if there is one.
 
 `activeInstances`
 
-All active instances in the conversation.
+Lists all active instances in the conversation, including `instance` when present.
 
 </div>
 

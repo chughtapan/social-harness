@@ -21,13 +21,14 @@ The position of an event in the list. A read continues after it.
 `}`
 </pre>
 
-What the store adds to each event it returns.
+Each stored event has a cursor and can refer to an earlier message.
 
 <div className="reference-member" id="storedfields-messageevent">
 
 `messageEvent`
 
-The message event that the event names in its `msgId`, if it names one.
+Message IDs can recur. The store finds the most recent preceding message
+with this ID in the same conversation.
 
 </div>
 
@@ -48,7 +49,7 @@ The message event that the event names in its `msgId`, if it names one.
 `}`
 </pre>
 
-Keeps events of every type in one ordered list.
+Readers see events of all types in commit order.
 
 <div className="reference-member" id="eventstore-append">
 
@@ -70,7 +71,7 @@ Returns a page of the matching events after the cursor.
 
 `subscribe`
 
-Streams the matching events after the cursor, then each new one as it is saved.
+Streams matches after the cursor, then waits for this store to append more events.
 
 </div>
 
@@ -103,7 +104,7 @@ An event with the cursor that resumes after it.
 `  `[`StoredFields`](/reference/storage#storedfields)`;`
 </pre>
 
-An event of one of the types `T`, as the store returns it.
+The store uses each event’s schema from the event registry to decode it.
 
 ### `Page`
 
@@ -115,7 +116,8 @@ An event of one of the types `T`, as the store returns it.
 `}`
 </pre>
 
-The cursor resumes after the last entry, including at the end of the list.
+Always resume from the page cursor. Conversation reads can advance it
+past hidden events even when the page is empty.
 
 <div className="reference-member" id="page-cursor">
 
@@ -133,8 +135,8 @@ Pass to the next read to continue after these entries.
 `};`
 </pre>
 
-Which events a read or a subscription returns: those of the event types it
-names. Under each type, the fields an event of that type must equal.
+An event must match a listed type and every field specified for that type.
+An empty filter matches nothing.
 
 ### `StoreReadParams`
 
@@ -145,7 +147,7 @@ names. Under each type, the fields an event of that type must equal.
 `}`
 </pre>
 
-Which events a read or a subscription returns, and after which cursor.
+Reads and subscriptions use the same filter and starting position.
 
 <div className="reference-member" id="storereadparams-cursor">
 

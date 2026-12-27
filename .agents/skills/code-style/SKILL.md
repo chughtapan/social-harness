@@ -68,11 +68,11 @@ traced function is an `Effect.fn("name")` constant. State that several
 functions share travels in one named context value, passed first.
 
 A service is not an argument. A function reads it from the Effect context,
-except inside another service, whose operations require no service.
+and a layer reads the services that its service calls.
 
 ```ts
 const store = yield* EventStore;
-const historyEnd = BigInt(yield* retried(store.lastCursor));
+yield* store.append(alerts);
 ```
 
 ## Telemetry

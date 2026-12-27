@@ -1,4 +1,4 @@
-/** @file Typed questions and answers, with transport and response validation for Jev. */
+/** @file Sends multiple-choice questions to Jev and validates the answers. */
 
 import {
   FetchHttpClient,
@@ -21,10 +21,7 @@ import { SK as takeSecond } from "effect/Function";
 
 const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 
-/**
- * The provider's response: for each question, the choice it made and the
- * probability it gave each choice. Other fields in the response are ignored.
- */
+// Ignore extra response fields so Jev can extend its response.
 const decisionResponse = Schema.Struct({
   answers: Schema.Record({
     key: Schema.NonEmptyTrimmedString,
@@ -37,26 +34,26 @@ const decisionResponse = Schema.Struct({
     }),
   }),
 });
-/**
- * A decoded provider response.
- */
+/** Each answer names one choice and assigns a probability to each option. */
 export type DecisionResponse = typeof decisionResponse.Type;
 
 const decodeResponse = Schema.decodeUnknown(Schema.parseJson(decisionResponse));
 
-/** The largest response body that is read, in bytes. */
 const MAXIMUM_RESPONSE_BYTES = 1_048_576;
 
 const MODEL = Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_MODEL");
 
 const decisionProviderEnvironment = Config.all({
-  /** The model to use at Jev, the one provider supported. Setting it turns the provider on. */
+  /** Set the model to enable Jev, the supported decision provider. */
   SHARNESS_DECISION_PROVIDER_MODEL: MODEL,
   /** The provider's API key. */
   SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
   ),
-  /** From 0.5 to 1, default 0.8. The firewall blocks a message when the provider's answer is below it. */
+  /**
+   * Choose a threshold from 0.5 to 1. The firewall blocks the message if the
+   * probability of any chosen option falls below it. The default is 0.8.
+   */
   SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY: Config.number(
     "SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY",
   ).pipe(
@@ -66,7 +63,10 @@ const decisionProviderEnvironment = Config.all({
     }),
     Config.withDefault(0.8),
   ),
-  /** Default 15000. The time all of one check's requests may take together. */
+  /**
+   * Allow this many milliseconds for a check, including retries. Use a positive
+   * integer. The default is 15000.
+   */
   SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS: Config.integer(
     "SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS",
   ).pipe(
@@ -76,7 +76,7 @@ const decisionProviderEnvironment = Config.all({
     }),
     Config.withDefault(15_000),
   ),
-  /** From 1 to 32, default 4. How many checks may ask the provider at once. */
+  /** Limit concurrent checks to an integer from 1 to 32. The default is 4. */
   SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS: Config.integer(
     "SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS",
   ).pipe(
@@ -89,8 +89,8 @@ const decisionProviderEnvironment = Config.all({
 });
 
 /**
- * The provider that judges the fields a norm describes. Without it, the
- * server blocks a message that includes a described string, list or record field.
+ * Without a provider, the default firewall blocks messages that include
+ * a described string, list or record field.
  *
  * @category Decision provider variables
  */
@@ -98,19 +98,18 @@ type DecisionProviderVariables = Config.Config.Success<
   typeof decisionProviderEnvironment
 >;
 
-/** A decision provider with the limits on its use. */
+/** The firewall applies these limits when it asks the provider about a message. */
 export interface DecisionConfig {
   readonly provider: DecisionProvider;
-  /** An answer below this probability is not relied on. */
+  /** Treat answers below this probability as uncertain. */
   readonly minimumProbability: number;
-  /** How many checks may ask the provider at once. */
+  /** Each concurrent check can ask several questions. */
   readonly maximumConcurrentChecks: number;
 }
 
 /**
- * Reads the decision provider variables and makes the provider they name.
- * Returns nothing if no model is set. Fails with the variables that are
- * missing or invalid.
+ * Without a model, the server skips the remaining provider settings and returns
+ * `undefined`.
  */
 export const decisionConfig = Effect.gen(function* () {
   const model = yield* Config.option(MODEL);
@@ -135,7 +134,7 @@ export const decisionConfig = Effect.gen(function* () {
 }).pipe(Effect.withSpan("decisionConfig"));
 
 /**
- * The decision provider answers multiple-choice questions using `state`, the data the caller supplies for assessment.
+ * The provider answers multiple-choice questions about the data in `state`.
  *
  * @category Questions and answers
  */
@@ -147,14 +146,17 @@ export interface DecisionProvider {
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
 }
 
-/** Batches independent questions about the same state into one request. Sends the request up to twice more after a transient failure. */
+/**
+ * Batches questions about one state and retries transient failures up to twice
+ * within one timeout.
+ */
 export function makeDecisionProvider(client: DecisionClient): DecisionProvider {
   return {
     answer: ({ state, questions }) => answerQuestions(client, state, questions),
   };
 }
 
-/** The transport returns one response for all questions in the request. */
+/** The timeout covers all attempts to answer one batch of questions. */
 export interface DecisionClient {
   readonly timeoutMilliseconds: number;
   readonly answer: (
@@ -163,13 +165,9 @@ export interface DecisionClient {
 }
 
 /**
- * Makes the Jev client from its configuration. The API key is sent as a bearer
- * token.
- *
- * Redirects are refused so the key is never sent to another host, and no
- * failure contains the key. A request that gets no response, a rate limit
- * (429) and a server error (5xx) are transient. A response over one megabyte
- * fails and is not retried.
+ * Jev receives the API key as a bearer token. The client refuses redirects
+ * and keeps the key out of errors. It treats network failures, HTTP 429
+ * and 5xx responses as transient. Responses over 1 MiB fail without retry.
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
@@ -187,7 +185,6 @@ export function jevClient(
   };
 }
 
-/** The model that answers, and how long one answer may take with its retries. */
 interface JevConfig {
   readonly model: string;
   readonly timeoutMilliseconds: number;
@@ -203,7 +200,7 @@ interface ChoiceQuestion<Key extends string = string> {
 }
 
 /**
- * The answer to a question, whose keys are those of the question’s options.
+ * Each answer uses the option keys from its question.
  *
  * @category Questions and answers
  */
@@ -220,7 +217,7 @@ interface ChoiceAnswer<Key extends string = string> {
 }
 
 /**
- * A provider assesses JSON data supplied by its caller.
+ * The provider uses this data as the shared context for all questions.
  *
  * @category Questions and answers
  */
@@ -232,7 +229,7 @@ export type JsonValue =
   | { readonly [name: string]: JsonValue };
 
 /**
- * The provider gave no usable answer. `transient` is true when sending the request again might succeed.
+ * The provider gave no usable answer. When `transient` is true, a retry may succeed.
  *
  * @category Questions and answers
  */
@@ -240,13 +237,12 @@ export class DecisionProviderError extends Data.TaggedError(
   "DecisionProviderError",
 )<{ readonly transient: boolean }> {}
 
-/** Jev receives JSON state and one set of criteria per question. */
+/** Jev takes the state as a JSON string and each question’s options as criteria. */
 export interface DecisionRequest {
   readonly state: string;
   readonly questions: Readonly<Record<string, RequestQuestion>>;
 }
 
-/** A question as Jev receives it, with its options as criteria. */
 interface RequestQuestion {
   readonly type: "choice";
   readonly instructions: string;
@@ -289,7 +285,6 @@ function requestQuestion(question: ChoiceQuestion): RequestQuestion {
   return { type, instructions, criteria: options };
 }
 
-/** The provider's answer to a question with these options, or nothing if it chose none of them. */
 function choiceAnswer(
   options: ChoiceQuestion["options"],
   answer?: ResponseAnswer,
@@ -305,7 +300,6 @@ function choiceAnswer(
   return { value: answer.choice, probabilities };
 }
 
-/** The provider's answer to one question, before it is checked against the options. */
 type ResponseAnswer = DecisionResponse["answers"][string];
 
 /** A missing answer or probability invalidates the whole batch. */
@@ -359,7 +353,6 @@ const askJev = Effect.fn("Jev.answer")(function* (
   );
 });
 
-/** Reads the body as text, and fails once it passes the largest size. */
 function readBody(response: HttpClientResponse.HttpClientResponse) {
   return Effect.gen(function* () {
     const decoder = new TextDecoder();

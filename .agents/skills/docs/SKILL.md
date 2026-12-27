@@ -70,25 +70,40 @@ another link or creating a smaller page.
 Derive types, validators, and language bindings from the declarations and
 schemas that own an API wherever they would otherwise repeat the same
 contract. Polish JSDoc prose with the same care as a hand-written page.
-Explain what callers need beyond the signature, such as preconditions,
-ownership, lifetime, effects, and failures. Link to the owning specification
-for protocol guarantees. Keep export inventories and copied signatures out of
-hand-written specs. Put caller obligations on service methods and public
-overload declarations.
+Keep export inventories and copied signatures out of hand-written specs.
 
-Explain the actor, event and evidence behind a value when its type leaves
-those unclear. A timestamp needs the event and clock it records. A signed
-decision needs a clear distinction between what its author asserts and what
-the signature proves. A notification needs to say whether it carries work or
-tells its subscriber to read saved work. Describe permissions by current
-authority, not by an object's origin or who used to control it.
+## Review comments by location
 
-Document implementation only when the explanation adds something a reader
-cannot obtain from clear code. Implementation comments explain what the code
-leaves unclear, such as a non-obvious invariant, in present tense.
+Put each fact where the reader needs it. Skip a comment when the code
+already answers the question and the checks allow it.
+
+| Location | Include |
+| --- | --- |
+| `@file` | State the file’s responsibility in one sentence. For an index, name the module’s role. For a test, name the behavior under test. |
+| Public type or schema | Explain the concept or invariant the type cannot express. |
+| Service method, function or public overload | State the caller’s obligations and observable effects, including failures and resource lifetime when relevant. |
+| Field or parameter | Explain meaning the type leaves unclear. For a timestamp, name the event and clock. For an optional field, explain omission. |
+| Private helper or inline comment | Explain the invariant a maintainer could accidentally break. |
+
+For example, `conversations.ts` records conversation changes and filters events
+for each participant. The visibility rule for blocked messages belongs on the
+event contract. Link to the owning specification for protocol guarantees.
+
+Distinguish what an author asserts from what a signature proves. Describe
+permissions by current authority. For a notification, say whether it carries
+work or tells the subscriber to read saved work.
+
+Read the code once with comments hidden. Assume the reader knows the README,
+has followed the parent and local `index.ts` files, and can inspect callers
+and callees. Restore only what the reader still needs from this module.
+Check generated Reference pages separately. Readers there see the signature
+without the implementation.
+
+Explain non-obvious invariants in the present tense.
 Bugfix rationale, investigation outcomes, failed approaches, and change
-history belong in issues, PR descriptions, and commit messages. Remove file tours,
-dependency inventories, and narration of control flow during simplification.
+history belong in issues, PR descriptions, and commit messages. Cut file tours,
+inventories and narration. Flag exceptions that contradict the contract
+instead of explaining them away.
 
 ## Compose for the reader
 
@@ -174,7 +189,10 @@ the paper's goals and the guarantees the implementation currently provides.
 
 - Name the actor and use an active verb: “`sharness` refuses an expired token.”
   Address readers as “you” when giving instructions.
-- State the behavior directly. Remove catalogues of rejected designs and
+- State the behavior directly. Replace “What the server needs” with the
+  requirement itself. In specifications, use MUST for requirements, SHOULD
+  for recommendations and MAY for permissions.
+- Remove catalogues of rejected designs and
   rhetorical contrasts such as “not X, not Y, but Z.” Retain a precise
   exclusion when it defines a security boundary or rejected input.
 - Remove stock transitions, self-praise, inflated claims, vague qualifiers,

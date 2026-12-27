@@ -1,9 +1,6 @@
-/**
- * @file The server: its norms, firewall, conversations and monitoring on one
- * database, and the adapters it serves over HTTP.
- */
+/** @file Configures and starts the services and adapters for one deployment. */
 import { FileSystem } from "@effect/platform";
-import { Config, Console, Effect, Fiber, Layer, Option, Order } from "effect";
+import { Config, Console, Effect, Layer, Option, Order } from "effect";
 import express, { type Express } from "express";
 import { basename, join, resolve } from "node:path";
 import type { EventRegistry } from "./events.js";
@@ -24,17 +21,19 @@ import {
   textRuleCheck,
 } from "./firewall.js";
 import {
+  Monitoring,
   monitoringConfig,
   monitoringEventSchemas,
-  startMonitoring,
+  monitoringLayer,
 } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
 import { databaseLayer, eventStoreLayer } from "./storage.js";
 
-/** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
+/** Each map pairs a filename without its extension with the file’s contents. */
 interface Directory {
   readonly norms: ReadonlyMap<string, string>;
   readonly signatures: ReadonlyMap<string, string>;
+  /** The deployer records the directory revision in `REVISION`. */
   readonly revision: string;
 }
 
@@ -56,27 +55,30 @@ const serverEnvironment = Config.all({
   /** The port to listen on. */
   SHARNESS_PORT: Config.port("SHARNESS_PORT"),
   /**
-   * The adapters to serve, separated by commas: `mcp`, `pap` and
-   * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
+   * List adapters separated by commas. Each reads its own variables.
+   * `pap-client-agents` requires `mcp`.
    */
   SHARNESS_ADAPTERS: Config.array(
     Config.literal("mcp", "pap", "pap-client-agents")(),
     "SHARNESS_ADAPTERS",
   ),
-  /** Optional. The directory of norms and signatures. */
+  /**
+   * Optional. The server reads `.lisp` files from `norms` and `.json` files
+   * from `signatures` in this directory.
+   */
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
 });
 
 /**
- * What every server reads.
+ * The server reads these settings before it starts any adapters.
  *
  * @category Server variables
  */
 type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 
-/** Validates if a configuration is correct. */
+/** With an explicit directory, validation skips listener settings. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
 ) {
@@ -91,34 +93,30 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
   };
 });
 
-/**
- * Starts the server and runs until the process is stopped. Fails with what to
- * fix if startup fails.
- */
+/** Runs until the process stops. */
 export const serve = Effect.fn("serve")(function* () {
   const config = yield* serverConfig;
   const { norms, decisions, monitoring } = yield* directoryConfig(
     config.directory,
   );
   const rule = yield* textRuleCheck(decisions);
-  const services = conversationsLayer(norms).pipe(
+  const services = Layer.mergeAll(
+    conversationsLayer(norms),
+    monitoringLayer(norms, monitoring),
+  ).pipe(
     Layer.provide(firewallLayer(norms, [rule])),
     Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
     Layer.provideMerge(databaseLayer),
   );
   const running = Effect.gen(function* () {
-    const fiber = monitoring && (yield* startMonitoring(norms, monitoring));
     yield* serveAdapters(config, normsSkill(norms));
-    // HTTP is served in the background, and monitoring keeps the process running.
-    return yield* fiber === undefined ? Effect.never : Fiber.join(fiber);
+    const { join } = yield* Monitoring;
+    return yield* join;
   });
   return yield* Effect.provide(Effect.scoped(running), services);
 });
 
-/**
- * Reads the server variables and the directory they name. Fails with what to
- * fix if a variable is missing or invalid or the directory cannot be read.
- */
+/** Reports missing or invalid server settings and unreadable configuration files. */
 const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
@@ -138,10 +136,8 @@ const serverConfig = Effect.gen(function* () {
   };
 }).pipe(Effect.withSpan("serverConfig"));
 
-/** What the server variables describe. */
 type ServerConfig = Effect.Effect.Success<typeof serverConfig>;
 
-/** The config a server reads from its directory. */
 const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
 ) {
@@ -155,11 +151,6 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
   return { norms, decisions, monitoring };
 });
 
-/**
- * Reads the text of each norm file in `norms` and each signature file in
- * `signatures` by its name, and the revision in `REVISION`, which whoever
- * deploys the directory writes.
- */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
   const reading = filesystem.readFileString(join(directory, "REVISION"));
@@ -177,11 +168,6 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   return contents;
 });
 
-/**
- * The text of each file with the extension directly inside the directory's
- * folder, by its name without the extension, in name order. Empty if there
- * is no such folder.
- */
 function readFiles(directory: string, name: string, extension: string) {
   const folder = join(directory, name);
   return Effect.gen(function* () {
@@ -206,11 +192,7 @@ function readFiles(directory: string, name: string, extension: string) {
   );
 }
 
-/**
- * Serves each adapter in `SHARNESS_ADAPTERS` on the server's host and port,
- * and logs where. Each adapter reads its own variables. The PAP routes are
- * answered before MCP's checks of the request's host and body.
- */
+// Mount PAP first so MCP’s host and body checks apply only to MCP requests.
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   { host, port, adapters, directory }: ServerConfig,
   skill: NormsSkill,

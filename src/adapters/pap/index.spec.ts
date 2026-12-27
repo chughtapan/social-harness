@@ -1,4 +1,4 @@
-/** @file What docs/adapters/pap.md says of messages and norm discovery, as a personal agent and the Server Agent observe it. */
+/** @file PAP messages and norm discovery from both agents' perspectives. */
 
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Schema } from "effect";
