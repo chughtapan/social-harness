@@ -132,7 +132,7 @@ that uses `POST /pap/messages`, which supplies its own.
 `}`
 </pre>
 
-A stored message, including one the firewall blocked.
+A message arrived, whether or not the firewall allows it.
 
 <div className="reference-member" id="conversationmessagereceivedevent-timestamp">
 
@@ -312,6 +312,6 @@ Unix milliseconds when the event occurred.
 
 `messageCursor`
 
-The cursor of the message, because adapters can reuse a message ID.
+The cursor of the delivered event, because adapters can reuse a message ID.
 
 </div>

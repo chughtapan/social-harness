@@ -60,7 +60,7 @@ const quickClock = Object.assign(Clock.make(), {
 /** The documentation leaves the wording to the signature. */
 const reason: unknown = expect.any(String);
 
-/** One submitted message and the firewall's result, as the store holds them. */
+/** A message event and, if allowed, its delivered event. */
 function checked(
   id: string,
   client: AgentCard,
@@ -94,7 +94,7 @@ const openStore = Effect.fn(function* () {
   return { sql, store };
 });
 
-/** Adds, before each conversation's first message, the event that starts it. */
+/** Adds the started event before each conversation's first message event. */
 function withStarts(
   batches: ReadonlyArray<ReturnType<typeof checked>>,
 ): ReadonlyArray<readonly BaseEvent[]> {

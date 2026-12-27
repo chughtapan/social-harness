@@ -174,7 +174,7 @@ interface ActiveInstance {
   /** The {@link clientKey} of its Client Agent. */
   readonly client: string;
   readonly norm: NormName;
-  /** When its last message arrived, and from which side. */
+  /** When its last message was delivered, and from which side. */
   readonly timestamp: number;
   readonly fromServer: boolean;
   isAbandoned: boolean;

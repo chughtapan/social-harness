@@ -254,12 +254,12 @@ interface ConversationReadEventsParams {
 interface ConversationState {
   /** The Client Agent that started the conversation. */
   readonly client?: AgentCard;
-  /** Whether the last allowed message is the Client Agent’s. */
+  /** Whether the last delivered message is the Client Agent’s. */
   readonly awaitingReply: boolean;
   readonly closed: boolean;
   /** The instance under way for each norm, by the norm's name. */
   readonly activeInstances: ReadonlyMap<string, Instance>;
-  /** The last event this state includes. */
+  /** The cursor of the last event this state includes. */
   readonly cursor?: Cursor;
 }
 

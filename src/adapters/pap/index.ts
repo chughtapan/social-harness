@@ -572,8 +572,7 @@ function requireVisibleCursor(
       conversationId,
       cursor: precedingCursor,
     });
-    const [event] = page.entries;
-    if (event?.cursor !== cursor) {
+    if (!page.entries.some((event) => event.cursor === cursor)) {
       return yield* invalidCursor();
     }
   });

@@ -61,8 +61,8 @@ const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
-/** A stored message, including one the firewall blocked. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations list it among the events an agent sees.
+/** A message arrived, whether or not the firewall allows it. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations append it.
 export const ConversationMessageReceivedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("conversation.message-received"),
@@ -71,7 +71,7 @@ export const ConversationMessageReceivedEvent = Schema.Struct({
   client: AgentCard,
 });
 /**
- * A stored message, including one the firewall blocked.
+ * A message arrived, whether or not the firewall allows it.
  *
  * @category Conversation events
  */
@@ -84,7 +84,7 @@ declare module "./events.js" {
   }
 }
 
-/** The largest number of entries in a page. */
+/** The largest number of events in a page. */
 export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
@@ -373,7 +373,7 @@ function subscribe<T extends keyof EventTypes>(
   return Stream.unwrapScoped(subscribing);
 }
 
-/** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
+/** The message event that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
 function messageEventOf(db: Database) {
   const named = alias(events, "named");
   return db

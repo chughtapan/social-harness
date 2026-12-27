@@ -13,7 +13,7 @@ export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("monitoring.type-inference-run"),
   msgId: MsgId,
-  /** The cursor of the message, because adapters can reuse a message ID. */
+  /** The cursor of the delivered event, because adapters can reuse a message ID. */
   messageCursor: Schema.String,
   messageTypes: Schema.Array(MessageTypeRef),
 });
@@ -105,7 +105,7 @@ const readConversation = Effect.fnUntraced(function* (
   }
 });
 
-/** Asks which types a stored `say` has, and stores them in one event. */
+/** Asks which types a delivered `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   { provider, norms, minimumProbability }: TypeInference,
