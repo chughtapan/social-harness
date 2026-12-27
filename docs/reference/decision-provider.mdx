@@ -4,98 +4,101 @@ title: Decision provider
 
 ## Questions and answers
 
-### `DecisionProvider`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">DecisionProvider</span>` {`
-`  `[`answer`](#decisionprovider-answer)`<Q extends Record<string, `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`>>(input: {`
-`     state: Record<string,  `[`JsonValue`](/reference/decision-provider#jsonvalue)`>;`
-`    questions: Q;`
-`   }): Effect.Effect<{ [K in keyof Q]:  `[`Answer`](/reference/decision-provider#answer)`<Q[K]> }, `[`DecisionProviderError`](/reference/decision-provider#decisionprovidererror)`>;`
-`}`
-</pre>
+### DecisionProvider
 
 The provider answers multiple-choice questions about the data in `state`.
 
-<div className="reference-member" id="decisionprovider-answer">
+#### Methods
 
-`answer`
+##### answer()
+
+> **answer**&lt;`Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](#choicequestion)&lt;`string`&gt;&gt;&gt;(`input`: \{ `state`: `Record`&lt;`string`, [`JsonValue`](#jsonvalue)&gt;; `questions`: `Q`; \}): `Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](#decisionprovidererror)&gt;
 
 Returns each question’s answer under the question’s name.
 
-</div>
+###### Type Parameters
 
-### `ChoiceQuestion`
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-q"></a> `Q` *extends* `Record`&lt;`string`, [`ChoiceQuestion`](#choicequestion)&lt;`string`&gt;&gt; |
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ChoiceQuestion</span>`<Key extends string = string> {`
-`  readonly type: "choice";`
-`  readonly instructions: string;`
-`   readonly  `[`options`](#choicequestion-options)`: Record<Key, string>;`
-`}`
-</pre>
+###### Parameters
 
-<div className="reference-member" id="choicequestion-options">
+| Parameter | Type |
+| ------ | ------ |
+| `input` | \{ `state`: `Record`&lt;`string`, [`JsonValue`](#jsonvalue)&gt;; `questions`: `Q`; \} |
+| `input.state` | `Record`&lt;`string`, [`JsonValue`](#jsonvalue)&gt; |
+| `input.questions` | `Q` |
 
-`options`
+###### Returns
 
-Maps each option’s key to its text.
+`Effect.Effect`&lt;`{ [K in keyof Q]: Answer<Q[K]> }`, [`DecisionProviderError`](#decisionprovidererror)&gt;
 
-</div>
+***
 
-### `Answer`
+### ChoiceQuestion
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">Answer</span>`<Q extends `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`> =`
-`   Q extends  `[`ChoiceQuestion`](/reference/decision-provider#choicequestion)`<infer Key> ? `[`ChoiceAnswer`](/reference/decision-provider#choiceanswer)`<Key> : never;`
-</pre>
+#### Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-key"></a> `Key` *extends* `string` | `string` |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-type"></a> `type` | `"choice"` | - |
+| <a id="property-instructions"></a> `instructions` | `string` | - |
+| <a id="property-options"></a> `options` | `Record`&lt;`Key`, `string`&gt; | Maps each option’s key to its text. |
+
+***
+
+### Answer
+
+> **Answer**&lt;`Q` *extends* [`ChoiceQuestion`](#choicequestion)&gt; = `Q` *extends* [`ChoiceQuestion`](#choicequestion)&lt;infer Key&gt; ? [`ChoiceAnswer`](#choiceanswer)&lt;`Key`&gt; : `never`
 
 Each answer uses the option keys from its question.
 
-### `ChoiceAnswer`
+#### Type Parameters
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ChoiceAnswer</span>`<Key extends string = string> {`
-`   readonly  `[`value`](#choiceanswer-value)`: Key;`
-`   readonly  `[`probabilities`](#choiceanswer-probabilities)`: Record<Key, number>;`
-`}`
-</pre>
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-q-1"></a> `Q` *extends* [`ChoiceQuestion`](#choicequestion) |
 
-<div className="reference-member" id="choiceanswer-value">
+***
 
-`value`
+### ChoiceAnswer
 
-The key of the chosen option.
+#### Type Parameters
 
-</div>
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-key-1"></a> `Key` *extends* `string` | `string` |
 
-<div className="reference-member" id="choiceanswer-probabilities">
+#### Properties
 
-`probabilities`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-value"></a> `value` | `Key` | The key of the chosen option. |
+| <a id="property-probabilities"></a> `probabilities` | `Record`&lt;`Key`, `number`&gt; | Maps each option’s key to its probability. |
 
-Maps each option’s key to its probability.
+***
 
-</div>
+### JsonValue
 
-### `JsonValue`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">JsonValue</span>` =`
-`  | string`
-`  | number`
-`  | boolean`
-`   | readonly  `[`JsonValue`](/reference/decision-provider#jsonvalue)`[]`
-`   | { readonly [name: string]:  `[`JsonValue`](/reference/decision-provider#jsonvalue)` };`
-</pre>
+> **JsonValue** = `string` \| `number` \| `boolean` \| readonly [`JsonValue`](#jsonvalue)[] \| \{\[`name`: `string`\]: [`JsonValue`](#jsonvalue); \}
 
 The provider uses this data as the shared context for all questions.
 
-### `DecisionProviderError`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">class</span> <span className="reference-name">DecisionProviderError</span>` extends Data.TaggedError(`
-`  "DecisionProviderError",`
-`)<{ readonly transient: boolean }> {}`
-</pre>
+### DecisionProviderError
 
 The provider gave no usable answer. When `transient` is true, a retry may succeed.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-transient"></a> `transient` | `boolean` |

@@ -4,38 +4,38 @@ title: Identity
 
 ## Agent identity
 
-### `ClientId`
+### ClientId
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ClientId</span>` = string & Brand<"ClientId">;`
-</pre>
+> **ClientId** = `string` & `Brand`&lt;`"ClientId"`&gt;
 
 The application the Client Agent uses.
 
-### `UserId`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">UserId</span>` = string & Brand<"UserId">;`
-</pre>
+### UserId
+
+> **UserId** = `string` & `Brand`&lt;`"UserId"`&gt;
 
 Identifies a user of the application.
 
-### `AgentId`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">AgentId</span>` = string & Brand<"AgentId">;`
-</pre>
+### AgentId
+
+> **AgentId** = `string` & `Brand`&lt;`"AgentId"`&gt;
 
 Distinguishes agents acting for the same user.
 
-### `AgentCard`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">AgentCard</span>` {`
-`   readonly clientId:  `[`ClientId`](/reference/identity#clientid)`;`
-`   readonly userId:  `[`UserId`](/reference/identity#userid)`;`
-`  readonly agentId?: (`[`AgentId`](/reference/identity#agentid)`) | undefined;`
-`}`
-</pre>
+### AgentCard
 
 The IDs together identify one Client Agent.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-clientid"></a> `clientId` | [`ClientId`](#clientid) |
+| <a id="property-userid"></a> `userId` | [`UserId`](#userid) |
+| <a id="property-agentid"></a> `agentId?` | [`AgentId`](#agentid) |

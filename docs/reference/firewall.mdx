@@ -4,103 +4,99 @@ title: Firewall
 
 ## Firewall rules
 
-### `FirewallRule`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallRule</span>` {`
-`  `[`check`](#firewallrule-check)`(`
-`     message:  `[`ParsedMessage`](/reference/norms#parsedmessage)`,`
-`     ctx:  `[`FirewallCtx`](/reference/firewall#firewallctx)`,`
-`  ): Effect.Effect<`[`FirewallResult`](/reference/firewall#firewallresult)`, unknown>;`
-`}`
-</pre>
+### FirewallRule
 
 The firewall runs its rules in order until one blocks.
 
-<div className="reference-member" id="firewallrule-check">
+#### Methods
 
-`check`
+##### check()
+
+> **check**(`message`: [`ParsedMessage`](norms.mdx#parsedmessage), `ctx`: [`FirewallCtx`](#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
-</div>
+###### Parameters
 
-### `FirewallEvent`
+| Parameter | Type |
+| ------ | ------ |
+| `message` | [`ParsedMessage`](norms.mdx#parsedmessage) |
+| `ctx` | [`FirewallCtx`](#firewallctx) |
 
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FirewallEvent</span>`  =  `[`FirewallAllowedEvent`](/reference/events#firewallallowedevent)`  |  `[`FirewallBlockedEvent`](/reference/events#firewallblockedevent)`;`
-</pre>
+###### Returns
 
-### `Firewall`
+`Effect.Effect`&lt;[`FirewallResult`](#firewallresult), `unknown`&gt;
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">Firewall</span>` {`
-`   readonly  `[`check`](#firewall-check)`: (`
-`     messageEvent:  `[`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent)`,`
-`     activeInstances: ReadonlyMap<string,  `[`Instance`](/reference/norms#instance)`>,`
-`  ) => Effect.Effect<`[`FirewallEvent`](/reference/firewall#firewallevent)`, unknown>;`
-`}`
-</pre>
+***
+
+### FirewallEvent
+
+> **FirewallEvent** = [`FirewallAllowedEvent`](events.mdx#firewallallowedevent) \| [`FirewallBlockedEvent`](events.mdx#firewallblockedevent)
+
+***
+
+### Firewall
 
 Checks each message that arrives.
 
-<div className="reference-member" id="firewall-check">
+#### Methods
 
-`check`
+##### check()
+
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](events.mdx#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](norms.mdx#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](#firewallevent), `unknown`&gt;
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
-</div>
+###### Parameters
 
-### `FirewallCtx`
+| Parameter | Type |
+| ------ | ------ |
+| `messageEvent` | [`ConversationMessageReceivedEvent`](events.mdx#conversationmessagereceivedevent) |
+| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](norms.mdx#instance)&gt; |
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallCtx</span>` {`
-`   readonly client:  `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`instance`](#firewallctx-instance)`?: `[`Instance`](/reference/norms#instance)`;`
-`   readonly  `[`activeInstances`](#firewallctx-activeinstances)`: readonly `[`Instance`](/reference/norms#instance)`[];`
-`}`
-</pre>
+###### Returns
+
+`Effect.Effect`&lt;[`FirewallEvent`](#firewallevent), `unknown`&gt;
+
+***
+
+### FirewallCtx
 
 Rules see the conversation’s active instances before this message takes effect.
 
-<div className="reference-member" id="firewallctx-instance">
+#### Properties
 
-`instance`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-client"></a> `client` | [`AgentCard`](identity.mdx#agentcard) | - |
+| <a id="property-instance"></a> `instance?` | [`Instance`](norms.mdx#instance) | The active instance of the message’s norm, if there is one. |
+| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](norms.mdx#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
 
-The active instance of the message’s norm, if there is one.
+***
 
-</div>
+### FirewallResult
 
-<div className="reference-member" id="firewallctx-activeinstances">
-
-`activeInstances`
-
-Lists all active instances in the conversation, including `instance` when present.
-
-</div>
-
-### `FirewallResult`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">FirewallResult</span>`  =  `[`FirewallAllowedResult`](/reference/firewall#firewallallowedresult)`  |  `[`FirewallBlockedResult`](/reference/firewall#firewallblockedresult)`;`
-</pre>
+> **FirewallResult** = [`FirewallAllowedResult`](#firewallallowedresult) \| [`FirewallBlockedResult`](#firewallblockedresult)
 
 A completed check either permits delivery or explains what the sender can correct.
 
-### `FirewallAllowedResult`
+***
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedResult</span>` {`
-`  readonly type: "allowed";`
-`}`
-</pre>
+### FirewallAllowedResult
 
-### `FirewallBlockedResult`
+#### Properties
 
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedResult</span>` {`
-`  readonly type: "blocked";`
-`  readonly feedback: readonly string[];`
-`}`
-</pre>
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type"></a> `type` | `"allowed"` |
+
+***
+
+### FirewallBlockedResult
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-1"></a> `type` | `"blocked"` |
+| <a id="property-feedback"></a> `feedback` | readonly `string`[] |

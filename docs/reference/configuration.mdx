@@ -4,306 +4,136 @@ title: Configuration
 
 ## Server variables
 
-### `ServerVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">ServerVariables</span>` {`
-`   readonly  `[`SHARNESS_HOST`](#servervariables-sharness_host)`: string;`
-`   readonly  `[`SHARNESS_PORT`](#servervariables-sharness_port)`: number;`
-`   readonly  `[`SHARNESS_ADAPTERS`](#servervariables-sharness_adapters)`: ("mcp" | "pap" | "pap-client-agents")[];`
-`   readonly  `[`SHARNESS_DIRECTORY`](#servervariables-sharness_directory)`: string | undefined;`
-`}`
-</pre>
+### ServerVariables
 
 The server reads these settings before it starts any adapters.
 
-<div className="reference-member" id="servervariables-sharness_host">
+#### Properties
 
-`SHARNESS_HOST`
-
-The address to listen on.
-
-</div>
-
-<div className="reference-member" id="servervariables-sharness_port">
-
-`SHARNESS_PORT`
-
-The port to listen on.
-
-</div>
-
-<div className="reference-member" id="servervariables-sharness_adapters">
-
-`SHARNESS_ADAPTERS`
-
-List adapters separated by commas. Each reads its own variables.
-`pap-client-agents` requires `mcp`.
-
-</div>
-
-<div className="reference-member" id="servervariables-sharness_directory">
-
-`SHARNESS_DIRECTORY`
-
-Optional. The server reads `.lisp` files from `norms` and `.json` files
-from `signatures` in this directory.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_host"></a> `SHARNESS_HOST` | `string` | The address to listen on. |
+| <a id="property-sharness_port"></a> `SHARNESS_PORT` | `number` | The port to listen on. |
+| <a id="property-sharness_adapters"></a> `SHARNESS_ADAPTERS` | (`"mcp"` \| `"pap"` \| `"pap-client-agents"`)[] | List adapters separated by commas. Each reads its own variables. `pap-client-agents` requires `mcp`. |
+| <a id="property-sharness_directory"></a> `SHARNESS_DIRECTORY` | `undefined` \| `string` | Optional. The server reads `.lisp` files from `norms` and `.json` files from `signatures` in this directory. |
 
 ## Database variables
 
-### `DatabaseVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">DatabaseVariables</span>` {`
-`   readonly  `[`SHARNESS_DATABASE_URL`](#databasevariables-sharness_database_url)`: Redacted<string>;`
-`}`
-</pre>
+### DatabaseVariables
 
 The server stores events in PostgreSQL.
 
-<div className="reference-member" id="databasevariables-sharness_database_url">
+#### Properties
 
-`SHARNESS_DATABASE_URL`
-
-A PostgreSQL connection URL (`postgres://user:password@host:5432/database`).
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_database_url"></a> `SHARNESS_DATABASE_URL` | `Redacted`&lt;`string`&gt; | A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). |
 
 ## Norm variables
 
-### `NormVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">NormVariables</span>` {`
-`   readonly  `[`SHARNESS_PLAIN_TEXT`](#normvariables-sharness_plain_text)`: boolean;`
-`}`
-</pre>
+### NormVariables
 
 A deployment can disable the built-in `message` norm.
 
-<div className="reference-member" id="normvariables-sharness_plain_text">
+#### Properties
 
-`SHARNESS_PLAIN_TEXT`
-
-Enables the built-in `message` norm by default.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_plain_text"></a> `SHARNESS_PLAIN_TEXT` | `boolean` | Enables the built-in `message` norm by default. |
 
 ## Monitoring variables
 
-### `MonitoringVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringVariables</span>` {`
-`   readonly  `[`SHARNESS_INFER_MESSAGE_TYPES`](#monitoringvariables-sharness_infer_message_types)`: boolean;`
-`}`
-</pre>
+### MonitoringVariables
 
 A deployment can enable type inference for plain text.
 
-<div className="reference-member" id="monitoringvariables-sharness_infer_message_types">
+#### Properties
 
-`SHARNESS_INFER_MESSAGE_TYPES`
-
-Infer message types for `say` messages. Defaults to false.
-Enabling inference requires a decision provider even without signatures.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_infer_message_types"></a> `SHARNESS_INFER_MESSAGE_TYPES` | `boolean` | Infer message types for `say` messages. Defaults to false. Enabling inference requires a decision provider even without signatures. |
 
 ## MCP variables
 
-### `McpVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">McpVariables</span>` {`
-`   readonly  `[`SHARNESS_MCP_SERVER_AGENT_SUBJECT`](#mcpvariables-sharness_mcp_server_agent_subject)`: string;`
-`}`
-</pre>
+### McpVariables
 
 Configure the Server Agent's subject and one authentication method.
 
-<div className="reference-member" id="mcpvariables-sharness_mcp_server_agent_subject">
+#### Properties
 
-`SHARNESS_MCP_SERVER_AGENT_SUBJECT`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_mcp_server_agent_subject"></a> `SHARNESS_MCP_SERVER_AGENT_SUBJECT` | `string` | The subject of the Server Agent's access token. Every other subject is a Client Agent's user. |
 
-The subject of the Server Agent's access token. Every other subject is a Client Agent's user.
+***
 
-</div>
-
-### `McpLocalVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">McpLocalVariables</span>` {`
-`   readonly  `[`SHARNESS_MCP_LOCAL_TOKENS`](#mcplocalvariables-sharness_mcp_local_tokens)`: Redacted<string>;`
-`}`
-</pre>
+### McpLocalVariables
 
 Tokens from the environment, for a local experiment. The host is
 `127.0.0.1` or `::1`, and the tokens expire one hour after startup. With
 `SHARNESS_MCP_LOCAL_TOKENS` set, the adapter ignores the OAuth variables.
 
-<div className="reference-member" id="mcplocalvariables-sharness_mcp_local_tokens">
+#### Properties
 
-`SHARNESS_MCP_LOCAL_TOKENS`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_mcp_local_tokens"></a> `SHARNESS_MCP_LOCAL_TOKENS` | `Redacted`&lt;`string`&gt; | Each subject and its bearer token, as `subject=token` pairs separated by commas. It includes the Server Agent's subject. Each token is nonempty and distinct. |
 
-Each subject and its bearer token, as `subject=token` pairs separated by
-commas. It includes the Server Agent's subject. Each token is nonempty
-and distinct.
+***
 
-</div>
-
-### `McpOAuthVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">McpOAuthVariables</span>` {`
-`   readonly  `[`SHARNESS_MCP_OAUTH_ISSUER`](#mcpoauthvariables-sharness_mcp_oauth_issuer)`: string;`
-`   readonly  `[`SHARNESS_MCP_OAUTH_RESOURCE`](#mcpoauthvariables-sharness_mcp_oauth_resource)`: URL;`
-`   readonly  `[`SHARNESS_MCP_OAUTH_SCOPE`](#mcpoauthvariables-sharness_mcp_oauth_scope)`: string;`
-`}`
-</pre>
+### McpOAuthVariables
 
 Access tokens the issuer signed with RS256 for the resource, with the
 claims `sub`, `client_id` and `agent_id`.
 
-<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_issuer">
+#### Properties
 
-`SHARNESS_MCP_OAUTH_ISSUER`
-
-The OAuth issuer's URL.
-
-</div>
-
-<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_resource">
-
-`SHARNESS_MCP_OAUTH_RESOURCE`
-
-The URL of the server's `/mcp` endpoint.
-
-</div>
-
-<div className="reference-member" id="mcpoauthvariables-sharness_mcp_oauth_scope">
-
-`SHARNESS_MCP_OAUTH_SCOPE`
-
-The scope an access token must carry.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_mcp_oauth_issuer"></a> `SHARNESS_MCP_OAUTH_ISSUER` | `string` | The OAuth issuer's URL. |
+| <a id="property-sharness_mcp_oauth_resource"></a> `SHARNESS_MCP_OAUTH_RESOURCE` | `URL` | The URL of the server's `/mcp` endpoint. |
+| <a id="property-sharness_mcp_oauth_scope"></a> `SHARNESS_MCP_OAUTH_SCOPE` | `string` | The scope an access token must carry. |
 
 ## PAP variables
 
-### `PapClientAgentsVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">PapClientAgentsVariables</span>` {`
-`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_URL`](#papclientagentsvariables-sharness_pap_client_agents_url)`: URL;`
-`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER`](#papclientagentsvariables-sharness_pap_client_agents_identifier)`: string;`
-`   readonly  `[`SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS`](#papclientagentsvariables-sharness_pap_client_agents_allow_local_agents)`: boolean;`
-`}`
-</pre>
+### PapClientAgentsVariables
 
 The `pap-client-agents` adapter serves PAP endpoints for Client Agents
 while the Server Agent uses MCP.
 
-<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_url">
+#### Properties
 
-`SHARNESS_PAP_CLIENT_AGENTS_URL`
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_pap_client_agents_url"></a> `SHARNESS_PAP_CLIENT_AGENTS_URL` | `URL` | The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. |
+| <a id="property-sharness_pap_client_agents_identifier"></a> `SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER` | `string` | The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
+| <a id="property-sharness_pap_client_agents_allow_local_agents"></a> `SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS` | `boolean` | Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. |
 
-The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`.
+***
 
-</div>
-
-<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_identifier">
-
-`SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER`
-
-The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain.
-
-</div>
-
-<div className="reference-member" id="papclientagentsvariables-sharness_pap_client_agents_allow_local_agents">
-
-`SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS`
-
-Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS.
-
-</div>
-
-### `PapVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">PapVariables</span>` {`
-`   readonly  `[`SHARNESS_PAP_API_KEY`](#papvariables-sharness_pap_api_key)`: Redacted<string>;`
-`}`
-</pre>
+### PapVariables
 
 The `pap` adapter serves `POST /pap/messages` for an existing PAP server.
 
-<div className="reference-member" id="papvariables-sharness_pap_api_key">
+#### Properties
 
-`SHARNESS_PAP_API_KEY`
-
-The key the PAP server presents as a bearer token.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | The key the PAP server presents as a bearer token. |
 
 ## Decision provider variables
 
-### `DecisionProviderVariables`
-
-<pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">DecisionProviderVariables</span>` {`
-`   readonly  `[`SHARNESS_DECISION_PROVIDER_MODEL`](#decisionprovidervariables-sharness_decision_provider_model)`: string;`
-`   readonly  `[`SHARNESS_DECISION_PROVIDER_KEY`](#decisionprovidervariables-sharness_decision_provider_key)`: Redacted<string>;`
-`   readonly  `[`SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`](#decisionprovidervariables-sharness_decision_provider_minimum_probability)`: number;`
-`   readonly  `[`SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`](#decisionprovidervariables-sharness_decision_provider_timeout_milliseconds)`: number;`
-`   readonly  `[`SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`](#decisionprovidervariables-sharness_decision_provider_maximum_concurrent_checks)`: number;`
-`}`
-</pre>
+### DecisionProviderVariables
 
 Without a provider, the default firewall blocks messages that include
 a described string, list or record field.
 
-<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_model">
+#### Properties
 
-`SHARNESS_DECISION_PROVIDER_MODEL`
-
-Set the model to enable Jev. Omit it to ignore the other provider settings.
-
-</div>
-
-<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_key">
-
-`SHARNESS_DECISION_PROVIDER_KEY`
-
-The provider's API key.
-
-</div>
-
-<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_minimum_probability">
-
-`SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY`
-
-Choose a threshold from 0.5 to 1. The firewall blocks the message if the
-probability of any chosen option falls below it. The default is 0.8.
-
-</div>
-
-<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_timeout_milliseconds">
-
-`SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`
-
-The timeout covers one batch of questions, including retries. Time spent
-waiting for a firewall concurrency slot does not count. Set a positive
-integer in milliseconds. The default is 15000.
-
-</div>
-
-<div className="reference-member" id="decisionprovidervariables-sharness_decision_provider_maximum_concurrent_checks">
-
-`SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS`
-
-Limit concurrent checks to an integer from 1 to 32. The default is 4.
-
-</div>
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_decision_provider_model"></a> `SHARNESS_DECISION_PROVIDER_MODEL` | `string` | Set the model to enable Jev. Omit it to ignore the other provider settings. |
+| <a id="property-sharness_decision_provider_key"></a> `SHARNESS_DECISION_PROVIDER_KEY` | `Redacted`&lt;`string`&gt; | The provider's API key. |
+| <a id="property-sharness_decision_provider_minimum_probability"></a> `SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY` | `number` | Choose a threshold from 0.5 to 1. The firewall blocks the message if the probability of any chosen option falls below it. The default is 0.8. |
+| <a id="property-sharness_decision_provider_timeout_milliseconds"></a> `SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS` | `number` | The timeout covers one batch of questions, including retries. Time spent waiting for a firewall concurrency slot does not count. Set a positive integer in milliseconds. The default is 15000. |
+| <a id="property-sharness_decision_provider_maximum_concurrent_checks"></a> `SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS` | `number` | Limit concurrent checks to an integer from 1 to 32. The default is 4. |

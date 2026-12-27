@@ -14,7 +14,7 @@ read_when:
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../reference/messages.mdx#message-fields), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
+In [`Message.fields`](../reference/messages.mdx#property-fields), `norm` MUST match the `name` of one of the server’s norms and `type` MUST match the `name` of one of its `messageTypes`.
 
 ## Message types
 
