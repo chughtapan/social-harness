@@ -14,7 +14,7 @@ read_when:
 | `description` | Describes the exchange and when agents use it. |
 | `messageTypes` | The norm’s message types. |
 
-In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match the `name` of one of its `messageTypes`.
+In [`Message.fields`](../architecture.md#messages), `norm` MUST match the published norm’s `name` and `type` MUST match the `name` of one of its `messageTypes`, [except in the firewall’s replies](#built-in-message-norm).
 
 ## Message types
 
@@ -108,6 +108,10 @@ A condition MAY compare a `field` of the message, the value of a `fact`, and the
   ]
 }
 ```
+
+Social Harness MAY accept free text from either agent only when the server publishes this norm. The adapter supplies `norm` and `type` on the sender’s behalf, putting the text in the `text` field of a `say` message.
+
+When the firewall blocks a message from the Client Agent, Social Harness replies to the Client Agent with a `say` message, even if the server does not publish this norm.
 
 ## Example of a booking norm
 
