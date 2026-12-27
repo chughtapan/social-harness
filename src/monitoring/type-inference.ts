@@ -8,7 +8,7 @@ import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 
 /** The message types monitoring inferred for one `say`. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
 export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("monitoring.type-inference-run"),
@@ -114,6 +114,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   }: StoredEvent<"conversation.message-delivered">,
   events: ConversationEvents,
 ) {
+  const store = yield* EventStore;
   const sender = senderRole(message);
   let messageTypes = messageTypesOf(norms, sender);
   if (messageTypes.length > 0) {
@@ -159,7 +160,6 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
     messageCursor: cursor,
     messageTypes,
   });
-  const store = yield* EventStore;
   yield* store.append([inferred]);
   return messageTypes;
 });

@@ -198,29 +198,29 @@ export const databaseLayer = PgClient.layerConfig(
   ),
 );
 
-/** The event store on the database, which gets the store's table if it lacks it. */
+/** The event store on the database. */
 export function eventStoreLayer(registry: EventRegistry) {
-  const creating = Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    const db = yield* PgDrizzle.make();
-    yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
-    const appended = yield* PubSub.sliding<undefined>(1);
-    const context = { sql, db, registry, appended };
-
-    const store: EventStore = {
-      append: (events) => append(context, events),
-      readPage: ({ filter, cursor = START_CURSOR }) =>
-        readPage(context, filter, cursor),
-      subscribe: (params) => subscribe(context, params),
-      lastCursor: lastCursor(db),
-    };
-    return store;
-  });
-  return Layer.effect(
-    EventStore,
-    Effect.withSpan(creating, "createEventStore"),
-  );
+  return Layer.effect(EventStore, createEventStore(registry));
 }
+
+const createEventStore = Effect.fn("createEventStore")(function* (
+  registry: EventRegistry,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const db = yield* PgDrizzle.make();
+  yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
+  const appended = yield* PubSub.sliding<undefined>(1);
+  const context = { sql, db, registry, appended };
+
+  const store: EventStore = {
+    append: (events) => append(context, events),
+    readPage: ({ filter, cursor = START_CURSOR }) =>
+      readPage(context, filter, cursor),
+    subscribe: (params) => subscribe(context, params),
+    lastCursor: lastCursor(db),
+  };
+  return store;
+});
 
 /**
  * Which events a read or a subscription returns: those of the event types it

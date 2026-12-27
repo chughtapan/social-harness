@@ -19,7 +19,7 @@ import {
   Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import { BaseEvent, type EventRegistry } from "./events.js";
+import { BaseEvent } from "./events.js";
 import { Firewall } from "./firewall.js";
 import { AgentCard } from "./identity.js";
 import {
@@ -176,45 +176,45 @@ export const conversationEventSchemas = {
     ConversationMessageDeliveredEvent,
   ),
   "conversation.closed": Schema.typeSchema(ConversationClosedEvent),
-} satisfies Partial<EventRegistry>;
+};
 
-/** The conversation operations on the event store, with the firewall checking each message. */
+/** The conversation operations of a server with these norms. */
 export function conversationsLayer(norms: readonly Norm[]) {
-  const creating = Effect.gen(function* () {
-    const store = yield* EventStore;
-    const firewall = yield* Firewall;
-    const cache = yield* Cache.make<ConversationId, ConversationState>({
-      capacity: 1000,
-      timeToLive: Duration.infinity,
-      // Unused: a load must not store an unknown conversation.
-      lookup: () => Effect.succeed(EMPTY_CONVERSATION),
-    });
-    const locks: ConversationLocks = yield* RcMap.make({
-      lookup: () => Effect.makeSemaphore(1),
-    });
-    const context: ConversationsContext = {
-      store,
-      norms,
-      firewall,
-      cache,
-      locks,
-    };
-    const conversations: Conversations = {
-      send: (id, message) =>
-        withConversationLock(locks, id, send(context, id, message)),
-      close: (id, participant) =>
-        withConversationLock(locks, id, close(context, id, participant)),
-      readEvents: (reader, params) => readEvents(store, reader, params),
-      lastCursor: store.lastCursor,
-      state: (id) => loadConversation(context, id),
-    };
-    return conversations;
-  });
-  return Layer.scoped(
-    Conversations,
-    Effect.withSpan(creating, "createConversations"),
-  );
+  return Layer.scoped(Conversations, createConversations(norms));
 }
+
+const createConversations = Effect.fn("createConversations")(function* (
+  norms: readonly Norm[],
+) {
+  const store = yield* EventStore;
+  const firewall = yield* Firewall;
+  const cache = yield* Cache.make<ConversationId, ConversationState>({
+    capacity: 1000,
+    timeToLive: Duration.infinity,
+    // Unused: a load must not store an unknown conversation.
+    lookup: () => Effect.succeed(EMPTY_CONVERSATION),
+  });
+  const locks: ConversationLocks = yield* RcMap.make({
+    lookup: () => Effect.makeSemaphore(1),
+  });
+  const context: ConversationsContext = {
+    store,
+    norms,
+    firewall,
+    cache,
+    locks,
+  };
+  const conversations: Conversations = {
+    send: (id, message) =>
+      withConversationLock(locks, id, send(context, id, message)),
+    close: (id, participant) =>
+      withConversationLock(locks, id, close(context, id, participant)),
+    readEvents: (reader, params) => readEvents(store, reader, params),
+    lastCursor: store.lastCursor,
+    state: (id) => loadConversation(context, id),
+  };
+  return conversations;
+});
 
 /** @category Conversation operations */
 type SendResult = SendAllowedResult | SendBlockedResult;

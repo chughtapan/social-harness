@@ -19,7 +19,6 @@ import {
   Stream,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { EventRegistry } from "../events.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
@@ -71,7 +70,7 @@ export const monitoringEventSchemas = {
   "monitoring.type-inference-run": Schema.typeSchema(
     MonitoringTypeInferenceRunEvent,
   ),
-} satisfies Partial<EventRegistry>;
+};
 
 /** What monitoring runs. */
 export interface MonitoringConfig {

@@ -21,10 +21,7 @@ export type BaseEvent = typeof BaseEvent.Type;
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Components fill it.
 export interface EventTypes {}
 
-/**
- * The schema of each event type. A component exports the schemas of its
- * events, and the event store decodes each event it returns with them.
- */
+/** The schema of each event type. */
 export type EventRegistry = {
   readonly [T in keyof EventTypes]: Schema.Schema<EventTypes[T]>;
 };

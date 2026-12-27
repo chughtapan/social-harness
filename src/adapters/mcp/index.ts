@@ -135,11 +135,11 @@ const CONVERSATION_ERRORS = {
  * The application that serves MCP at `/mcp` behind the configured verifier,
  * and serves issuer metadata when available.
  */
-export const mcpApp = Effect.fn("mcpApp")(function* ({
-  host,
-  port,
-  skill,
-}: McpAppConfig) {
+export const mcpApp = Effect.fn("mcpApp")(function* (
+  host: string,
+  port: number,
+  skill: NormsSkill,
+) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
@@ -161,38 +161,25 @@ export const mcpApp = Effect.fn("mcpApp")(function* ({
   return app;
 });
 
-/** What serving MCP takes from the server's configuration. */
-interface McpAppConfig {
-  readonly host: string;
-  readonly port: number;
-  readonly skill: NormsSkill;
-}
-
-/** The handler that answers MCP requests. */
-type McpHandler = ReturnType<typeof createMcpHandler>;
-
 /** Identify each caller from the verified connection. The two agents use the same tools. */
-export const mcpHandler: (
+export const mcpHandler = Effect.fn("mcpHandler")(function* (
   serverAgent: ServerAgent,
   skill: NormsSkill,
-) => Effect.Effect<McpHandler, string, Conversations> = Effect.fn("mcpHandler")(
-  function* (serverAgent, skill) {
-    const conversations = yield* Conversations;
-    const runtime = yield* Effect.runtime();
-    const run = Runtime.runPromise(runtime);
-    const skills = yield* loadSkillCatalog(skill.text);
-    const events = conversationEvents(conversations, serverAgent, run);
-    return createMcpHandler(({ authInfo }) => {
-      const mcp = new McpServer(
-        { name: "sharness", version: packageJson.version },
-        { extensions: [events, skills], instructions: INSTRUCTIONS },
-      );
-      const caller = callerOf(serverAgent, authInfo);
-      registerTools({ mcp, conversations, run, caller, skillText: skill.text });
-      return mcp;
-    });
-  },
-);
+) {
+  const runtime = yield* Effect.runtime<Conversations>();
+  const run = Runtime.runPromise(runtime);
+  const skills = yield* loadSkillCatalog(skill.text);
+  const events = conversationEvents(serverAgent, run);
+  return createMcpHandler(({ authInfo }) => {
+    const mcp = new McpServer(
+      { name: "sharness", version: packageJson.version },
+      { extensions: [events, skills], instructions: INSTRUCTIONS },
+    );
+    const caller = callerOf(serverAgent, authInfo);
+    registerTools({ mcp, run, caller, skillText: skill.text });
+    return mcp;
+  });
+});
 
 /** The issuer and subject that identify the Server Agent's connections. */
 interface ServerAgent {
@@ -211,11 +198,7 @@ function loadSkillCatalog(skillText: string) {
 }
 
 /** The event subscriptions, shared by every connection. */
-function conversationEvents(
-  conversations: Conversations,
-  serverAgent: ServerAgent,
-  run: RunPromise,
-) {
+function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
   const events = new EventsExtension({
     getPrincipal: ({ http }) => {
       const caller = callerOf(serverAgent, http?.authInfo);
@@ -231,7 +214,6 @@ function conversationEvents(
     payloadSchema: standardSchema(ConversationEvent),
     check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
       const checking = checkSubscription(
-        conversations,
         principal,
         cursor,
         maxEvents ?? PAGE_SIZE,
@@ -243,7 +225,7 @@ function conversationEvents(
   return events;
 }
 
-type RunPromise = ReturnType<typeof Runtime.runPromise<never>>;
+type RunPromise = ReturnType<typeof Runtime.runPromise<Conversations>>;
 
 function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
   const issuer = authInfo?.extra?.issuer;
@@ -260,7 +242,6 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
 
 /** A subscription without a cursor starts after the last event in the store. */
 function checkSubscription(
-  conversations: Conversations,
   principal: string | null,
   cursor: string | null,
   maxEvents: number,
@@ -269,12 +250,12 @@ function checkSubscription(
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
     if (cursor === null) {
+      const conversations = yield* Conversations;
       const lastCursor = yield* conversations.lastCursor;
       return { events: [], cursor: lastCursor, hasMore: false };
     }
     const startCursor = yield* Schema.decode(Cursor)(cursor);
     return yield* readEventResult(
-      conversations,
       subscriber,
       { conversationId, cursor: startCursor },
       maxEvents,
@@ -284,11 +265,11 @@ function checkSubscription(
 
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
-  conversations: Conversations,
   reader: Participant,
   input: ReadInput,
   maxEvents: number,
 ) {
+  const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);
   // A subscriber may ask for fewer events than a page holds.
   const kept = page.entries.slice(0, maxEvents);
@@ -307,48 +288,38 @@ const readEventResult = Effect.fn("readMcpEvents")(function* (
 });
 
 function registerTools(context: ToolContext) {
-  const { conversations, caller, skillText } = context;
+  const { caller, skillText } = context;
   registerTool(context, "read_skill", READ_SKILL, () =>
     Effect.succeed({ text: skillText }),
   );
   registerTool(context, "send_message", SEND_MESSAGE, (input) =>
-    sendMessage(conversations, caller, input),
+    sendMessage(caller, input),
   );
   registerTool(context, "read_events", READ_EVENTS, (input) =>
-    readEventResult(conversations, caller, input, PAGE_SIZE),
+    readEventResult(caller, input, PAGE_SIZE),
   );
-  registerTool(
-    context,
-    "close_conversation",
-    CLOSE_CONVERSATION,
-    ({ conversationId }) => {
-      const closing = conversations.close(conversationId, caller);
-      return Effect.map(closing, () => ({ conversationId }));
-    },
+  registerTool(context, "close_conversation", CLOSE_CONVERSATION, (input) =>
+    closeConversation(caller, input.conversationId),
   );
 }
 
 /** What the tools of one caller's connection share. */
 interface ToolContext {
   readonly mcp: McpServer;
-  readonly conversations: Conversations;
   readonly run: RunPromise;
   readonly caller: Participant;
   readonly skillText: string;
 }
 
 function sendMessage(
-  conversations: Conversations,
   sender: Participant,
   { conversationId, message: fields }: SendInput,
 ) {
   return Effect.gen(function* () {
+    const conversations = yield* Conversations;
     const id = yield* newMsgId;
     const message = { id, sender, fields };
-    const sendingIn = yield* conversationToSendIn(
-      conversations,
-      conversationId,
-    );
+    const sendingIn = yield* conversationToSendIn(conversationId);
     const result = yield* conversations.send(sendingIn, message);
     // A Client Agent reads the feedback as a reply in the conversation.
     if (result.type === "blocked" && sender === "server") {
@@ -359,19 +330,28 @@ function sendMessage(
 }
 
 /** A new conversation's ID, or the named one if a conversation has it. Agents do not choose IDs. */
-function conversationToSendIn(
-  conversations: Conversations,
-  conversationId?: ConversationId,
-) {
+function conversationToSendIn(conversationId?: ConversationId) {
   return Effect.gen(function* () {
     if (conversationId === undefined) {
       return yield* newConversationId;
     }
+    const conversations = yield* Conversations;
     const { client } = yield* conversations.state(conversationId);
     if (client === undefined) {
       return yield* new ConversationError({ type: "unknown_conversation" });
     }
     return conversationId;
+  });
+}
+
+function closeConversation(
+  participant: Participant,
+  conversationId: ConversationId,
+) {
+  return Effect.gen(function* () {
+    const conversations = yield* Conversations;
+    yield* conversations.close(conversationId, participant);
+    return { conversationId };
   });
 }
 
@@ -384,7 +364,7 @@ function registerTool<A, I, B extends object, J extends object>(
   { mcp, run }: ToolContext,
   name: string,
   tool: ToolDefinition<A, I, B, J>,
-  execute: (input: A) => Effect.Effect<B, unknown>,
+  execute: (input: A) => Effect.Effect<B, unknown, Conversations>,
 ) {
   const outputSchema: StandardSchemaWithJSON<object, object> =
     tool.outputSchema;
@@ -403,7 +383,7 @@ interface ToolDefinition<A, I, B, J> {
 }
 
 /** Runs a tool call. A failure or a defect becomes a result that tells the caller what to do. */
-function toolResult(execution: Effect.Effect<object, unknown>) {
+function toolResult(execution: Effect.Effect<object, unknown, Conversations>) {
   const succeeding = Effect.map(execution, (structuredContent) => ({
     structuredContent,
   }));

@@ -85,21 +85,6 @@ const serverEnvironment = Config.all({
  */
 type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 
-/** Where the server listens, and the adapters it serves there. */
-type Listener = Effect.Effect.Success<typeof serverConfig>["listener"];
-
-/** What a server is started with. */
-export interface ServeOptions {
-  readonly directory: Directory;
-  /** The connections to the server's database, opened once the configuration is valid. */
-  readonly database: Layer.Layer<
-    SqlClient.SqlClient,
-    string | ConfigError.ConfigError
-  >;
-  /** Without it the server serves no adapter. */
-  readonly listener?: Listener;
-}
-
 /** Validates if a configuration is correct. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
@@ -138,11 +123,25 @@ export const serverConfig = Effect.gen(function* () {
   return { listener, directory };
 }).pipe(Effect.withSpan("serverConfig"));
 
+/** Where the server listens, and the adapters it serves there. */
+type Listener = Effect.Effect.Success<typeof serverConfig>["listener"];
+
+/** What a server is started with. */
+interface ServeOptions {
+  readonly directory: Directory;
+  /** The connections to the server's database, opened once the configuration is valid. */
+  readonly database: Layer.Layer<
+    SqlClient.SqlClient,
+    string | ConfigError.ConfigError
+  >;
+  readonly listener: Listener;
+}
+
 /**
  * Starts a server: checks its norms and configuration, opens the database,
- * starts monitoring and serves the listener's adapters. Returns monitoring,
- * which runs until the server stops, or nothing if the directory has no
- * signatures. Fails with what to fix if startup fails.
+ * starts monitoring and serves the adapters. Returns monitoring, which runs
+ * until the server stops, or nothing if the directory has no signatures.
+ * Fails with what to fix if startup fails.
  */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
@@ -156,10 +155,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   );
   const starting = Effect.gen(function* () {
     const running = monitoring && (yield* startMonitoring(norms, monitoring));
-    if (listener !== undefined) {
-      const skill = normsSkill(norms);
-      yield* serveAdapters(listener, { skill, revision: directory.revision });
-    }
+    yield* serveAdapters(listener, normsSkill(norms), directory.revision);
     return running;
   });
   return yield* Effect.provide(starting, yield* Layer.build(services));
@@ -237,10 +233,8 @@ function readFiles(directory: string, name: string, extension: string) {
  */
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   { host, port, adapters }: Listener,
-  {
-    skill,
-    revision,
-  }: { readonly skill: NormsSkill; readonly revision: string },
+  skill: NormsSkill,
+  revision: string,
 ) {
   const app = express();
   if (adapters.includes("pap")) {
@@ -250,7 +244,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
     yield* mountClientAgents(app, skill);
   }
   if (adapters.includes("mcp")) {
-    app.use(yield* mcpApp({ host, port, skill }));
+    app.use(yield* mcpApp(host, port, skill));
   }
   yield* bind(app, host, port);
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";

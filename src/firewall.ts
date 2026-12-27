@@ -19,7 +19,7 @@ import {
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
-import { BaseEvent, type EventRegistry } from "./events.js";
+import { BaseEvent } from "./events.js";
 import { AgentCard } from "./identity.js";
 import { MsgId } from "./messages.js";
 import {
@@ -92,7 +92,7 @@ declare module "./events.js" {
 export const firewallEventSchemas = {
   "firewall.allowed": Schema.typeSchema(FirewallAllowedEvent),
   "firewall.blocked": Schema.typeSchema(FirewallBlockedEvent),
-} satisfies Partial<EventRegistry>;
+};
 
 /**
  * The firewall is itself a rule. It runs its rules in order until one blocks.
