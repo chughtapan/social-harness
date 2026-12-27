@@ -18,7 +18,7 @@ Checks each message that arrives.
 
 ##### check()
 
-> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall-service#firewallevent), `unknown`&gt;
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall/service#firewallevent), `unknown`&gt;
 
 Returns the firewall event for the caller to save. Fails if the check cannot be completed.
 
@@ -31,7 +31,7 @@ Returns the firewall event for the caller to save. Fails if the check cannot be 
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall-service#firewallevent), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall/service#firewallevent), `unknown`&gt;
 
 ***
 
@@ -43,7 +43,7 @@ The firewall runs its rules in order until one blocks.
 
 ##### check()
 
-> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall-service#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall-service#firewallresult), `unknown`&gt;
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall/service#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall/service#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
@@ -52,11 +52,11 @@ Fail the effect if the check cannot finish. The sender can retry.
 | Parameter | Type |
 | ------ | ------ |
 | `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
-| `ctx` | [`FirewallCtx`](/reference/firewall-service#firewallctx) |
+| `ctx` | [`FirewallCtx`](/reference/firewall/service#firewallctx) |
 
 ###### Returns
 
-`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall-service#firewallresult), `unknown`&gt;
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall/service#firewallresult), `unknown`&gt;
 
 ***
 
@@ -76,7 +76,7 @@ Rules see the conversation’s active instances before this message takes effect
 
 ### FirewallResult
 
-> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall-service#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall-service#firewallblockedresult)
+> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall/service#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall/service#firewallblockedresult)
 
 A completed check either permits delivery or explains what the sender can correct.
 

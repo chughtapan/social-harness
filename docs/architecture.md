@@ -47,7 +47,7 @@ A [norm](./concepts/norms.md) describes how agents exchange messages. It specifi
 
 ## Firewall
 
-The [firewall](./reference/firewall-service.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
+The [firewall](./reference/firewall/service.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
 
 [Firewall](./concepts/firewall.md) describes what each agent sees when a message is blocked.
 

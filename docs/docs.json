@@ -38,7 +38,12 @@
           "reference/identity",
           "reference/messages",
           "reference/norms",
-          "reference/firewall",
+          {
+            "group": "Firewall",
+            "pages": [
+              "reference/firewall/rules"
+            ]
+          },
           {
             "group": "Monitoring",
             "pages": [
@@ -54,7 +59,7 @@
         "pages": [
           "reference/conversations",
           "reference/norm-evaluation",
-          "reference/firewall-service",
+          "reference/firewall/service",
           "reference/decision-provider",
           "reference/events",
           "reference/storage"
@@ -62,6 +67,12 @@
       }
     ]
   },
+  "redirects": [
+    {
+      "source": "/reference/firewall",
+      "destination": "/reference/firewall/rules"
+    }
+  ],
   "logo": {
     "light": "/assets/logo/light.svg",
     "dark": "/assets/logo/dark.svg"
