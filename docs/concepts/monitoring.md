@@ -10,7 +10,7 @@ Monitoring makes **observations** of each message. A **signature** counts the ob
 
 ## Observations
 
-An [observation](../reference/monitoring/observations.mdx) is one thing monitoring saw at a message, such as a Client Agent starting a conversation. Its feature says what kind it is.
+An [observation](../reference/monitoring/observations.mdx) is one thing monitoring saw at an event, such as a Client Agent starting a conversation. Its feature says what kind it is.
 
 A deployment MAY configure monitoring to infer the message types of a `say` from its text, by asking the [decision provider](../reference/decision-provider.mdx#decisionprovider). Monitoring MAY infer several message types or none.
 

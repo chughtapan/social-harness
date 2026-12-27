@@ -82,7 +82,7 @@ operator sees them, so they are fixed.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| observation | One thing monitoring saw at one message | sample, data point, measurement |
+| observation | One thing monitoring saw at one event | sample, data point, measurement |
 | feature | The kind of an observation, such as `messages-delivered` | metric, counter, a number |
 | infer | Ask the decision provider which message types a `say` has | classify, detect, label |
 | signature | What a deployment asks monitoring to watch for: one signature file | rule, detector, monitor |

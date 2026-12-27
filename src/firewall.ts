@@ -1,9 +1,6 @@
 /**
- * @file Enforce the published norm before the server’s other communication
- * policies, and the firewall events.
- *
- * When a client reads its conversation, `conversations.ts` turns the feedback
- * on its blocked message into a `say`.
+ * @file The firewall, which checks a message against its norm and then with
+ * the server's other rules, and the firewall events.
  */
 import {
   Clock,
@@ -110,7 +107,7 @@ export interface FirewallRule {
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
-/** Check the norm before running the deployment’s remaining rules in order. */
+/** Creates the firewall, which checks a message against its norm and then with the rules in order. */
 export function firewall(
   norms: readonly Norm[],
   rules: readonly FirewallRule[],

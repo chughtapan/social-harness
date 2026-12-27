@@ -106,7 +106,6 @@ export type Cursor = typeof Cursor.Type;
 /** The cursor before the first event. */
 export const START_CURSOR = Cursor.make("0");
 
-/** What the store adds to each event it returns. */
 const StoredFields = Schema.Struct({
   cursor: Cursor,
   /** The message event that the event names in its `msgId`, if it names one. */
@@ -212,10 +211,10 @@ export const createEventStore = Effect.fn("createEventStore")(function* (
   const db = yield* PgDrizzle.make();
   yield* Effect.mapError(createMissingTable(sql), () => DATABASE_UNAVAILABLE);
   const appended = yield* PubSub.sliding<undefined>(1);
-  const context = { db, registry, appended };
+  const context = { sql, db, registry, appended };
 
   const store: EventStore = {
-    append: (events) => append(sql, context, events),
+    append: (events) => append(context, events),
     readPage: ({ filter, cursor = START_CURSOR }) =>
       readPage(context, filter, cursor),
     subscribe: (params) => subscribe(context, params),
@@ -260,8 +259,7 @@ function createMissingTable(sql: SqlClient.SqlClient) {
 }
 
 const append = Effect.fn("appendEvents")(function* (
-  sql: SqlClient.SqlClient,
-  { db, appended }: StoreContext,
+  { sql, db, appended }: StoreContext,
   newEvents: readonly BaseEvent[],
 ) {
   if (newEvents.length === 0) {
@@ -286,13 +284,13 @@ const append = Effect.fn("appendEvents")(function* (
 type Database = Effect.Effect.Success<ReturnType<typeof PgDrizzle.make>>;
 
 interface StoreContext {
+  readonly sql: SqlClient.SqlClient;
   readonly db: Database;
   readonly registry: EventRegistry;
   /** Tells subscribers that there are new events to read. */
   readonly appended: PubSub.PubSub<undefined>;
 }
 
-/** Reads the page of matching events that follows a cursor. */
 const readPage = Effect.fn("readEventPage")(function* <
   T extends keyof EventTypes,
 >(
@@ -400,7 +398,6 @@ function messageEventOf(db: Database) {
     .limit(1);
 }
 
-/** The cursor of the last event, or "0" in an empty store. */
 const lastCursor = Effect.fnUntraced(function* (db: Database) {
   const [last] = yield* db
     .select({ position: events.position })

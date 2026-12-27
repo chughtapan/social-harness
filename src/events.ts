@@ -1,7 +1,4 @@
-/**
- * @file The fields every event shares, and the event registry, where
- * components register their event schemas and look up each other's.
- */
+/** @file The fields every event shares, and the event registry. */
 import { Effect, Schema } from "effect";
 import { ConversationId } from "./messages.js";
 

@@ -268,14 +268,14 @@ function checkSubscription(
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
     if (cursor === null) {
-      const latest = yield* conversations.lastCursor;
-      return { events: [], cursor: latest, hasMore: false };
+      const lastCursor = yield* conversations.lastCursor;
+      return { events: [], cursor: lastCursor, hasMore: false };
     }
-    const after = yield* Schema.decode(Cursor)(cursor);
+    const startCursor = yield* Schema.decode(Cursor)(cursor);
     return yield* readEventResult(
       conversations,
       subscriber,
-      { conversationId, cursor: after },
+      { conversationId, cursor: startCursor },
       maxEvents,
     );
   });

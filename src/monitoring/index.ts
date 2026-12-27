@@ -1,12 +1,8 @@
 /**
- * @file Monitoring, which reads the messages the firewall checked and appends
- * an alert each time a signature in its configuration raises one. It never
- * blocks a message.
+ * @file Monitoring, which reads the events of conversations and appends an
+ * alert each time a signature in its configuration raises one. It never blocks
+ * a message.
  *
- * Each event gives observations, and each observation adds one to a feature. A
- * signature is a query: it reads features, filters and groups their
- * observations, and aggregates each group over time. A group that reaches the
- * thresholds raises one alert.
  * In this folder, a function whose name starts with `create` returns something
  * that keeps state from one observation to the next.
  */
@@ -39,7 +35,7 @@ export { type SignatureConfig, signatureConfig } from "./signatures.js";
 /** What monitoring needs to infer message types. */
 export type { TypeInferenceConfig } from "./type-inference.js";
 
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+/** How long to wait before a failed query is tried again. */
 const PAUSE = "1 second";
 
 const monitoringDelay = Metric.histogram(
@@ -111,7 +107,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Registers the alert event. */
+/** Registers the events of monitoring. */
 export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
   function* (registry: EventRegistry) {
     yield* registry.register("monitoring.alert", MonitoringAlertEvent);
@@ -123,11 +119,9 @@ export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
 );
 
 /**
- * Starts monitoring in the background, and returns its fiber. Its history ends
- * at the last event stored now. The events of the history are observed too, and
- * what the signatures find in them is dropped. With `config.typeInference`,
- * monitoring infers and stores the message types of each new `say`, and counts
- * it under them.
+ * Starts monitoring in the background, and returns its fiber. The signatures
+ * count the events already stored, and raise alerts only at new ones. With
+ * `typeInference`, a `say` counts under its inferred message types.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
@@ -147,7 +141,6 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     cursor = event.cursor;
     const isNew = BigInt(event.cursor) > historyEnd;
     const observations = yield* retried(readObservations(event, isNew));
-    // The history is run too, so that the signatures count it.
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
       (alertAt) => alertAt(observations, timestamp) ?? [],
@@ -160,10 +153,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* retried(store.append(alerts));
   });
   // A subscription that failed starts again after the last event observed.
-  const results = Stream.suspend(() =>
+  const events = Stream.suspend(() =>
     store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
   );
-  const monitoring = retried(Stream.runForEach(results, observe));
+  const monitoring = retried(Stream.runForEach(events, observe));
   return yield* Effect.forkScoped(monitoring);
 });
 

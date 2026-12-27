@@ -1,4 +1,4 @@
-/** @file What a field's description lets a message contain, as the decision provider judges it, and what the firewall does without a judgement. */
+/** @file What a field's description lets a message contain, as the decision provider judges it, and what the firewall does without a judgment. */
 
 import { FetchHttpClient } from "@effect/platform";
 import { scopedLive as it } from "@effect/vitest";
@@ -39,7 +39,7 @@ const published = [
   ),
 ];
 
-const verdict = fc.record({
+const judgment = fc.record({
   choice: fc.constantFrom("compliant", "violation"),
   /** In whole percents, so that two of them compare exactly. */
   percent: fc.integer({ min: 50, max: 100 }),
@@ -109,10 +109,10 @@ it.prop(
   "allows a message when the provider finds with enough probability that each described field contains only what its description says, and otherwise tells the sender the descriptions it breaks, or those it might break",
   [
     fc.subarray([...names]),
-    fc.record({ topic: verdict, slots: verdict, place: verdict }),
+    fc.record({ topic: judgment, slots: judgment, place: judgment }),
     fc.integer({ min: 50, max: 100 }),
   ],
-  ([sent, verdicts, minimum]) =>
+  ([sent, judgments, minimum]) =>
     Effect.gen(function* () {
       const result = yield* check(
         sent,
@@ -124,7 +124,7 @@ it.prop(
                 Object.fromEntries(
                   names.map((name) => [
                     `asked.ask.${name}`,
-                    answer(verdicts[name]),
+                    answer(judgments[name]),
                   ]),
                 ),
               ),
@@ -132,10 +132,10 @@ it.prop(
         },
         minimum / 100,
       );
-      const unsure = sent.filter((name) => verdicts[name].percent < minimum);
+      const unsure = sent.filter((name) => judgments[name].percent < minimum);
       const broken = sent.filter(
         (name) =>
-          !unsure.includes(name) && verdicts[name].choice === "violation",
+          !unsure.includes(name) && judgments[name].choice === "violation",
       );
       const blocking = broken.length > 0 ? broken : unsure;
       expect(result).toEqual(

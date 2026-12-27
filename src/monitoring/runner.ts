@@ -1,6 +1,6 @@
 /**
  * @file What every signature type has, and the runner that raises an alert when
- * the observations of a message bring a group of a signature to its thresholds.
+ * the observations of an event bring a group of a signature to its thresholds.
  */
 
 import { type Array as Arr, Number as Num, Schema } from "effect";
@@ -75,7 +75,7 @@ declare module "../events.js" {
 }
 
 /**
- * Returns a function that takes the observations of each message in append
+ * Returns a function that takes the observations of each event in append
  * order, and the time now, and returns the signature's alert, if it raises
  * one. A signature raises an alert when what it describes becomes true of a
  * Client Agent or of the whole server, and another about the same one only
@@ -98,7 +98,7 @@ export function createSignatureRunner(
     if (first === undefined) {
       return undefined;
     }
-    // The observations of one message have one Client Agent, so they are of one group.
+    // The observations of one event have one Client Agent, so they are of one group.
     const { conversationId, msgId, timestamp: observedAt } = first;
     const client = clientKey(first.client);
     const key = isPerClient ? client : "";

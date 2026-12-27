@@ -5,7 +5,6 @@ import type { EventTypes } from "../events.js";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import type { EventStore, StoredEvent } from "../storage.js";
-
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -190,10 +189,10 @@ function observeDelivery(
   norms: readonly Norm[],
   /** The active instances of every client, by conversation and norm. */
   instances: Map<string, ActiveInstance>,
-  delivered: EventTypes["conversation.message-delivered"],
+  deliveredEvent: EventTypes["conversation.message-delivered"],
   inferredTypes?: readonly MessageTypeRef[],
 ): readonly MonitoringObservation[] {
-  const { client, conversationId, message, timestamp } = delivered;
+  const { client, conversationId, message, timestamp } = deliveredEvent;
   const base = { client, conversationId, msgId: message.id, timestamp };
   const key = clientKey(client);
   const observations: MonitoringObservation[] = [];

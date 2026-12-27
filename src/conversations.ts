@@ -201,7 +201,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
       withConversationLock(locks, id, send(context, id, message)),
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
-    readEvents: (reader, params) => readEvents(context, reader, params),
+    readEvents: (reader, params) => readEvents(store, reader, params),
     lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
   } satisfies Conversations;
@@ -277,7 +277,7 @@ interface ConversationsContext {
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */
 type ConversationLocks = RcMap.RcMap<ConversationId, Effect.Semaphore>;
 
-/** Runs the operation while no other runs on the conversation. Sends and closes on one conversation run one at a time. */
+/** Runs the operation while no other runs on the conversation. */
 function withConversationLock<A, E, R>(
   locks: ConversationLocks,
   id: ConversationId,
@@ -291,11 +291,9 @@ function withConversationLock<A, E, R>(
 }
 
 /**
- * Saves the message event when the message arrives, checks the message
- * against its conversation as stored, and saves the firewall event and, if
- * allowed, the delivered event. A message whose check cannot be completed
- * stays stored without a firewall event. The next load
- * applies an allowed message to its norm instance.
+ * Saves the message event, checks the message, and saves the firewall event
+ * and, if allowed, the delivered event. A message whose check cannot be
+ * completed gets no firewall event.
  */
 const send = Effect.fn("send")(function* (
   context: ConversationsContext,
@@ -320,14 +318,14 @@ const send = Effect.fn("send")(function* (
     message,
     client,
   });
-  const started = ConversationStartedEvent.make({
+  const startedEvent = ConversationStartedEvent.make({
     type: "conversation.started",
     conversationId,
     timestamp: arrivedAt,
     client,
   });
   yield* context.store.append(
-    conversation.client ? [messageEvent] : [started, messageEvent],
+    conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
   const checking = context.serverFirewall.checkMessageEvent(
@@ -342,25 +340,20 @@ const send = Effect.fn("send")(function* (
     yield* context.store.append([firewallEvent]);
     return { type: "blocked", feedback: firewallEvent.feedback };
   }
-  const delivered = ConversationMessageDeliveredEvent.make({
+  const deliveredEvent = ConversationMessageDeliveredEvent.make({
     type: "conversation.message-delivered",
     conversationId,
     timestamp: firewallEvent.timestamp,
     message,
     client,
   });
-  yield* context.store.append([firewallEvent, delivered]);
+  yield* context.store.append([firewallEvent, deliveredEvent]);
   return { type: "allowed" };
 });
 
-/**
- * Reads a page of the events the reader sees. With `wait`, a read that finds
- * none tries again until one appears or the seconds run out. Each try
- * continues from the last one's cursor, so it does not start over at events
- * hidden from the reader.
- */
+/** Reads a page of the events the reader sees. If there are none, waits up to `wait` seconds for the first. */
 const readEvents = Effect.fn("readEvents")(function* (
-  context: ConversationsContext,
+  store: EventStore,
   reader: Participant,
   {
     conversationId,
@@ -368,7 +361,7 @@ const readEvents = Effect.fn("readEvents")(function* (
     wait,
   }: ConversationReadEventsParams = {},
 ) {
-  let page = yield* readPage(context, reader, cursor, conversationId);
+  let page = yield* readPage(store, reader, cursor, conversationId);
   if (page.entries.length > 0 || !wait) {
     return page;
   }
@@ -376,9 +369,9 @@ const readEvents = Effect.fn("readEvents")(function* (
   const filter = visibleEvents({ conversationId });
   const waitForEvents = Effect.gen(function* () {
     while (page.entries.length === 0) {
-      const later = context.store.subscribe({ filter, cursor: page.cursor });
+      const later = store.subscribe({ filter, cursor: page.cursor });
       yield* Stream.runHead(later);
-      page = yield* readPage(context, reader, page.cursor, conversationId);
+      page = yield* readPage(store, reader, page.cursor, conversationId);
     }
   });
   yield* Effect.timeoutOption(waitForEvents, Duration.seconds(wait));
@@ -387,13 +380,12 @@ const readEvents = Effect.fn("readEvents")(function* (
 
 /** One page of the events the reader sees after the cursor. */
 const readPage = Effect.fn("readPage")(function* (
-  context: ConversationsContext,
+  store: EventStore,
   reader: Participant,
   cursor: Cursor,
   conversationId?: ConversationId,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
-  const { store } = context;
   const last = yield* store.lastCursor;
   if (cursor === last) {
     return { entries, cursor, hasMore: false };
@@ -510,12 +502,7 @@ function isParticipant(participant: Participant, client: AgentCard) {
   return participant === "server" || isDeepStrictEqual(client, participant);
 }
 
-/**
- * Loads a conversation from its events. The
- * store holds no instances: each allowed message starts, updates or ends one
- * as it is read. The cache keeps the result, so the next load reads only the
- * events after it. Only committed events enter the cache.
- */
+/** Loads a conversation from its events, reading only those after the last load. */
 const loadConversation = Effect.fn("loadConversation")(function* (
   { store, norms, cache }: ConversationsContext,
   conversationId: ConversationId,
@@ -524,13 +511,13 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   const previous = Option.getOrElse(cached, () => EMPTY_CONVERSATION);
   const activeInstances = new Map(previous.activeInstances);
   let { cursor, client, closed, awaitingReply } = previous;
+  const filter = {
+    "conversation.started": { conversationId },
+    "conversation.closed": { conversationId },
+    "conversation.message-delivered": { conversationId },
+  };
   let page;
   do {
-    const filter = {
-      "conversation.started": { conversationId },
-      "conversation.closed": { conversationId },
-      "conversation.message-delivered": { conversationId },
-    };
     page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
       if (event.type === "conversation.closed") {

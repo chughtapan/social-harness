@@ -134,12 +134,12 @@ function checked(
     type: "message",
     message: { sender: participantOf(sender), fields: sent },
   });
-  const decision = decide(author, fields, active);
-  if (decision === "failing") {
+  const result = resultOf(author, fields, active);
+  if (result === "failing") {
     const message = "Service temporarily unavailable. Try again.";
     return { reply: { reason: "unavailable", message } };
   }
-  if (decision === "allowed") {
+  if (result === "allowed") {
     const { norm = "", type } = fields;
     const others = active.filter((name) => name !== norm);
     return {
@@ -173,7 +173,7 @@ const participantOf = (name: Name) => {
 };
 
 /** Whether the firewall allows a message, blocks it or cannot check it. */
-function decide(
+function resultOf(
   author: Name,
   { norm = "", type, text }: Fields,
   active: readonly string[],

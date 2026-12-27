@@ -39,20 +39,22 @@ declare module "../events.js" {
 export const readInferredTypes = Effect.fnUntraced(function* (
   store: EventStore,
   inference: TypeInference,
-  delivered: DeliveredMessage,
+  deliveredEvent: StoredEvent<"conversation.message-delivered">,
   infers: boolean,
 ) {
-  if (!isSay(delivered.message.fields)) {
+  if (!isSay(deliveredEvent.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, delivered.conversationId);
+  const events = yield* readConversation(store, deliveredEvent.conversationId);
   const stored = events
     .filter((event) => event.type === "monitoring.type-inference-run")
-    .find((event) => event.messageCursor === delivered.cursor)?.messageTypes;
+    .find(
+      (event) => event.messageCursor === deliveredEvent.cursor,
+    )?.messageTypes;
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, delivered, events);
+  const inferring = inferMessageTypes(store, inference, deliveredEvent, events);
   return yield* Effect.catchTag(
     inferring,
     "DecisionProviderError",
@@ -65,9 +67,6 @@ export const readInferredTypes = Effect.fnUntraced(function* (
     }),
   );
 });
-
-/** A delivered message, as the store returns it. */
-type DeliveredMessage = StoredEvent<"conversation.message-delivered">;
 
 /** What monitoring needs to infer message types. */
 export type TypeInferenceConfig = Pick<
@@ -92,11 +91,11 @@ const readConversation = Effect.fnUntraced(function* (
 ) {
   const events: Array<ConversationEvents[number]> = [];
   let cursor: Cursor | undefined;
+  const filter = {
+    "conversation.message-delivered": { conversationId },
+    "monitoring.type-inference-run": { conversationId },
+  };
   for (;;) {
-    const filter = {
-      "conversation.message-delivered": { conversationId },
-      "monitoring.type-inference-run": { conversationId },
-    };
     const page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {
@@ -110,7 +109,11 @@ const readConversation = Effect.fnUntraced(function* (
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   { provider, norms, minimumProbability }: TypeInference,
-  { conversationId, message, cursor }: DeliveredMessage,
+  {
+    conversationId,
+    message,
+    cursor,
+  }: StoredEvent<"conversation.message-delivered">,
   events: ConversationEvents,
 ) {
   const sender = senderRole(message);
