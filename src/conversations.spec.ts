@@ -134,12 +134,12 @@ function checked(
     type: "message",
     message: { sender: participantOf(sender), fields: sent },
   });
-  const decision = decide(author, fields, active);
-  if (decision === "failing") {
+  const result = resultOf(author, fields, active);
+  if (result === "failing") {
     const message = "Service temporarily unavailable. Try again.";
     return { reply: { reason: "unavailable", message } };
   }
-  if (decision === "allowed") {
+  if (result === "allowed") {
     const { norm = "", type } = fields;
     const others = active.filter((name) => name !== norm);
     return {
@@ -173,7 +173,7 @@ const participantOf = (name: Name) => {
 };
 
 /** Whether the firewall allows a message, blocks it or cannot check it. */
-function decide(
+function resultOf(
   author: Name,
   { norm = "", type, text }: Fields,
   active: readonly string[],
@@ -349,11 +349,15 @@ it("reports the cursor of the last event in the store", () =>
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
-    const first = yield* store.readPage();
+    const filter = {
+      "conversation.message-delivered": {},
+      "conversation.closed": {},
+    };
+    const first = yield* store.readPage({ filter });
     expect(yield* conversations.lastCursor).toBe(first.cursor);
 
     yield* conversations.close(conversationId, message.sender);
-    const last = yield* store.readPage();
+    const last = yield* store.readPage({ filter });
     expect(last.cursor).not.toBe(first.cursor);
     expect(yield* conversations.lastCursor).toBe(last.cursor);
   }));
@@ -369,12 +373,23 @@ it.prop(
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
-      yield* store.append(
-        sent.flatMap((message) => [
-          { type: "message", conversationId, timestamp: 0, message },
-          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
-        ]),
-      );
+      const client = agent("one");
+      const started = {
+        type: "conversation.started",
+        conversationId,
+        timestamp: 0,
+        client,
+      };
+      yield* store.append([
+        started,
+        ...sent.map((message) => ({
+          type: "conversation.message-delivered",
+          conversationId,
+          timestamp: 0,
+          message,
+          client,
+        })),
+      ]);
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");
       pages.push(page.events.map(({ data }) => data));

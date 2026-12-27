@@ -1,28 +1,36 @@
 /** @file Inferring the message types of a `say` from its text, by asking the decision provider. */
 
 import { Clock, Effect, Schema } from "effect";
-import type {
-  DecisionConfig,
-  DecisionProviderError,
-} from "../decision-provider.js";
-import type { ConversationId, Message } from "../messages.js";
-import type {
-  ConversationMessageEvent,
-  EventStore,
-  StoredEvent,
-  WithCursor,
-} from "../storage.js";
-import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
+import type { DecisionConfig } from "../decision-provider.js";
+import type { Cursor, EventStore, StoredEvent } from "../storage.js";
+import { BaseEvent } from "../events.js";
+import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
-const isInferredTypes = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("inferred-types"),
-    /** The cursor of the message, because adapters can reuse a message ID. */
-    messageCursor: Schema.String,
-    messageTypes: Schema.Array(MessageTypeRef),
-  }),
-);
+/** The message types monitoring inferred for one `say`. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+export const MonitoringTypeInferenceRunEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("monitoring.type-inference-run"),
+  msgId: MsgId,
+  /** The cursor of the delivered event, because adapters can reuse a message ID. */
+  messageCursor: Schema.String,
+  messageTypes: Schema.Array(MessageTypeRef),
+});
+
+/**
+ * The message types monitoring inferred for one `say`.
+ *
+ * @category Monitoring events
+ */
+type MonitoringTypeInferenceRunEvent =
+  typeof MonitoringTypeInferenceRunEvent.Type;
+
+declare module "../events.js" {
+  interface EventTypes {
+    readonly "monitoring.type-inference-run": MonitoringTypeInferenceRunEvent;
+  }
+}
 
 /**
  * The types stored for a delivered `say`, and nothing for any other message.
@@ -31,26 +39,34 @@ const isInferredTypes = Schema.is(
 export const readInferredTypes = Effect.fnUntraced(function* (
   store: EventStore,
   inference: TypeInference,
-  checked: CheckedMessage,
+  deliveredEvent: StoredEvent<"conversation.message-delivered">,
   infers: boolean,
 ) {
-  const { conversationId, messageEvent, type } = checked;
-  if (type === "blocked" || !isSay(messageEvent.message.fields)) {
+  if (!isSay(deliveredEvent.message.fields)) {
     return undefined;
   }
-  const events = yield* readConversation(store, conversationId);
-  const stored = storedTypes(events, messageEvent.cursor);
+  const events = yield* readConversation(store, deliveredEvent.conversationId);
+  const stored = events
+    .filter((event) => event.type === "monitoring.type-inference-run")
+    .find(
+      (event) => event.messageCursor === deliveredEvent.cursor,
+    )?.messageTypes;
   if (stored !== undefined || !infers) {
     return stored ?? [];
   }
-  const inferring = inferMessageTypes(store, inference, checked, events);
-  return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
+  const inferring = inferMessageTypes(store, inference, deliveredEvent, events);
+  return yield* Effect.catchTag(
+    inferring,
+    "DecisionProviderError",
+    Effect.fnUntraced(function* (error) {
+      yield* Effect.logWarning(
+        "Monitoring could not infer message types",
+        error,
+      );
+      return [];
+    }),
+  );
 });
-
-/** A stored message with its firewall result. */
-export type CheckedMessage = FirewallEvent & {
-  readonly messageEvent: WithCursor<ConversationMessageEvent>;
-};
 
 /** What monitoring needs to infer message types. */
 export type TypeInferenceConfig = Pick<
@@ -63,14 +79,24 @@ interface TypeInference extends TypeInferenceConfig {
   readonly norms: readonly Norm[];
 }
 
+type ConversationEvents = ReadonlyArray<
+  StoredEvent<
+    "conversation.message-delivered" | "monitoring.type-inference-run"
+  >
+>;
+
 const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
 ) {
-  const events: StoredEvent[] = [];
-  let cursor: string | undefined;
+  const events: Array<ConversationEvents[number]> = [];
+  let cursor: Cursor | undefined;
+  const filter = {
+    "conversation.message-delivered": { conversationId },
+    "monitoring.type-inference-run": { conversationId },
+  };
   for (;;) {
-    const page = yield* store.readPage({ conversationId, cursor });
+    const page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {
       return events;
@@ -79,103 +105,65 @@ const readConversation = Effect.fnUntraced(function* (
   }
 });
 
-type StoredEvents = readonly StoredEvent[];
-
-/** The types first stored for the message at the cursor, if any are. */
-function storedTypes(events: StoredEvents, messageCursor: string) {
-  return events
-    .filter((event) => isInferredTypes(event))
-    .find((event) => event.messageCursor === messageCursor)?.messageTypes;
-}
-
-/** Asks which types a stored `say` has, and stores them in one event. */
+/** Asks which types a delivered `say` has, and stores them in one event. */
 const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
-  inference: TypeInference,
-  { conversationId, msgId, messageEvent }: CheckedMessage,
-  events: StoredEvents,
-) {
-  const messageTypes = yield* askMessageTypes(
-    inference,
-    messageEvent.message,
-    conversationThrough(events, messageEvent.cursor),
-  );
-  const timestamp = yield* Clock.currentTimeMillis;
-  const inferred = {
-    type: "inferred-types",
+  { provider, norms, minimumProbability }: TypeInference,
+  {
     conversationId,
-    timestamp,
-    msgId,
-    messageCursor: messageEvent.cursor,
-    messageTypes,
-  };
-  yield* store.append([inferred]);
-  return messageTypes;
-});
-
-const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
-  yield* Effect.logWarning("Monitoring could not infer message types", error);
-  return [];
-});
-
-/** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
-function conversationThrough(events: StoredEvents, last: string) {
-  const entries: ConversationEntry[] = [];
-  for (const event of events) {
-    const { messageEvent } = event;
-    if (!isFirewallEvent(event) || event.type !== "allowed" || !messageEvent) {
-      continue;
-    }
-    const { message } = messageEvent;
-    const { fields } = message;
-    const text = isSay(fields) ? fields.text : JSON.stringify(fields);
-    entries.push({ sender: senderRole(message), text });
-    if (messageEvent.cursor === last) {
-      break;
-    }
-  }
-  return entries;
-}
-
-/** One message as the provider reads it. */
-type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
-
-/** Asks one question for each message type the sender may use, all in one request. */
-function askMessageTypes(
-  inference: TypeInference,
-  message: Message,
-  conversation: readonly ConversationEntry[],
+    message,
+    cursor,
+  }: StoredEvent<"conversation.message-delivered">,
+  events: ConversationEvents,
 ) {
-  return Effect.gen(function* () {
-    const { provider, norms, minimumProbability } = inference;
-    const sender = senderRole(message);
-    const candidates = messageTypesOf(norms, sender);
-    if (candidates.length === 0) {
-      return [];
-    }
+  const sender = senderRole(message);
+  let messageTypes = messageTypesOf(norms, sender);
+  if (messageTypes.length > 0) {
+    const deliveredEvents = events.filter(
+      (event) => event.type === "conversation.message-delivered",
+    );
+    const end = deliveredEvents.findIndex((event) => event.cursor === cursor);
     const state = {
       instructions: instructionsFor(sender),
       norms: Object.fromEntries(
-        norms.map(({ name, description, messageTypes }) => [
-          name,
-          JSON.stringify({ description, messageTypes }),
+        norms.map((norm) => [
+          norm.name,
+          JSON.stringify({
+            description: norm.description,
+            messageTypes: norm.messageTypes,
+          }),
         ]),
       ),
-      conversation,
+      conversation: deliveredEvents.slice(0, end + 1).map((event) => {
+        const { fields } = event.message;
+        const text = isSay(fields) ? fields.text : JSON.stringify(fields);
+        return { sender: senderRole(event.message), text };
+      }),
     };
     const questions = Object.fromEntries(
-      candidates.map((candidate, index) => [
+      messageTypes.map((messageType, index) => [
         `q${index}`,
-        typeQuestion(candidate, sender),
+        typeQuestion(messageType, sender),
       ]),
     );
     const answers = yield* provider.answer({ state, questions });
-    return candidates.filter((...[, index]) => {
+    messageTypes = messageTypes.filter((...[, index]) => {
       const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
       return probability >= minimumProbability;
     });
+  }
+  const timestamp = yield* Clock.currentTimeMillis;
+  const inferred = MonitoringTypeInferenceRunEvent.make({
+    type: "monitoring.type-inference-run",
+    conversationId,
+    timestamp,
+    msgId: message.id,
+    messageCursor: cursor,
+    messageTypes,
   });
-}
+  yield* store.append([inferred]);
+  return messageTypes;
+});
 
 type Sender = "client" | "server";
 

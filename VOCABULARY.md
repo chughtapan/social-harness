@@ -10,13 +10,18 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | Word | Means | Not |
 | --- | --- | --- |
 | event | One entry in the store's ordered list | record, row, entry |
-| message event | The event saved when a message arrives | sent, stored message |
-| firewall event | The `allowed` or `blocked` event saved when a message's check completes | result event, decision, verdict |
+| message event | The `conversation.message-received` event, saved when a message arrives | sent, stored message |
+| firewall event | The `firewall.allowed` or `firewall.blocked` event saved when a message's check completes | result event, decision, verdict |
+| delivered event | The `conversation.message-delivered` event, saved when the firewall allows a message | allowed message, sent |
+| started event | The `conversation.started` event, saved before a conversation's first message event | opened, created |
 | closed event | The event saved when a conversation closes | closure, state event |
 | cursor | An opaque string naming a place in the list. A read returns the events after the cursor it is given | position, offset, after, since |
 | `lastCursor` | The cursor of the last event | latest, head, end |
 | page | Up to `PAGE_SIZE` events and the cursor to continue from | batch, chunk |
 | append | Save events at the end of the list | write, insert, store |
+| subscribe | Receive the events after a cursor, then each new one as it is saved | follow, tail, watch, poll |
+| event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |
+| event registry | The file where components register their event schemas and look up each other’s | shared types, contracts, schema file |
 
 `position` is the name of the database column and appears only in
 `src/storage.ts`.
@@ -31,7 +36,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
-| send | Save the message event, check the message, save the firewall event | decide, accept, handle |
+| send | Save the message event, check the message, save the firewall event and, if allowed, the delivered event | decide, accept, handle |
 
 ## Firewall
 
@@ -78,7 +83,7 @@ operator sees them, so they are fixed.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| observation | One thing monitoring saw at one message | sample, data point, measurement |
+| observation | One thing monitoring saw at one event | sample, data point, measurement |
 | feature | The kind of an observation, such as `messages-delivered` | metric, counter, a number |
 | infer | Ask the decision provider which message types a `say` has | classify, detect, label |
 | signature | What a deployment asks monitoring to watch for: one signature file | rule, detector, monitor |
@@ -92,8 +97,7 @@ operator sees them, so they are fixed.
 | excess | How far a count has gone above its usual rate | surge, spike, running sum |
 | condition | What must hold of a group for a signature to raise an alert: an aggregate at or above its threshold | check, trigger |
 | raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
-| finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
-| alert | The event monitoring appends for a finding | alarm, warning, notification |
+| alert | The event monitoring appends when a signature raises | alarm, warning, notification |
 
 ## Telemetry
 

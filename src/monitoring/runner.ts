@@ -1,14 +1,15 @@
 /**
- * @file What every signature type has, and the runner that makes a finding when
- * the observations of a message bring a group of a signature to its thresholds.
+ * @file What every signature type has, and the runner that raises an alert when
+ * the observations of an event bring a group of a signature to its thresholds.
  */
 
-import { type Array as Arr, Number as Num } from "effect";
+import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentCard } from "../identity.js";
-import type { ConversationId, MsgId } from "../messages.js";
-import type { MessageTypeRef, NormName } from "../norms/index.js";
 import type { MonitoringAggregate } from "./aggregates.js";
+import { BaseEvent } from "../events.js";
+import { AgentCard } from "../identity.js";
+import { MsgId } from "../messages.js";
+import { MessageTypeRef, type NormName } from "../norms/index.js";
 import {
   clientKey,
   type MonitoringFeature,
@@ -42,37 +43,54 @@ interface MonitoringCondition {
   readonly threshold: number;
 }
 
-/**
- * The part of an alert a signature decides. A signature makes a finding when
- * what it describes becomes true of a Client Agent or of the whole server, and
- * another about the same one only after that has stopped being true.
- *
- * @category Alert event
- */
-export interface MonitoringFinding {
-  readonly conversationId: ConversationId;
-  /** The message at which the signature raised the alert. */
-  readonly msgId: MsgId;
+/** The schema of an alert. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+export const MonitoringAlertEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("monitoring.alert"),
+  /** The signature that raised the alert. */
+  signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
+  /** The message at which the signature raised the alert, if it raised at a message. */
+  msgId: Schema.optional(MsgId),
   /** The Client Agent the alert names, if one. */
-  readonly client?: AgentCard;
+  client: Schema.optional(AgentCard),
   /** The message type the alert names, if one. */
-  readonly messageType?: MessageTypeRef;
+  messageType: Schema.optional(MessageTypeRef),
   /** The norm the alert names, if one. */
-  readonly norm?: NormName;
+  norm: Schema.optional(MessageTypeRef.fields.norm),
   /** Why the signature raised the alert. */
-  readonly reason: string;
+  reason: Schema.String,
+});
+/**
+ * An alert in the event store.
+ *
+ * @category Monitoring events
+ */
+export type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
+
+declare module "../events.js" {
+  interface EventTypes {
+    readonly "monitoring.alert": MonitoringAlertEvent;
+  }
 }
 
 /**
- * Returns a function that takes the observations of each message in append
- * order and returns the signature's finding, if it makes one.
+ * Returns a function that takes the observations of each event in append
+ * order, and the time now, and returns the signature's alert, if it raises
+ * one. A signature raises an alert when what it describes becomes true of a
+ * Client Agent or of the whole server, and another about the same one only
+ * after that has stopped being true.
  */
-export function createSignatureRunner(signature: MonitoringSignature) {
+export function createSignatureRunner(
+  name: MonitoringAlertEvent["signature"],
+  signature: MonitoringSignature,
+) {
   const { weights, messageType, norm, isPerClient } = signature;
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
-  ): MonitoringFinding | undefined => {
+    timestamp: MonitoringAlertEvent["timestamp"],
+  ): MonitoringAlertEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
     );
@@ -80,8 +98,8 @@ export function createSignatureRunner(signature: MonitoringSignature) {
     if (first === undefined) {
       return undefined;
     }
-    // The observations of one message have one Client Agent, so they are of one group.
-    const { conversationId, msgId, timestamp } = first;
+    // The observations of one event have one Client Agent, so they are of one group.
+    const { conversationId, msgId, timestamp: observedAt } = first;
     const client = clientKey(first.client);
     const key = isPerClient ? client : "";
     const group = groups.get(key) ?? {
@@ -90,10 +108,18 @@ export function createSignatureRunner(signature: MonitoringSignature) {
     };
     groups.set(key, group);
     const { conditions } = group;
-    const holds = () => conditions.every((each) => holdsAt(each, timestamp));
+    const holds = () =>
+      conditions.every(
+        ({ aggregate, threshold }) =>
+          aggregate.valueAt(observedAt) >= threshold,
+      );
     const wasRaised = group.isRaised && holds();
     for (const { feature } of read) {
-      const point = { client, timestamp, weight: weights[feature] ?? 0 };
+      const point = {
+        client,
+        timestamp: observedAt,
+        weight: weights[feature] ?? 0,
+      };
       conditions.forEach(({ aggregate }) => {
         aggregate.add(point);
       });
@@ -102,14 +128,17 @@ export function createSignatureRunner(signature: MonitoringSignature) {
     if (!group.isRaised || wasRaised) {
       return undefined;
     }
-    return {
+    return MonitoringAlertEvent.make({
+      type: "monitoring.alert",
+      signature: name,
+      timestamp,
       conversationId,
       msgId,
       client: isPerClient ? first.client : undefined,
       messageType,
       norm,
-      reason: conditions.map((each) => describe(each, timestamp)).join(" "),
-    };
+      reason: conditions.map((each) => describe(each, observedAt)).join(" "),
+    });
   };
 }
 
@@ -136,13 +165,6 @@ function isAbout(
   const isOfNorm =
     norm === undefined || ("norm" in observation && observation.norm === norm);
   return isOfType && isOfNorm;
-}
-
-function holdsAt(
-  { aggregate, threshold }: MonitoringCondition,
-  timestamp: number,
-) {
-  return aggregate.valueAt(timestamp) >= threshold;
 }
 
 function describe(

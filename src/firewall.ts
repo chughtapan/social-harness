@@ -1,26 +1,33 @@
 /**
- * @file Enforce the norm before the server’s other communication
- * policies, and the events that record each result.
- *
- * When a client reads its conversation, `conversations.ts` turns the feedback
- * on its blocked message into a `say`.
+ * @file The firewall, which checks a message against its norm and then with
+ * the server's other rules, and the firewall events.
  */
-import { Effect, Predicate, Record as Records, Schema } from "effect";
-import type { AgentCard } from "./identity.js";
+import {
+  Clock,
+  Effect,
+  Either,
+  Predicate,
+  Record as Records,
+  Schema,
+} from "effect";
+import type { ConversationMessageReceivedEvent } from "./storage.js";
 import {
   type DecisionConfig,
   type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
+import { BaseEvent, type EventRegistry } from "./events.js";
+import { AgentCard } from "./identity.js";
 import { MsgId } from "./messages.js";
 import {
   fieldViolations,
   type Instance,
+  type Norm,
   type ParsedMessage,
+  parseMessage,
   sequenceViolations,
 } from "./norms/index.js";
-import { BaseEvent } from "./storage.js";
 
 /** The JSON Schema types of the fields the decision provider checks. */
 const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
@@ -53,31 +60,38 @@ const COMPLIANCE_QUESTION = {
 
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("allowed"),
+  type: Schema.Literal("firewall.allowed"),
   msgId: MsgId,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
 });
 /** @category Firewall events */
 type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
 
 const FirewallBlockedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("blocked"),
+  type: Schema.Literal("firewall.blocked"),
   msgId: MsgId,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
   feedback: Schema.Array(Schema.String),
 });
 /** @category Firewall events */
-export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
+type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
 
-/**
- * The result of checking the message identified by `msgId`.
- *
- * @category Firewall events
- */
-export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
+declare module "./events.js" {
+  interface EventTypes {
+    readonly "firewall.allowed": FirewallAllowedEvent;
+    readonly "firewall.blocked": FirewallBlockedEvent;
+  }
+}
 
-/** Whether an event read from the store records the result of a check. */
-export const isFirewallEvent = Schema.is(
-  Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
+/** Registers the firewall events. */
+export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
+  function* (registry: EventRegistry) {
+    yield* registry.register("firewall.allowed", FirewallAllowedEvent);
+    yield* registry.register("firewall.blocked", FirewallBlockedEvent);
+  },
 );
 
 /**
@@ -93,8 +107,11 @@ export interface FirewallRule {
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
-/** Check the norm before running the deployment’s remaining rules in order. */
-export function firewall(rules: readonly FirewallRule[]) {
+/** Creates the firewall, which checks a message against its norm and then with the rules in order. */
+export function firewall(
+  norms: readonly Norm[],
+  rules: readonly FirewallRule[],
+) {
   const check = Effect.fn("check")(function* (
     message: ParsedMessage,
     context: FirewallCtx,
@@ -115,7 +132,37 @@ export function firewall(rules: readonly FirewallRule[]) {
     }
     return { type: "allowed" };
   });
-  return { check } satisfies FirewallRule;
+
+  /** Checks the message of a message event, and returns the firewall event. */
+  const checkMessageEvent = Effect.fn("checkMessageEvent")(function* (
+    messageEvent: ConversationMessageReceivedEvent,
+    activeInstances: ReadonlyMap<string, Instance>,
+  ): Effect.fn.Return<FirewallAllowedEvent | FirewallBlockedEvent, unknown> {
+    const { conversationId, client, message } = messageEvent;
+    const result = yield* Either.match(parseMessage(norms, messageEvent), {
+      onLeft: (feedback) =>
+        Effect.succeed<FirewallResult>({
+          type: "blocked",
+          feedback: [feedback],
+        }),
+      onRight: (parsed) =>
+        check(parsed, {
+          client,
+          instance: activeInstances.get(parsed.header.norm.name),
+          activeInstances: [...activeInstances.values()],
+        }),
+    });
+    const timestamp = yield* Clock.currentTimeMillis;
+    const checked = { conversationId, msgId: message.id, client, timestamp };
+    return result.type === "allowed"
+      ? FirewallAllowedEvent.make({ ...checked, type: "firewall.allowed" })
+      : FirewallBlockedEvent.make({
+          ...checked,
+          type: "firewall.blocked",
+          feedback: result.feedback,
+        });
+  });
+  return { check, checkMessageEvent };
 }
 
 /**

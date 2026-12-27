@@ -4,20 +4,47 @@ title: Storage
 
 ## Event store
 
+### `Cursor`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">Cursor</span>` = string & Brand<"Cursor">;`
+</pre>
+
+The position of an event in the list. A read continues after it.
+
+### `StoredFields`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoredFields</span>` {`
+`   readonly cursor:  `[`Cursor`](/reference/storage#cursor)`;`
+`   readonly  `[`messageEvent`](#storedfields-messageevent)`?: { readonly type: "conversation.message-received"; readonly conversationId: `[`ConversationId`](/reference/events#conversationid)`; readonly timestamp: number; readonly client: `[`AgentCard`](/reference/identity#agentcard)`; readonly message: `[`Message`](/reference/messages#message)`; readonly cursor: `[`Cursor`](/reference/storage#cursor)`; } | undefined;`
+`}`
+</pre>
+
+What the store adds to each event it returns.
+
+<div className="reference-member" id="storedfields-messageevent">
+
+`messageEvent`
+
+The message event that the event names in its `msgId`, if it names one.
+
+</div>
+
 ### `EventStore`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">EventStore</span>` {`
 `   readonly  `[`append`](#eventstore-append)`: (`
-`     events: readonly  `[`BaseEvent`](/reference/conversations#baseevent)`[],`
+`     events: readonly  `[`BaseEvent`](/reference/events#baseevent)`[],`
 `  ) => Effect.Effect<void, SqlError.SqlError>;`
-`   readonly  `[`readPage`](#eventstore-readpage)`: (`
-`     params?:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`,`
-`  ) => Effect.Effect<`
-`    `[`Page`](/reference/conversations#page)`<`[`StoredEvent`](/reference/storage#storedevent)`>,`
-`    SqlError.SqlError | ParseResult.ParseError`
-`  >;`
-`   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<string, SqlError.SqlError>;`
+`   readonly  `[`readPage`](#eventstore-readpage)`: <T extends keyof EventTypes>(`
+`     params:  `[`StoreReadParams`](/reference/storage#storereadparams)`<T>,`
+`  ) => Effect.Effect<`[`Page`](/reference/storage#page)`<`[`StoredEvent`](/reference/storage#storedevent)`<T>>, `[`StoreReadError`](/reference/storage#storereaderror)`>;`
+`   readonly  `[`subscribe`](#eventstore-subscribe)`: <T extends keyof EventTypes>(`
+`     params:  `[`StoreReadParams`](/reference/storage#storereadparams)`<T>,`
+`  ) => Stream.Stream<`[`StoredEvent`](/reference/storage#storedevent)`<T>, `[`StoreReadError`](/reference/storage#storereaderror)`>;`
+`   readonly  `[`lastCursor`](#eventstore-lastcursor)`: Effect.Effect<`[`Cursor`](/reference/storage#cursor)`, SqlError.SqlError>;`
 `}`
 </pre>
 
@@ -35,7 +62,15 @@ Saves all the events, in order, or none of them.
 
 `readPage`
 
-Returns a page of events in order.
+Returns a page of the matching events after the cursor.
+
+</div>
+
+<div className="reference-member" id="eventstore-subscribe">
+
+`subscribe`
+
+Streams the matching events after the cursor, then each new one as it is saved.
 
 </div>
 
@@ -47,46 +82,72 @@ The cursor of the last event, or "0" in an empty store.
 
 </div>
 
+### `StoreReadError`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">StoreReadError</span>` = SqlError.SqlError | ParseResult.ParseError;`
+</pre>
+
+### `WithCursor`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: `[`Cursor`](/reference/storage#cursor)` };`
+</pre>
+
+An event with the cursor that resumes after it.
+
 ### `StoredEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">StoredEvent</span>`  =  `[`WithCursor`](/reference/conversations#withcursor)`<`[`BaseEvent`](/reference/conversations#baseevent)`> & {`
-`   readonly messageEvent?:  `[`WithCursor`](/reference/conversations#withcursor)`<`[`ConversationMessageEvent`](/reference/conversations#conversationmessageevent)`>;`
-`};`
+<span className="reference-keyword">type</span> <span className="reference-name">StoredEvent</span>`<T extends keyof EventTypes> = EventTypes[T] &`
+`  `[`StoredFields`](/reference/storage#storedfields)`;`
 </pre>
 
-An event as the store returns it. An event with a `msgId` also carries the
-message event it names.
+An event of one of the types `T`, as the store returns it.
 
-### `StoreReadEventsParams`
+### `Page`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadEventsParams</span>` {`
-`   readonly  `[`conversationId`](#storereadeventsparams-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`client`](#storereadeventsparams-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`cursor`](#storereadeventsparams-cursor)`?: string;`
+<span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
+`  entries: readonly T[];`
+`  `[`cursor`](#page-cursor)`: `[`Cursor`](/reference/storage#cursor)`;`
+`  hasMore: boolean;`
 `}`
 </pre>
 
-Which events a read returns.
+The cursor resumes after the last entry, including at the end of the list.
 
-<div className="reference-member" id="storereadeventsparams-conversationid">
+<div className="reference-member" id="page-cursor">
 
-`conversationId`
+`cursor`
 
-Returns only events whose `conversationId` is this.
-
-</div>
-
-<div className="reference-member" id="storereadeventsparams-client">
-
-`client`
-
-Returns only the events of this Client Agent's conversations.
+Pass to the next read to continue after these entries.
 
 </div>
 
-<div className="reference-member" id="storereadeventsparams-cursor">
+### `EventFilter`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">EventFilter</span>`<T extends keyof EventTypes> = {`
+`  readonly [K in T]: Partial<Omit<EventTypes[K], "type" | "timestamp">>;`
+`};`
+</pre>
+
+Which events a read or a subscription returns: those of the event types it
+names. Under each type, the fields an event of that type must equal.
+
+### `StoreReadParams`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">StoreReadParams</span>`<T extends keyof EventTypes> {`
+`   readonly filter:  `[`EventFilter`](/reference/storage#eventfilter)`<T>;`
+`   readonly  `[`cursor`](#storereadparams-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
+`}`
+</pre>
+
+Which events a read or a subscription returns, and after which cursor.
+
+<div className="reference-member" id="storereadparams-cursor">
 
 `cursor`
 

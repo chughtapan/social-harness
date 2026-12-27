@@ -14,7 +14,7 @@ title: Observations
 `   |  `[`InstanceCompleted`](/reference/monitoring/observations#instancecompleted)`;`
 </pre>
 
-What monitoring saw at one message. Its `feature` says what kind.
+What monitoring saw at one event. Its `feature` says what kind.
 
 ## `ConversationStarted`
 
@@ -69,7 +69,7 @@ A message ended an instance.
 
 The Server Agent sent the last message of an instance, and the Client Agent
 stayed silent for 30 minutes or started another conversation. Monitoring sees
-this at the next message in any of the Client Agent’s conversations, and never
+this at the next message or new conversation of the Client Agent, and never
 if none comes.
 
 ## `InstanceCompleted`
@@ -105,8 +105,8 @@ The norm of the instance.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">BaseObservation</span>` {`
 `   readonly  `[`client`](#baseobservation-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`msgId`](#baseobservation-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`msgId`](#baseobservation-msgid)`?: `[`MsgId`](/reference/messages#msgid)`;`
 `   readonly  `[`timestamp`](#baseobservation-timestamp)`: number;`
 `}`
 </pre>
@@ -125,7 +125,7 @@ The Client Agent of the conversation.
 
 `msgId`
 
-The message at which monitoring saw it.
+The message at which monitoring saw it, if it saw it at a message.
 
 </div>
 
@@ -133,6 +133,6 @@ The message at which monitoring saw it.
 
 `timestamp`
 
-Unix milliseconds when the message arrived. It can be before that of an earlier observation, because conversations are checked at the same time.
+Unix milliseconds when the event occurred. It can be before that of an earlier observation, because conversations are checked at the same time.
 
 </div>

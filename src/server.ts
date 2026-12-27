@@ -21,12 +21,29 @@ import {
   mountClientAgents,
   mountServerEndpoint,
 } from "./adapters/pap/index.js";
-import { type Conversations, createConversations } from "./conversations.js";
+import {
+  type Conversations,
+  createConversations,
+  registerConversationEvents,
+} from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
-import { type FirewallRule, textRuleCheck } from "./firewall.js";
-import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
+import { createEventRegistry } from "./events.js";
+import {
+  type FirewallRule,
+  registerFirewallEvents,
+  textRuleCheck,
+} from "./firewall.js";
+import {
+  monitoringConfig,
+  registerMonitoringEvents,
+  startMonitoring,
+} from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
-import { createEventStore, type EventStore } from "./storage.js";
+import {
+  createEventStore,
+  type EventStore,
+  registerStoreEvents,
+} from "./storage.js";
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
 interface Directory {
@@ -132,8 +149,14 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
   const { norms, decisions, monitoring } = yield* directoryConfig(directory);
 
+  const registry = createEventRegistry();
+  yield* registerStoreEvents(registry);
+  yield* registerConversationEvents(registry);
+  yield* registerFirewallEvents(registry);
+  yield* registerMonitoringEvents(registry);
+
   const database = yield* Layer.build(options.database);
-  const store = yield* Effect.provide(createEventStore(), database);
+  const store = yield* Effect.provide(createEventStore(registry), database);
   const rules = options.rules ?? [yield* textRuleCheck(decisions)];
   const conversations = yield* createConversations(store, norms, rules);
   const skill = normsSkill(norms);

@@ -1,12 +1,8 @@
 /**
- * @file Monitoring, which reads the messages the firewall checked and appends
- * an alert for each finding of the signatures in its configuration. It never
- * blocks a message.
+ * @file Monitoring, which reads the events of conversations and appends an
+ * alert each time a signature in its configuration raises one. It never blocks
+ * a message.
  *
- * Each event gives observations, and each observation adds one to a feature. A
- * signature is a query: it reads features, filters and groups their
- * observations, and aggregates each group over time. A group that reaches the
- * thresholds is a finding, which is stored as one alert.
  * In this folder, a function whose name starts with `create` returns something
  * that keeps state from one observation to the next.
  */
@@ -20,25 +16,26 @@ import {
   Record as Records,
   Schedule,
   Schema,
+  Stream,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { BaseEvent, EventStore } from "../storage.js";
-import type { TypeInferenceConfig } from "./type-inference.js";
+import type { EventRegistry } from "../events.js";
+import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { findMessageType, type Norm } from "../norms/index.js";
-import { createObservationReader } from "./observations.js";
-import { createSignatureRunner, type MonitoringFinding } from "./runner.js";
+import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
+import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
+import { type SignatureConfig, signatureConfig } from "./signatures.js";
 import {
-  type SignatureConfig,
-  signatureConfig,
-  type SignatureName,
-} from "./signatures.js";
+  MonitoringTypeInferenceRunEvent,
+  type TypeInferenceConfig,
+} from "./type-inference.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
 export { type SignatureConfig, signatureConfig } from "./signatures.js";
 /** What monitoring needs to infer message types. */
 export type { TypeInferenceConfig } from "./type-inference.js";
 
-/** How long to wait for new events after reading them all, and before a failed query is tried again. */
+/** How long to wait before a failed query is tried again. */
 const PAUSE = "1 second";
 
 const monitoringDelay = Metric.histogram(
@@ -110,12 +107,21 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
+/** Registers the events of monitoring. */
+export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
+  function* (registry: EventRegistry) {
+    yield* registry.register("monitoring.alert", MonitoringAlertEvent);
+    yield* registry.register(
+      "monitoring.type-inference-run",
+      MonitoringTypeInferenceRunEvent,
+    );
+  },
+);
+
 /**
- * Starts monitoring in the background, and returns its fiber. Its history ends
- * at the last event stored now. The events of the history are observed too, and
- * what the signatures find in them is dropped. With `config.typeInference`,
- * monitoring infers and stores the message types of each new `say`, and counts
- * it under them.
+ * Starts monitoring in the background, and returns its fiber. The signatures
+ * count the events already stored, and raise alerts only at new ones. With
+ * `typeInference`, a `say` counts under its inferred message types.
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
@@ -123,48 +129,34 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   { signatures, typeInference }: MonitoringConfig,
 ) {
   const historyEnd = BigInt(yield* retried(store.lastCursor));
-  const readObservations = createObservationReader(store, {
-    norms,
-    typeInference,
-  });
-  const runners = Records.toEntries(signatures).map(([name, signature]) => ({
-    name,
-    findAt: createSignatureRunner(signature),
-  }));
+  const readObservations = createObservationReader(store, norms, typeInference);
+  const runners = Records.toEntries(signatures).map(([name, signature]) =>
+    createSignatureRunner(name, signature),
+  );
 
-  const monitoring = Effect.gen(function* () {
-    let cursor: string | undefined;
-    for (;;) {
-      const page = yield* retried(store.readPage({ cursor }));
-      for (const event of page.entries) {
-        const isNew = BigInt(event.cursor) > historyEnd;
-        const observations = yield* retried(readObservations(event, isNew));
-        // The history is run too, so that the signatures count it.
-        const found = runners.flatMap(({ name, findAt }) => {
-          const finding = findAt(observations);
-          return finding === undefined ? [] : [{ ...finding, signature: name }];
-        });
-        if (!isNew) {
-          continue;
-        }
-        const timestamp = yield* Clock.currentTimeMillis;
-        const delaySeconds = (timestamp - event.timestamp) / 1000;
-        yield* Metric.update(monitoringDelay, delaySeconds);
-        const alerts = found.map(
-          (finding): AlertEvent => ({
-            ...finding,
-            type: "alert",
-            timestamp,
-          }),
-        );
-        yield* retried(store.append(alerts));
-      }
-      cursor = page.cursor;
-      if (page.entries.length === 0) {
-        yield* Effect.sleep(PAUSE);
-      }
+  let cursor: Cursor | undefined;
+  const observe = Effect.fnUntraced(function* (
+    event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
+  ) {
+    cursor = event.cursor;
+    const isNew = BigInt(event.cursor) > historyEnd;
+    const observations = yield* retried(readObservations(event, isNew));
+    const timestamp = yield* Clock.currentTimeMillis;
+    const alerts = runners.flatMap(
+      (alertAt) => alertAt(observations, timestamp) ?? [],
+    );
+    if (!isNew) {
+      return;
     }
+    const delaySeconds = (timestamp - event.timestamp) / 1000;
+    yield* Metric.update(monitoringDelay, delaySeconds);
+    yield* retried(store.append(alerts));
   });
+  // A subscription that failed starts again after the last event observed.
+  const events = Stream.suspend(() =>
+    store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
+  );
+  const monitoring = retried(Stream.runForEach(events, observe));
   return yield* Effect.forkScoped(monitoring);
 });
 
@@ -203,15 +195,4 @@ function retried<A, E extends { readonly _tag: string }>(
     }),
     Effect.orDie,
   );
-}
-
-/**
- * An alert in the event store.
- *
- * @category Alert event
- */
-interface AlertEvent extends BaseEvent, MonitoringFinding {
-  readonly type: "alert";
-  /** The signature that raised the alert. */
-  readonly signature: SignatureName;
 }

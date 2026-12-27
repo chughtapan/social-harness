@@ -27,15 +27,14 @@ Steps that run one after another are `yield*` statements in `Effect.gen` or
 `catchTag`, `orDie`, `withSpan`. `Effect.map` changes a value.
 
 ```ts
-const decidedAt = yield* Clock.currentTimeMillis;
-const firewallEvent: FirewallEvent = {
-  ...result,
+const closedAt = yield* Clock.currentTimeMillis;
+const closedEvent = ConversationClosedEvent.make({
+  type: "conversation.closed",
   conversationId,
-  timestamp: decidedAt,
-  msgId: message.id,
-};
-yield* context.store.append([firewallEvent]);
-return result;
+  timestamp: closedAt,
+  client,
+});
+yield* context.store.append([closedEvent]);
 ```
 
 ## Leave early
@@ -44,19 +43,16 @@ Handle the case that ends the work first, with `return` or `continue`, and
 write the main path at the function's own indentation.
 
 ```ts
-for (const event of events) {
-  const observation = yield* observationOf(event);
-  if (observation === undefined) {
+for (const event of page.entries) {
+  if (event.type !== "conversation.message-delivered") {
     continue;
   }
-  const findings = findingsAt(observation);
-  if (replaying || findings.length === 0) {
+  const parsed = Either.getOrUndefined(parseMessage(norms, event));
+  if (parsed === undefined) {
     continue;
   }
-  const timestamp = yield* Clock.currentTimeMillis;
-  for (const finding of findings) {
-    alerts.push({ type: "alert", timestamp, ...finding });
-  }
+  const { name } = parsed.header.norm;
+  const updated = updateInstance(parsed, activeInstances.get(name));
 }
 ```
 
@@ -91,10 +87,29 @@ const monitoringDelay = Metric.histogram(
 - Record base units, seconds and bytes, and state the unit in the `unit` tag.
 - Give a tag only a few fixed values, never an identifier.
 
+## Events
+
+The component that appends an event names it.
+
+```ts
+const FirewallBlockedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("firewall.blocked"),
+  msgId: MsgId,
+  client: AgentCard,
+  feedback: Schema.Array(Schema.String),
+});
+```
+
+- Name the stored type `<component>.<what>`, in lower case with hyphens.
+- Name the schema `<Component><What>Event`, and build an event with its `make`.
+- Give the schema's type `@category <Component> events`, so that the Events
+  reference page lists it.
+
 ## Names stand alone
 
 A name says what the thing is to a reader who has not seen the rest of the
-file: `firstPage`, `subjectByToken`, `closeConversation`.
+file: `messageEvent`, `subjectByToken`, `loadConversation`.
 
 ## What stays as strong as it is
 
