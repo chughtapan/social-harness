@@ -68,6 +68,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
         if: github.event_name == 'pull_request'
+      - name: Run the setup skill's Python checks
+        run: |
+          python3 -m pip install -r skills/setup/tests/requirements.txt
+          pnpm test:python
       - name: Test the affected projects
         if: github.event_name == 'pull_request'
         run: pnpm exec nx affected -t test
@@ -89,6 +93,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
         if: github.event_name == 'pull_request'
+      - name: Install the setup examples' dependencies
+        run: python3 -m pip install -r skills/setup/tests/requirements.txt
       - name: Run affected process lanes
         if: github.event_name == 'pull_request'
         run: pnpm exec nx affected -t test:integration --parallel=4
