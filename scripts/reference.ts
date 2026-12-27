@@ -3,8 +3,6 @@
  * a `@category` tag. The tag names the section that shows the declaration.
  *
  * With `--check`, write nothing and fail if a page is out of date.
- *
- * Start at {@link main}; {@link PAGES} above it lists each page's sections.
  */
 import { Order } from "effect";
 import assert from "node:assert/strict";
@@ -85,7 +83,6 @@ function renderPage(
   return blocks.join("\n\n") + "\n";
 }
 
-/** The rendered declarations of each category, in file and source order. */
 function readSections() {
   const { fileNames, options } = readProject();
   const program = ts.createProgram(fileNames, options);
@@ -110,7 +107,6 @@ function readSections() {
   return sections;
 }
 
-/** What rendering any declaration needs to know of the whole project. */
 interface ProjectContext {
   readonly checker: ts.TypeChecker;
   /** The types that schemas declare, longest expanded text first. */
@@ -119,7 +115,6 @@ interface ProjectContext {
   readonly links: ReadonlyMap<ts.Symbol, string>;
 }
 
-/** A type that a schema declares. */
 interface SchemaName {
   readonly name: string;
   /** The text TypeScript prints for the type. */
@@ -161,13 +156,11 @@ function taggedDeclarations(program: ts.Program, fileNames: readonly string[]) {
   return declarations;
 }
 
-/** A declaration in `src/` that carries a `@category` tag. */
 interface TaggedDeclaration {
   readonly node: ts.Statement;
   readonly category: string;
 }
 
-/** The types that schemas declare, longest expanded text first. */
 function findSchemaNames(
   declarations: readonly TaggedDeclaration[],
   checker: ts.TypeChecker,
@@ -183,7 +176,6 @@ function findSchemaNames(
   return schemaNames.sort((a, b) => b.expanded.length - a.expanded.length);
 }
 
-/** The address of each tagged declaration in the Reference. */
 function referenceLinks(
   declarations: readonly TaggedDeclaration[],
   checker: ts.TypeChecker,
@@ -209,9 +201,8 @@ function referenceLinks(
 }
 
 /**
- * The address of a type that a declaration names. Two modules can declare the
- * same name, so it is resolved in the module that uses it. A name that module
- * does not have in scope is linked only if one documented type has it.
+ * Resolve names in the module that uses them. Link an out-of-scope name
+ * only if it identifies a single documented type.
  */
 function linkFrom(
   { checker, links }: ProjectContext,
@@ -268,7 +259,6 @@ function schemaTypeSource(
   return interfaceSource(checker, name, members, otherNames);
 }
 
-/** An interface of the members, each with its comment. */
 function interfaceSource(
   checker: ts.TypeChecker,
   heading: string,
@@ -414,7 +404,6 @@ function renderDeclaration(
   return blocks.filter(Boolean).join("\n\n");
 }
 
-/** One declaration on its way from its source to a page. */
 interface SignatureRendering {
   readonly declarationName: string;
   readonly source: string;
@@ -423,11 +412,10 @@ interface SignatureRendering {
   readonly notes: string[];
   /** The signature so far, as Markdown. */
   signature: string;
-  /** Where the source not yet in the signature starts. */
+  /** Offset of the next source character to render. */
   position: number;
 }
 
-/** Adds the links and notes of a node and of everything in it, in source order. */
 function renderNode(rendering: SignatureRendering, node: ts.Node) {
   if (ts.isPropertySignature(node) || ts.isMethodSignature(node)) {
     renderField(rendering, node);
@@ -476,7 +464,6 @@ function renderTypeReference(
   }
 }
 
-/** Adds the source up to `start` to the signature as code, then `replacement` for the source from `start` to `end`. */
 function replaceSource(
   rendering: SignatureRendering,
   start: number,
@@ -493,7 +480,6 @@ function code(text: string) {
   return text.replace(/[^\n]+/gu, codeSpan);
 }
 
-/** One line as a Markdown code span. */
 function codeSpan(line: string) {
   let fence = "`";
   while (line.includes(fence)) {
@@ -508,7 +494,6 @@ function codeSpan(line: string) {
   return fence + padding + line + padding + fence;
 }
 
-/** The text of a node's documentation comment, and where the comment ends. */
 function commentOf(node: ts.Node) {
   const comment = ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
   const text = ts.getTextOfJSDocComment(comment?.comment)?.trim();
