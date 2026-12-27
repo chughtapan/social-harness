@@ -87,6 +87,16 @@ export const isFirewallEvent = Schema.is(
   Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
 );
 
+/** Creates the event that records the result of checking a message. */
+export function createFirewallEvent(
+  result: FirewallResult,
+  checked: Pick<FirewallEvent, "conversationId" | "msgId" | "timestamp">,
+): FirewallEvent {
+  return result.type === "allowed"
+    ? FirewallAllowedEvent.make({ ...checked, type: "allowed" })
+    : FirewallBlockedEvent.make({ ...checked, ...result });
+}
+
 /** Registers the events that record each result. */
 export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
   function* (registry: EventRegistry) {

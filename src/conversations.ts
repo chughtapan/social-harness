@@ -19,9 +19,9 @@ import { isDeepStrictEqual } from "node:util";
 import type { AgentCard } from "./identity.js";
 import { BaseEvent, type EventRegistry } from "./events.js";
 import {
+  createFirewallEvent,
   firewall,
   type FirewallBlockedEvent,
-  type FirewallEvent,
   type FirewallRule,
   isFirewallEvent,
 } from "./firewall.js";
@@ -277,12 +277,12 @@ const send = Effect.fn("send")(function* (
   }
 
   const arrivedAt = yield* Clock.currentTimeMillis;
-  const messageEvent: ConversationMessageEvent = {
+  const messageEvent = ConversationMessageEvent.make({
     type: "message",
     conversationId,
     timestamp: arrivedAt,
     message,
-  };
+  });
   yield* context.store.append([messageEvent]);
 
   const parsed = parseMessage(context.norms, messageEvent);
@@ -307,13 +307,8 @@ const send = Effect.fn("send")(function* (
   });
 
   const checkedAt = yield* Clock.currentTimeMillis;
-  const firewallEvent: FirewallEvent = {
-    ...result,
-    conversationId,
-    timestamp: checkedAt,
-    msgId: message.id,
-  };
-  yield* context.store.append([firewallEvent]);
+  const checked = { conversationId, timestamp: checkedAt, msgId: message.id };
+  yield* context.store.append([createFirewallEvent(result, checked)]);
   return result;
 });
 
@@ -426,8 +421,7 @@ function replyWithFeedback(
   cursor: string,
 ): WithCursor<ConversationMessageEvent> {
   const text = blocked.feedback.join("\n");
-  return {
-    cursor,
+  const reply = ConversationMessageEvent.make({
     type: "message",
     conversationId: blocked.conversationId,
     timestamp: blocked.timestamp,
@@ -436,7 +430,8 @@ function replyWithFeedback(
       sender: "server",
       fields: say(text),
     },
-  };
+  });
+  return { cursor, ...reply };
 }
 
 const close = Effect.fn("close")(function* (
@@ -452,11 +447,11 @@ const close = Effect.fn("close")(function* (
     return;
   }
   const closedAt = yield* Clock.currentTimeMillis;
-  const closedEvent: ConversationEvent = {
+  const closedEvent = ConversationClosedEvent.make({
     type: "closed",
     conversationId,
     timestamp: closedAt,
-  };
+  });
   yield* context.store.append([closedEvent]);
 });
 

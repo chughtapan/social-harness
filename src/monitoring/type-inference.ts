@@ -5,25 +5,26 @@ import type {
   DecisionConfig,
   DecisionProviderError,
 } from "../decision-provider.js";
-import type { EventTypes } from "../events.js";
-import type { ConversationId, Message } from "../messages.js";
 import type {
   ConversationMessageEvent,
   EventStore,
   StoredEvent,
   WithCursor,
 } from "../storage.js";
-
+import { BaseEvent, type EventTypes } from "../events.js";
+import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
-const isInferredTypes = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("inferred-types"),
-    /** The cursor of the message, because adapters can reuse a message ID. */
-    messageCursor: Schema.String,
-    messageTypes: Schema.Array(MessageTypeRef),
-  }),
-);
+const InferredTypesEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("inferred-types"),
+  msgId: MsgId,
+  /** The cursor of the message, because adapters can reuse a message ID. */
+  messageCursor: Schema.String,
+  messageTypes: Schema.Array(MessageTypeRef),
+});
+
+const isInferredTypes = Schema.is(InferredTypesEvent);
 
 /**
  * The types stored for a delivered `say`, and nothing for any other message.
@@ -94,20 +95,16 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   { conversationId, msgId, messageEvent }: CheckedMessage,
   events: readonly StoredEvent[],
 ) {
-  const messageTypes = yield* askMessageTypes(
-    inference,
-    messageEvent.message,
-    conversationThrough(events, messageEvent.cursor),
-  );
+  const messageTypes = yield* askMessageTypes(inference, messageEvent, events);
   const timestamp = yield* Clock.currentTimeMillis;
-  const inferred = {
+  const inferred = InferredTypesEvent.make({
     type: "inferred-types",
     conversationId,
     timestamp,
     msgId,
     messageCursor: messageEvent.cursor,
     messageTypes,
-  };
+  });
   yield* store.append([inferred]);
   return messageTypes;
 });
@@ -117,33 +114,11 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
   return [];
 });
 
-/** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
-function conversationThrough(events: readonly StoredEvent[], last: string) {
-  const entries: ConversationEntry[] = [];
-  for (const event of events) {
-    const { messageEvent } = event;
-    if (event.type !== "allowed" || !messageEvent) {
-      continue;
-    }
-    const { message } = messageEvent;
-    const { fields } = message;
-    const text = isSay(fields) ? fields.text : JSON.stringify(fields);
-    entries.push({ sender: senderRole(message), text });
-    if (messageEvent.cursor === last) {
-      break;
-    }
-  }
-  return entries;
-}
-
-/** One message as the provider reads it. */
-type ConversationEntry = Readonly<Record<"sender" | "text", string>>;
-
 /** Asks one question for each message type the sender may use, all in one request. */
 function askMessageTypes(
   inference: TypeInference,
-  message: Message,
-  conversation: readonly ConversationEntry[],
+  { message, cursor }: CheckedMessage["messageEvent"],
+  events: readonly StoredEvent[],
 ) {
   return Effect.gen(function* () {
     const { provider, norms, minimumProbability } = inference;
@@ -160,7 +135,7 @@ function askMessageTypes(
           JSON.stringify({ description, messageTypes }),
         ]),
       ),
-      conversation,
+      conversation: conversationThrough(events, cursor),
     };
     const questions = Object.fromEntries(
       candidates.map((candidate, index) => [
@@ -173,6 +148,19 @@ function askMessageTypes(
       const probability = answers[`q${index}`]?.probabilities.yes ?? 0;
       return probability >= minimumProbability;
     });
+  });
+}
+
+/** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
+function conversationThrough(events: readonly StoredEvent[], last: string) {
+  const delivered = events.flatMap(({ type, messageEvent }) =>
+    type === "allowed" && messageEvent ? [messageEvent] : [],
+  );
+  const end = delivered.findIndex(({ cursor }) => cursor === last);
+  return delivered.slice(0, end + 1).map(({ message }) => {
+    const { fields } = message;
+    const text = isSay(fields) ? fields.text : JSON.stringify(fields);
+    return { sender: senderRole(message), text };
   });
 }
 
