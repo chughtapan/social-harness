@@ -1,4 +1,4 @@
-/** @file One server process delivers between its server agent and a client. */
+/** @file Checks two-way delivery, waiting reads and subscriptions. */
 
 import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
