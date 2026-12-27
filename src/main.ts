@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file The `sharness` executable. It starts the server its environment and
- * directory describe, and exports its spans.
+ * directory describe, and exports its spans and metrics.
  *
  * With no arguments it serves until stopped. `--help` prints the usage. Any
  * other arguments print the usage to standard error and exit with status 1.
@@ -10,7 +10,9 @@
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
+import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
+import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import {
   Config,
@@ -60,7 +62,7 @@ function run() {
     Effect.scoped,
     Effect.withSpan("serve"),
     Effect.provide(NodeFileSystem.layer),
-    Effect.provide(spanExport),
+    Effect.provide(telemetryExport),
   );
 }
 
@@ -93,12 +95,12 @@ function problemsIn(error: ConfigError.ConfigError): readonly string[] {
 }
 
 /**
- * Exports spans over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set,
- * and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`, or
- * `sharness` if that is unset. OpenTelemetry reads the rest of its configuration from
- * the standard `OTEL_*` variables.
+ * Exports spans and metrics over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT`
+ * is set, and does nothing otherwise. The service name is `OTEL_SERVICE_NAME`,
+ * or `sharness` if that is unset. OpenTelemetry reads the rest of its
+ * configuration from the standard `OTEL_*` variables.
  */
-const spanExport = Layer.unwrapEffect(
+const telemetryExport = Layer.unwrapEffect(
   Effect.gen(function* () {
     const endpoint = yield* Config.option(
       Config.nonEmptyString("OTEL_EXPORTER_OTLP_ENDPOINT"),
@@ -109,14 +111,23 @@ const spanExport = Layer.unwrapEffect(
     const serviceName = yield* Config.nonEmptyString("OTEL_SERVICE_NAME").pipe(
       Config.withDefault("sharness"),
     );
-    const tracing = NodeSdk.layer(() => {
-      const exporter = new OTLPTraceExporter();
+    // The metrics SDK leaves this variable to the application.
+    const exportIntervalMillis = yield* Config.integer(
+      "OTEL_METRIC_EXPORT_INTERVAL",
+    ).pipe(Config.withDefault(60_000));
+    const telemetry = NodeSdk.layer(() => {
+      const spanExporter = new OTLPTraceExporter();
+      const metricExporter = new OTLPMetricExporter();
       return {
         resource: { serviceName, serviceVersion: packageJson.version },
-        spanProcessor: new BatchSpanProcessor(exporter),
+        spanProcessor: new BatchSpanProcessor(spanExporter),
+        metricReader: new PeriodicExportingMetricReader({
+          exporter: metricExporter,
+          exportIntervalMillis,
+        }),
       };
     });
-    return tracing.pipe(Layer.discard, Layer.provide(exportDiagnostics));
+    return telemetry.pipe(Layer.discard, Layer.provide(exportDiagnostics));
   }).pipe(Effect.orDie),
 );
 

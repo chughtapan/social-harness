@@ -30,7 +30,7 @@ variable:
 - [`DecisionProviderVariables`](../../../docs/reference/configuration.mdx#decisionprovidervariables),
   for the provider that judges described fields.
 
-The standard `OTEL_*` variables configure tracing.
+The standard `OTEL_*` variables configure tracing and metrics.
 
 `sharness` refuses to start when a variable is missing or invalid, when the
 norms or signatures are invalid, when a configured OAuth issuer or the

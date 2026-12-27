@@ -22,6 +22,7 @@ import {
   ConfigError,
   Effect,
   Layer,
+  Metric,
   type ParseResult,
   Schema,
 } from "effect";
@@ -42,6 +43,16 @@ type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 const DATABASE_UNAVAILABLE =
   "Could not open PostgreSQL. Check SHARNESS_DATABASE_URL.";
+
+const appendDuration = Metric.timer(
+  "sharness.store.append.duration",
+  "Milliseconds to append events",
+);
+
+const readPageDuration = Metric.timer(
+  "sharness.store.read_page.duration",
+  "Milliseconds to read a page of events",
+);
 
 /** Serialize appends so positions follow commit order. */
 const STORE_LOCK = 1;
@@ -184,7 +195,8 @@ export const createEventStore = Effect.fn("createEventStore")(function* () {
 
   const store: EventStore = {
     append: (events) => append(sql, db, events),
-    readPage: (params) => readPage(db, params),
+    readPage: (params) =>
+      Metric.trackDuration(readPage(db, params), readPageDuration),
     lastCursor: lastCursor(db),
   };
   return store;
@@ -237,7 +249,8 @@ function append(
       yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
       yield* db.insert(events).values(rows);
     });
-    yield* sql.withTransaction(lockAndInsert);
+    const saving = sql.withTransaction(lockAndInsert);
+    yield* Metric.trackDuration(saving, appendDuration);
   });
 }
 

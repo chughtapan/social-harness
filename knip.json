@@ -5,6 +5,7 @@
       "project": [
         "src/**/*.ts",
         "tests/support/**/*.ts",
+        "tests/load/**/*.ts",
         "*.ts",
         "scripts/**/*.ts"
       ]

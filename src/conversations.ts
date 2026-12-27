@@ -10,6 +10,7 @@ import {
   Duration,
   Effect,
   Either,
+  Metric,
   Option,
   type ParseResult,
   RcMap,
@@ -55,6 +56,11 @@ export { cursorSchema, PAGE_SIZE, type WithCursor } from "./database.js";
  * give up on a request after about a minute, so this stays below that.
  */
 export const MAXIMUM_WAIT_SECONDS = 50;
+
+const sendDuration = Metric.timer(
+  "sharness.send.duration",
+  "Milliseconds to send a message",
+);
 
 const EMPTY_CONVERSATION: ConversationState = {
   awaitingReply: false,
@@ -151,7 +157,10 @@ export const createConversations = Effect.fn("createConversations")(function* (
   };
   return {
     send: (id, message) =>
-      withConversationLock(locks, id, send(context, id, message)),
+      Metric.trackDuration(
+        withConversationLock(locks, id, send(context, id, message)),
+        sendDuration,
+      ),
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
     readEvents: (reader, params) => readEvents(context, reader, params),

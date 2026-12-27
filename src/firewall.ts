@@ -5,7 +5,7 @@
  * When a client reads its conversation, `conversations.ts` turns the feedback
  * on its blocked message into a `say`.
  */
-import { Effect, Predicate, Record as Records, Schema } from "effect";
+import { Effect, Metric, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
 import { BaseEvent } from "./database.js";
 import {
@@ -28,6 +28,11 @@ const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
 /** What a sender reads when a message has described fields and the server has no decision provider. */
 const NO_DECISION_PROVIDER =
   "This server cannot check the described fields of this message, because it has no decision provider.";
+
+const checkDuration = Metric.timer(
+  "sharness.firewall.check.duration",
+  "Milliseconds the firewall takes to check a message",
+);
 
 /** Sent with every request so results can be grouped by question wording. Change it whenever the wording changes. */
 const TEXT_QUESTION_EDITION = "firewall-text-v13";
@@ -115,7 +120,10 @@ export function firewall(rules: readonly FirewallRule[]) {
     }
     return { type: "allowed" };
   });
-  return { check } satisfies FirewallRule;
+  return {
+    check: (message, context) =>
+      Metric.trackDuration(check(message, context), checkDuration),
+  } satisfies FirewallRule;
 }
 
 /**

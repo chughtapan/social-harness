@@ -14,7 +14,9 @@
 import {
   Clock,
   Config,
+  Duration,
   Effect,
+  Metric,
   Record as Records,
   Schedule,
   Schema,
@@ -38,6 +40,15 @@ export type { TypeInferenceConfig } from "./type-inference.js";
 
 /** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
+
+const monitoringDelay = Metric.timer(
+  "sharness.monitoring.delay",
+  "Milliseconds from an event's timestamp until monitoring has observed it",
+);
+
+const eventsBehind = Metric.gauge("sharness.monitoring.events_behind", {
+  description: "How many events monitoring has yet to read",
+});
 
 const monitoringEnvironment = Config.all({
   /** Default false. Whether monitoring infers the message types of a `say`. */
@@ -140,6 +151,8 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
           continue;
         }
         const timestamp = yield* Clock.currentTimeMillis;
+        const delay = Duration.millis(timestamp - event.timestamp);
+        yield* Metric.update(monitoringDelay, delay);
         const alerts = found.map(
           (finding): AlertEvent => ({
             ...finding,
@@ -152,7 +165,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
       cursor = page.cursor;
       if (page.entries.length === 0) {
         yield* Effect.sleep(PAUSE);
+        continue;
       }
+      const last = yield* retried(store.lastCursor);
+      yield* Metric.set(eventsBehind, Number(BigInt(last) - BigInt(cursor)));
     }
   });
   return yield* Effect.forkScoped(monitoring);
