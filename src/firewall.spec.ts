@@ -110,22 +110,15 @@ it.prop(
   ],
   ([sent, judgments, minimum]) =>
     Effect.gen(function* () {
+      const choices = Object.fromEntries(
+        names.map((name) => [
+          describedFields[name].description,
+          answer(judgments[name]),
+        ]),
+      );
       const result = yield* check(
         sent,
-        {
-          answer: (request) =>
-            Effect.succeed(
-              answersTo(
-                request,
-                Object.fromEntries(
-                  names.map((name) => [
-                    `asked.ask.${name}`,
-                    answer(judgments[name]),
-                  ]),
-                ),
-              ),
-            ),
-        },
+        { answer: (request) => Effect.succeed(answersTo(request, choices)) },
         minimum / 100,
       );
       const unsure = sent.filter((name) => judgments[name].percent < minimum);

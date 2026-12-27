@@ -104,7 +104,7 @@ export interface DecisionConfig {
   readonly provider: DecisionProvider;
   /** Treat answers below this probability as uncertain. */
   readonly minimumProbability: number;
-  /** Each concurrent check can ask several questions. */
+  /** The firewall shares this limit across messages and fields. */
   readonly maximumConcurrentChecks: number;
 }
 

@@ -1,4 +1,4 @@
-/** @file Builds decision provider responses from the answers a test assigns to rules. */
+/** @file Builds decision provider responses from the answers a test assigns to descriptions. */
 
 import { Schema } from "effect";
 import type {
@@ -6,24 +6,20 @@ import type {
   DecisionResponse,
 } from "../../src/decision-provider.js";
 
-const StateRules = Schema.Struct({
-  rules: Schema.Array(Schema.Struct({ id: Schema.String })),
-});
+const StateDescription = Schema.Struct({ description: Schema.String });
 
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];
 
-/** Supply answers by rule ID. Unlisted rules use `otherwise`. */
+/** Supply answers by field description. Unlisted descriptions use `otherwise`. */
 export function answersTo(
   request: DecisionRequest,
   choices: Readonly<Record<string, Answer>> = {},
   otherwise = "compliant",
 ): DecisionResponse {
-  const ruleIds = ruleIdsOf(request);
+  const chosen = choices[descriptionOf(request)];
   const answers: Record<string, Answer> = {};
-  const questions = Object.entries(request.questions);
-  for (const [index, [id, question]] of questions.entries()) {
-    const chosen = choices[ruleIds[index] ?? ""];
+  for (const [id, question] of Object.entries(request.questions)) {
     answers[id] =
       chosen ?? certainAnswer(otherwise, Object.keys(question.criteria));
   }
@@ -38,8 +34,7 @@ function certainAnswer(selected: string, choices: readonly string[]): Answer {
   return { choice: selected, probabilities };
 }
 
-function ruleIdsOf(request: DecisionRequest): readonly string[] {
+function descriptionOf(request: DecisionRequest): string {
   const state: unknown = JSON.parse(request.state);
-  const { rules } = Schema.decodeUnknownSync(StateRules)(state);
-  return rules.map((rule) => rule.id);
+  return Schema.decodeUnknownSync(StateDescription)(state).description;
 }
