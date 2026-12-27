@@ -196,8 +196,19 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
   }
   const body = await request.arrayBuffer();
   const route = url.pathname.slice(base.length);
-  const routed = conversationRequest(request, route, body);
   const arrived = { request, url, body };
+  let routed: ConversationRequest;
+  try {
+    routed = conversationRequest(request, route, body);
+  } catch (error) {
+    if (!(error instanceof URIError)) {
+      throw error;
+    }
+    if (proxy.mode !== "shadow") {
+      return refusal(400, "invalid_request");
+    }
+    routed = {};
+  }
   return proxy.mode === "shadow"
     ? await shadowed(proxy, arrived, routed)
     : await enforced(proxy, arrived, routed);

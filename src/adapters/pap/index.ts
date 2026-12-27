@@ -26,7 +26,6 @@ import {
   Config,
   Data,
   Effect,
-  Either,
   Option,
   Predicate,
   RcMap,
@@ -864,13 +863,13 @@ const respondToAlias = Effect.fn("respondToAlias")(function* (
     response.status(INVALID_REQUEST.status).json(INVALID_REQUEST.body);
     return;
   }
-  const added = yield* Effect.either(
+  const status = yield* Effect.match(
     addAlias(named.alias, named.conversationId),
+    {
+      onFailure: () => RESPONSE_STATUS.unavailable,
+      onSuccess: (accepted) => (accepted ? 204 : 409),
+    },
   );
-  const status = Either.match(added, {
-    onLeft: () => RESPONSE_STATUS.unavailable,
-    onRight: (accepted) => (accepted ? 204 : 409),
-  });
   response.status(status).end();
 });
 
