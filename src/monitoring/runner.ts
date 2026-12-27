@@ -3,11 +3,13 @@
  * the observations of a message bring a group of a signature to its thresholds.
  */
 
-import { type Array as Arr, Number as Num } from "effect";
+import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { EventTypes } from "../events.js";
-import type { MessageTypeRef, NormName } from "../norms/index.js";
 import type { MonitoringAggregate } from "./aggregates.js";
+import { BaseEvent } from "../events.js";
+import { AgentCard } from "../identity.js";
+import { MsgId } from "../messages.js";
+import { MessageTypeRef, type NormName } from "../norms/index.js";
 import {
   clientKey,
   type MonitoringFeature,
@@ -41,6 +43,37 @@ interface MonitoringCondition {
   readonly threshold: number;
 }
 
+/** The schema of an alert. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
+export const MonitoringAlertEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("alert"),
+  /** The signature that raised the alert. */
+  signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
+  /** The message at which the signature raised the alert. */
+  msgId: MsgId,
+  /** The Client Agent the alert names, if one. */
+  client: Schema.optional(AgentCard),
+  /** The message type the alert names, if one. */
+  messageType: Schema.optional(MessageTypeRef),
+  /** The norm the alert names, if one. */
+  norm: Schema.optional(MessageTypeRef.fields.norm),
+  /** Why the signature raised the alert. */
+  reason: Schema.String,
+});
+/**
+ * An alert in the event store.
+ *
+ * @category Alert event
+ */
+export type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
+
+declare module "../events.js" {
+  interface EventTypes {
+    readonly alert: MonitoringAlertEvent;
+  }
+}
+
 /**
  * Returns a function that takes the observations of each message in append
  * order, and the time now, and returns the signature's alert, if it raises
@@ -49,7 +82,7 @@ interface MonitoringCondition {
  * after that has stopped being true.
  */
 export function createSignatureRunner(
-  name: EventTypes["alert"]["signature"],
+  name: MonitoringAlertEvent["signature"],
   signature: MonitoringSignature,
 ) {
   const { weights, messageType, norm, isPerClient } = signature;
@@ -57,7 +90,7 @@ export function createSignatureRunner(
   return (
     observations: readonly MonitoringObservation[],
     raisedAt: number,
-  ): EventTypes["alert"] | undefined => {
+  ): MonitoringAlertEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
     );
@@ -87,7 +120,7 @@ export function createSignatureRunner(
     if (!group.isRaised || wasRaised) {
       return undefined;
     }
-    return {
+    return MonitoringAlertEvent.make({
       type: "alert",
       signature: name,
       timestamp: raisedAt,
@@ -97,7 +130,7 @@ export function createSignatureRunner(
       messageType,
       norm,
       reason: conditions.map((each) => describe(each, timestamp)).join(" "),
-    };
+    });
   };
 }
 

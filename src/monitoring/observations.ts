@@ -3,7 +3,7 @@
 import { Duration, Effect, Schema } from "effect";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
-import type { EventStore, StoredEvent } from "../storage.js";
+import type { EventStore } from "../storage.js";
 
 import {
   findMessageType,
@@ -14,7 +14,6 @@ import {
 } from "../norms/index.js";
 import {
   type CheckedMessage,
-  type FirewallEvent,
   readInferredTypes,
   type TypeInferenceConfig,
 } from "./type-inference.js";
@@ -136,23 +135,20 @@ export function createObservationReader(
   {
     norms,
     typeInference,
-    isFirewallEvent,
   }: {
     readonly norms: readonly Norm[];
     readonly typeInference?: TypeInferenceConfig;
-    readonly isFirewallEvent: (event: unknown) => event is FirewallEvent;
   },
 ) {
   const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
   const clients = new Map<ConversationId, AgentCard>();
   const instances = new Map<string, ActiveInstance>();
-  return Effect.fnUntraced(function* (event: StoredEvent, infers: boolean) {
-    const { messageEvent } = event;
-    if (!isFirewallEvent(event) || messageEvent === undefined) {
-      return [];
-    }
-    const checked = { ...event, messageEvent };
+  return Effect.fnUntraced(function* (
+    checked: CheckedMessage,
+    infers: boolean,
+  ) {
+    const { messageEvent } = checked;
     const inferredTypes =
       inference &&
       (yield* readInferredTypes(store, inference, checked, infers));

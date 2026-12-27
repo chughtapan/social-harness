@@ -48,11 +48,8 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
 
-/** The result of a check, as the firewall registers it. */
-export type FirewallEvent = EventTypes["allowed"] | EventTypes["blocked"];
-
 /** A stored message with its firewall result. */
-export type CheckedMessage = FirewallEvent & {
+export type CheckedMessage = (EventTypes["allowed"] | EventTypes["blocked"]) & {
   readonly messageEvent: WithCursor<ConversationMessageEvent>;
 };
 
@@ -83,10 +80,8 @@ const readConversation = Effect.fnUntraced(function* (
   }
 });
 
-type StoredEvents = readonly StoredEvent[];
-
 /** The types first stored for the message at the cursor, if any are. */
-function storedTypes(events: StoredEvents, messageCursor: string) {
+function storedTypes(events: readonly StoredEvent[], messageCursor: string) {
   return events
     .filter((event) => isInferredTypes(event))
     .find((event) => event.messageCursor === messageCursor)?.messageTypes;
@@ -97,7 +92,7 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   store: EventStore,
   inference: TypeInference,
   { conversationId, msgId, messageEvent }: CheckedMessage,
-  events: StoredEvents,
+  events: readonly StoredEvent[],
 ) {
   const messageTypes = yield* askMessageTypes(
     inference,
@@ -123,7 +118,7 @@ const logFailure = Effect.fnUntraced(function* (error: DecisionProviderError) {
 });
 
 /** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
-function conversationThrough(events: StoredEvents, last: string) {
+function conversationThrough(events: readonly StoredEvent[], last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {
     const { messageEvent } = event;

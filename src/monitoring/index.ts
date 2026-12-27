@@ -22,14 +22,12 @@ import {
   Schema,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
+import type { EventRegistry } from "../events.js";
 import type { EventStore } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
-import { BaseEvent, type EventRegistry } from "../events.js";
-import { AgentCard } from "../identity.js";
-import { MsgId } from "../messages.js";
-import { findMessageType, MessageTypeRef, type Norm } from "../norms/index.js";
+import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
-import { createSignatureRunner } from "./runner.js";
+import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
@@ -59,35 +57,6 @@ const monitoringEnvironment = Config.all({
  * @category Monitoring variables
  */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
-
-const MonitoringAlertEvent = Schema.Struct({
-  ...BaseEvent.fields,
-  type: Schema.Literal("alert"),
-  /** The signature that raised the alert. */
-  signature: signatureConfig.key,
-  /** The message at which the signature raised the alert. */
-  msgId: MsgId,
-  /** The Client Agent the alert names, if one. */
-  client: Schema.optional(AgentCard),
-  /** The message type the alert names, if one. */
-  messageType: Schema.optional(MessageTypeRef),
-  /** The norm the alert names, if one. */
-  norm: Schema.optional(MessageTypeRef.fields.norm),
-  /** Why the signature raised the alert. */
-  reason: Schema.String,
-});
-/**
- * An alert in the event store.
- *
- * @category Alert event
- */
-type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
-
-declare module "../events.js" {
-  interface EventTypes {
-    readonly alert: MonitoringAlertEvent;
-  }
-}
 
 const decodeSignatures = Schema.decodeUnknown(
   Schema.Record({
@@ -159,10 +128,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   const allowed = yield* registry.lookup("allowed");
   const blocked = yield* registry.lookup("blocked");
   const historyEnd = BigInt(yield* retried(store.lastCursor));
+  const isFirewallEvent = Schema.is(Schema.Union(allowed, blocked));
   const readObservations = createObservationReader(store, {
     norms,
     typeInference,
-    isFirewallEvent: Schema.is(Schema.Union(allowed, blocked)),
   });
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
@@ -174,7 +143,13 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
       const page = yield* retried(store.readPage({ cursor }));
       for (const event of page.entries) {
         const isNew = BigInt(event.cursor) > historyEnd;
-        const observations = yield* retried(readObservations(event, isNew));
+        const { messageEvent } = event;
+        const observations =
+          isFirewallEvent(event) && messageEvent
+            ? yield* retried(
+                readObservations({ ...event, messageEvent }, isNew),
+              )
+            : [];
         // The history is run too, so that the signatures count it.
         const timestamp = yield* Clock.currentTimeMillis;
         const alerts = runners.flatMap(

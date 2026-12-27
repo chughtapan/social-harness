@@ -12,10 +12,10 @@ title: Monitoring
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
 `   readonly  `[`msgId`](#monitoringalertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
+`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
 `   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
-`   readonly  `[`signature`](#monitoringalertevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
-`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
 `}`
 </pre>
@@ -38,22 +38,6 @@ The message at which the signature raised the alert.
 
 </div>
 
-<div className="reference-member" id="monitoringalertevent-messagetype">
-
-`messageType`
-
-The message type the alert names, if one.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-norm">
-
-`norm`
-
-The norm the alert names, if one.
-
-</div>
-
 <div className="reference-member" id="monitoringalertevent-signature">
 
 `signature`
@@ -70,6 +54,22 @@ The Client Agent the alert names, if one.
 
 </div>
 
+<div className="reference-member" id="monitoringalertevent-messagetype">
+
+`messageType`
+
+The message type the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-norm">
+
+`norm`
+
+The norm the alert names, if one.
+
+</div>
+
 <div className="reference-member" id="monitoringalertevent-reason">
 
 `reason`
@@ -81,7 +81,7 @@ Why the signature raised the alert.
 ### `SignatureName`
 
 <pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>` = string & Brand<"SignatureName">;`
+<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>`  =  `[`MonitoringAlertEvent`](/reference/monitoring#monitoringalertevent)`["signature"];`
 </pre>
 
 The name a deployment assigns to a signature.
