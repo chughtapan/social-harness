@@ -99,8 +99,9 @@ In `full-enforcement` mode the proxy reads no reply: the hook checks each
 one. The hook checks the replies to a first message before the PAP Server's
 ID has its alias, so with each first message the proxy gives the hook the ID
 it sent the message under, in the `Sharness-Conversation` request header.
-The proxy removes the two headers it writes for the hook from every request
-a client sends, in either mode, so only the proxy tells the hook anything.
+The proxy removes `Sharness-Conversation` and `Sharness-Feedback` from every
+request a client sends, in either mode, so only the proxy tells the hook
+anything.
 
 ## Norm discovery
 

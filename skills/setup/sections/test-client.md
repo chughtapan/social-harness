@@ -48,11 +48,11 @@ with either text or data. Any other change is a fault in the setup.
 | `conversations.retry-follow-up`, `conversations.request-id-other-url`, `conversations.message-preserved`, `conversations.request-id-other-conversation` | Skipped: they continue from `conversations.follow-up`. |
 | `conversations.context-only` | Fails with `invalid_request`: its message has neither. |
 
-`conversations.data-only` passes as before. Its data names no norm, so the
-message is blocked, and the test reads the feedback as the reply. The
-validator's other messages are text, which `sharness` allows unless
-`SHARNESS_PLAIN_TEXT` is `false`. When it is, the results stay as in the
-table: each text message is answered with its feedback.
+`conversations.data-only` passes as before, although its message is
+blocked: its data names no norm, and the test reads the feedback as the
+reply. The validator's other messages are text, which `sharness` allows
+unless `SHARNESS_PLAIN_TEXT` is `false`. With it `false`, each text message
+is answered with its feedback, and no other result changes.
 
 Each conversation carries the text `Validator test message. Please ignore.`
 The validator closes its conversations when it ends and lists any it could
