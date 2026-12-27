@@ -70,18 +70,28 @@ another link or creating a smaller page.
 Derive types, validators, and language bindings from the declarations and
 schemas that own an API wherever they would otherwise repeat the same
 contract. Polish JSDoc prose with the same care as a hand-written page.
-Explain what callers need beyond the signature, such as preconditions,
-ownership, lifetime, effects, and failures. Link to the owning specification
-for protocol guarantees. Keep export inventories and copied signatures out of
-hand-written specs. Put caller obligations on service methods and public
-overload declarations.
+Keep export inventories and copied signatures out of hand-written specs.
 
-Explain the actor, event and evidence behind a value when its type leaves
-those unclear. A timestamp needs the event and clock it records. A signed
-decision needs a clear distinction between what its author asserts and what
-the signature proves. A notification needs to say whether it carries work or
-tells its subscriber to read saved work. Describe permissions by current
-authority, not by an object's origin or who used to control it.
+## Review comments by location
+
+Put each fact where the reader needs it. Skip a comment when the code
+already answers the question and the checks allow it.
+
+| Location | Include |
+| --- | --- |
+| `@file` | State the file’s responsibility in one sentence. For an index, name the module’s role. For a test, name the behavior under test. |
+| Public type or schema | Explain the concept or invariant the type cannot express. |
+| Service method, function or public overload | State the caller’s obligations and observable effects, including failures and resource lifetime when relevant. |
+| Field or parameter | Explain meaning the type leaves unclear. For a timestamp, name the event and clock. For an optional field, explain omission. |
+| Private helper or inline comment | Explain the invariant a maintainer could accidentally break. |
+
+For example, `conversations.ts` records conversation changes and filters events
+for each participant. The visibility rule for blocked messages belongs on the
+event contract. Link to the owning specification for protocol guarantees.
+
+Distinguish what an author asserts from what a signature proves. Describe
+permissions by current authority. For a notification, say whether it carries
+work or tells the subscriber to read saved work.
 
 Read the code once with comments hidden. Assume the reader knows the README,
 has followed the parent and local `index.ts` files, and can inspect callers
