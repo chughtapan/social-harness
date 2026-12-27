@@ -148,7 +148,7 @@ const check = Effect.fnUntraced(function* (
       maximumConcurrentChecks: 4,
     },
   );
-  const rule = yield* config.createTextRule;
+  const rule = yield* config.textFirewallRule;
   const message = messageFrom(client, {
     ...ask,
     ...Object.fromEntries(

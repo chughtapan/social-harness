@@ -51,43 +51,45 @@ export const noProviderRule: FirewallRule = {
 };
 
 /** All messages share the provider’s concurrency limit. */
-export const textRuleCheck = Effect.fn("textRuleCheck")(function* (
-  config: DecisionConfig,
-) {
-  const { provider, minimumProbability, maximumConcurrentChecks } = config;
-  const concurrencyLimit = yield* Effect.makeSemaphore(maximumConcurrentChecks);
-  const check = Effect.fn("checkTextRules")(function* (
-    message: ParsedMessage,
-    { instance }: FirewallCtx,
-  ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-    const rules = textRulesFor(message);
-    if (rules.length === 0) {
-      return ALLOWED;
-    }
-    const candidate = message.content;
-    if (!isJsonValue(candidate)) {
-      return yield* new DecisionProviderError({ transient: false });
-    }
+export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
+  function* (config: DecisionConfig) {
+    const { provider, minimumProbability, maximumConcurrentChecks } = config;
+    const concurrencyLimit = yield* Effect.makeSemaphore(
+      maximumConcurrentChecks,
+    );
+    const check = Effect.fn("checkTextRules")(function* (
+      message: ParsedMessage,
+      { instance }: FirewallCtx,
+    ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
+      const rules = textRulesFor(message);
+      if (rules.length === 0) {
+        return ALLOWED;
+      }
+      const candidate = message.content;
+      if (!isJsonValue(candidate)) {
+        return yield* new DecisionProviderError({ transient: false });
+      }
 
-    const { name, description } = message.header.norm;
-    const facts = instance ? [...instance.facts.keys()] : [];
-    const state = {
-      sender: message.header.sender,
-      candidate,
-      instance: { norm: name, description, facts },
-    };
-    const asking = askProvider(provider, minimumProbability, rules, state);
-    const judgments = yield* concurrencyLimit.withPermits(1)(asking);
+      const { name, description } = message.header.norm;
+      const facts = instance ? [...instance.facts.keys()] : [];
+      const state = {
+        sender: message.header.sender,
+        candidate,
+        instance: { norm: name, description, facts },
+      };
+      const asking = askProvider(provider, minimumProbability, rules, state);
+      const judgments = yield* concurrencyLimit.withPermits(1)(asking);
 
-    const blocking = blockingJudgments(judgments);
-    if (blocking.length === 0) {
-      return ALLOWED;
-    }
-    const feedback = blocking.map(({ rule }) => rule.text);
-    return { type: "blocked", feedback };
-  });
-  return { check } satisfies FirewallRule;
-});
+      const blocking = blockingJudgments(judgments);
+      if (blocking.length === 0) {
+        return ALLOWED;
+      }
+      const feedback = blocking.map(({ rule }) => rule.text);
+      return { type: "blocked", feedback };
+    });
+    return { check } satisfies FirewallRule;
+  },
+);
 
 interface TextRule {
   readonly field: string;

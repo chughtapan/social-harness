@@ -22,7 +22,7 @@ import {
   type RuleFiles,
   RuleName,
 } from "./rules.js";
-import { noProviderRule, textRuleCheck } from "./text.js";
+import { createTextFirewallRule, noProviderRule } from "./text.js";
 
 /** Each rule checks one message against the conversation before the send. */
 export type { FirewallRule } from "./rules.js";
@@ -100,7 +100,7 @@ const normRule: FirewallRule = {
 
 interface FirewallConfig {
   readonly rules: RuleFiles;
-  readonly createTextRule: Effect.Effect<FirewallRule>;
+  readonly textFirewallRule: Effect.Effect<FirewallRule>;
 }
 
 /** Validates rule files without opening subscriptions or contacting the provider. */
@@ -112,10 +112,10 @@ export const firewallConfig = Effect.fn("firewallConfig")(function* (
   const rules = yield* readRuleFiles(ruleTexts, signatureNames);
   const config: FirewallConfig = {
     rules,
-    createTextRule:
+    textFirewallRule:
       decisions === undefined
         ? Effect.succeed(noProviderRule)
-        : textRuleCheck(decisions),
+        : createTextFirewallRule(decisions),
   };
   return config;
 });
@@ -139,7 +139,7 @@ const createFirewall = Effect.fn("createFirewall")(function* (
     rules.set(name, yield* type.createRule());
   }
   rules.set(NORM_RULE, normRule);
-  rules.set(TEXT_RULE, yield* config.createTextRule);
+  rules.set(TEXT_RULE, yield* config.textFirewallRule);
 
   const check = Effect.fn("check")(function* (
     messageEvent: ConversationMessageReceivedEvent,

@@ -42,7 +42,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
   const config = yield* Effect.orDie(firewallConfig(new Map(), new Set()));
   const firewall = options.rule
-    ? { ...config, createTextRule: Effect.succeed(options.rule) }
+    ? { ...config, textFirewallRule: Effect.succeed(options.rule) }
     : config;
   const services = conversationsLayer(norms).pipe(
     Layer.provide(firewallLayer(norms, firewall)),
