@@ -230,7 +230,7 @@ async function shadowed(
   // The PAP Server verifies the Session, and the copy waits for its answer.
   const sender = namedSender(arrived.request);
   const sent =
-    carried === undefined || sender === undefined
+    carried === undefined || carried === "invalid" || sender === undefined
       ? undefined
       : { ...carried, sender };
   // A message to a known conversation takes its place in line before the
@@ -256,7 +256,7 @@ async function enforced(
   if (checked instanceof Response) {
     return checked;
   }
-  const { first, feedback } = checked;
+  const { conversationId, feedback } = checked;
   const copies = proxy.mode === "client-enforcement";
   if (copies && feedback !== undefined) {
     return refusal(422, "message_blocked", feedback);
@@ -264,14 +264,14 @@ async function enforced(
   const upstream = upstreamRequest(
     proxy,
     arrived,
-    copies || first !== undefined,
+    copies || conversationId !== undefined,
   );
   if (!copies) {
     tellHook(upstream.headers, checked);
   }
   const response = await proxy.sendUpstream(upstream).catch(unreachable);
-  if (first !== undefined && response.ok && response.body !== null) {
-    return await started(proxy, response, first);
+  if (conversationId !== undefined && response.ok && response.body !== null) {
+    return await started(proxy, response, conversationId);
   }
   return copies
     ? withRepliesCopied(proxy, response, routed.conversationId)
@@ -281,8 +281,8 @@ async function enforced(
 type Enforcer = Proxy & Enforcing;
 
 function tellHook(headers: Headers, told: HookHeaders): void {
-  if (told.first !== undefined) {
-    headers.set(CONVERSATION_HEADER, told.first);
+  if (told.conversationId !== undefined) {
+    headers.set(CONVERSATION_HEADER, told.conversationId);
   }
   if (told.feedback !== undefined) {
     headers.set(FEEDBACK_HEADER, encodeURIComponent(told.feedback));
@@ -292,7 +292,7 @@ function tellHook(headers: Headers, told: HookHeaders): void {
 /** What the proxy tells the hook about the client message of one request. */
 interface HookHeaders {
   /** A first message needs a temporary ID until the PAP Server assigns one. */
-  readonly first?: string;
+  readonly conversationId?: string;
   /** The feedback of the message, when `sharness` blocked it. */
   readonly feedback?: string;
 }
@@ -323,16 +323,14 @@ function conversationRequest(
   const message = contentOf(posted.message);
   return typeof posted.id === "string" && message !== undefined
     ? { ...named, carried: { id: posted.id, message } }
-    : { ...named, unread: true };
+    : { ...named, carried: "invalid" };
 }
 
 interface ConversationRequest {
   /** The conversation it names. */
   readonly conversationId?: string;
-  /** The client message it carries, when `sharness` takes it. */
-  readonly carried?: Carried;
-  /** Whether it carries a message that `sharness` does not take. */
-  readonly unread?: boolean;
+  /** Absent for requests that carry no message, such as a conversation read. */
+  readonly carried?: Carried | "invalid";
 }
 
 /** A client message as its request carries it: the request ID and what the message says. */
@@ -372,21 +370,19 @@ function withRepliesCopied(
 }
 
 /**
- * The PAP Server's response to an allowed first message, passed on once
- * `sharness` knows the conversation by the ID the response names as well as
- * by `first`, the ID the message was checked under.
+ * Register the PAP Server’s ID before the client can send a follow-up.
  */
 async function started(
   proxy: Enforcer,
   response: Response,
-  first: string,
+  conversationId: string,
 ): Promise<Response> {
   const bytes = await response.arrayBuffer();
   const page = pageOf(Buffer.from(bytes).toString());
   if (page?.conversationId === undefined) {
     return passedBack(response, bytes);
   }
-  const failure = await alias(proxy, page.conversationId, first);
+  const failure = await alias(proxy, page.conversationId, conversationId);
   if (failure !== undefined) {
     return failure;
   }
@@ -415,18 +411,14 @@ async function forwardOutside(
     });
     return await proxy.sendSharness(skill).then(passedBack, unreachable);
   }
-  const discovers = reads && url.pathname === DISCOVERY_PATH;
-  const lists =
-    reads && !discovers && url.pathname === (await tasksPath(proxy, url));
-  const body = await request.arrayBuffer();
-  // A document can be changed only in a response that is not compressed.
-  const arrived = { request, url, body };
-  const answered = await proxy
-    .sendUpstream(upstreamRequest(proxy, arrived, discovers || lists))
-    .then(passedBack, unreachable);
-  if (discovers) {
-    return await withTasksEndpoint(proxy, url, answered);
+  const arrived = { request, url, body: await request.arrayBuffer() };
+  if (reads && url.pathname === DISCOVERY_PATH) {
+    return await discoveryDocument(proxy, arrived);
   }
+  const lists = reads && url.pathname === (await tasksPath(proxy, url));
+  const answered = await proxy
+    .sendUpstream(upstreamRequest(proxy, arrived, lists))
+    .then(passedBack, unreachable);
   return lists ? await withSharnessSkills(proxy, answered) : answered;
 }
 
@@ -440,7 +432,11 @@ async function tasksPath(proxy: Proxy, url: URL): Promise<string> {
   if (proxy.tasksPath === undefined) {
     const discovery = new URL(DISCOVERY_PATH, url);
     const request = new Request(discovery, { headers: { host: url.host } });
-    const document = await forwardOutside(proxy, request, discovery);
+    const document = await discoveryDocument(proxy, {
+      request,
+      url: discovery,
+      body: new ArrayBuffer(0),
+    });
     await document.body?.cancel();
   }
   return proxy.tasksPath ?? besideConversations(proxy);
@@ -497,15 +493,17 @@ function unreachable(): Response {
 }
 
 /**
- * The PAP Server's discovery document at `url`, naming a tasks endpoint: its
- * own, which the proxy keeps, or the one the proxy answers at. A response
- * that is not a discovery document is returned as it is.
+ * Remember the PAP Server's tasks endpoint. Advertise the proxy's endpoint
+ * only when the PAP Server has none.
  */
-async function withTasksEndpoint(
+async function discoveryDocument(
   proxy: Proxy,
-  url: URL,
-  response: Response,
+  arrived: Arrived,
 ): Promise<Response> {
+  const upstream = upstreamRequest(proxy, arrived, true);
+  const response = await proxy
+    .sendUpstream(upstream)
+    .then(passedBack, unreachable);
   if (!response.ok) {
     return response;
   }
@@ -523,7 +521,7 @@ async function withTasksEndpoint(
   if (named) {
     return unchanged;
   }
-  const tasks = { endpoint: new URL(proxy.tasksPath, url).href };
+  const tasks = { endpoint: new URL(proxy.tasksPath, arrived.url).href };
   return json({ ...own, tasks }, response.headers);
 }
 
@@ -753,16 +751,17 @@ function frameEvent(frame: string): unknown {
 async function check(
   proxy: Enforcer,
   { request, url }: Arrived,
-  { conversationId, carried, unread }: ConversationRequest,
+  { conversationId, carried }: ConversationRequest,
 ): Promise<HookHeaders | Response> {
   if (carried === undefined) {
-    return unread === true
-      ? refusal(
-          400,
-          "invalid_request",
-          "Send a request ID and an agent's message with either text or data.",
-        )
-      : {};
+    return {};
+  }
+  if (carried === "invalid") {
+    return refusal(
+      400,
+      "invalid_request",
+      "Send a request ID and an agent's message with either text or data.",
+    );
   }
   const sender = await proxy
     .verifySession(request, url)
@@ -794,7 +793,7 @@ async function check(
     return result;
   }
   return {
-    first: conversationId === undefined ? conversation : undefined,
+    conversationId: conversationId === undefined ? conversation : undefined,
     feedback:
       result.type === "blocked" ? result.feedback.join("\n") : undefined,
   };

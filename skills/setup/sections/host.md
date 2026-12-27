@@ -11,8 +11,9 @@ Connect the owner’s [telemetry system](telemetry.md).
 Use the loopback address and local token format in
 [local.env](../../../examples/meetings/local.env). Give each agent its own token.
 Set `SHARNESS_DIRECTORY` to the owner’s
-[deployment directory](configuration.md#directory). Keep their rules, signatures and provider settings. If they require structured
-messages, set `SHARNESS_PLAIN_TEXT=false`.
+[deployment directory](configuration.md#directory). Keep their rules,
+signatures and provider settings. If they require structured messages,
+set `SHARNESS_PLAIN_TEXT=false`.
 
 [Build the checkout](../../../CONTRIBUTING.md#local-setup) and run
 `node dist/main.js` with those settings in the environment. Connect both
@@ -73,8 +74,8 @@ host and no setup. To the Server Agent it is a Client Agent like any other,
 under the same norms. Ask the owner which company domain will list the server, and
 who serves that domain's files.
 
-Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set its variables
-(`skills/setup/sections/configuration.md`):
+Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set the
+[PAP client agent variables](../../../docs/reference/configuration.mdx#papclientagentsvariables).
 
 ```text
 SHARNESS_ADAPTERS=mcp,pap-client-agents
