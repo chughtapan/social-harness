@@ -1,4 +1,4 @@
-/** @file Components register schemas for the events they share. */
+/** @file Registers event schemas by type for decoding stored events. */
 import { Effect, Schema } from "effect";
 import { ConversationId } from "./messages.js";
 

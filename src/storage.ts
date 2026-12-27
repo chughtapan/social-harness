@@ -1,4 +1,4 @@
-/** @file All services append events to one PostgreSQL table. */
+/** @file Stores and retrieves events in commit order across conversations. */
 import { SqlClient, type SqlError } from "@effect/sql";
 import * as PgDrizzle from "@effect/sql-drizzle/Pg";
 import * as PgClient from "@effect/sql-pg/PgClient";

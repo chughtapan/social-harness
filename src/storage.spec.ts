@@ -1,4 +1,4 @@
-/** @file Readers see whole batches in commit order. */
+/** @file Checks atomic appends and ordered reads across subscriptions and pages. */
 
 import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
