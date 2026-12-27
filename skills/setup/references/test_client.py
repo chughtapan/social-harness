@@ -46,20 +46,16 @@ def message_of(text: str) -> Message:
         content = json.loads(text)
     except ValueError:
         content = None
-    if isinstance(content, dict) and len(content) == 1:
-        if isinstance(content.get("text"), str) or isinstance(content.get("data"), dict):
-            return Message(author=Author(type="agent"), **content)
+    if (
+        isinstance(content, dict)
+        and len(content) == 1
+        and (isinstance(content.get("text"), str) or isinstance(content.get("data"), dict))
+    ):
+        return Message(author=Author(type="agent"), **content)
     raise ValueError("Give the message as JSON with text or with data.")
 
 
-async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
-    if len(args) < 2 or args[1] not in ("skills", "send", "read"):
-        raise ValueError(USAGE)
-    domain, command, *rest = args
-    if command == "send":
-        message = message_of(rest[0] if rest else "")
-    if command == "read" and not rest:
-        raise ValueError(USAGE)
+def credentials(folder):
     try:
         config = json.loads((folder / "config.json").read_text())
         keys = AgentKeys(json.loads((folder / "private-key.jwk").read_text()))
@@ -70,6 +66,18 @@ async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
             f"Create the test agent in {folder} first, with the PAP validator's keygen."
         ) from error
 
+    return keys, client_id, users
+
+
+async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
+    if len(args) <= 1 or args[1] not in ("skills", "send", "read"):
+        raise ValueError(USAGE)
+    domain, command, *rest = args
+    if command == "send":
+        message = message_of(rest[0] if rest else "")
+    if command == "read" and not rest:
+        raise ValueError(USAGE)
+    keys, client_id, users = credentials(folder)
     reactor, _ = build_pap_reactor(
         http_client=http,
         plugins=[(PluginManifest(name="test-client", version="1"), keys)],
@@ -79,7 +87,7 @@ async def run(args, http, folder=Path(".poppy"), *, agent_id=None, **options):
     company = await discovery.discover(domain)
     if not isinstance(users, dict) or not isinstance(users.get(company.identifier), str):
         raise ValueError(
-            f"Run the PAP validator's check against {domain} first: it gives the test agent its User ID there."
+            f"Run the PAP validator against {domain} first to get the test agent's User ID."
         )
     session = await SessionClient(reactor=reactor, http_client=http).start(
         client_id=client_id,

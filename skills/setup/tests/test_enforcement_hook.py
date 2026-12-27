@@ -64,7 +64,7 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("later", [[], ["second"], ["second", "third", "second"]])
-async def test_sends_social_harness_each_reply_once_as_the_servers_with_the_key_under_the_id_the_proxy_names_for_the_message_that_starts_a_conversation_and_under_the_pap_conversation_id_for_each_later_one(
+async def test_checks_each_reply_with_the_initial_or_assigned_id(
     later: list[str],
 ) -> None:
     shop = await world()
@@ -81,9 +81,7 @@ async def test_sends_social_harness_each_reply_once_as_the_servers_with_the_key_
     assert len({sent["id"] for sent in shop.received}) == len(shop.received)
 
 
-async def test_keeps_a_blocked_reply_from_the_client_and_gives_the_agent_the_feedback_to_answer_once_more_and_the_client_receives_that_answer_or_a_fixed_text_when_it_is_blocked_too() -> (
-    None
-):
+async def test_retries_a_blocked_reply_once() -> None:
     def respond(turn: Turn) -> Sequence[Reply]:
         text = turn.text or ""
         if text.endswith("always"):
@@ -104,9 +102,7 @@ async def test_keeps_a_blocked_reply_from_the_client_and_gives_the_agent_the_fee
     assert "where" in (shop.turns[1].text or "")
 
 
-async def test_answers_a_client_message_the_proxy_found_blocked_with_the_feedback_which_the_client_reads_as_the_reply_and_gives_the_agent_no_turn_for_it_for_the_message_that_starts_a_conversation_and_for_a_later_one() -> (
-    None
-):
+async def test_answers_blocked_messages_without_an_agent_turn() -> None:
     shop = await world()
     started = await shop.say(BLOCKED_TEXT)
     await shop.say("one", started.conversation_id)
@@ -118,12 +114,10 @@ async def test_answers_a_client_message_the_proxy_found_blocked_with_the_feedbac
     assert [sent["message"] for sent in shop.received] == [{"text": "re: one"}]
 
 
-async def test_gives_the_agent_a_structured_client_message_as_the_turns_data_and_the_client_each_reply_as_the_agent_wrote_it_a_text_or_data() -> (
-    None
-):
+async def test_preserves_structured_messages_and_separate_replies() -> None:
     asked = {"norm": "booking", "type": "ask", "day": "monday"}
     offered = {"norm": "booking", "type": "ask", "day": "tuesday"}
-    shop = await world(respond=lambda turn: [Reply(text="Not on monday."), Reply(data=offered)])
+    shop = await world(respond=lambda _turn: [Reply(text="Not on monday."), Reply(data=offered)])
     page = await shop.say(data=asked)
 
     assert [turn.data for turn in shop.turns] == [asked]
@@ -139,9 +133,7 @@ async def test_gives_the_agent_a_structured_client_message_as_the_turns_data_and
     ]
 
 
-async def test_blocks_a_reply_that_carries_both_text_and_data_and_tells_the_agent_to_give_one_of_them() -> (
-    None
-):
+async def test_rejects_mixed_replies() -> None:
     data = {"norm": "booking", "type": "ask", "day": "tuesday"}
 
     def respond(turn: Turn) -> Sequence[Reply]:
@@ -159,26 +151,22 @@ async def test_blocks_a_reply_that_carries_both_text_and_data_and_tells_the_agen
     assert [sent["message"] for sent in shop.received] == [{"data": data}]
 
 
-async def test_answers_with_a_fixed_text_when_social_harness_cannot_be_reached_or_does_not_know_the_conversation() -> (
-    None
-):
+async def test_withholds_unchecked_replies() -> None:
     for failure in (httpx.ConnectError("connection refused"), httpx.Response(404)):
-        shop = await world(result=lambda sent, failure=failure: failure)
+        shop = await world(result=lambda _sent, failure=failure: failure)
         started = await shop.say("hello")
 
         assert texts(started.events) == ["hello", UNANSWERED]
 
 
-async def test_delivers_the_agents_opening_of_a_direct_conversation_which_answers_no_client_message_as_the_agent_wrote_it_without_social_harness() -> (
-    None
-):
-    def unreachable(request: httpx.Request) -> httpx.Response:
+async def test_passes_through_a_direct_opening() -> None:
+    def unreachable(_request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused")
 
     opening = [Reply(text="Your order has shipped.")]
 
     class Agent:
-        async def respond(self, turn: Turn) -> Sequence[Reply]:
+        async def respond(self, turn: Turn) -> Sequence[Reply]:  # noqa: ARG002 - PAP calls by name.
             return opening
 
     agent = enforcement(httpx.MockTransport(unreachable)).agent(Agent())
@@ -219,7 +207,7 @@ class World:
         *,
         data: dict[str, Any] | None = None,
     ) -> Any:
-        """Sends an agent's message, which starts a conversation when none is named, and returns the page of the conversation's events."""
+        """Start or continue a conversation and read its events."""
         message = Message(author=Author(type="agent"), text=words, data=data)
         if conversation_id is None:
             return await self.conversations.start(

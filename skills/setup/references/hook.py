@@ -31,7 +31,7 @@ CHECK_TIMEOUT_SECONDS = 10.0
 #: The request header in which the proxy names the ID `sharness` knows a new conversation by.
 CONVERSATION_HEADER = "sharness-conversation"
 
-#: The request header in which the proxy gives the feedback of a blocked client message, percent-encoded.
+#: The proxy percent-encodes feedback in this header.
 FEEDBACK_HEADER = "sharness-feedback"
 
 #: The reply a Client Agent receives when no reply of the Server Agent can be delivered.
@@ -81,7 +81,7 @@ def enforcement(transport: httpx.AsyncBaseTransport | None = None) -> Hook:
     sharness = httpx.AsyncClient(
         base_url=_setting("SHARNESS_URL"),
         headers={"authorization": f"Bearer {_setting('SHARNESS_PAP_API_KEY')}"},
-        timeout=None,
+        timeout=CHECK_TIMEOUT_SECONDS,
         transport=transport,
     )
     return Hook(sharness)
@@ -96,7 +96,7 @@ def _setting(name: str) -> str:
 
 
 class _ToldService:
-    """A PAP Server's service that keeps for the agent what the proxy tells the hook in a request."""
+    """Pass the proxy's headers to the agent for this request only."""
 
     def __init__(self, service: CompanyService) -> None:
         self._service = service
@@ -125,7 +125,7 @@ class _CheckingAgent:
         self._inner = inner
 
     async def respond(self, turn: Turn) -> Sequence[Reply]:
-        """The replies to record for `turn`, answered after every earlier turn of its conversation."""
+        """Answer turns in conversation order."""
         told = _TOLD.get(_Told())
         line = _LINES.setdefault(turn.conversation_id, asyncio.Lock())
         async with line:
@@ -230,7 +230,8 @@ async def _check(
     except Exception as error:  # noqa: BLE001 - A check that fails for any reason is a check with no result.
         failure = repr(error)
     print(
-        f"Social Harness gave no result for reply {reply_id} in conversation {conversation_id}: {failure}",
+        f"Social Harness gave no result for reply {reply_id} "
+        f"in conversation {conversation_id}: {failure}",
         file=sys.stderr,
     )
     return _Result("unavailable")

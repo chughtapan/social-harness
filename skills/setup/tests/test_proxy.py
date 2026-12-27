@@ -23,7 +23,7 @@ FULL = "full-enforcement"
 CLIENT = "client-enforcement"
 
 
-def page(request):
+def page(_request):
     return httpx.Response(200, json=PAGE)
 
 
@@ -135,7 +135,7 @@ async def test_stream_copies_before_next_frame():
             await asyncio.wait_for(copied.wait(), 2)
             yield b": done\n\n"
 
-    def server(request):
+    def server(_request):
         return httpx.Response(200, headers={"content-type": "text/event-stream"}, stream=Frames())
 
     def check(request):
@@ -164,13 +164,14 @@ async def test_shadow_retries_only_failed_copies(failure, caplog):
         for _ in range(3):
             assert (await client.get(PATH + "/cnv")).json() == PAGE
             await asyncio.sleep(0)
-        assert len(calls) == 2 and calls[0] == calls[1]
+        assert len(calls) == 2
+        assert calls[0] == calls[1]
         assert len(caplog.records) == 1
 
 
 @pytest.mark.parametrize("mode", ["shadow", FULL])
 async def test_human_and_mixed_messages(mode):
-    def server(request):
+    def server(_request):
         return httpx.Response(200, json={"events": [{"type": "state"}]})
 
     async with connect(None, mode, server) as (client, received):
@@ -179,7 +180,8 @@ async def test_human_and_mixed_messages(mode):
                 LATER, json={"id": "req", "message": {"text": "hi", **extra}}
             )
             if mode == FULL:
-                assert response.status_code == 400 and response.json()["error"] == "invalid_request"
+                assert response.status_code == 400
+                assert response.json()["error"] == "invalid_request"
             else:
                 assert response.status_code == 200
         await client.post(PATH + "/cnv/close")
@@ -219,7 +221,8 @@ async def test_blocked_messages(mode):
 async def test_rejected_session():
     async with connect(None, FULL) as (client, received):
         result = await client.post(PATH, json=POST, headers={"poppy-session": "invalid"})
-        assert result.status_code == 400 and result.json()["error"] == "invalid_session"
+        assert result.status_code == 400
+        assert result.json()["error"] == "invalid_session"
         assert not received
 
 
@@ -236,7 +239,8 @@ async def test_retry_after_unavailable(failed, caplog):
 
     async with connect(check, FULL) as (client, received):
         first = await client.post(PATH, json=POST)
-        assert first.status_code == 503 and first.headers["retry-after"] == "1"
+        assert first.status_code == 503
+        assert first.headers["retry-after"] == "1"
         assert first.json()["error"] == "temporarily_unavailable"
         assert len(received) == int(failed == "/pap/conversations")
         assert len(caplog.records) == 1
@@ -279,8 +283,9 @@ async def test_discovery_and_skills(case, caplog):
             if case == "shadow":
                 assert (await client.get(skill)).status_code == 404
             else:
-                assert len(caplog.records) == 1 and "connection refused" in caplog.text
+                assert len(caplog.records) == 1
+                assert "connection refused" in caplog.text
         else:
-            assert result["skill_index"]["skills"] == existing + [{"name": "norms"}]
+            assert result["skill_index"]["skills"] == [*existing, {"name": "norms"}]
             assert case == "missing" or result["other"]
             assert (await client.get(skill)).text == "# Norms"

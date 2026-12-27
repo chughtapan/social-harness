@@ -10,6 +10,7 @@ import re
 from collections import OrderedDict
 from contextlib import suppress
 from datetime import UTC, datetime
+from http import HTTPStatus
 from urllib.parse import quote, unquote, urlsplit
 from weakref import WeakValueDictionary
 
@@ -18,6 +19,7 @@ import uvicorn
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
+RESULT_LIMIT = 100_000
 DISCOVERY = "/.well-known/poppy.json"
 CONVERSATION = "sharness-conversation"
 FEEDBACK = "sharness-feedback"
@@ -53,11 +55,9 @@ def document(data, default=None):
 
 
 def claims(request):
-    parts = request.headers.get("poppy-session", "").split(".")
-    if len(parts) != 3:
-        return {}
     try:
-        return document(base64.urlsafe_b64decode(parts[1] + "==="), {})
+        _, payload, _ = request.headers.get("poppy-session", "").split(".")
+        return document(base64.urlsafe_b64decode(payload + "==="), {})
     except ValueError:
         return {}
 
@@ -78,7 +78,10 @@ def session_verifier(http, **options):
         return await resolver.resolve(client_id, kid=kid)
 
     async def verify(request):
-        authorization = request.headers.get("authorization", "").split()
+        try:
+            _, access_token = request.headers.get("authorization", "").split()
+        except ValueError:
+            access_token = None
         session = await verify_session_jwt(
             request.headers.get("poppy-session", ""),
             issuer=claims(request).get("aud", ""),
@@ -87,7 +90,7 @@ def session_verifier(http, **options):
             resolve=resolve,
             replay_cache=MemoryReplayCache(),
             now=datetime.now(UTC),
-            access_token=authorization[1] if len(authorization) == 2 else None,
+            access_token=access_token,
         )
         sender = {"iss": session.client_id, "sub": session.sub}
         if session.agent_id is not None:
@@ -200,7 +203,7 @@ class Proxy:
     async def tasks(self, request):
         request.headers["accept-encoding"] = "identity"
         response = await self.upstream.send(request)
-        missing = response.status_code == 404
+        missing = response.status_code == HTTPStatus.NOT_FOUND
         if not missing and not response.is_success:
             return buffered(response)
         own = {} if missing else document(response.content)
@@ -241,36 +244,43 @@ class Proxy:
         posted = document(body, {}) if sends else {}
         message = content(posted.get("message"))
         request_id = posted.get("id")
-        valid = message is not None and isinstance(request_id, str)
+        submission = None
+        if message is not None and isinstance(request_id, str):
+            submission = {"id": request_id, "message": message}
         if self.mode == "shadow":
             who = claims(request)
             sender = {k: who[k] for k in ("iss", "sub", "agent_id") if isinstance(who.get(k), str)}
-            submission = None
-            if valid and "iss" in sender and "sub" in sender:
-                submission = {"id": request_id, "message": message, "sender": sender}
+            if submission and "iss" in sender and "sub" in sender:
+                submission["sender"] = sender
+            else:
+                submission = None
             return await self.shadow(outgoing, conversation, submission)
 
+        if "message" in posted and submission is None:
+            return JSONResponse(
+                {
+                    "error": "invalid_request",
+                    "error_description": (
+                        "Send a request ID and an agent's message with either text or data."
+                    ),
+                },
+                400,
+            )
+        return await self.enforce(request, outgoing, conversation, submission)
+
+    async def enforce(self, request, outgoing, conversation, submission):
         first = None
-        if "message" in posted:
-            if not valid:
-                return JSONResponse(
-                    {
-                        "error": "invalid_request",
-                        "error_description": "Send a request ID and an agent's message with either text or data.",
-                    },
-                    400,
-                )
-            assert self.verify is not None
+        if submission:
+            if self.verify is None:
+                raise RuntimeError("Enforcement requires Session verification.")
             try:
                 sender = await self.verify(request)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - Fail closed if the verifier fails.
                 LOG.warning("Session verification failed: %s", error)
                 return JSONResponse({"error": "invalid_session"}, 400)
             if conversation is None:
-                first = first_id(sender, request_id)
-            result = await self.check(
-                conversation or first, {"id": request_id, "message": message, "sender": sender}
-            )
+                first = first_id(sender, submission["id"])
+            result = await self.check(conversation or first, {**submission, "sender": sender})
             if isinstance(result, Response):
                 return result
             if result["type"] == "blocked":
@@ -283,6 +293,9 @@ class Proxy:
             if first and self.mode == "full-enforcement":
                 outgoing.headers[CONVERSATION] = first
 
+        return await self.forward_checked(outgoing, conversation, first)
+
+    async def forward_checked(self, outgoing, conversation, first):
         copies = self.mode == "client-enforcement"
         if first or copies:
             outgoing.headers["accept-encoding"] = "identity"
@@ -305,7 +318,7 @@ class Proxy:
         return stream(response)
 
     async def shadow(self, outgoing, conversation, submission):
-        # Reserve the message's place before waiting for the PAP Server. A read can arrive meanwhile.
+        # Reserve the message's place before a concurrent read can copy the reply.
         accepted = asyncio.get_running_loop().create_future()
         if conversation and submission:
             self.copy(conversation, submission, accepted)
@@ -385,7 +398,7 @@ class Proxy:
                 )
                 result = document(response.content, {})
                 if (
-                    response.status_code == 400
+                    response.status_code == HTTPStatus.BAD_REQUEST
                     and result.get("type") == "invalid_request"
                     and self.mode != "shadow"
                 ):
@@ -401,7 +414,7 @@ class Proxy:
                 )
                 return unavailable()
             self.results[key] = result
-            if len(self.results) > 100_000:
+            if len(self.results) > RESULT_LIMIT:
                 self.results.popitem(last=False)
             return result
 
@@ -415,7 +428,7 @@ class Proxy:
                 ),
                 timeout=10,
             )
-            if response.status_code == 409:
+            if response.status_code == HTTPStatus.CONFLICT:
                 return JSONResponse({"error": "conversation_id_conflict"}, 409)
             response.raise_for_status()
         except (TimeoutError, httpx.HTTPError) as error:
@@ -468,7 +481,9 @@ async def main():
     if mode not in ("shadow", "full-enforcement"):
         raise SystemExit("Set PROXY_MODE to shadow or full-enforcement.")
     async with (
-        httpx.AsyncClient(base_url=setting("PROXY_UPSTREAM"), timeout=None) as upstream,
+        httpx.AsyncClient(
+            base_url=setting("PROXY_UPSTREAM"), timeout=httpx.Timeout(10, read=None)
+        ) as upstream,
         httpx.AsyncClient(base_url=setting("SHARNESS_URL"), timeout=10) as sharness,
         httpx.AsyncClient() as public,
     ):

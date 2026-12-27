@@ -117,7 +117,8 @@ async def test_signed_conversation_and_read_only_replay(shop):
         {"role": "company", "data": data},
     ]
     assert [turn.client_id for turn in turns] == ["https://agent.example/agent.json"] * 2
-    assert turns[0].text == "one" and turns[1].data == data
+    assert turns[0].text == "one"
+    assert turns[1].data == data
     await asyncio.sleep(0)
     assert [item["message"] for item in checked] == [
         {"text": "one"},
@@ -157,7 +158,7 @@ async def test_missing_inputs_stop_before_sending(shop, tmp_path):
     assert turns == []
 
 
-@pytest.mark.parametrize("script,settings", [("pap_server.py", SERVER), ("proxy.py", PROXY)])
+@pytest.mark.parametrize(("script", "settings"), [("pap_server.py", SERVER), ("proxy.py", PROXY)])
 async def test_missing_settings_stop_startup(script, settings):
     for key in settings:
         proc = await asyncio.create_subprocess_exec(
@@ -167,7 +168,8 @@ async def test_missing_settings_stop_startup(script, settings):
             stderr=asyncio.subprocess.PIPE,
         )
         _, stderr = await proc.communicate()
-        assert proc.returncode == 1 and key in stderr.decode()
+        assert proc.returncode == 1
+        assert key in stderr.decode()
 
 
 async def test_unknown_proxy_mode():
@@ -178,7 +180,9 @@ async def test_unknown_proxy_mode():
         stderr=asyncio.subprocess.PIPE,
     )
     _, stderr = await proc.communicate()
-    assert proc.returncode == 1 and b"shadow" in stderr and b"full-enforcement" in stderr
+    assert proc.returncode == 1
+    assert b"shadow" in stderr
+    assert b"full-enforcement" in stderr
 
 
 @asynccontextmanager
