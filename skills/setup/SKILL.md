@@ -83,9 +83,7 @@ Client enforcement holds Client Agents to the norms and leaves the Server
 Agent as it is. Use it for norms that say only what a client may send. When
 they let a client send a structured message, the Server Agent must already
 read one: the proxy forwards a client message as it is, so a structured one
-reaches the Server Agent as the message's `data`. Keep the built-in
-`message` norm: the Server Agent answers in text and may ask for more, and a
-Client Agent that cannot send text cannot answer. A Client Agent built on a
+reaches the Server Agent as the message's `data`. A Client Agent built on a
 PAP SDK learns that its message was blocked and not why, because a PAP
 client keeps an error's description from its agent.
 
