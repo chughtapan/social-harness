@@ -162,21 +162,18 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   const monitoring = Effect.gen(function* () {
     const filter = OBSERVED_EVENTS;
     let cursor: Cursor | undefined;
-    for (;;) {
-      const page = yield* retried(
+    let page;
+    do {
+      page = yield* retried(
         store.readPage({ filter, cursor, through: historyEnd }),
       );
       for (const event of page.entries) {
         yield* observe(event, false);
       }
-      if (!page.hasMore) {
-        break;
-      }
       cursor = page.cursor;
-    }
+    } while (page.hasMore);
 
     // A failed subscription resumes after the last event fully processed.
-    cursor = historyEnd;
     const events = Stream.suspend(() => store.subscribe({ filter, cursor }));
     const observeLive = Effect.fnUntraced(function* (
       event: StoredEvent<keyof typeof OBSERVED_EVENTS>,

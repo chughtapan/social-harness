@@ -102,14 +102,13 @@ const readConversation = Effect.fnUntraced(function* (
     "conversation.message-delivered": { conversationId },
     "monitoring.type-inference-run": { conversationId },
   };
-  for (;;) {
-    const page = yield* store.readPage({ filter, cursor });
+  let page;
+  do {
+    page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
-    if (!page.hasMore) {
-      return events;
-    }
     cursor = page.cursor;
-  }
+  } while (page.hasMore);
+  return events;
 });
 
 /**
