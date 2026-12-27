@@ -87,8 +87,6 @@ declare module "./events.js" {
 /** The largest number of events in a page. */
 export const PAGE_SIZE = 50;
 
-declare const stream: unique symbol;
-
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
 /** Accepts decimal positions in the database’s nonnegative bigint range. */
 export const Cursor = Schema.String.pipe(
@@ -108,7 +106,7 @@ export const Cursor = Schema.String.pipe(
  * @category Event store
  */
 export type Cursor<E = BaseEvent> = string & {
-  readonly [stream]: Types.Invariant<E>;
+  readonly stream: Types.Invariant<E>;
 };
 
 /** Orders storage cursors by commit order. */
