@@ -261,7 +261,6 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
   });
 }
 
-/** A subscription without a cursor starts after the last event in the store. */
 function checkSubscription(
   principal: string | null,
   cursor: string | null,
