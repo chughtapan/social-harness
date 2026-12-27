@@ -772,7 +772,9 @@ function readSExpressions(text: string): OrError<TopLevelExpressions> {
     if (token.startsWith(";")) {
       // An open top-level expression is the last root, and the next one will follow it.
       const index = stack.length > 1 ? roots.length - 1 : roots.length;
-      commentTokens[index] = [...(commentTokens[index] ?? []), token];
+      const expressionComments = commentTokens[index] ?? [];
+      expressionComments.push(token);
+      commentTokens[index] = expressionComments;
     }
     const refusal = acceptToken(token, stack);
     if (refusal !== undefined) {
