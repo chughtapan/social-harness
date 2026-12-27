@@ -30,7 +30,7 @@ import { createObservationReader } from "./observations.js";
 import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
 import {
-  InferredTypesEvent,
+  MonitoringTypeInferenceRunEvent,
   type TypeInferenceConfig,
 } from "./type-inference.js";
 
@@ -114,8 +114,11 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
 /** Registers the alert event. */
 export const registerMonitoringEvents = Effect.fn("registerMonitoringEvents")(
   function* (registry: EventRegistry) {
-    yield* registry.register("alert", MonitoringAlertEvent);
-    yield* registry.register("inferred-types", InferredTypesEvent);
+    yield* registry.register("monitoring.alert", MonitoringAlertEvent);
+    yield* registry.register(
+      "monitoring.type-inference-run",
+      MonitoringTypeInferenceRunEvent,
+    );
   },
 );
 
@@ -140,10 +143,10 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     createSignatureRunner(name, signature),
   );
 
-  const filter = { types: ["allowed", "blocked"] } as const;
+  const filter = { types: ["firewall.allowed", "firewall.blocked"] } as const;
   let cursor: Cursor | undefined;
   const observe = Effect.fnUntraced(function* (
-    event: StoredEvent<"allowed" | "blocked">,
+    event: StoredEvent<"firewall.allowed" | "firewall.blocked">,
   ) {
     cursor = event.cursor;
     const { messageEvent } = event;

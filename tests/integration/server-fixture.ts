@@ -206,7 +206,7 @@ export function processTrace<E>(
 /** The first `count` messages visible to an agent. */
 export const received = (agent: Pick<Subscriber, "events">, count: number) =>
   conversationStream(agent, "0").pipe(
-    Stream.filter((event) => event.type === "message"),
+    Stream.filter((event) => event.type === "conversation.message"),
     Stream.take(count),
     Stream.runCollect,
     Effect.map((entries) => [...entries]),

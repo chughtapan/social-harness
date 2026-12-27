@@ -22,7 +22,7 @@ Each deployment decides which [signatures](../reference/monitoring/signatures.md
 
 ## Alerts
 
-Monitoring MUST append one [`MonitoringAlertEvent`](../reference/monitoring.mdx#monitoringalertevent) for each alert a signature raises. The alert includes:
+Monitoring MUST append one [`MonitoringAlertEvent`](../reference/events.mdx#monitoringalertevent) for each alert a signature raises. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
 - `conversationId` and `msgId`: The conversation and message.
@@ -34,7 +34,7 @@ For example, a signature named `client-requests` raises an alert about one Clien
 
 ```json
 {
-  "type": "alert",
+  "type": "monitoring.alert",
   "timestamp": 1795528800000,
   "conversationId": "conversation-42",
   "msgId": "message-7",

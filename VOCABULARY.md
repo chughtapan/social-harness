@@ -18,6 +18,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | page | Up to `PAGE_SIZE` events and the cursor to continue from | batch, chunk |
 | append | Save events at the end of the list | write, insert, store |
 | subscribe | Receive the events after a cursor, then each new one as it is saved | follow, tail, watch, poll |
+| event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |
 | event registry | The file where components register their event schemas and look up each other’s | shared types, contracts, schema file |
 
 `position` is the name of the database column and appears only in

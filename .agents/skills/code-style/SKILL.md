@@ -91,6 +91,24 @@ const monitoringDelay = Metric.histogram(
 - Record base units, seconds and bytes, and state the unit in the `unit` tag.
 - Give a tag only a few fixed values, never an identifier.
 
+## Events
+
+The component that appends an event names it.
+
+```ts
+const FirewallBlockedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("firewall.blocked"),
+  msgId: MsgId,
+  feedback: Schema.Array(Schema.String),
+});
+```
+
+- Name the stored type `<component>.<what>`, in lower case with hyphens.
+- Name the schema `<Component><What>Event`, and build an event with its `make`.
+- Give the schema's type `@category <Component> events`, so that the Events
+  reference page lists it.
+
 ## Names stand alone
 
 A name says what the thing is to a reader who has not seen the rest of the

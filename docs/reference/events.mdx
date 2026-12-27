@@ -1,0 +1,237 @@
+---
+title: Events
+---
+
+## `BaseEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">BaseEvent</span>` {`
+`  readonly type: string;`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#baseevent-timestamp)`: number;`
+`}`
+</pre>
+
+Shared by every event in the append-only store.
+
+<div className="reference-member" id="baseevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+## Conversation events
+
+### `ConversationClosedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationClosedEvent</span>` {`
+`  readonly type: "conversation.closed";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
+`}`
+</pre>
+
+<div className="reference-member" id="conversationclosedevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `ConversationId`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
+</pre>
+
+Identifies a conversation. Social Harness makes it, except for a PAP server
+that uses `POST /pap/messages`, which supplies its own.
+
+### `ConversationMessageEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationMessageEvent</span>` {`
+`  readonly type: "conversation.message";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationmessageevent-timestamp)`: number;`
+`   readonly message:  `[`Message`](/reference/messages#message)`;`
+`}`
+</pre>
+
+A stored message, including one the firewall blocked.
+
+<div className="reference-member" id="conversationmessageevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+## Firewall events
+
+### `FirewallAllowedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallAllowedEvent</span>` {`
+`  readonly type: "firewall.allowed";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
+`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`}`
+</pre>
+
+<div className="reference-member" id="firewallallowedevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `FirewallBlockedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">FirewallBlockedEvent</span>` {`
+`  readonly type: "firewall.blocked";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
+`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`  readonly feedback: readonly string[];`
+`}`
+</pre>
+
+<div className="reference-member" id="firewallblockedevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+### `FirewallEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">FirewallEvent</span>`  =  `[`FirewallAllowedEvent`](/reference/events#firewallallowedevent)`  |  `[`FirewallBlockedEvent`](/reference/events#firewallblockedevent)`;`
+</pre>
+
+The result of checking the message identified by `msgId`.
+
+## Monitoring events
+
+### `MonitoringAlertEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAlertEvent</span>` {`
+`  readonly type: "monitoring.alert";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
+`   readonly  `[`msgId`](#monitoringalertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
+`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
+`   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
+`   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
+`}`
+</pre>
+
+An alert in the event store.
+
+<div className="reference-member" id="monitoringalertevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-msgid">
+
+`msgId`
+
+The message at which the signature raised the alert.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-signature">
+
+`signature`
+
+The signature that raised the alert.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-client">
+
+`client`
+
+The Client Agent the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-messagetype">
+
+`messageType`
+
+The message type the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-norm">
+
+`norm`
+
+The norm the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="monitoringalertevent-reason">
+
+`reason`
+
+Why the signature raised the alert.
+
+</div>
+
+### `SignatureName`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">SignatureName</span>`  =  `[`MonitoringAlertEvent`](/reference/events#monitoringalertevent)`["signature"];`
+</pre>
+
+The name a deployment assigns to a signature.
+
+### `MonitoringTypeInferenceRunEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringTypeInferenceRunEvent</span>` {`
+`  readonly type: "monitoring.type-inference-run";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#monitoringtypeinferencerunevent-timestamp)`: number;`
+`   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`messageCursor`](#monitoringtypeinferencerunevent-messagecursor)`: string;`
+`   readonly messageTypes: readonly  `[`MessageTypeRef`](/reference/norms#messagetyperef)`[];`
+`}`
+</pre>
+
+The message types monitoring inferred for one `say`.
+
+<div className="reference-member" id="monitoringtypeinferencerunevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="monitoringtypeinferencerunevent-messagecursor">
+
+`messageCursor`
+
+The cursor of the message, because adapters can reuse a message ID.
+
+</div>

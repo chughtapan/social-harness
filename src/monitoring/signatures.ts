@@ -272,7 +272,7 @@ export const signatureConfig = Schema.Record({
 /**
  * The name a deployment assigns to a signature.
  *
- * @category Alert event
+ * @category Monitoring events
  */
 type SignatureName = MonitoringAlertEvent["signature"];
 

@@ -53,7 +53,7 @@ const COMPLIANCE_QUESTION = {
 
 const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("allowed"),
+  type: Schema.Literal("firewall.allowed"),
   msgId: MsgId,
 });
 /** @category Firewall events */
@@ -61,7 +61,7 @@ type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
 
 const FirewallBlockedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("blocked"),
+  type: Schema.Literal("firewall.blocked"),
   msgId: MsgId,
   feedback: Schema.Array(Schema.String),
 });
@@ -70,8 +70,8 @@ export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
-    readonly allowed: FirewallAllowedEvent;
-    readonly blocked: FirewallBlockedEvent;
+    readonly "firewall.allowed": FirewallAllowedEvent;
+    readonly "firewall.blocked": FirewallBlockedEvent;
   }
 }
 
@@ -88,15 +88,19 @@ export function createFirewallEvent(
   checked: Pick<FirewallEvent, "conversationId" | "msgId" | "timestamp">,
 ): FirewallEvent {
   return result.type === "allowed"
-    ? FirewallAllowedEvent.make({ ...checked, type: "allowed" })
-    : FirewallBlockedEvent.make({ ...checked, ...result });
+    ? FirewallAllowedEvent.make({ ...checked, type: "firewall.allowed" })
+    : FirewallBlockedEvent.make({
+        ...checked,
+        type: "firewall.blocked",
+        feedback: result.feedback,
+      });
 }
 
 /** Registers the events that record each result. */
 export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
   function* (registry: EventRegistry) {
-    yield* registry.register("allowed", FirewallAllowedEvent);
-    yield* registry.register("blocked", FirewallBlockedEvent);
+    yield* registry.register("firewall.allowed", FirewallAllowedEvent);
+    yield* registry.register("firewall.blocked", FirewallBlockedEvent);
   },
 );
 

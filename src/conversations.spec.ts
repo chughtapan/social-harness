@@ -110,7 +110,7 @@ function outcomeOf(
     return { reply: { reason: "unknown_conversation" } };
   }
   if (fields === null) {
-    const event = { conversationId, type: "closed" };
+    const event = { conversationId, type: "conversation.closed" };
     return {
       reply: { conversationId },
       next: { ...conversation, closed: true },
@@ -131,7 +131,7 @@ function checked(
   const { id: conversationId, client, active } = conversation;
   const event = (sender: Name, sent: object) => ({
     conversationId,
-    type: "message",
+    type: "conversation.message",
     message: { sender: participantOf(sender), fields: sent },
   });
   const decision = decide(author, fields, active);
@@ -349,7 +349,13 @@ it("reports the cursor of the last event in the store", () =>
     const conversationId = ConversationId.make("latest");
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
-    const filter = { types: ["message", "allowed", "closed"] } as const;
+    const filter = {
+      types: [
+        "conversation.message",
+        "firewall.allowed",
+        "conversation.closed",
+      ],
+    } as const;
     const first = yield* store.readPage({ filter });
     expect(yield* conversations.lastCursor).toBe(first.cursor);
 
@@ -372,8 +378,18 @@ it.prop(
       );
       yield* store.append(
         sent.flatMap((message) => [
-          { type: "message", conversationId, timestamp: 0, message },
-          { type: "allowed", conversationId, timestamp: 0, msgId: message.id },
+          {
+            type: "conversation.message",
+            conversationId,
+            timestamp: 0,
+            message,
+          },
+          {
+            type: "firewall.allowed",
+            conversationId,
+            timestamp: 0,
+            msgId: message.id,
+          },
         ]),
       );
       const pages: unknown[][] = [];

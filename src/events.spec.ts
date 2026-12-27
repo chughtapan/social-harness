@@ -11,19 +11,19 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const registry = createEventRegistry();
-      const missing = yield* Effect.exit(registry.lookup("allowed"));
+      const missing = yield* Effect.exit(registry.lookup("firewall.allowed"));
       expect(Exit.isFailure(missing)).toBe(true);
 
       yield* registerFirewallEvents(registry);
-      const isAllowed = Schema.is(yield* registry.lookup("allowed"));
+      const isAllowed = Schema.is(yield* registry.lookup("firewall.allowed"));
       const allowed = {
-        type: "allowed",
+        type: "firewall.allowed",
         conversationId: ConversationId.make("conversation"),
         timestamp: 0,
         msgId: MsgId.make("message"),
       };
       expect(isAllowed(allowed)).toBe(true);
-      expect(isAllowed({ ...allowed, type: "blocked" })).toBe(false);
+      expect(isAllowed({ ...allowed, type: "firewall.blocked" })).toBe(false);
 
       const again = yield* Effect.exit(registerFirewallEvents(registry));
       expect(Exit.isFailure(again)).toBe(true);

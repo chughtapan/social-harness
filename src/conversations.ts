@@ -66,14 +66,14 @@ const EMPTY_CONVERSATION: ConversationState = {
 
 const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("closed"),
+  type: Schema.Literal("conversation.closed"),
 });
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
-    readonly closed: ConversationClosedEvent;
+    readonly "conversation.closed": ConversationClosedEvent;
   }
 }
 
@@ -86,15 +86,23 @@ export const ConversationEvent = Schema.Union(
 /**
  * A message in a conversation, or the event that closes it.
  *
- * @category Conversation events
+ * @category Conversation operations
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
 /** The event types that show an agent something. */
-const VISIBLE_TYPES = ["closed", "allowed", "blocked"] as const;
+const VISIBLE_TYPES = [
+  "conversation.closed",
+  "firewall.allowed",
+  "firewall.blocked",
+] as const;
 
 /** The event types that change a conversation's state. */
-const STATE_TYPES = ["message", "closed", "allowed"] as const;
+const STATE_TYPES = [
+  "conversation.message",
+  "conversation.closed",
+  "firewall.allowed",
+] as const;
 
 /**
  * The shared conversation operations used by both adapters.
@@ -138,7 +146,7 @@ export interface Conversations {
 
 /** Registers the closed event. */
 export function registerConversationEvents(registry: EventRegistry) {
-  return registry.register("closed", ConversationClosedEvent);
+  return registry.register("conversation.closed", ConversationClosedEvent);
 }
 
 /** The shared conversation operations used by both adapters. */
@@ -281,7 +289,7 @@ const send = Effect.fn("send")(function* (
 
   const arrivedAt = yield* Clock.currentTimeMillis;
   const messageEvent = ConversationMessageEvent.make({
-    type: "message",
+    type: "conversation.message",
     conversationId,
     timestamp: arrivedAt,
     message,
@@ -399,7 +407,7 @@ function eventsFor(
   reader: Participant,
   event: StoredEvent<(typeof VISIBLE_TYPES)[number]>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  if (event.type === "closed") {
+  if (event.type === "conversation.closed") {
     return [event];
   }
 
@@ -407,7 +415,7 @@ function eventsFor(
   if (messageEvent === undefined) {
     return [];
   }
-  if (event.type === "allowed") {
+  if (event.type === "firewall.allowed") {
     const delivered = { ...messageEvent, cursor: event.cursor };
     return [delivered];
   }
@@ -427,7 +435,7 @@ function replyWithFeedback(
 ): WithCursor<ConversationMessageEvent> {
   const text = blocked.feedback.join("\n");
   const reply = ConversationMessageEvent.make({
-    type: "message",
+    type: "conversation.message",
     conversationId: blocked.conversationId,
     timestamp: blocked.timestamp,
     message: {
@@ -453,7 +461,7 @@ const close = Effect.fn("close")(function* (
   }
   const closedAt = yield* Clock.currentTimeMillis;
   const closedEvent = ConversationClosedEvent.make({
-    type: "closed",
+    type: "conversation.closed",
     conversationId,
     timestamp: closedAt,
   });
@@ -484,16 +492,19 @@ const loadConversation = Effect.fn("loadConversation")(function* (
     const filter = { types: STATE_TYPES, conversationId };
     page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
-      if (event.type === "closed") {
+      if (event.type === "conversation.closed") {
         closed = true;
         awaitingReply = false;
         activeInstances.clear();
       }
-      if (event.type === "message" && event.message.sender !== "server") {
+      if (
+        event.type === "conversation.message" &&
+        event.message.sender !== "server"
+      ) {
         client ??= event.message.sender;
       }
       const { messageEvent } = event;
-      if (event.type === "allowed" && messageEvent) {
+      if (event.type === "firewall.allowed" && messageEvent) {
         awaitingReply = messageEvent.message.sender !== "server";
         applyMessage(norms, activeInstances, messageEvent);
       }

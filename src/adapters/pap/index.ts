@@ -611,14 +611,14 @@ function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
     id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),
   };
-  if (event.type === "closed") {
+  if (event.type === "conversation.closed") {
     return { ...common, ...RESPONDER, type: "state", closed: true };
   }
   const { id, sender, fields } = event.message;
   const role = sender === "server" ? "company" : "user";
   return {
     ...common,
-    type: event.type,
+    type: "message",
     message: { id, role, author: { type: "agent" }, ...contentOf(fields) },
   };
 }

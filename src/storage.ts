@@ -64,7 +64,7 @@ const events = pgTable("events", {
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations list it among the events an agent sees.
 export const ConversationMessageEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("message"),
+  type: Schema.Literal("conversation.message"),
   message: Message,
 });
 /**
@@ -76,7 +76,7 @@ export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
-    readonly message: ConversationMessageEvent;
+    readonly "conversation.message": ConversationMessageEvent;
   }
 }
 
@@ -143,7 +143,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
 /**
  * An event with the cursor that resumes after it.
  *
- * @category Conversation events
+ * @category Event store
  */
 export type WithCursor<T> = T & { readonly cursor: Cursor };
 
@@ -158,7 +158,7 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
 /**
  * The cursor resumes after the last entry, including at the end of the list.
  *
- * @category Conversation events
+ * @category Event store
  */
 export interface Page<T> {
   entries: readonly T[];
@@ -185,7 +185,7 @@ export const databaseLayer = PgClient.layerConfig(
 
 /** Registers the message event. */
 export function registerStoreEvents(registry: EventRegistry) {
-  return registry.register("message", ConversationMessageEvent);
+  return registry.register("conversation.message", ConversationMessageEvent);
 }
 
 /** Creates the event store on the database, and its table if the database lacks it. */
@@ -374,7 +374,7 @@ function clientOf(db: Database) {
     .where(
       and(
         eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'message'`,
+        expression`${opening.payload} ->> 'type' = 'conversation.message'`,
       ),
     )
     .orderBy(opening.position)
@@ -398,7 +398,7 @@ function messageEventOf(db: Database) {
         eq(named.conversationId, events.conversationId),
         lt(named.position, events.position),
         expression`${events.payload} ->> 'msgId' IS NOT NULL`,
-        expression`${named.payload} ->> 'type' = 'message'`,
+        expression`${named.payload} ->> 'type' = 'conversation.message'`,
         expression`${named.payload} -> 'message' ->> 'id' = ${events.payload} ->> 'msgId'`,
       ),
     )

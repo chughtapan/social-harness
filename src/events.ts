@@ -16,7 +16,7 @@ export const BaseEvent = Schema.Struct({
 /**
  * Shared by every event in the append-only store.
  *
- * @category Conversation events
+ * @category Events
  */
 export type BaseEvent = typeof BaseEvent.Type;
 

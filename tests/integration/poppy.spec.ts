@@ -239,7 +239,7 @@ it(
         expect(sent.body).toMatchObject({ type: "allowed" });
       }
       const alerts =
-        yield* sql`SELECT payload FROM events WHERE payload ->> 'type' = 'alert'`.pipe(
+        yield* sql`SELECT payload FROM events WHERE payload ->> 'type' = 'monitoring.alert'`.pipe(
           Effect.filterOrFail((rows) => rows.length > 0),
           Effect.retry(Schedule.spaced("50 millis")),
           Effect.timeout("10 seconds"),

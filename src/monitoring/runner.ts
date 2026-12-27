@@ -47,7 +47,7 @@ interface MonitoringCondition {
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
 export const MonitoringAlertEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("alert"),
+  type: Schema.Literal("monitoring.alert"),
   /** The signature that raised the alert. */
   signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
   /** The message at which the signature raised the alert. */
@@ -64,13 +64,13 @@ export const MonitoringAlertEvent = Schema.Struct({
 /**
  * An alert in the event store.
  *
- * @category Alert event
+ * @category Monitoring events
  */
 export type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
 
 declare module "../events.js" {
   interface EventTypes {
-    readonly alert: MonitoringAlertEvent;
+    readonly "monitoring.alert": MonitoringAlertEvent;
   }
 }
 
@@ -121,7 +121,7 @@ export function createSignatureRunner(
       return undefined;
     }
     return MonitoringAlertEvent.make({
-      type: "alert",
+      type: "monitoring.alert",
       signature: name,
       timestamp: raisedAt,
       conversationId,

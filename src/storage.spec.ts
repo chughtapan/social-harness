@@ -36,7 +36,7 @@ const event = fc
       checked,
     ),
   );
-const types = ["allowed", "blocked"] as const;
+const types = ["firewall.allowed", "firewall.blocked"] as const;
 
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
@@ -147,7 +147,7 @@ it("streams to a subscriber the events of the types it names, those stored befor
     );
 
     yield* store.append([blocked, allowed("before")]);
-    const filter = { types: ["allowed"] } as const;
+    const filter = { types: ["firewall.allowed"] } as const;
     const firstTwo = Stream.runCollect(
       Stream.take(store.subscribe({ filter }), 2),
     );

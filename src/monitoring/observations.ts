@@ -213,7 +213,7 @@ function observe(
   if (isFirst) {
     observations.push({ ...base, feature: "conversations-started" });
   }
-  if (checked.type === "blocked") {
+  if (checked.type === "firewall.blocked") {
     return observations;
   }
   const fromServer = message.sender === "server";

@@ -18,23 +18,34 @@ import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
 /** The message types monitoring inferred for one `say`. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
-export const InferredTypesEvent = Schema.Struct({
+export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   ...BaseEvent.fields,
-  type: Schema.Literal("inferred-types"),
+  type: Schema.Literal("monitoring.type-inference-run"),
   msgId: MsgId,
   /** The cursor of the message, because adapters can reuse a message ID. */
   messageCursor: Schema.String,
   messageTypes: Schema.Array(MessageTypeRef),
 });
 
+/**
+ * The message types monitoring inferred for one `say`.
+ *
+ * @category Monitoring events
+ */
+type MonitoringTypeInferenceRunEvent =
+  typeof MonitoringTypeInferenceRunEvent.Type;
+
 declare module "../events.js" {
   interface EventTypes {
-    readonly "inferred-types": typeof InferredTypesEvent.Type;
+    readonly "monitoring.type-inference-run": MonitoringTypeInferenceRunEvent;
   }
 }
 
 /** The event types monitoring reads of a conversation. */
-const CONVERSATION_TYPES = ["allowed", "inferred-types"] as const;
+const CONVERSATION_TYPES = [
+  "firewall.allowed",
+  "monitoring.type-inference-run",
+] as const;
 
 type ConversationEvents = ReadonlyArray<
   StoredEvent<(typeof CONVERSATION_TYPES)[number]>
@@ -51,7 +62,7 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   infers: boolean,
 ) {
   const { conversationId, messageEvent, type } = checked;
-  if (type === "blocked" || !isSay(messageEvent.message.fields)) {
+  if (type === "firewall.blocked" || !isSay(messageEvent.message.fields)) {
     return undefined;
   }
   const events = yield* readConversation(store, conversationId);
@@ -64,7 +75,9 @@ export const readInferredTypes = Effect.fnUntraced(function* (
 });
 
 /** A stored message with its firewall result. */
-export type CheckedMessage = (EventTypes["allowed"] | EventTypes["blocked"]) & {
+export type CheckedMessage = EventTypes[
+  | "firewall.allowed"
+  | "firewall.blocked"] & {
   readonly messageEvent: WithCursor<ConversationMessageEvent>;
 };
 
@@ -99,7 +112,7 @@ const readConversation = Effect.fnUntraced(function* (
 /** The types first stored for the message at the cursor, if any are. */
 function storedTypes(events: ConversationEvents, messageCursor: Cursor) {
   return events
-    .filter((event) => event.type === "inferred-types")
+    .filter((event) => event.type === "monitoring.type-inference-run")
     .find((event) => event.messageCursor === messageCursor)?.messageTypes;
 }
 
@@ -112,8 +125,8 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
 ) {
   const messageTypes = yield* askMessageTypes(inference, messageEvent, events);
   const timestamp = yield* Clock.currentTimeMillis;
-  const inferred = InferredTypesEvent.make({
-    type: "inferred-types",
+  const inferred = MonitoringTypeInferenceRunEvent.make({
+    type: "monitoring.type-inference-run",
     conversationId,
     timestamp,
     msgId,
@@ -169,7 +182,7 @@ function askMessageTypes(
 /** The delivered messages, up to and including the one at `last`. A typed message is shown as the JSON of its fields. */
 function conversationThrough(events: ConversationEvents, last: Cursor) {
   const delivered = events.flatMap(({ type, messageEvent }) =>
-    type === "allowed" && messageEvent ? [messageEvent] : [],
+    type === "firewall.allowed" && messageEvent ? [messageEvent] : [],
   );
   const end = delivered.findIndex(({ cursor }) => cursor === last);
   return delivered.slice(0, end + 1).map(({ message }) => {

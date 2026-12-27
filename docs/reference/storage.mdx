@@ -17,11 +17,11 @@ The position of an event in the list. A read continues after it.
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">EventStore</span>` {`
 `   readonly  `[`append`](#eventstore-append)`: (`
-`     events: readonly  `[`BaseEvent`](/reference/conversations#baseevent)`[],`
+`     events: readonly  `[`BaseEvent`](/reference/events#baseevent)`[],`
 `  ) => Effect.Effect<void, SqlError.SqlError>;`
 `   readonly  `[`readPage`](#eventstore-readpage)`: <T extends keyof EventTypes>(`
 `     params:  `[`StoreReadEventsParams`](/reference/storage#storereadeventsparams)`<T>,`
-`  ) => Effect.Effect<`[`Page`](/reference/conversations#page)`<`[`StoredEvent`](/reference/storage#storedevent)`<T>>, `[`StoreReadError`](/reference/storage#storereaderror)`>;`
+`  ) => Effect.Effect<`[`Page`](/reference/storage#page)`<`[`StoredEvent`](/reference/storage#storedevent)`<T>>, `[`StoreReadError`](/reference/storage#storereaderror)`>;`
 `   readonly  `[`subscribe`](#eventstore-subscribe)`: <T extends keyof EventTypes>(`
 `     params:  `[`StoreSubscribeParams`](/reference/storage#storesubscribeparams)`<T>,`
 `  ) => Stream.Stream<`[`StoredEvent`](/reference/storage#storedevent)`<T>, `[`StoreReadError`](/reference/storage#storereaderror)`>;`
@@ -69,6 +69,14 @@ The cursor of the last event, or "0" in an empty store.
 <span className="reference-keyword">type</span> <span className="reference-name">StoreReadError</span>` = SqlError.SqlError | ParseResult.ParseError;`
 </pre>
 
+### `WithCursor`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">WithCursor</span>`<T> = T & { readonly cursor: `[`Cursor`](/reference/storage#cursor)` };`
+</pre>
+
+An event with the cursor that resumes after it.
+
 ### `StoredEvent`
 
 <pre className="reference-signature">
@@ -78,12 +86,32 @@ The cursor of the last event, or "0" in an empty store.
 
 An event of one of the types `T`, as the store returns it.
 
+### `Page`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">Page</span>`<T> {`
+`  entries: readonly T[];`
+`  `[`cursor`](#page-cursor)`: `[`Cursor`](/reference/storage#cursor)`;`
+`  hasMore: boolean;`
+`}`
+</pre>
+
+The cursor resumes after the last entry, including at the end of the list.
+
+<div className="reference-member" id="page-cursor">
+
+`cursor`
+
+Pass to the next read to continue after these entries.
+
+</div>
+
 ### `EventFilter`
 
 <pre className="reference-signature">
 <span className="reference-keyword">interface</span> <span className="reference-name">EventFilter</span>`<T extends keyof EventTypes> {`
 `   readonly  `[`types`](#eventfilter-types)`: readonly T[];`
-`   readonly  `[`conversationId`](#eventfilter-conversationid)`?: `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`conversationId`](#eventfilter-conversationid)`?: `[`ConversationId`](/reference/events#conversationid)`;`
 `}`
 </pre>
 

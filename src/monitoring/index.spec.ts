@@ -59,9 +59,9 @@ function checked(id: string, day: number, message: Message, allowed = true) {
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
   return [
-    { type: "message", conversationId, timestamp, message },
+    { type: "conversation.message", conversationId, timestamp, message },
     {
-      type: allowed ? "allowed" : "blocked",
+      type: allowed ? "firewall.allowed" : "firewall.blocked",
       conversationId,
       timestamp,
       msgId: message.id,
@@ -104,7 +104,7 @@ const alertsAfter = Effect.fn(function* (
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });
   const appended = sql<{ event: { type: string } }>`
     SELECT payload || jsonb_build_object('conversationId', conversation_id) AS event
-    FROM events WHERE payload ->> 'type' IN ('alert', 'inferred-types') ORDER BY position`;
+    FROM events WHERE payload ->> 'type' IN ('monitoring.alert', 'monitoring.type-inference-run') ORDER BY position`;
   const settled = Effect.gen(function* () {
     yield* Effect.repeat(appended, {
       until: (found) => found.length >= written && processed(),
@@ -115,7 +115,7 @@ const alertsAfter = Effect.fn(function* (
   });
   const rows = yield* Effect.timeout(settled, "10 seconds");
   const events = rows.map(({ event }) => event);
-  return events.filter(({ type }) => type === "alert");
+  return events.filter(({ type }) => type === "monitoring.alert");
 }, Effect.scoped);
 
 /** Stores the first batches, starts monitoring, stores the rest, and expects exactly these alerts. */
@@ -143,7 +143,11 @@ const expectAlerts = Effect.fn(function* ({
     alerts.length,
     () => true,
   );
-  const expected = alerts.map((alert) => ({ type: "alert", reason, ...alert }));
+  const expected = alerts.map((alert) => ({
+    type: "monitoring.alert",
+    reason,
+    ...alert,
+  }));
   expect(appended).toEqual(expected);
 });
 
@@ -789,7 +793,7 @@ it.prop(
             })
           : [];
         const alerts = reached.map((signature) => ({
-          type: "alert",
+          type: "monitoring.alert",
           conversationId: id,
           msgId: message.id,
           signature,
