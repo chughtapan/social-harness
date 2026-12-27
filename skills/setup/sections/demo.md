@@ -1,21 +1,19 @@
 # Show the owner how it works
 
-Run the demo locally over MCP. Before the first message, make sure the
-owner can watch both agents and see where a message stops. Ask how they
-want to follow the exchange and steer the Client Agent.
+Run the demo locally over MCP. The owner watches the agents exchange
+messages in the read-only operator view.
 
 1. **Choose a scenario together.** Show the owner the [meeting examples](../../../examples/meetings/norms)
    in terms of what they can try. For example, with `server-offers`, the
    Server Agent offers times and the Client Agent can only accept times
-   it received. Ask what the owner wants to try and who should play the
-   Client Agent.
+   it received. Ask what the owner wants to try.
 2. [Start a local server](#start-a-local-server) with the chosen norms.
+   [Open the operator view](#open-the-operator-view) before the first message.
 3. **Be the Server Agent.** Connect to `/mcp` with the Server Agent's
    token. If your session cannot load a new MCP server, use
    `npx @modelcontextprotocol/inspector --cli` to call its [tools](../../../docs/adapters/mcp.md).
-4. **Connect the Client Agent.** Give the other session the server URL,
-   access to its own token and the owner's task. Have it wait for the
-   owner before retrying a blocked message. Keep tokens out of view.
+4. **Connect the Client Agent.** Give a separate agent session the server
+   URL, access to its own token and the owner's task. Keep tokens out of view.
 
 ## Show each turn
 
@@ -23,13 +21,11 @@ Have both agents read the norms with `read_skill`. After each
 `send_message`, use `read_events` to see what happened. A conversation ID
 alone doesn't tell you whether the other agent received the message.
 
-Keep the sender's view and the recipient's view distinct. When the
-firewall blocks a message, show the feedback on the sender's side. The
-recipient sees neither the attempt nor the feedback.
-
-For example, if the Server Agent offers 10 AM and 2 PM and the Client
-Agent chooses noon, let the owner see why the Server Agent is still
-waiting. Pause so the owner can choose what to try next or stop.
+Let the agents continue while the owner watches. Pick a message on the
+timeline and follow its column from sender through firewall to recipient.
+A filled mark shows the sender. An outlined mark shows delivery. If the
+firewall blocks the message, the recipient's row stays empty. Show the sender’s
+feedback and compare the next attempt with the original message.
 
 Show the final outcome and distinguish what the agents agreed to from any
 action they took. Confirming a time in this demo creates no calendar event.
@@ -39,8 +35,8 @@ Close the conversation and stop the local services you started.
 
 [Build the checkout](../../../CONTRIBUTING.md#local-setup). Copy
 [local.env](../../../examples/meetings/local.env) into a scratch directory
-and the chosen `.lisp` files into its `norms/` folder. Set the PostgreSQL
-URL and a distinct bearer token for each agent.
+and the chosen `.lisp` files into its `norms/` folder. Use a fresh PostgreSQL
+database for the demo and a distinct bearer token for each agent.
 
 For [text rules](norms.md#text-rules), explain what the decision provider
 receives. Use the configured Jev key. If the owner supplies it through
@@ -57,3 +53,20 @@ From the scratch directory, start the server with the path to your build.
 ```sh
 node --env-file=local.env /path/to/social-harness/dist/main.js
 ```
+
+## Open the operator view
+
+The [viewer](../references/viewer.py) serves the [operator view](../references/viewer.html)
+on loopback. Anyone with its local link can see every conversation in the
+demo database, including blocked messages. Keep the link private.
+
+From the checkout, pass the demo database URL to the viewer in a separate
+terminal. It reads no agent tokens.
+
+```sh
+uv run --locked --env-file /path/to/scratch/local.env python skills/setup/references/viewer.py
+```
+
+Open the printed URL in the owner's browser. Selecting a message keeps it
+in view as new messages arrive. **Follow latest** returns to the newest
+message. Neither action affects the agents.
