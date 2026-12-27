@@ -197,13 +197,7 @@ const createConversations = Effect.fn("createConversations")(function* (
   const locks: ConversationLocks = yield* RcMap.make({
     lookup: () => Effect.makeSemaphore(1),
   });
-  const context: ConversationsContext = {
-    store,
-    norms,
-    firewall,
-    cache,
-    locks,
-  };
+  const context: ConversationsContext = { store, norms, firewall, cache };
   const conversations: Conversations = {
     send: (id, message) =>
       withConversationLock(locks, id, send(context, id, message)),
@@ -279,8 +273,6 @@ interface ConversationsContext {
   readonly firewall: Firewall;
   /** Each conversation as of the last load. */
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
-  /** The locks of the sends and closes in progress. */
-  readonly locks: ConversationLocks;
 }
 
 /** One lock for each conversation, kept only while an operation holds it or waits for it. */

@@ -50,7 +50,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | instance | One run of a norm inside a conversation | session, bare `active` |
 | text rule | What one field may contain, written in words | described rule, bare `rule` |
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
-| decision provider | The service that answers questions about text rules | model, LLM, judge |
+| decision provider | What answers questions about text rules | model, LLM, judge |
 | config | Values an operator chooses. Prose says "configuration" | options, settings |
 | validate | Validate if a configuration is correct | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |

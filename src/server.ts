@@ -2,17 +2,8 @@
  * @file The server: its norms, firewall, conversations and monitoring on one
  * database, and the adapters it serves over HTTP.
  */
-import type { SqlClient } from "@effect/sql";
 import { FileSystem } from "@effect/platform";
-import {
-  Config,
-  type ConfigError,
-  Console,
-  Effect,
-  Layer,
-  Option,
-  Order,
-} from "effect";
+import { Config, Console, Effect, Fiber, Layer, Option, Order } from "effect";
 import express, { type Express } from "express";
 import { basename, join, resolve } from "node:path";
 import type { EventRegistry } from "./events.js";
@@ -38,7 +29,7 @@ import {
   startMonitoring,
 } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
-import { eventStoreLayer } from "./storage.js";
+import { databaseLayer, eventStoreLayer } from "./storage.js";
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
 interface Directory {
@@ -101,10 +92,34 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
 });
 
 /**
+ * Starts the server and runs until the process is stopped. Fails with what to
+ * fix if startup fails.
+ */
+export const serve = Effect.fn("serve")(function* () {
+  const config = yield* serverConfig;
+  const { norms, decisions, monitoring } = yield* directoryConfig(
+    config.directory,
+  );
+  const textRule = yield* textRuleCheck(decisions);
+  const services = conversationsLayer(norms).pipe(
+    Layer.provide(firewallLayer(norms, [textRule])),
+    Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
+    Layer.provideMerge(databaseLayer),
+  );
+  const running = Effect.gen(function* () {
+    const fiber = monitoring && (yield* startMonitoring(norms, monitoring));
+    yield* serveAdapters(config, normsSkill(norms));
+    // HTTP is served in the background, and monitoring keeps the process running.
+    return yield* fiber === undefined ? Effect.never : Fiber.join(fiber);
+  });
+  return yield* Effect.provide(Effect.scoped(running), services);
+});
+
+/**
  * Reads the server variables and the directory they name. Fails with what to
  * fix if a variable is missing or invalid or the directory cannot be read.
  */
-export const serverConfig = Effect.gen(function* () {
+const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
   if (adapters.includes("pap-client-agents") && !adapters.includes("mcp")) {
@@ -115,51 +130,16 @@ export const serverConfig = Effect.gen(function* () {
   const path = server.SHARNESS_DIRECTORY;
   const directory =
     path === undefined ? NO_DIRECTORY : yield* readDirectory(resolve(path));
-  const listener = {
+  return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
     adapters,
+    directory,
   };
-  return { listener, directory };
 }).pipe(Effect.withSpan("serverConfig"));
 
-/** Where the server listens, and the adapters it serves there. */
-type Listener = Effect.Effect.Success<typeof serverConfig>["listener"];
-
-/** What a server is started with. */
-interface ServeOptions {
-  readonly directory: Directory;
-  /** The connections to the server's database, opened once the configuration is valid. */
-  readonly database: Layer.Layer<
-    SqlClient.SqlClient,
-    string | ConfigError.ConfigError
-  >;
-  readonly listener: Listener;
-}
-
-/**
- * Starts a server: checks its norms and configuration, opens the database,
- * starts monitoring and serves the adapters. Returns monitoring, which runs
- * until the server stops, or nothing if the directory has no signatures.
- * Fails with what to fix if startup fails.
- */
-export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
-  const { directory, listener } = options;
-  const { norms, decisions, monitoring } = yield* directoryConfig(directory);
-
-  const textRule = yield* textRuleCheck(decisions);
-  const services = conversationsLayer(norms).pipe(
-    Layer.provide(firewallLayer(norms, [textRule])),
-    Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
-    Layer.provideMerge(options.database),
-  );
-  const starting = Effect.gen(function* () {
-    const running = monitoring && (yield* startMonitoring(norms, monitoring));
-    yield* serveAdapters(listener, normsSkill(norms), directory.revision);
-    return running;
-  });
-  return yield* Effect.provide(starting, yield* Layer.build(services));
-});
+/** What the server variables describe. */
+type ServerConfig = Effect.Effect.Success<typeof serverConfig>;
 
 /** The config a server reads from its directory. */
 const directoryConfig = Effect.fn("directoryConfig")(function* (
@@ -232,9 +212,8 @@ function readFiles(directory: string, name: string, extension: string) {
  * answered before MCP's checks of the request's host and body.
  */
 const serveAdapters = Effect.fn("serveAdapters")(function* (
-  { host, port, adapters }: Listener,
+  { host, port, adapters, directory }: ServerConfig,
   skill: NormsSkill,
-  revision: string,
 ) {
   const app = express();
   if (adapters.includes("pap")) {
@@ -249,7 +228,7 @@ const serveAdapters = Effect.fn("serveAdapters")(function* (
   yield* bind(app, host, port);
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   yield* Console.log(
-    `sharness listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
+    `sharness listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${directory.revision})`,
   );
 });
 

@@ -15,18 +15,9 @@ import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import {
-  Config,
-  ConfigError,
-  Console,
-  Effect,
-  Fiber,
-  Layer,
-  Option,
-} from "effect";
+import { Config, ConfigError, Console, Effect, Layer, Option } from "effect";
 import packageJson from "../package.json" with { type: "json" };
-import { serve, serverConfig, validateConfig } from "./server.js";
-import { databaseLayer } from "./storage.js";
+import { serve, validateConfig } from "./server.js";
 
 const validateConfigCommand = Command.make(
   "validate-config",
@@ -72,19 +63,10 @@ function validate(path: Option.Option<string>) {
   );
 }
 
-/** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
+/** Runs the server until the process is stopped. */
 function run() {
-  return Effect.gen(function* () {
-    const config = yield* serverConfig;
-    const monitoring = yield* serve({ ...config, database: databaseLayer });
-    // HTTP is served in the background, and monitoring keeps the process running.
-    return yield* monitoring === undefined
-      ? Effect.never
-      : Fiber.join(monitoring);
-  }).pipe(
+  return serve().pipe(
     Effect.mapError(startupMessage),
-    Effect.scoped,
-    Effect.withSpan("serve"),
     Effect.provide(NodeFileSystem.layer),
     Effect.provide(telemetryExport),
   );

@@ -14,12 +14,13 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 import type { BaseEvent } from "./events.js";
-import { openTestDatabase, openTestStore } from "../tests/support/database.js";
+import { openTestDatabase, testStoreLayer } from "../tests/support/database.js";
 import { agent, messageFrom, say } from "../tests/support/host.js";
 import { ConversationId } from "./messages.js";
 import {
   ConversationMessageReceivedEvent,
   type Cursor,
+  EventStore,
   PAGE_SIZE,
 } from "./storage.js";
 
@@ -51,7 +52,7 @@ it.prop(
   ([appended, id, last, fillsPage]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* openTestStore(sql);
+      const store = yield* Effect.provide(EventStore, testStoreLayer(sql));
       const saved: Received[] = [];
       for (const { events, fails } of appended) {
         const unstorable = { ...last, conversationId: id, timestamp: 1e30 };
@@ -67,7 +68,7 @@ it.prop(
         yield* store.append(rest);
         saved.push(...rest);
       }
-      const reopened = yield* openTestStore(sql);
+      const reopened = yield* Effect.provide(EventStore, testStoreLayer(sql));
       for (const [filter, expected] of [
         [{}, saved],
         [
@@ -107,7 +108,7 @@ it.prop(
   ([appended]) =>
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
-      const store = yield* openTestStore(sql);
+      const store = yield* Effect.provide(EventStore, testStoreLayer(sql));
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
         let page = yield* store.readPage({ filter: messageEvents() });
@@ -139,7 +140,7 @@ it.prop(
 it("streams to a subscriber the events its filter matches, those stored before it subscribed and those stored after", () =>
   Effect.gen(function* () {
     const { sql } = yield* openTestDatabase();
-    const store = yield* openTestStore(sql);
+    const store = yield* Effect.provide(EventStore, testStoreLayer(sql));
     const [one, two] = ["one", "two"].map((id) => ({
       conversationId: ConversationId.make(id),
       client: agent("one"),

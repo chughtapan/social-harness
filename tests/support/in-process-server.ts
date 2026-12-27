@@ -19,7 +19,7 @@ import {
 } from "../../src/firewall.js";
 import { normsSkill, serverNorms } from "../../src/norms/index.js";
 import { EventStore } from "../../src/storage.js";
-import { openTestDatabase, openTestStore } from "./database.js";
+import { openTestDatabase, testStoreLayer } from "./database.js";
 
 /** The issuer of every owner a test signs in by name. */
 const issuer = "urn:social-harness:test";
@@ -35,20 +35,20 @@ export interface InProcessServerOptions {
   readonly firewall?: FirewallRule;
 }
 
-/** A server's conversations and event store on a test database, and a sign-in for its agents. */
+/** A server's services on a test database, and a sign-in for its agents. */
 export const inProcessServer = Effect.fn("inProcessServer")(function* (
   options: InProcessServerOptions = {},
 ) {
-  const database = yield* openTestDatabase();
-  const store = yield* openTestStore(database.sql);
+  const { sql } = yield* openTestDatabase();
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
   const rule = options.firewall ?? (yield* textRuleCheck());
   const services = conversationsLayer(norms).pipe(
     Layer.provide(firewallLayer(norms, [rule])),
-    Layer.provide(Layer.succeed(EventStore, store)),
+    Layer.provideMerge(testStoreLayer(sql)),
   );
   const context = yield* Layer.build(services);
   const conversations = Context.get(context, Conversations);
+  const store = Context.get(context, EventStore);
   const skill = normsSkill(norms);
   const handler = yield* Effect.provide(
     mcpHandler({ issuer, subject: "alice" }, skill),
@@ -70,7 +70,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
       const signedIn: SignedIn = { mcp };
       return signedIn;
     });
-  return { conversations, store, skill, database, signInAs };
+  return { context, conversations, store, skill, sql, signInAs };
 });
 
 /** An owner by subject under the test issuer, or by its full identity. */

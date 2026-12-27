@@ -298,8 +298,16 @@ function registerTools(context: ToolContext) {
   registerTool(context, "read_events", READ_EVENTS, (input) =>
     readEventResult(caller, input, PAGE_SIZE),
   );
-  registerTool(context, "close_conversation", CLOSE_CONVERSATION, (input) =>
-    closeConversation(caller, input.conversationId),
+  registerTool(
+    context,
+    "close_conversation",
+    CLOSE_CONVERSATION,
+    ({ conversationId }) =>
+      Effect.gen(function* () {
+        const conversations = yield* Conversations;
+        yield* conversations.close(conversationId, caller);
+        return { conversationId };
+      }),
   );
 }
 
@@ -341,17 +349,6 @@ function conversationToSendIn(conversationId?: ConversationId) {
       return yield* new ConversationError({ type: "unknown_conversation" });
     }
     return conversationId;
-  });
-}
-
-function closeConversation(
-  participant: Participant,
-  conversationId: ConversationId,
-) {
-  return Effect.gen(function* () {
-    const conversations = yield* Conversations;
-    yield* conversations.close(conversationId, participant);
-    return { conversationId };
   });
 }
 

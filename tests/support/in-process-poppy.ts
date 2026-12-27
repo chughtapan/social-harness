@@ -4,10 +4,8 @@
  * endpoint requests as Poppy defines them.
  */
 
-import { SqlClient } from "@effect/sql";
 import { Effect, Schema } from "effect";
 import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
-import { Conversations } from "../../src/conversations.js";
 import { ConversationId } from "../../src/messages.js";
 import {
   inProcessServer,
@@ -44,10 +42,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
     identifier: COMPANY,
     allowLocalAgents: true,
     ca: agent.cert,
-  }).pipe(
-    Effect.provideService(Conversations, opened.conversations),
-    Effect.provideService(SqlClient.SqlClient, opened.database.sql),
-  );
+  }).pipe(Effect.provide(opened.context));
   // A response as a test reads it: its status and its JSON body, null without one.
   const send = (request: Request) =>
     Effect.gen(function* () {

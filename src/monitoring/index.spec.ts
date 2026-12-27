@@ -18,7 +18,7 @@ import type { BaseEvent } from "../events.js";
 import type { AgentCard } from "../identity.js";
 import {
   openTestDatabase,
-  openTestStore,
+  testStoreLayer,
 } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
 import {
@@ -80,7 +80,7 @@ function checked(
 
 const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
-  const store = yield* openTestStore(sql);
+  const store = yield* Effect.provide(EventStore, testStoreLayer(sql));
   return { sql, store };
 });
 
