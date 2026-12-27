@@ -10,6 +10,7 @@ import {
   Console,
   Effect,
   Layer,
+  Option,
   Order,
 } from "effect";
 import express, { type Express } from "express";
@@ -83,6 +84,21 @@ export interface ServeOptions {
   readonly rules?: readonly FirewallRule[];
 }
 
+/** Says which norms and signatures a server would run from `path`, or with no path from the directory the server variables name. */
+export const validateConfig = Effect.fn("validateConfig")(function* (
+  path: Option.Option<string>,
+) {
+  const directory = yield* Option.match(path, {
+    onNone: () => Effect.map(serverConfig, (config) => config.directory),
+    onSome: (path) => readDirectory(resolve(path)),
+  });
+  const { norms } = yield* directoryConfig(directory);
+  return {
+    norms: norms.map((norm) => norm.name),
+    signatures: [...directory.signatures.keys()],
+  };
+});
+
 /**
  * Reads the server variables and the directory they name. Fails with what to
  * fix if a variable is missing or invalid or the directory cannot be read.
@@ -139,7 +155,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
 });
 
 /** The norms, decision provider and monitoring a server runs from its directory. */
-export const directoryConfig = Effect.fn("directoryConfig")(function* (
+const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
 ) {
   const norms = yield* serverNorms(directory.norms);
@@ -169,9 +185,7 @@ interface Server {
  * `signatures` by its name, and the revision in `REVISION`, which whoever
  * publishes the directory writes.
  */
-export const readDirectory = Effect.fn("readDirectory")(function* (
-  directory: string,
-) {
+const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
   const reading = filesystem.readFileString(join(directory, "REVISION"));
   const revision = (yield* Effect.orElseSucceed(reading, () => "")).trim();

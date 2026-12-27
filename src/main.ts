@@ -22,23 +22,15 @@ import {
   Layer,
   Option,
 } from "effect";
-import { resolve } from "node:path";
 import packageJson from "../package.json" with { type: "json" };
 import { databaseLayer } from "./database.js";
-import {
-  directoryConfig,
-  readDirectory,
-  serve,
-  serverConfig,
-} from "./server.js";
+import { serve, serverConfig, validateConfig } from "./server.js";
 
-const validateConfig = Command.make(
+const validateConfigCommand = Command.make(
   "validate-config",
   { directory: Args.optional(Args.directory({ name: "directory" })) },
   ({ directory }) =>
-    validate(Option.getOrUndefined(directory)).pipe(
-      Effect.catchAll(exitUnsuccessfully),
-    ),
+    validate(directory).pipe(Effect.catchAll(exitUnsuccessfully)),
 ).pipe(
   Command.withDescription(
     "Says whether a server would start on a directory's norms and signatures.",
@@ -55,7 +47,7 @@ const sharness = Command.make("sharness", {}, () =>
       "skills/setup/references/configuration.md in this package describes it.",
     ].join(" "),
   ),
-  Command.withSubcommands([validateConfig]),
+  Command.withSubcommands([validateConfigCommand]),
 );
 
 /** Runs the command line. */
@@ -72,17 +64,15 @@ function main() {
 }
 
 /** Prints the norms and signatures a server would run. */
-function validate(path?: string) {
+function validate(path: Option.Option<string>) {
   return Effect.gen(function* () {
-    const directory =
-      path === undefined
-        ? (yield* serverConfig).directory
-        : yield* readDirectory(resolve(path));
-    const { norms } = yield* directoryConfig(directory);
-    const published = norms.map((norm) => norm.name).join(", ");
-    const signatures = [...directory.signatures.keys()].join(", ") || "none";
-    yield* Console.log(`norms: ${published}\nsignatures: ${signatures}`);
-  }).pipe(Effect.mapError(startupMessage));
+    const { norms, signatures } = yield* validateConfig(path);
+    yield* Console.log(`norms: ${norms.join(", ")}`);
+    yield* Console.log(`signatures: ${signatures.join(", ") || "none"}`);
+  }).pipe(
+    Effect.mapError(startupMessage),
+    Effect.provide(NodeFileSystem.layer),
+  );
 }
 
 /** Starts the server and runs until the process is stopped. Fails with what to fix if startup fails. */
