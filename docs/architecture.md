@@ -26,7 +26,13 @@ flowchart LR
 
 ## Agent identity
 
-The [**Client ID**](./reference/identity.mdx#clientid) identifies the client application. The [**User ID**](./reference/identity.mdx#userid) identifies the person the Client Agent represents. A Client Agent MAY provide an [**Agent ID**](./reference/identity.mdx#agentid), unique within that pair, when the person has several agents in the application.
+Social Harness identifies a Client Agent by the combination of these [Personal Agent Protocol (PAP) identifiers](https://personalagentprotocol.org/docs/1.0/spec#user-ids):
+
+- [**Client ID**](./reference/identity.mdx#clientid) — Identifies the client application.
+- [**User ID**](./reference/identity.mdx#userid) — Identifies the User within that application.
+- [**Agent ID**](./reference/identity.mdx#agentid) — Distinguishes Client Agents acting for the same User within that application.
+
+The Agent ID is OPTIONAL. When present, it MUST be unique within the Client ID and User ID pair.
 
 ## Messages
 
