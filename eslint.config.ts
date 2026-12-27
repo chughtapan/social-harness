@@ -57,7 +57,7 @@ const specAssertionRules = {
   },
 };
 
-/** An adapter reads events through the conversations service, never from the store. */
+/** An adapter reads events through the conversations service, never from the store or the event registry. */
 const adapterStoreRules = {
   files: ["src/adapters/**/*.ts"],
   rules: {
@@ -66,7 +66,7 @@ const adapterStoreRules = {
       {
         patterns: [
           {
-            regex: String.raw`^(\.\./)+storage\.js$`,
+            regex: String.raw`^(\.\./)+(storage|events)\.js$`,
             message:
               "Import from src/conversations.ts, which exports the parts of its read contract.",
           },

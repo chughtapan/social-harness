@@ -4,7 +4,7 @@ import { Duration, Effect, Schema } from "effect";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
 import type { EventStore, StoredEvent } from "../storage.js";
-import { isFirewallEvent } from "../firewall.js";
+
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -14,6 +14,7 @@ import {
 } from "../norms/index.js";
 import {
   type CheckedMessage,
+  type FirewallEvent,
   readInferredTypes,
   type TypeInferenceConfig,
 } from "./type-inference.js";
@@ -135,9 +136,11 @@ export function createObservationReader(
   {
     norms,
     typeInference,
+    isFirewallEvent,
   }: {
     readonly norms: readonly Norm[];
     readonly typeInference?: TypeInferenceConfig;
+    readonly isFirewallEvent: (event: unknown) => event is FirewallEvent;
   },
 ) {
   const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);

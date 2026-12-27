@@ -26,6 +26,7 @@ import {
   Schema,
 } from "effect";
 import type { AgentCard } from "./identity.js";
+import { BaseEvent, type EventRegistry } from "./events.js";
 import { ConversationId, Message } from "./messages.js";
 
 const databaseEnvironment = Config.all({
@@ -54,21 +55,6 @@ const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
-/** Shared by every event in the append-only store. */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversation and firewall events extend these fields.
-export const BaseEvent = Schema.Struct({
-  type: Schema.String,
-  conversationId: ConversationId,
-  /** Unix milliseconds when the event occurred. */
-  timestamp: Schema.NonNegativeInt,
-});
-/**
- * Shared by every event in the append-only store.
- *
- * @category Conversation events
- */
-export type BaseEvent = typeof BaseEvent.Type;
-
 /** A stored message, including one the firewall blocked. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations list it among the events an agent sees.
 export const ConversationMessageEvent = Schema.Struct({
@@ -82,6 +68,12 @@ export const ConversationMessageEvent = Schema.Struct({
  * @category Conversation events
  */
 export type ConversationMessageEvent = typeof ConversationMessageEvent.Type;
+
+declare module "./events.js" {
+  interface EventTypes {
+    readonly message: ConversationMessageEvent;
+  }
+}
 
 /** The largest number of entries in a page. */
 export const PAGE_SIZE = 50;
@@ -175,6 +167,11 @@ export const databaseLayer = PgClient.layerConfig(
     ConfigError.isConfigError(error) ? error : DATABASE_UNAVAILABLE,
   ),
 );
+
+/** Registers the message event. */
+export function registerStoreEvents(registry: EventRegistry) {
+  return registry.register("message", ConversationMessageEvent);
+}
 
 /** Creates the event store on the database, and its table if the database lacks it. */
 export const createEventStore = Effect.fn("createEventStore")(function* () {

@@ -1,0 +1,31 @@
+/** @file What the event registry guarantees of `register` and `lookup`. */
+import { it } from "@effect/vitest";
+import { Effect, Exit, Schema } from "effect";
+import { expect } from "vitest";
+import { createEventRegistry } from "./events.js";
+import { registerFirewallEvents } from "./firewall.js";
+import { ConversationId, MsgId } from "./messages.js";
+
+it.effect(
+  "returns the schema registered for a type, and fails for a type registered twice or not at all",
+  () =>
+    Effect.gen(function* () {
+      const registry = createEventRegistry();
+      const missing = yield* Effect.exit(registry.lookup("allowed"));
+      expect(Exit.isFailure(missing)).toBe(true);
+
+      yield* registerFirewallEvents(registry);
+      const isAllowed = Schema.is(yield* registry.lookup("allowed"));
+      const allowed = {
+        type: "allowed",
+        conversationId: ConversationId.make("conversation"),
+        timestamp: 0,
+        msgId: MsgId.make("message"),
+      };
+      expect(isAllowed(allowed)).toBe(true);
+      expect(isAllowed({ ...allowed, type: "blocked" })).toBe(false);
+
+      const again = yield* Effect.exit(registerFirewallEvents(registry));
+      expect(Exit.isFailure(again)).toBe(true);
+    }),
+);

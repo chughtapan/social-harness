@@ -5,6 +5,7 @@ import type {
   DecisionConfig,
   DecisionProviderError,
 } from "../decision-provider.js";
+import type { EventTypes } from "../events.js";
 import type { ConversationId, Message } from "../messages.js";
 import type {
   ConversationMessageEvent,
@@ -12,7 +13,7 @@ import type {
   StoredEvent,
   WithCursor,
 } from "../storage.js";
-import { type FirewallEvent, isFirewallEvent } from "../firewall.js";
+
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
 
 const isInferredTypes = Schema.is(
@@ -46,6 +47,9 @@ export const readInferredTypes = Effect.fnUntraced(function* (
   const inferring = inferMessageTypes(store, inference, checked, events);
   return yield* Effect.catchTag(inferring, "DecisionProviderError", logFailure);
 });
+
+/** The result of a check, as the firewall registers it. */
+export type FirewallEvent = EventTypes["allowed"] | EventTypes["blocked"];
 
 /** A stored message with its firewall result. */
 export type CheckedMessage = FirewallEvent & {
@@ -123,7 +127,7 @@ function conversationThrough(events: StoredEvents, last: string) {
   const entries: ConversationEntry[] = [];
   for (const event of events) {
     const { messageEvent } = event;
-    if (!isFirewallEvent(event) || event.type !== "allowed" || !messageEvent) {
+    if (event.type !== "allowed" || !messageEvent) {
       continue;
     }
     const { message } = messageEvent;

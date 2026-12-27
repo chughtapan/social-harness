@@ -3,12 +3,12 @@
  * the observations of a message bring a group of a signature to its thresholds.
  */
 
-import { type Array as Arr, Number as Num } from "effect";
+import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentCard } from "../identity.js";
-import type { ConversationId, MsgId } from "../messages.js";
-import type { MessageTypeRef, NormName } from "../norms/index.js";
 import type { MonitoringAggregate } from "./aggregates.js";
+import { AgentCard } from "../identity.js";
+import { ConversationId, MsgId } from "../messages.js";
+import { MessageTypeRef, type NormName } from "../norms/index.js";
 import {
   clientKey,
   type MonitoringFeature,
@@ -42,6 +42,21 @@ interface MonitoringCondition {
   readonly threshold: number;
 }
 
+/** The part of an alert a signature decides. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The alert event extends these fields.
+export const MonitoringFinding = Schema.Struct({
+  conversationId: ConversationId,
+  /** The message at which the signature raised the alert. */
+  msgId: MsgId,
+  /** The Client Agent the alert names, if one. */
+  client: Schema.optional(AgentCard),
+  /** The message type the alert names, if one. */
+  messageType: Schema.optional(MessageTypeRef),
+  /** The norm the alert names, if one. */
+  norm: Schema.optional(MessageTypeRef.fields.norm),
+  /** Why the signature raised the alert. */
+  reason: Schema.String,
+});
 /**
  * The part of an alert a signature decides. A signature makes a finding when
  * what it describes becomes true of a Client Agent or of the whole server, and
@@ -49,19 +64,7 @@ interface MonitoringCondition {
  *
  * @category Alert event
  */
-export interface MonitoringFinding {
-  readonly conversationId: ConversationId;
-  /** The message at which the signature raised the alert. */
-  readonly msgId: MsgId;
-  /** The Client Agent the alert names, if one. */
-  readonly client?: AgentCard;
-  /** The message type the alert names, if one. */
-  readonly messageType?: MessageTypeRef;
-  /** The norm the alert names, if one. */
-  readonly norm?: NormName;
-  /** Why the signature raised the alert. */
-  readonly reason: string;
-}
+export type MonitoringFinding = typeof MonitoringFinding.Type;
 
 /**
  * Returns a function that takes the observations of each message in append

@@ -20,12 +20,29 @@ import {
   mountClientAgents,
   mountServerEndpoint,
 } from "./adapters/pap/index.js";
-import { type Conversations, createConversations } from "./conversations.js";
+import {
+  type Conversations,
+  createConversations,
+  registerConversationEvents,
+} from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
-import { type FirewallRule, textRuleCheck } from "./firewall.js";
-import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
+import { createEventRegistry, type EventRegistry } from "./events.js";
+import {
+  type FirewallRule,
+  registerFirewallEvents,
+  textRuleCheck,
+} from "./firewall.js";
+import {
+  monitoringConfig,
+  registerMonitoringEvents,
+  startMonitoring,
+} from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
-import { createEventStore, type EventStore } from "./storage.js";
+import {
+  createEventStore,
+  type EventStore,
+  registerStoreEvents,
+} from "./storage.js";
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
 interface Directory {
@@ -122,6 +139,12 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     decisions,
   );
 
+  const registry = createEventRegistry();
+  yield* registerStoreEvents(registry);
+  yield* registerConversationEvents(registry);
+  yield* registerFirewallEvents(registry);
+  yield* registerMonitoringEvents(registry);
+
   const database = yield* Layer.build(options.database);
   const store = yield* Effect.provide(createEventStore(), database);
   const rules = options.rules ?? [yield* textRuleCheck(decisions)];
@@ -139,7 +162,9 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     store,
     skill,
     monitoring:
-      monitoring && (yield* startMonitoring(store, norms, monitoring)),
+      monitoring &&
+      (yield* startMonitoring(store, registry, norms, monitoring)),
+    registry,
   };
   return server;
 });
@@ -148,6 +173,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
+  readonly registry: EventRegistry;
   /** The norms skill the adapters publish. */
   readonly skill: NormsSkill;
   /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */

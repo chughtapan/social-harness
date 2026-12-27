@@ -13,6 +13,7 @@ import {
   DecisionProviderError,
   type JsonValue,
 } from "./decision-provider.js";
+import { BaseEvent, type EventRegistry } from "./events.js";
 import { MsgId } from "./messages.js";
 import {
   fieldViolations,
@@ -20,7 +21,6 @@ import {
   type ParsedMessage,
   sequenceViolations,
 } from "./norms/index.js";
-import { BaseEvent } from "./storage.js";
 
 /** The JSON Schema types of the fields the decision provider checks. */
 const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
@@ -68,6 +68,13 @@ const FirewallBlockedEvent = Schema.Struct({
 /** @category Firewall events */
 export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
 
+declare module "./events.js" {
+  interface EventTypes {
+    readonly allowed: FirewallAllowedEvent;
+    readonly blocked: FirewallBlockedEvent;
+  }
+}
+
 /**
  * The result of checking the message identified by `msgId`.
  *
@@ -78,6 +85,14 @@ export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 /** Whether an event read from the store records the result of a check. */
 export const isFirewallEvent = Schema.is(
   Schema.Union(FirewallAllowedEvent, FirewallBlockedEvent),
+);
+
+/** Registers the events that record each result. */
+export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
+  function* (registry: EventRegistry) {
+    yield* registry.register("allowed", FirewallAllowedEvent);
+    yield* registry.register("blocked", FirewallBlockedEvent);
+  },
 );
 
 /**

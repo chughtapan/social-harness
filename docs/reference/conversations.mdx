@@ -30,15 +30,6 @@ Unix milliseconds when the event occurred.
 
 A message in a conversation, or the event that closes it.
 
-### `ConversationId`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
-</pre>
-
-Identifies a conversation. Social Harness makes it, except for a PAP server
-that uses `POST /pap/messages`, which supplies its own.
-
 ### `BaseEvent`
 
 <pre className="reference-signature">
@@ -58,6 +49,15 @@ Shared by every event in the append-only store.
 Unix milliseconds when the event occurred.
 
 </div>
+
+### `ConversationId`
+
+<pre className="reference-signature">
+<span className="reference-keyword">type</span> <span className="reference-name">ConversationId</span>` = string & Brand<"ConversationId">;`
+</pre>
+
+Identifies a conversation. Social Harness makes it, except for a PAP server
+that uses `POST /pap/messages`, which supplies its own.
 
 ### `ConversationMessageEvent`
 

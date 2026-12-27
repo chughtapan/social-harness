@@ -29,7 +29,7 @@ const SignatureName = Schema.NonEmptyTrimmedString.pipe(
  *
  * @category Alert event
  */
-export type SignatureName = typeof SignatureName.Type;
+type SignatureName = typeof SignatureName.Type;
 
 const threshold = Schema.Int.pipe(Schema.positive());
 

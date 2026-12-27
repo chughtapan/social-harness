@@ -17,6 +17,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `lastCursor` | The cursor of the last event | latest, head, end |
 | page | Up to `PAGE_SIZE` events and the cursor to continue from | batch, chunk |
 | append | Save events at the end of the list | write, insert, store |
+| event registry | The file where components register their event schemas and look up each other’s | shared types, contracts, schema file |
 
 `position` is the name of the database column and appears only in
 `src/storage.ts`.

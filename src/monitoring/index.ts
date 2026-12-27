@@ -22,16 +22,13 @@ import {
   Schema,
 } from "effect";
 import type { DecisionConfig } from "../decision-provider.js";
-import type { BaseEvent, EventStore } from "../storage.js";
+import type { EventStore } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
+import { BaseEvent, type EventRegistry } from "../events.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
-import { createSignatureRunner, type MonitoringFinding } from "./runner.js";
-import {
-  type SignatureConfig,
-  signatureConfig,
-  type SignatureName,
-} from "./signatures.js";
+import { createSignatureRunner, MonitoringFinding } from "./runner.js";
+import { type SignatureConfig, signatureConfig } from "./signatures.js";
 
 /** The schema of a deployment's signatures, and what it decodes to. */
 export { type SignatureConfig, signatureConfig } from "./signatures.js";
@@ -60,6 +57,26 @@ const monitoringEnvironment = Config.all({
  * @category Monitoring variables
  */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
+
+const AlertEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  ...MonitoringFinding.fields,
+  type: Schema.Literal("alert"),
+  /** The signature that raised the alert. */
+  signature: signatureConfig.key,
+});
+/**
+ * An alert in the event store.
+ *
+ * @category Alert event
+ */
+type AlertEvent = typeof AlertEvent.Type;
+
+declare module "../events.js" {
+  interface EventTypes {
+    readonly alert: AlertEvent;
+  }
+}
 
 const decodeSignatures = Schema.decodeUnknown(
   Schema.Record({
@@ -110,6 +127,11 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
+/** Registers the alert event. */
+export function registerMonitoringEvents(registry: EventRegistry) {
+  return registry.register("alert", AlertEvent);
+}
+
 /**
  * Starts monitoring in the background, and returns its fiber. Its history ends
  * at the last event stored now. The events of the history are observed too, and
@@ -119,13 +141,17 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
  */
 export const startMonitoring = Effect.fn("startMonitoring")(function* (
   store: EventStore,
+  registry: EventRegistry,
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
+  const allowed = yield* registry.lookup("allowed");
+  const blocked = yield* registry.lookup("blocked");
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(store, {
     norms,
     typeInference,
+    isFirewallEvent: Schema.is(Schema.Union(allowed, blocked)),
   });
   const runners = Records.toEntries(signatures).map(([name, signature]) => ({
     name,
@@ -203,15 +229,4 @@ function retried<A, E extends { readonly _tag: string }>(
     }),
     Effect.orDie,
   );
-}
-
-/**
- * An alert in the event store.
- *
- * @category Alert event
- */
-interface AlertEvent extends BaseEvent, MonitoringFinding {
-  readonly type: "alert";
-  /** The signature that raised the alert. */
-  readonly signature: SignatureName;
 }

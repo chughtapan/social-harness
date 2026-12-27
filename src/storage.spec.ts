@@ -4,9 +4,10 @@ import { SqlClient } from "@effect/sql";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, Exit, FastCheck as fc, Struct } from "effect";
 import { expect } from "vitest";
+import type { BaseEvent } from "./events.js";
 import { openTestDatabase } from "../tests/support/database.js";
 import { ConversationId } from "./messages.js";
-import { type BaseEvent, createEventStore, PAGE_SIZE } from "./storage.js";
+import { createEventStore, PAGE_SIZE } from "./storage.js";
 
 const conversationId = fc
   .constantFrom("one", "two")

@@ -17,6 +17,7 @@ import {
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentCard } from "./identity.js";
+import { BaseEvent, type EventRegistry } from "./events.js";
 import {
   firewall,
   type FirewallBlockedEvent,
@@ -38,7 +39,6 @@ import {
   updateInstance,
 } from "./norms/index.js";
 import {
-  BaseEvent,
   ConversationMessageEvent,
   type EventStore,
   type Page,
@@ -68,6 +68,12 @@ const ConversationClosedEvent = Schema.Struct({
 });
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
+
+declare module "./events.js" {
+  interface EventTypes {
+    readonly closed: ConversationClosedEvent;
+  }
+}
 
 /** The schema of events visible to an agent. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- MCP tools and subscriptions use the same event schema.
@@ -125,6 +131,11 @@ export interface Conversations {
     ConversationState,
     SqlError.SqlError | ParseResult.ParseError
   >;
+}
+
+/** Registers the closed event. */
+export function registerConversationEvents(registry: EventRegistry) {
+  return registry.register("closed", ConversationClosedEvent);
 }
 
 /** The shared conversation operations used by both adapters. */

@@ -20,6 +20,8 @@ import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
+import { createEventRegistry } from "../events.js";
+import { registerFirewallEvents } from "../firewall.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
 import { createEventStore, type EventStore } from "../storage.js";
@@ -91,8 +93,10 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureConfig)(
     config.signatures,
   );
+  const registry = createEventRegistry();
+  yield* registerFirewallEvents(registry);
   yield* Effect.withClock(
-    startMonitoring(store, norms, { signatures, typeInference }),
+    startMonitoring(store, registry, norms, { signatures, typeInference }),
     quickClock,
   );
   yield* Effect.forEach(batches, store.append, { concurrency: 1 });

@@ -7,13 +7,68 @@ title: Monitoring
 ### `AlertEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">AlertEvent</span>`  extends  `[`BaseEvent`](/reference/conversations#baseevent)`, `[`MonitoringFinding`](/reference/monitoring#monitoringfinding)` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">AlertEvent</span>` {`
 `  readonly type: "alert";`
+`   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
+`   readonly  `[`timestamp`](#alertevent-timestamp)`: number;`
+`   readonly  `[`msgId`](#alertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`client`](#alertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
+`   readonly  `[`messageType`](#alertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`   readonly  `[`norm`](#alertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
+`   readonly  `[`reason`](#alertevent-reason)`: string;`
 `   readonly  `[`signature`](#alertevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
 `}`
 </pre>
 
 An alert in the event store.
+
+<div className="reference-member" id="alertevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="alertevent-msgid">
+
+`msgId`
+
+The message at which the signature raised the alert.
+
+</div>
+
+<div className="reference-member" id="alertevent-client">
+
+`client`
+
+The Client Agent the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="alertevent-messagetype">
+
+`messageType`
+
+The message type the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="alertevent-norm">
+
+`norm`
+
+The norm the alert names, if one.
+
+</div>
+
+<div className="reference-member" id="alertevent-reason">
+
+`reason`
+
+Why the signature raised the alert.
+
+</div>
 
 <div className="reference-member" id="alertevent-signature">
 
@@ -29,9 +84,9 @@ The signature that raised the alert.
 <span className="reference-keyword">interface</span> <span className="reference-name">MonitoringFinding</span>` {`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
 `   readonly  `[`msgId`](#monitoringfinding-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
-`   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)`;`
-`   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)`;`
-`   readonly  `[`norm`](#monitoringfinding-norm)`?: `[`NormName`](/reference/norms#normname)`;`
+`   readonly  `[`client`](#monitoringfinding-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
+`   readonly  `[`messageType`](#monitoringfinding-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`   readonly  `[`norm`](#monitoringfinding-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
 `   readonly  `[`reason`](#monitoringfinding-reason)`: string;`
 `}`
 </pre>
