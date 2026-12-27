@@ -1,4 +1,4 @@
-/** @file Packs the package, installs the tarball in a scratch project, and checks that the installed `sharness` prints its usage and that a shipped example norm is the repository's. */
+/** @file Verify the installed CLI and example norm from the packed tarball. */
 import { Command, FileSystem } from "@effect/platform";
 import { NodeContext, NodeRuntime } from "@effect/platform-node";
 import { Console, Data, Effect, Schema } from "effect";
@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const norm = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
 
-/** The fields of the root `package.json` that the check reads. */
 const PackageManifest = Schema.parseJson(
   Schema.Struct({
     name: Schema.String,
@@ -68,12 +67,10 @@ const checkPackedPackage = Effect.gen(function* () {
   yield* Console.log("social-harness package consumer check passed");
 }).pipe(Effect.scoped, Effect.withSpan("packedPackageCheck"));
 
-/** A check of the packed package that did not hold. */
 class PackCheckError extends Data.TaggedError("PackCheckError")<{
   readonly message: string;
 }> {}
 
-/** Runs a command in `cwd` with its output shown, and fails unless it exits with zero. */
 const run = Effect.fnUntraced(function* (
   cwd: string,
   command: string,
