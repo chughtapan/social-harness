@@ -1,7 +1,4 @@
-/**
- * @file A signature raises an alert when a Client Agent or the whole server
- * reaches all its thresholds.
- */
+/** @file Raises an alert when a group starts meeting all the signature’s conditions. */
 
 import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";

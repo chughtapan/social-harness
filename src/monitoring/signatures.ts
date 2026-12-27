@@ -1,7 +1,4 @@
-/**
- * @file A signature file supplies configuration fields. Each signature class
- * defines how monitoring counts matching observations.
- */
+/** @file Defines how each signature turns observations into alert conditions. */
 
 import { Schema } from "effect";
 import { MessageTypeRef } from "../norms/index.js";

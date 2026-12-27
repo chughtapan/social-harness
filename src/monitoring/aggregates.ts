@@ -1,4 +1,4 @@
-/** @file Each signature tracks a separate value for each group and condition. */
+/** @file Computes a running value from a group’s weighted observations. */
 
 import { Duration, Number as Num } from "effect";
 
