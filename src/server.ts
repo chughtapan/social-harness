@@ -84,7 +84,7 @@ export interface ServeOptions {
   readonly rules?: readonly FirewallRule[];
 }
 
-/** Says which norms and signatures a server would run from `path`, or with no path from the directory the server variables name. */
+/** Validates a server's config. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
 ) {
@@ -154,7 +154,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   return server;
 });
 
-/** The norms, decision provider and monitoring a server runs from its directory. */
+/** The config a server reads from its directory. */
 const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
 ) {

@@ -31,18 +31,13 @@ const validateConfigCommand = Command.make(
   { directory: Args.optional(Args.directory({ name: "directory" })) },
   ({ directory }) =>
     validate(directory).pipe(Effect.catchAll(exitUnsuccessfully)),
-).pipe(
-  Command.withDescription(
-    "Says whether a server would start on a directory's norms and signatures.",
-  ),
-);
+).pipe(Command.withDescription("Validates the server's config."));
 
 const sharness = Command.make("sharness", {}, () =>
   run().pipe(Effect.catchAll(exitUnsuccessfully)),
 ).pipe(
   Command.withDescription(
     [
-      "Serves until stopped.",
       "The server reads its configuration from SHARNESS_* environment variables.",
       "skills/setup/references/configuration.md in this package describes it.",
     ].join(" "),
@@ -63,7 +58,7 @@ function main() {
   );
 }
 
-/** Prints the norms and signatures a server would run. */
+/** Validates the config and prints its norms and signatures. */
 function validate(path: Option.Option<string>) {
   return Effect.gen(function* () {
     const { norms, signatures } = yield* validateConfig(path);
@@ -168,7 +163,7 @@ const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
   yield* exitWithStatus(1);
 });
 
-/** Sets the status the process exits with. */
+/** Sets the exit status. */
 function exitWithStatus(status: number) {
   return Effect.sync(() => {
     process.exitCode = status;

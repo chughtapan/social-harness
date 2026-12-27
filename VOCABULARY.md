@@ -47,7 +47,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | judgment | The decision provider's answer about one text rule | verdict, result, answer |
 | decision provider | The service that answers questions about text rules | model, LLM, judge |
 | config | Values an operator chooses. Prose says "configuration" | options, settings |
-| validate | What `sharness validate-config` does to a config: say whether a server would start on it. Never said of a message | check, test, verify |
+| validate | Say whether a server would start on a config | check, verify |
 | `sharness` | The process that runs Social Harness | daemon |
 | context | What a function is given about the work in hand | env, state |
 | concurrency limit | How many checks may ask the decision provider at once | permits |
