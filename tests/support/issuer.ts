@@ -1,4 +1,4 @@
-/** @file An OAuth issuer on this machine, whose tokens sign a test's owners in to a server. */
+/** @file A local OAuth issuer signs access tokens for tests. */
 
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { NodeHttpServer } from "@effect/platform-node";
@@ -11,13 +11,7 @@ import { namedKey } from "./poppy-agent.js";
 /** The scope a token carries unless told otherwise, for the server to require. */
 export const requiredScope = "use:mcp";
 
-/**
- * An OpenID issuer on a free port of `127.0.0.1`, with a key of its
- * own, and a signer of access tokens for its subjects. A token selects its
- * subject's agent on a server whose resource is `audience`, for an hour and
- * with `requiredScope` unless `claims` say otherwise. The scope closes the
- * listener.
- */
+/** The scope owns the loopback listener. Each token identifies an agent by subject. */
 export const issuerFixture = Effect.fn("issuerFixture")(function* () {
   const key = yield* namedKey("RS256");
   const { kid } = key.jwk;
@@ -61,7 +55,7 @@ export const issuerFixture = Effect.fn("issuerFixture")(function* () {
   return { issuer, token };
 });
 
-/** What a token carries in place of `requiredScope` and an hour of validity. */
+/** Override the required scope or the default one-hour lifetime. */
 export interface TokenClaims {
   readonly scope?: string;
   readonly secondsLeft?: number;

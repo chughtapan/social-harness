@@ -1,4 +1,4 @@
-/** @file A PostgreSQL schema of its own for each test, on the server `SHARNESS_PG_TEST_URL` names. */
+/** @file Each test uses its own PostgreSQL schema. */
 
 import { SqlClient } from "@effect/sql";
 import * as PgClient from "@effect/sql-pg/PgClient";
@@ -13,11 +13,7 @@ const serverUrl = Config.redacted("SHARNESS_PG_TEST_URL").pipe(
   ),
 );
 
-/**
- * Creates an empty schema that only the caller's scope uses and connects to
- * it as the login of `SHARNESS_PG_TEST_URL`; closing the scope drops the
- * schema. `url` reaches the same schema from another connection or process.
- */
+/** Use `url` to share the schema across processes. Closing the scope drops it. */
 export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
   const schema = `test_${randomBytes(8).toString("hex")}`;
   const serverLogin = yield* serverUrl;
