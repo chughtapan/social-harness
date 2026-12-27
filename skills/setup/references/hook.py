@@ -52,7 +52,7 @@ class _Told:
 
 
 #: What the proxy told the hook in the request being handled.
-_TOLD: ContextVar[_Told] = ContextVar("sharness_told", default=_Told())
+_TOLD: ContextVar[_Told] = ContextVar("sharness_told")
 
 #: The line of each conversation with a turn that is running or waiting to run.
 _LINES: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
@@ -126,7 +126,7 @@ class _CheckingAgent:
 
     async def respond(self, turn: Turn) -> Sequence[Reply]:
         """The replies to record for `turn`, answered after every earlier turn of its conversation."""
-        told = _TOLD.get()
+        told = _TOLD.get(_Told())
         line = _LINES.setdefault(turn.conversation_id, asyncio.Lock())
         async with line:
             return await self._answer(turn, told)
