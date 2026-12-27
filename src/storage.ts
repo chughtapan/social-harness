@@ -19,6 +19,7 @@ import {
   Chunk,
   Config,
   ConfigError,
+  Context,
   Effect,
   Layer,
   type ParseResult,
@@ -144,6 +145,8 @@ export interface EventStore {
   /** The cursor of the last event, or "0" in an empty store. */
   readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
 }
+/** The server's event store. */
+export const EventStore = Context.GenericTag<EventStore>("EventStore");
 
 /** @category Event store */
 type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
@@ -156,7 +159,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
 export type WithCursor<T> = T & { readonly cursor: Cursor };
 
 /**
- * The store uses each event’s registered schema to decode it.
+ * The store uses each event’s schema from the event registry to decode it.
  *
  * @category Event store
  */
@@ -191,16 +194,12 @@ export const databaseLayer = PgClient.layerConfig(
   ),
 );
 
-/** Registers the receipt schema for both allowed and blocked messages. */
-export function registerStoreEvents(registry: EventRegistry) {
-  return registry.register(
-    "conversation.message-received",
-    ConversationMessageReceivedEvent,
-  );
+/** Creates the events table and indexes if missing. */
+export function eventStoreLayer(registry: EventRegistry) {
+  return Layer.effect(EventStore, createEventStore(registry));
 }
 
-/** Creates the events table and indexes if missing. */
-export const createEventStore = Effect.fn("createEventStore")(function* (
+const createEventStore = Effect.fn("createEventStore")(function* (
   registry: EventRegistry,
 ) {
   const sql = yield* SqlClient.SqlClient;
@@ -294,7 +293,9 @@ const readPage = Effect.fn("readEventPage")(function* <
   if (types.length === 0) {
     return { entries, cursor, hasMore: false };
   }
-  const schemas = yield* Effect.orDie(Effect.all(types.map(registry.lookup)));
+  const schemas: Array<Schema.Schema<EventTypes[T]>> = types.map(
+    (type) => registry[type],
+  );
   const stored = Schema.extend(Schema.Union(...schemas), StoredFields);
   const decodeEvent = Schema.decodeUnknown(stored, {
     onExcessProperty: "preserve",

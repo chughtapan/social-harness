@@ -67,6 +67,14 @@ A function lives at module level and receives what it uses as arguments. A
 traced function is an `Effect.fn("name")` constant. State that several
 functions share travels in one named context value, passed first.
 
+A service is not an argument. A function reads it from the Effect context,
+and a layer reads the services that its service calls.
+
+```ts
+const store = yield* EventStore;
+yield* store.append(alerts);
+```
+
 ## Telemetry
 
 A span times an operation: make its function an `Effect.fn("name")` constant.
@@ -103,6 +111,8 @@ const FirewallBlockedEvent = Schema.Struct({
 
 - Name the stored type `<component>.<what>`, in lower case with hyphens.
 - Name the schema `<Component><What>Event`, and build an event with its `make`.
+- Add its type to `EventTypes` and its `Schema.typeSchema` to
+  `<component>EventSchemas`, so that others read the event but cannot build it.
 - Give the schema's type `@category <Component> events`, so that the Events
   reference page lists it.
 

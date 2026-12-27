@@ -44,7 +44,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
-  type Conversations,
+  Conversations,
   Cursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
@@ -186,12 +186,10 @@ const RESPONSE_STATUS = {
 /** Serves the endpoints for Client Agents that the `SHARNESS_PAP_CLIENT_AGENTS_*` variables describe. */
 export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   app: Express,
-  conversations: Conversations,
   skill: NormsSkill,
 ) {
   const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
   const endpoints = yield* clientAgentEndpoints({
-    conversations,
     skill,
     url: variables.SHARNESS_PAP_CLIENT_AGENTS_URL,
     identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
@@ -208,7 +206,7 @@ interface ClientAgentEndpoints {
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   function* (options: EndpointsOptions) {
-    const { conversations, skill, url, identifier } = options;
+    const { skill, url, identifier } = options;
     const sql = yield* SqlClient.SqlClient;
     yield* Effect.mapError(
       createMissingRequestTable(sql),
@@ -222,14 +220,14 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       catch: () =>
         "Set SHARNESS_PAP_CLIENT_AGENTS_URL to the public HTTPS URL of the PAP endpoints.",
     });
-    const runtime = yield* Effect.runtime();
+    const runtime = yield* Effect.runtime<
+      Conversations | SqlClient.SqlClient
+    >();
     const run = Runtime.runPromise(runtime);
     const rootUrl = publicUrl.replace(/\/$/u, "");
     const conversationsPath = new URL(`${rootUrl}/conversations`).pathname;
     const servedSkill = serveSkill(skill, rootUrl);
     const context: EndpointContext = {
-      conversations,
-      sql,
       requestLocks,
       identifier,
       resolveClient: clientResolver(options),
@@ -252,16 +250,15 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
 /** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
-  { send }: Conversations,
 ) {
   const pap: PapVariables = yield* papEnvironment;
-  const runtime = yield* Effect.runtime();
+  const runtime = yield* Effect.runtime<Conversations>();
   const run = Runtime.runPromise(runtime);
   app.post(
     "/pap/messages",
     requireApiKey(pap.SHARNESS_PAP_API_KEY),
     express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(send, request, response)),
+    (request, response) => run(respondToServer(request, response)),
   );
 });
 
@@ -319,15 +316,11 @@ interface EndpointsOptions {
   readonly identifier: string;
   /** Whether `.test` agent hostnames resolve to `127.0.0.1`. */
   readonly allowLocalAgents: boolean;
-  readonly conversations: Conversations;
   readonly skill: NormsSkill;
   readonly ca?: string;
 }
 
 interface EndpointContext {
-  readonly conversations: Conversations;
-  /** The database that holds the accepted requests. */
-  readonly sql: SqlClient.SqlClient;
   readonly requestLocks: RequestLocks;
   /** The audience its Session JWTs name. */
   readonly identifier: string;
@@ -355,7 +348,7 @@ const answerClient = Effect.fn("papRequest")(function* (
   context: EndpointContext,
   request: Request,
 ) {
-  const { conversations, servedSkill } = context;
+  const { servedSkill } = context;
   const requestUrl = new URL(request.url);
   const publicTarget = context.publicOrigin + requestUrl.pathname;
   const skillResponse = answerSkillRequest(
@@ -380,7 +373,7 @@ const answerClient = Effect.fn("papRequest")(function* (
   if (route.action === "start") {
     return yield* answerConversationRequest(context, client, request, route);
   }
-  const { id } = yield* ownedConversation(conversations, client, route.id);
+  const { id } = yield* ownedConversation(client, route.id);
   const ownedRoute = { ...route, id };
   return yield* answerConversationRequest(context, client, request, ownedRoute);
 });
@@ -451,10 +444,10 @@ function invalidSession(cause: unknown) {
 
 /** Unknown and foreign conversations have the same response. */
 const ownedConversation = Effect.fn("papOwner")(function* (
-  conversations: Conversations,
   client: AgentCard,
   id: string,
 ) {
+  const conversations = yield* Conversations;
   if (!isIssuedConversationId(id)) {
     return yield* unknownConversation();
   }
@@ -472,7 +465,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   request: Request,
   route: Route,
 ) {
-  const { conversations } = context;
+  const conversations = yield* Conversations;
   const { id, action, url } = route;
   const { cursor, wait } = yield* readQuery(url.searchParams);
   const returnsEvents = action === "events" || wait > 0;
@@ -480,10 +473,10 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
     if (id === undefined) {
       return yield* invalidCursor();
     }
-    yield* requireVisibleCursor(conversations, client, id, cursor);
+    yield* requireVisibleCursor(client, id, cursor);
   }
   if (action === "events") {
-    const page = yield* readEventPage(conversations, client, id, cursor, wait);
+    const page = yield* readEventPage(client, id, cursor, wait);
     return Response.json(page);
   }
 
@@ -494,13 +487,7 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
   }
 
   // A waited send includes the submission as well as the reply.
-  const readingPage = readEventPage(
-    conversations,
-    client,
-    conversationId,
-    cursor,
-    0,
-  );
+  const readingPage = readEventPage(client, conversationId, cursor, 0);
   const submissionPage = yield* readingPage;
   if (!submissionPage.working || submissionPage.has_more) {
     return Response.json(submissionPage, { status });
@@ -546,12 +533,12 @@ function readQuery(searchParams: URLSearchParams) {
 
 /** Fails unless the cursor is that of an event the client can see in the conversation. */
 function requireVisibleCursor(
-  conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
   cursor: Cursor,
 ) {
   return Effect.gen(function* () {
+    const conversations = yield* Conversations;
     const precedingCursor = Cursor.make(String(BigInt(cursor) - 1n));
     const page = yield* conversations.readEvents(client, {
       conversationId,
@@ -564,13 +551,13 @@ function requireVisibleCursor(
 }
 
 function readEventPage(
-  conversations: Conversations,
   client: AgentCard,
   conversationId: ConversationId,
   cursor: Cursor,
   wait: number,
 ) {
   return Effect.gen(function* () {
+    const conversations = yield* Conversations;
     const page = yield* conversations.readEvents(client, {
       conversationId,
       cursor,
@@ -622,7 +609,6 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   request: Request,
   route: Route,
 ) {
-  const { conversations, sql, requestLocks } = context;
   const body = yield* Effect.tryPromise({
     try: () => request.text(),
     catch: () => invalidRequest("The body could not be read."),
@@ -632,7 +618,7 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   );
   const parentId = post.parent_conversation_id;
   if (route.action === "start" && parentId !== undefined) {
-    const parent = yield* ownedConversation(conversations, client, parentId);
+    const parent = yield* ownedConversation(client, parentId);
     if (parent.closed) {
       return yield* conversationClosed();
     }
@@ -644,8 +630,8 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
   const deduplicationKey = `pap:${hash(requestIdentity)}`;
   const digest = hash(`${route.url.pathname}\n${body}`);
   const acceptOnce = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
     const original = yield* originalConversation(
-      context,
       client,
       deduplicationKey,
       digest,
@@ -654,18 +640,13 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
     if (original !== undefined) {
       return original;
     }
-    const conversationId = yield* performPost(
-      conversations,
-      client,
-      route,
-      post,
-    );
+    const conversationId = yield* performPost(client, route, post);
     yield* sql`INSERT INTO pap_requests (key, digest, conversation_id)
       VALUES (${deduplicationKey}, ${digest}, ${conversationId})`;
     return conversationId;
   });
   const waitThenAccept = Effect.gen(function* () {
-    const lock = yield* RcMap.get(requestLocks, deduplicationKey);
+    const lock = yield* RcMap.get(context.requestLocks, deduplicationKey);
     return yield* lock.withPermits(1)(acceptOnce);
   });
   return yield* Effect.scoped(waitThenAccept);
@@ -673,13 +654,13 @@ const acceptPost = Effect.fn("postPapRequest")(function* (
 
 /** An unused key has no conversation. Reusing a key with a different path or body fails. */
 function originalConversation(
-  { conversations, sql }: EndpointContext,
   client: AgentCard,
   deduplicationKey: string,
   digest: string,
   routeId?: ConversationId,
 ) {
   return Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
     const [stored] = yield* sql<{
       digest: string;
       conversationId: string;
@@ -691,11 +672,7 @@ function originalConversation(
     const original =
       routeId !== undefined && stored.conversationId === routeId
         ? routeId
-        : (yield* ownedConversation(
-            conversations,
-            client,
-            stored.conversationId,
-          )).id;
+        : (yield* ownedConversation(client, stored.conversationId)).id;
     if (stored.digest !== digest) {
       return yield* new PapError({ status: 409, code: "request_id_conflict" });
     }
@@ -704,12 +681,12 @@ function originalConversation(
 }
 
 function performPost(
-  conversations: Conversations,
   client: AgentCard,
   { action, id }: Route,
   post: ClientPost,
 ) {
   return Effect.gen(function* () {
+    const conversations = yield* Conversations;
     if (action === "close") {
       yield* conversations.close(id, client);
       return id;
@@ -836,18 +813,15 @@ function requireApiKey(apiKey: Redacted.Redacted): RequestHandler {
 }
 
 const respondToServer = Effect.fnUntraced(function* (
-  send: Conversations["send"],
   request: ExpressRequest,
   response: ExpressResponse,
 ) {
-  const answer = yield* answerPapServer(send, request.body);
+  const answer = yield* answerPapServer(request.body);
   response.status(answer.status).json(answer.body);
 });
 
-const answerPapServer = Effect.fn("answerPapServer")(function* (
-  send: Conversations["send"],
-  body: unknown,
-) {
+const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
+  const conversations = yield* Conversations;
   const submission = Option.getOrUndefined(decodeSubmission(body));
   if (submission === undefined) {
     return INVALID_REQUEST;
@@ -857,7 +831,7 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (
   if (fields === undefined) {
     return INVALID_REQUEST;
   }
-  const sending = send(conversationId, { id, sender, fields });
+  const sending = conversations.send(conversationId, { id, sender, fields });
   const result = yield* sending.pipe(
     Effect.map((sent) => ({ ...sent, conversationId })),
     Effect.catchTag("ConversationError", ({ type }) =>

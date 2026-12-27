@@ -7,7 +7,7 @@ import { Duration, Effect, Schema } from "effect";
 import type { EventTypes } from "../events.js";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
-import type { EventStore, StoredEvent } from "../storage.js";
+import type { StoredEvent } from "../storage.js";
 import {
   findMessageType,
   MESSAGE_NORM,
@@ -147,7 +147,6 @@ export const OBSERVED_EVENTS = {
  * results without calling the provider.
  */
 export function createObservationReader(
-  store: EventStore,
   norms: readonly Norm[],
   typeInference?: TypeInferenceConfig,
 ) {
@@ -174,7 +173,7 @@ export function createObservationReader(
       return abandon(instances, base, false);
     }
     const inferredTypes =
-      inference && (yield* readInferredTypes(store, inference, event, infers));
+      inference && (yield* readInferredTypes(inference, event, infers));
     return observeDelivery(norms, instances, event, inferredTypes);
   });
 }

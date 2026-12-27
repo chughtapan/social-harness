@@ -1,6 +1,5 @@
 /** @file Tests send PAP requests directly to the handler while the Server Agent uses MCP. */
 
-import { SqlClient } from "@effect/sql";
 import { Effect, Schema } from "effect";
 import { clientAgentEndpoints } from "../../src/adapters/pap/index.js";
 import { ConversationId } from "../../src/messages.js";
@@ -29,13 +28,12 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const alice = yield* opened.signInAs("alice");
   const agent = yield* poppyAgent(COMPANY);
   const endpoint = yield* clientAgentEndpoints({
-    conversations: opened.conversations,
     skill: opened.skill,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLocalAgents: true,
     ca: agent.cert,
-  }).pipe(Effect.provideService(SqlClient.SqlClient, opened.database.sql));
+  }).pipe(Effect.provide(opened.context));
   const send = (request: Request) =>
     Effect.gen(function* () {
       const response = yield* Effect.tryPromise(() => endpoint.fetch(request));

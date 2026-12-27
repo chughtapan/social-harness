@@ -3,10 +3,12 @@ import type { SqlError } from "@effect/sql";
 import {
   Cache,
   Clock,
+  Context,
   Data,
   Duration,
   Effect,
   Either,
+  Layer,
   Option,
   type ParseResult,
   RcMap,
@@ -14,8 +16,8 @@ import {
   Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import { BaseEvent, type EventRegistry } from "./events.js";
-import { firewall, type FirewallRule } from "./firewall.js";
+import { BaseEvent } from "./events.js";
+import { Firewall } from "./firewall.js";
 import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
@@ -33,7 +35,7 @@ import {
 import {
   ConversationMessageReceivedEvent,
   type Cursor,
-  type EventStore,
+  EventStore,
   type Page,
   PAGE_SIZE,
   START_CURSOR,
@@ -157,25 +159,31 @@ export interface Conversations {
     SqlError.SqlError | ParseResult.ParseError
   >;
 }
+/** The server's conversation operations. */
+export const Conversations = Context.GenericTag<Conversations>("Conversations");
 
-/** Registers starts, deliveries and closures for replay. */
-export const registerConversationEvents = Effect.fn(
-  "registerConversationEvents",
-)(function* (registry: EventRegistry) {
-  yield* registry.register("conversation.started", ConversationStartedEvent);
-  yield* registry.register(
-    "conversation.message-delivered",
+/** The schemas of the conversation events. */
+export const conversationEventSchemas = {
+  "conversation.started": Schema.typeSchema(ConversationStartedEvent),
+  "conversation.message-received": Schema.typeSchema(
+    ConversationMessageReceivedEvent,
+  ),
+  "conversation.message-delivered": Schema.typeSchema(
     ConversationMessageDeliveredEvent,
-  );
-  yield* registry.register("conversation.closed", ConversationClosedEvent);
-});
+  ),
+  "conversation.closed": Schema.typeSchema(ConversationClosedEvent),
+};
 
 /** Serializes sends and closures for each conversation on this server. */
-export const createConversations = Effect.fn("createConversations")(function* (
-  store: EventStore,
+export function conversationsLayer(norms: readonly Norm[]) {
+  return Layer.scoped(Conversations, createConversations(norms));
+}
+
+const createConversations = Effect.fn("createConversations")(function* (
   norms: readonly Norm[],
-  rules: readonly FirewallRule[],
 ) {
+  const store = yield* EventStore;
+  const firewall = yield* Firewall;
   const cache = yield* Cache.make<ConversationId, ConversationState>({
     capacity: 1000,
     timeToLive: Duration.infinity,
@@ -185,14 +193,8 @@ export const createConversations = Effect.fn("createConversations")(function* (
   const locks: ConversationLocks = yield* RcMap.make({
     lookup: () => Effect.makeSemaphore(1),
   });
-  const context: ConversationsContext = {
-    store,
-    norms,
-    serverFirewall: firewall(norms, rules),
-    cache,
-    locks,
-  };
-  return {
+  const context: ConversationsContext = { store, norms, firewall, cache };
+  const conversations: Conversations = {
     send: (id, message) =>
       withConversationLock(locks, id, send(context, id, message)),
     close: (id, participant) =>
@@ -200,7 +202,8 @@ export const createConversations = Effect.fn("createConversations")(function* (
     readEvents: (reader, params) => readEvents(store, reader, params),
     lastCursor: store.lastCursor,
     state: (id) => loadConversation(context, id),
-  } satisfies Conversations;
+  };
+  return conversations;
 });
 
 /** @category Conversation operations */
@@ -265,9 +268,8 @@ interface ConversationState {
 interface ConversationsContext {
   readonly store: EventStore;
   readonly norms: readonly Norm[];
-  readonly serverFirewall: ReturnType<typeof firewall>;
+  readonly firewall: Firewall;
   readonly cache: Cache.Cache<ConversationId, ConversationState>;
-  readonly locks: ConversationLocks;
 }
 
 /**
@@ -321,7 +323,7 @@ const send = Effect.fn("send")(function* (
     conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
-  const checking = context.serverFirewall.checkMessageEvent(
+  const checking = context.firewall.check(
     messageEvent,
     conversation.activeInstances,
   );

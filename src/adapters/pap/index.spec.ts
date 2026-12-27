@@ -119,8 +119,7 @@ it.prop(
 
 it("asks the agent to retry while the database fails, and then does the request", () =>
   Effect.gen(function* () {
-    const { call, database } = yield* inProcessPoppy();
-    const { sql } = database;
+    const { call, sql } = yield* inProcessPoppy();
     const post = call("POST", "/conversations", {
       body: { id: "opening", message: text("Hello") },
     });

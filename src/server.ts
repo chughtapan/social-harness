@@ -1,17 +1,9 @@
 /** @file Configures and starts the services and adapters for one deployment. */
-import type { SqlClient } from "@effect/sql";
 import { FileSystem } from "@effect/platform";
-import {
-  Config,
-  type ConfigError,
-  Console,
-  Effect,
-  Layer,
-  Option,
-  Order,
-} from "effect";
+import { Config, Console, Effect, Layer, Option, Order } from "effect";
 import express, { type Express } from "express";
 import { basename, join, resolve } from "node:path";
+import type { EventRegistry } from "./events.js";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
 import {
@@ -19,28 +11,23 @@ import {
   mountServerEndpoint,
 } from "./adapters/pap/index.js";
 import {
-  type Conversations,
-  createConversations,
-  registerConversationEvents,
+  conversationEventSchemas,
+  conversationsLayer,
 } from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
-import { createEventRegistry } from "./events.js";
 import {
-  type FirewallRule,
-  registerFirewallEvents,
+  firewallEventSchemas,
+  firewallLayer,
   textRuleCheck,
 } from "./firewall.js";
 import {
+  Monitoring,
   monitoringConfig,
-  registerMonitoringEvents,
-  startMonitoring,
+  monitoringEventSchemas,
+  monitoringLayer,
 } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
-import {
-  createEventStore,
-  type EventStore,
-  registerStoreEvents,
-} from "./storage.js";
+import { databaseLayer, eventStoreLayer } from "./storage.js";
 
 /** Each map pairs a filename without its extension with the file’s contents. */
 interface Directory {
@@ -54,6 +41,12 @@ const NO_DIRECTORY: Directory = {
   norms: new Map(),
   signatures: new Map(),
   revision: "unknown",
+};
+
+const EVENT_REGISTRY: EventRegistry = {
+  ...conversationEventSchemas,
+  ...firewallEventSchemas,
+  ...monitoringEventSchemas,
 };
 
 const serverEnvironment = Config.all({
@@ -85,21 +78,6 @@ const serverEnvironment = Config.all({
  */
 type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 
-type Listener = Effect.Effect.Success<typeof serverConfig>["listener"];
-
-/** Omit the listener to run the server in process without HTTP adapters. */
-export interface ServeOptions {
-  readonly directory: Directory;
-  /** The server opens connections after validating its norms and signatures. */
-  readonly database: Layer.Layer<
-    SqlClient.SqlClient,
-    string | ConfigError.ConfigError
-  >;
-  readonly listener?: Listener;
-  /** These rules replace the default check of described fields after the norm check. */
-  readonly rules?: readonly FirewallRule[];
-}
-
 /** With an explicit directory, validation skips listener settings. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
@@ -115,8 +93,31 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
   };
 });
 
+/** Runs until the process stops. */
+export const serve = Effect.fn("serve")(function* () {
+  const config = yield* serverConfig;
+  const { norms, decisions, monitoring } = yield* directoryConfig(
+    config.directory,
+  );
+  const rule = yield* textRuleCheck(decisions);
+  const services = Layer.mergeAll(
+    conversationsLayer(norms),
+    monitoringLayer(norms, monitoring),
+  ).pipe(
+    Layer.provide(firewallLayer(norms, [rule])),
+    Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
+    Layer.provideMerge(databaseLayer),
+  );
+  const running = Effect.gen(function* () {
+    yield* serveAdapters(config, normsSkill(norms));
+    const { join } = yield* Monitoring;
+    return yield* join;
+  });
+  return yield* Effect.provide(Effect.scoped(running), services);
+});
+
 /** Reports missing or invalid server settings and unreadable configuration files. */
-export const serverConfig = Effect.gen(function* () {
+const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
   if (adapters.includes("pap-client-agents") && !adapters.includes("mcp")) {
@@ -127,46 +128,15 @@ export const serverConfig = Effect.gen(function* () {
   const path = server.SHARNESS_DIRECTORY;
   const directory =
     path === undefined ? NO_DIRECTORY : yield* readDirectory(resolve(path));
-  const listener = {
+  return {
     host: server.SHARNESS_HOST,
     port: server.SHARNESS_PORT,
     adapters,
+    directory,
   };
-  return { listener, directory };
 }).pipe(Effect.withSpan("serverConfig"));
 
-/** Starts monitoring only when the directory contains signatures. */
-export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
-  const { directory, listener } = options;
-  const { norms, decisions, monitoring } = yield* directoryConfig(directory);
-
-  const registry = createEventRegistry();
-  yield* registerStoreEvents(registry);
-  yield* registerConversationEvents(registry);
-  yield* registerFirewallEvents(registry);
-  yield* registerMonitoringEvents(registry);
-
-  const database = yield* Layer.build(options.database);
-  const store = yield* Effect.provide(createEventStore(registry), database);
-  const rules = options.rules ?? [yield* textRuleCheck(decisions)];
-  const conversations = yield* createConversations(store, norms, rules);
-  const skill = normsSkill(norms);
-  if (listener !== undefined) {
-    const serving = serveAdapters(listener, conversations, {
-      skill,
-      revision: directory.revision,
-    });
-    yield* Effect.provide(serving, database);
-  }
-  const server: Server = {
-    conversations,
-    store,
-    skill,
-    monitoring:
-      monitoring && (yield* startMonitoring(store, norms, monitoring)),
-  };
-  return server;
-});
+type ServerConfig = Effect.Effect.Success<typeof serverConfig>;
 
 const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
@@ -180,15 +150,6 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
   );
   return { norms, decisions, monitoring };
 });
-
-interface Server {
-  readonly conversations: Conversations;
-  readonly store: EventStore;
-  readonly skill: NormsSkill;
-  readonly monitoring?: Effect.Effect.Success<
-    ReturnType<typeof startMonitoring>
-  >;
-}
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -233,27 +194,23 @@ function readFiles(directory: string, name: string, extension: string) {
 
 // Mount PAP first so MCP’s host and body checks apply only to MCP requests.
 const serveAdapters = Effect.fn("serveAdapters")(function* (
-  { host, port, adapters }: Listener,
-  conversations: Conversations,
-  {
-    skill,
-    revision,
-  }: { readonly skill: NormsSkill; readonly revision: string },
+  { host, port, adapters, directory }: ServerConfig,
+  skill: NormsSkill,
 ) {
   const app = express();
   if (adapters.includes("pap")) {
-    yield* mountServerEndpoint(app, conversations);
+    yield* mountServerEndpoint(app);
   }
   if (adapters.includes("pap-client-agents")) {
-    yield* mountClientAgents(app, conversations, skill);
+    yield* mountClientAgents(app, skill);
   }
   if (adapters.includes("mcp")) {
-    app.use(yield* mcpApp({ host, port, skill }, conversations));
+    app.use(yield* mcpApp(host, port, skill));
   }
   yield* bind(app, host, port);
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   yield* Console.log(
-    `sharness listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${revision})`,
+    `sharness listening on http://${host}:${port}${path} (package ${packageJson.version}, directory revision ${directory.revision})`,
   );
 });
 

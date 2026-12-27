@@ -12,18 +12,9 @@ import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import {
-  Config,
-  ConfigError,
-  Console,
-  Effect,
-  Fiber,
-  Layer,
-  Option,
-} from "effect";
+import { Config, ConfigError, Console, Effect, Layer, Option } from "effect";
 import packageJson from "../package.json" with { type: "json" };
-import { serve, serverConfig, validateConfig } from "./server.js";
-import { databaseLayer } from "./storage.js";
+import { serve, validateConfig } from "./server.js";
 
 const validateConfigCommand = Command.make(
   "validate-config",
@@ -68,16 +59,8 @@ function validate(path: Option.Option<string>) {
 }
 
 function run() {
-  return Effect.gen(function* () {
-    const config = yield* serverConfig;
-    const server = yield* serve({ ...config, database: databaseLayer });
-    return yield* server.monitoring === undefined
-      ? Effect.never
-      : Fiber.join(server.monitoring);
-  }).pipe(
+  return serve().pipe(
     Effect.mapError(startupMessage),
-    Effect.scoped,
-    Effect.withSpan("serve"),
     Effect.provide(NodeFileSystem.layer),
     Effect.provide(telemetryExport),
   );
