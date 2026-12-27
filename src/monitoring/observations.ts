@@ -1,9 +1,9 @@
 /** @file The observations monitoring makes of each message the firewall checked. */
 
 import { Duration, Effect, Schema } from "effect";
-import type { EventStore, StoredEvent } from "../database.js";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
+import type { EventStore, StoredEvent } from "../storage.js";
 import { isFirewallEvent } from "../firewall.js";
 import {
   findMessageType,

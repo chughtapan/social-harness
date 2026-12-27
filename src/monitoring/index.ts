@@ -21,8 +21,8 @@ import {
   Schedule,
   Schema,
 } from "effect";
-import type { BaseEvent, EventStore } from "../database.js";
 import type { DecisionConfig } from "../decision-provider.js";
+import type { BaseEvent, EventStore } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";

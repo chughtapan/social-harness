@@ -7,7 +7,6 @@
  */
 import { Effect, Metric, Predicate, Record as Records, Schema } from "effect";
 import type { AgentCard } from "./identity.js";
-import { BaseEvent } from "./database.js";
 import {
   type DecisionConfig,
   type DecisionProvider,
@@ -21,6 +20,7 @@ import {
   type ParsedMessage,
   sequenceViolations,
 } from "./norms/index.js";
+import { BaseEvent } from "./storage.js";
 
 /** The JSON Schema types of the fields the decision provider checks. */
 const TEXT_RULE_TYPES: readonly string[] = ["string", "array", "object"];
