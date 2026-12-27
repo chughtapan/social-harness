@@ -48,8 +48,8 @@ with either text or data. Any other change is a fault in the setup.
 | `conversations.context-only` | Fails with `invalid_request`: its message has neither. |
 | `conversations.data-only` | Its data names no norm, so the message is blocked. In client enforcement the test fails with `message_blocked`. In full enforcement it passes, with the feedback as the reply. |
 
-The validator's other messages are text, which `sharness` allows by default.
-When the owner's `sharness` refuses text, in client enforcement
+The validator's other messages are text, which `sharness` allows unless
+`SHARNESS_PLAIN_TEXT` is `false`. When it is, in client enforcement
 `conversations.start` fails with `message_blocked` and the tests after it
 are skipped. In full enforcement the results stay as in the table: each text
 message is answered with its feedback.

@@ -75,8 +75,9 @@ and the result `sharness` gives each message.
 The owner's norms describe structured messages. Text falls under the
 built-in `message` norm, which allows any text. Until the owner has norms of
 their own, the result is `allowed` for every text message and `blocked` for
-every structured one. With `SHARNESS_PLAIN_TEXT` set to `false` that norm is
-gone, and every text message is blocked.
+every structured one. An owner with norms of their own can remove that norm
+by setting `SHARNESS_PLAIN_TEXT` to `false`: every text message is then
+blocked.
 
 Client enforcement holds Client Agents to the norms and leaves the Server
 Agent as it is. Use it for norms that say only what a client may send. When
@@ -90,9 +91,9 @@ Full enforcement holds both agents to the norms. A norm in which the server
 sends a structured message needs it.
 
 Social Harness takes an agent's message with either text or data. Any other
-message is delivered unrecorded in shadow mode and refused with enforcement:
-one a person wrote, one with both text and data, and one with neither, such
-as a message with only `context`.
+client message is delivered unrecorded in shadow mode and refused with
+enforcement: one a person wrote, one with both text and data, and one with
+neither, such as a message with only `context`.
 
 When nothing serves the Server Agent yet:
 
@@ -145,10 +146,12 @@ and run one proxy process.
    else the address serves keeps working. It passes no WebSocket and holds
    each request body in memory: when the address serves a WebSocket or
    takes large uploads, send the proxy only `/.well-known/poppy.json`, the
-   endpoints `poppy.json` names and, with enforcement, `/pap/skills/`.
+   endpoints named in the `poppy.json` the proxy returns and, with
+   enforcement, `/pap/skills/`.
 3. Leave the PAP Server's configured domain as it is.
-4. With enforcement, leave no other way to the PAP Server: a message that
-   does not pass the proxy is not checked.
+4. With enforcement, leave no way to the PAP Server's conversations endpoint
+   except through the proxy: a message that does not pass the proxy is not
+   checked.
 
 To undo: send the public address back to the PAP Server, then remove the
 proxy.

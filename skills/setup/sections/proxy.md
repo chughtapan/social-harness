@@ -3,15 +3,17 @@
 The proxy is a reverse proxy in front of an existing PAP Server. It sends
 `sharness` the messages of each conversation with `POST /pap/messages`, in
 one of three modes: `shadow`, `client-enforcement` or `full-enforcement`.
-[`proxy.ts`](../references/proxy.ts) is the reference.
+The PAP Server needs no change in the first two. In `full-enforcement` mode
+it also runs the [hook](hook.md). [`proxy.ts`](../references/proxy.ts) is
+the reference.
 
 ## Run the reference
 
 Run `node proxy.ts` with Node 24 at the PAP Server's public address, behind
 TLS termination, and move the PAP Server to another address. With
-enforcement, only the proxy may reach that address. Shadow mode needs no
-package. The enforcement modes need the PAP SDK, installed in the proxy's
-folder in a package of type `module`:
+enforcement, only the proxy may reach the conversations endpoint there.
+Shadow mode needs no package. The enforcement modes need the PAP SDK,
+installed in the proxy's folder in a package of type `module`:
 
 ```sh
 npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol
@@ -54,9 +56,9 @@ receives HTTP 503 with `temporarily_unavailable`. A message that `sharness`
 does not take is not forwarded either: the Client Agent receives HTTP 400
 with `invalid_request`. No response names `sharness`.
 
-The Server Agent receives no blocked message. In `client-enforcement` mode
-the proxy does not forward one: the Client Agent receives HTTP 422 with the
-error `message_blocked` and the feedback as `error_description`, and
+The Server Agent gets no turn for a blocked message. In `client-enforcement`
+mode the proxy does not forward one: the Client Agent receives HTTP 422 with
+the error `message_blocked` and the feedback as `error_description`, and
 nothing about the message is in the conversation. A PAP client shows its
 agent the error and not the description, so a Client Agent built on the PAP
 SDK learns that the message was blocked and not why. In `full-enforcement`

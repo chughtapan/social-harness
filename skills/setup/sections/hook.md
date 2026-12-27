@@ -46,10 +46,10 @@ hook = enforcement()
 | `SHARNESS_URL` | The base URL of `sharness`, without `/pap/messages`. |
 | `SHARNESS_PAP_API_KEY` | The key `sharness` expects. |
 
-Run the PAP Server behind the proxy in `full-enforcement` mode, at an
-address only the proxy reaches. `sharness` takes a reply only in a
-conversation a client message has started there, so a reply to a message
-that did not pass that proxy is kept back.
+Run the PAP Server behind the proxy in `full-enforcement` mode, with its
+conversations endpoint reachable only through the proxy. `sharness` takes a
+reply only in a conversation a client message has started there, so a reply
+to a message that did not pass that proxy is kept back.
 
 ## Replies
 
@@ -59,10 +59,11 @@ result. The Server Agent receives the same turn again, with the feedback at
 the start of its text, ahead of the client message's own, and answers once
 more. When that answer is blocked too, the Client Agent reads a fixed
 sentence as the reply: `The agent could not answer this message.` A reply
-with both text and data is blocked without a check, because `sharness` takes
-one or the other. A reply is kept back when `sharness` cannot be reached,
-does not answer in ten seconds or answers with an error: one line is logged
-and the Client Agent reads the fixed sentence.
+with both text and data is not sent to `sharness`, which takes one or the
+other: the hook blocks it with the feedback
+`Give a reply text or data, not both.` A reply is kept back when `sharness`
+cannot be reached, does not answer in ten seconds or answers with an error:
+one line is logged and the Client Agent reads the fixed sentence.
 
 The hook sends `sharness` each reply it checks once, as the server's, under
 the PAP conversation ID. The replies to the message that starts a
@@ -71,7 +72,7 @@ request header, because `sharness` learns the PAP Server's ID only after
 them. A reply is checked before the SDK gives it an ID, so the hook gives it
 one. The turns of one conversation run one at a time, so its replies reach
 `sharness` in order. The fixed sentence, which the hook writes itself, is
-not sent.
+not sent to `sharness`.
 
 ## Blocked client messages
 
