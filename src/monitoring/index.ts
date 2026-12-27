@@ -15,12 +15,14 @@ import {
   Clock,
   Config,
   Effect,
+  Metric,
+  MetricBoundaries,
   Record as Records,
   Schedule,
   Schema,
 } from "effect";
-import type { BaseEvent, EventStore } from "../database.js";
 import type { DecisionConfig } from "../decision-provider.js";
+import type { BaseEvent, EventStore } from "../storage.js";
 import type { TypeInferenceConfig } from "./type-inference.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { createObservationReader } from "./observations.js";
@@ -38,6 +40,12 @@ export type { TypeInferenceConfig } from "./type-inference.js";
 
 /** How long to wait for new events after reading them all, and before a failed query is tried again. */
 const PAUSE = "1 second";
+
+const monitoringDelay = Metric.histogram(
+  "sharness.monitoring.delay",
+  MetricBoundaries.exponential({ start: 0.001, factor: 2, count: 16 }),
+  "Time from an event's timestamp until monitoring has observed it",
+).pipe(Metric.tagged("unit", "s"));
 
 const monitoringEnvironment = Config.all({
   /** Default false. Whether monitoring infers the message types of a `say`. */
@@ -140,6 +148,8 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
           continue;
         }
         const timestamp = yield* Clock.currentTimeMillis;
+        const delaySeconds = (timestamp - event.timestamp) / 1000;
+        yield* Metric.update(monitoringDelay, delaySeconds);
         const alerts = found.map(
           (finding): AlertEvent => ({
             ...finding,

@@ -22,11 +22,11 @@ import {
   mountServerEndpoint,
 } from "./adapters/pap/index.js";
 import { type Conversations, createConversations } from "./conversations.js";
-import { createEventStore, type EventStore } from "./database.js";
 import { decisionConfig } from "./decision-provider.js";
 import { type FirewallRule, textRuleCheck } from "./firewall.js";
 import { monitoringConfig, startMonitoring } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
+import { createEventStore, type EventStore } from "./storage.js";
 
 /** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
 interface Directory {

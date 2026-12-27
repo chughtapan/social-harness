@@ -19,7 +19,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | append | Save events at the end of the list | write, insert, store |
 
 `position` is the name of the database column and appears only in
-`src/database.ts`.
+`src/storage.ts`.
 
 ## Conversations
 
@@ -94,6 +94,14 @@ operator sees them, so they are fixed.
 | raise | What a signature does when all its conditions come to hold for a group | fire, trigger, emit |
 | finding | What a signature returns when it raises an alert: the message, the reason and whom it concerns | match, hit, detection |
 | alert | The event monitoring appends for a finding | alarm, warning, notification |
+
+## Telemetry
+
+| Word | Means | Not |
+| --- | --- | --- |
+| span | The record of one run of an operation, with how long it took | timer, duration metric |
+| metric | A number the server reports about itself that no span holds | feature, aggregate, statistic |
+| delay | The time from an event's timestamp until a reader has handled it | lag, latency, events behind |
 
 ## Still to settle
 

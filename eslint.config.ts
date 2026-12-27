@@ -66,7 +66,7 @@ const adapterStoreRules = {
       {
         patterns: [
           {
-            regex: String.raw`^(\.\./)+database\.js$`,
+            regex: String.raw`^(\.\./)+storage\.js$`,
             message:
               "Import from src/conversations.ts, which exports the parts of its read contract.",
           },
@@ -86,7 +86,7 @@ const monitoringStoreRules = {
       {
         patterns: [
           {
-            regex: String.raw`^(\.\./)+database\.js$`,
+            regex: String.raw`^(\.\./)+storage\.js$`,
             allowTypeImports: true,
             message:
               "Monitoring uses the store it is given; import its types only.",

@@ -16,13 +16,13 @@ import {
 import { expect } from "vitest";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
-import { createEventStore, type EventStore } from "../database.js";
 import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
+import { createEventStore, type EventStore } from "../storage.js";
 import {
   signatureConfig,
   startMonitoring,
