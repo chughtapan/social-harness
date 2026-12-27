@@ -23,10 +23,14 @@ import {
   makeDecisionProvider,
 } from "../decision-provider.js";
 import { type BaseEvent, createEventRegistry } from "../events.js";
-import { registerFirewallEvents } from "../firewall.js";
+import { createFirewallEvent, registerFirewallEvents } from "../firewall.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
-import { createEventStore, type EventStore } from "../storage.js";
+import {
+  ConversationMessageEvent,
+  createEventStore,
+  type EventStore,
+} from "../storage.js";
 import {
   registerMonitoringEvents,
   signatureConfig,
@@ -66,16 +70,17 @@ function checked(
 ) {
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
+  const base = { conversationId, timestamp };
   return [
-    { type: "conversation.message", conversationId, timestamp, message },
-    {
-      type: allowed ? "firewall.allowed" : "firewall.blocked",
-      conversationId,
-      timestamp,
-      msgId: message.id,
-      client,
-      ...(allowed ? {} : { feedback: [] }),
-    },
+    ConversationMessageEvent.make({
+      ...base,
+      type: "conversation.message",
+      message,
+    }),
+    createFirewallEvent(
+      allowed ? { type: "allowed" } : { type: "blocked", feedback: [] },
+      { ...base, msgId: message.id, client },
+    ),
   ] as const;
 }
 
@@ -286,7 +291,9 @@ it.prop(
             alerts.push({
               ...about,
               conversationId: id,
-              msgId: message.id,
+              // A conversation starts before its first message.
+              msgId:
+                signature === "client-conversations" ? undefined : message.id,
               signature,
             });
           }
@@ -604,7 +611,8 @@ it.prop(
           alerts.push({
             client,
             conversationId: id,
-            msgId: message.id,
+            // A request starts a conversation, which is what shows the abandonment.
+            msgId: starts ? undefined : message.id,
             signature: "abuser",
           });
         }

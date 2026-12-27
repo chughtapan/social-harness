@@ -25,7 +25,7 @@ Each deployment decides which [signatures](../reference/monitoring/signatures.md
 Monitoring MUST append one [`MonitoringAlertEvent`](../reference/events.mdx#monitoringalertevent) for each alert a signature raises. The alert includes:
 
 - `timestamp`: When monitoring appended the alert.
-- `conversationId` and `msgId`: The conversation and message.
+- `conversationId` and `msgId`: The conversation, and the message if the alert was raised at one.
 - `signature`: The name the deployment gave the signature.
 - `reason`: The reason for the alert.
 - `client`, `messageType` and `norm`: The Client Agent, message type or norm it concerns, if any.

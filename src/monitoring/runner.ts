@@ -50,8 +50,8 @@ export const MonitoringAlertEvent = Schema.Struct({
   type: Schema.Literal("monitoring.alert"),
   /** The signature that raised the alert. */
   signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
-  /** The message at which the signature raised the alert. */
-  msgId: MsgId,
+  /** The message at which the signature raised the alert, if it raised at a message. */
+  msgId: Schema.optional(MsgId),
   /** The Client Agent the alert names, if one. */
   client: Schema.optional(AgentCard),
   /** The message type the alert names, if one. */

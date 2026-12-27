@@ -188,7 +188,7 @@ The result of checking the message identified by `msgId`.
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
 `   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
-`   readonly  `[`msgId`](#monitoringalertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`msgId`](#monitoringalertevent-msgid)`?: (`[`MsgId`](/reference/messages#msgid)`) | undefined;`
 `   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
 `   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
 `   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
@@ -218,7 +218,7 @@ The Client Agent the alert names, if one.
 
 `msgId`
 
-The message at which the signature raised the alert.
+The message at which the signature raised the alert, if it raised at a message.
 
 </div>
 
