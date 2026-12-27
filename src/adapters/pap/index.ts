@@ -45,7 +45,8 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
   Conversations,
-  Cursor,
+  type Cursor,
+  eventCursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
   type WithCursor,
@@ -110,7 +111,7 @@ const decodeAgentCard = Schema.decodeUnknown(AgentCard);
 
 const isIssuedConversationId = Schema.is(IssuedConversationId);
 
-const isCursor = Schema.is(Cursor);
+const isCursor = Schema.is(eventCursor);
 
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
@@ -535,18 +536,11 @@ function readQuery(searchParams: URLSearchParams) {
 function requireVisibleCursor(
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: Cursor,
+  cursor: Cursor<ConversationEvent>,
 ) {
   return Effect.gen(function* () {
     const conversations = yield* Conversations;
-    const precedingCursor = Schema.decodeSync(Cursor)(
-      String(BigInt(cursor) - 1n),
-    );
-    const page = yield* conversations.readEvents(client, {
-      conversationId,
-      cursor: precedingCursor,
-    });
-    if (!page.entries.some((event) => event.cursor === cursor)) {
+    if (!(yield* conversations.hasEvent(client, conversationId, cursor))) {
       return yield* invalidCursor();
     }
   });
@@ -555,7 +549,7 @@ function requireVisibleCursor(
 function readEventPage(
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: Cursor,
+  cursor: Cursor<ConversationEvent>,
   wait: number,
 ) {
   return Effect.gen(function* () {
@@ -566,14 +560,13 @@ function readEventPage(
       wait,
     });
     const state = yield* conversations.state(conversationId);
-    const lastEvent = page.entries.at(-1);
     return {
       conversation_id: conversationId,
       ...RESPONDER,
       working: state.awaitingReply,
       closed: state.closed,
       events: page.entries.map(wireEvent),
-      cursor: lastEvent?.cursor ?? cursor,
+      cursor: page.cursor,
       has_more: page.hasMore,
     } satisfies ConversationEventPage;
   });
@@ -835,7 +828,11 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
   }
   const sending = conversations.send(conversationId, { id, sender, fields });
   const result = yield* sending.pipe(
-    Effect.map((sent) => ({ ...sent, conversationId })),
+    Effect.map((sent) =>
+      sent.type === "allowed"
+        ? { type: sent.type, conversationId }
+        : { type: sent.type, feedback: sent.feedback, conversationId },
+    ),
     Effect.catchTag("ConversationError", ({ type }) =>
       Effect.succeed({ type }),
     ),

@@ -31,6 +31,10 @@ The PAP Adapter MUST reject messages unless they contain exactly one of the top-
 | `text` | A `say` message under the `message` norm |
 | `data` | The contents of `data`, unchanged |
 
+## Reading events
+
+When the PAP Adapter serves [conversation events](https://personalagentprotocol.org/docs/1.0/spec#reading-events), each event’s ID is its [cursor](../architecture.md#conversations). Without a cursor, a read starts at the beginning of the conversation.
+
 ## `POST /pap/messages`
 
 The PAP Server sends Social Harness one client message or server reply. Social Harness returns the firewall result.

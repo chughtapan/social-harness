@@ -151,7 +151,7 @@ Streams matches after the cursor, then waits for this store to append more event
 
 ### WithCursor
 
-> **WithCursor**&lt;`T`&gt; = `T` & \{ `cursor`: [`Cursor`](/reference/storage#cursor); \}
+> **WithCursor**&lt;`T`&gt; = `T` & \{ `cursor`: [`Cursor`](/reference/storage#cursor)&lt;`T`&gt;; \}
 
 An event with the cursor that resumes after it.
 
@@ -165,7 +165,7 @@ An event with the cursor that resumes after it.
 
 | Name | Type |
 | ------ | ------ |
-| `cursor` | [`Cursor`](/reference/storage#cursor) |
+| `cursor` | [`Cursor`](/reference/storage#cursor)&lt;`T`&gt; |
 
 ***
 

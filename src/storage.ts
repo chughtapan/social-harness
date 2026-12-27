@@ -186,7 +186,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
  *
  * @category Event store
  */
-export type WithCursor<T> = T & { readonly cursor: Cursor };
+export type WithCursor<T> = T & { readonly cursor: Cursor<T> };
 
 /**
  * The store uses each event’s schema from the event registry to decode it.

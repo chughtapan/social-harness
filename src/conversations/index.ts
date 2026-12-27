@@ -38,18 +38,14 @@ import {
   EventStore,
   type Page,
   PAGE_SIZE,
-  START_CURSOR,
+  Cursor as StoreCursor,
   type StoredEvent,
+  START_CURSOR as storeStart,
   type WithCursor,
 } from "../storage.js";
 
-/** Conversation reads share the event store’s cursors and page limit. */
-export {
-  Cursor,
-  PAGE_SIZE,
-  START_CURSOR,
-  type WithCursor,
-} from "../storage.js";
+/** Adapters share the event page limit and cursor types. */
+export { type Cursor, PAGE_SIZE, type WithCursor } from "../storage.js";
 
 /** Keep long polls below the one-minute timeout common to clients and proxies. */
 export const MAXIMUM_WAIT_SECONDS = 50;
@@ -124,6 +120,22 @@ export const ConversationEvent = Schema.Union(
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
 
+// A block exposes two messages at one store cursor. The first ends before feedback.
+const isStoredCursor = Schema.is(StoreCursor);
+/** An opaque place in the conversation events visible to a participant. */
+export const eventCursor = Schema.String.pipe(
+  Schema.filter(
+    (value): value is Cursor<ConversationEvent> =>
+      (value.startsWith("e:") || value.startsWith("m:")) &&
+      isStoredCursor(value.slice(2)),
+    { jsonSchema: { type: "string" } },
+  ),
+);
+const encodeCursor = Schema.decodeSync(eventCursor);
+const decodeStored = Schema.decodeSync(StoreCursor);
+/** The beginning of the conversation history for PAP reads. */
+export const START_CURSOR = after(storeStart);
+
 /**
  * Adapters supply verified identities and decide which conversation IDs callers may use.
  *
@@ -140,13 +152,15 @@ export interface Conversations {
   ) => Effect.Effect<SendResult, OperationError>;
   /**
    * Each Client Agent sees only conversations it started. The Server Agent can
-   * read every conversation.
+   * read every conversation. For the same filter, following the returned
+   * cursor preserves order without gaps or duplicates. Only visible events
+   * advance a supplied cursor. A send cursor includes the outcome of that send.
    */
   readonly readEvents: (
     reader: Participant,
     params?: ConversationReadEventsParams,
   ) => Effect.Effect<
-    Page<WithCursor<ConversationEvent>>,
+    Page<WithCursor<ConversationEvent>, ConversationEvent>,
     SqlError.SqlError | ParseResult.ParseError
   >;
   /** Either participant can close the conversation. Closing it again has no effect. */
@@ -154,8 +168,12 @@ export interface Conversations {
     conversationId: ConversationId,
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
-  /** The last cursor in the entire store, including events the reader cannot see. */
-  readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
+  /** Whether the cursor identifies a visible event in this conversation. */
+  readonly hasEvent: (
+    reader: Participant,
+    conversationId: ConversationId,
+    cursor: Cursor<ConversationEvent>,
+  ) => Effect.Effect<boolean, SqlError.SqlError | ParseResult.ParseError>;
   /** An unknown conversation has no `client`. */
   readonly state: (
     id: ConversationId,
@@ -205,14 +223,21 @@ const createConversations = Effect.fn("createConversations")(function* (
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
     readEvents: (reader, params) => readEvents(store, reader, params),
-    lastCursor: store.lastCursor,
+    hasEvent: (reader, conversationId, cursor) =>
+      Effect.map(
+        eventsAtCursor(store, reader, cursor, conversationId),
+        (events) => events.some((event) => event.cursor === cursor),
+      ),
     state: (id) => loadConversation(context, id),
   };
   return conversations;
 });
 
 /** @category Conversation operations */
-type SendResult = SendAllowedResult | SendBlockedResult;
+type SendResult = (SendAllowedResult | SendBlockedResult) & {
+  /** The outcome of this send follows this cursor, including an immediate reply. */
+  readonly cursor: Cursor<ConversationEvent>;
+};
 
 /** @category Conversation operations */
 interface SendAllowedResult {
@@ -248,8 +273,10 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
  */
 interface ConversationReadEventsParams {
   readonly conversationId?: ConversationId;
-  /** Omit to start at the beginning. */
-  readonly cursor?: Cursor;
+  /** Reads resume strictly after this opaque cursor. Omission starts from now. */
+  readonly cursor?: Cursor<ConversationEvent>;
+  /** A subscriber may request fewer events than a full page. */
+  readonly maxEvents?: number;
   /** Wait up to this many seconds for the first visible event. Omit to return at once. */
   readonly wait?: number;
 }
@@ -267,7 +294,7 @@ interface ConversationState {
   /** The instance under way for each norm, by the norm's name. */
   readonly activeInstances: ReadonlyMap<string, Instance>;
   /** The cursor of the last event this state includes. */
-  readonly cursor?: Cursor;
+  readonly cursor?: StoreCursor;
 }
 
 interface ConversationsContext {
@@ -324,10 +351,14 @@ const send = Effect.fn("send")(function* (
     timestamp: arrivedAt,
     client,
   });
-  yield* context.store.append(
+  const receipt = yield* context.store.append(
     conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
+  if (receipt === undefined) {
+    return yield* Effect.dieMessage("Missing message receipt");
+  }
+  const cursor = after(receipt);
   const checking = context.firewall.check(
     messageEvent,
     conversation.activeInstances,
@@ -338,7 +369,7 @@ const send = Effect.fn("send")(function* (
   );
   if (firewallEvent.type === "firewall.blocked") {
     yield* context.store.append([firewallEvent]);
-    return { type: "blocked", feedback: firewallEvent.feedback };
+    return { type: "blocked", feedback: firewallEvent.feedback, cursor };
   }
   const deliveredEvent = ConversationMessageDeliveredEvent.make({
     type: "conversation.message-delivered",
@@ -348,7 +379,7 @@ const send = Effect.fn("send")(function* (
     client,
   });
   yield* context.store.append([firewallEvent, deliveredEvent]);
-  return { type: "allowed" };
+  return { type: "allowed", cursor };
 });
 
 const readEvents = Effect.fn("readEvents")(function* (
@@ -356,70 +387,73 @@ const readEvents = Effect.fn("readEvents")(function* (
   reader: Participant,
   {
     conversationId,
-    cursor = START_CURSOR,
+    cursor,
     wait,
+    maxEvents = PAGE_SIZE,
   }: ConversationReadEventsParams = {},
 ) {
-  let page = yield* readPage(store, reader, cursor, conversationId);
-  if (page.entries.length > 0 || !wait) {
-    return page;
+  const through = yield* store.lastCursor;
+  const start = cursor ?? after(through);
+  const filter = visibleEvents(reader, conversationId);
+  const limit = Math.min(maxEvents, PAGE_SIZE);
+  let scanned = storedCursor(start);
+  const entries: Array<WithCursor<ConversationEvent>> = [];
+  if (start.startsWith("m:")) {
+    const pair = yield* eventsAtCursor(store, reader, start, conversationId);
+    entries.push(...pair.slice(1));
   }
-
-  const filter = visibleEvents({ conversationId });
-  const waitForEvents = Effect.gen(function* () {
-    while (page.entries.length === 0) {
-      const later = store.subscribe({ filter, cursor: page.cursor });
-      yield* Stream.runHead(later);
-      page = yield* readPage(store, reader, page.cursor, conversationId);
+  const collect = Effect.fnUntraced(function* (end: StoreCursor) {
+    while (store.cursorOrder(scanned, end) < 0) {
+      const page = yield* store.readPage({
+        filter,
+        cursor: scanned,
+        through: end,
+      });
+      for (const stored of page.entries) {
+        entries.push(...eventsFor(reader, stored));
+        if (entries.length > limit) {
+          return;
+        }
+      }
+      scanned = page.hasMore ? page.cursor : end;
     }
   });
-  yield* Effect.timeoutOption(waitForEvents, Duration.seconds(wait));
-  return page;
+  yield* collect(through);
+  if (!entries.length && wait) {
+    const waiting = Effect.gen(function* () {
+      while (!entries.length) {
+        yield* Stream.runHead(store.subscribe({ filter, cursor: scanned }));
+        yield* collect(yield* store.lastCursor);
+      }
+    });
+    yield* Effect.timeoutOption(waiting, Duration.seconds(wait));
+  }
+  const hasMore = entries.length > limit;
+  const visible = entries.slice(0, limit);
+  return { entries: visible, cursor: visible.at(-1)?.cursor ?? start, hasMore };
 });
 
-const readPage = Effect.fn("readPage")(function* (
+function eventsAtCursor(
   store: EventStore,
   reader: Participant,
-  cursor: Cursor,
+  cursor: Cursor<ConversationEvent>,
   conversationId?: ConversationId,
 ) {
-  const entries: Array<WithCursor<ConversationEvent>> = [];
-  const last = yield* store.lastCursor;
-  if (cursor === last) {
-    return { entries, cursor, hasMore: false };
-  }
+  const filter = visibleEvents(reader, conversationId);
+  const lookup = store.readEvent({
+    filter,
+    cursor: storedCursor(cursor),
+  });
+  return Effect.map(lookup, (event) =>
+    event === undefined ? [] : eventsFor(reader, event),
+  );
+}
 
-  const client = reader === "server" ? undefined : reader;
-  let next = cursor;
-  for (;;) {
-    const page = yield* store.readPage({
-      filter: visibleEvents({ conversationId, client }),
-      cursor: next,
-    });
-    for (const stored of page.entries) {
-      const events = eventsFor(reader, stored);
-      // A page can end between a client's blocked message and the reply.
-      const unread = events.filter((event) => event.cursor !== cursor);
-      entries.push(...unread);
-      if (entries.length > PAGE_SIZE) {
-        const full = entries.slice(0, PAGE_SIZE);
-        const lastCursor = full.at(-1)?.cursor ?? cursor;
-        return { entries: full, cursor: lastCursor, hasMore: true };
-      }
-    }
-    if (!page.hasMore) {
-      // Advance past hidden events too, so the next read skips them.
-      const isPast = store.cursorOrder(page.cursor, last) > 0;
-      return { entries, cursor: isPast ? page.cursor : last, hasMore: false };
-    }
-    next = page.cursor;
-  }
-});
-
-function visibleEvents(fields: {
-  readonly conversationId?: ConversationId;
-  readonly client?: AgentCard;
-}) {
+function visibleEvents(reader: Participant, conversationId?: ConversationId) {
+  const fields = {
+    conversationId,
+    client: reader === "server" ? undefined : reader,
+  };
   return {
     "conversation.closed": fields,
     "conversation.message-delivered": fields,
@@ -431,7 +465,8 @@ function eventsFor(
   reader: Participant,
   event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
-  const { conversationId, timestamp, cursor } = event;
+  const { conversationId, timestamp } = event;
+  const cursor = after(event.cursor);
   if (event.type === "conversation.closed") {
     return [{ type: "closed", conversationId, timestamp, cursor }];
   }
@@ -454,7 +489,7 @@ function eventsFor(
       conversationId,
       timestamp: messageEvent.timestamp,
       message: messageEvent.message,
-      cursor: messageEvent.cursor,
+      cursor: encodeCursor(`m:${event.cursor}`),
     },
     {
       type: "message",
@@ -551,3 +586,10 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   }
   return conversation;
 });
+
+function storedCursor(cursor: Cursor<ConversationEvent>) {
+  return decodeStored(cursor.slice(2));
+}
+function after(cursor: StoreCursor) {
+  return encodeCursor(`e:${cursor}`);
+}

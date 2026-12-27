@@ -7,6 +7,7 @@ import type { FirewallRule } from "../firewall/index.js";
 import {
   agent,
   callTool,
+  currentCursor,
   messageFrom,
   readEvents,
   readMessages,
@@ -16,6 +17,7 @@ import {
 } from "../../tests/support/host.js";
 import { inProcessServer } from "../../tests/support/in-process-server.js";
 import { ConversationId } from "../messages.js";
+import { PAGE_SIZE } from "../storage.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
     name,
@@ -200,6 +202,7 @@ it.prop(
     Effect.gen(function* () {
       const server = yield* inProcessServer({ norms, rule });
       const connections = yield* signInAll(server);
+      const starts = yield* Effect.all(Record.map(connections, currentCursor));
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];
       for (const { author, target, fields } of steps) {
@@ -234,15 +237,18 @@ it.prop(
         const expected = shown
           .filter(({ readers }) => readers.includes(reader))
           .map(({ event }) => event);
-        const all = yield* read({});
+        const cursor = starts[reader];
+        const all = yield* read({ cursor });
         expect(all.map(({ data }) => data)).toMatchObject(expected);
         const from = resumption % (all.length + 1);
-        expect(yield* read({ cursor: all[from - 1]?.eventId })).toEqual(
-          all.slice(from),
-        );
+        expect(
+          yield* read({ cursor: all[from - 1]?.eventId ?? cursor }),
+        ).toEqual(all.slice(from));
         for (const id of ids) {
           expect(
-            (yield* read({ conversationId: id })).map(({ data }) => data),
+            (yield* read({ conversationId: id, cursor })).map(
+              ({ data }) => data,
+            ),
           ).toMatchObject(
             expected.filter(({ conversationId }) => conversationId === id),
           );
@@ -254,7 +260,7 @@ it.prop(
 
 interface Followed {
   readonly entries: readonly unknown[];
-  readonly cursor?: string;
+  readonly cursor: string;
   readonly reads: number;
 }
 
@@ -265,10 +271,12 @@ it.prop(
     Effect.gen(function* () {
       const connections = yield* signInAll(yield* inProcessServer());
       const { server, first } = connections;
-      const { conversationId } = yield* callTool(first, "send_message", {
+      const startCursor = yield* currentCursor(server);
+      const opening = yield* callTool(first, "send_message", {
         message: say("0"),
       });
-      const start: Followed = { entries: [], reads: 0 };
+      const { conversationId } = opening;
+      const start: Followed = { entries: [], reads: 0, cursor: startCursor };
       const follow = (followed: Followed) =>
         readMessages(server, { conversationId, cursor: followed.cursor }).pipe(
           Effect.map(({ entries, cursor }) => ({
@@ -297,7 +305,7 @@ it.prop(
         ],
         { concurrency: 2 },
       );
-      const { entries } = yield* readMessages(first, { conversationId });
+      const { entries } = yield* readMessages(first, opening);
       expect((yield* follow(followed)).entries).toEqual(entries);
       const texts = entries.map(({ message }) => message.fields.text);
       const sent = sends.map((...[, index]) => String(index + 1));
@@ -345,21 +353,22 @@ it("reports the cursor of the last event in the store", () =>
       "conversation.closed": {},
     };
     const first = yield* store.readPage({ filter });
-    expect(yield* conversations.lastCursor).toBe(first.cursor);
+    expect(yield* store.lastCursor).toBe(first.cursor);
 
     yield* conversations.close(conversationId, message.sender);
     const last = yield* store.readPage({ filter });
     expect(last.cursor).not.toBe(first.cursor);
-    expect(yield* conversations.lastCursor).toBe(last.cursor);
+    expect(yield* store.lastCursor).toBe(last.cursor);
   }));
 
 it.prop(
-  "returns up to fifty events a page, and the page after a cursor continues where it ended",
+  "limits the number of events on each page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
       const { store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
+      const cursor = yield* currentCursor(reader);
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
@@ -382,15 +391,17 @@ it.prop(
         })),
       ]);
       const pages: unknown[][] = [];
-      let page = yield* callTool(reader, "read_events");
+      let page = yield* callTool(reader, "read_events", { cursor });
       pages.push(page.events.map(({ data }) => data));
       while (page.hasMore) {
         page = yield* callTool(reader, "read_events", { cursor: page.cursor });
         pages.push(page.events.map(({ data }) => data));
       }
       expect(pages.map((events) => events.length)).toEqual([
-        ...Array.from({ length: Math.floor(count / 50) }).fill(50),
-        ...(count % 50 > 0 || count === 0 ? [count % 50] : []),
+        ...Array.from({ length: Math.floor(count / PAGE_SIZE) }).fill(
+          PAGE_SIZE,
+        ),
+        ...(count % PAGE_SIZE > 0 || count === 0 ? [count % PAGE_SIZE] : []),
       ]);
       expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
     }),

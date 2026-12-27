@@ -26,9 +26,10 @@ import {
   ConversationError,
   ConversationEvent,
   Conversations,
-  Cursor,
+  eventCursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
+  START_CURSOR,
 } from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -67,7 +68,9 @@ const READ_SKILL = {
 const conversationReference = Schema.Struct({ conversationId: ConversationId });
 
 const sendInput = Schema.Struct({
-  ...conversationFilter,
+  conversationId: Schema.optional(ConversationId).annotations({
+    description: "A Client Agent starts a new conversation when omitted.",
+  }),
   message: MessageFields.annotations({
     description: "The fields of the Message.",
   }),
@@ -76,15 +79,24 @@ const sendInput = Schema.Struct({
 type SendInput = typeof sendInput.Type;
 
 const SEND_MESSAGE = {
-  description:
-    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+  description: "Sends a message in a new or existing conversation.",
   inputSchema: standardSchema(sendInput),
-  outputSchema: standardSchema(conversationReference),
+  outputSchema: standardSchema(
+    Schema.Struct({
+      conversationId: ConversationId.annotations({
+        description:
+          "The conversation in which Social Harness accepted the message.",
+      }),
+      cursor: eventCursor.annotations({
+        description: "Identifies the place before the outcome of this send.",
+      }),
+    }),
+  ),
 };
 
 const readInput = Schema.Struct({
   ...conversationFilter,
-  cursor: Schema.optional(Cursor).annotations({
+  cursor: Schema.optional(eventCursor).annotations({
     description: "Omitting the cursor starts at the beginning.",
   }),
   wait: Schema.optional(
@@ -93,7 +105,7 @@ const readInput = Schema.Struct({
       Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
     ),
   ).annotations({
-    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
+    description: `Maximum time in seconds to wait for an event. Omission returns immediately.`,
   }),
 });
 
@@ -107,19 +119,23 @@ const readOutput = Schema.Struct({
       data: ConversationEvent,
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
-  cursor: Cursor,
-  hasMore: Schema.Boolean,
+  cursor: eventCursor.annotations({
+    description: "The place from which the next read resumes.",
+  }),
+  hasMore: Schema.Boolean.annotations({
+    description: "Whether another matching event is available after this page.",
+  }),
 });
 
 const READ_EVENTS = {
-  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+  description: "Returns a page of conversation events visible to the agent.",
   inputSchema: standardSchema(readInput),
   outputSchema: standardSchema(readOutput),
   annotations: READ_ONLY,
 };
 
 const CLOSE_CONVERSATION = {
-  description: "Close a conversation. Its history stays readable.",
+  description: "Closes the conversation. Either participant can close it.",
   inputSchema: standardSchema(conversationReference),
   outputSchema: standardSchema(conversationReference),
 };
@@ -248,28 +264,20 @@ function checkSubscription(
 ) {
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
-    if (cursor === null) {
-      const conversations = yield* Conversations;
-      const lastCursor = yield* conversations.lastCursor;
-      return { events: [], cursor: lastCursor, hasMore: false };
-    }
-    const startCursor = yield* Schema.decode(Cursor)(cursor);
-    const input = { conversationId, cursor: startCursor };
-    const page = yield* readEventResult(subscriber, input);
-    // A subscriber may ask for fewer events than a page holds.
-    const events = page.events.slice(0, maxEvents);
-    if (events.length === page.events.length) {
-      return page;
-    }
-    const lastCursor = events.at(-1)?.eventId ?? startCursor;
-    return { events, cursor: lastCursor, hasMore: true };
+    const start =
+      cursor === null ? undefined : yield* Schema.decode(eventCursor)(cursor);
+    return yield* readEventResult(subscriber, {
+      conversationId,
+      cursor: start,
+      maxEvents,
+    });
   });
 }
 
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   reader: Participant,
-  input: ReadInput,
+  input: ReadInput & { readonly maxEvents?: number },
 ) {
   const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);
@@ -293,7 +301,7 @@ function registerTools(context: ToolContext) {
     sendMessage(caller, input),
   );
   registerTool(context, "read_events", READ_EVENTS, (input) =>
-    readEventResult(caller, input),
+    readEventResult(caller, { ...input, cursor: input.cursor ?? START_CURSOR }),
   );
   registerTool(
     context,
@@ -336,7 +344,7 @@ function sendMessage(
     if (result.type === "blocked" && sender === "server") {
       return yield* new MessageBlocked({ feedback: result.feedback });
     }
-    return { conversationId: sendingIn };
+    return { conversationId: sendingIn, cursor: result.cursor };
   });
 }
 

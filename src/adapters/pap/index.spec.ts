@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import {
   callTool,
+  currentCursor,
   messagesOf,
   say,
   send as sendMessage,
@@ -56,6 +57,7 @@ it.prop(
   ([messages]) =>
     Effect.gen(function* () {
       const { call, alice } = yield* inProcessPoppy({ norms });
+      const cursor = yield* currentCursor(alice);
       for (const [index, { author, ...content }] of messages.entries()) {
         const { status, body } = yield* call("POST", "/conversations", {
           body: {
@@ -72,9 +74,9 @@ it.prop(
         }
         const conversationId = conversationIdOf(body);
         const fields = content.data ?? say(content.text ?? "");
-        expect(yield* messagesOf(alice, conversationId)).toMatchObject([
-          { message: { fields } },
-        ]);
+        expect(
+          yield* messagesOf(alice, { conversationId, cursor }),
+        ).toMatchObject([{ message: { fields } }]);
         yield* sendMessage(alice, { conversationId, message: fields });
         const path = `/conversations/${conversationId}/events`;
         expect((yield* call("GET", path)).body?.events).toMatchObject([
@@ -98,6 +100,7 @@ it.prop(
   ([ids, times]) =>
     Effect.gen(function* () {
       const { call, alice } = yield* inProcessPoppy();
+      const cursor = yield* currentCursor(alice);
       for (const id of ids) {
         const post = (body: object) => call("POST", "/conversations", { body });
         const [first, ...repeated] = yield* Effect.all(
@@ -112,7 +115,7 @@ it.prop(
           status: 409,
         });
       }
-      expect(yield* messagesOf(alice)).toHaveLength(ids.length);
+      expect(yield* messagesOf(alice, { cursor })).toHaveLength(ids.length);
     }),
   { fastCheck: { numRuns: 15 } },
 );
