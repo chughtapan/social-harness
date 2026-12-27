@@ -52,7 +52,7 @@ An **instance** is one execution of a norm. Messages can set and clear **facts**
 
 ## Firewall
 
-The [firewall](./reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies. It runs a list of rules in order until one blocks the message. Each deployment can add its own rules, which run before the norm is checked. A rule can look beyond the message itself, for example at the sender’s recent activity or at alerts from monitoring.
+The [firewall](./reference/firewall.mdx#firewallrule) checks each message against its norm and the deployment’s communication policies. A deployment MAY define rules that consider the message, the sender’s recent activity or alerts from monitoring. The firewall MUST block a message that violates its norm or any applicable rule.
 
 ```mermaid
 sequenceDiagram
