@@ -245,16 +245,18 @@ async function check(
     body: JSON.stringify({ conversationId, id, sender: "server", message }),
     signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
-  const found = await options.send(request).then(
-    async (response) => {
+  const found = await options
+    .send(request)
+    .then(async (response) => {
       const result = response.ok
         ? resultOf(parsed(await response.text()))
         : undefined;
       return result ?? `answered ${response.status} with no result`;
-    },
-    (error: unknown) =>
-      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-  );
+    })
+    .catch(
+      (error: unknown) =>
+        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+    );
   if (typeof found !== "string") {
     return found;
   }

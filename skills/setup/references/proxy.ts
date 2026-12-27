@@ -587,7 +587,7 @@ function sharnessSkills(proxy: Proxy): Promise<SkillIndex | undefined> {
 
 /**
  * What `read` finds in the body of the response of `sharness` to `request`.
- * A request that fails, is refused or is answered with nothing to find
+ * A request that fails or is answered with nothing to find
  * resolves to nothing and is logged in one line that ends with `subject`.
  */
 async function askSharness<Found extends object | true>(
@@ -595,16 +595,21 @@ async function askSharness<Found extends object | true>(
   request: Request,
   subject: string,
   read: (body: string) => Found | undefined,
+  refused?: (status: number, body: string) => Found | undefined,
 ): Promise<Found | undefined> {
-  const found = await proxy.sendSharness(request).then(
-    async (response) => {
+  const found = await proxy
+    .sendSharness(request)
+    .then(async (response) => {
       const body = await response.text();
-      const inBody = response.ok ? read(body) : undefined;
+      const inBody = response.ok
+        ? read(body)
+        : refused?.(response.status, body);
       return inBody ?? `answered ${response.status}`;
-    },
-    (error: unknown) =>
-      `did not answer: ${error instanceof Error ? error.message : String(error)}`,
-  );
+    })
+    .catch(
+      (error: unknown) =>
+        `did not answer: ${error instanceof Error ? error.message : String(error)}`,
+    );
   if (typeof found !== "string") {
     return found;
   }
@@ -787,6 +792,9 @@ async function check(
   if (result === undefined) {
     return unavailable();
   }
+  if (result instanceof Response) {
+    return result;
+  }
   return result.type === "blocked"
     ? { conversation, feedback: result.feedback }
     : { conversation };
@@ -842,11 +850,12 @@ function inLine<Done>(
 ): Promise<Done> {
   const earlier = proxy.queues.get(conversationId) ?? Promise.resolve();
   const done = earlier.then(task);
-  const last = done.then(() => {
+  const leave = () => {
     if (proxy.queues.get(conversationId) === last) {
       proxy.queues.delete(conversationId);
     }
-  });
+  };
+  const last: Promise<unknown> = done.then(leave, leave);
   proxy.queues.set(conversationId, last);
   return done;
 }
@@ -858,13 +867,14 @@ type Result =
 /**
  * Sends `sharness` one message and resolves to its result. A message that
  * has already arrived is not sent again, and has the result it had. Resolves
- * to nothing, with one line logged, when `sharness` gives no result.
+ * to a refusal for an invalid client message in enforcement mode, or to
+ * nothing when `sharness` gives no result.
  */
 async function send(
   proxy: Proxy,
   conversationId: string,
   message: Message,
-): Promise<Result | undefined> {
+): Promise<Result | Response | undefined> {
   const key = `${conversationId} ${message.id}`;
   const arrived = proxy.copied.get(key);
   if (arrived !== undefined) {
@@ -875,9 +885,23 @@ async function send(
     ...message,
   });
   const subject = `message ${message.id} in conversation ${conversationId}`;
-  const result = await askSharness(proxy, request, subject, resultOf);
-  if (result === undefined) {
-    return undefined;
+  const result = await askSharness<Result | Response>(
+    proxy,
+    request,
+    subject,
+    resultOf,
+    (status, body) => {
+      if (status !== 400 || proxy.mode === "shadow") {
+        return undefined;
+      }
+      const error = parsed(body);
+      return isObject(error) && error.type === "invalid_request"
+        ? refusal(400, "invalid_request")
+        : undefined;
+    },
+  );
+  if (result === undefined || result instanceof Response) {
+    return result;
   }
   proxy.copied.set(key, result);
   const [oldest] = proxy.copied.keys();
