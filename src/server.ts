@@ -1,7 +1,4 @@
-/**
- * @file The server: its norms, firewall, conversations and monitoring on one
- * database, and the adapters it serves over HTTP.
- */
+/** @file Configures and starts the services and adapters for one deployment. */
 import type { SqlClient } from "@effect/sql";
 import { FileSystem } from "@effect/platform";
 import {
@@ -45,10 +42,11 @@ import {
   registerStoreEvents,
 } from "./storage.js";
 
-/** The files of a server's directory: the text of each norm file and signature file by its name, and the revision. */
+/** Each map pairs a filename without its extension with the file’s contents. */
 interface Directory {
   readonly norms: ReadonlyMap<string, string>;
   readonly signatures: ReadonlyMap<string, string>;
+  /** The deployer records the directory revision in `REVISION`. */
   readonly revision: string;
 }
 
@@ -64,44 +62,45 @@ const serverEnvironment = Config.all({
   /** The port to listen on. */
   SHARNESS_PORT: Config.port("SHARNESS_PORT"),
   /**
-   * The adapters to serve, separated by commas: `mcp`, `pap` and
-   * `pap-client-agents`. Each reads its own variables. `pap-client-agents` needs `mcp`.
+   * List adapters separated by commas. Each reads its own variables.
+   * `pap-client-agents` requires `mcp`.
    */
   SHARNESS_ADAPTERS: Config.array(
     Config.literal("mcp", "pap", "pap-client-agents")(),
     "SHARNESS_ADAPTERS",
   ),
-  /** Optional. The directory of norms and signatures. */
+  /**
+   * Optional. The server reads `.lisp` files from `norms` and `.json` files
+   * from `signatures` in this directory.
+   */
   SHARNESS_DIRECTORY: Config.nonEmptyString("SHARNESS_DIRECTORY").pipe(
     Config.withDefault(undefined),
   ),
 });
 
 /**
- * What every server reads.
+ * The server reads these settings before it starts any adapters.
  *
  * @category Server variables
  */
 type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 
-/** Where the server listens, and the adapters it serves there. */
 type Listener = Effect.Effect.Success<typeof serverConfig>["listener"];
 
-/** What a server is started with. */
+/** Omit the listener to run the server in process without HTTP adapters. */
 export interface ServeOptions {
   readonly directory: Directory;
-  /** The connections to the server's database, opened once the configuration is valid. */
+  /** The server opens connections after validating its norms and signatures. */
   readonly database: Layer.Layer<
     SqlClient.SqlClient,
     string | ConfigError.ConfigError
   >;
-  /** Without it the server serves no adapter. */
   readonly listener?: Listener;
-  /** The firewall's rules after the norm check. By default, the check of described fields. */
+  /** These rules replace the default check of described fields after the norm check. */
   readonly rules?: readonly FirewallRule[];
 }
 
-/** Validates if a configuration is correct. */
+/** With an explicit directory, validation skips listener settings. */
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
 ) {
@@ -116,10 +115,7 @@ export const validateConfig = Effect.fn("validateConfig")(function* (
   };
 });
 
-/**
- * Reads the server variables and the directory they name. Fails with what to
- * fix if a variable is missing or invalid or the directory cannot be read.
- */
+/** Reports missing or invalid server settings and unreadable configuration files. */
 export const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
@@ -139,12 +135,7 @@ export const serverConfig = Effect.gen(function* () {
   return { listener, directory };
 }).pipe(Effect.withSpan("serverConfig"));
 
-/**
- * Starts a server: checks its norms and configuration, opens the database,
- * serves the listener's adapters and starts monitoring. Returns the running
- * server, whose `monitoring` is undefined if the directory has no signatures.
- * Fails with what to fix if startup fails.
- */
+/** Starts monitoring only when the directory contains signatures. */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { directory, listener } = options;
   const { norms, decisions, monitoring } = yield* directoryConfig(directory);
@@ -177,7 +168,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   return server;
 });
 
-/** The config a server reads from its directory. */
 const directoryConfig = Effect.fn("directoryConfig")(function* (
   directory: Directory,
 ) {
@@ -191,23 +181,15 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
   return { norms, decisions, monitoring };
 });
 
-/** A running server. */
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
-  /** The norms skill the adapters serve. */
   readonly skill: NormsSkill;
-  /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */
   readonly monitoring?: Effect.Effect.Success<
     ReturnType<typeof startMonitoring>
   >;
 }
 
-/**
- * Reads the text of each norm file in `norms` and each signature file in
- * `signatures` by its name, and the revision in `REVISION`, which whoever
- * deploys the directory writes.
- */
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   const filesystem = yield* FileSystem.FileSystem;
   const reading = filesystem.readFileString(join(directory, "REVISION"));
@@ -225,11 +207,6 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
   return contents;
 });
 
-/**
- * The text of each file with the extension directly inside the directory's
- * folder, by its name without the extension, in name order. Empty if there
- * is no such folder.
- */
 function readFiles(directory: string, name: string, extension: string) {
   const folder = join(directory, name);
   return Effect.gen(function* () {
@@ -254,11 +231,7 @@ function readFiles(directory: string, name: string, extension: string) {
   );
 }
 
-/**
- * Serves each adapter in `SHARNESS_ADAPTERS` on the server's host and port,
- * and logs where. Each adapter reads its own variables. The PAP routes are
- * answered before MCP's checks of the request's host and body.
- */
+// Mount PAP first so MCP’s host and body checks apply only to MCP requests.
 const serveAdapters = Effect.fn("serveAdapters")(function* (
   { host, port, adapters }: Listener,
   conversations: Conversations,
