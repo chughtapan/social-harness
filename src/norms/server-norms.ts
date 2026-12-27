@@ -6,14 +6,14 @@ import { MESSAGE_NORM } from "./message-norm.js";
 import { parseNorm } from "./parser.js";
 
 const normEnvironment = Config.all({
-  /** Enables the built-in `message` norm by default. */
+  /** Defaults to true. Set to false to disable the built-in `message` norm. */
   SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
     Config.withDefault(true),
   ),
 });
 
 /**
- * A deployment can disable the built-in `message` norm.
+ * The server requires at least one norm.
  *
  * @category Norm variables
  */

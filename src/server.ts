@@ -54,7 +54,7 @@ const EVENT_REGISTRY: EventRegistry = {
 const serverEnvironment = Config.all({
   /** The address to listen on. */
   SHARNESS_HOST: Config.nonEmptyString("SHARNESS_HOST"),
-  /** The port to listen on. */
+  /** The port to listen on, from 1 to 65535. */
   SHARNESS_PORT: Config.port("SHARNESS_PORT"),
   /**
    * List adapters separated by commas. Each reads its own variables.
@@ -74,7 +74,7 @@ const serverEnvironment = Config.all({
 });
 
 /**
- * The server reads these settings before it starts any adapters.
+ * `sharness` requires a host, a port and a list of adapters at startup.
  *
  * @category Server variables
  */

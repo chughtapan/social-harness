@@ -39,7 +39,7 @@ const databaseEnvironment = Config.all({
 });
 
 /**
- * The server stores events in PostgreSQL.
+ * Every deployment requires a PostgreSQL database.
  *
  * @category Database variables
  */

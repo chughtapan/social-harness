@@ -52,7 +52,8 @@ const monitoringEnvironment = Config.all({
 });
 
 /**
- * A deployment can enable type inference for plain text.
+ * When monitoring infers a message type, the decision provider receives
+ * the norms and the conversation’s delivered messages through that message.
  *
  * @category Monitoring variables
  */
