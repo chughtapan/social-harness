@@ -1,6 +1,6 @@
 /**
- * @file What every signature type has, and the runner that raises an alert when
- * the observations of an event bring a group of a signature to its thresholds.
+ * @file A signature raises an alert when a Client Agent or the whole server
+ * reaches all its thresholds.
  */
 
 import { type Array as Arr, Number as Num, Schema } from "effect";
@@ -16,53 +16,53 @@ import {
   type MonitoringObservation,
 } from "./observations.js";
 
-/** What every signature type has: a query over the observations, with the thresholds at which it raises an alert. */
+/**
+ * Each signature selects observations by feature and can restrict them to one
+ * norm or message type.
+ */
 export interface MonitoringSignature {
-  /** What an observation of each feature adds. */
+  /** Omit a feature to ignore its observations. */
   readonly weights: Readonly<Partial<Record<MonitoringFeature, number>>>;
-  /** Reads only the observations of this message type, if it names one. */
   readonly messageType?: MessageTypeRef;
-  /** Reads only the observations of this norm, if it names one. */
   readonly norm?: NormName;
-  /** Whether each Client Agent is a group of its own. Otherwise the whole server is one group. */
+  /** Use one group per Client Agent or a single group for the whole server. */
   readonly isPerClient: boolean;
-  /** Creates what must all hold of one group to raise an alert. */
+  /** Give each group independent aggregates. */
   readonly createConditions: () => MonitoringConditions;
 }
 
-/** The conditions of one group. There is at least one. */
+/** All conditions must hold at the same event to raise an alert. */
 export type MonitoringConditions =
   Arr.NonEmptyReadonlyArray<MonitoringCondition>;
 
-/** Holds while a value of the group is at least the threshold. */
 interface MonitoringCondition {
-  /** Names the value in the alert's reason. */
   readonly name: string;
-  /** Keeps the value. */
   readonly aggregate: MonitoringAggregate;
   readonly threshold: number;
 }
 
-/** The schema of an alert. */
+/**
+ * Monitoring records the triggering event’s conversation and the time it
+ * raises the alert.
+ */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring registers it.
 export const MonitoringAlertEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("monitoring.alert"),
-  /** The signature that raised the alert. */
+  /** The deployment chooses this name for the signature. */
   signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
-  /** The message at which the signature raised the alert, if it raised at a message. */
+  /** Only message events supply a message ID. */
   msgId: Schema.optional(MsgId),
-  /** The Client Agent the alert names, if one. */
+  /** Only per-client signatures identify a Client Agent. */
   client: Schema.optional(AgentCard),
-  /** The message type the alert names, if one. */
   messageType: Schema.optional(MessageTypeRef),
-  /** The norm the alert names, if one. */
   norm: Schema.optional(MessageTypeRef.fields.norm),
-  /** Why the signature raised the alert. */
+  /** Reports each value and its threshold at the triggering event. */
   reason: Schema.String,
 });
 /**
- * An alert in the event store.
+ * Monitoring records one alert when a group reaches all the signature’s
+ * thresholds.
  *
  * @category Monitoring events
  */
@@ -75,11 +75,10 @@ declare module "../events.js" {
 }
 
 /**
- * Returns a function that takes the observations of each event in append
- * order, and the time now, and returns the signature's alert, if it raises
- * one. A signature raises an alert when what it describes becomes true of a
- * Client Agent or of the whole server, and another about the same one only
- * after that has stopped being true.
+ * Pass all observations from one event together, in append order. The runner
+ * checks thresholds at the event time and timestamps the alert with the
+ * supplied current time. A group can raise another alert only after a
+ * condition stops holding.
  */
 export function createSignatureRunner(
   name: MonitoringAlertEvent["signature"],
@@ -98,7 +97,6 @@ export function createSignatureRunner(
     if (first === undefined) {
       return undefined;
     }
-    // The observations of one event have one Client Agent, so they are of one group.
     const { conversationId, msgId, timestamp: observedAt } = first;
     const client = clientKey(first.client);
     const key = isPerClient ? client : "";
@@ -142,18 +140,16 @@ export function createSignatureRunner(
   };
 }
 
-/** What a signature keeps of one group. */
 interface GroupState {
   readonly conditions: MonitoringConditions;
   /**
-   * Whether the conditions held after the group's last observation. A value
-   * can go back above its threshold with no observation, when a negative
-   * weight leaves its window, and that raises no alert.
+   * Records whether all conditions held after the last observation. A
+   * negative weight can expire and lift the count above threshold between
+   * events. Expiration alone never triggers an alert.
    */
   isRaised: boolean;
 }
 
-/** Whether the observation is of the message type and norm that the signature names, if it names any. */
 function isAbout(
   observation: MonitoringObservation,
   { messageType, norm }: MonitoringSignature,

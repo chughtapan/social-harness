@@ -1,7 +1,6 @@
 /**
- * @file The signature types a deployment can use. A signature type is a class:
- * its fields are what a signature file holds, and its other members are its
- * query.
+ * @file A signature file supplies configuration fields. Each signature class
+ * defines how monitoring counts matching observations.
  */
 
 import { Schema } from "effect";
@@ -19,22 +18,25 @@ import {
   type MonitoringSignature,
 } from "./runner.js";
 
-/** The share of instances an abuser is assumed to abandon. */
 const ABUSER_ABANDONMENT = 0.8;
-/** The score at which the random walk is 99% sure of an abuser, at a 5% chance of a false one. */
+/**
+ * The likelihood ratio threshold uses a 99% detection target and a 5% false
+ * positive target.
+ */
 const ABUSER_SCORE = Math.log(0.99 / 0.05);
 
 const threshold = Schema.Int.pipe(Schema.positive());
 
 /**
- * A signature that counts over a window.
+ * The signature compares a rolling count with a threshold at each matching
+ * event.
  *
  * @category Signatures
  */
 class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
-  /** How many hours before each message the count covers. */
+  /** The window excludes observations exactly this many hours old. */
   windowHours: Schema.Positive,
-  /** The count at which the signature raises an alert. */
+  /** The count must reach at least this value. */
   threshold,
 }) {
   createConditions(): MonitoringConditions {
@@ -47,7 +49,6 @@ class CountSignature extends Schema.Class<CountSignature>("CountSignature")({
     ];
   }
 
-  /** Creates the aggregate that counts one group. */
   createAggregate(): MonitoringAggregate {
     return createCount(this.windowHours);
   }
@@ -71,9 +72,8 @@ class ClientConversationsStarted
 }
 
 /**
- * At least `threshold` messages of the message type were delivered in a Client
- * Agent’s
- * conversations.
+ * In one Client Agent’s conversations, the agents exchanged at least
+ * `threshold` messages of this type.
  *
  * @category Signatures
  */
@@ -146,8 +146,8 @@ class ClientAbandonment
 }
 
 /**
- * At least `threshold` messages of the message type were delivered on the whole
- * server.
+ * Across all conversations, the agents exchanged at least `threshold`
+ * messages of this type.
  *
  * @category Signatures
  */
@@ -165,9 +165,8 @@ class TotalMessagesDelivered
 }
 
 /**
- * At least `threshold` Client Agents had a message of the message type delivered
- * in their
- * conversations.
+ * At least `threshold` distinct Client Agents sent or received a message of
+ * this type.
  *
  * @category Signatures
  */
@@ -187,13 +186,12 @@ class MessageTypeClients
 }
 
 /**
- * A signature that raises an alert when a count of one message type increases
- * much faster than usual. The excess gains each increase of the count and
- * drains at twice the usual hourly rate (CUSUM). The signature raises an alert
- * when the excess reaches `increaseThreshold` and the count is at least
- * `threshold`. The usual rate is an exponentially weighted moving average of the
- * count's hourly increase, with a half-life of one day, that excludes the latest
- * three hours. It starts at zero.
+ * A signature raises an alert when the count reaches `threshold` and the
+ * excess reaches `increaseThreshold`. The excess grows with each increase in
+ * the count and drains at twice the usual hourly rate (CUSUM). The usual rate
+ * starts at zero. It tracks an exponentially weighted moving average of
+ * hourly increases with a one-day half-life. It excludes the current hour and
+ * the previous two hours.
  *
  * @category Signatures
  */
@@ -201,7 +199,7 @@ class IncreaseSignature extends CountSignature.extend<IncreaseSignature>(
   "IncreaseSignature",
 )({
   messageType: MessageTypeRef,
-  /** The excess at which the signature raises an alert. */
+  /** The minimum excess above the usual rate. */
   increaseThreshold: threshold,
 }) {
   readonly weights = { "messages-delivered": 1 };
@@ -250,7 +248,6 @@ class MessageTypeClientsIncrease
   }
 }
 
-/** The signature types a deployment can use. A signature file's `type` picks one. */
 const SIGNATURE_TYPES = [
   ClientConversationsStarted,
   ClientMessagesDelivered,
@@ -262,14 +259,14 @@ const SIGNATURE_TYPES = [
   MessageTypeClientsIncrease,
 ] as const;
 
-/** Each signature under the name its alerts carry. */
+/** The `type` in each file selects the schema for that signature. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Monitoring decodes its signature files with this schema.
 export const signatureConfig = Schema.Record({
   key: MonitoringAlertEvent.fields.signature,
   value: Schema.Union(...SIGNATURE_TYPES),
 });
 
-/** The decoded signatures of a deployment, each under its name. */
+/** Monitoring uses each signature’s configuration name in its alerts. */
 export type SignatureConfig = Readonly<
   Record<MonitoringAlertEvent["signature"], MonitoringSignature>
 >;
