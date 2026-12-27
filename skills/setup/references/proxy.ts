@@ -3,9 +3,9 @@
  * `sharness` the messages of each conversation with `POST /pap/messages`, in
  * one of three modes.
  *
- * - `shadow`: the proxy forwards every request and copies each client message
- *   and each reply to `sharness`. No result reaches a Client Agent or the
- *   Server Agent, and the PAP Server needs no change.
+ * - `shadow`: the proxy forwards every request and copies to `sharness` each
+ *   client message and each reply a Client Agent reads. No result reaches a
+ *   Client Agent or the Server Agent, and the PAP Server needs no change.
  * - `client-enforcement`: the proxy holds each client message until
  *   `sharness` allows it, and answers a blocked one itself. It copies replies
  *   as in shadow mode, so no result changes what the Server Agent says, and
@@ -20,8 +20,18 @@
  * and keep the behaviour described here.
  *
  * Run `node proxy.ts` with Node 24 at the PAP Server's public address, behind
- * TLS termination, and move the PAP Server to an address only the proxy
- * reaches. The proxy reads these environment variables once, when it starts.
+ * TLS termination, and move the PAP Server to another address. With
+ * enforcement, only the proxy may reach that address. Shadow mode needs no
+ * package. The enforcement modes need the PAP SDK, installed in the proxy's
+ * folder in a package of type `module`:
+ *
+ * ```sh
+ * npm init -y
+ * npm pkg set type=module
+ * npm install "@datalayer/personal-agent-protocol"
+ * ```
+ *
+ * The proxy reads these environment variables once, when it starts.
  *
  * - `PROXY_UPSTREAM` is the PAP Server's new address, such as
  *   `http://127.0.0.1:8080`.
@@ -37,18 +47,18 @@
  * so the PAP Server verifies the Session the Client Agent signed. It sends
  * each request once and never retries, because a Session is accepted once.
  * `sharness` takes an agent's message that has either text or data. The proxy
- * sends it no other message: none a person wrote, and none with both or
- * with neither.
+ * sends it no other message: none whose `author.type` is `human`, and none
+ * with both or with neither.
  *
  * In `shadow` mode the proxy copies a client message only after the PAP
  * Server, which verifies the Session, accepts the request. It sees a reply
  * when a Client Agent reads it, in the response to a `POST`, in a page of
  * events or in an event stream, and copies it then. A reply that no Client
  * Agent reads is not copied, and a reply read late is copied after the client
- * messages sent before it was read. A copy that fails is logged. A reply
- * whose copy failed is copied again the next time it is read. A client
- * message is not. The proxy changes no response, so Client Agents discover
- * what the PAP Server lists and nothing more.
+ * messages sent before it was read. No response waits for a copy. A copy
+ * that fails is logged. A reply whose copy failed is copied again the next
+ * time it is read. A client message is not. The proxy changes no response, so
+ * Client Agents discover what the PAP Server lists and nothing more.
  *
  * In both enforcement modes the proxy sends `sharness` each client message
  * before the PAP Server receives it and waits for the result. An allowed
@@ -71,12 +81,13 @@
  *
  * The proxy has to know who sent a message before the PAP Server has seen
  * it, so in both enforcement modes it verifies the Session JWT itself, with
- * the PAP SDK, `@datalayer/personal-agent-protocol`, which must be installed.
- * It verifies the signature against the keys the Client Agent publishes, and
- * that the JWT is fresh and signed for this request. A request that fails
- * gets HTTP 400 with `invalid_session`. The audience and a reused JWT are
- * left to the PAP Server, which checks them for every request it receives.
- * `sharness` keeps an allowed message that the PAP Server then refuses.
+ * the PAP SDK. It verifies the signature against the keys the Client Agent
+ * publishes, and that the JWT is fresh and signed for this request. It
+ * fetches the keys over HTTPS, from public addresses only, so it needs
+ * outbound HTTPS. A request that fails gets HTTP 400 with `invalid_session`.
+ * The audience and a reused JWT are left to the PAP Server, which checks
+ * them for every request it receives. `sharness` keeps an allowed message
+ * that the PAP Server then refuses.
  *
  * A first message has no conversation ID until the PAP Server accepts it, so
  * the proxy sends it to `sharness` under an ID made from the sender and the
@@ -84,9 +95,9 @@
  * `sharness` the PAP Server's conversation ID as an alias, with
  * `POST /pap/conversations`, and only then passes the response on. Every
  * later message goes under the PAP Server's ID. When `sharness` does not take
- * the alias, the Client Agent receives HTTP 503 in place of the response and
- * sends the request again, which the PAP Server answers as it did the first
- * time.
+ * the alias, the Client Agent receives HTTP 503 in place of the response. It
+ * sends the request again with the same request ID, and the PAP Server
+ * answers as it did the first time.
  *
  * In both enforcement modes a Client Agent discovers the norms of `sharness`
  * through the PAP Server's own discovery. The proxy adds the skills that
@@ -112,11 +123,13 @@
  * request a client sends, in every mode, so only the proxy tells the hook
  * anything.
  *
- * The proxy keeps in memory the result of each message it has sent
- * `sharness`, the last 100,000, and the order of each conversation's
- * messages: run one process. After a restart, a message that arrives again,
- * such as a reply that a Client Agent reads again, is sent to `sharness`
- * again, which records it twice.
+ * The proxy remembers the result of each message it has sent `sharness`, the
+ * last 100,000, so that it sends each message once: a message that arrives
+ * again, such as a reply a Client Agent reads again, has the result it had.
+ * It keeps this, and the order of each conversation's messages, in memory:
+ * run one process. After a restart it remembers no message, so one that
+ * arrives again is sent to `sharness` again, which records and checks it a
+ * second time.
  *
  * The proxy does not handle WebSocket upgrades, and it holds each request
  * body in memory.

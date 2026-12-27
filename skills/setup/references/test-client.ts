@@ -20,6 +20,7 @@
  * ```sh
  * node test-client.ts DOMAIN skills
  * node test-client.ts DOMAIN send MESSAGE [CONVERSATION]
+ * node test-client.ts DOMAIN read CONVERSATION
  * ```
  *
  * `DOMAIN` is `organization.domain` in the PAP Server's `poppy.json`.
@@ -36,6 +37,9 @@
  * the conversation ID and each message the conversation holds as one line of
  * JSON: its `role`, `user` for a client message and `company` for a reply,
  * and its `text` or `data`.
+ *
+ * `read` prints the conversation `CONVERSATION` as `send` does, and sends
+ * nothing.
  *
  * When the PAP Server refuses a request, the client prints the HTTP status
  * and the error code, and exits with status 1. The PAP SDK gives a client no
@@ -66,6 +70,7 @@ import { join } from "node:path";
 const USAGE = [
   "Usage: node test-client.ts DOMAIN skills",
   "       node test-client.ts DOMAIN send MESSAGE [CONVERSATION]",
+  "       node test-client.ts DOMAIN read CONVERSATION",
   "The top of test-client.ts says what each prints.",
 ];
 
@@ -86,23 +91,38 @@ export interface Output {
   readonly status: 0 | 1;
 }
 
+/** One run of a command: who runs it, at which PAP Server, and with which arguments. */
+interface Asked {
+  readonly agent: TestAgent;
+  /** The PAP Server's `organization.domain`. */
+  readonly domain: string;
+  /** The arguments after the command's name. */
+  readonly rest: readonly string[];
+  readonly options: ClientOptions;
+}
+
+/** The commands, by the name the command line gives each. */
+const COMMANDS: Readonly<Record<string, (asked: Asked) => Promise<Output>>> = {
+  skills,
+  send,
+  read,
+};
+
 /** Runs the command that `args` name, as the test agent in `options.folder`. */
 export async function run(
   args: readonly string[],
   options: ClientOptions,
 ): Promise<Output> {
-  const [domain, command, ...rest] = args;
-  if (domain === undefined || (command !== "skills" && command !== "send")) {
+  const [domain, name = "", ...rest] = args;
+  const command = COMMANDS[name];
+  if (domain === undefined || command === undefined) {
     return failed(USAGE);
   }
   const agent = testAgent(options.folder);
   if (typeof agent === "string") {
     return failed([agent]);
   }
-  const work =
-    command === "skills"
-      ? skills(agent, domain, options)
-      : send(agent, domain, rest, options);
+  const work = command({ agent, domain, rest, options });
   return await work.catch((error: unknown) => failed([refusal(error)]));
 }
 
@@ -181,7 +201,7 @@ function isObject(value: unknown): value is JsonObject {
  * requests in it, or one line that says why the agent has no Session there.
  * Rejects when the PAP Server cannot be discovered.
  */
-async function connect(agent: TestAgent, domain: string, given: ClientOptions) {
+async function connect({ agent, domain, options: given }: Asked) {
   const sending = given.fetch === undefined ? {} : { fetch: given.fetch };
   const reaching =
     given.fetch === undefined ? {} : { ...sending, assertSafeUrl: () => {} };
@@ -223,13 +243,24 @@ async function connect(agent: TestAgent, domain: string, given: ClientOptions) {
   return { company, session, conversations, tasks, discovery };
 }
 
+/**
+ * A Session as `connect` gives it, with the PAP Server's conversations
+ * endpoint, or one line that says why the agent cannot read or send there.
+ */
+async function connectToConversations(asked: Asked) {
+  const connected = await connect(asked);
+  if (typeof connected === "string") {
+    return connected;
+  }
+  const endpoint = conversationEndpoint(connected.company.document);
+  return endpoint === undefined
+    ? `${asked.domain} names no conversations endpoint.`
+    : { ...connected, endpoint };
+}
+
 /** Prints each skill the tasks endpoint of the PAP Server lists: its name, then its text. */
-async function skills(
-  agent: TestAgent,
-  domain: string,
-  options: ClientOptions,
-): Promise<Output> {
-  const connected = await connect(agent, domain, options);
+async function skills(asked: Asked): Promise<Output> {
+  const connected = await connect(asked);
   if (typeof connected === "string") {
     return failed([connected]);
   }
@@ -248,26 +279,17 @@ async function skills(
  * one, and prints the conversation once the PAP Server has finished
  * answering.
  */
-async function send(
-  agent: TestAgent,
-  domain: string,
-  rest: readonly string[],
-  options: ClientOptions,
-): Promise<Output> {
-  const [text, conversationId] = rest;
+async function send(asked: Asked): Promise<Output> {
+  const [text, conversationId] = asked.rest;
   const content = contentOf(parsed(text ?? ""));
   if (content === undefined) {
     return failed(["Give the message as JSON with text or with data."]);
   }
-  const connected = await connect(agent, domain, options);
+  const connected = await connectToConversations(asked);
   if (typeof connected === "string") {
     return failed([connected]);
   }
-  const { company, session, conversations } = connected;
-  const endpoint = conversationEndpoint(company.document);
-  if (endpoint === undefined) {
-    return failed([`${domain} publishes no conversations endpoint.`]);
-  }
+  const { endpoint, session, conversations } = connected;
   const message = { author: { type: "agent" as const }, ...content };
   const sent =
     conversationId === undefined
@@ -275,7 +297,35 @@ async function send(
       : await conversations.send(endpoint, conversationId, message, {
           session,
         });
-  const id = sent.conversation_id;
+  return await printed(connected, sent.conversation_id);
+}
+
+/** Prints the conversation `asked.rest` names, and sends no message. */
+async function read(asked: Asked): Promise<Output> {
+  const [conversationId] = asked.rest;
+  if (conversationId === undefined) {
+    return failed(USAGE);
+  }
+  const connected = await connectToConversations(asked);
+  return typeof connected === "string"
+    ? failed([connected])
+    : await printed(connected, conversationId);
+}
+
+/** The test agent's Session at a PAP Server that has a conversations endpoint. */
+type Connected = Exclude<
+  Awaited<ReturnType<typeof connectToConversations>>,
+  string
+>;
+
+/**
+ * The conversation `id` once the PAP Server has finished answering: a line
+ * with its ID, then each message it holds as one line of JSON.
+ */
+async function printed(
+  { endpoint, session, conversations }: Connected,
+  id: string,
+): Promise<Output> {
   const page = await conversations.readUntilDone(endpoint, id, { session });
   const messages = page.events.flatMap((event) =>
     event.message === undefined ? [] : [event.message],

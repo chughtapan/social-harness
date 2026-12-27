@@ -3,7 +3,8 @@
 A PAP Server answers only a client whose Session it can verify. The PAP
 validator creates such a client, a test agent, and runs PAP's own
 conversation tests as it. [`test-client.ts`](../references/test-client.ts)
-sends one message that you choose as the same test agent.
+sends one message that you choose, or reads a conversation, as the same test
+agent.
 
 You need Node 24 and a public HTTPS address where you can host two files.
 
@@ -11,7 +12,7 @@ You need Node 24 and a public HTTPS address where you can host two files.
 
 1. Make a folder for the test agent and work in it. Clone the
    [Personal Agent Protocol repository](https://github.com/personal-agent-protocol/personal-agent-protocol)
-   into it as `pap`, at the version in the PAP Server's `poppy.json`.
+   into it as `pap`.
 2. Create the test agent. The validator keeps it in `.poppy`:
 
    ```sh
@@ -25,7 +26,7 @@ You need Node 24 and a public HTTPS address where you can host two files.
 
 A PAP Server that admits only approved Client Agents refuses the test agent
 with `invalid_session`. Ask the owner to admit its `client_id`, from
-`.poppy/config.json`, for the test.
+`.poppy/config.json`, for the test, and to remove it afterwards.
 
 ## Run PAP's conversation tests
 
@@ -33,8 +34,8 @@ with `invalid_session`. Ask the owner to admit its `client_id`, from
 node pap/kit/company/validate/index.ts check https://<public address> --only conversations.
 ```
 
-Run them once before you connect and once after. In shadow mode, connecting
-changes no result.
+Run them once before you connect and once after, and compare the two runs.
+In shadow mode, connecting changes no result.
 
 With enforcement these results change, because `sharness` takes a message
 with either text or data. Any other change is a fault in the setup.
@@ -44,7 +45,12 @@ with either text or data. Any other change is a fault in the setup.
 | `conversations.follow-up` | Fails with `invalid_request`: its message has both text and data. |
 | `conversations.retry-follow-up`, `conversations.request-id-other-url`, `conversations.message-preserved`, `conversations.request-id-other-conversation` | Skipped: they continue from `conversations.follow-up`. |
 | `conversations.context-only` | Fails with `invalid_request`: its message has neither. |
-| `conversations.data-only` | In client enforcement, fails with `message_blocked`: its data names no norm. |
+| `conversations.data-only` | Its data names no norm, so the message is blocked. In client enforcement the test fails with `message_blocked`. In full enforcement it passes, with the feedback as the reply. |
+
+The validator's other messages are text, which `sharness` allows by default.
+When the owner's `sharness` refuses text, in client enforcement
+`conversations.start` fails with `message_blocked` and the tests after it
+are skipped.
 
 Each conversation carries the text `Validator test message. Please ignore.`
 The validator closes its conversations when it ends and lists any it could
@@ -83,5 +89,8 @@ message is `'{"text": "Hello"}'`. When the request is refused, the client
 prints the HTTP status and the error code, such as
 `HTTP 422 message_blocked`, and exits with status 1.
 
+`node test-client.ts <domain> read <conversation id>` prints a conversation
+the same way and sends nothing.
+
 `node test-client.ts <domain> skills` prints each skill the tasks endpoint
-lists, and its text.
+lists, and its text. It prints nothing when the PAP Server lists none.

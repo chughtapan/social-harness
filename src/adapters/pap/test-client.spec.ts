@@ -89,6 +89,21 @@ it.prop(
   { fastCheck: { numRuns: 10 } },
 );
 
+it("prints a conversation again as the send that started it printed it, and sends nothing", () =>
+  Effect.gen(function* () {
+    const { ran, turns } = yield* world();
+    const sent = yield* ran(DOMAIN, "send", '{"text": "one"}');
+    const [opened = ""] = sent.lines;
+    const read = yield* ran(
+      DOMAIN,
+      "read",
+      opened.replace("conversation ", ""),
+    );
+
+    expect(read).toEqual(sent);
+    expect(turns).toHaveLength(1);
+  }).pipe(Effect.provide(NodeContext.layer)));
+
 it("prints the name and the text of each skill the PAP Server lists", () =>
   Effect.gen(function* () {
     const { ran } = yield* world({ listed: { skills: [RETURNS] } });

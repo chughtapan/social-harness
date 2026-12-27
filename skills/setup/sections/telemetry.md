@@ -1,14 +1,15 @@
 # Show events in the owner's telemetry system
 
-Use the owner's telemetry system. Add the Grafana below only when they have none, or
-when theirs can neither receive traces nor query PostgreSQL. Tell the owner
-which you did.
+Use the owner's telemetry system. Add the Grafana below only when they have
+none, or when theirs cannot query PostgreSQL: the messages and their results
+are in the database, not in the traces. Tell the owner which you did.
 
 ## Traces
 
-`sharness` exports OpenTelemetry traces when `OTEL_EXPORTER_OTLP_ENDPOINT` is
-set, and reads the other standard `OTEL_*` variables. Point it at the owner's
-collector. `OTEL_SERVICE_NAME` defaults to `sharness`.
+`sharness` exports OpenTelemetry traces and metrics when
+`OTEL_EXPORTER_OTLP_ENDPOINT` is set, and reads the other standard `OTEL_*`
+variables. Point it at the owner's collector. `OTEL_SERVICE_NAME` defaults to
+`sharness`.
 
 A trace times each `send` and each firewall `check`. It does not carry the
 message, its sender or the result: those are in the events.
@@ -22,14 +23,32 @@ the owner's tool a read-only database user.
 | --- | --- |
 | `conversation_id` | The conversation the event belongs to. |
 | `position` | The order of events. |
-| `occurred_at_ms` | When the event was appended, in milliseconds since the epoch. |
-| `payload` | The event as JSON. Its `type` is `message`, `allowed`, `blocked` or `alert`. |
+| `occurred_at_ms` | When the event occurred, in milliseconds since the epoch. |
+| `payload` | The rest of the event as JSON. Its `type` names the kind of event. |
 
-A message event holds the message in `payload.message`. Its `sender` is the
-string `server` for a reply, and for a client message an object with
-`clientId` (the Session's `iss`), `userId` (its `sub`) and `agentId`. The
-firewall event for a message is the next event of its conversation. A
-`blocked` event holds the feedback in `payload.feedback`.
+An exchange leaves these events.
+[Events](../../../docs/reference/events.mdx) lists every type and its
+fields.
+
+| `payload.type` | Says | Holds |
+| --- | --- | --- |
+| `conversation.message-received` | A message arrived. | `message`: its `id`, its `sender` and, in `fields`, what it says. |
+| `firewall.allowed` | The message was allowed. | `msgId`, the message's ID. |
+| `firewall.blocked` | The message was blocked. | `msgId` and the `feedback`. |
+| `conversation.message-delivered` | The recipient of an allowed message can read it. | The same `message`. |
+
+Count messages by `conversation.message-received`, because an allowed
+message is in two events. The result of a message is the next firewall event
+of its conversation.
+
+A message's `sender` is the string `server` for a reply, and for a client
+message an object with `clientId` (the Session's `iss`), `userId` (its `sub`)
+and `agentId`. Each of these events also names the conversation's Client
+Agent, in `payload.client`. The `fields` of a text message are the `norm`
+`message`, the `type` `say` and the `text`.
+
+A signature that raises an alert appends a `monitoring.alert` event, with
+the `signature` and the `reason`.
 
 With enforcement, a conversation's `conversation_id` is not the PAP Server's
 ID for it. The `pap_aliases` table gives the `conversation_id` for the PAP
@@ -41,7 +60,7 @@ Messages in each direction:
 SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS incoming,
        count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS outgoing
 FROM events
-WHERE payload->>'type' = 'message';
+WHERE payload->>'type' = 'conversation.message-received';
 ```
 
 Results:
@@ -49,27 +68,58 @@ Results:
 ```sql
 SELECT payload->>'type' AS result, count(*)
 FROM events
-WHERE payload->>'type' IN ('allowed', 'blocked')
+WHERE payload->>'type' IN ('firewall.allowed', 'firewall.blocked')
 GROUP BY 1;
 ```
 
 One conversation, in order, by the PAP Server's ID for it:
 
 ```sql
-SELECT position, payload->>'type' AS type, payload #> '{message,sender}' AS sender
+SELECT position,
+       payload->>'type' AS type,
+       payload #> '{message,sender}' AS sender,
+       payload #> '{message,fields}' AS message,
+       payload->'feedback' AS feedback
 FROM events
 WHERE conversation_id IN (
   SELECT '<conversation id>'
   UNION
   SELECT conversation_id FROM pap_aliases WHERE alias = '<conversation id>'
 )
+  AND payload->>'type' IN ('conversation.message-received', 'firewall.allowed', 'firewall.blocked')
 ORDER BY position;
+```
+
+Blocked messages, newest first, each with its feedback. In client
+enforcement a first message that was blocked has no ID at the PAP Server, so
+find it here:
+
+```sql
+SELECT to_timestamp(occurred_at_ms / 1000.0) AS sent_at,
+       conversation_id,
+       sender,
+       message,
+       result->'feedback' AS feedback
+FROM (
+  SELECT position,
+         occurred_at_ms,
+         conversation_id,
+         payload #> '{message,sender}' AS sender,
+         payload #> '{message,fields}' AS message,
+         lead(payload) OVER (PARTITION BY conversation_id ORDER BY position) AS result
+  FROM events
+  WHERE payload->>'type' IN ('conversation.message-received', 'firewall.allowed', 'firewall.blocked')
+) AS checked
+WHERE result->>'type' = 'firewall.blocked'
+ORDER BY position DESC
+LIMIT 20;
 ```
 
 ## Grafana
 
-`deploy/grafana/Dockerfile` in the Social Harness repository builds a Grafana
-with a dashboard of these queries. Give it `PGHOST`, `PGPORT`, `PGUSER`,
-`PGPASSWORD`, `PGDATABASE` and a new `GF_SECURITY_ADMIN_PASSWORD`. It is
-ready when `GET /api/health` reports `database: ok`. Sign in as `admin` and
-open the Social Harness dashboard.
+`deploy/grafana/Dockerfile`, built from the root of the Social Harness
+repository, gives a Grafana with a dashboard over these events: messages in
+each direction, results, each Client Agent's activity and alerts. Give it
+`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and a new
+`GF_SECURITY_ADMIN_PASSWORD`. It is ready when `GET /api/health` reports
+`database: ok`. Sign in as `admin` and open the Social Harness dashboard.

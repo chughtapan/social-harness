@@ -18,7 +18,7 @@ The PAP Adapter MUST verify each request’s **Session** and construct the [`Age
 
 ## Norm discovery
 
-The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
+This section applies to an integration that enforces the norms. The integration MUST make the `norms` skill discoverable through PAP. The PAP Adapter or Server that handles the PAP tasks endpoint MUST include the skill in the response’s `skill_index`. The integration MUST advertise that endpoint as `tasks.endpoint` in `poppy.json`, following [PAP task discovery](https://personalagentprotocol.org/docs/1.0/spec#9-task-coverage).
 
 A Server that retains its own PAP endpoints MUST add the skills that [`GET /pap/tasks`](#get-paptasks) lists to the `skill_index` of its own tasks response. It MUST send each `GET` under `/pap/skills/` on its public host to Social Harness.
 

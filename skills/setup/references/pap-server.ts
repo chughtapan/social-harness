@@ -8,9 +8,17 @@
  * This is reference code: use it as it is, or adapt it to the owner's setup
  * and keep the behaviour described here.
  *
- * Copy this file, replace the body of `respond` with a call to your agent,
- * install the SDK from npm, and run `node pap-server.ts` with Node 24. The
- * server reads these environment variables once, when it starts.
+ * Copy this file into a folder and replace the body of `respond` with a call
+ * to your agent. Install the SDK there, in a package of type `module`:
+ *
+ * ```sh
+ * npm init -y
+ * npm pkg set type=module
+ * npm install "@datalayer/personal-agent-protocol"
+ * ```
+ *
+ * Run `node pap-server.ts` with Node 24. The server reads these environment
+ * variables once, when it starts.
  *
  * - `PAP_DOMAIN` is the public HTTPS host Client Agents use for the server,
  *   such as `agent.example.com`, without a scheme or a path.

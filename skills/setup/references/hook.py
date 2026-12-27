@@ -29,14 +29,15 @@ only the proxy reaches. `sharness` takes a reply only in a conversation a
 client message has started there, so a reply to a message that did not pass
 that proxy is kept back.
 
-An allowed reply passes as it is. A blocked reply is not recorded, so no Client
-Agent reads it. The Server Agent receives the same turn again, with the
-feedback as its text, ahead of the client message's own, and answers once more.
-When that answer is blocked too, the Client Agent receives `UNANSWERED`. A
-reply with both text and data is blocked without a check, because `sharness`
-takes one or the other. A reply is kept back when `sharness` cannot be reached,
-does not answer in ten seconds or answers with an error: one line is logged and
-the Client Agent receives `UNANSWERED`.
+An allowed reply passes as it is. A blocked reply is not recorded in the
+conversation, so no Client Agent reads it. `sharness` keeps it, with its
+result. The Server Agent receives the same turn again, with the feedback at
+the start of its text, ahead of the client message's own, and answers once
+more. When that answer is blocked too, the Client Agent reads the text of
+`UNANSWERED` as the reply. A reply with both text and data is blocked without
+a check, because `sharness` takes one or the other. A reply is kept back when
+`sharness` cannot be reached, does not answer in ten seconds or answers with
+an error: one line is logged and the Client Agent reads `UNANSWERED`.
 
 Each reply is sent once, as the server's, under the PAP conversation ID. The
 replies to the message that starts a conversation go under the ID the proxy
@@ -54,16 +55,19 @@ Server records the blocked message as it records any other, and a Server Agent
 that reads the PAP Server's stored events finds it there. The feedback is not
 sent to `sharness`, which wrote it.
 
-The hook changes nothing in what the Server Agent receives. A structured
-client message is the turn's `data`, and a structured reply is a reply with
-`data`. The norms that say what each may hold are the skill `sharness` serves
-at `GET /pap/skills/norms/SKILL.md`: give it to the Server Agent the way it
-already receives its instructions.
+The hook changes what the Server Agent receives in two cases only: it
+gives a turn again after a blocked reply, and it keeps back the turn of a
+blocked client message. A structured client message is the turn's `data`, and
+a structured reply is a reply with `data`. The norms that say what each may
+hold are the skill `sharness` serves at `GET /pap/skills/norms/SKILL.md`: give
+it to the Server Agent the way it already receives its instructions.
 
-The hook does not check the opening turn of a Direct Conversation, which no
-client message has started in `sharness`, or a message the SDK writes without
-the agent, such as its answer to a handoff request. The line of each
-conversation is kept in this process: run one process.
+The hook checks what the Server Agent says, not what it does. What the agent
+did while it wrote a blocked reply stays done, and it may do it again when it
+answers once more. The hook does not check the opening turn of a Direct
+Conversation, which no client message has started in `sharness`, or a message
+the SDK writes without the agent, such as its answer to a handoff request. The
+order of each conversation's turns is kept in this process: run one process.
 
 The hook uses `httpx`, which the PAP SDK depends on.
 """
