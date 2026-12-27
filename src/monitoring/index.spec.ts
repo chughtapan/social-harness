@@ -117,7 +117,11 @@ const alertsAfter = Effect.fn(function* (
   const signatures = Schema.decodeUnknownSync(signatureConfig)(
     config.signatures,
   );
-  const monitoring = monitoringLayer(norms, { signatures, typeInference });
+  const monitoring = monitoringLayer(norms, {
+    signatures,
+    recordActivityFor: new Set(),
+    typeInference,
+  });
   yield* Effect.withClock(
     Effect.provideService(Layer.build(monitoring), EventStore, store),
     quickClock,

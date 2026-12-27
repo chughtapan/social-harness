@@ -183,7 +183,7 @@ const ALERT_EVENTS = {
 
 /**
  * An alert rule blocks matching messages from Client Agents for `blockHours`.
- * Each new activity event from the signature restarts the interval.
+ * Further activity in the same group renews the block.
  *
  * @category Rule types
  */
@@ -193,12 +193,12 @@ class AlertRule extends Schema.Class<AlertRule>("AlertRule")({
   blockHours: Schema.Positive,
 }) {
   /** A message at the end of the interval can pass. */
-  blocks(message: ParsedMessage, matchedAt?: number) {
+  blocks(message: ParsedMessage, blockStart?: number) {
     const blockFor = Duration.toMillis(Duration.hours(this.blockHours));
     return (
       message.header.sender === "client" &&
-      matchedAt !== undefined &&
-      message.timestamp - matchedAt < blockFor
+      blockStart !== undefined &&
+      message.timestamp - blockStart < blockFor
     );
   }
 }
@@ -215,17 +215,17 @@ class ClientAlert
   implements FirewallRuleType
 {
   createRule() {
-    const lastMatch = new Map<string, number>();
+    const blockStarts = new Map<string, number>();
     const rule: FirewallRule = {
       check: (message, { client }) =>
         Effect.sync(() => {
-          const matchedAt = lastMatch.get(clientKey(client));
-          return this.blocks(message, matchedAt) ? NOT_ACCEPTED_NOW : ALLOWED;
+          const blockStart = blockStarts.get(clientKey(client));
+          return this.blocks(message, blockStart) ? NOT_ACCEPTED_NOW : ALLOWED;
         }),
     };
     const record = (event: StoredEvent<keyof typeof ALERT_EVENTS>) => {
       if (event.signature === this.signature && event.client !== undefined) {
-        lastMatch.set(clientKey(event.client), event.timestamp);
+        blockStarts.set(clientKey(event.client), event.timestamp);
       }
     };
     return Effect.gen(function* () {
@@ -251,17 +251,19 @@ class MessageTypeAlert
 {
   createRule() {
     const newFor = Duration.toMillis(Duration.hours(this.newClientHours));
-    const lastMatch = new Map<string, number>();
+    const blockStarts = new Map<string, number>();
     const startedAt = new Map<string, number>();
     const rule: FirewallRule = {
       check: (message, { client }) =>
         Effect.sync(() => {
           const { norm, messageType } = message.header;
-          const matchedAt = lastMatch.get(`${norm.name}.${messageType.name}`);
+          const blockStart = blockStarts.get(
+            `${norm.name}.${messageType.name}`,
+          );
           const now = message.timestamp;
           const firstAt = startedAt.get(clientKey(client)) ?? now;
           const isNew = now - firstAt < newFor;
-          return isNew && this.blocks(message, matchedAt)
+          return isNew && this.blocks(message, blockStart)
             ? NOT_ACCEPTED_NOW
             : ALLOWED;
         }),
@@ -277,7 +279,7 @@ class MessageTypeAlert
       const isAbout = client === undefined && messageType !== undefined;
       if (signature === this.signature && isAbout) {
         const type = `${messageType.norm}.${messageType.type}`;
-        lastMatch.set(type, event.timestamp);
+        blockStarts.set(type, event.timestamp);
       }
     };
     return Effect.gen(function* () {

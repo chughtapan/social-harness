@@ -81,7 +81,7 @@ export const monitoringEventSchemas = {
 export interface MonitoringConfig {
   readonly signatures: SignatureConfig;
   /** These signatures also report activity while their conditions hold. */
-  readonly recordActivityFor?: ReadonlySet<string>;
+  readonly recordActivityFor: ReadonlySet<string>;
   readonly typeInference?: TypeInferenceConfig;
 }
 
@@ -101,6 +101,7 @@ export const Monitoring = Context.GenericTag<Monitoring>("Monitoring");
 export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   norms: readonly Norm[],
   signatureTexts: ReadonlyMap<string, string>,
+  recordActivityFor: ReadonlySet<string>,
   decisions?: DecisionConfig,
 ) {
   const variables: MonitoringVariables = yield* monitoringEnvironment;
@@ -117,6 +118,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   yield* checkSignatures(norms, signatures);
   const config: MonitoringConfig = {
     signatures,
+    recordActivityFor,
     typeInference: infers ? decisions : undefined,
   };
   return config;
@@ -133,7 +135,7 @@ export function monitoringLayer(
 /**
  * Starts a scoped background fiber. Monitoring replays stored events to
  * rebuild signature state. Only new events can trigger fresh inference or
- * append alerts.
+ * append alerts or further activity.
  */
 const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
@@ -146,11 +148,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
-    createSignatureRunner(
-      name,
-      signature,
-      recordActivityFor?.has(name) ?? false,
-    ),
+    createSignatureRunner(name, signature, recordActivityFor.has(name)),
   );
 
   let cursor: Cursor | undefined;
@@ -161,7 +159,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     const isNew = BigInt(event.cursor) > historyEnd;
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = isNew ? yield* Clock.currentTimeMillis : undefined;
-    const matches = runners.flatMap(
+    const signatureEvents = runners.flatMap(
       (run) => run(observations, timestamp) ?? [],
     );
     if (timestamp === undefined) {
@@ -169,7 +167,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     }
     const delaySeconds = (timestamp - event.timestamp) / 1000;
     yield* Metric.update(monitoringDelay, delaySeconds);
-    yield* retried(store.append(matches));
+    yield* retried(store.append(signatureEvents));
   });
   // A subscription that failed starts again after the last event observed.
   const events = Stream.suspend(() =>

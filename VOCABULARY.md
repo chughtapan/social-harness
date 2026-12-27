@@ -103,6 +103,7 @@ operator sees them, so they are fixed.
 | condition | A requirement that a group’s aggregate reach its threshold | check, trigger |
 | raise | A signature raises an alert when all its conditions come to hold for a group | fire, trigger, emit |
 | alert | An event that records the signature and why its conditions held | alarm, warning, notification |
+| further activity | A new event adds positive net weight while the group still meets all the signature’s conditions | repeated alert, heartbeat |
 
 ## Telemetry
 

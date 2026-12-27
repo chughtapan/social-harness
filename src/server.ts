@@ -149,23 +149,19 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
   const decisions = yield* decisionConfig;
   const signatureNames = new Set(directory.signatures.keys());
   const firewall = yield* firewallConfig(directory.rules, signatureNames);
-  const monitoring = yield* monitoringConfig(
-    norms,
-    directory.signatures,
-    decisions,
-  );
   const recordActivityFor = new Set<string>();
   for (const { signature } of firewall.values()) {
     if (signature !== undefined) {
       recordActivityFor.add(signature);
     }
   }
-  return {
+  const monitoring = yield* monitoringConfig(
     norms,
+    directory.signatures,
+    recordActivityFor,
     decisions,
-    firewall,
-    monitoring: { ...monitoring, recordActivityFor },
-  };
+  );
+  return { norms, decisions, firewall, monitoring };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {

@@ -10,7 +10,7 @@ The [firewall](../reference/firewall.mdx#firewallrule) enforces deployment-speci
 
 ## Alert rules
 
-An alert rule blocks matching messages from Client Agents for `blockHours` after an alert. Each time monitoring records [further activity](./monitoring.md#signatures) for the same group, the firewall MUST restart that interval. When the server restarts, the firewall MUST use the stored alert and activity timestamps.
+An alert rule blocks matching messages from Client Agents for `blockHours` after an alert. Each time monitoring records [further activity](./monitoring.md#signatures) for the same group, the firewall MUST renew the block from that timestamp. When the server restarts, the firewall MUST use the stored alert and activity timestamps.
 
 ## Blocked messages
 

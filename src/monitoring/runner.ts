@@ -1,4 +1,4 @@
-/** @file Tracks a signature’s conditions and reports matches for each group. */
+/** @file Raises alerts and records further activity for each group of a signature. */
 
 import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
@@ -37,7 +37,7 @@ interface MonitoringCondition {
   readonly threshold: number;
 }
 
-const matchFields = {
+const signatureEventFields = {
   ...BaseEvent.fields,
   /** The deployment chooses this name for the signature. */
   signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
@@ -52,7 +52,7 @@ const matchFields = {
 /** Monitoring records when the group first meets every condition. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
 export const MonitoringAlertEvent = Schema.Struct({
-  ...matchFields,
+  ...signatureEventFields,
   type: Schema.Literal("monitoring.alert"),
   /** Reports each value and its threshold at the triggering event. */
   reason: Schema.String,
@@ -68,11 +68,11 @@ export type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
 /** Records further activity while all the signature’s conditions hold. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
 export const MonitoringSignatureActivityEvent = Schema.Struct({
-  ...matchFields,
+  ...signatureEventFields,
   type: Schema.Literal("monitoring.signature-activity"),
 });
 /**
- * For a signature that reports continuing activity, monitoring records each
+ * For a signature that reports further activity, monitoring records each
  * event with positive net weight while the group still meets every threshold.
  *
  * @category Monitoring events
@@ -89,8 +89,9 @@ declare module "../events.js" {
 
 /**
  * Pass all observations from one event together, in append order. The runner
- * checks thresholds at the event time. Supply the current time for new
- * events. Omit it to replay history without reporting matches.
+ * checks thresholds at the event time. A group can raise another alert only
+ * after a condition stops holding. Supply the current time for new events
+ * and omit it during replay.
  */
 export function createSignatureRunner(
   name: MonitoringAlertEvent["signature"],
@@ -141,10 +142,7 @@ export function createSignatureRunner(
     if (timestamp === undefined || !group.isRaised) {
       return undefined;
     }
-    if (wasRaised && (!recordActivity || netWeight <= 0)) {
-      return undefined;
-    }
-    const match = {
+    const fields = {
       signature: name,
       timestamp,
       conversationId,
@@ -153,16 +151,19 @@ export function createSignatureRunner(
       messageType,
       norm,
     };
-    if (wasRaised) {
-      return MonitoringSignatureActivityEvent.make({
-        ...match,
-        type: "monitoring.signature-activity",
+    if (!wasRaised) {
+      return MonitoringAlertEvent.make({
+        ...fields,
+        type: "monitoring.alert",
+        reason: conditions.map((each) => describe(each, observedAt)).join(" "),
       });
     }
-    return MonitoringAlertEvent.make({
-      ...match,
-      type: "monitoring.alert",
-      reason: conditions.map((each) => describe(each, observedAt)).join(" "),
+    if (!recordActivity || netWeight <= 0) {
+      return undefined;
+    }
+    return MonitoringSignatureActivityEvent.make({
+      ...fields,
+      type: "monitoring.signature-activity",
     });
   };
 }
