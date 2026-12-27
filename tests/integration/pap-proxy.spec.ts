@@ -1,9 +1,4 @@
-/**
- * @file A PAP Server connected to a `sharness` process by the reference code
- * of the setup skill: the proxy in shadow mode, and the proxy with the hook
- * in full-enforcement mode. A signed PAP client reaches the PAP Server
- * through the proxy, and each trace reads what `sharness` stored.
- */
+/** @file Tests a PAP Server connected to a `sharness` process by the setup skill's proxy and hook. */
 
 import { Effect, Schedule } from "effect";
 import { expect, it } from "vitest";

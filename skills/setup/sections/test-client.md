@@ -64,21 +64,22 @@ The validator sends only its own messages. To send one you choose, copy
 `test-client.ts` into the folder and install the PAP SDK there:
 
 ```sh
-npm init -y
-npm pkg set type=module
-npm install @datalayer/personal-agent-protocol
+npm init -y && npm pkg set type=module && npm install @datalayer/personal-agent-protocol
 ```
 
 Run the conversation tests first: they give the test agent its User ID at
-the PAP Server. Then send a message. `<domain>` is `organization.domain` in
-`poppy.json`.
+the PAP Server. Then send a message from the folder that holds `.poppy`,
+where the client reads the test agent. `<domain>` is `organization.domain`
+in `poppy.json`.
 
 ```sh
 node test-client.ts <domain> send '{"text": "Hello"}'
 ```
 
-The client prints the conversation's ID and every message the conversation
-then holds, one to a line:
+Once the PAP Server has finished answering, the client prints the
+conversation's ID and every message the conversation then holds, one to a
+line. A message's `role` is `user` for a client message and `company` for a
+reply.
 
 ```text
 conversation cnv_Kcm7biYum6L9BXHzPuKX6Q
@@ -111,4 +112,5 @@ prints the feedback as the reply.
 the same way and sends nothing.
 
 `node test-client.ts <domain> skills` prints each skill the tasks endpoint
-lists, and its text. It prints nothing when the PAP Server lists none.
+lists: a line with its name, then its text. It prints nothing when the PAP
+Server lists none.

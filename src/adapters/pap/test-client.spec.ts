@@ -1,7 +1,4 @@
-/**
- * @file What the test client of the setup skill does at a PAP Server, as the
- * Server Agent and whoever reads its output observe it.
- */
+/** @file Tests what the setup skill's test client sends to a PAP Server and prints. */
 
 import type {
   CompanyAgent,

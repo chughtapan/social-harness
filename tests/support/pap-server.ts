@@ -1,8 +1,4 @@
-/**
- * @file What stands around the reference code of the setup skill in a test's
- * own process: a PAP Server built with the SDK, the proxy in front of it, a
- * stand-in for Social Harness, loopback sockets and Node processes.
- */
+/** @file Builds a PAP Server, a proxy and Node processes for tests of the setup skill's reference code. */
 
 import {
   buildCompany,

@@ -1,8 +1,4 @@
-/**
- * @file `sharness` with only the `pap` adapter, in a test's own process: the
- * adapter's routes on a loopback socket, with the server's conversations on a
- * test database.
- */
+/** @file Serves the `pap` adapter's routes on a loopback socket over a test database. */
 
 import { SqlClient } from "@effect/sql";
 import { ConfigProvider, Effect } from "effect";

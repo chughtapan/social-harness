@@ -1,9 +1,4 @@
-/**
- * @file A Client Agent in a test's own process, built with the PAP SDK: the
- * metadata document and key set it publishes, a client that discovers a PAP
- * Server, starts a Session there and signs each request, and what a test
- * reads from the client's conversations.
- */
+/** @file A Client Agent built with the PAP SDK signs requests to a PAP Server for tests. */
 
 import {
   buildPapReactor,

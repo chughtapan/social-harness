@@ -1,8 +1,4 @@
-/**
- * @file What the proxy of the setup skill does between a PAP client and a
- * PAP server, in shadow mode and when it enforces, as the client, the server
- * and Social Harness observe it.
- */
+/** @file Tests what the setup skill's reference proxy forwards, copies and refuses in each mode. */
 
 import type { ConversationEvent } from "@datalayer/personal-agent-protocol";
 import {
@@ -606,7 +602,7 @@ it("names the environment variable that is not set and stops", () =>
 
     expect(stopped).toEqual(
       Object.keys(SETTINGS).map((name) => ({
-        errors: `Set ${name}. The top of proxy.ts says what it holds.\n`,
+        errors: `Set ${name}.\n`,
         exitCode: 1,
       })),
     );

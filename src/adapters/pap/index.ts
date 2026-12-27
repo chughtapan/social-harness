@@ -920,7 +920,6 @@ const respondToServer = Effect.fnUntraced(function* (
   response.status(answer.status).json(answer.body);
 });
 
-/** Keeps the alias a PAP server gives a conversation. */
 const respondToAlias = Effect.fn("respondToAlias")(function* (
   aliases: ConversationAliases,
   request: ExpressRequest,

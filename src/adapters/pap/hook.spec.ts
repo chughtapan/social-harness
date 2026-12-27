@@ -1,8 +1,4 @@
-/**
- * @file What the hook of the setup skill does in a PAP server behind the
- * proxy in full-enforcement mode, as the client, the server's agent and
- * Social Harness observe it.
- */
+/** @file Tests the reply checks and blocked-message answers of the setup skill's TypeScript hook. */
 
 import type { Reply, Turn } from "@datalayer/personal-agent-protocol/server";
 import { scopedLive as it } from "@effect/vitest";

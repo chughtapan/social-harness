@@ -1,9 +1,4 @@
-"""What the hook of the setup skill does in a PAP Server built on the Python
-PAP SDK, as the Client Agent, the Server Agent and Social Harness observe it.
-The test stands where the proxy does: it names the conversation of each
-message that starts one, and gives the feedback of each message it finds
-blocked, in the headers the proxy uses.
-"""
+"""Tests the reply checks and blocked-message answers of the setup skill's Python hook."""
 
 from __future__ import annotations
 

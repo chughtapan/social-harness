@@ -1,49 +1,6 @@
 /**
- * @file A test Client Agent for a PAP Server, built on the TypeScript PAP
- * SDK, `@datalayer/personal-agent-protocol`. It sends one message, text or
- * structured, and prints what the conversation then holds. The PAP validator
- * sends only its own test messages, so the tests of an enforcement mode use
- * this client for the messages of the owner's norms.
- *
- * This is reference code: use it as it is, or adapt it and keep the
- * behaviour described here.
- *
- * The client is the test agent that the PAP validator creates with `keygen`
- * and keeps in the `.poppy` folder of the working directory. It signs with
- * `private-key.jwk` as the `client_id` in `config.json`, for the User ID the
- * validator keeps there for the PAP Server. Run the validator's `check`
- * against the PAP Server once before this client, so that the User ID
- * exists.
- *
- * Install the SDK from npm and run one of these with Node 24.
- *
- * ```sh
- * node test-client.ts DOMAIN skills
- * node test-client.ts DOMAIN send MESSAGE [CONVERSATION]
- * node test-client.ts DOMAIN read CONVERSATION
- * ```
- *
- * `DOMAIN` is `organization.domain` in the PAP Server's `poppy.json`.
- *
- * `skills` prints each skill the PAP Server's tasks endpoint lists: a line
- * with its name, then its text.
- *
- * `send` sends `MESSAGE` as an agent's message. It is JSON with `text` or
- * with `data`, such as
- * `{"data": {"norm": "booking", "type": "request", "topic": "Roadmap"}}`.
- * `CONVERSATION` is the ID of the conversation the message continues.
- * Without it the message starts a conversation. The client reads the
- * conversation until the PAP Server has finished answering. It then prints
- * the conversation ID and each message the conversation holds as one line of
- * JSON: its `role`, `user` for a client message and `company` for a reply,
- * and its `text` or `data`.
- *
- * `read` prints the conversation `CONVERSATION` as `send` does, and sends
- * nothing.
- *
- * When the PAP Server refuses a request, the client prints the HTTP status
- * and the error code, and exits with status 1. The PAP SDK gives a client no
- * `error_description`.
+ * @file Sends a message, reads a conversation or lists skills at a PAP
+ * Server, as the PAP validator's test agent.
  */
 
 import {
@@ -71,7 +28,6 @@ const USAGE = [
   "Usage: node test-client.ts DOMAIN skills",
   "       node test-client.ts DOMAIN send MESSAGE [CONVERSATION]",
   "       node test-client.ts DOMAIN read CONVERSATION",
-  "The top of test-client.ts says what each prints.",
 ];
 
 /** Where the test agent is kept, and how the client reaches the network. */
@@ -91,7 +47,6 @@ export interface Output {
   readonly status: 0 | 1;
 }
 
-/** One run of a command: who runs it, at which PAP Server, and with which arguments. */
 interface Asked {
   readonly agent: TestAgent;
   /** The PAP Server's `organization.domain`. */
@@ -101,7 +56,6 @@ interface Asked {
   readonly options: ClientOptions;
 }
 
-/** The commands, by the name the command line gives each. */
 const COMMANDS: Readonly<Record<string, (asked: Asked) => Promise<Output>>> = {
   skills,
   send,
@@ -130,7 +84,6 @@ function failed(lines: readonly string[]): Output {
   return { lines, status: 1 };
 }
 
-/** One line that says why a request was refused, or why none was sent. */
 function refusal(error: unknown): string {
   if (!(error instanceof PersonalAgentProtocolError)) {
     return error instanceof Error ? error.message : String(error);
@@ -174,7 +127,6 @@ function testAgent(folder: string): TestAgent | string {
   return { clientId, userIds, signer };
 }
 
-/** The JSON object the file at `path` holds, or nothing when it holds none. */
 function jsonIn(path: string): JsonObject | undefined {
   const value = existsSync(path)
     ? parsed(readFileSync(path, "utf8"))
@@ -182,7 +134,6 @@ function jsonIn(path: string): JsonObject | undefined {
   return isObject(value) ? value : undefined;
 }
 
-/** The value `text` holds as JSON, or nothing when it is not JSON. */
 function parsed(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -258,7 +209,6 @@ async function connectToConversations(asked: Asked) {
     : { ...connected, endpoint };
 }
 
-/** Prints each skill the tasks endpoint of the PAP Server lists: its name, then its text. */
 async function skills(asked: Asked): Promise<Output> {
   const connected = await connect(asked);
   if (typeof connected === "string") {
@@ -274,11 +224,6 @@ async function skills(asked: Asked): Promise<Output> {
   return { lines, status: 0 };
 }
 
-/**
- * Sends the message `rest` names, in the conversation it names or in a new
- * one, and prints the conversation once the PAP Server has finished
- * answering.
- */
 async function send(asked: Asked): Promise<Output> {
   const [text, conversationId] = asked.rest;
   const content = contentOf(parsed(text ?? ""));
@@ -300,7 +245,6 @@ async function send(asked: Asked): Promise<Output> {
   return await printed(connected, sent.conversation_id);
 }
 
-/** Prints the conversation `asked.rest` names, and sends no message. */
 async function read(asked: Asked): Promise<Output> {
   const [conversationId] = asked.rest;
   if (conversationId === undefined) {
@@ -339,7 +283,6 @@ async function printed(
 /** What a message says: text, or the fields of a structured message. */
 type Content = { readonly text: string } | { readonly data: JsonObject };
 
-/** The content `value` holds, or nothing when it holds neither kind or both. */
 function contentOf(value: unknown): Content | undefined {
   if (!isObject(value) || Object.keys(value).length !== 1) {
     return undefined;
@@ -351,7 +294,6 @@ function contentOf(value: unknown): Content | undefined {
   return isObject(data) ? { data } : undefined;
 }
 
-/** Runs the command the command line names and prints its output. */
 async function main() {
   const output = await run(process.argv.slice(2), { folder: ".poppy" });
   const print = output.status === 0 ? console.log : console.error;

@@ -1,7 +1,4 @@
-/**
- * @file What the PAP Server of the setup skill does for a Client Agent, as a
- * signed PAP client observes it.
- */
+/** @file Tests the setup skill's reference PAP Server through a signed PAP client. */
 
 import type { CompanyAgent } from "@datalayer/personal-agent-protocol/server";
 import { NodeContext } from "@effect/platform-node";
@@ -132,7 +129,7 @@ it("names the environment variable that is not set and stops", () =>
 
     expect(stopped).toEqual(
       Object.keys(SETTINGS).map((name) => ({
-        errors: `Set ${name}. The top of pap-server.ts says what it holds.\n`,
+        errors: `Set ${name}.\n`,
         exitCode: 1,
       })),
     );

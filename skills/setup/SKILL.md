@@ -101,9 +101,8 @@ When nothing serves the Server Agent yet:
   [Host a Server Agent](sections/host.md) in place of steps 3 to 5, then
   report.
 - **In shadow mode**, or when the owner wants a PAP Server of their own,
-  start one as the header of [`pap-server.ts`](references/pap-server.ts)
-  says and save its responses as in step 1. Then continue as for a PAP
-  Server that exists.
+  start one as [Start a PAP Server](sections/pap-server.md) says and save
+  its responses as in step 1. Then continue as for a PAP Server that exists.
 
 Tell the owner in a few lines what you found, the mode you propose, what
 you will add, and what the tests do, from the top of step 5. Say that
@@ -125,11 +124,12 @@ Before you connect, write the undo steps and run PAP's conversation tests as
 [Test client](sections/test-client.md) says. Step 5 compares against their
 results.
 
-**Proxy.** Every mode puts a proxy like
-[`proxy.ts`](references/proxy.ts) in front of the PAP Server. It is
-reference code. Adapt it to the owner's setup: run it as it is, port it to
-their language, or build its behaviour into the reverse proxy they already
-run. Whatever you build keeps what the header promises for its mode.
+**Proxy.** Every mode puts a proxy in front of the PAP Server.
+[Proxy](sections/proxy.md) says what it does in each mode and how to run
+[`proxy.ts`](references/proxy.ts), the reference code. Adapt it to the
+owner's setup: run it as it is, port it to their language, or build its
+behaviour into the reverse proxy they already run. Whatever you build keeps
+what that page says for its mode.
 [A meeting request in shadow mode](sections/calls-example.md) shows the two
 requests it sends `sharness` for one exchange. Set the mode in `PROXY_MODE`,
 and run one proxy process.
@@ -153,11 +153,11 @@ and run one proxy process.
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
 
-**Hook.** Full enforcement also adds the hook to the PAP Server, as its
-header says: [`hook.ts`](references/hook.ts) for the TypeScript PAP SDK,
-[`hook.py`](references/hook.py) for the Python one. It is two wraps, around
-the service and around the agent. Without an SDK to wrap, build the
-behaviour the header describes into the PAP Server.
+**Hook.** Full enforcement also adds the hook to the PAP Server, as
+[Hook](sections/hook.md) says: [`hook.ts`](references/hook.ts) for the
+TypeScript PAP SDK, [`hook.py`](references/hook.py) for the Python one. It
+is two wraps, around the service and around the agent. Without an SDK to
+wrap, build the behaviour that page describes into the PAP Server.
 
 Set the proxy to `full-enforcement` first, then deploy the hooked PAP
 Server. Between the two, a blocked client message still reaches the Server
@@ -267,5 +267,5 @@ Test data:   <what the tests left: messages in the events, the test agent>
 To undo:     <the steps that undo the change>
 ```
 
-The headers of `proxy.ts` and of the hook say what each mode leaves out, for
-`Not checked`.
+[Proxy](sections/proxy.md) and [Hook](sections/hook.md) say what each mode
+leaves out, for `Not checked`.
