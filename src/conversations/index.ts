@@ -409,7 +409,7 @@ const readPage = Effect.fn("readPage")(function* (
     }
     if (!page.hasMore) {
       // Advance past hidden events too, so the next read skips them.
-      const isPast = BigInt(page.cursor) > BigInt(last);
+      const isPast = store.cursorOrder(page.cursor, last) > 0;
       return { entries, cursor: isPast ? page.cursor : last, hasMore: false };
     }
     next = page.cursor;

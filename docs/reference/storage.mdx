@@ -6,9 +6,23 @@ title: Storage
 
 ### Cursor
 
-> **Cursor** = `string` & `Brand`&lt;`"Cursor"`&gt;
+> **Cursor**&lt;`E` = [`BaseEvent`](/reference/events#baseevent)&gt; = `string` & \{ `[stream]`: `Types.Invariant`&lt;`E`&gt;; \}
 
-The place of an event in the list. A read continues after it.
+An opaque place in an ordered stream of events of type E. A read starts
+after its cursor. Following returned cursors with the same filter preserves
+order without skipping or repeating events.
+
+#### Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-e"></a> `E` | [`BaseEvent`](/reference/events#baseevent) |
+
+#### Type Declaration
+
+| Name | Type |
+| ------ | ------ |
+| `[stream]` | `Types.Invariant`&lt;`E`&gt; |
 
 ***
 
@@ -18,14 +32,14 @@ The place of an event in the list. A read continues after it.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-cursor"></a> `cursor` | [`Cursor`](/reference/storage#cursor) | - |
-| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages#message); `client`: [`AgentCard`](/reference/identity#agentcard); `cursor`: [`Cursor`](/reference/storage#cursor); \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
+| <a id="property-cursor"></a> `cursor` | `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
+| <a id="property-messageevent"></a> `messageEvent?` | \{ `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; `type`: `"conversation.message-received"`; `message`: [`Message`](/reference/messages#message); `client`: [`AgentCard`](/reference/identity#agentcard); `cursor`: `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \}; \} | The store matches the event’s `msgId` to the latest earlier message event with that ID in the same conversation. It omits `messageEvent` if the event has no `msgId` or no match. |
 | `messageEvent.conversationId` | [`ConversationId`](/reference/events#conversationid) | - |
 | `messageEvent.timestamp` | `number` | - |
 | `messageEvent.type` | `"conversation.message-received"` | - |
 | `messageEvent.message` | [`Message`](/reference/messages#message) | - |
 | `messageEvent.client` | [`AgentCard`](/reference/identity#agentcard) | - |
-| `messageEvent.cursor` | [`Cursor`](/reference/storage#cursor) | - |
+| `messageEvent.cursor` | `string` & \{ `[stream]`: `Invariant`&lt;\{ `type`: `string`; `conversationId`: [`ConversationId`](/reference/events#conversationid); `timestamp`: `number`; \}&gt;; \} | - |
 
 ***
 
@@ -37,15 +51,17 @@ Readers see events of all types in commit order.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The cursor of the last event, or "0" in an empty store. |
+| <a id="property-cursororder"></a> `cursorOrder` | `Order.Order`&lt;[`Cursor`](/reference/storage#cursor)&gt; | Orders cursors by commit order. |
+| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The end of the store, including events hidden from participants. |
 
 #### Methods
 
 ##### append()
 
-> `readonly` **append**(`events`: readonly [`BaseEvent`](/reference/events#baseevent)[]): `Effect.Effect`&lt;`void`, `SqlError.SqlError`&gt;
+> `readonly` **append**(`events`: readonly [`BaseEvent`](/reference/events#baseevent)[]): `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor) \| `undefined`, `SqlError.SqlError`&gt;
 
-Saves all the events, in order, or none of them.
+Saves all events in order or none. Returns the cursor of the last
+inserted event, or undefined for an empty batch.
 
 ###### Parameters
 
@@ -55,13 +71,13 @@ Saves all the events, in order, or none of them.
 
 ###### Returns
 
-`Effect.Effect`&lt;`void`, `SqlError.SqlError`&gt;
+`Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor) \| `undefined`, `SqlError.SqlError`&gt;
 
-##### readPage()
+##### readEvent()
 
-> `readonly` **readPage**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt;): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
+> `readonly` **readEvent**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt;(`params`: \{ `filter`: [`EventFilter`](/reference/storage#eventfilter)&lt;`T`&gt;; `cursor`: [`Cursor`](/reference/storage#cursor); \}): `Effect.Effect`&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt; \| `undefined`, [`StoreReadError`](/reference/storage#storereaderror)&gt;
 
-Returns a page of the matching events after the cursor.
+Returns the matching event at this cursor, or undefined if none matches.
 
 ###### Type Parameters
 
@@ -73,7 +89,31 @@ Returns a page of the matching events after the cursor.
 
 | Parameter | Type |
 | ------ | ------ |
-| `params` | [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt; |
+| `params` | \{ `filter`: [`EventFilter`](/reference/storage#eventfilter)&lt;`T`&gt;; `cursor`: [`Cursor`](/reference/storage#cursor); \} |
+| `params.filter` | [`EventFilter`](/reference/storage#eventfilter)&lt;`T`&gt; |
+| `params.cursor` | [`Cursor`](/reference/storage#cursor) |
+
+###### Returns
+
+`Effect.Effect`&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt; \| `undefined`, [`StoreReadError`](/reference/storage#storereaderror)&gt;
+
+##### readPage()
+
+> `readonly` **readPage**&lt;`T` *extends* keyof [`EventTypes`](/reference/events#eventtypes)&gt;(`params`: [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt; & \{ `through?`: [`Cursor`](/reference/storage#cursor); \}): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`StoredEvent`](/reference/storage#storedevent)&lt;`T`&gt;&gt;, [`StoreReadError`](/reference/storage#storereaderror)&gt;
+
+Returns matches after the cursor, up to and including `through` when supplied.
+
+###### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-1"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `params` | [`StoreReadParams`](/reference/storage#storereadparams)&lt;`T`&gt; & \{ `through?`: [`Cursor`](/reference/storage#cursor); \} |
 
 ###### Returns
 
@@ -89,7 +129,7 @@ Streams matches after the cursor, then waits for this store to append more event
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-1"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
+| <a id="type-parameter-t-2"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ###### Parameters
 
@@ -119,7 +159,7 @@ An event with the cursor that resumes after it.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-2"></a> `T` |
+| <a id="type-parameter-t-3"></a> `T` |
 
 #### Type Declaration
 
@@ -139,28 +179,29 @@ The store uses each event’s schema from the event registry to decode it.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-3"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
+| <a id="type-parameter-t-4"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ***
 
 ### Page
 
-A conversation read can advance the cursor past hidden events even when
-the page is empty.
+Matching events in order. The page ends at its last entry or retains
+the starting cursor if no events match.
 
 #### Type Parameters
 
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-t-4"></a> `T` |
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-t-5"></a> `T` | - |
+| <a id="type-parameter-e-1"></a> `E` | [`BaseEvent`](/reference/events#baseevent) |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-entries"></a> `entries` | readonly `T`[] | - |
-| <a id="property-cursor-1"></a> `cursor` | [`Cursor`](/reference/storage#cursor) | Pass to the next read to continue after these entries. |
-| <a id="property-hasmore"></a> `hasMore` | `boolean` | - |
+| <a id="property-cursor-1"></a> `cursor` | [`Cursor`](/reference/storage#cursor)&lt;`E`&gt; | The place from which the next read resumes. |
+| <a id="property-hasmore"></a> `hasMore` | `boolean` | Whether another matching event is available after this page. |
 
 ***
 
@@ -175,7 +216,7 @@ An empty filter matches nothing.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-5"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
+| <a id="type-parameter-t-6"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 ***
 
@@ -185,11 +226,11 @@ An empty filter matches nothing.
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-t-6"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
+| <a id="type-parameter-t-7"></a> `T` *extends* keyof [`EventTypes`](/reference/events#eventtypes) |
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-filter"></a> `filter` | [`EventFilter`](/reference/storage#eventfilter)&lt;`T`&gt; | - |
-| <a id="property-cursor-2"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Returns only events after this cursor. Omit to start at the beginning. |
+| <a id="property-cursor-2"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Only events after this cursor match. Omission starts at the beginning. |

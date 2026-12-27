@@ -539,7 +539,9 @@ function requireVisibleCursor(
 ) {
   return Effect.gen(function* () {
     const conversations = yield* Conversations;
-    const precedingCursor = Cursor.make(String(BigInt(cursor) - 1n));
+    const precedingCursor = Schema.decodeSync(Cursor)(
+      String(BigInt(cursor) - 1n),
+    );
     const page = yield* conversations.readEvents(client, {
       conversationId,
       cursor: precedingCursor,
