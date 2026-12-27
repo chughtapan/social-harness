@@ -1,4 +1,4 @@
-/** @file Raises an alert when a group starts meeting all the signature’s conditions. */
+/** @file Tracks a signature’s conditions and reports matches for each group. */
 
 import { type Array as Arr, Number as Num, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
@@ -37,14 +37,8 @@ interface MonitoringCondition {
   readonly threshold: number;
 }
 
-/**
- * Monitoring records the triggering event’s conversation and the time it
- * raises the alert.
- */
-// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
-export const MonitoringAlertEvent = Schema.Struct({
+const matchFields = {
   ...BaseEvent.fields,
-  type: Schema.Literal("monitoring.alert"),
   /** The deployment chooses this name for the signature. */
   signature: Schema.NonEmptyTrimmedString.pipe(Schema.brand("SignatureName")),
   /** Only message events supply a message ID. */
@@ -53,6 +47,13 @@ export const MonitoringAlertEvent = Schema.Struct({
   client: Schema.optional(AgentCard),
   messageType: Schema.optional(MessageTypeRef),
   norm: Schema.optional(MessageTypeRef.fields.norm),
+};
+
+/** Monitoring records when the group first meets every condition. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
+export const MonitoringAlertEvent = Schema.Struct({
+  ...matchFields,
+  type: Schema.Literal("monitoring.alert"),
   /** Reports each value and its threshold at the triggering event. */
   reason: Schema.String,
 });
@@ -64,28 +65,45 @@ export const MonitoringAlertEvent = Schema.Struct({
  */
 export type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
 
+/** Records further activity while all the signature’s conditions hold. */
+// eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
+export const MonitoringSignatureActivityEvent = Schema.Struct({
+  ...matchFields,
+  type: Schema.Literal("monitoring.signature-activity"),
+});
+/**
+ * For a signature that reports continuing activity, monitoring records each
+ * event with positive net weight while the group still meets every threshold.
+ *
+ * @category Monitoring events
+ */
+export type MonitoringSignatureActivityEvent =
+  typeof MonitoringSignatureActivityEvent.Type;
+
 declare module "../events.js" {
   interface EventTypes {
     readonly "monitoring.alert": MonitoringAlertEvent;
+    readonly "monitoring.signature-activity": MonitoringSignatureActivityEvent;
   }
 }
 
 /**
  * Pass all observations from one event together, in append order. The runner
- * checks thresholds at the event time and timestamps the alert with the
+ * checks thresholds at the event time and timestamps matches with the
  * supplied current time. A group can raise another alert only after a
  * condition stops holding.
  */
 export function createSignatureRunner(
   name: MonitoringAlertEvent["signature"],
   signature: MonitoringSignature,
+  recordActivity: boolean,
 ) {
   const { weights, messageType, norm, isPerClient } = signature;
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
     timestamp: MonitoringAlertEvent["timestamp"],
-  ): MonitoringAlertEvent | undefined => {
+  ): MonitoringAlertEvent | MonitoringSignatureActivityEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
     );
@@ -108,22 +126,23 @@ export function createSignatureRunner(
           aggregate.valueAt(observedAt) >= threshold,
       );
     const wasRaised = group.isRaised && holds();
+    let netWeight = 0;
     for (const { feature } of read) {
       const point = {
         client,
         timestamp: observedAt,
         weight: weights[feature] ?? 0,
       };
+      netWeight += point.weight;
       conditions.forEach(({ aggregate }) => {
         aggregate.add(point);
       });
     }
     group.isRaised = holds();
-    if (!group.isRaised || wasRaised) {
+    if (!group.isRaised || (wasRaised && (!recordActivity || netWeight <= 0))) {
       return undefined;
     }
-    return MonitoringAlertEvent.make({
-      type: "monitoring.alert",
+    const match = {
       signature: name,
       timestamp,
       conversationId,
@@ -131,6 +150,16 @@ export function createSignatureRunner(
       client: isPerClient ? first.client : undefined,
       messageType,
       norm,
+    };
+    if (wasRaised) {
+      return MonitoringSignatureActivityEvent.make({
+        ...match,
+        type: "monitoring.signature-activity",
+      });
+    }
+    return MonitoringAlertEvent.make({
+      ...match,
+      type: "monitoring.alert",
       reason: conditions.map((each) => describe(each, observedAt)).join(" "),
     });
   };

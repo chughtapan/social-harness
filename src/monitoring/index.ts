@@ -21,7 +21,11 @@ import type { DecisionConfig } from "../decision-provider.js";
 import { findMessageType, type Norm } from "../norms/index.js";
 import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
 import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
-import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
+import {
+  createSignatureRunner,
+  MonitoringAlertEvent,
+  MonitoringSignatureActivityEvent,
+} from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
 import {
   MonitoringTypeInferenceRunEvent,
@@ -65,6 +69,9 @@ const decodeSignatures = Schema.decodeUnknown(
 /** The schemas of the monitoring events. */
 export const monitoringEventSchemas = {
   "monitoring.alert": Schema.typeSchema(MonitoringAlertEvent),
+  "monitoring.signature-activity": Schema.typeSchema(
+    MonitoringSignatureActivityEvent,
+  ),
   "monitoring.type-inference-run": Schema.typeSchema(
     MonitoringTypeInferenceRunEvent,
   ),
@@ -73,6 +80,8 @@ export const monitoringEventSchemas = {
 /** Monitoring shares one inference configuration across all signatures. */
 export interface MonitoringConfig {
   readonly signatures: SignatureConfig;
+  /** These signatures also report activity while their conditions hold. */
+  readonly recordActivityFor?: ReadonlySet<string>;
   readonly typeInference?: TypeInferenceConfig;
 }
 
@@ -128,7 +137,7 @@ export function monitoringLayer(
  */
 const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
-  { signatures, typeInference }: MonitoringConfig,
+  { signatures, typeInference, recordActivityFor }: MonitoringConfig,
 ) {
   if (Records.isEmptyRecord(signatures)) {
     return Monitoring.of({ join: Effect.never });
@@ -137,7 +146,11 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   const historyEnd = BigInt(yield* retried(store.lastCursor));
   const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
-    createSignatureRunner(name, signature),
+    createSignatureRunner(
+      name,
+      signature,
+      recordActivityFor?.has(name) ?? false,
+    ),
   );
 
   let cursor: Cursor | undefined;
@@ -148,15 +161,15 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     const isNew = BigInt(event.cursor) > historyEnd;
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
-    const alerts = runners.flatMap(
-      (alertAt) => alertAt(observations, timestamp) ?? [],
+    const matches = runners.flatMap(
+      (run) => run(observations, timestamp) ?? [],
     );
     if (!isNew) {
       return;
     }
     const delaySeconds = (timestamp - event.timestamp) / 1000;
     yield* Metric.update(monitoringDelay, delaySeconds);
-    yield* retried(store.append(alerts));
+    yield* retried(store.append(matches));
   });
   // A subscription that failed starts again after the last event observed.
   const events = Stream.suspend(() =>

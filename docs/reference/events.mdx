@@ -229,10 +229,10 @@ The Client Agent of the conversation.
 `   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
 `   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`msgId`](#monitoringalertevent-msgid)`?: (`[`MsgId`](/reference/messages#msgid)`) | undefined;`
-`   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
-`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
 `  readonly norm?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
 `   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
+`   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
+`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
 `}`
 </pre>
 
@@ -263,6 +263,14 @@ Only message events supply a message ID.
 
 </div>
 
+<div className="reference-member" id="monitoringalertevent-reason">
+
+`reason`
+
+Reports each value and its threshold at the triggering event.
+
+</div>
+
 <div className="reference-member" id="monitoringalertevent-signature">
 
 `signature`
@@ -271,11 +279,53 @@ The deployment chooses this name for the signature.
 
 </div>
 
-<div className="reference-member" id="monitoringalertevent-reason">
+### `MonitoringSignatureActivityEvent`
 
-`reason`
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringSignatureActivityEvent</span>` {`
+`  readonly type: "monitoring.signature-activity";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#monitoringsignatureactivityevent-timestamp)`: number;`
+`   readonly  `[`client`](#monitoringsignatureactivityevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
+`   readonly  `[`msgId`](#monitoringsignatureactivityevent-msgid)`?: (`[`MsgId`](/reference/messages#msgid)`) | undefined;`
+`  readonly norm?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
+`   readonly  `[`signature`](#monitoringsignatureactivityevent-signature)`: string & Brand<"SignatureName">;`
+`   readonly messageType?:  `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`}`
+</pre>
 
-Reports each value and its threshold at the triggering event.
+For a signature that reports continuing activity, monitoring records each
+event with positive net weight while the group still meets every threshold.
+
+<div className="reference-member" id="monitoringsignatureactivityevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="monitoringsignatureactivityevent-client">
+
+`client`
+
+Only per-client signatures identify a Client Agent.
+
+</div>
+
+<div className="reference-member" id="monitoringsignatureactivityevent-msgid">
+
+`msgId`
+
+Only message events supply a message ID.
+
+</div>
+
+<div className="reference-member" id="monitoringsignatureactivityevent-signature">
+
+`signature`
+
+The deployment chooses this name for the signature.
 
 </div>
 

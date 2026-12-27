@@ -176,9 +176,14 @@ class ClientMessageLimit
   }
 }
 
+const ALERT_EVENTS = {
+  "monitoring.alert": {},
+  "monitoring.signature-activity": {},
+};
+
 /**
- * An alert rule blocks Client Agents’ messages for `blockHours` after its
- * signature raises an alert.
+ * An alert rule blocks matching messages from Client Agents for `blockHours`.
+ * Each new activity event from the signature restarts the interval.
  *
  * @category Rule types
  */
@@ -187,13 +192,13 @@ class AlertRule extends Schema.Class<AlertRule>("AlertRule")({
   signature: Schema.NonEmptyTrimmedString,
   blockHours: Schema.Positive,
 }) {
-  /** Whether an alert raised at this time blocks the message. */
-  blocks(message: ParsedMessage, raisedAt?: number) {
+  /** A message at the end of the interval can pass. */
+  blocks(message: ParsedMessage, matchedAt?: number) {
     const blockFor = Duration.toMillis(Duration.hours(this.blockHours));
     return (
       message.header.sender === "client" &&
-      raisedAt !== undefined &&
-      message.timestamp - raisedAt < blockFor
+      matchedAt !== undefined &&
+      message.timestamp - matchedAt < blockFor
     );
   }
 }
@@ -210,21 +215,21 @@ class ClientAlert
   implements FirewallRuleType
 {
   createRule() {
-    const raisedAt = new Map<string, number>();
+    const lastMatch = new Map<string, number>();
     const rule: FirewallRule = {
       check: (message, { client }) =>
         Effect.sync(() => {
-          const alertAt = raisedAt.get(clientKey(client));
-          return this.blocks(message, alertAt) ? NOT_ACCEPTED_NOW : ALLOWED;
+          const matchedAt = lastMatch.get(clientKey(client));
+          return this.blocks(message, matchedAt) ? NOT_ACCEPTED_NOW : ALLOWED;
         }),
     };
-    const record = (alert: StoredEvent<"monitoring.alert">) => {
-      if (alert.signature === this.signature && alert.client !== undefined) {
-        raisedAt.set(clientKey(alert.client), alert.timestamp);
+    const record = (event: StoredEvent<keyof typeof ALERT_EVENTS>) => {
+      if (event.signature === this.signature && event.client !== undefined) {
+        lastMatch.set(clientKey(event.client), event.timestamp);
       }
     };
     return Effect.gen(function* () {
-      yield* subscribe({ "monitoring.alert": {} }, record);
+      yield* subscribe(ALERT_EVENTS, record);
       return rule;
     });
   }
@@ -246,22 +251,22 @@ class MessageTypeAlert
 {
   createRule() {
     const newFor = Duration.toMillis(Duration.hours(this.newClientHours));
-    const raisedAt = new Map<string, number>();
+    const lastMatch = new Map<string, number>();
     const startedAt = new Map<string, number>();
     const rule: FirewallRule = {
       check: (message, { client }) =>
         Effect.sync(() => {
           const { norm, messageType } = message.header;
-          const alertAt = raisedAt.get(`${norm.name}.${messageType.name}`);
+          const matchedAt = lastMatch.get(`${norm.name}.${messageType.name}`);
           const now = message.timestamp;
           const firstAt = startedAt.get(clientKey(client)) ?? now;
           const isNew = now - firstAt < newFor;
-          return isNew && this.blocks(message, alertAt)
+          return isNew && this.blocks(message, matchedAt)
             ? NOT_ACCEPTED_NOW
             : ALLOWED;
         }),
     };
-    const events = { "monitoring.alert": {}, "conversation.started": {} };
+    const events = { ...ALERT_EVENTS, "conversation.started": {} };
     const record = (event: StoredEvent<keyof typeof events>) => {
       if (event.type === "conversation.started") {
         const client = clientKey(event.client);
@@ -272,7 +277,7 @@ class MessageTypeAlert
       const isAbout = client === undefined && messageType !== undefined;
       if (signature === this.signature && isAbout) {
         const type = `${messageType.norm}.${messageType.type}`;
-        raisedAt.set(type, event.timestamp);
+        lastMatch.set(type, event.timestamp);
       }
     };
     return Effect.gen(function* () {
@@ -297,6 +302,8 @@ const byPriority = Order.mapInput(
 
 /** A rule file’s `type` names a rule type, and its other fields configure the rule. */
 interface FirewallRuleType {
+  /** Omit when the rule does not read signature matches. */
+  readonly signature?: string;
   /** The rule may read the event store until the scope closes. */
   createRule(): Effect.Effect<FirewallRule, unknown, EventStore | Scope.Scope>;
 }

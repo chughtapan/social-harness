@@ -8,6 +8,10 @@ read_when:
 
 The [firewall](../reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies.
 
+## Alert rules
+
+An alert rule blocks matching messages from Client Agents for `blockHours` after an alert. Each time monitoring records [further activity](./monitoring.md#signatures) for the same group, the firewall MUST restart that interval. After a restart, the firewall MUST use the original timestamps.
+
 ## Blocked messages
 
 If the firewall blocks a message from the Client Agent, Social Harness starts a conversation if needed and replies on the Server Agent’s behalf with the blocking rule’s feedback. The firewall uses `say` for this reply even if the server has not configured the `message` norm. The Server Agent never receives the blocked message, so cannot be influenced by it.

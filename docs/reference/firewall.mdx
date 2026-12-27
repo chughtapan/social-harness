@@ -123,8 +123,8 @@ across all its conversations.
 `}`
 </pre>
 
-An alert rule blocks Client Agents’ messages for `blockHours` after its
-signature raises an alert.
+An alert rule blocks matching messages from Client Agents for `blockHours`.
+Each new activity event from the signature restarts the interval.
 
 <div className="reference-member" id="alertrule-signature">
 

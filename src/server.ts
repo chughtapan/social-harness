@@ -154,7 +154,18 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
     directory.signatures,
     decisions,
   );
-  return { norms, decisions, firewall, monitoring };
+  const recordActivityFor = new Set<string>();
+  for (const { signature } of firewall.values()) {
+    if (signature !== undefined) {
+      recordActivityFor.add(signature);
+    }
+  }
+  return {
+    norms,
+    decisions,
+    firewall,
+    monitoring: { ...monitoring, recordActivityFor },
+  };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {

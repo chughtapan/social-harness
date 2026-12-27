@@ -18,6 +18,8 @@ A deployment MAY configure monitoring to infer the message types of a `say` from
 
 Each deployment decides which [signatures](../reference/monitoring/signatures.mdx) monitoring runs.
 
+A signature MUST raise one alert when a group meets all its conditions. It can raise another for that group only after a condition stops holding. If a firewall rule uses the signature, monitoring MUST record [further activity](../reference/events.mdx#monitoringsignatureactivityevent) while the conditions hold. Only new events whose observations have positive net weight for the group count as further activity.
+
 ## Alerts
 
 Monitoring MUST append one [`MonitoringAlertEvent`](../reference/events.mdx#monitoringalertevent) for each alert a signature raises. The alert includes:
