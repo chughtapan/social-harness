@@ -1,6 +1,7 @@
 /**
- * @file What the shadow proxy of the setup skill does between a PAP client
- * and a PAP server, as the client, the server and Social Harness observe it.
+ * @file What the proxy of the setup skill does between a PAP client and a
+ * PAP server, in shadow mode and with enforcement, as the client, the server
+ * and Social Harness observe it.
  */
 
 import type { ConversationEvent } from "@datalayer/personal-agent-protocol";
@@ -10,15 +11,19 @@ import {
 } from "@datalayer/personal-agent-protocol/server";
 import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Schema } from "effect";
+import { Effect, FastCheck as fc, Fiber, Schema } from "effect";
 import { expect } from "vitest";
-import type { Send } from "../../../skills/setup/references/proxy.js";
+import {
+  type Send,
+  sessionVerifier,
+} from "../../../skills/setup/references/proxy.js";
 import {
   CLIENT_ID,
   CLIENT_USER,
   clientAgent,
   eventsOf,
   eventually,
+  texts,
 } from "../../../tests/support/pap-client.js";
 import {
   API_KEY,
@@ -60,6 +65,20 @@ const ECHO = {
 };
 
 const JsonObject = Schema.Record({ key: Schema.String, value: Schema.Unknown });
+
+/** The text of a message that `checking` blocks. */
+const BLOCKED = "bad";
+
+/** The feedback `checking` gives for a blocked message. */
+const FEEDBACK = ["Name a day.", "Then ask again."];
+
+/** A body Social Harness receives from the proxy. */
+const SentCopy = Schema.Struct({
+  conversationId: Schema.String,
+  id: Schema.String,
+  sender: Schema.Union(Schema.String, JsonObject),
+  message: Schema.Struct({ text: Schema.optional(Schema.String) }),
+});
 
 const words = fc.string({ minLength: 1, maxLength: 20 });
 const content = fc.oneof(
@@ -333,6 +352,120 @@ it("gives the client the server's own tasks response and logs one line when Soci
     ]);
   }));
 
+it("with enforcement, holds a client message until Social Harness allows it, then forwards it as the client sent it, and sends the messages of one conversation under one ID with the sender its Session names", () =>
+  Effect.gen(function* () {
+    const copies: Copy[] = [];
+    const allowed = yield* Effect.makeLatch();
+    const { chat, client, server } = yield* world(
+      AGENT_ID,
+      checking(copies, allowed),
+      { enforcement: true },
+    );
+    const starting = yield* Effect.fork(
+      chat.start({ text: "one" }, { requestId: "req_one", wait: 0 }),
+    );
+    yield* eventually(() => {
+      expect(copies).toHaveLength(1);
+    });
+    expect(posted(server)).toEqual([]);
+    yield* allowed.open;
+    const started = yield* Fiber.join(starting);
+    const id = started.conversation_id;
+    const page = yield* chat.send(id, { text: "two" }, { wait: 0 });
+
+    const sender = { ...CLIENT, agent_id: AGENT_ID };
+    yield* eventually(() => {
+      expect(copies).toMatchObject([
+        { id: "req_one", sender, message: { text: "one" } },
+        { sender: "server", message: { text: "re: one" } },
+        { sender, message: { text: "two" } },
+        { sender: "server", message: { text: "re: two" } },
+      ]);
+    });
+    expect(new Set(copies.map((copy) => copy.conversationId)).size).toBe(1);
+    expect(texts(eventsOf(page))).toContain("re: two");
+    expect(server.requests).toEqual(client.requests.map(asForwarded));
+    expect(client.responses).toEqual(server.responses);
+  }));
+
+it("with enforcement, keeps a blocked message from the server and answers the client with 422 and the feedback, for a first message, for the same request sent again and for a later message", () =>
+  Effect.gen(function* () {
+    const copies: Copy[] = [];
+    const { chat, client, server } = yield* world(AGENT_ID, checking(copies), {
+      enforcement: true,
+    });
+    const blocked = {
+      status: 422,
+      body: {
+        error: "org.social-harness/blocked",
+        error_description: FEEDBACK.join("\n"),
+      },
+    };
+    yield* Effect.flip(chat.start({ text: BLOCKED }, { requestId: "req_bad" }));
+    expect(answered(client)).toEqual(blocked);
+    yield* Effect.flip(chat.start({ text: BLOCKED }, { requestId: "req_bad" }));
+    expect(answered(client)).toEqual(blocked);
+    expect(copies).toHaveLength(1);
+
+    const started = yield* chat.start({ text: "one" }, { wait: 0 });
+    yield* Effect.flip(chat.send(started.conversation_id, { text: BLOCKED }));
+    expect(answered(client)).toEqual(blocked);
+    const page = yield* chat.read(started.conversation_id);
+    expect(texts(page.events)).toEqual(["one", "re: one"]);
+    expect(posted(server)).toHaveLength(1);
+  }));
+
+it("with enforcement, answers 400 with invalid_session to a message whose Session JWT was signed for another request, and sends it to neither Social Harness nor the server", () =>
+  Effect.gen(function* () {
+    const copies: Copy[] = [];
+    const { chat, client, proxy, server } = yield* world(
+      AGENT_ID,
+      checking(copies),
+      { enforcement: true },
+    );
+    const started = yield* chat.start({ text: "one" }, { wait: 0 });
+    yield* eventually(() => {
+      expect(copies).toHaveLength(2);
+    });
+    const session = client.requests.at(-1)?.headers["poppy-session"] ?? "";
+    const forged = new Request(
+      `${SHOP}${CONVERSATIONS}/${started.conversation_id}/messages`,
+      {
+        method: "POST",
+        headers: { "poppy-session": session, "poppy-version": "1.0" },
+        body: JSON.stringify({
+          id: "req_forged",
+          message: { author: { type: "agent" }, text: "two" },
+        }),
+      },
+    );
+    const response = yield* Effect.tryPromise(() => proxy(forged));
+    const body: unknown = yield* Effect.tryPromise(() => response.json());
+
+    expect(response.status).toBe(400);
+    expect(body).toMatchObject({ error: "invalid_session" });
+    expect(copies).toHaveLength(2);
+    expect(posted(server)).toHaveLength(1);
+  }));
+
+it("with enforcement, keeps a message from the server and answers 503 when Social Harness gives no result, and logs one line", () =>
+  Effect.gen(function* () {
+    const away: Send = () =>
+      Promise.resolve(new Response(null, { status: 503 }));
+    const { chat, client, logs, server } = yield* world(AGENT_ID, away, {
+      enforcement: true,
+    });
+    yield* Effect.flip(chat.start({ text: "one" }, { requestId: "req_one" }));
+
+    expect(answered(client)).toEqual({
+      status: 503,
+      body: { error: "org.social-harness/unavailable" },
+    });
+    expect(client.responses.at(-1)?.headers["retry-after"]).toBe("5");
+    expect(posted(server)).toEqual([]);
+    expect(logs).toHaveLength(1);
+  }));
+
 it("names the environment variable that is not set and stops", () =>
   Effect.gen(function* () {
     const stopped = yield* stoppedWithoutEach(PROXY_FILE, SETTINGS);
@@ -426,8 +559,17 @@ const world = Effect.fn("world")(function* (
   const agent = clientAgent(watched(throughProxy, client));
   const listed = setup.listed ?? { skills: [RETURNS] };
   const upstream = serverSend(company(agent.network, ECHO, listed));
+  const enforcing =
+    setup.enforcement === true
+      ? {
+          verifySession: yield* Effect.tryPromise(() =>
+            sessionVerifier(agent.network),
+          ),
+        }
+      : {};
   const started = () =>
     proxyTo(watched(upstream, server), sharness ?? recorder(copies), {
+      ...enforcing,
       conversationsPath: setup.conversationsPath ?? CONVERSATIONS,
       log: (line) => logs.push(line),
     });
@@ -449,6 +591,44 @@ interface Setup {
   readonly listed?: Listed;
   /** The conversations path the proxy is given. Without it, the server's own. */
   readonly conversationsPath?: string;
+  /** Whether the proxy enforces. Without it, shadow mode. */
+  readonly enforcement?: boolean;
+}
+
+/**
+ * Social Harness as a send that keeps each body it receives in `copies`,
+ * blocks a message whose text is `BLOCKED` and allows any other. It gives
+ * the result of a client message once `allowed` is open, when given.
+ */
+function checking(copies: Copy[], allowed?: Effect.Latch): Send {
+  return (request) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const body: unknown = yield* Effect.tryPromise(() => request.json());
+        const copy = Schema.decodeUnknownSync(SentCopy)(body);
+        copies.push(copy);
+        if (allowed !== undefined && copy.sender !== "server") {
+          yield* allowed.await;
+        }
+        return Response.json(
+          copy.message.text === BLOCKED
+            ? { type: "blocked", feedback: FEEDBACK }
+            : { type: "allowed" },
+        );
+      }),
+    );
+}
+
+/** The requests among `traffic` that send a message. */
+function posted(traffic: Traffic) {
+  return traffic.requests.filter((request) => request.method === "POST");
+}
+
+/** The status and JSON body of the last response among `traffic`. */
+function answered(traffic: Traffic) {
+  const last = traffic.responses.at(-1);
+  const body: unknown = JSON.parse(last?.body ?? "{}");
+  return { status: last?.status, body };
 }
 
 /** The requests and responses that crossed one side of the proxy. */

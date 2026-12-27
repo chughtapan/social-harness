@@ -1,9 +1,10 @@
 /**
- * @file A reverse proxy that runs an existing PAP Server in shadow mode. It
- * forwards every request to the PAP Server unchanged and sends `sharness` a
- * copy of each client message and each reply with `POST /pap/messages`. It
- * adds the norms skill of `sharness` to the skills the PAP Server lists. The
- * PAP Server needs no change, and no result reaches a Client Agent.
+ * @file A reverse proxy in front of an existing PAP Server, which needs no
+ * change. It sends `sharness` each client message and each reply with
+ * `POST /pap/messages`, and adds the norms skill of `sharness` to the skills
+ * the PAP Server lists. In shadow mode it forwards every request unchanged
+ * and no result reaches a Client Agent. With enforcement it holds each client
+ * message until `sharness` allows it.
  *
  * This is reference code: run it as it is, or adapt it to the owner's setup
  * and keep the behaviour described here.
@@ -20,6 +21,7 @@
  * - `SHARNESS_URL` is the base URL of `sharness`, without `/pap/messages`.
  * - `SHARNESS_PAP_API_KEY` is the key `sharness` expects on
  *   `POST /pap/messages` and `GET /pap/tasks`.
+ * - `PROXY_MODE` is `shadow`, the default, or `enforcement`.
  *
  * The proxy keeps each request's path, query, body and `Host`, so the PAP
  * Server verifies the Session the Client Agent signed. It sends each request
@@ -33,6 +35,34 @@
  * copied after the client messages sent before it was read. A copy that
  * fails is logged. A reply whose copy failed is copied again the next time
  * it is read. A client message is not.
+ *
+ * With enforcement, the proxy sends `sharness` each client message before the
+ * PAP Server receives it and waits for the result. An allowed message is
+ * forwarded as the Client Agent sent it. A blocked message is not forwarded:
+ * the Client Agent receives HTTP 422 with the error
+ * `org.social-harness/blocked` and the feedback as `error_description`, and
+ * nothing about the message is in the conversation. When `sharness` does not
+ * answer with a result in ten seconds, the message is not forwarded and the
+ * Client Agent receives HTTP 503 with `org.social-harness/unavailable`.
+ * Replies are copied as in shadow mode, so no result changes what the Server
+ * Agent says.
+ *
+ * The proxy has to know who sent a message before the PAP Server has seen
+ * it, so with enforcement it verifies the Session JWT itself, with the PAP
+ * SDK, `@datalayer/personal-agent-protocol`, which must be installed. It
+ * verifies the signature against the keys the Client Agent publishes, and
+ * that the JWT is fresh and signed for this request. A request that fails
+ * gets HTTP 400 with `invalid_session`. The audience and a reused JWT are
+ * left to the PAP Server, which checks them for every request it receives.
+ * `sharness` keeps an allowed message that the PAP Server then refuses.
+ *
+ * A first message has no conversation ID until the PAP Server accepts it, so
+ * the proxy gives `sharness` an ID made from the sender and the request ID,
+ * and uses it for the rest of the conversation. It keeps the conversations
+ * it has seen start in memory: run one process. After a restart, the later
+ * messages of an open conversation reach `sharness` under the PAP Server's
+ * conversation ID, as a new conversation, and are checked as before.
+ * Enforcement in the proxy is for a PAP Server without the hook.
  *
  * A PAP Server with the enforcement hook, `hook.ts`, sends its own messages
  * to `sharness` and marks each response with the `Sharness-Checked` header.
@@ -60,6 +90,8 @@
  * body in memory.
  */
 
+import type { ResolveClient } from "@datalayer/personal-agent-protocol/server";
+import { createHash } from "node:crypto";
 import {
   createServer,
   request as httpRequest,
@@ -68,10 +100,10 @@ import {
 } from "node:http";
 import { request as httpsRequest } from "node:https";
 
-/** How many copied message IDs the proxy remembers. */
+/** How many copied message IDs, and how many started conversations, the proxy remembers. */
 const COPIED_LIMIT = 100_000;
 
-/** How long `sharness` has to answer one copy. */
+/** How long `sharness` has to answer one message. */
 const COPY_TIMEOUT_MS = 10_000;
 
 /** How long `sharness` has to list its skills or to return the text of one. */
@@ -102,7 +134,13 @@ const HOP_BY_HOP = [
 /** Sends one HTTP request and resolves to its response. */
 export type Send = (request: Request) => Promise<Response>;
 
-/** What a shadow proxy needs to forward requests and to send copies. */
+/** Who sent a client message: the `iss`, `sub` and `agent_id` of its Session JWT. */
+type Sender = Readonly<Record<string, string>>;
+
+/** Resolves to the sender that the Session JWT of `request`, sent to `url`, names. Rejects when the JWT does not verify. */
+export type VerifySession = (request: Request, url: URL) => Promise<Sender>;
+
+/** What the proxy needs to forward requests and to send messages to `sharness`. */
 export interface ProxyOptions {
   /** The origin of the PAP Server. */
   readonly upstream: string;
@@ -118,12 +156,68 @@ export interface ProxyOptions {
   readonly sendSharness: Send;
   /** Records one line about a request `sharness` did not answer as expected. */
   readonly log: (line: string) => void;
+  /** Verifies the Session of a client message. With it, the proxy enforces. Without it, the proxy runs in shadow mode. */
+  readonly verifySession?: VerifySession;
 }
 
-/** A shadow proxy: answers each request with the PAP Server's own response. */
-export function shadowProxy(options: ProxyOptions): Send {
-  const proxy: Proxy = { ...options, copied: new Set(), queues: new Map() };
+/**
+ * A proxy: answers each request with the PAP Server's own response, except a
+ * client message that enforcement keeps from the PAP Server.
+ */
+export function reverseProxy(options: ProxyOptions): Send {
+  const proxy: Proxy = {
+    ...options,
+    copied: new Map(),
+    queues: new Map(),
+    started: new Map(),
+  };
   return (request) => forward(proxy, request);
+}
+
+/**
+ * Verifies Session JWTs with the PAP SDK: the signature, against the keys
+ * that `fetch` reads from the Client Agent's own address, and that the JWT is
+ * fresh and names the request's method and URL. Without `fetch`, the SDK's
+ * own, which reaches public addresses only.
+ */
+export async function sessionVerifier(
+  fetch?: typeof globalThis.fetch,
+): Promise<VerifySession> {
+  const { AgentIdentityClient } = await import(
+    "@datalayer/personal-agent-protocol"
+  );
+  const { createResolvingFetch, IdentityClientResolver, verifySessionJwt } =
+    await import("@datalayer/personal-agent-protocol/server");
+  const identity = new AgentIdentityClient({
+    fetch: fetch ?? createResolvingFetch(),
+  });
+  const resolver = new IdentityClientResolver(identity);
+  const resolve: ResolveClient = (clientId, kid) =>
+    resolver.resolve(clientId, kid === undefined ? {} : { kid });
+  return async (request, url) => {
+    const jwt = request.headers.get("poppy-session") ?? "";
+    const claims = parsed(
+      Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString(),
+    );
+    const audience = isObject(claims) ? claims.aud : undefined;
+    const authorization = request.headers.get("authorization") ?? "";
+    const accessToken = /^\S+ (\S+)$/u.exec(authorization)?.[1];
+    const session = await verifySessionJwt(jwt, {
+      // The audience is the PAP Server's to check, so any passes here.
+      issuer: typeof audience === "string" ? audience : "",
+      method: request.method,
+      url: url.origin + url.pathname,
+      now: new Date(),
+      resolve,
+      // A reused JWT is the PAP Server's to refuse.
+      replayCache: { markOnce: () => Promise.resolve(true) },
+      ...(accessToken === undefined ? {} : { accessToken }),
+    });
+    const { clientId: iss, sub, agentId } = session;
+    const sender: Sender =
+      agentId === undefined ? { iss, sub } : { iss, sub, agent_id: agentId };
+    return sender;
+  };
 }
 
 /**
@@ -152,17 +246,23 @@ export function sendOverHttp(request: Request): Promise<Response> {
   return promise;
 }
 
-/** A running shadow proxy: its options and what it has learned and copied. */
+/** A running proxy: its options and what it has learned and sent. */
 interface Proxy extends ProxyOptions {
-  /** The conversation and message ID of each copy that arrived. */
-  readonly copied: Set<string>;
-  /** The last waiting copy of each conversation that has one. */
+  /** The result of each message that arrived at `sharness`, by its conversation and message ID. */
+  readonly copied: Map<string, Result>;
+  /** The last waiting message of each conversation that has one. */
   readonly queues: Map<string, Promise<unknown>>;
+  /** The ID `sharness` knows each conversation by, for each the proxy saw start with enforcement, by the PAP Server's ID. */
+  readonly started: Map<string, string>;
   /** The path of the tasks endpoint, once a discovery document of the PAP Server has said where it is. */
   tasksPath?: string;
 }
 
-/** Sends `request` to the PAP Server once and copies what it and the response carry. */
+/**
+ * Sends `request` to the PAP Server once and copies what it and the response
+ * carry. With enforcement, a client message goes to `sharness` first, and to
+ * the PAP Server only when it is allowed.
+ */
 async function forward(proxy: Proxy, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const base = proxy.conversationsPath.replace(/\/$/u, "");
@@ -170,17 +270,17 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
     return await forwardOutside(proxy, request, url);
   }
   const body = await request.arrayBuffer();
-  // A request that starts a conversation names none.
-  const [segment, ...action] = url.pathname
-    .slice(base.length)
-    .split("/")
-    .filter((part) => part !== "");
-  const conversationId =
-    segment === undefined ? undefined : decodeURIComponent(segment);
-  const posts = request.method === "POST";
-  const sendsMessage = segment === undefined || action.join() === "messages";
-  const message =
-    posts && sendsMessage ? clientMessage(request, body) : undefined;
+  const route = url.pathname.slice(base.length);
+  const { conversationId, sent } = conversationRequest(request, route, body);
+  const checked =
+    sent === undefined
+      ? undefined
+      : await check(proxy, request, url, sent, conversationId);
+  if (checked instanceof Response) {
+    return checked;
+  }
+  // What enforcement has sent already is not copied.
+  const message = checked === undefined ? sent : undefined;
   // A message to a known conversation takes its place in line before the
   // server sees it, so no reply to it can be copied first.
   const accepted = Promise.withResolvers<boolean>();
@@ -198,18 +298,55 @@ async function forward(proxy: Proxy, request: Request): Promise<Response> {
   if (!copied || response.body === null) {
     return passedBack(response);
   }
-  const copyEvents: CopyEvents = (events, named) => {
+  return watched(response, response.body, (events, named) => {
     const conversation = conversationId ?? named;
+    if (conversation === undefined) {
+      return;
+    }
+    if (conversationId === undefined && checked !== undefined) {
+      remember(proxy.started, conversation, checked);
+    }
     const opening = conversationId === undefined ? message : undefined;
     for (const found of [opening, ...events.map(serverReply)]) {
-      if (conversation !== undefined && found !== undefined) {
+      if (found !== undefined) {
         copy(proxy, conversation, found);
       }
     }
-  };
+  });
+}
+
+/**
+ * The conversation that a request names in `route`, its path under the
+ * conversations path, and the client message it carries. A request that
+ * starts a conversation names none.
+ */
+function conversationRequest(
+  request: Request,
+  route: string,
+  body: ArrayBuffer,
+): { readonly conversationId?: string; readonly sent?: Message } {
+  const [segment, ...action] = route.split("/").filter((part) => part !== "");
+  const named =
+    segment === undefined
+      ? {}
+      : { conversationId: decodeURIComponent(segment) };
+  const sendsMessage = segment === undefined || action.join() === "messages";
+  if (request.method !== "POST" || !sendsMessage) {
+    return named;
+  }
+  const sent = clientMessage(request, body);
+  return sent === undefined ? named : { ...named, sent };
+}
+
+/** The PAP Server's response for the client, with the conversation events in `body` reported to `copyEvents` as they pass. */
+function watched(
+  response: Response,
+  body: ReadableStream<Uint8Array>,
+  copyEvents: CopyEvents,
+): Response {
   const type = response.headers.get("content-type") ?? "";
   const watcher = eventWatcher(type.includes("text/event-stream"), copyEvents);
-  return passedBack(response, response.body.pipeThrough(watcher));
+  return passedBack(response, body.pipeThrough(watcher));
 }
 
 /**
@@ -451,8 +588,7 @@ type Content = { readonly text: string } | { readonly data: JsonObject };
 /** One message to copy: the body of a `POST /pap/messages` request, without its conversation. */
 interface Message {
   readonly id: string;
-  /** For a client message, the `iss`, `sub` and `agent_id` of its Session JWT. */
-  readonly sender: Readonly<Record<string, string>> | "server";
+  readonly sender: Sender | "server";
   readonly message: Content;
 }
 
@@ -571,9 +707,68 @@ function frameEvent(frame: string): unknown {
 }
 
 /**
- * Sends `sharness` a copy of `message` after every copy already waiting for
- * the same conversation, unless `accepted` resolves to false or a copy of
- * the message has already arrived.
+ * With enforcement, sends `sharness` the client message `sent` before the PAP
+ * Server receives it. Resolves to the ID `sharness` knows the conversation
+ * by when the message is allowed, and to the Client Agent's response when it
+ * is not, when its Session does not verify, or when `sharness` gives no
+ * result. In shadow mode it resolves to nothing.
+ */
+async function check(
+  proxy: Proxy,
+  request: Request,
+  url: URL,
+  sent: Message,
+  conversationId?: string,
+): Promise<string | Response | undefined> {
+  if (proxy.verifySession === undefined) {
+    return undefined;
+  }
+  const sender = await proxy
+    .verifySession(request, url)
+    .catch((error: unknown) =>
+      refusal(
+        400,
+        "invalid_session",
+        error instanceof Error ? error.message : undefined,
+      ),
+    );
+  if (sender instanceof Response) {
+    return sender;
+  }
+  // A first message has no conversation ID yet. Its sender and request ID
+  // make one, the same when the Client Agent sends the request again.
+  const conversation =
+    conversationId ??
+    createHash("sha256")
+      .update(JSON.stringify([sender, sent.id]))
+      .digest("base64url");
+  const message = { ...sent, sender };
+  const result = await inLine(proxy, conversation, () =>
+    send(proxy, conversation, message),
+  );
+  if (result === undefined) {
+    const unavailable = refusal(503, "org.social-harness/unavailable");
+    unavailable.headers.set("retry-after", "5");
+    return unavailable;
+  }
+  return result.type === "blocked"
+    ? refusal(422, "org.social-harness/blocked", result.feedback.join("\n"))
+    : (proxy.started.get(conversation) ?? conversation);
+}
+
+/** The proxy's own answer to a request it does not forward: a PAP error response. */
+function refusal(
+  status: number,
+  error: string,
+  description?: string,
+): Response {
+  return Response.json({ error, error_description: description }, { status });
+}
+
+/**
+ * Sends `sharness` a copy of `message` after every message already waiting
+ * for the same conversation, unless `accepted` resolves to false or the
+ * message has already arrived.
  */
 function copy(
   proxy: Proxy,
@@ -581,30 +776,53 @@ function copy(
   message: Message,
   accepted?: Promise<boolean>,
 ): void {
-  const earlier = proxy.queues.get(conversationId) ?? Promise.resolve();
-  const last = earlier
-    .then(async () => {
-      if ((await accepted) ?? true) {
-        await sendCopy(proxy, conversationId, message);
-      }
-    })
-    .then(() => {
-      if (proxy.queues.get(conversationId) === last) {
-        proxy.queues.delete(conversationId);
-      }
-    });
-  proxy.queues.set(conversationId, last);
+  inLine(proxy, conversationId, async () => {
+    if ((await accepted) ?? true) {
+      await send(proxy, conversationId, message);
+    }
+  }).catch((error: unknown) => {
+    proxy.log(String(error));
+  });
 }
 
-/** Sends `sharness` one copy, unless one already arrived, and remembers that it arrived. */
-async function sendCopy(
+/** Runs `task` after every task already waiting for the conversation, and resolves to what it resolves to. */
+function inLine<Done>(
   proxy: Proxy,
   conversationId: string,
+  task: () => Promise<Done>,
+): Promise<Done> {
+  const conversation = proxy.started.get(conversationId) ?? conversationId;
+  const earlier = proxy.queues.get(conversation) ?? Promise.resolve();
+  const done = earlier.then(task);
+  const last = done.then(() => {
+    if (proxy.queues.get(conversation) === last) {
+      proxy.queues.delete(conversation);
+    }
+  });
+  proxy.queues.set(conversation, last);
+  return done;
+}
+
+/** The result of the check of one message. */
+type Result =
+  | { readonly type: "allowed" }
+  | { readonly type: "blocked"; readonly feedback: readonly string[] };
+
+/**
+ * Sends `sharness` one message and resolves to its result. A message that
+ * has already arrived is not sent again, and has the result it had. Resolves
+ * to nothing, with one line logged, when `sharness` gives no result.
+ */
+async function send(
+  proxy: Proxy,
+  named: string,
   message: Message,
-) {
+): Promise<Result | undefined> {
+  const conversationId = proxy.started.get(named) ?? named;
   const key = `${conversationId} ${message.id}`;
-  if (proxy.copied.has(key)) {
-    return;
+  const arrived = proxy.copied.get(key);
+  if (arrived !== undefined) {
+    return arrived;
   }
   const request = new Request(new URL("/pap/messages", proxy.sharnessUrl), {
     method: "POST",
@@ -616,14 +834,36 @@ async function sendCopy(
     signal: AbortSignal.timeout(COPY_TIMEOUT_MS),
   });
   const subject = `message ${message.id} in conversation ${conversationId}`;
-  const arrived = await askSharness(proxy, request, subject, () => true);
-  if (arrived !== true) {
-    return;
+  const result = await askSharness(proxy, request, subject, resultOf);
+  if (result !== undefined) {
+    remember(proxy.copied, key, result);
   }
-  proxy.copied.add(key);
-  if (proxy.copied.size > COPIED_LIMIT) {
-    const [oldest] = proxy.copied;
-    proxy.copied.delete(oldest ?? key);
+  return result;
+}
+
+/** The result in the body of a response of `sharness` to a message, or nothing when the body holds none. */
+function resultOf(body: string): Result | undefined {
+  const result = parsed(body);
+  if (!isObject(result)) {
+    return undefined;
+  }
+  if (result.type === "blocked" && Array.isArray(result.feedback)) {
+    const feedback: readonly unknown[] = result.feedback;
+    return { type: "blocked", feedback: feedback.map(String) };
+  }
+  return result.type === "allowed" ? { type: "allowed" } : undefined;
+}
+
+/** Keeps `value` at `key` in `kept` and drops the oldest entry past the limit. */
+function remember<Value>(
+  kept: Map<string, Value>,
+  key: string,
+  value: Value,
+): void {
+  kept.set(key, value);
+  const [oldest] = kept.keys();
+  if (kept.size > COPIED_LIMIT && oldest !== undefined) {
+    kept.delete(oldest);
   }
 }
 
@@ -642,9 +882,17 @@ function isObject(value: unknown): value is JsonObject {
 }
 
 /** Starts the proxy that the environment variables describe. */
-function main(): void {
+async function main() {
   const port = Number(setting("PROXY_PORT"));
-  const proxy = shadowProxy({
+  const mode = process.env.PROXY_MODE ?? "shadow";
+  if (mode !== "shadow" && mode !== "enforcement") {
+    console.error("Set PROXY_MODE to shadow or enforcement.");
+    process.exit(1);
+  }
+  const enforcing =
+    mode === "enforcement" ? { verifySession: await sessionVerifier() } : {};
+  const proxy = reverseProxy({
+    ...enforcing,
     upstream: setting("PROXY_UPSTREAM"),
     conversationsPath: setting("PROXY_PATH"),
     sharnessUrl: setting("SHARNESS_URL"),
@@ -657,7 +905,7 @@ function main(): void {
     serve(proxy, incoming, outgoing).catch(() => outgoing.destroy());
   });
   server.listen(port, () => {
-    console.error(`Shadow proxy listening on port ${port}`);
+    console.error(`Proxy listening on port ${port} in ${mode} mode`);
   });
 }
 
@@ -713,5 +961,5 @@ function headersOf(message: IncomingMessage): Headers {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  main();
+  await main();
 }

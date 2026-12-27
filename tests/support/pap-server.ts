@@ -18,9 +18,9 @@ import { createServer, type RequestListener } from "node:http";
 import { fileURLToPath } from "node:url";
 import {
   type ProxyOptions,
+  reverseProxy,
   type Send,
   sendOverHttp,
-  shadowProxy,
 } from "../../skills/setup/references/proxy.js";
 
 /** The domain of the PAP Server that `company` builds. */
@@ -135,7 +135,7 @@ export function proxyTo(
   sharness: Send,
   given: Partial<ProxyOptions> = {},
 ): Send {
-  return shadowProxy({
+  return reverseProxy({
     upstream: "https://shop.internal:8443",
     conversationsPath: CONVERSATIONS,
     sharnessUrl: "https://sharness.example",

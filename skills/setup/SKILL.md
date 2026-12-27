@@ -62,7 +62,7 @@ Choose the first pattern that fits.
 
 | Pattern | Use when | Sees | Modes |
 | --- | --- | --- | --- |
-| Proxy | A proxy like [`proxy.ts`](references/proxy.ts) can sit in front of the PAP Server, and nothing at its address needs WebSockets. No change to the PAP Server. | Client messages, and replies a Client Agent reads. | Shadow mode. Enforcement with the hook. |
+| Proxy | A proxy like [`proxy.ts`](references/proxy.ts) can sit in front of the PAP Server, and nothing at its address needs WebSockets. No change to the PAP Server. | Client messages, and replies a Client Agent reads. | Shadow mode. Enforcement for client messages. Enforcement for replies too with the hook. |
 | Calls in the PAP Server | The owner wants enforcement, or the Proxy does not fit. You can test and deploy a change to the PAP Server. | Every message. | Either. |
 | New Server Agent | Nothing serves the Server Agent yet. | Every message. | Either, below. |
 
@@ -95,6 +95,11 @@ reverse proxy they already run. Whatever you build keeps what its header
 promises: each request forwarded once and unchanged, a copy of each client
 message and each reply, and no effect on delivery when a copy fails.
 
+With enforcement, set `PROXY_MODE=enforcement`. The proxy then holds each
+client message until `sharness` allows it and answers a blocked one itself,
+with the feedback. Replies are copied as in shadow mode, so the Server Agent
+is never blocked.
+
 1. Through the proxy's own address, confirm `poppy.json` matches the saved
    bytes. It gains a `tasks` entry when the PAP Server had none.
 2. Send the public address to the proxy, and keep the `Host` header. With a
@@ -105,12 +110,12 @@ message and each reply, and no effect on delivery when a copy fails.
 To undo: send the public address back to the PAP Server, then remove the
 proxy.
 
-**Hook.** For enforcement on a PAP Server built on a PAP SDK, add the hook
-as its header says: [`hook.ts`](references/hook.ts) for TypeScript,
+**Hook.** To block replies as well, on a PAP Server built on a PAP SDK, add
+the hook as its header says: [`hook.ts`](references/hook.ts) for TypeScript,
 [`hook.py`](references/hook.py) for Python. It is two wraps, around the
 service and around the agent. The hook sends each message to `sharness` and
-applies the result. A proxy in front stops copying what the hook has sent.
-Adapt it for another SDK or language.
+applies the result. Keep a proxy in front in shadow mode: it stops copying
+what the hook has sent. Adapt the hook for another SDK or language.
 
 To undo: remove the two wraps and deploy.
 
