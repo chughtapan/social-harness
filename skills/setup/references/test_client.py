@@ -82,7 +82,7 @@ async def run(args, http, folder=Path(".poppy"), **options):
         lines = []
         for skill in listed.skills:
             text = await discovery.fetch_skill(skill)
-            lines.extend([f"skill {skill.name}", text.decode()])
+            lines.extend([f"skill {skill.name}", text.decode(errors="replace")])
         return lines
 
     endpoint = conversation_endpoint(company.document)
@@ -108,7 +108,7 @@ async def run(args, http, folder=Path(".poppy"), **options):
 
 async def main():
     try:
-        async with httpx.AsyncClient() as http:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5, read=60)) as http:
             for line in await run(sys.argv[1:], http):
                 print(line)
     except PersonalAgentProtocolError as error:

@@ -8,6 +8,7 @@ import logging
 import os
 import re
 from collections import OrderedDict
+from contextlib import suppress
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote, urlsplit
 from weakref import WeakValueDictionary
@@ -32,12 +33,12 @@ def end_to_end(headers):
     return [(name.lower(), value) for name, value in headers.raw if name.decode().lower() not in removed]
 
 
-def document(data):
+def document(data, default=None):
     try:
         value = json.loads(data)
-    except (ValueError, UnicodeError):
-        return {}
-    return value if isinstance(value, dict) else {}
+    except ValueError:
+        return default
+    return value if isinstance(value, dict) else default
 
 
 def claims(request):
@@ -45,7 +46,7 @@ def claims(request):
     if len(parts) != 3:
         return {}
     try:
-        return document(base64.urlsafe_b64decode(parts[1] + "==="))
+        return document(base64.urlsafe_b64decode(parts[1] + "==="), {})
     except ValueError:
         return {}
 
@@ -68,7 +69,7 @@ def session_verifier(http, **options):
             request.headers.get("poppy-session", ""),
             issuer=claims(request).get("aud", ""),
             method=request.method,
-            url=str(request.url.replace(scheme="https", query="")),
+            url=f"https://{request.headers['host']}{request.scope['raw_path'].decode('ascii')}",
             resolve=resolve,
             replay_cache=MemoryReplayCache(),
             now=datetime.now(timezone.utc),
@@ -127,7 +128,7 @@ class Proxy:
         request = Request(scope, receive)
         try:
             response = await self.forward(request)
-        except httpx.HTTPError:
+        except (httpx.HTTPError, asyncio.TimeoutError):
             response = Response(status_code=502)
         await response(scope, receive, send)
 
@@ -146,14 +147,15 @@ class Proxy:
             return await self.conversation(request, outgoing, path[len(self.path):], body)
         if self.mode != "shadow" and request.method in ("GET", "HEAD"):
             if path.startswith("/pap/skills/"):
-                skill = await self.sharness.request(request.method, path, timeout=3)
+                skill = await asyncio.wait_for(self.sharness.request(request.method, path), 3)
                 return buffered(skill)
             if request.method == "GET":
                 if path == DISCOVERY:
                     return await self.discovery(outgoing)
                 if self.tasks_path is None:
                     url = self.upstream.base_url.copy_with(path=DISCOVERY)
-                    await self.discovery(httpx.Request("GET", url, headers={"host": headers["host"]}))
+                    with suppress(httpx.HTTPError):
+                        await self.discovery(httpx.Request("GET", url, headers={"host": headers["host"]}))
                 if path == (self.tasks_path or self.default_tasks()):
                     return await self.tasks(outgoing)
         return stream(await self.upstream.send(outgoing, stream=True))
@@ -165,7 +167,7 @@ class Proxy:
         request.headers["accept-encoding"] = "identity"
         response = await self.upstream.send(request)
         own = document(response.content)
-        if not response.is_success or not own:
+        if not response.is_success or own is None:
             return buffered(response)
         tasks = own.get("tasks")
         endpoint = tasks.get("endpoint") if isinstance(tasks, dict) else None
@@ -183,6 +185,8 @@ class Proxy:
         if not missing and not response.is_success:
             return buffered(response)
         own = {} if missing else document(response.content)
+        if own is None:
+            return buffered(response)
         try:
             listed = await asyncio.wait_for(
                 self.sharness.get("/pap/tasks", headers=self.authorization), timeout=3
@@ -211,7 +215,7 @@ class Proxy:
             return stream(await self.upstream.send(outgoing, stream=True))
 
         sends = request.method == "POST" and (not parts or parts[1:] == ["messages"])
-        posted = document(body) if sends else {}
+        posted = document(body, {}) if sends else {}
         message = content(posted.get("message"))
         request_id = posted.get("id")
         valid = message is not None and isinstance(request_id, str)
@@ -251,7 +255,10 @@ class Proxy:
             outgoing.headers["accept-encoding"] = "identity"
         response = await self.upstream.send(outgoing, stream=True)
         if first and response.is_success:
-            page = document(await response.aread())
+            try:
+                page = document(await response.aread(), {})
+            finally:
+                await response.aclose()
             assigned = page.get("conversation_id")
             if isinstance(assigned, str):
                 failure = await self.alias(first, assigned)
@@ -296,7 +303,7 @@ class Proxy:
                             self.replies(conversation, [document(data)])
                 yield chunk
             if not events:
-                page = document(pending)
+                page = document(pending, {})
                 named = conversation or page.get("conversation_id")
                 if isinstance(named, str):
                     if opening:
@@ -333,7 +340,7 @@ class Proxy:
                     "/pap/messages", headers=self.authorization,
                     json={"conversationId": conversation, **submission},
                 ), timeout=10)
-                result = document(response.content)
+                result = document(response.content, {})
                 if response.status_code == 400 and result.get("type") == "invalid_request" and self.mode != "shadow":
                     return JSONResponse({"error": "invalid_request"}, 400)
                 response.raise_for_status()
@@ -381,9 +388,14 @@ def rewritten(response, data):
 
 
 def stream(response, body=None):
-    result = StreamingResponse(body or response.aiter_raw(), status_code=response.status_code)
-    result.raw_headers = end_to_end(response.headers)
-    return result
+    async def deliver(scope, receive, send):
+        try:
+            result = StreamingResponse(body or response.aiter_raw(), status_code=response.status_code)
+            result.raw_headers = end_to_end(response.headers)
+            await result(scope, receive, send)
+        finally:
+            await response.aclose()
+    return deliver
 
 
 def setting(name):
@@ -407,7 +419,9 @@ async def main():
         config = uvicorn.Config(proxy, host="0.0.0.0", port=port, lifespan="off", proxy_headers=False)
         await uvicorn.Server(config).serve()
         if proxy.pending:
-            await asyncio.gather(*proxy.pending)
+            _, waiting = await asyncio.wait(proxy.pending, timeout=10)
+            for task in waiting:
+                task.cancel()
 
 
 if __name__ == "__main__":
