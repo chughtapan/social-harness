@@ -42,27 +42,22 @@ interface MonitoringCondition {
 }
 
 /**
- * The part of an alert a signature decides. A signature makes a finding when
- * what it describes becomes true of a Client Agent or of the whole server, and
- * another about the same one only after that has stopped being true.
- *
- * @category Alert event
- */
-export type MonitoringFinding = Omit<
-  EventTypes["alert"],
-  "type" | "timestamp" | "signature"
->;
-
-/**
  * Returns a function that takes the observations of each message in append
- * order and returns the signature's finding, if it makes one.
+ * order, and the time now, and returns the signature's alert, if it raises
+ * one. A signature raises an alert when what it describes becomes true of a
+ * Client Agent or of the whole server, and another about the same one only
+ * after that has stopped being true.
  */
-export function createSignatureRunner(signature: MonitoringSignature) {
+export function createSignatureRunner(
+  name: EventTypes["alert"]["signature"],
+  signature: MonitoringSignature,
+) {
   const { weights, messageType, norm, isPerClient } = signature;
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
-  ): MonitoringFinding | undefined => {
+    raisedAt: number,
+  ): EventTypes["alert"] | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
     );
@@ -93,6 +88,9 @@ export function createSignatureRunner(signature: MonitoringSignature) {
       return undefined;
     }
     return {
+      type: "alert",
+      signature: name,
+      timestamp: raisedAt,
       conversationId,
       msgId,
       client: isPerClient ? first.client : undefined,

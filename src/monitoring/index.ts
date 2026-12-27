@@ -60,7 +60,7 @@ const monitoringEnvironment = Config.all({
  */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
-const AlertEvent = Schema.Struct({
+const MonitoringAlertEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("alert"),
   /** The signature that raised the alert. */
@@ -81,11 +81,11 @@ const AlertEvent = Schema.Struct({
  *
  * @category Alert event
  */
-type AlertEvent = typeof AlertEvent.Type;
+type MonitoringAlertEvent = typeof MonitoringAlertEvent.Type;
 
 declare module "../events.js" {
   interface EventTypes {
-    readonly alert: AlertEvent;
+    readonly alert: MonitoringAlertEvent;
   }
 }
 
@@ -140,7 +140,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
 
 /** Registers the alert event. */
 export function registerMonitoringEvents(registry: EventRegistry) {
-  return registry.register("alert", AlertEvent);
+  return registry.register("alert", MonitoringAlertEvent);
 }
 
 /**
@@ -164,10 +164,9 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     typeInference,
     isFirewallEvent: Schema.is(Schema.Union(allowed, blocked)),
   });
-  const runners = Records.toEntries(signatures).map(([name, signature]) => ({
-    name,
-    findAt: createSignatureRunner(signature),
-  }));
+  const runners = Records.toEntries(signatures).map(([name, signature]) =>
+    createSignatureRunner(name, signature),
+  );
 
   const monitoring = Effect.gen(function* () {
     let cursor: string | undefined;
@@ -177,23 +176,15 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
         const isNew = BigInt(event.cursor) > historyEnd;
         const observations = yield* retried(readObservations(event, isNew));
         // The history is run too, so that the signatures count it.
-        const found = runners.flatMap(({ name, findAt }) => {
-          const finding = findAt(observations);
-          return finding === undefined ? [] : [{ ...finding, signature: name }];
-        });
+        const timestamp = yield* Clock.currentTimeMillis;
+        const alerts = runners.flatMap(
+          (alertAt) => alertAt(observations, timestamp) ?? [],
+        );
         if (!isNew) {
           continue;
         }
-        const timestamp = yield* Clock.currentTimeMillis;
         const delaySeconds = (timestamp - event.timestamp) / 1000;
         yield* Metric.update(monitoringDelay, delaySeconds);
-        const alerts = found.map(
-          (finding): AlertEvent => ({
-            ...finding,
-            type: "alert",
-            timestamp,
-          }),
-        );
         yield* retried(store.append(alerts));
       }
       cursor = page.cursor;

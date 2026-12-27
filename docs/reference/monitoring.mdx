@@ -4,25 +4,25 @@ title: Monitoring
 
 ## Alert event
 
-### `AlertEvent`
+### `MonitoringAlertEvent`
 
 <pre className="reference-signature">
-<span className="reference-keyword">interface</span> <span className="reference-name">AlertEvent</span>` {`
+<span className="reference-keyword">interface</span> <span className="reference-name">MonitoringAlertEvent</span>` {`
 `  readonly type: "alert";`
 `   readonly conversationId:  `[`ConversationId`](/reference/conversations#conversationid)`;`
-`   readonly  `[`timestamp`](#alertevent-timestamp)`: number;`
-`   readonly  `[`msgId`](#alertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
-`   readonly  `[`messageType`](#alertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
-`   readonly  `[`norm`](#alertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
-`   readonly  `[`signature`](#alertevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
-`   readonly  `[`client`](#alertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
-`   readonly  `[`reason`](#alertevent-reason)`: string;`
+`   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
+`   readonly  `[`msgId`](#monitoringalertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
+`   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
+`   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
+`   readonly  `[`signature`](#monitoringalertevent-signature)`: `[`SignatureName`](/reference/monitoring#signaturename)`;`
+`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
+`   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
 `}`
 </pre>
 
 An alert in the event store.
 
-<div className="reference-member" id="alertevent-timestamp">
+<div className="reference-member" id="monitoringalertevent-timestamp">
 
 `timestamp`
 
@@ -30,7 +30,7 @@ Unix milliseconds when the event occurred.
 
 </div>
 
-<div className="reference-member" id="alertevent-msgid">
+<div className="reference-member" id="monitoringalertevent-msgid">
 
 `msgId`
 
@@ -38,7 +38,7 @@ The message at which the signature raised the alert.
 
 </div>
 
-<div className="reference-member" id="alertevent-messagetype">
+<div className="reference-member" id="monitoringalertevent-messagetype">
 
 `messageType`
 
@@ -46,7 +46,7 @@ The message type the alert names, if one.
 
 </div>
 
-<div className="reference-member" id="alertevent-norm">
+<div className="reference-member" id="monitoringalertevent-norm">
 
 `norm`
 
@@ -54,7 +54,7 @@ The norm the alert names, if one.
 
 </div>
 
-<div className="reference-member" id="alertevent-signature">
+<div className="reference-member" id="monitoringalertevent-signature">
 
 `signature`
 
@@ -62,7 +62,7 @@ The signature that raised the alert.
 
 </div>
 
-<div className="reference-member" id="alertevent-client">
+<div className="reference-member" id="monitoringalertevent-client">
 
 `client`
 
@@ -70,26 +70,13 @@ The Client Agent the alert names, if one.
 
 </div>
 
-<div className="reference-member" id="alertevent-reason">
+<div className="reference-member" id="monitoringalertevent-reason">
 
 `reason`
 
 Why the signature raised the alert.
 
 </div>
-
-### `MonitoringFinding`
-
-<pre className="reference-signature">
-<span className="reference-keyword">type</span> <span className="reference-name">MonitoringFinding</span>` = Omit<`
-`  EventTypes["alert"],`
-`  "type" | "timestamp" | "signature"`
-`>;`
-</pre>
-
-The part of an alert a signature decides. A signature makes a finding when
-what it describes becomes true of a Client Agent or of the whole server, and
-another about the same one only after that has stopped being true.
 
 ### `SignatureName`
 
