@@ -63,7 +63,6 @@ function validate(path: Option.Option<string>) {
   );
 }
 
-/** Runs the server until the process is stopped. */
 function run() {
   return serve().pipe(
     Effect.mapError(startupMessage),

@@ -31,8 +31,8 @@ const endpoint = new URL("http://127.0.0.1/mcp");
 export interface InProcessServerOptions {
   /** The text of each norm file by its name. The server also has the built-in `message` norm. */
   readonly norms?: ReadonlyMap<string, string>;
-  /** The rule that replaces the check of described fields. */
-  readonly firewall?: FirewallRule;
+  /** The rule that replaces the check of text rules. */
+  readonly rule?: FirewallRule;
 }
 
 /** A server's services on a test database, and a sign-in for its agents. */
@@ -41,7 +41,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
 ) {
   const { sql } = yield* openTestDatabase();
   const norms = yield* Effect.orDie(serverNorms(options.norms ?? new Map()));
-  const rule = options.firewall ?? (yield* textRuleCheck());
+  const rule = options.rule ?? (yield* textRuleCheck());
   const services = conversationsLayer(norms).pipe(
     Layer.provide(firewallLayer(norms, [rule])),
     Layer.provideMerge(testStoreLayer(sql)),

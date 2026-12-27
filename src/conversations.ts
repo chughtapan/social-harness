@@ -166,7 +166,7 @@ export interface Conversations {
 /** The server's conversation operations. */
 export const Conversations = Context.GenericTag<Conversations>("Conversations");
 
-/** The schemas of the events of a conversation. */
+/** The schemas of the conversation events. */
 export const conversationEventSchemas = {
   "conversation.started": Schema.typeSchema(ConversationStartedEvent),
   "conversation.message-received": Schema.typeSchema(

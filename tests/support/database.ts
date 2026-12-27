@@ -47,7 +47,7 @@ export const openTestDatabase = Effect.fn("openTestDatabase")(function* () {
   return { url, sql };
 }, Effect.orDie);
 
-/** The event store on the connection, with the schema of every event type, and the connection. */
+/** The event store on the connection, and the connection. */
 export function testStoreLayer(sql: SqlClient.SqlClient) {
   const connection = Layer.succeed(SqlClient.SqlClient, sql);
   const store = Layer.orDie(eventStoreLayer(EVENT_REGISTRY));

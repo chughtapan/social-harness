@@ -100,9 +100,9 @@ export const serve = Effect.fn("serve")(function* () {
   const { norms, decisions, monitoring } = yield* directoryConfig(
     config.directory,
   );
-  const textRule = yield* textRuleCheck(decisions);
+  const rule = yield* textRuleCheck(decisions);
   const services = conversationsLayer(norms).pipe(
-    Layer.provide(firewallLayer(norms, [textRule])),
+    Layer.provide(firewallLayer(norms, [rule])),
     Layer.provideMerge(eventStoreLayer(EVENT_REGISTRY)),
     Layer.provideMerge(databaseLayer),
   );

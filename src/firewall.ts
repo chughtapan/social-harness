@@ -110,7 +110,7 @@ export interface FirewallRule {
 type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 
 /**
- * Checks each message before it reaches its recipient.
+ * Checks each message that arrives.
  *
  * @category Firewall rules
  */

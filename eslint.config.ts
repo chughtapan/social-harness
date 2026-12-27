@@ -76,7 +76,7 @@ const adapterStoreRules = {
   },
 };
 
-/** Monitoring reads the server's event store from the Effect context, and names only that and the store's types. */
+/** Monitoring names only the server's event store and the store's types. */
 const monitoringStoreRules = {
   files: ["src/monitoring/**/*.ts"],
   ignores: ["**/*.spec.ts"],

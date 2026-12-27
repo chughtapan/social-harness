@@ -68,7 +68,7 @@ traced function is an `Effect.fn("name")` constant. State that several
 functions share travels in one named context value, passed first.
 
 A service is not an argument. A function reads it from the Effect context,
-and a service's own operations require nothing.
+except inside another service, whose operations require no service.
 
 ```ts
 const store = yield* EventStore;
@@ -111,8 +111,8 @@ const FirewallBlockedEvent = Schema.Struct({
 
 - Name the stored type `<component>.<what>`, in lower case with hyphens.
 - Name the schema `<Component><What>Event`, and build an event with its `make`.
-- Export its `Schema.typeSchema` in the component's part of the event
-  registry, so that others read the event and only the component builds it.
+- Add its type to `EventTypes` and its `Schema.typeSchema` to
+  `<component>EventSchemas`, so that others read the event but cannot build it.
 - Give the schema's type `@category <Component> events`, so that the Events
   reference page lists it.
 

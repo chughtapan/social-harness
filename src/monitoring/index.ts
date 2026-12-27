@@ -64,7 +64,7 @@ const decodeSignatures = Schema.decodeUnknown(
   }),
 );
 
-/** The schemas of the events of monitoring. */
+/** The schemas of the monitoring events. */
 export const monitoringEventSchemas = {
   "monitoring.alert": Schema.typeSchema(MonitoringAlertEvent),
   "monitoring.type-inference-run": Schema.typeSchema(
