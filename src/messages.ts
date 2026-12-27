@@ -36,7 +36,7 @@ export const Message = Schema.Struct({
   id: MsgId,
   /** Use "server" for messages sent by or on behalf of the Server Agent. */
   sender: Participant,
-  /** The fields MUST conform to the message type's schema. */
+  /** The message type’s schema applies to all fields except `norm` and `type`. */
   fields: MessageFields,
 });
 /**

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "plugin": ["typedoc-plugin-markdown", "./scripts/reference.ts"],
+  "entryPoints": ["src/main.ts"],
+  "skipErrorChecking": true,
+  "readme": "none",
+  "out": "docs/reference",
+  "router": "module",
+  "publicPath": "/reference",
+  "fileExtension": ".mdx",
+  "hidePageHeader": true,
+  "hidePageTitle": true,
+  "hideBreadcrumbs": true,
+  "disableSources": true,
+  "sort": ["source-order"],
+  "categorizeByGroup": false,
+  "interfacePropertiesFormat": "table",
+  "classPropertiesFormat": "table",
+  "typeDeclarationFormat": "table",
+  "parametersFormat": "table",
+  "tableColumnSettings": {
+    "hideModifiers": true,
+    "hideInherited": true
+  },
+  "expandParameters": true,
+  "expandObjects": true,
+  "useHTMLEncodedBrackets": true
+}

@@ -37,9 +37,7 @@
         "pages": [
           "reference/identity",
           "reference/messages",
-          "reference/conversations",
           "reference/norms",
-          "reference/firewall",
           {
             "group": "Monitoring",
             "pages": [
@@ -47,10 +45,18 @@
               "reference/monitoring/signatures"
             ]
           },
+          "reference/configuration"
+        ]
+      },
+      {
+        "group": "Internals",
+        "pages": [
+          "reference/conversations",
+          "reference/norm-evaluation",
+          "reference/firewall",
           "reference/decision-provider",
           "reference/events",
-          "reference/storage",
-          "reference/configuration"
+          "reference/storage"
         ]
       }
     ]
