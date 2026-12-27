@@ -2,6 +2,7 @@
 import { it } from "@effect/vitest";
 import { Effect, Exit, Schema } from "effect";
 import { expect } from "vitest";
+import { agent } from "../tests/support/host.js";
 import { createEventRegistry } from "./events.js";
 import { registerFirewallEvents } from "./firewall.js";
 import { ConversationId, MsgId } from "./messages.js";
@@ -21,6 +22,7 @@ it.effect(
         conversationId: ConversationId.make("conversation"),
         timestamp: 0,
         msgId: MsgId.make("message"),
+        client: agent("one"),
       };
       expect(isAllowed(allowed)).toBe(true);
       expect(isAllowed({ ...allowed, type: "firewall.blocked" })).toBe(false);

@@ -6,7 +6,6 @@
  * on its blocked message into a `say`.
  */
 import { Effect, Predicate, Record as Records, Schema } from "effect";
-import type { AgentCard } from "./identity.js";
 import {
   type DecisionConfig,
   type DecisionProvider,
@@ -14,6 +13,7 @@ import {
   type JsonValue,
 } from "./decision-provider.js";
 import { BaseEvent, type EventRegistry } from "./events.js";
+import { AgentCard } from "./identity.js";
 import { MsgId } from "./messages.js";
 import {
   fieldViolations,
@@ -55,6 +55,8 @@ const FirewallAllowedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("firewall.allowed"),
   msgId: MsgId,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
 });
 /** @category Firewall events */
 type FirewallAllowedEvent = typeof FirewallAllowedEvent.Type;
@@ -63,6 +65,8 @@ const FirewallBlockedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("firewall.blocked"),
   msgId: MsgId,
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
   feedback: Schema.Array(Schema.String),
 });
 /** @category Firewall events */
@@ -85,7 +89,10 @@ export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
 /** Creates the event that records the result of checking a message. */
 export function createFirewallEvent(
   result: FirewallResult,
-  checked: Pick<FirewallEvent, "conversationId" | "msgId" | "timestamp">,
+  checked: Pick<
+    FirewallEvent,
+    "conversationId" | "msgId" | "client" | "timestamp"
+  >,
 ): FirewallEvent {
   return result.type === "allowed"
     ? FirewallAllowedEvent.make({ ...checked, type: "firewall.allowed" })

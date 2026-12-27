@@ -3,7 +3,7 @@
 import { Duration, Effect, Schema } from "effect";
 import type { AgentCard } from "../identity.js";
 import type { ConversationId, MsgId } from "../messages.js";
-import type { EventStore } from "../storage.js";
+import type { EventStore, StoredEvent } from "../storage.js";
 
 import {
   findMessageType,
@@ -124,6 +124,13 @@ interface BaseObservation {
   readonly timestamp: number;
 }
 
+/** The filter for the events monitoring observes. */
+export const OBSERVED_EVENTS = {
+  "conversation.started": {},
+  "firewall.allowed": {},
+  "firewall.blocked": {},
+};
+
 /**
  * Returns a function that takes the stored events in append order and gives the
  * observations of each. With `typeInference`, a `say` has its inferred types
@@ -142,26 +149,28 @@ export function createObservationReader(
 ) {
   const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
-  const clients = new Map<ConversationId, AgentCard>();
+  /** The conversations whose first message has no observations yet. */
+  const started = new Set<ConversationId>();
   const instances = new Map<string, ActiveInstance>();
   return Effect.fnUntraced(function* (
-    checked: CheckedMessage,
+    event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
     infers: boolean,
   ) {
-    const { messageEvent } = checked;
+    if (event.type === "conversation.started") {
+      started.add(event.conversationId);
+      return [];
+    }
+    const { messageEvent } = event;
+    if (messageEvent === undefined) {
+      return [];
+    }
+    const checked = { ...event, messageEvent };
     const inferredTypes =
       inference &&
       (yield* readInferredTypes(store, inference, checked, infers));
-    const { conversationId, message } = messageEvent;
-    const known = clients.get(conversationId);
-    const client = known ?? message.sender;
-    if (client === "server") {
-      return [];
-    }
-    clients.set(conversationId, client);
-    const isFirst = known === undefined;
+    const isFirst = started.delete(event.conversationId);
     return observe(norms, instances, {
-      client,
+      client: event.client,
       checked,
       inferredTypes,
       isFirst,

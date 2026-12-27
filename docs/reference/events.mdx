@@ -24,6 +24,36 @@ Unix milliseconds when the event occurred.
 
 ## Conversation events
 
+### `ConversationStartedEvent`
+
+<pre className="reference-signature">
+<span className="reference-keyword">interface</span> <span className="reference-name">ConversationStartedEvent</span>` {`
+`  readonly type: "conversation.started";`
+`   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
+`   readonly  `[`timestamp`](#conversationstartedevent-timestamp)`: number;`
+`   readonly  `[`client`](#conversationstartedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
+`}`
+</pre>
+
+A Client Agent started a conversation, whether or not its first message
+was allowed.
+
+<div className="reference-member" id="conversationstartedevent-timestamp">
+
+`timestamp`
+
+Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="conversationstartedevent-client">
+
+`client`
+
+The Client Agent that started the conversation.
+
+</div>
+
 ### `ConversationClosedEvent`
 
 <pre className="reference-signature">
@@ -31,6 +61,7 @@ Unix milliseconds when the event occurred.
 `  readonly type: "conversation.closed";`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`timestamp`](#conversationclosedevent-timestamp)`: number;`
+`   readonly  `[`client`](#conversationclosedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `}`
 </pre>
 
@@ -39,6 +70,14 @@ Unix milliseconds when the event occurred.
 `timestamp`
 
 Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="conversationclosedevent-client">
+
+`client`
+
+The Client Agent of the conversation.
 
 </div>
 
@@ -81,6 +120,7 @@ Unix milliseconds when the event occurred.
 `  readonly type: "firewall.allowed";`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`timestamp`](#firewallallowedevent-timestamp)`: number;`
+`   readonly  `[`client`](#firewallallowedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `}`
 </pre>
@@ -93,6 +133,14 @@ Unix milliseconds when the event occurred.
 
 </div>
 
+<div className="reference-member" id="firewallallowedevent-client">
+
+`client`
+
+The Client Agent of the conversation.
+
+</div>
+
 ### `FirewallBlockedEvent`
 
 <pre className="reference-signature">
@@ -100,6 +148,7 @@ Unix milliseconds when the event occurred.
 `  readonly type: "firewall.blocked";`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`timestamp`](#firewallblockedevent-timestamp)`: number;`
+`   readonly  `[`client`](#firewallblockedevent-client)`: `[`AgentCard`](/reference/identity#agentcard)`;`
 `   readonly msgId:  `[`MsgId`](/reference/messages#msgid)`;`
 `  readonly feedback: readonly string[];`
 `}`
@@ -110,6 +159,14 @@ Unix milliseconds when the event occurred.
 `timestamp`
 
 Unix milliseconds when the event occurred.
+
+</div>
+
+<div className="reference-member" id="firewallblockedevent-client">
+
+`client`
+
+The Client Agent of the conversation.
 
 </div>
 
@@ -130,9 +187,9 @@ The result of checking the message identified by `msgId`.
 `  readonly type: "monitoring.alert";`
 `   readonly conversationId:  `[`ConversationId`](/reference/events#conversationid)`;`
 `   readonly  `[`timestamp`](#monitoringalertevent-timestamp)`: number;`
+`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`msgId`](#monitoringalertevent-msgid)`: `[`MsgId`](/reference/messages#msgid)`;`
 `   readonly  `[`signature`](#monitoringalertevent-signature)`: string & Brand<"SignatureName">;`
-`   readonly  `[`client`](#monitoringalertevent-client)`?: `[`AgentCard`](/reference/identity#agentcard)` | undefined;`
 `   readonly  `[`messageType`](#monitoringalertevent-messagetype)`?: `[`MessageTypeRef`](/reference/norms#messagetyperef)` | undefined;`
 `   readonly  `[`norm`](#monitoringalertevent-norm)`?: (`[`NormName`](/reference/norms#normname)`) | undefined;`
 `   readonly  `[`reason`](#monitoringalertevent-reason)`: string;`
@@ -149,6 +206,14 @@ Unix milliseconds when the event occurred.
 
 </div>
 
+<div className="reference-member" id="monitoringalertevent-client">
+
+`client`
+
+The Client Agent the alert names, if one.
+
+</div>
+
 <div className="reference-member" id="monitoringalertevent-msgid">
 
 `msgId`
@@ -162,14 +227,6 @@ The message at which the signature raised the alert.
 `signature`
 
 The signature that raised the alert.
-
-</div>
-
-<div className="reference-member" id="monitoringalertevent-client">
-
-`client`
-
-The Client Agent the alert names, if one.
 
 </div>
 

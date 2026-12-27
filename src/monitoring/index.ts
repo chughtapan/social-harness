@@ -26,7 +26,7 @@ import type { DecisionConfig } from "../decision-provider.js";
 import type { EventRegistry } from "../events.js";
 import type { Cursor, EventStore, StoredEvent } from "../storage.js";
 import { findMessageType, type Norm } from "../norms/index.js";
-import { createObservationReader } from "./observations.js";
+import { createObservationReader, OBSERVED_EVENTS } from "./observations.js";
 import { createSignatureRunner, MonitoringAlertEvent } from "./runner.js";
 import { type SignatureConfig, signatureConfig } from "./signatures.js";
 import {
@@ -143,19 +143,13 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     createSignatureRunner(name, signature),
   );
 
-  const filter = { types: ["firewall.allowed", "firewall.blocked"] } as const;
   let cursor: Cursor | undefined;
   const observe = Effect.fnUntraced(function* (
-    event: StoredEvent<"firewall.allowed" | "firewall.blocked">,
+    event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
   ) {
     cursor = event.cursor;
-    const { messageEvent } = event;
-    if (messageEvent === undefined) {
-      return;
-    }
     const isNew = BigInt(event.cursor) > historyEnd;
-    const checked = { ...event, messageEvent };
-    const observations = yield* retried(readObservations(checked, isNew));
+    const observations = yield* retried(readObservations(event, isNew));
     // The history is run too, so that the signatures count it.
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
@@ -169,7 +163,9 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* retried(store.append(alerts));
   });
   // A subscription that failed starts again after the last event observed.
-  const results = Stream.suspend(() => store.subscribe({ filter, cursor }));
+  const results = Stream.suspend(() =>
+    store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
+  );
   const monitoring = retried(Stream.runForEach(results, observe));
   return yield* Effect.forkScoped(monitoring);
 });

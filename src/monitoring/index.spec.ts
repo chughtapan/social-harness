@@ -14,13 +14,15 @@ import {
   Schema,
 } from "effect";
 import { expect } from "vitest";
+import type { AgentCard } from "../identity.js";
 import { openTestDatabase } from "../../tests/support/database.js";
 import { agent, messageFrom, say } from "../../tests/support/host.js";
+import { registerConversationEvents } from "../conversations.js";
 import {
   DecisionProviderError,
   makeDecisionProvider,
 } from "../decision-provider.js";
-import { createEventRegistry } from "../events.js";
+import { type BaseEvent, createEventRegistry } from "../events.js";
 import { registerFirewallEvents } from "../firewall.js";
 import { ConversationId, type Message } from "../messages.js";
 import { MESSAGE_NORM, type Norm, parseNorm } from "../norms/index.js";
@@ -55,7 +57,13 @@ const quickClock = Object.assign(Clock.make(), {
 const reason: unknown = expect.any(String);
 
 /** One submitted message and the firewall's result, as the store holds them. */
-function checked(id: string, day: number, message: Message, allowed = true) {
+function checked(
+  id: string,
+  client: AgentCard,
+  day: number,
+  message: Message,
+  allowed = true,
+) {
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
   return [
@@ -65,14 +73,16 @@ function checked(id: string, day: number, message: Message, allowed = true) {
       conversationId,
       timestamp,
       msgId: message.id,
+      client,
       ...(allowed ? {} : { feedback: [] }),
     },
-  ];
+  ] as const;
 }
 
 const openStore = Effect.fn(function* () {
   const { sql } = yield* openTestDatabase();
   const registry = createEventRegistry();
+  yield* registerConversationEvents(registry);
   yield* registerFirewallEvents(registry);
   yield* registerMonitoringEvents(registry);
   const store = yield* createEventStore(registry).pipe(
@@ -81,10 +91,24 @@ const openStore = Effect.fn(function* () {
   return { sql, store };
 });
 
+/** Adds, before each conversation's first message, the event that starts it. */
+function withStarts(
+  batches: ReadonlyArray<ReturnType<typeof checked>>,
+): ReadonlyArray<readonly BaseEvent[]> {
+  const started = new Set<string>();
+  return batches.map((batch) => {
+    const [, { conversationId, timestamp, client }] = batch;
+    const isFirst = !started.has(conversationId);
+    started.add(conversationId);
+    const start = { type: "conversation.started", conversationId, timestamp };
+    return isFirst ? [{ ...start, client }, ...batch] : batch;
+  });
+}
+
 /** Starts monitoring and stores the batches. Returns the store's alerts once monitoring has stored `written` events and `processed` holds. */
 const alertsAfter = Effect.fn(function* (
   { sql, store }: { sql: SqlClient.SqlClient; store: EventStore },
-  batches: ReadonlyArray<ReturnType<typeof checked>>,
+  batches: ReadonlyArray<readonly BaseEvent[]>,
   config: {
     signatures: unknown;
     norms: readonly Norm[];
@@ -133,12 +157,13 @@ const expectAlerts = Effect.fn(function* ({
   alerts: readonly object[];
 }) {
   const { sql, store } = yield* openStore();
-  yield* Effect.forEach(batches.slice(0, stored), store.append, {
+  const all = withStarts(batches);
+  yield* Effect.forEach(all.slice(0, stored), store.append, {
     concurrency: 1,
   });
   const appended = yield* alertsAfter(
     { sql, store },
-    batches.slice(stored),
+    all.slice(stored),
     { signatures, norms },
     alerts.length,
     () => true,
@@ -238,7 +263,7 @@ it.prop(
           each.fields,
           `message-${index}`,
         );
-        batches.push(checked(id, day, message, each.allowed));
+        batches.push(checked(id, client, day, message, each.allowed));
         const before = valuesAt(counted, each.client, day, windows);
         const isRequest = each.allowed && each.fields === request;
         counted.push({
@@ -331,7 +356,7 @@ it.prop(
         const client = agent(each.client);
         const id = `${each.client}-${index}`;
         const message = messageFrom(client, request, `message-${index}`);
-        batches.push(checked(id, day, message));
+        batches.push(checked(id, client, day, message));
         const before = valuesAt(counted, each.client, day)[value];
         counted.push({
           agentId: each.client,
@@ -428,7 +453,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, day, message));
+        batches.push(checked(id, client, day, message));
         if (type === "hold") {
           continue;
         }
@@ -563,7 +588,7 @@ it.prop(
           { norm: "booking", type },
           `message-${index}`,
         );
-        batches.push(checked(id, minute / (24 * 60), message, allowed));
+        batches.push(checked(id, client, minute / (24 * 60), message, allowed));
         const standing = standings.get(each.client);
         if (standing === undefined) {
           continue;
@@ -775,7 +800,7 @@ it.prop(
           fields,
           `message-${earlier.length % 2}`,
         );
-        batches.push(checked(id, day, message, each.allowed));
+        batches.push(checked(id, client, day, message, each.allowed));
         if (!each.allowed) {
           expected.push({ asked: [], inferred: 0, alerts: [] });
           continue;
@@ -837,7 +862,7 @@ it.prop(
         const alerts = soFar.flatMap((each) => each.alerts);
         const appended = yield* alertsAfter(
           { sql, store },
-          batches.slice(from, to),
+          withStarts(batches).slice(from, to),
           config,
           alerts.length + Num.sumAll(soFar.map((each) => each.inferred)),
           () => asked.length >= asks.length,
@@ -869,12 +894,17 @@ it("stores an alert before it asks about the next message", () =>
       },
     };
     const batches = ["answered", "unanswered"].map((text) =>
-      checked(text, 0, messageFrom(agent("one"), say(text), text)),
+      checked(
+        text,
+        agent("one"),
+        0,
+        messageFrom(agent("one"), say(text), text),
+      ),
     );
     const typeInference = { provider, minimumProbability: 0.8 };
     const appended = yield* alertsAfter(
       { sql, store },
-      batches,
+      withStarts(batches),
       { signatures, norms: booking, typeInference },
       2,
       () => true,

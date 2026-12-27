@@ -41,16 +41,6 @@ declare module "../events.js" {
   }
 }
 
-/** The event types monitoring reads of a conversation. */
-const CONVERSATION_TYPES = [
-  "firewall.allowed",
-  "monitoring.type-inference-run",
-] as const;
-
-type ConversationEvents = ReadonlyArray<
-  StoredEvent<(typeof CONVERSATION_TYPES)[number]>
->;
-
 /**
  * The types stored for a delivered `say`, and nothing for any other message.
  * With `infers`, a `say` that has none stored has its types inferred and stored.
@@ -92,6 +82,10 @@ interface TypeInference extends TypeInferenceConfig {
   readonly norms: readonly Norm[];
 }
 
+type ConversationEvents = ReadonlyArray<
+  StoredEvent<"firewall.allowed" | "monitoring.type-inference-run">
+>;
+
 const readConversation = Effect.fnUntraced(function* (
   store: EventStore,
   conversationId: ConversationId,
@@ -99,7 +93,10 @@ const readConversation = Effect.fnUntraced(function* (
   const events: Array<ConversationEvents[number]> = [];
   let cursor: Cursor | undefined;
   for (;;) {
-    const filter = { types: CONVERSATION_TYPES, conversationId };
+    const filter = {
+      "firewall.allowed": { conversationId },
+      "monitoring.type-inference-run": { conversationId },
+    };
     const page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
     if (!page.hasMore) {

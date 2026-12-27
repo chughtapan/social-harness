@@ -350,12 +350,10 @@ it("reports the cursor of the last event in the store", () =>
     const message = messageFrom(agent("one"), say("hello"), "hello");
     yield* conversations.send(conversationId, message);
     const filter = {
-      types: [
-        "conversation.message",
-        "firewall.allowed",
-        "conversation.closed",
-      ],
-    } as const;
+      "conversation.message": {},
+      "firewall.allowed": {},
+      "conversation.closed": {},
+    };
     const first = yield* store.readPage({ filter });
     expect(yield* conversations.lastCursor).toBe(first.cursor);
 
@@ -376,8 +374,16 @@ it.prop(
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
       );
-      yield* store.append(
-        sent.flatMap((message) => [
+      const client = agent("one");
+      const started = {
+        type: "conversation.started",
+        conversationId,
+        timestamp: 0,
+        client,
+      };
+      yield* store.append([
+        started,
+        ...sent.flatMap((message) => [
           {
             type: "conversation.message",
             conversationId,
@@ -389,9 +395,10 @@ it.prop(
             conversationId,
             timestamp: 0,
             msgId: message.id,
+            client,
           },
         ]),
-      );
+      ]);
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");
       pages.push(page.events.map(({ data }) => data));

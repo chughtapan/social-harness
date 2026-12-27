@@ -17,7 +17,6 @@ import {
   Stream,
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentCard } from "./identity.js";
 import { BaseEvent, type EventRegistry } from "./events.js";
 import {
   createFirewallEvent,
@@ -25,6 +24,7 @@ import {
   type FirewallBlockedEvent,
   type FirewallRule,
 } from "./firewall.js";
+import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
   type Message,
@@ -64,15 +64,32 @@ const EMPTY_CONVERSATION: ConversationState = {
   activeInstances: new Map(),
 };
 
+const ConversationStartedEvent = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("conversation.started"),
+  /** The Client Agent that started the conversation. */
+  client: AgentCard,
+});
+/**
+ * A Client Agent started a conversation, whether or not its first message
+ * was allowed.
+ *
+ * @category Conversation events
+ */
+type ConversationStartedEvent = typeof ConversationStartedEvent.Type;
+
 const ConversationClosedEvent = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("conversation.closed"),
+  /** The Client Agent of the conversation. */
+  client: AgentCard,
 });
 /** @category Conversation events */
 type ConversationClosedEvent = typeof ConversationClosedEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
+    readonly "conversation.started": ConversationStartedEvent;
     readonly "conversation.closed": ConversationClosedEvent;
   }
 }
@@ -89,20 +106,6 @@ export const ConversationEvent = Schema.Union(
  * @category Conversation operations
  */
 export type ConversationEvent = typeof ConversationEvent.Type;
-
-/** The event types that show an agent something. */
-const VISIBLE_TYPES = [
-  "conversation.closed",
-  "firewall.allowed",
-  "firewall.blocked",
-] as const;
-
-/** The event types that change a conversation's state. */
-const STATE_TYPES = [
-  "conversation.message",
-  "conversation.closed",
-  "firewall.allowed",
-] as const;
 
 /**
  * The shared conversation operations used by both adapters.
@@ -145,9 +148,12 @@ export interface Conversations {
 }
 
 /** Registers the closed event. */
-export function registerConversationEvents(registry: EventRegistry) {
-  return registry.register("conversation.closed", ConversationClosedEvent);
-}
+export const registerConversationEvents = Effect.fn(
+  "registerConversationEvents",
+)(function* (registry: EventRegistry) {
+  yield* registry.register("conversation.started", ConversationStartedEvent);
+  yield* registry.register("conversation.closed", ConversationClosedEvent);
+});
 
 /** The shared conversation operations used by both adapters. */
 export const createConversations = Effect.fn("createConversations")(function* (
@@ -294,7 +300,15 @@ const send = Effect.fn("send")(function* (
     timestamp: arrivedAt,
     message,
   });
-  yield* context.store.append([messageEvent]);
+  const started = ConversationStartedEvent.make({
+    type: "conversation.started",
+    conversationId,
+    timestamp: arrivedAt,
+    client,
+  });
+  yield* context.store.append(
+    conversation.client ? [messageEvent] : [started, messageEvent],
+  );
 
   const parsed = parseMessage(context.norms, messageEvent);
   const result = yield* Either.match(parsed, {
@@ -318,7 +332,12 @@ const send = Effect.fn("send")(function* (
   });
 
   const checkedAt = yield* Clock.currentTimeMillis;
-  const checked = { conversationId, timestamp: checkedAt, msgId: message.id };
+  const checked = {
+    conversationId,
+    timestamp: checkedAt,
+    msgId: message.id,
+    client,
+  };
   yield* context.store.append([createFirewallEvent(result, checked)]);
   return result;
 });
@@ -341,7 +360,7 @@ const readEvents = Effect.fn("readEvents")(function* (
     return page;
   }
 
-  const filter = { types: VISIBLE_TYPES, conversationId };
+  const filter = visibleEvents({ conversationId });
   const waitForEvents = Effect.gen(function* () {
     while (page.entries.length === 0) {
       const later = context.store.subscribe({ filter, cursor: page.cursor });
@@ -374,8 +393,7 @@ const readPage = Effect.fn("readPage")(function* (
   let next = cursor;
   for (;;) {
     const page = yield* store.readPage({
-      filter: { types: VISIBLE_TYPES, conversationId },
-      client,
+      filter: visibleEvents({ conversationId, client }),
       cursor: next,
     });
     for (const stored of page.entries) {
@@ -397,6 +415,18 @@ const readPage = Effect.fn("readPage")(function* (
   }
 });
 
+/** The filter for the events that show an agent something, among those with these fields. */
+function visibleEvents(fields: {
+  readonly conversationId?: ConversationId;
+  readonly client?: AgentCard;
+}) {
+  return {
+    "conversation.closed": fields,
+    "firewall.allowed": fields,
+    "firewall.blocked": fields,
+  };
+}
+
 /** The later of two cursors. Cursors compare as numbers. */
 function laterOf(one: Cursor, other: Cursor) {
   return BigInt(one) > BigInt(other) ? one : other;
@@ -405,7 +435,7 @@ function laterOf(one: Cursor, other: Cursor) {
 /** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
 function eventsFor(
   reader: Participant,
-  event: StoredEvent<(typeof VISIBLE_TYPES)[number]>,
+  event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   if (event.type === "conversation.closed") {
     return [event];
@@ -464,6 +494,7 @@ const close = Effect.fn("close")(function* (
     type: "conversation.closed",
     conversationId,
     timestamp: closedAt,
+    client,
   });
   yield* context.store.append([closedEvent]);
 });
@@ -473,8 +504,7 @@ function isParticipant(participant: Participant, client: AgentCard) {
 }
 
 /**
- * Loads a conversation from its events. The sender of its first stored
- * message is its client, whether or not that message's check completed. The
+ * Loads a conversation from its events. The
  * store holds no instances: each allowed message starts, updates or ends one
  * as it is read. The cache keeps the result, so the next load reads only the
  * events after it. Only committed events enter the cache.
@@ -489,7 +519,11 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   let { cursor, client, closed, awaitingReply } = previous;
   let page;
   do {
-    const filter = { types: STATE_TYPES, conversationId };
+    const filter = {
+      "conversation.started": { conversationId },
+      "conversation.closed": { conversationId },
+      "firewall.allowed": { conversationId },
+    };
     page = yield* store.readPage({ filter, cursor });
     for (const event of page.entries) {
       if (event.type === "conversation.closed") {
@@ -497,11 +531,8 @@ const loadConversation = Effect.fn("loadConversation")(function* (
         awaitingReply = false;
         activeInstances.clear();
       }
-      if (
-        event.type === "conversation.message" &&
-        event.message.sender !== "server"
-      ) {
-        client ??= event.message.sender;
+      if (event.type === "conversation.started") {
+        client = event.client;
       }
       const { messageEvent } = event;
       if (event.type === "firewall.allowed" && messageEvent) {

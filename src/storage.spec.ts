@@ -11,19 +11,27 @@ import {
   Stream,
   Struct,
 } from "effect";
+import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 import { openTestDatabase } from "../tests/support/database.js";
+import { agent } from "../tests/support/host.js";
 import { type BaseEvent, createEventRegistry } from "./events.js";
-import { createFirewallEvent, registerFirewallEvents } from "./firewall.js";
+import {
+  createFirewallEvent,
+  type FirewallEvent,
+  registerFirewallEvents,
+} from "./firewall.js";
 import { ConversationId, MsgId } from "./messages.js";
 import { createEventStore, type Cursor, PAGE_SIZE } from "./storage.js";
 
 const conversationId = fc
   .constantFrom("one", "two")
   .map((id) => ConversationId.make(id));
+const clients = [agent("one"), agent("two")];
 const event = fc
   .record({
     conversationId,
+    client: fc.constantFrom(...clients),
     timestamp: fc.nat(),
     msgId: fc.string({ minLength: 1 }).map((id) => MsgId.make(id)),
     feedback: fc.option(fc.array(fc.string()), { nil: undefined }),
@@ -36,7 +44,6 @@ const event = fc
       checked,
     ),
   );
-const types = ["firewall.allowed", "firewall.blocked"] as const;
 
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
@@ -54,7 +61,7 @@ it.prop(
     Effect.gen(function* () {
       const { sql } = yield* openTestDatabase();
       const store = yield* openStore(sql);
-      const saved: BaseEvent[] = [];
+      const saved: FirewallEvent[] = [];
       for (const { events, fails } of appended) {
         const unstorable = { ...last, conversationId: id, timestamp: 1e30 };
         const result = yield* Effect.exit(
@@ -71,14 +78,21 @@ it.prop(
       }
       const reopened = yield* openStore(sql);
       for (const [filter, expected] of [
-        [undefined, saved],
-        [id, saved.filter((each) => each.conversationId === id)],
+        [{}, saved],
+        [
+          { conversationId: id },
+          saved.filter((each) => each.conversationId === id),
+        ],
+        [
+          { client: clients[0] },
+          saved.filter((each) => isDeepStrictEqual(each.client, clients[0])),
+        ],
       ] as const) {
         const read: BaseEvent[] = [];
         let cursor: Cursor | undefined;
         do {
           const page = yield* reopened.readPage({
-            filter: { types, conversationId: filter },
+            filter: firewallEvents(filter),
             cursor,
           });
           read.push(...page.entries.map(Struct.omit("cursor")));
@@ -105,11 +119,11 @@ it.prop(
       const store = yield* openStore(sql);
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
-        let page = yield* store.readPage({ filter: { types } });
+        let page = yield* store.readPage({ filter: firewallEvents() });
         let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
           page = yield* store.readPage({
-            filter: { types },
+            filter: firewallEvents(),
             cursor: page.cursor,
           });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
@@ -135,7 +149,11 @@ it("streams to a subscriber the events of the types it names, those stored befor
   Effect.gen(function* () {
     const { sql } = yield* openTestDatabase();
     const store = yield* openStore(sql);
-    const base = { conversationId: ConversationId.make("one"), timestamp: 1 };
+    const base = {
+      conversationId: ConversationId.make("one"),
+      client: agent("one"),
+      timestamp: 1,
+    };
     const allowed = (id: string) =>
       createFirewallEvent(
         { type: "allowed" },
@@ -147,7 +165,7 @@ it("streams to a subscriber the events of the types it names, those stored befor
     );
 
     yield* store.append([blocked, allowed("before")]);
-    const filter = { types: ["firewall.allowed"] } as const;
+    const filter = { "firewall.allowed": {} };
     const firstTwo = Stream.runCollect(
       Stream.take(store.subscribe({ filter }), 2),
     );
@@ -157,6 +175,11 @@ it("streams to a subscriber the events of the types it names, those stored befor
     const received = Chunk.toReadonlyArray(yield* Fiber.join(subscribed));
     expect(received.map((event) => event.msgId)).toEqual(["before", "after"]);
   }));
+
+/** The filter for firewall events with these fields. */
+function firewallEvents(fields: Partial<Omit<FirewallEvent, "type">> = {}) {
+  return { "firewall.allowed": fields, "firewall.blocked": fields };
+}
 
 function openStore(sql: SqlClient.SqlClient) {
   return Effect.gen(function* () {

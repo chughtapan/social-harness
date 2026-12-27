@@ -12,8 +12,8 @@ import {
   eq,
   sql as expression,
   gt,
-  inArray,
   lt,
+  or,
   type SQL,
 } from "drizzle-orm";
 import { alias, bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
@@ -27,10 +27,10 @@ import {
   type ParseResult,
   PubSub,
   Queue,
+  Record as Records,
   Schema,
   Stream,
 } from "effect";
-import type { AgentCard } from "./identity.js";
 import { BaseEvent, type EventRegistry, type EventTypes } from "./events.js";
 import { type ConversationId, Message } from "./messages.js";
 
@@ -125,12 +125,12 @@ export interface EventStore {
 
   /** Returns a page of the matching events after the cursor. */
   readonly readPage: <T extends keyof EventTypes>(
-    params: StoreReadEventsParams<T>,
+    params: StoreReadParams<T>,
   ) => Effect.Effect<Page<StoredEvent<T>>, StoreReadError>;
 
   /** Streams the matching events after the cursor, then each new one as it is saved. */
   readonly subscribe: <T extends keyof EventTypes>(
-    params: StoreSubscribeParams<T>,
+    params: StoreReadParams<T>,
   ) => Stream.Stream<StoredEvent<T>, StoreReadError>;
 
   /** The cursor of the last event, or "0" in an empty store. */
@@ -200,7 +200,8 @@ export const createEventStore = Effect.fn("createEventStore")(function* (
 
   const store: EventStore = {
     append: (events) => append(sql, context, events),
-    readPage: (params) => readPage(context, params),
+    readPage: ({ filter, cursor = START_CURSOR }) =>
+      readPage(context, filter, cursor),
     subscribe: (params) => subscribe(context, params),
     lastCursor: lastCursor(db),
   };
@@ -208,37 +209,24 @@ export const createEventStore = Effect.fn("createEventStore")(function* (
 });
 
 /**
- * Which events a read or a subscription returns.
+ * Which events a read or a subscription returns: those of the event types it
+ * names. Under each type, the fields an event of that type must equal.
  *
  * @category Event store
  */
-interface EventFilter<T extends keyof EventTypes> {
-  /** Events of any of these registered types. */
-  readonly types: readonly T[];
-  /** Events of this conversation. Omit for every conversation. */
-  readonly conversationId?: ConversationId;
-}
+type EventFilter<T extends keyof EventTypes> = {
+  readonly [K in T]: Partial<Omit<EventTypes[K], "type" | "timestamp">>;
+};
 
 /**
- * Which events a subscription returns.
+ * Which events a read or a subscription returns, and after which cursor.
  *
  * @category Event store
  */
-interface StoreSubscribeParams<T extends keyof EventTypes> {
+interface StoreReadParams<T extends keyof EventTypes> {
   readonly filter: EventFilter<T>;
   /** Returns only events after this cursor. Omit to start at the beginning. */
   readonly cursor?: Cursor;
-}
-
-/**
- * Which events a read returns.
- *
- * @category Event store
- */
-interface StoreReadEventsParams<T extends keyof EventTypes>
-  extends StoreSubscribeParams<T> {
-  /** Returns only the events of this Client Agent's conversations. */
-  readonly client?: AgentCard;
 }
 
 function createMissingTable(sql: SqlClient.SqlClient) {
@@ -291,29 +279,23 @@ const readPage = Effect.fn("readEventPage")(function* <
   T extends keyof EventTypes,
 >(
   { db, registry }: StoreContext,
-  { filter, client, cursor = START_CURSOR }: StoreReadEventsParams<T>,
+  filter: Readonly<Record<T, object>>,
+  cursor: Cursor,
 ) {
-  const { types, conversationId } = filter;
+  const types = Records.keys(filter);
   // The server registers every event type before it starts a reader.
   const schemas = yield* Effect.orDie(Effect.all(types.map(registry.lookup)));
   const stored = Schema.extend(Schema.Union(...schemas), StoredFields);
   const decodeEvent = Schema.decodeUnknown(stored, {
     onExcessProperty: "preserve",
   });
-  const conditions: SQL[] = [
-    gt(events.position, BigInt(cursor)),
-    inArray(expression`${events.payload} ->> 'type'`, types),
-  ];
-  if (conversationId !== undefined) {
-    conditions.push(eq(events.conversationId, conversationId));
-  }
-  if (client !== undefined) {
-    const owner = clientOf(db);
-    const clientJson = JSON.stringify(client);
-    conditions.push(expression`(${owner}) = ${clientJson}::jsonb`);
-  }
-
-  // One row more than the page holds shows whether another page follows.
+  const matches = Records.toEntries(filter).map(([type, fields]) =>
+    and(
+      expression`${events.payload} ->> 'type' = ${type}`,
+      ...Object.entries(fields).flatMap(fieldCondition),
+    ),
+  );
+  const conditions = [gt(events.position, BigInt(cursor)), or(...matches)];
   const rows = yield* db
     .select({
       position: events.position,
@@ -341,16 +323,27 @@ const readPage = Effect.fn("readEventPage")(function* <
   return { entries, cursor: last, hasMore: rows.length > PAGE_SIZE };
 });
 
+/** The condition that an event's field equals a value. No condition for a field left undefined. */
+function fieldCondition([field, value]: [string, unknown]): SQL[] {
+  if (value === undefined) {
+    return [];
+  }
+  const json = JSON.stringify(value);
+  return field === "conversationId"
+    ? [expression`${events.conversationId} = ${value}`]
+    : [expression`${events.payload} -> ${field} = ${json}::jsonb`];
+}
+
 function subscribe<T extends keyof EventTypes>(
   context: StoreContext,
-  { filter, cursor: start = START_CURSOR }: StoreSubscribeParams<T>,
+  { filter, cursor: start = START_CURSOR }: StoreReadParams<T>,
 ) {
   const subscribing = Effect.gen(function* () {
     const wakeUps = yield* PubSub.subscribe(context.appended);
     let cursor = start;
     const nextEvents = Effect.gen(function* () {
       for (;;) {
-        const page = yield* readPage(context, { filter, cursor });
+        const page = yield* readPage(context, filter, cursor);
         cursor = page.cursor;
         if (page.entries.length > 0) {
           return Chunk.fromIterable(page.entries);
@@ -361,24 +354,6 @@ function subscribe<T extends keyof EventTypes>(
     return Stream.repeatEffectChunk(nextEvents);
   });
   return Stream.unwrapScoped(subscribing);
-}
-
-/** The sender of the first message in the scanned event's conversation. It identifies the client, even when blocked or earlier than the cursor. */
-function clientOf(db: Database) {
-  const opening = alias(events, "opening");
-  return db
-    .select({
-      sender: expression<unknown>`${opening.payload} -> 'message' -> 'sender'`,
-    })
-    .from(opening)
-    .where(
-      and(
-        eq(opening.conversationId, events.conversationId),
-        expression`${opening.payload} ->> 'type' = 'conversation.message'`,
-      ),
-    )
-    .orderBy(opening.position)
-    .limit(1);
 }
 
 /** The message that an event names in its `msgId`, with its cursor. Adapters can reuse a message ID, so this is the last one before the event. */
