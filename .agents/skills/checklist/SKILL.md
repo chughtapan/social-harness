@@ -49,8 +49,8 @@ the two disagree, stop and report the conflict.
 
 Read the [safer-by-default principles](https://github.com/chughtapan/safer-by-default/blob/5b86e278e87fa3515266f1bc819828c42b21ed59/PRINCIPLES.md)
 and the architecture checker's
-[CUPID enforcement](https://github.com/chughtapan/safer-architecture-lsp/blob/f784083f2297ebe107d644a0b6d842040ab70e0a/docs/cupid.md)
-and [rules](https://github.com/chughtapan/safer-architecture-lsp/blob/f784083f2297ebe107d644a0b6d842040ab70e0a/docs/rules.md)
+[CUPID enforcement](https://github.com/chughtapan/safer-architecture-lsp/blob/2ff818e2c9bcb21cee79b890d6d88bf6f889d027/docs/cupid.md)
+and [rules](https://github.com/chughtapan/safer-architecture-lsp/blob/2ff818e2c9bcb21cee79b890d6d88bf6f889d027/docs/rules.md)
 directly; these items do not restate them.
 
 - [ ] Close only what you own. A closed union and an exhaustive switch fit a

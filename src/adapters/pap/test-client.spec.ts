@@ -10,7 +10,7 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { generateKeyPairSync } from "node:crypto";
 import { expect } from "vitest";
-import type { FirewallRule } from "../../firewall.js";
+import type { FirewallRule } from "../../firewall/index.js";
 import {
   type Send,
   sessionVerifier,

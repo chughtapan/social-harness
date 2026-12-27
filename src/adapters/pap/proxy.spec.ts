@@ -9,7 +9,7 @@ import { NodeContext } from "@effect/platform-node";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc, Fiber, Schema } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "../../firewall.js";
+import type { FirewallRule } from "../../firewall/index.js";
 import {
   type ProxyMode,
   type Send,

@@ -50,7 +50,7 @@ import {
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
   type WithCursor,
-} from "../../conversations.js";
+} from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
   ConversationId,

@@ -68,7 +68,7 @@ const adapterStoreRules = {
           {
             regex: String.raw`^(\.\./)+(storage|events)\.js$`,
             message:
-              "Import from src/conversations.ts, which exports the parts of its read contract.",
+              "Import from src/conversations/index.ts, which exports the parts of its read contract.",
           },
         ],
       },

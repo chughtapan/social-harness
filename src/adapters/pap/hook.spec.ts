@@ -4,7 +4,7 @@ import type { Reply, Turn } from "@datalayer/personal-agent-protocol/server";
 import { scopedLive as it } from "@effect/vitest";
 import { Effect, FastCheck as fc } from "effect";
 import { expect } from "vitest";
-import type { FirewallRule } from "../../firewall.js";
+import type { FirewallRule } from "../../firewall/index.js";
 import {
   enforcement,
   UNANSWERED,
