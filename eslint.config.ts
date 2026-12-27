@@ -76,7 +76,7 @@ const adapterStoreRules = {
   },
 };
 
-/** Monitoring names only the server's event store and the store's types. */
+/** Monitoring uses the event store, its cursor schema and its types. */
 const monitoringStoreRules = {
   files: ["src/monitoring/**/*.ts"],
   ignores: ["**/*.spec.ts"],

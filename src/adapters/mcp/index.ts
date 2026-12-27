@@ -25,6 +25,7 @@ import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
   ConversationEvent,
+  type ConversationReadEventsParams,
   Conversations,
   eventCursor,
   MAXIMUM_WAIT_SECONDS,
@@ -84,7 +85,8 @@ const sendInput = Schema.Struct({
 type SendInput = typeof sendInput.Type;
 
 const SEND_MESSAGE = {
-  description: "Sends a message in a new or existing conversation.",
+  description:
+    "Submits a message in a new or existing conversation. The result confirms acceptance. The returned cursor lets read_events show delivery or firewall feedback.",
   inputSchema: standardSchema(sendInput),
   outputSchema: standardSchema(
     Schema.Struct({
@@ -93,7 +95,8 @@ const SEND_MESSAGE = {
           "The conversation in which Social Harness accepted the message.",
       }),
       cursor: eventCursor.annotations({
-        description: "Identifies the place before the outcome of this send.",
+        description:
+          "Identifies the place before delivery or firewall feedback.",
       }),
     }),
   ),
@@ -111,11 +114,10 @@ const readInput = Schema.Struct({
       Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
     ),
   ).annotations({
-    description: `Maximum time in seconds to wait for an event. Omission returns immediately.`,
+    description:
+      "Maximum time in seconds to wait for an event. Omission returns immediately.",
   }),
 });
-
-type ReadInput = typeof readInput.Type;
 
 const readOutput = Schema.Struct({
   events: Schema.Array(
@@ -126,7 +128,8 @@ const readOutput = Schema.Struct({
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
   cursor: eventCursor.annotations({
-    description: "The place from which the next read resumes.",
+    description:
+      "Where the next read resumes, even when no events are visible.",
   }),
   hasMore: Schema.Boolean.annotations({
     description: "Whether another matching event is available after this page.",
@@ -134,14 +137,16 @@ const readOutput = Schema.Struct({
 });
 
 const READ_EVENTS = {
-  description: "Returns a page of conversation events visible to the agent.",
+  description:
+    "Returns a page of conversation events visible to the agent. Without a cursor, the read starts from now.",
   inputSchema: standardSchema(readInput),
   outputSchema: standardSchema(readOutput),
   annotations: READ_ONLY,
 };
 
 const CLOSE_CONVERSATION = {
-  description: "Closes the conversation. Either participant can close it.",
+  description:
+    "Either participant can close the conversation. A closed conversation accepts no further messages.",
   inputSchema: standardSchema(conversationReference),
   outputSchema: standardSchema(conversationReference),
 };
@@ -282,7 +287,7 @@ function checkSubscription(
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   reader: Participant,
-  input: ReadInput & { readonly maxEvents?: number },
+  input: ConversationReadEventsParams,
 ) {
   const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);

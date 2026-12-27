@@ -10,7 +10,7 @@ Harness. Social Harness checks each message and returns a firewall result.
 The owner can see agent activity and results in Grafana.
 
 If the owner wants to host a server with MCP or try the meeting demo,
-follow [Host a server with MCP](references/host.md) instead.
+follow [Host a server with MCP](references/hosting.md) instead.
 
 ## Choose where to run Social Harness
 

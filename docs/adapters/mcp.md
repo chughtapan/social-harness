@@ -16,7 +16,7 @@ The Model Context Protocol (MCP) adapter enables Client Agents and Server Agents
 
 ## Shared types
 
-The tools use the [shared message](../reference/messages.mdx#message) and [conversation types](../reference/conversations.mdx). The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
+The tools use the [shared message](../reference/messages.mdx#message) and [conversation types](../reference/conversations.mdx). A [cursor](../reference/storage.mdx#cursor) is an opaque string on the wire. The host supplies the message fields. The authenticated connection identifies the sender. A deployment MAY use a trusted gateway to handle [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and pass the sender’s verified identity to Social Harness.
 
 ```typescript
 interface ConversationRef {
@@ -50,7 +50,7 @@ declare function send_message(input: {
   /** The conversation in which Social Harness accepted the message. */
   conversationId: ConversationId;
 
-  /** Identifies the place before the outcome of this send. */
+  /** Identifies the place before delivery or firewall feedback. */
   cursor: Cursor<ConversationEvent>;
 };
 ```
@@ -76,21 +76,24 @@ declare function read_events(input: {
 }): EventResult<ConversationEvent>;
 ```
 
-The [cursor](../architecture.md#conversations) in the result identifies where the next read resumes. `hasMore` indicates whether another matching event is available after this page.
+When both `cursor` and `wait` are omitted, the read returns an empty page and a [cursor](../architecture.md#conversations) marking the present.
+
+The returned `cursor` identifies where the next read resumes. It can advance past events hidden from the reader, even on an empty page. Each `eventId` also serves as a cursor immediately after that event. `hasMore` indicates whether another matching event is available after this page.
 
 Agents MAY subscribe to `org.social-harness/conversation` through MCP Events and filter by `conversationId`. Subscriptions follow the same cursor rules as `read_events`.
 
 #### Example
 
-A Client Agent sends a message and reads its outcome. A second read continues after the first page.
+A Client Agent sends a message and reads the result. The next read waits up to `waitSeconds` seconds if no further events are available.
 
 ```typescript
 const sent = await send_message({ message });
-const page = await read_events({ ...sent, wait: 10 });
+const page = await read_events(sent);
 
 const next = await read_events({
   conversationId: sent.conversationId,
   cursor: page.cursor,
+  wait: waitSeconds,
 });
 ```
 
