@@ -1,0 +1,102 @@
+---
+title: Firewall service
+---
+
+## Firewall rules
+
+### FirewallEvent
+
+> **FirewallEvent** = [`FirewallAllowedEvent`](/reference/events#firewallallowedevent) \| [`FirewallBlockedEvent`](/reference/events#firewallblockedevent)
+
+***
+
+### Firewall
+
+Checks each message that arrives.
+
+#### Methods
+
+##### check()
+
+> `readonly` **check**(`messageEvent`: [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent), `activeInstances`: `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt;): `Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall-service#firewallevent), `unknown`&gt;
+
+Returns the firewall event for the caller to save. Fails if the check cannot be completed.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `messageEvent` | [`ConversationMessageReceivedEvent`](/reference/events#conversationmessagereceivedevent) |
+| `activeInstances` | `ReadonlyMap`&lt;`string`, [`Instance`](/reference/norm-evaluation#instance)&gt; |
+
+###### Returns
+
+`Effect.Effect`&lt;[`FirewallEvent`](/reference/firewall-service#firewallevent), `unknown`&gt;
+
+***
+
+### FirewallRule
+
+The firewall runs its rules in order until one blocks.
+
+#### Methods
+
+##### check()
+
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall-service#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall-service#firewallresult), `unknown`&gt;
+
+Fail the effect if the check cannot finish. The sender can retry.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
+| `ctx` | [`FirewallCtx`](/reference/firewall-service#firewallctx) |
+
+###### Returns
+
+`Effect.Effect`&lt;[`FirewallResult`](/reference/firewall-service#firewallresult), `unknown`&gt;
+
+***
+
+### FirewallCtx
+
+Rules see the conversation’s active instances before this message takes effect.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-client"></a> `client` | [`AgentCard`](/reference/identity#agentcard) | - |
+| <a id="property-instance"></a> `instance?` | [`Instance`](/reference/norm-evaluation#instance) | The active instance of the message’s norm, if there is one. |
+| <a id="property-activeinstances"></a> `activeInstances` | readonly [`Instance`](/reference/norm-evaluation#instance)[] | Lists all active instances in the conversation, including `instance` when present. |
+
+***
+
+### FirewallResult
+
+> **FirewallResult** = [`FirewallAllowedResult`](/reference/firewall-service#firewallallowedresult) \| [`FirewallBlockedResult`](/reference/firewall-service#firewallblockedresult)
+
+A completed check either permits delivery or explains what the sender can correct.
+
+***
+
+### FirewallAllowedResult
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type"></a> `type` | `"allowed"` |
+
+***
+
+### FirewallBlockedResult
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-type-1"></a> `type` | `"blocked"` |
+| <a id="property-feedback"></a> `feedback` | readonly `string`[] |

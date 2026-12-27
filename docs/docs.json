@@ -38,6 +38,7 @@
           "reference/identity",
           "reference/messages",
           "reference/norms",
+          "reference/firewall",
           {
             "group": "Monitoring",
             "pages": [
@@ -53,7 +54,7 @@
         "pages": [
           "reference/conversations",
           "reference/norm-evaluation",
-          "reference/firewall",
+          "reference/firewall-service",
           "reference/decision-provider",
           "reference/events",
           "reference/storage"

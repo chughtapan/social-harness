@@ -6,7 +6,7 @@ read_when:
   - You are deciding whether a server accepts free text
 ---
 
-The [firewall](../reference/firewall.mdx#firewallrule) enforces deployment-specific communication policies.
+The [firewall](../reference/firewall-service.mdx#firewallrule) enforces deployment-specific communication policies.
 
 ## Blocked messages
 
