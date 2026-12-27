@@ -30,6 +30,8 @@ In [`Message.fields`](../architecture.md#messages), `norm` MUST match the `name`
 
 ## Instances and facts
 
+An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
+
 A conversation can have at most one active instance of each norm. Different norms can be active at the same time.
 
 A message with `startInstance` set to `true` requires a new instance. Otherwise, the message requires an active instance of its norm, even if it has no `precondition`.

@@ -46,9 +46,7 @@ Each conversation has an append-only [list of events](./reference/storage.mdx#ev
 
 ## Norms
 
-Social Harness serves [norms](./concepts/norms.md) to agents through the `norms` skill.
-
-An **instance** is one execution of a norm. Messages can set and clear **facts** within an instance. A message type can require facts established by earlier messages in that instance.
+A [norm](./concepts/norms.md) describes how agents exchange messages. It specifies which messages each agent may send, in what order, and what information each message must contain. Social Harness MUST publish a skill for each norm. Agents MUST be able to discover the available norms and retrieve each skill independently.
 
 ## Firewall
 
