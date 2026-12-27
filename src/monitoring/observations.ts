@@ -1,4 +1,4 @@
-/** @file The observations monitoring makes of each message the firewall checked. */
+/** @file The observations monitoring makes at each event. */
 
 import { Duration, Effect, Schema } from "effect";
 import type { EventTypes } from "../events.js";
@@ -139,13 +139,8 @@ export const OBSERVED_EVENTS = {
  */
 export function createObservationReader(
   store: EventStore,
-  {
-    norms,
-    typeInference,
-  }: {
-    readonly norms: readonly Norm[];
-    readonly typeInference?: TypeInferenceConfig;
-  },
+  norms: readonly Norm[],
+  typeInference?: TypeInferenceConfig,
 ) {
   const typedNorms = norms.filter(({ name }) => name !== MESSAGE_NORM.name);
   const inference = typeInference && { ...typeInference, norms: typedNorms };
@@ -155,10 +150,19 @@ export function createObservationReader(
     infers: boolean,
   ) {
     if (event.type === "conversation.started") {
-      return observeStart(instances, event);
+      const { client, conversationId, timestamp } = event;
+      const started: MonitoringObservation = {
+        feature: "conversations-started",
+        client,
+        conversationId,
+        timestamp,
+      };
+      return [...abandon(instances, started, true), started];
     }
     if (event.type === "conversation.message-received") {
-      return observeSilence(instances, event);
+      const { client, conversationId, message, timestamp } = event;
+      const base = { client, conversationId, msgId: message.id, timestamp };
+      return abandon(instances, base, false);
     }
     const inferredTypes =
       inference && (yield* readInferredTypes(store, inference, event, infers));
@@ -180,18 +184,6 @@ interface ActiveInstance {
 /** A string that is the same for two equal clients. */
 export function clientKey({ clientId, userId, agentId }: AgentCard): string {
   return JSON.stringify([clientId, userId, agentId]);
-}
-
-/** The observations at a message's arrival: the instances its Client Agent has left silent. */
-function observeSilence(
-  instances: ReadonlyMap<string, ActiveInstance>,
-  received: EventTypes["conversation.message-received"],
-): readonly MonitoringObservation[] {
-  const { client, conversationId, message, timestamp } = received;
-  const base = { client, conversationId, msgId: message.id, timestamp };
-  return abandon(instances, clientKey(client), timestamp, false).map(
-    (norm) => ({ ...base, feature: "instances-abandoned", norm }),
-  );
 }
 
 function observeDelivery(
@@ -223,29 +215,13 @@ function observeDelivery(
   return observations;
 }
 
-/** The observations at the start of a conversation. */
-function observeStart(
-  instances: ReadonlyMap<string, ActiveInstance>,
-  { client, conversationId, timestamp }: EventTypes["conversation.started"],
-): readonly MonitoringObservation[] {
-  const base = { client, conversationId, timestamp };
-  const observations: MonitoringObservation[] = abandon(
-    instances,
-    clientKey(client),
-    timestamp,
-    true,
-  ).map((norm) => ({ ...base, feature: "instances-abandoned", norm }));
-  observations.push({ ...base, feature: "conversations-started" });
-  return observations;
-}
-
-/** Marks those of a client's instances that an event shows it has abandoned, and returns their norms. */
+/** Marks those of a client's instances that an event shows it has abandoned, and returns an observation of each. */
 function abandon(
   instances: ReadonlyMap<string, ActiveInstance>,
-  client: string,
-  timestamp: number,
+  base: BaseObservation,
   startsConversation: boolean,
-) {
+): readonly MonitoringObservation[] {
+  const client = clientKey(base.client);
   const ofClient = [...instances.values()].filter(
     (instance) => instance.client === client,
   );
@@ -253,12 +229,16 @@ function abandon(
     (instance) =>
       !instance.isAbandoned &&
       instance.fromServer &&
-      (startsConversation || timestamp - instance.timestamp > SILENCE),
+      (startsConversation || base.timestamp - instance.timestamp > SILENCE),
   );
   for (const instance of left) {
     instance.isAbandoned = true;
   }
-  return left.map(({ norm }) => norm);
+  return left.map(({ norm }) => ({
+    ...base,
+    feature: "instances-abandoned",
+    norm,
+  }));
 }
 
 /** Adds a delivered message to its instance, and returns what happened to the instance. A message can start one only if none is active. */

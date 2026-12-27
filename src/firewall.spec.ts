@@ -73,15 +73,17 @@ const check = Effect.fnUntraced(function* (
       fields.map((name) => [name, describedFields[name].value]),
     ),
   });
-  const sent = {
+  const messageEvent = {
     type: "conversation.message-received" as const,
     conversationId: ConversationId.make("conversation"),
     timestamp: 0,
     message,
   };
-  const parsed = Either.getOrThrow(parseMessage(published, sent));
+  const parsed = Either.getOrThrow(parseMessage(published, messageEvent));
   const context = { client, activeInstances: [] };
-  return yield* firewall([rule]).check(parsed, context).pipe(Effect.merge);
+  return yield* firewall(published, [rule])
+    .check(parsed, context)
+    .pipe(Effect.merge);
 });
 
 const answer = ({ choice, percent }: { choice: string; percent: number }) =>

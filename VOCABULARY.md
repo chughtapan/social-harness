@@ -10,8 +10,10 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | Word | Means | Not |
 | --- | --- | --- |
 | event | One entry in the store's ordered list | record, row, entry |
-| message event | The event saved when a message arrives | sent, stored message |
-| firewall event | The `allowed` or `blocked` event saved when a message's check completes | result event, decision, verdict |
+| message event | The `conversation.message-received` event, saved when a message arrives | sent, stored message |
+| firewall event | The `firewall.allowed` or `firewall.blocked` event saved when a message's check completes | result event, decision, verdict |
+| delivered event | The `conversation.message-delivered` event, saved when the firewall allows a message | allowed message, sent |
+| started event | The `conversation.started` event, saved before a conversation's first message event | opened, created |
 | closed event | The event saved when a conversation closes | closure, state event |
 | cursor | An opaque string naming a place in the list. A read returns the events after the cursor it is given | position, offset, after, since |
 | `lastCursor` | The cursor of the last event | latest, head, end |
@@ -34,7 +36,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
-| send | Save the message event, check the message, save the firewall event | decide, accept, handle |
+| send | Save the message event, check the message, save the firewall event and, if allowed, the delivered event | decide, accept, handle |
 
 ## Firewall
 

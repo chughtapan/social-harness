@@ -40,7 +40,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
     signatures: new Map<string, string>(),
     revision: "test",
   };
-  const { conversations, store, registry, skill } = yield* Effect.orDie(
+  const { conversations, store, skill } = yield* Effect.orDie(
     serve({
       directory,
       database: Layer.succeed(SqlClient.SqlClient, database.sql),
@@ -68,7 +68,7 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
       const signedIn: SignedIn = { mcp };
       return signedIn;
     });
-  return { conversations, store, registry, skill, database, signInAs };
+  return { conversations, store, skill, database, signInAs };
 });
 
 /** An owner by subject under the test issuer, or by its full identity. */

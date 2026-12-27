@@ -382,15 +382,13 @@ it.prop(
       };
       yield* store.append([
         started,
-        ...sent.flatMap((message) => [
-          {
-            type: "conversation.message-delivered",
-            conversationId,
-            timestamp: 0,
-            message,
-            client,
-          },
-        ]),
+        ...sent.map((message) => ({
+          type: "conversation.message-delivered",
+          conversationId,
+          timestamp: 0,
+          message,
+          client,
+        })),
       ]);
       const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events");

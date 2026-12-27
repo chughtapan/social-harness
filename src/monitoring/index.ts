@@ -135,10 +135,7 @@ export const startMonitoring = Effect.fn("startMonitoring")(function* (
   { signatures, typeInference }: MonitoringConfig,
 ) {
   const historyEnd = BigInt(yield* retried(store.lastCursor));
-  const readObservations = createObservationReader(store, {
-    norms,
-    typeInference,
-  });
+  const readObservations = createObservationReader(store, norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
   );

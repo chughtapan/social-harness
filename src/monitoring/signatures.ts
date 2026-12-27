@@ -269,14 +269,7 @@ export const signatureConfig = Schema.Record({
   value: Schema.Union(...SIGNATURE_TYPES),
 });
 
-/**
- * The name a deployment assigns to a signature.
- *
- * @category Monitoring events
- */
-type SignatureName = MonitoringAlertEvent["signature"];
-
 /** The decoded signatures of a deployment, each under its name. */
 export type SignatureConfig = Readonly<
-  Record<SignatureName, MonitoringSignature>
+  Record<MonitoringAlertEvent["signature"], MonitoringSignature>
 >;

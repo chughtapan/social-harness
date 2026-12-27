@@ -89,7 +89,7 @@ export function createSignatureRunner(
   const groups = new Map<string, GroupState>();
   return (
     observations: readonly MonitoringObservation[],
-    raisedAt: number,
+    timestamp: MonitoringAlertEvent["timestamp"],
   ): MonitoringAlertEvent | undefined => {
     const read = observations.filter(
       (each) => each.feature in weights && isAbout(each, signature),
@@ -99,7 +99,7 @@ export function createSignatureRunner(
       return undefined;
     }
     // The observations of one message have one Client Agent, so they are of one group.
-    const { conversationId, msgId, timestamp } = first;
+    const { conversationId, msgId, timestamp: observedAt } = first;
     const client = clientKey(first.client);
     const key = isPerClient ? client : "";
     const group = groups.get(key) ?? {
@@ -108,10 +108,18 @@ export function createSignatureRunner(
     };
     groups.set(key, group);
     const { conditions } = group;
-    const holds = () => conditions.every((each) => holdsAt(each, timestamp));
+    const holds = () =>
+      conditions.every(
+        ({ aggregate, threshold }) =>
+          aggregate.valueAt(observedAt) >= threshold,
+      );
     const wasRaised = group.isRaised && holds();
     for (const { feature } of read) {
-      const point = { client, timestamp, weight: weights[feature] ?? 0 };
+      const point = {
+        client,
+        timestamp: observedAt,
+        weight: weights[feature] ?? 0,
+      };
       conditions.forEach(({ aggregate }) => {
         aggregate.add(point);
       });
@@ -123,13 +131,13 @@ export function createSignatureRunner(
     return MonitoringAlertEvent.make({
       type: "monitoring.alert",
       signature: name,
-      timestamp: raisedAt,
+      timestamp,
       conversationId,
       msgId,
       client: isPerClient ? first.client : undefined,
       messageType,
       norm,
-      reason: conditions.map((each) => describe(each, timestamp)).join(" "),
+      reason: conditions.map((each) => describe(each, observedAt)).join(" "),
     });
   };
 }
@@ -157,13 +165,6 @@ function isAbout(
   const isOfNorm =
     norm === undefined || ("norm" in observation && observation.norm === norm);
   return isOfType && isOfNorm;
-}
-
-function holdsAt(
-  { aggregate, threshold }: MonitoringCondition,
-  timestamp: number,
-) {
-  return aggregate.valueAt(timestamp) >= threshold;
 }
 
 function describe(

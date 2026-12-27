@@ -1,6 +1,6 @@
 /**
  * @file Enforce the published norm before the server’s other communication
- * policies, and the events that record each result.
+ * policies, and the firewall events.
  *
  * When a client reads its conversation, `conversations.ts` turns the feedback
  * on its blocked message into a `say`.
@@ -80,7 +80,7 @@ const FirewallBlockedEvent = Schema.Struct({
   feedback: Schema.Array(Schema.String),
 });
 /** @category Firewall events */
-export type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
+type FirewallBlockedEvent = typeof FirewallBlockedEvent.Type;
 
 declare module "./events.js" {
   interface EventTypes {
@@ -89,14 +89,7 @@ declare module "./events.js" {
   }
 }
 
-/**
- * The result of checking the message identified by `msgId`.
- *
- * @category Firewall events
- */
-export type FirewallEvent = FirewallAllowedEvent | FirewallBlockedEvent;
-
-/** Registers the events that record each result. */
+/** Registers the firewall events. */
 export const registerFirewallEvents = Effect.fn("registerFirewallEvents")(
   function* (registry: EventRegistry) {
     yield* registry.register("firewall.allowed", FirewallAllowedEvent);
@@ -118,7 +111,10 @@ export interface FirewallRule {
 }
 
 /** Check the norm before running the deployment’s remaining rules in order. */
-export function firewall(rules: readonly FirewallRule[]) {
+export function firewall(
+  norms: readonly Norm[],
+  rules: readonly FirewallRule[],
+) {
   const check = Effect.fn("check")(function* (
     message: ParsedMessage,
     context: FirewallCtx,
@@ -139,16 +135,14 @@ export function firewall(rules: readonly FirewallRule[]) {
     }
     return { type: "allowed" };
   });
-  const rule: FirewallRule = { check };
 
-  /** Checks a received message against its conversation, and returns the event that records the result. A message that does not parse is blocked without running the rules. */
-  const checkReceived = Effect.fn("checkReceived")(function* (
-    norms: readonly Norm[],
-    received: ConversationMessageReceivedEvent,
+  /** Checks the message of a message event, and returns the firewall event. */
+  const checkMessageEvent = Effect.fn("checkMessageEvent")(function* (
+    messageEvent: ConversationMessageReceivedEvent,
     activeInstances: ReadonlyMap<string, Instance>,
-  ): Effect.fn.Return<FirewallEvent, unknown> {
-    const { conversationId, client, message } = received;
-    const result = yield* Either.match(parseMessage(norms, received), {
+  ): Effect.fn.Return<FirewallAllowedEvent | FirewallBlockedEvent, unknown> {
+    const { conversationId, client, message } = messageEvent;
+    const result = yield* Either.match(parseMessage(norms, messageEvent), {
       onLeft: (feedback) =>
         Effect.succeed<FirewallResult>({
           type: "blocked",
@@ -171,7 +165,7 @@ export function firewall(rules: readonly FirewallRule[]) {
           feedback: result.feedback,
         });
   });
-  return { ...rule, checkReceived };
+  return { check, checkMessageEvent };
 }
 
 /**

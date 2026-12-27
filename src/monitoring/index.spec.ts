@@ -71,14 +71,14 @@ function checked(
   const conversationId = ConversationId.make(id);
   const timestamp = Math.round(Duration.toMillis(Duration.days(day)));
   const base = { conversationId, timestamp, message, client };
-  const received = ConversationMessageReceivedEvent.make({
+  const messageEvent = ConversationMessageReceivedEvent.make({
     ...base,
     type: "conversation.message-received",
   });
   const delivered = { ...base, type: "conversation.message-delivered" };
-  const events: readonly [typeof received, ...BaseEvent[]] = allowed
-    ? [received, delivered]
-    : [received];
+  const events: readonly [typeof messageEvent, ...BaseEvent[]] = allowed
+    ? [messageEvent, delivered]
+    : [messageEvent];
   return events;
 }
 

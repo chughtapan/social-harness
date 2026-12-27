@@ -37,14 +37,10 @@ export interface EventRegistry {
   ) => Effect.Effect<Schema.Schema<EventTypes[T]>, string>;
 }
 
-/** `register` checks each schema against its type, so `lookup` can return it as that type. */
-type EventSchemas = Partial<
-  Record<keyof EventTypes, Schema.Schema.AnyNoContext>
->;
-
 /** Creates an empty event registry. */
 export function createEventRegistry(): EventRegistry {
-  const schemas: EventSchemas = {};
+  const schemas: Partial<Record<keyof EventTypes, Schema.Schema.AnyNoContext>> =
+    {};
   return {
     register: (type, schema) =>
       Effect.suspend(() => {

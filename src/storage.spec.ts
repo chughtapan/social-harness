@@ -37,7 +37,7 @@ const event = fc
     timestamp: fc.nat(),
     id: fc.string({ minLength: 1 }),
   })
-  .map(({ id, ...base }) => received(id, base));
+  .map(({ id, ...base }) => messageEvent(id, base));
 
 /** A batch, and whether it also has an event that cannot be stored. */
 const batches = fc.array(
@@ -86,7 +86,7 @@ it.prop(
         let cursor: Cursor | undefined;
         do {
           const page = yield* reopened.readPage({
-            filter: messagesReceived(filter),
+            filter: messageEvents(filter),
             cursor,
           });
           read.push(...page.entries.map(Struct.omit("cursor")));
@@ -113,11 +113,11 @@ it.prop(
       const store = yield* openStore(sql);
       const total = appended.flat().length;
       const followToEnd = Effect.gen(function* () {
-        let page = yield* store.readPage({ filter: messagesReceived() });
+        let page = yield* store.readPage({ filter: messageEvents() });
         let entries: BaseEvent[] = page.entries.map(Struct.omit("cursor"));
         while (entries.length < total) {
           page = yield* store.readPage({
-            filter: messagesReceived(),
+            filter: messageEvents(),
             cursor: page.cursor,
           });
           entries = [...entries, ...page.entries.map(Struct.omit("cursor"))];
@@ -150,13 +150,19 @@ it("streams to a subscriber the events its filter matches, those stored before i
     }));
     assert(one && two);
 
-    yield* store.append([received("other", two), received("before", one)]);
-    const filter = messagesReceived({ conversationId: one.conversationId });
+    yield* store.append([
+      messageEvent("other", two),
+      messageEvent("before", one),
+    ]);
+    const filter = messageEvents({ conversationId: one.conversationId });
     const firstTwo = Stream.runCollect(
       Stream.take(store.subscribe({ filter }), 2),
     );
     const subscribed = yield* Effect.fork(firstTwo);
-    yield* store.append([received("other", two), received("after", one)]);
+    yield* store.append([
+      messageEvent("other", two),
+      messageEvent("after", one),
+    ]);
 
     const events = Chunk.toReadonlyArray(yield* Fiber.join(subscribed));
     expect(events.map((event) => event.message.id)).toEqual([
@@ -167,8 +173,8 @@ it("streams to a subscriber the events its filter matches, those stored before i
 
 type Received = ConversationMessageReceivedEvent;
 
-/** A received `say` with this message ID. */
-function received(
+/** The message event of a `say` with this message ID. */
+function messageEvent(
   id: string,
   base: Pick<Received, "conversationId" | "client" | "timestamp">,
 ) {
@@ -179,8 +185,8 @@ function received(
   });
 }
 
-/** The filter for received messages with these fields. */
-function messagesReceived(fields: Partial<Omit<Received, "type">> = {}) {
+/** The filter for message events with these fields. */
+function messageEvents(fields: Partial<Omit<Received, "type">> = {}) {
   return { "conversation.message-received": fields };
 }
 

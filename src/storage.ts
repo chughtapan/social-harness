@@ -299,13 +299,22 @@ const readPage = Effect.fn("readEventPage")(function* <
   const decodeEvent = Schema.decodeUnknown(stored, {
     onExcessProperty: "preserve",
   });
-  const matches = Records.toEntries(filter).map(([type, fields]) =>
-    and(
-      expression`${events.payload} ->> 'type' = ${type}`,
-      ...Object.entries(fields).flatMap(fieldCondition),
-    ),
-  );
-  const conditions = [gt(events.position, BigInt(cursor)), or(...matches)];
+  const matches: Array<SQL | undefined> = [];
+  for (const [type, fields] of Records.toEntries(filter)) {
+    const conditions = [expression`${events.payload} ->> 'type' = ${type}`];
+    for (const [field, value] of Object.entries(fields)) {
+      if (value === undefined) {
+        continue;
+      }
+      const json = JSON.stringify(value);
+      const condition =
+        field === "conversationId"
+          ? expression`${events.conversationId} = ${value}`
+          : expression`${events.payload} -> ${field} = ${json}::jsonb`;
+      conditions.push(condition);
+    }
+    matches.push(and(...conditions));
+  }
   const rows = yield* db
     .select({
       position: events.position,
@@ -315,7 +324,7 @@ const readPage = Effect.fn("readEventPage")(function* <
       messageEvent: expression<unknown>`(${messageEventOf(db)})`,
     })
     .from(events)
-    .where(and(...conditions))
+    .where(and(gt(events.position, BigInt(cursor)), or(...matches)))
     .orderBy(events.position)
     .limit(PAGE_SIZE + 1);
   const entries: Array<StoredEvent<T>> = [];
@@ -332,17 +341,6 @@ const readPage = Effect.fn("readEventPage")(function* <
   const last = entries.at(-1)?.cursor ?? cursor;
   return { entries, cursor: last, hasMore: rows.length > PAGE_SIZE };
 });
-
-/** The condition that an event's field equals a value. No condition for a field left undefined. */
-function fieldCondition([field, value]: [string, unknown]): SQL[] {
-  if (value === undefined) {
-    return [];
-  }
-  const json = JSON.stringify(value);
-  return field === "conversationId"
-    ? [expression`${events.conversationId} = ${value}`]
-    : [expression`${events.payload} -> ${field} = ${json}::jsonb`];
-}
 
 function subscribe<T extends keyof EventTypes>(
   context: StoreContext,

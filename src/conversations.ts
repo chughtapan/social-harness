@@ -18,11 +18,7 @@ import {
 } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import { BaseEvent, type EventRegistry } from "./events.js";
-import {
-  firewall,
-  type FirewallBlockedEvent,
-  type FirewallRule,
-} from "./firewall.js";
+import { firewall, type FirewallRule } from "./firewall.js";
 import { AgentCard } from "./identity.js";
 import {
   type ConversationId,
@@ -166,7 +162,7 @@ export interface Conversations {
   >;
 }
 
-/** Registers the closed event. */
+/** Registers the events of a conversation. */
 export const registerConversationEvents = Effect.fn(
   "registerConversationEvents",
 )(function* (registry: EventRegistry) {
@@ -196,7 +192,7 @@ export const createConversations = Effect.fn("createConversations")(function* (
   const context: ConversationsContext = {
     store,
     norms,
-    serverFirewall: firewall(rules),
+    serverFirewall: firewall(norms, rules),
     cache,
     locks,
   };
@@ -296,9 +292,9 @@ function withConversationLock<A, E, R>(
 
 /**
  * Saves the message event when the message arrives, checks the message
- * against its conversation as stored, and saves the result event. A message
- * that does not parse is blocked without asking the firewall. A message whose
- * check cannot be completed stays stored without a result. The next load
+ * against its conversation as stored, and saves the firewall event and, if
+ * allowed, the delivered event. A message whose check cannot be completed
+ * stays stored without a firewall event. The next load
  * applies an allowed message to its norm instance.
  */
 const send = Effect.fn("send")(function* (
@@ -334,27 +330,26 @@ const send = Effect.fn("send")(function* (
     conversation.client ? [messageEvent] : [started, messageEvent],
   );
 
-  const checking = context.serverFirewall.checkReceived(
-    context.norms,
+  const checking = context.serverFirewall.checkMessageEvent(
     messageEvent,
     conversation.activeInstances,
   );
-  const result = yield* Effect.mapError(
+  const firewallEvent = yield* Effect.mapError(
     checking,
     () => new ConversationError({ type: "unavailable" }),
   );
-  if (result.type === "firewall.blocked") {
-    yield* context.store.append([result]);
-    return { type: "blocked", feedback: result.feedback };
+  if (firewallEvent.type === "firewall.blocked") {
+    yield* context.store.append([firewallEvent]);
+    return { type: "blocked", feedback: firewallEvent.feedback };
   }
   const delivered = ConversationMessageDeliveredEvent.make({
     type: "conversation.message-delivered",
     conversationId,
-    timestamp: result.timestamp,
+    timestamp: firewallEvent.timestamp,
     message,
     client,
   });
-  yield* context.store.append([result, delivered]);
+  yield* context.store.append([firewallEvent, delivered]);
   return { type: "allowed" };
 });
 
@@ -367,11 +362,13 @@ const send = Effect.fn("send")(function* (
 const readEvents = Effect.fn("readEvents")(function* (
   context: ConversationsContext,
   reader: Participant,
-  { conversationId, cursor, wait }: ConversationReadEventsParams = {},
+  {
+    conversationId,
+    cursor = START_CURSOR,
+    wait,
+  }: ConversationReadEventsParams = {},
 ) {
-  const readAfter = (cursor = START_CURSOR) =>
-    readPage(context, reader, cursor, conversationId);
-  let page = yield* readAfter(cursor);
+  let page = yield* readPage(context, reader, cursor, conversationId);
   if (page.entries.length > 0 || !wait) {
     return page;
   }
@@ -381,7 +378,7 @@ const readEvents = Effect.fn("readEvents")(function* (
     while (page.entries.length === 0) {
       const later = context.store.subscribe({ filter, cursor: page.cursor });
       yield* Stream.runHead(later);
-      page = yield* readAfter(page.cursor);
+      page = yield* readPage(context, reader, page.cursor, conversationId);
     }
   });
   yield* Effect.timeoutOption(waitForEvents, Duration.seconds(wait));
@@ -396,12 +393,10 @@ const readPage = Effect.fn("readPage")(function* (
   conversationId?: ConversationId,
 ) {
   const entries: Array<WithCursor<ConversationEvent>> = [];
-  const nothingNew = { entries, cursor, hasMore: false };
-
   const { store } = context;
   const last = yield* store.lastCursor;
   if (cursor === last) {
-    return nothingNew;
+    return { entries, cursor, hasMore: false };
   }
 
   // A client reads only its own conversations, and learns nothing of another's.
@@ -425,7 +420,8 @@ const readPage = Effect.fn("readPage")(function* (
     }
     if (!page.hasMore) {
       // The reader has passed every event up to `last`, including the ones it cannot see.
-      return { entries, cursor: laterOf(page.cursor, last), hasMore: false };
+      const isPast = BigInt(page.cursor) > BigInt(last);
+      return { entries, cursor: isPast ? page.cursor : last, hasMore: false };
     }
     next = page.cursor;
   }
@@ -443,11 +439,6 @@ function visibleEvents(fields: {
   };
 }
 
-/** The later of two cursors. Cursors compare as numbers. */
-function laterOf(one: Cursor, other: Cursor) {
-  return BigInt(one) > BigInt(other) ? one : other;
-}
-
 /** The events a reader gets for one stored event: none, the event, or a blocked message with the reply that explains it. */
 function eventsFor(
   reader: Participant,
@@ -459,53 +450,38 @@ function eventsFor(
   }
 
   if (event.type === "conversation.message-delivered") {
-    return [messageFor(event, cursor)];
+    const { message } = event;
+    return [{ type: "message", conversationId, timestamp, message, cursor }];
   }
   const { messageEvent } = event;
-  if (messageEvent === undefined) {
-    return [];
-  }
-
   // Only the client that sent a blocked message sees it, with its feedback.
-  if (reader === "server" || messageEvent.message.sender === "server") {
+  if (
+    messageEvent === undefined ||
+    reader === "server" ||
+    messageEvent.message.sender === "server"
+  ) {
     return [];
   }
-  const reply = replyWithFeedback(event, cursor);
-  return [messageFor(messageEvent, messageEvent.cursor), reply];
-}
-
-/** A stored message as an agent sees it, at a cursor. */
-function messageFor(
-  {
-    conversationId,
-    timestamp,
-    message,
-  }: Pick<
-    ConversationMessageReceivedEvent,
-    "conversationId" | "timestamp" | "message"
-  >,
-  cursor: Cursor,
-): WithCursor<ConversationEvent> {
-  return { type: "message", conversationId, timestamp, message, cursor };
-}
-
-/** The `say` that answers a client's blocked message. The store holds only the feedback, so each read builds it. */
-function replyWithFeedback(
-  blocked: FirewallBlockedEvent,
-  cursor: Cursor,
-): WithCursor<ConversationEvent> {
-  const text = blocked.feedback.join("\n");
-  return {
-    type: "message",
-    conversationId: blocked.conversationId,
-    timestamp: blocked.timestamp,
-    message: {
-      id: MsgId.make(`feedback_${cursor}`),
-      sender: "server",
-      fields: say(text),
+  return [
+    {
+      type: "message",
+      conversationId,
+      timestamp: messageEvent.timestamp,
+      message: messageEvent.message,
+      cursor: messageEvent.cursor,
     },
-    cursor,
-  };
+    {
+      type: "message",
+      conversationId,
+      timestamp,
+      message: {
+        id: MsgId.make(`feedback_${cursor}`),
+        sender: "server",
+        fields: say(event.feedback.join("\n")),
+      },
+      cursor,
+    },
+  ];
 }
 
 const close = Effect.fn("close")(function* (
@@ -565,9 +541,20 @@ const loadConversation = Effect.fn("loadConversation")(function* (
       if (event.type === "conversation.started") {
         client = event.client;
       }
-      if (event.type === "conversation.message-delivered") {
-        awaitingReply = event.message.sender !== "server";
-        applyMessage(norms, activeInstances, event);
+      if (event.type !== "conversation.message-delivered") {
+        continue;
+      }
+      awaitingReply = event.message.sender !== "server";
+      const parsed = Either.getOrUndefined(parseMessage(norms, event));
+      if (parsed === undefined) {
+        continue;
+      }
+      const { name } = parsed.header.norm;
+      const updated = updateInstance(parsed, activeInstances.get(name));
+      if (updated === undefined) {
+        activeInstances.delete(name);
+      } else {
+        activeInstances.set(name, updated);
       }
     }
     cursor = page.cursor;
@@ -584,22 +571,3 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   }
   return conversation;
 });
-
-/** Updates the norm instance of an allowed message. Skips a message that no longer parses. */
-function applyMessage(
-  norms: readonly Norm[],
-  activeInstances: Map<string, Instance>,
-  messageEvent: ConversationMessageDeliveredEvent,
-) {
-  const parsed = Either.getOrUndefined(parseMessage(norms, messageEvent));
-  if (parsed === undefined) {
-    return;
-  }
-  const { name } = parsed.header.norm;
-  const updated = updateInstance(parsed, activeInstances.get(name));
-  if (updated === undefined) {
-    activeInstances.delete(name);
-  } else {
-    activeInstances.set(name, updated);
-  }
-}

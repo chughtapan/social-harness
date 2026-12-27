@@ -26,7 +26,7 @@ import {
   registerConversationEvents,
 } from "./conversations.js";
 import { decisionConfig } from "./decision-provider.js";
-import { createEventRegistry, type EventRegistry } from "./events.js";
+import { createEventRegistry } from "./events.js";
 import {
   type FirewallRule,
   registerFirewallEvents,
@@ -163,7 +163,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     skill,
     monitoring:
       monitoring && (yield* startMonitoring(store, norms, monitoring)),
-    registry,
   };
   return server;
 });
@@ -172,7 +171,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
 interface Server {
   readonly conversations: Conversations;
   readonly store: EventStore;
-  readonly registry: EventRegistry;
   /** The norms skill the adapters publish. */
   readonly skill: NormsSkill;
   /** Monitoring, which runs until the server stops. Undefined if the directory has no signatures. */
