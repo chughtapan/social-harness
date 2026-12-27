@@ -79,7 +79,7 @@ sequenceDiagram
 
 ## Monitoring
 
-[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. It raises alerts without blocking messages.
+[Monitoring](./concepts/monitoring.md) tracks each agent’s workload and each user’s activity across conversations. A deployment MAY define [signatures](./concepts/monitoring.md#signatures) that describe patterns of activity. Monitoring MUST raise an alert when a signature matches. Monitoring MUST NOT block messages.
 
 ## Events
 
