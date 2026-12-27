@@ -6,7 +6,9 @@ import type {
   DecisionResponse,
 } from "../../src/decision-provider.js";
 
-const StateDescription = Schema.Struct({ description: Schema.String });
+const RequestState = Schema.parseJson(
+  Schema.Struct({ description: Schema.String }),
+);
 
 /** One answer exactly as a provider reports it. */
 export type Answer = DecisionResponse["answers"][string];
@@ -17,7 +19,8 @@ export function answersTo(
   choices: Readonly<Record<string, Answer>> = {},
   otherwise = "compliant",
 ): DecisionResponse {
-  const chosen = choices[descriptionOf(request)];
+  const { description } = Schema.decodeSync(RequestState)(request.state);
+  const chosen = choices[description];
   const answers: Record<string, Answer> = {};
   for (const [id, question] of Object.entries(request.questions)) {
     answers[id] =
@@ -32,9 +35,4 @@ function certainAnswer(selected: string, choices: readonly string[]): Answer {
     probabilities[choice] = Number(choice === selected);
   }
   return { choice: selected, probabilities };
-}
-
-function descriptionOf(request: DecisionRequest): string {
-  const state: unknown = JSON.parse(request.state);
-  return Schema.decodeUnknownSync(StateDescription)(state).description;
 }

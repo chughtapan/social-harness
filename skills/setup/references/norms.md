@@ -143,7 +143,7 @@ A message is blocked at the first of these that applies:
    none is.
 5. The instance has accepted `:max-per-instance` messages of its type.
 6. Its precondition does not hold.
-7. It breaks a [text rule](#text-rules).
+7. A [text rule](#text-rules) blocks it.
 
 Lists are equal with equal items in order, and records with the same fields
 in any order. A blocked message has no effect on the instance.
@@ -162,21 +162,17 @@ might go as follows:
 
 ## Text rules
 
-A string, list or record field with a description has a text rule: the
-decision provider judges whether the field contains only what its
-description says. A list's description applies to each item. A description on a number or a
-boolean is not judged. A rule's id is
-`<norm>.<message type>.<field>`, and its text is what the sender is given
-when the rule blocks the message.
+A description on a string, list or record field defines a text rule. The
+firewall sends the decision provider only that field’s value and description.
+A list’s description applies to each item. The firewall skips descriptions
+on numbers and booleans.
 
-Write a description as what the field contains, such as "The subject of the
-meeting." Where a field has a fixed shape, such as a date, give it a
-`:format` instead: a format is checked exactly and needs no provider.
+Write a rule the provider can judge from the value alone, such as “The
+subject of the meeting.” Use `:format` for a fixed format such as a date.
+The firewall checks formats without a provider.
 
-The provider is given the message's fields, which side sent it, the norm's
-name and description, and the names of the facts that are set. A description
-that depends on earlier messages, on other conversations or on instructions
-given elsewhere cannot be judged from these.
+The firewall blocks the message if the provider finds a violation or is
+unsure. The feedback names the field and includes its description.
 
 ## Norm files
 

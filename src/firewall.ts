@@ -249,10 +249,11 @@ function textRulesFor({ header, content }: ParsedMessage): readonly TextRule[] {
     if (!hasTextRule || !Object.hasOwn(content, field)) {
       continue;
     }
-    const subject = type === "array" ? `each item of ${field}` : field;
+    const eachItem = type === "array";
+    const subject = eachItem ? `each item of ${field}` : field;
     rules.push({
       description,
-      eachItem: type === "array",
+      eachItem,
       value: content[field],
       text: `${subject} must contain only what its description says: ${description}`,
     });

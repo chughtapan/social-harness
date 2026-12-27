@@ -57,7 +57,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | context | Information a function receives about the current operation | env, state |
 | service | A component of the server, such as the firewall or monitoring. A function reads it from the Effect context | manager, client, handle |
 | layer | Creates a service. Named `<service>Layer` | factory, module, provider |
-| concurrency limit | The maximum number of simultaneous checks using the decision provider | permits |
+| concurrency limit | The maximum number of fields the firewall checks concurrently across messages | permits |
 
 ## Norms
 
