@@ -1,7 +1,8 @@
 # Show the owner how it works
 
-Run the demo locally over MCP. Show the exchange in the owner's chat as it
-happens, even when the agents run in separate sessions.
+Run the demo locally over MCP. Before the first message, make sure the
+owner can watch both agents and see where a message stops. Ask how they
+want to follow the exchange and steer the Client Agent.
 
 1. **Choose a scenario together.** Show the owner the [meeting examples](../../../examples/meetings/norms)
    in terms of what they can try. For example, with `server-offers`, the
@@ -13,9 +14,8 @@ happens, even when the agents run in separate sessions.
    token. If your session cannot load a new MCP server, use
    `npx @modelcontextprotocol/inspector --cli` to call its [tools](../../../docs/adapters/mcp.md).
 4. **Connect the Client Agent.** Give the other session the server URL,
-   access to its own token and the owner's task. Ask it to report what it
-   sees after each turn and wait before retrying. Keep tokens out of the
-   walkthrough.
+   access to its own token and the owner's task. Have it wait for the
+   owner before retrying a blocked message. Keep tokens out of view.
 
 ## Show each turn
 
@@ -23,20 +23,13 @@ Have both agents read the norms with `read_skill`. After each
 `send_message`, use `read_events` to see what happened. A conversation ID
 alone doesn't tell you whether the other agent received the message.
 
-Show who sent what, whether it reached the other agent and what each agent
-saw. Use the owner's time zone. For example, a meeting negotiation might
-look like this:
+Keep the sender's view and the recipient's view distinct. When the
+firewall blocks a message, show the feedback on the sender's side. The
+recipient sees neither the attempt nor the feedback.
 
-| Client Agent | Firewall | Server Agent |
-| --- | --- | --- |
-| Requests 30 minutes for Roadmap | Allowed → | Receives the request |
-| Receives two options | ← Allowed | Offers 10 AM or 2 PM |
-| Chooses noon | Blocked | Receives nothing |
-
-When a message is blocked, show the sender's actual feedback. Explain the
-rule in terms of the exchange. Here, noon wasn't one of the two times the
-Server Agent offered. Pause and ask what to try next before either agent
-continues. Let the owner choose another action or stop.
+For example, if the Server Agent offers 10 AM and 2 PM and the Client
+Agent chooses noon, let the owner see why the Server Agent is still
+waiting. Pause so the owner can choose what to try next or stop.
 
 Show the final outcome and distinguish what the agents agreed to from any
 action they took. Confirming a time in this demo creates no calendar event.
