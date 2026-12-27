@@ -12,8 +12,6 @@ import {
   sharedServer,
 } from "./server-fixture.js";
 
-/** Each trace starts one server. */
-
 it(
   "delivers messages in both directions to subscribers and to a waiting read_events",
   processTrace(
