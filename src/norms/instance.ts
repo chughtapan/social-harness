@@ -42,7 +42,7 @@ export interface ParsedMessage {
 
 /**
  * Parses a message. Fails with feedback if its norm or message type is not
- * published.
+ * one of the server's.
  *
  * @category Instances
  */
@@ -62,24 +62,24 @@ export function parseMessage(
   const { norm: normName, type, ...content } = message.fields;
   const norm = norms.find(({ name }) => name === normName);
   if (norm === undefined) {
-    return Either.left("Use a published norm.");
+    return Either.left("Use one of the server's norms.");
   }
   const messageType = norm.messageTypes.find(({ name }) => name === type);
   if (messageType === undefined) {
-    return Either.left(`Use a published message type for ${norm.name}.`);
+    return Either.left(`Use one of the message types of ${norm.name}.`);
   }
   const sender = message.sender === "server" ? "server" : "client";
   const header: MessageHeader = { norm, messageType, sender };
   return Either.right({ header, content, timestamp });
 }
 
-/** The published message type with this norm and name, if there is one. */
+/** The message type with this norm and name, if there is one. */
 export function findMessageType(
   norms: readonly Norm[],
   { norm, type }: { readonly norm: unknown; readonly type: unknown },
 ) {
-  const published = norms.find(({ name }) => name === norm);
-  return published?.messageTypes.find(({ name }) => name === type);
+  const named = norms.find(({ name }) => name === norm);
+  return named?.messageTypes.find(({ name }) => name === type);
 }
 
 /**

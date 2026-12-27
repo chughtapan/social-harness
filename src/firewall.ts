@@ -1,5 +1,5 @@
 /**
- * @file Enforce the published norm before the server’s other communication
+ * @file Enforce the norm before the server’s other communication
  * policies, and the events that record each result.
  *
  * When a client reads its conversation, `conversations.ts` turns the feedback

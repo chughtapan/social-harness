@@ -132,7 +132,7 @@ const CONVERSATION_ERRORS = {
 
 /**
  * The application that serves MCP at `/mcp` behind the configured verifier,
- * and publishes issuer metadata when available.
+ * and serves issuer metadata when available.
  */
 export const mcpApp = Effect.fn("mcpApp")(function* (
   { host, port, skill }: McpAppConfig,

@@ -1,4 +1,4 @@
-/** @file Writes the norms skill that both adapters publish. */
+/** @file Writes the norms skill that both adapters serve. */
 
 import type { Norm } from "./norm.js";
 
@@ -15,7 +15,7 @@ description: ${SKILL_DESCRIPTION}
 For structured messages, specify the norm (\`norm\`) and message type (\`type\`) in the message fields. The message type’s \`fieldsSchema\` is the JSON Schema of the remaining fields. [Norms](https://github.com/chughtapan/social-harness/blob/main/docs/concepts/norms.md) defines \`precondition\` and \`effect\`.
 `;
 
-/** The norms skill both adapters publish: each norm as JSON under its name. */
+/** The norms skill both adapters serve: each norm as JSON under its name. */
 export function normsSkill(norms: readonly Norm[]): NormsSkill {
   const normSections = norms.map(({ name, description, messageTypes }) => {
     const norm = JSON.stringify({ name, description, messageTypes }, null, 2);

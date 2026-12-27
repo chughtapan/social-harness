@@ -224,7 +224,7 @@ function holds(needed: Condition, set: ReadonlySet<string>): boolean {
   return operator === "and" ? !results.includes(false) : results.includes(true);
 }
 
-it("publishes a norm exactly when each message type includes only what it may, each fact read or cleared can be set earlier, and some sequence starts and ends an instance", () => {
+it("accepts a norm exactly when each message type includes only what it may, each fact read or cleared can be set earlier, and some sequence starts and ends an instance", () => {
   fc.assert(
     fc.property(
       fc.oneof(
@@ -371,7 +371,7 @@ it("compares the fields of a message, the values of facts and its two agents, an
   );
 });
 
-it("publishes a condition only on required fields and values its operator can compare, and one type of value for each fact", () => {
+it("accepts a condition only on required fields and values its operator can compare, and one type of value for each fact", () => {
   const types = {
     string: ":type string",
     integer: ":type integer",
@@ -616,7 +616,7 @@ it("parses the text of a norm into a norm with its name and description", () => 
 });
 
 effect(
-  "publishes each example norm, and none with an unknown attribute or an unfinished declaration",
+  "accepts each example norm, and none with an unknown attribute or an unfinished declaration",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

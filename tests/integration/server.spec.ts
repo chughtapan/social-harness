@@ -48,7 +48,7 @@ it(
       yield* write("repeated/norms/second.lisp", describedNorm);
       yield* write("unsigned/signatures/busy-client.json", "{}");
       yield* write(
-        "unpublished/signatures/busy-client.json",
+        "missing-norm/signatures/busy-client.json",
         `{"type":"client-messages-delivered","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
       );
       const directory = (name: string) => ({
@@ -71,7 +71,7 @@ it(
         [directory("repeated"), "two norms are named ping"],
         [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
         [directory("unsigned"), "The signatures are invalid"],
-        [directory("unpublished"), "busy-client names ping.ask"],
+        [directory("missing-norm"), "busy-client names ping.ask"],
       ];
       for (const [changes, said] of refusals) {
         const refused = yield* sharness.startupFailure(changes);
