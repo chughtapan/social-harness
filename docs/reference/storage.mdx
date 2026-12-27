@@ -21,14 +21,13 @@ The position of an event in the list. A read continues after it.
 `}`
 </pre>
 
-Each stored event has a cursor and can refer to an earlier message.
-
 <div className="reference-member" id="storedfields-messageevent">
 
 `messageEvent`
 
-Message IDs can recur. The store finds the most recent preceding message
-with this ID in the same conversation.
+The store matches the event’s `msgId` to the latest earlier message event
+with that ID in the same conversation. It omits `messageEvent` if the
+event has no `msgId` or no match.
 
 </div>
 
@@ -116,8 +115,8 @@ The store uses each event’s schema from the event registry to decode it.
 `}`
 </pre>
 
-Always resume from the page cursor. Conversation reads can advance it
-past hidden events even when the page is empty.
+A conversation read can advance the cursor past hidden events even when
+the page is empty.
 
 <div className="reference-member" id="page-cursor">
 
@@ -146,8 +145,6 @@ An empty filter matches nothing.
 `   readonly  `[`cursor`](#storereadparams-cursor)`?: `[`Cursor`](/reference/storage#cursor)`;`
 `}`
 </pre>
-
-Reads and subscriptions use the same filter and starting position.
 
 <div className="reference-member" id="storereadparams-cursor">
 

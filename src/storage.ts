@@ -106,8 +106,9 @@ export const START_CURSOR = Cursor.make("0");
 const StoredFields = Schema.Struct({
   cursor: Cursor,
   /**
-   * Message IDs can recur. The store finds the most recent preceding message
-   * with this ID in the same conversation.
+   * The store matches the event’s `msgId` to the latest earlier message event
+   * with that ID in the same conversation. It omits `messageEvent` if the
+   * event has no `msgId` or no match.
    */
   messageEvent: Schema.optionalWith(
     Schema.Struct({
@@ -117,11 +118,7 @@ const StoredFields = Schema.Struct({
     { nullable: true },
   ),
 });
-/**
- * Each stored event has a cursor and can refer to an earlier message.
- *
- * @category Event store
- */
+/** @category Event store */
 type StoredFields = typeof StoredFields.Type;
 
 /**
@@ -170,8 +167,8 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
   StoredFields;
 
 /**
- * Always resume from the page cursor. Conversation reads can advance it
- * past hidden events even when the page is empty.
+ * A conversation read can advance the cursor past hidden events even when
+ * the page is empty.
  *
  * @category Event store
  */
@@ -231,11 +228,7 @@ type EventFilter<T extends keyof EventTypes> = {
   readonly [K in T]: Partial<Omit<EventTypes[K], "type" | "timestamp">>;
 };
 
-/**
- * Reads and subscriptions use the same filter and starting position.
- *
- * @category Event store
- */
+/** @category Event store */
 interface StoreReadParams<T extends keyof EventTypes> {
   readonly filter: EventFilter<T>;
   /** Returns only events after this cursor. Omit to start at the beginning. */

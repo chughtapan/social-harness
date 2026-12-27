@@ -293,8 +293,9 @@ probability of any chosen option falls below it. The default is 0.8.
 
 `SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS`
 
-Allow this many milliseconds for a check, including retries. Use a positive
-integer. The default is 15000.
+The timeout covers one batch of questions, including retries. Time spent
+waiting for a firewall concurrency slot does not count. Set a positive
+integer in milliseconds. The default is 15000.
 
 </div>
 
