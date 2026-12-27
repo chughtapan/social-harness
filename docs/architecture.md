@@ -20,9 +20,8 @@ flowchart LR
 
 ## Actors
 
-- **User** — The person a Client Agent acts for.
-- **Client Agent** — An agent that acts on behalf of a User.
-- **Server Agent** — An agent that exchanges messages with multiple Client Agents.
+- **Client Agent** — Starts a conversation on behalf of a **User**, the person it represents.
+- **Server Agent** — Exchanges messages with Client Agents in conversations they start.
 
 ## Agent identity
 
@@ -34,7 +33,7 @@ A [**message**](./reference/messages.mdx#message) identifies its sender and carr
 
 ## Conversations
 
-A Client Agent MAY have multiple independent [**conversations**](./reference/conversations.mdx#conversations) with the Server Agent for the same User. A Client Agent can access only conversations it started.
+A Client Agent MAY have multiple independent [**conversations**](./reference/conversations.mdx#conversations) with the Server Agent for the same User. Social Harness MUST restrict each Client Agent’s access to conversations it started.
 
 Each conversation has an append-only [list of events](./reference/storage.mdx#eventstore). The first message starts the conversation and is its first [`message` event](./reference/conversations.mdx#conversationevent). Closing the conversation adds a `closed` event. See the Personal Agent Protocol (PAP) 1.0 for [sending messages](https://personalagentprotocol.org/docs/1.0/spec#sending-messages), [reading events](https://personalagentprotocol.org/docs/1.0/spec#reading-events) and [closing a conversation](https://personalagentprotocol.org/docs/1.0/spec#closing).
 
