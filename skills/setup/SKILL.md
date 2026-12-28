@@ -244,12 +244,13 @@ alone, report the failure. Show both turns and their results in the
 dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
 Use these four lines as the entire reply. Keep each under 72 visible
-characters. Omit empty lines. Leave paths and details in the checklist.
+characters, including expanded links. Omit empty lines. Use paths relative
+to the workspace for local files. Keep other links in the checklist.
 
 - **Verified** · Stage or result the evidence supports
 - **Blocked** · What is missing and why
 - **Next** · One action
-- Link the exchange and checklist by name
+- Two links only · `Exchange` and `Checklist`
 
 For PAP deployments, see the limits of the [proxy](sections/proxy.md)
 and [hook](sections/hook.md#not-checked).
