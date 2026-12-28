@@ -1,11 +1,11 @@
 ---
 name: norm-synthesis
-description: Draft Social Harness norms from recorded conversations, improve field descriptions using saved messages, and evaluate whether agents can complete tasks through the firewall.
+description: Design Social Harness norms for a business, improve field descriptions and test them with recorded customer requests.
 ---
 
 # Norm synthesis
 
-Draft or refine norms from recorded conversations and measure how well agents can complete the same tasks through the firewall.
+Design the norm around the business's constraints and preferences. Use recorded customer requests to test it.
 
 For a change limited to field descriptions, keep the rest of the norm intact. Follow [Check field descriptions](references/field-descriptions.md) in place of step 2. If you have only saved messages, stop after replay and report task completion as unverified.
 
@@ -47,7 +47,7 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
 5. Grade each pair as soon as its evidence is saved. Use the benchmark's grader when available. Otherwise give an independent grader the criteria and both trajectories. Save the verdict and supporting evidence for each pair. On a grading error or restart, retry grading from the saved evidence while other trials continue. Mark missing comparisons unverified.
 
-   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Judge correctness against the customer's goal and current policy. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment. A policy-required refusal or handoff can satisfy a task.
+   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Check whether the service handled each request as the business requires. A policy-required refusal or handoff can satisfy a task. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment.
 
    Preserve sender-side refusals, delivered turns, relevant service tool activity and resulting state with private values redacted.
 
