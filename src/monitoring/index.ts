@@ -112,7 +112,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Monitoring runs until the layer's scope closes. Without signatures, it observes nothing. */
+/** Monitoring runs until the layer's scope closes. */
 export function monitoringLayer(
   norms: readonly Norm[],
   config: MonitoringConfig,
@@ -129,7 +129,8 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
-  if (Records.isEmptyRecord(signatures)) {
+  const hasSignatures = !Records.isEmptyRecord(signatures);
+  if (!hasSignatures && !typeInference) {
     return Monitoring.of({ join: Effect.never });
   }
   const store = yield* EventStore;
@@ -157,7 +158,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   });
   const monitoring = Effect.gen(function* () {
     const filter = OBSERVED_EVENTS;
-    let cursor: Cursor | undefined;
+    let cursor: Cursor | undefined = hasSignatures ? undefined : historyEnd;
     let page;
     do {
       page = yield* retried(
