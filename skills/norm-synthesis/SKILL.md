@@ -16,9 +16,8 @@ rank acceptable designs by the business’s preferences.
   Include any current norms and the limits on what you may change.
 - Recorded conversations for the task, with each sender’s messages in
   order. Use role instructions, blocked attempts and retries when available.
-- The workspace’s validator, replay or live trial tools, and the approved
-  budget. When [setup](../setup/SKILL.md) calls this skill, use the
-  operator’s checklist and approved evidence.
+- The validator, available replay or live trial tools and the approved
+  evaluation budget.
 
 ## Outputs
 
@@ -37,7 +36,6 @@ Save one `norms/<name>.lisp` inside it per norm. Keep the study in
 | `language-log.jsonl` | One entry per constraint the norm language cannot express, with the affected turns and the reason. |
 
 Link the recommended directory and `candidates.md` in your reply.
-Leave publication to setup.
 
 ## 1. Analyze the conversations
 
@@ -48,12 +46,6 @@ none are reserved for a new norm, set aside whole tasks when you can
 still cover each required exchange in development. Keep retries with
 their task. For a field description change, use all attempts supplied
 for revision. Say when no independent tasks remain.
-
-For [trace collection](../trace-collection/SKILL.md#orchestrator), match
-the repository and revision in `run.json`. The IntellAgent event describes
-intent. Its execution records what reached the service. Older `request`,
-`goal` and `success` fields describe the proposal. Keep live traffic
-separate from isolated runs.
 
 ### Find what the norm can change
 
@@ -105,8 +97,7 @@ Walk through an ordinary request, a refusal and a retry after a block.
 Check who can speak next and how the exchange ends under the trial’s
 turn rules. Before evaluating each version, run
 `sharness validate-config <candidate>` on the directory containing
-`norms/`, or `node dist/main.js validate-config <candidate>` in a built
-checkout. Verify that the output names every candidate norm.
+`norms/`. Verify that the output names every candidate norm.
 
 Plain conversations support drafting. Label any structured messages
 you write from them as examples. For a draft alone, report validation
