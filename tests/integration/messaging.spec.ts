@@ -2,7 +2,7 @@
 
 import { Effect, Fiber, Stream } from "effect";
 import { expect, it } from "vitest";
-import { callTool, say, send } from "../support/host.js";
+import { callTool, currentCursor, say, send } from "../support/host.js";
 import {
   conversationStream,
   PROCESS_TEST_TIMEOUT_MS,
@@ -21,6 +21,7 @@ it(
       const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
       const client = yield* sharness.signInAs("bob");
 
+      const start = yield* currentCursor(server);
       const { conversationId } = yield* send(client, {
         message: say("from the client"),
       });
@@ -31,9 +32,9 @@ it(
           fields: say("from the client"),
         },
       };
-      expect(yield* received(server, 1)).toMatchObject([opening]);
+      expect(yield* received(server, start, 1)).toMatchObject([opening]);
 
-      const { cursor } = yield* callTool(client, "read_events");
+      const cursor = yield* currentCursor(client);
       const waiting = yield* Effect.fork(
         callTool(client, "read_events", { cursor, wait: 50 }),
       );

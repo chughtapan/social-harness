@@ -45,6 +45,8 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
    Connect the customer agent as client and the service agent as server. Each side reads the server's norms and writes its own messages. Only the sender sees block feedback and chooses whether to try again. The evaluator observes without translating messages, feeding answers, or choosing either party's next move.
 
+   For MCP trials, each agent reads the norms with `read_skill` and sends messages with `send_message`. The server agent calls `read_events` without a cursor before the client sends its first message. The client can start reading from the cursor returned by its first send. Each agent resumes from its own read cursor.
+
 5. Grade each pair as soon as its evidence is saved. Use the benchmark's grader when available. Otherwise give an independent grader the criteria and both trajectories. Save the verdict and supporting evidence for each pair. On a grading error or restart, retry grading from the saved evidence while other trials continue. Mark missing comparisons unverified.
 
    Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Check whether the service handled each request as the business requires. A policy-required refusal or handoff can satisfy a task. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment.
