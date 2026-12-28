@@ -124,6 +124,16 @@
         "src/adapters/pap/index.ts"
       ],
       "reason": "Personal Agent Protocol sessions, server integration and conversation endpoints"
+    },
+    {
+      "name": "management",
+      "roots": [
+        "src/management.ts"
+      ],
+      "entrypoints": [
+        "src/management.ts"
+      ],
+      "reason": "Publish configuration revisions and report which revision the server is using"
     }
   ],
   "layers": [

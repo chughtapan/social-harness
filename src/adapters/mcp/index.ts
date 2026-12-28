@@ -161,7 +161,7 @@ const CONVERSATION_ERRORS = {
 export const mcpApp = Effect.fn("mcpApp")(function* (
   host: string,
   port: number,
-  skill: NormsSkill,
+  skill: () => McpSkill,
 ) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
   const { issuer, resource, bearerAuth, metadataRouter } =
@@ -187,19 +187,19 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler = Effect.fn("mcpHandler")(function* (
   serverAgent: ServerAgent,
-  skill: NormsSkill,
+  skill: () => McpSkill,
 ) {
   const runtime = yield* Effect.runtime<Conversations>();
   const run = Runtime.runPromise(runtime);
-  const skills = yield* loadSkillCatalog(skill.text);
   const events = conversationEvents(serverAgent, run);
   return createMcpHandler(({ authInfo }) => {
+    const { catalog, text } = skill();
     const mcp = new McpServer(
       { name: "sharness", version: packageJson.version },
-      { extensions: [events, skills], instructions: INSTRUCTIONS },
+      { extensions: [events, catalog], instructions: INSTRUCTIONS },
     );
     const caller = callerOf(serverAgent, authInfo);
-    registerTools({ mcp, run, caller, skillText: skill.text });
+    registerTools({ mcp, run, caller, skillText: text });
     return mcp;
   });
 });
@@ -210,15 +210,21 @@ interface ServerAgent {
   readonly subject: string;
 }
 
-function loadSkillCatalog(skillText: string) {
-  return Effect.tryPromise({
+/** Load the catalog before publishing so the tool and the extension serve the same text. */
+export const loadMcpSkill = Effect.fn("loadMcpSkill")(function* ({
+  text,
+}: NormsSkill) {
+  const catalog = yield* Effect.tryPromise({
     try: () => {
-      const skillFiles = memorySkillFiles({ "norms/SKILL.md": skillText });
+      const skillFiles = memorySkillFiles({ "norms/SKILL.md": text });
       return SkillCatalog.load(skillFiles, { strict: true });
     },
     catch: () => "Could not load the norms skill.",
   });
-}
+  return { text, catalog };
+});
+
+type McpSkill = Effect.Effect.Success<ReturnType<typeof loadMcpSkill>>;
 
 /** The event subscriptions, shared by every connection. */
 function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
