@@ -55,8 +55,11 @@ For a packaged skill, open linked files in the matching
 
 ### 1. Survey
 
-Use the supplied endpoint, deployment or project to trace a request and
-reply. Check the owner and remote of any checkout you use. Show the operator
+Limit the survey to the selected projects and deployment. Check the owner
+and remote of each checkout. If settings are missing, ask where to find
+them. Do not read other deployments’ files or process environments.
+
+Trace a request and reply. Show the operator
 [who sends what to whom](../../docs/architecture.md#actors). Confirm the
 agent, model, provider and exact routes to cover. Identify any bypasses.
 Preserve existing protections, `sharness` and telemetry.
