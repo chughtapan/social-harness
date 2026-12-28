@@ -3,6 +3,10 @@
 For each task, record the customer’s goal, the business’s criteria for
 success and the evidence needed to assess the outcome.
 
+If you can afford only a subset, choose the development tasks once.
+For both successful and failed tasks, include conversations with
+`good` and `bad` communication (`flow`) when available.
+
 ## Match the trials
 
 Compare the same request with and without the firewall. Start each trial
@@ -35,3 +39,16 @@ Check what the customer learned and what the business changed. For a
 repair, compare the work and price the customer approved with the
 saved work order. Record whether the firewall trial preserved, lost or gained
 the outcome, or both trials missed it. Cite the evidence for each grade.
+
+## Decide what to change
+
+Base the next revision on the latest trial conversations. For each
+block, identify the field, sequence or text rule involved and whether
+the sender recovered. Check separately for missing, wrong or duplicate
+changes to business records.
+
+Flag message types and text rules the trials never exercised. A customer
+may still need a way to decline even if everyone accepted.
+
+If scores are close and the budget permits, repeat the comparison on
+the same tasks. Report how much the scores varied.

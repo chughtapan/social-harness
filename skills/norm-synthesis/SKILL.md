@@ -68,36 +68,46 @@ mistakes, tool failures and errors in the trial.
 
 ## 2. Prepare the starting candidate
 
-Start with the existing norms or write a first draft. Explain which
-exchanges it covers and which it leaves out.
+Start with the existing norms or write a first draft. Keep related
+requests and follow-ups in one norm. Split off only exchanges that
+can start and finish on their own.
 
 ### Decide who can send each message
 
-Keep steps that depend on the same facts in one
+For changes that need approval, give the offer, approval and report
+separate message types. Keep steps that share facts in one
 [norm instance](../../docs/concepts/norms.md#instances-and-facts).
-For the repair shop, one instance covers the whole estimate.
+For the repair shop, one instance covers one estimate.
 
 | Sender | Message | What the norm requires |
 | --- | --- | --- |
 | Client | Request an estimate | Give the ticket number from the receipt. |
-| Server | Quote a price | Save the amount in cents as a fact. |
-| Client | Approve or decline | Approval must match the quote. Declining ends the instance. |
-| Server | Confirm work | Require approval and match the approved amount. |
+| Server | Offer a repair | Save the proposed work and the price in cents as facts. |
+| Client | Approve or decline | Repeat the work and price to approve. Declining ends this estimate. |
+| Server | Report what happened | After approval, confirm the agreed terms or explain what went wrong. |
 
-Give messages with different permissions separate message types. Use
-the [norm language](../setup/sections/norms.md) to express the sequence
-with preconditions and effects. Compare values to saved facts and use
-`:max-per-instance` to limit repetition.
+If choosing a complete option counts as approval, check that the
+choice matches an offer. The server can then report what it did
+without asking for approval twice.
+
+Let the server explain a denial. If the policy calls for a transfer,
+have the server say what it found and why a person needs to take over.
+
+Use [preconditions and effects](../setup/sections/norms.md) to check
+the sequence and compare values to saved facts. Limit repetition
+with `:max-per-instance`.
 
 ### Choose the fields
 
-Group details the sender already knows. Let it supply other values
-later. Use identifiers the agents can discover, such as the ticket
+Put details the client knows and the server needs in the first request.
+Allow a lookup by email if the shop accepts it in place of a ticket
 number. Keep evaluator-only keys out of messages.
 
-Use field types, formats and bounds for exact checks. For free-form text,
-[check each text rule](references/field-descriptions.md). If only field
-descriptions may change, preserve the rest of the norm.
+Use field types, formats and bounds for exact checks. For questions
+and troubleshooting, [define what the text may contain](references/field-descriptions.md).
+Let agents try different checks before naming a cause.
+
+If only field descriptions may change, preserve the rest of the norm.
 
 Explain when to use each norm in its `:description`. Add a short Lisp
 comment where agents might confuse two message types or need to recover
@@ -105,9 +115,10 @@ from a missing reply.
 
 ### Validate the configuration
 
-For every candidate, walk through a normal request, a refusal and a retry
-after a block. Check who can speak next and whether starting another
-instance or choosing a different norm could bypass a required step.
+Walk through each recorded agreement the policy permits, a refusal
+and a retry after a block. Can the agents handle a second request
+after deciding the first? Can a new instance or another norm bypass
+a required step?
 
 Run `sharness validate-config <candidate>` on the directory containing
 `norms/`. Confirm that it lists every norm.

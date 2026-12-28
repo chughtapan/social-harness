@@ -1,7 +1,7 @@
 # Analyze recorded conversations
 
 Assess what the agents said before checking what the business did.
-This procedure adapts the [trace translation skill](https://github.com/huy-cao-huynh/agent-society-trace-translation/blob/7a3e75f7a12eb8cb4e0b27bf8a174ad464c0d23d/.claude/skills/norm-synthesis/SKILL.md)
+This procedure adapts [Huy Huynh’s norm synthesis skill](https://github.com/huy-cao-huynh/social-harness-norm-synthesis/blob/7a3e75f7a12eb8cb4e0b27bf8a174ad464c0d23d/.claude/skills/norm-synthesis/SKILL.md)
 to the [Social Harness norm language](../../setup/sections/norms.md).
 
 ## Describe the task
@@ -39,9 +39,8 @@ server supplies the requested information and `referred` when it directs
 the client to someone else. A transfer notice alone cannot establish
 that a human took over. Use `unresolved` when there is no clear ending.
 
-Use the trace translation skill’s `flow` field to rate the quality of
-the exchange. Use `good` when the agents exchange what they need without
-avoidable confusion or delay. Use `bad` for problems such as a premature
+Rate the exchange in `flow`. Use `good` when the agents exchange what
+they need without avoidable confusion or delay. Use `bad` for a premature
 confirmation or repeatedly asking for a value already supplied, even if
 the customer eventually gets the right answer.
 
@@ -80,8 +79,9 @@ and then confirms the work before the customer replies.
 In `candidates.md`, summarize endings, median messages per conversation
 and through agreement, repeated messages and blocks where recorded.
 Group problems by what a norm can address. Link examples to the affected
-turns. Each candidate should target a specific finding or business
-requirement. Account for any gaps left open.
+turns. For each candidate, say what it tries that the others don’t.
+Tie each change to a finding or business requirement. Explain which
+exchanges you left out and why.
 
 Now compare claims in the messages with available tool evidence and
 resulting state. Record agent and tool errors separately. If the trial

@@ -5,8 +5,9 @@ constraint on the value an agent sends. The decision provider must be able to
 check the value from its description alone. Note what the text rule
 cannot establish, such as whether the sender already gave that information.
 
-Replay means checking saved messages against a candidate. Use the
-workspace's replay tool or an isolated trial with the configured firewall.
+Replay means checking saved messages against a candidate. Label any
+messages you reconstruct as examples. Use the workspace's replay tool
+or an isolated trial with the configured firewall.
 If neither is available, validate the configuration and report the gap.
 
 ## Label the development messages
@@ -19,8 +20,10 @@ only one conversation shows it.
 
 ## Check what the field requires
 
-If the description lists examples, omit one optional detail at a time. Check
-that the text rule still permits the remaining content.
+Define the category before giving examples. Try a valid value the rule
+doesn’t name. If “a diagnostic check on the customer’s phone” lists
+signal strength as an example, try checking available storage.
+Omit one optional detail at a time and check that the rest still passes.
 
 Identify who can say what at this step. “Please move the meeting to noon”,
 “I can move it to noon” and “I’ve moved it to noon” describe the same
