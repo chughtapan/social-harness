@@ -128,11 +128,13 @@ type Environment = Readonly<Record<string, string>>;
 
 /**
  * Starts the PAP integration against an empty database on its own loopback
- * port, with each of `signatures` in its directory under its name.
+ * port, with each of `signatures` and the text of each of `norms` in its
+ * directory under its name.
  */
-export const papServer = Effect.fn("papServer")(function* (
-  signatures: Readonly<Record<string, object>> = {},
-) {
+export const papServer = Effect.fn("papServer")(function* ({
+  signatures = {},
+  norms = {},
+}: PapDirectory = {}) {
   const filesystem = yield* FileSystem.FileSystem;
   const directory = yield* filesystem.makeTempDirectoryScoped();
   const port = yield* reservePort;
@@ -143,6 +145,11 @@ export const papServer = Effect.fn("papServer")(function* (
   for (const [name, signature] of Object.entries(signatures)) {
     const path = join(directory, "signatures", `${name}.json`);
     yield* filesystem.writeFileString(path, JSON.stringify(signature));
+  }
+  yield* filesystem.makeDirectory(join(directory, "norms"));
+  for (const [name, norm] of Object.entries(norms)) {
+    const path = join(directory, "norms", `${name}.lisp`);
+    yield* filesystem.writeFileString(path, norm);
   }
   const running = yield* managedProcess({
     SHARNESS_HOST: LOOPBACK_HOST,
@@ -156,12 +163,19 @@ export const papServer = Effect.fn("papServer")(function* (
   return { endpoint, apiKey, sql: database.sql };
 });
 
+/** What a test puts in the directory of a PAP integration, each file by its name. */
+interface PapDirectory {
+  readonly signatures?: Readonly<Record<string, object>>;
+  /** The text of each norm file. */
+  readonly norms?: Readonly<Record<string, string>>;
+}
+
 /**
  * Vitest can finish a timed-out test before its children stop. The finish
  * hook interrupts the trace and waits for its scope to release them.
  */
 export function processTrace<E>(
-  trace: Effect.Effect<void, E, FileSystem.FileSystem | Scope.Scope>,
+  trace: Effect.Effect<void, E, NodeContext.NodeContext | Scope.Scope>,
 ) {
   return (context: TestContext) => {
     const fiber = Effect.runFork(
@@ -175,9 +189,13 @@ export function processTrace<E>(
   };
 }
 
-/** The first `count` messages visible to an agent. */
-export const received = (agent: Pick<Subscriber, "events">, count: number) =>
-  conversationStream(agent, "0").pipe(
+/** The first `count` messages visible to an agent after the cursor. */
+export const received = (
+  agent: Pick<Subscriber, "events">,
+  cursor: string,
+  count: number,
+) =>
+  conversationStream(agent, cursor).pipe(
     Stream.filter((event) => event.type === "message"),
     Stream.take(count),
     Stream.runCollect,

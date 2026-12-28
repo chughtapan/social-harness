@@ -10,6 +10,7 @@ import {
   sql as expression,
   gt,
   lt,
+  lte,
   or,
   type SQL,
 } from "drizzle-orm";
@@ -28,21 +29,18 @@ import {
   Record as Records,
   Schema,
   Stream,
+  type Types,
 } from "effect";
 import { BaseEvent, type EventRegistry, type EventTypes } from "./events.js";
 import { AgentCard } from "./identity.js";
 import { type ConversationId, Message } from "./messages.js";
 
 const databaseEnvironment = Config.all({
-  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
+  /** Required PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
 });
 
-/**
- * The server stores events in PostgreSQL.
- *
- * @category Database variables
- */
+/** @category Database variables */
 type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 const DATABASE_UNAVAILABLE =
@@ -86,22 +84,30 @@ export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
 /** Accepts decimal positions in the database’s nonnegative bigint range. */
-export const Cursor = Schema.String.pipe(
+export const Cursor: Schema.Schema<Cursor, string> = Schema.String.pipe(
   Schema.pattern(DECIMAL_POSITION),
-  Schema.filter((text) => BigInt(text) <= 9_223_372_036_854_775_807n, {
-    jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
-  }),
-  Schema.brand("Cursor"),
+  Schema.filter(
+    (text): text is Cursor => BigInt(text) <= 9_223_372_036_854_775_807n,
+    {
+      jsonSchema: { type: "string", pattern: DECIMAL_POSITION.source },
+    },
+  ),
 );
 /**
- * The place of an event in the list. A read continues after it.
+ * An opaque place in an ordered stream of events of type E. A read starts
+ * after its cursor. Following returned cursors with the same filter preserves
+ * order without skipping or repeating events.
  *
  * @category Event store
  */
-export type Cursor = typeof Cursor.Type;
+export type Cursor<E = BaseEvent> = string & {
+  readonly stream: Types.Invariant<E>;
+};
+
+const decodeCursor = Schema.decodeSync(Cursor);
 
 /** The cursor before the first event. */
-export const START_CURSOR = Cursor.make("0");
+export const START_CURSOR = decodeCursor("0");
 
 const StoredFields = Schema.Struct({
   cursor: Cursor,
@@ -110,13 +116,9 @@ const StoredFields = Schema.Struct({
    * with that ID in the same conversation. It omits `messageEvent` if the
    * event has no `msgId` or no match.
    */
-  messageEvent: Schema.optionalWith(
-    Schema.Struct({
-      ...ConversationMessageReceivedEvent.fields,
-      cursor: Cursor,
-    }),
-    { nullable: true },
-  ),
+  messageEvent: Schema.optionalWith(ConversationMessageReceivedEvent, {
+    nullable: true,
+  }),
 });
 /** @category Event store */
 type StoredFields = typeof StoredFields.Type;
@@ -127,14 +129,26 @@ type StoredFields = typeof StoredFields.Type;
  * @category Event store
  */
 export interface EventStore {
-  /** Saves all the events, in order, or none of them. */
+  /**
+   * Saves all events in order or none. Returns the cursor of the last
+   * inserted event, or undefined for an empty batch.
+   */
   readonly append: (
     events: readonly BaseEvent[],
-  ) => Effect.Effect<void, SqlError.SqlError>;
+  ) => Effect.Effect<Cursor | undefined, SqlError.SqlError>;
 
-  /** Returns a page of the matching events after the cursor. */
+  /** Returns the matching event at this cursor, or undefined if none matches. */
+  readonly readEvent: <T extends keyof EventTypes>(params: {
+    readonly filter: EventFilter<T>;
+    readonly cursor: Cursor;
+  }) => Effect.Effect<StoredEvent<T> | undefined, StoreReadError>;
+
+  /**
+   * Returns matches after the cursor. The optional `through` cursor marks
+   * the inclusive end of the range and becomes the final page’s cursor.
+   */
   readonly readPage: <T extends keyof EventTypes>(
-    params: StoreReadParams<T>,
+    params: StoreReadParams<T> & { readonly through?: Cursor },
   ) => Effect.Effect<Page<StoredEvent<T>>, StoreReadError>;
 
   /** Streams matches after the cursor, then waits for this store to append more events. */
@@ -142,7 +156,7 @@ export interface EventStore {
     params: StoreReadParams<T>,
   ) => Stream.Stream<StoredEvent<T>, StoreReadError>;
 
-  /** The cursor of the last event, or "0" in an empty store. */
+  /** The end of the store, including events hidden from participants. */
   readonly lastCursor: Effect.Effect<Cursor, SqlError.SqlError>;
 }
 /** The server's event store. */
@@ -156,7 +170,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
  *
  * @category Event store
  */
-export type WithCursor<T> = T & { readonly cursor: Cursor };
+export type WithCursor<T> = T & { readonly cursor: Cursor<T> };
 
 /**
  * The store uses each event’s schema from the event registry to decode it.
@@ -167,15 +181,15 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
   StoredFields;
 
 /**
- * A conversation read can advance the cursor past hidden events even when
- * the page is empty.
+ * Matching events in order, without gaps or repetitions between pages.
  *
  * @category Event store
  */
-export interface Page<T> {
+export interface Page<T, E = BaseEvent> {
   entries: readonly T[];
-  /** Pass to the next read to continue after these entries. */
-  cursor: Cursor;
+  /** Where the next read resumes, even if this page is empty. */
+  cursor: Cursor<E>;
+  /** Whether another matching event is available after this page. */
   hasMore: boolean;
 }
 
@@ -210,8 +224,30 @@ const createEventStore = Effect.fn("createEventStore")(function* (
 
   const store: EventStore = {
     append: (events) => append(context, events),
-    readPage: ({ filter, cursor = START_CURSOR }) =>
-      readPage(context, filter, cursor),
+    readEvent: ({ filter, cursor }) =>
+      Effect.map(
+        readPage(context, filter, cursor, eq(events.position, BigInt(cursor))),
+        (page) => page.entries[0],
+      ),
+    readPage: ({ filter, cursor = START_CURSOR, through }) => {
+      const after = gt(events.position, BigInt(cursor));
+      if (through === undefined) {
+        return readPage(context, filter, cursor, after);
+      }
+      if (BigInt(cursor) >= BigInt(through)) {
+        return Effect.succeed({ entries: [], cursor, hasMore: false });
+      }
+      return Effect.map(
+        readPage(
+          context,
+          filter,
+          cursor,
+          after,
+          lte(events.position, BigInt(through)),
+        ),
+        (page) => (page.hasMore ? page : { ...page, cursor: through }),
+      );
+    },
     subscribe: (params) => subscribe(context, params),
     lastCursor: lastCursor(db),
   };
@@ -231,7 +267,7 @@ export type EventFilter<T extends keyof EventTypes> = {
 /** @category Event store */
 interface StoreReadParams<T extends keyof EventTypes> {
   readonly filter: EventFilter<T>;
-  /** Returns only events after this cursor. Omit to start at the beginning. */
+  /** Only events after this cursor match. Omission starts at the beginning. */
   readonly cursor?: Cursor;
 }
 
@@ -264,9 +300,24 @@ const append = Effect.fn("appendEvents")(function* (
   }));
   const lockAndInsert = Effect.gen(function* () {
     yield* sql`SELECT pg_advisory_xact_lock(${STORE_LOCK})`;
-    yield* db.insert(events).values(rows);
+    const inserted = yield* db
+      .insert(events)
+      .values(rows)
+      .returning({ position: events.position });
+    // RETURNING does not guarantee the order of the inserted rows.
+    const last = inserted.reduce<bigint | undefined>(
+      (latest, row) =>
+        latest === undefined || row.position > latest ? row.position : latest,
+      undefined,
+    );
+    if (last === undefined) {
+      return yield* Effect.dieMessage(
+        "The database returned no cursor for the appended events.",
+      );
+    }
+    return decodeCursor(String(last));
   });
-  yield* Effect.ensuring(
+  return yield* Effect.ensuring(
     sql.withTransaction(lockAndInsert),
     PubSub.publish(appended, undefined),
   );
@@ -288,6 +339,7 @@ const readPage = Effect.fn("readEventPage")(function* <
   { db, registry }: StoreContext,
   filter: Readonly<Record<T, object>>,
   cursor: Cursor,
+  ...range: SQL[]
 ) {
   const types = Records.keys(filter);
   const entries: Array<StoredEvent<T>> = [];
@@ -326,7 +378,7 @@ const readPage = Effect.fn("readEventPage")(function* <
       messageEvent: expression<unknown>`(${messageEventOf(db)})`,
     })
     .from(events)
-    .where(and(gt(events.position, BigInt(cursor)), or(...matches)))
+    .where(and(...range, or(...matches)))
     .orderBy(events.position)
     .limit(PAGE_SIZE + 1);
   for (const row of rows.slice(0, PAGE_SIZE)) {
@@ -352,7 +404,12 @@ function subscribe<T extends keyof EventTypes>(
     let cursor = start;
     const nextEvents = Effect.gen(function* () {
       for (;;) {
-        const page = yield* readPage(context, filter, cursor);
+        const page = yield* readPage(
+          context,
+          filter,
+          cursor,
+          gt(events.position, BigInt(cursor)),
+        );
         cursor = page.cursor;
         if (page.entries.length > 0) {
           return Chunk.fromIterable(page.entries);
@@ -371,8 +428,7 @@ function messageEventOf(db: Database) {
     .select({
       messageEvent: expression`${named.payload} || jsonb_build_object(
         'conversationId', ${named.conversationId},
-        'timestamp', ${named.timestamp},
-        'cursor', ${named.position}::text
+        'timestamp', ${named.timestamp}
       )`,
     })
     .from(named)
@@ -395,5 +451,5 @@ const lastCursor = Effect.fnUntraced(function* (db: Database) {
     .from(events)
     .orderBy(desc(events.position))
     .limit(1);
-  return Cursor.make(String(last?.position ?? 0n));
+  return decodeCursor(String(last?.position ?? 0n));
 });

@@ -7,7 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Schedule, Schema } from "effect";
 import { expect, it } from "vitest";
-import { messagesOf, say, send } from "../support/host.js";
+import { currentCursor, messagesOf, say, send } from "../support/host.js";
 import {
   COMPANY,
   conversationIdOf,
@@ -80,13 +80,14 @@ it(
           return yield* fetched(new Request(`${local}${path}`, request));
         });
 
+      const cursor = yield* currentCursor(server);
       const started = yield* call("POST", "/conversations", {
         id: "opening",
         message: text("Hello"),
       });
       expect(started.status).toBe(201);
       const conversationId = conversationIdOf(started.body);
-      const [opening] = yield* received(server, 1);
+      const [opening] = yield* received(server, cursor, 1);
       expect(opening).toMatchObject({
         conversationId,
         message: { fields: say("Hello") },
@@ -135,6 +136,8 @@ it(
         SHARNESS_ADAPTERS: "mcp,pap",
         SHARNESS_PAP_API_KEY: "shared-server-key",
       });
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
+      const cursor = yield* currentCursor(server);
       const endpoint = new URL("/pap/messages", sharness.endpoint);
       const input = {
         conversationId: "shared",
@@ -148,8 +151,9 @@ it(
         status: 200,
         body: { conversationId: "shared", type: "allowed" },
       });
-      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
-      expect(yield* messagesOf(server, "shared")).toHaveLength(1);
+      expect(
+        yield* messagesOf(server, { conversationId: "shared", cursor }),
+      ).toHaveLength(1);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
@@ -217,15 +221,57 @@ it(
 );
 
 it(
+  "takes a conversation's alias in place of its ID once a PAP server gives it one",
+  processTrace(
+    Effect.gen(function* () {
+      const { endpoint, apiKey } = yield* papServer();
+      const input = {
+        conversationId: "first",
+        id: "one",
+        sender: { iss: "app", sub: "user" },
+        message: { text: "Hi" },
+      };
+      const reply = {
+        ...input,
+        conversationId: "later",
+        id: "reply",
+        sender: "server",
+      };
+      expect((yield* submitTo(endpoint, apiKey, input)).status).toBe(200);
+      expect((yield* submitTo(endpoint, apiKey, reply)).status).toBe(404);
+      const naming = HttpClientRequest.post(
+        new URL("/pap/conversations", endpoint),
+      ).pipe(
+        HttpClientRequest.bearerToken(apiKey),
+        HttpClientRequest.bodyUnsafeJson({
+          conversationId: "first",
+          alias: "later",
+        }),
+      );
+      const named = yield* HttpClient.execute(naming).pipe(
+        Effect.provide(FetchHttpClient.layer),
+      );
+      expect(named.status).toBe(204);
+      expect(yield* submitTo(endpoint, apiKey, reply)).toMatchObject({
+        status: 200,
+        body: { type: "allowed" },
+      });
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
   "appends an alert when a signature in the directory finds a client",
   processTrace(
     Effect.gen(function* () {
+      const signature = {
+        type: "client-conversations-started",
+        windowHours: 1,
+        threshold: 2,
+      };
       const { endpoint, apiKey, sql } = yield* papServer({
-        "busy-client": {
-          type: "client-conversations-started",
-          windowHours: 1,
-          threshold: 2,
-        },
+        signatures: { "busy-client": signature },
       });
       for (const conversationId of ["one", "two"]) {
         const sent = yield* submitTo(endpoint, apiKey, {

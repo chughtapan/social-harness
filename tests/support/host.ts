@@ -19,7 +19,7 @@ import {
 const ref = Schema.Struct({ conversationId: ConversationId });
 const results = {
   read_skill: Schema.Struct({ text: Schema.String }),
-  send_message: ref,
+  send_message: Schema.Struct({ ...ref.fields, cursor: Schema.String }),
   read_events: Schema.Struct({
     events: Schema.Array(
       Schema.Struct({
@@ -92,14 +92,18 @@ export const send = (
 /** The fields of a built-in text message. */
 export { say } from "../../src/norms/index.js";
 
-/** Messages in append order as received by the agent. */
-export const messagesOf = (agent: SignedIn, conversationId?: string) =>
-  Effect.map(readMessages(agent, { conversationId }), ({ entries }) => entries);
+/** The point from which this agent can follow new events. */
+export const currentCursor = (agent: SignedIn) =>
+  Effect.map(callTool(agent, "read_events"), ({ cursor }) => cursor);
 
-/** Omit the cursor to start at the beginning and the conversation ID to read across conversations. */
+/** Messages in append order as received by the agent. */
+export const messagesOf = (agent: SignedIn, params: ReadParams) =>
+  Effect.map(readMessages(agent, params), ({ entries }) => entries);
+
+/** Omit the conversation ID to read across conversations. */
 export interface ReadParams {
   readonly conversationId?: string;
-  readonly cursor?: string;
+  readonly cursor: string;
 }
 
 /** Read all remaining messages from a conversation or across conversations. */

@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["src/**/*.spec.ts"],
+    include: ["src/**/*.spec.ts", "skills/setup/tests/**/*.spec.ts"],
     // A property that builds a database on each run creates a PostgreSQL schema each time, on a server other suites share.
     testTimeout: 30_000,
   },

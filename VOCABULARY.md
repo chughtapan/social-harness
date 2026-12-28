@@ -1,25 +1,30 @@
 # Vocabulary
 
-One word for each idea in the code. Use the word in the left column; the
-words in the right column name the same idea and are not used. A name an
-agent or operator sees (an event `type`, a field, a tool argument, a
-variable) is fixed by [Reference](docs/reference) and is not listed here.
+One word for each idea in the code. Use the word in the left column.
+The right column lists alternatives to avoid. The [Reference](docs/reference)
+defines the types and fields agents and operators see.
 
 ## Events and the store
 
 | Word | Means | Not |
 | --- | --- | --- |
-| event | One entry in the store's ordered list | record, row, entry |
+| stored event | One event in the store’s ordered list | record, row, entry |
+| conversation event | A message or closure visible to a participant. One stored event can produce several conversation events | |
 | message event | The `conversation.message-received` event, saved when a message arrives | sent, stored message |
 | firewall event | The `firewall.allowed` or `firewall.blocked` event saved when a message's check completes | result event, decision, verdict |
 | delivered event | The `conversation.message-delivered` event, saved when the firewall allows a message | allowed message, sent |
 | started event | The `conversation.started` event, saved before a conversation's first message event | opened, created |
 | closed event | The event saved when a conversation closes | closure, state event |
-| cursor | An opaque string naming a place in the list. A read returns the events after the cursor it is given | position, offset, after, since |
-| `lastCursor` | The cursor of the last event | latest, head, end |
-| page | Up to `PAGE_SIZE` events and the cursor to continue from | batch, chunk |
+| `Cursor<E>` | An opaque value identifying a place in an ordered stream of events of type `E` | offset, position |
+| `cursor` | The place after which a read returns events | `nextCursor`, after, since |
+| `lastCursor` | The cursor at the end of the event store | `latestCursor`, head, end |
+| `eventId` | The stable identity of an event | |
+| page | Up to `PAGE_SIZE` matching events in order, a cursor and `hasMore` | batch, chunk |
+| `hasMore` | Whether another matching event is available after the page | more |
+| `readEvent` | The event at a cursor, if it matches the filter | `readAt` |
+| `readPage` | The matching events strictly after a cursor, up to a page at a time | `fetchPage` |
 | append | Save events at the end of the list | write, insert, store |
-| subscribe | Receive the events after a cursor, then each new one as it is saved | follow, tail, watch, poll |
+| subscribe | Receive matching events after a cursor as they become available | follow, tail, watch, poll |
 | event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |
 | event registry | Maps event types to the schemas that decode them | shared types, contracts, schema file |
 
@@ -36,6 +41,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
+| alias | A second ID a PAP server gives a conversation, when its first message was sent before the server's own ID existed | link, mapping, external ID |
 | send | Save the message event, check the message, save the firewall event and, if allowed, the delivered event | decide, accept, handle |
 
 ## Firewall
@@ -111,6 +117,7 @@ operator sees them, so they are fixed.
 | span | The record of one run of an operation, with how long it took | timer, duration metric |
 | metric | A number the server reports about itself that no span holds | feature, aggregate, statistic |
 | delay | The time from an event's timestamp until a reader has handled it | lag, latency, events behind |
+| telemetry system | Where an owner already watches their services: their collector, logs and dashboards, outside Social Harness | monitoring, observability stack, activity |
 
 ## Still to settle
 
