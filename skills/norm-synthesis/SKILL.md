@@ -135,45 +135,23 @@ then stop.
 
 ## 4. Improve the norm with Fork-and-Flush
 
-### How long to run
+Record the business’s requirements, preferences and tie-breaks in
+`candidates.md`. Evaluate the starting candidate once and set aside
+enough budget for the final evaluation on reserved tasks.
 
-There is no fixed number of evaluations. Use earlier work on similar
-tasks to estimate how long a single worker kept improving its score.
-Use that estimate to plan the search within the approved budget.
-Allow separately for the starting candidate and the final evaluation
-on reserved tasks, if any.
+By default, split the remaining budget equally across three rounds.
+Each worker can try as many revisions as its share permits.
 
-Before the first trial, [plan the rounds](references/fork-and-flush.md).
-The [paper](https://arxiv.org/pdf/2610.07447#page=6) starts four workers
-together and repeats that step after roughly one third and two thirds
-of the compute budget have been spent. Each worker can try several
-candidates within its share. Adapt the schedule to the approved limits.
-
-Record the schedule, business requirements, ranked preferences and
-tie-breaks in `candidates.md`. Keep the schedule fixed.
-
-### Run the rounds
-
-Evaluate the starting candidate once. Then repeat these steps for each
-scheduled round.
-
-1. **Fork.** Start each worker in a fresh chat with a writable copy of
-   the same files. Use the same tasks, requirements and configuration.
-   Allocate equal shares and run as many workers in parallel as you can.
-   Each worker independently writes, validates and evaluates candidates.
-2. **Compare.** Wait for all workers to finish. Exclude candidates
-   that violate a requirement. Rank workers by their best remaining
-   candidate. If none qualifies, keep the trials only in the study.
-   Skip the winner’s turn and start the next round with the same
-   files you used to start this one.
-3. **Continue.** Resume only the winner, with its chat history, for
-   the rest of the round. Keep its best qualifying candidate even if
-   its last change made things worse.
-4. **Flush.** Restore the winner’s best qualifying candidate from the
-   saved copy. This may be the one it inherited. Copy the winner’s
-   workspace for each new worker, including its earlier trials and
-   scores. Leave the chat history behind. Keep other workers’ trials
-   only in the study.
+1. **Fork.** Start four workers in fresh chats with separate copies of
+   the same files. Give each about 6% of the total search budget per
+   round. Each worker independently revises, validates and evaluates
+   candidates on the same tasks.
+2. **Choose.** Exclude candidates that fail a requirement. Rank each
+   worker’s best remaining candidate by the business’s preferences.
+   Only the winner continues in the same chat for the rest of the round.
+   If none qualifies, start the next round from the same files.
+3. **Flush.** Pass the winner’s best qualifying files, trials and scores
+   to the next round. Leave the chat history behind.
 
 ## 5. Choose the best candidate
 
