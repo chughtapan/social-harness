@@ -39,7 +39,7 @@ Keep credentials out of updates.
 
 ## Choose the task
 
-- **Install or resume.** Start a [checklist](sections/validation.md) and
+- **Install or resume.** Start a [checklist](sections/post-install-checklist.md) and
   [survey the deployment](#1-survey). On resume, use the recorded decisions
   and continue from the first unresolved step.
 - **Verify.** Leave the deployment unchanged. For read-only verification,
@@ -102,9 +102,9 @@ Live messages are stored and can cause the agent to act. Before sending
 even a baseline message, agree on the exact request and expected outcome
 for each route. Wait for the operator’s answer.
 
-In shadow mode, start the [background run](sections/background.md) as
+In shadow mode, start the [background run](sections/background-jobs.md) as
 soon as its inputs are authorized. Continue setup while it runs. On pause,
-[arrange a reminder](sections/background.md#resume-after-a-pause).
+[arrange a reminder](sections/background-jobs.md#resume-after-a-pause).
 If a prerequisite is missing, record what it blocks and how to resolve it.
 Do not offer a stand-in for the agent, model or interface.
 
@@ -189,7 +189,7 @@ first.
 
 Use the [agreed request](#2-agree-on-the-installation) on each route.
 Compare the agent’s actual reply or resulting state with the expected
-outcome. Record the [checks](sections/validation.md) as each capability
+outcome. Record the [checks](sections/post-install-checklist.md) as each capability
 becomes available.
 
 For direct MCP hosting, use the [MCP checks](sections/hosting.md#verify-the-connection)

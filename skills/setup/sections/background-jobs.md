@@ -4,7 +4,7 @@ Start the first run on the agent platform without waiting for live traffic.
 Offer a separate recurring review every 24 hours or at the operator’s chosen
 interval. Explain the cost, data access and which changes can go live.
 Verify each job and record its link, status and next run or failure in the
-[checklist](validation.md).
+[checklist](post-install-checklist.md).
 
 ## First and recurring runs
 
@@ -25,7 +25,7 @@ Fill in the placeholders and resolve links for the job’s workspace.
 > 2. Run [norm synthesis](../../norm-synthesis/SKILL.md) against the business’s
 >    constraints and preferences. Use customer requests as trial inputs.
 >    Record agent errors separately from issues the norm or synthesis can fix.
-> 3. Load the selected norms. For approved plain text, [verify inference](validation.md)
+> 3. Load the selected norms. For approved plain text, [verify inference](post-install-checklist.md)
 >    before calibration.
 > 4. Use approved [signatures](../../../docs/reference/monitoring/signatures.mdx)
 >    or run the installed calibration skill with reviewed legitimate traffic,

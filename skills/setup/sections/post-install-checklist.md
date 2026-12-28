@@ -21,7 +21,7 @@ results separately. Neither replays nor isolated runs prove live behavior.
 | Expected [revision](configuration.md#directory) serving and reload status if applicable | Pending | | | | |
 | Operator can reach both turns, decisions, types and alerts from dashboard counts. Refresh adds no events. | Pending | | | | |
 | Fresh [traces and metrics](telemetry.md#traces) at each destination and read-only [event access](telemetry.md#events) | Pending | | | | |
-| [Initial run, authorized schedules and reminders](background.md) verified | Pending | | | | |
+| [Initial run, authorized schedules and reminders](background-jobs.md) verified | Pending | | | | |
 
 Report the verified stage (Connected, Collecting evidence, Inferring types
 or Monitoring). Use Validated only when all applicable checks pass.
