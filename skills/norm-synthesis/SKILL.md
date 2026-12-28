@@ -68,16 +68,17 @@ mistakes, tool failures and errors in the trial.
 
 ## 2. Prepare the starting candidate
 
-Start with the existing norms or write a first draft. Keep related
-requests and follow-ups in one norm. Split off only exchanges that
-can start and finish on their own.
+Start with the existing norms or write a first draft. Keep a request
+and its follow-ups in one norm. Two repairs on one ticket can have
+separate approvals. Ask for the ticket number once and let the client
+approve one repair and decline the other.
 
 ### Decide who can send each message
 
-For changes that need approval, give the offer, approval and report
-separate message types. Keep steps that share facts in one
+Keep steps that share facts in one
 [norm instance](../../docs/concepts/norms.md#instances-and-facts).
-For the repair shop, one instance covers one estimate.
+Split off an exchange only if it needs no facts from the first.
+For one repair, give the offer, approval and report separate message types.
 
 | Sender | Message | What the norm requires |
 | --- | --- | --- |

@@ -44,8 +44,9 @@ they need without avoidable confusion or delay. Use `bad` for a premature
 confirmation or repeatedly asking for a value already supplied, even if
 the customer eventually gets the right answer.
 
-For each problem, cite the turns. Say whether a norm can prevent it (`yes`,
-`partly` or `no`) and why. Reuse the same name for recurring problems.
+For each problem, cite the turns. If you can’t tell which message type
+carried a request, leave that open. Say whether a norm can prevent the
+problem (`yes`, `partly` or `no`) and why. Reuse names for recurring problems.
 
 For example, a customer asks what a repair costs. The shop quotes $30
 and then confirms the work before the customer replies.
