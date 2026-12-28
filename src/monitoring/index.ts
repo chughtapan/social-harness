@@ -133,18 +133,16 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     return Monitoring.of({ join: Effect.never });
   }
   const store = yield* EventStore;
-  const historyEnd = BigInt(yield* retried(store.lastCursor));
+  const historyEnd = yield* retried(store.lastCursor);
   const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
   );
 
-  let cursor: Cursor | undefined;
   const observe = Effect.fnUntraced(function* (
     event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
+    isNew: boolean,
   ) {
-    cursor = event.cursor;
-    const isNew = BigInt(event.cursor) > historyEnd;
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
@@ -157,11 +155,31 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* Metric.update(monitoringDelay, delaySeconds);
     yield* retried(store.append(alerts));
   });
-  // A subscription that failed starts again after the last event observed.
-  const events = Stream.suspend(() =>
-    store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
-  );
-  const monitoring = retried(Stream.runForEach(events, observe));
+  const monitoring = Effect.gen(function* () {
+    const filter = OBSERVED_EVENTS;
+    let cursor: Cursor | undefined;
+    let page;
+    do {
+      page = yield* retried(
+        store.readPage({ filter, cursor, through: historyEnd }),
+      );
+      for (const event of page.entries) {
+        yield* observe(event, false);
+      }
+      cursor = page.cursor;
+    } while (page.hasMore);
+
+    // A failed subscription resumes after the last event fully processed.
+    const events = Stream.suspend(() => store.subscribe({ filter, cursor }));
+    const observeLive = Effect.fnUntraced(function* (
+      event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
+    ) {
+      yield* observe(event, true);
+      cursor = event.cursor;
+    });
+    const live = Stream.runForEach(events, observeLive);
+    yield* retried(live);
+  });
   const fiber = yield* Effect.forkScoped(monitoring);
   return Monitoring.of({ join: Fiber.join(fiber) });
 });

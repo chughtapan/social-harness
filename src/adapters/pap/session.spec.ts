@@ -4,7 +4,7 @@ import { scopedLive as it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 import type { Signing } from "../../../tests/support/poppy-agent.js";
-import { messagesOf } from "../../../tests/support/host.js";
+import { currentCursor, messagesOf } from "../../../tests/support/host.js";
 import {
   COMPANY,
   inProcessPoppy,
@@ -72,6 +72,7 @@ const secondsFromNow = (offset: number) =>
 it("refuses a request whose Session has any one defect, is missing or was already used, and sends nothing for it", () =>
   Effect.gen(function* () {
     const { agent, alice, call, send } = yield* inProcessPoppy();
+    const cursor = yield* currentCursor(alice);
     for (const [defect, signing] of Object.entries(defects(agent.origin))) {
       const refused = yield* call("POST", "/conversations", {
         body: opening,
@@ -82,7 +83,7 @@ it("refuses a request whose Session has any one defect, is missing or was alread
         { status: 400, body: { error: "invalid_session" } },
       ]);
     }
-    expect(yield* messagesOf(alice)).toEqual([]);
+    expect(yield* messagesOf(alice, { cursor })).toEqual([]);
 
     const request = yield* agent.request("POST", `${POPPY_URL}/conversations`, {
       userId: "user-one",
@@ -97,16 +98,17 @@ it("refuses a request whose Session has any one defect, is missing or was alread
         error: "invalid_session",
       });
     }
-    expect(yield* messagesOf(alice)).toHaveLength(1);
+    expect(yield* messagesOf(alice, { cursor })).toHaveLength(1);
   }));
 
 it("accepts a Session without an agent ID", () =>
   Effect.gen(function* () {
     const { alice, call } = yield* inProcessPoppy();
+    const cursor = yield* currentCursor(alice);
     const started = yield* call("POST", "/conversations", {
       body: opening,
       signing: { sessionClaims: { agent_id: undefined } },
     });
     expect(started.status).toBe(201);
-    expect(yield* messagesOf(alice)).toHaveLength(1);
+    expect(yield* messagesOf(alice, { cursor })).toHaveLength(1);
   }));

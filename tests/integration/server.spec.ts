@@ -9,7 +9,13 @@ import {
 import { Effect, identity, Redacted, Schedule } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
-import { callTool, messagesOf, say, send } from "../support/host.js";
+import {
+  callTool,
+  currentCursor,
+  messagesOf,
+  say,
+  send,
+} from "../support/host.js";
 import { issuerFixture, type TokenClaims } from "../support/issuer.js";
 import {
   PROCESS_TEST_TIMEOUT_MS,
@@ -145,8 +151,12 @@ it(
 
       const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
       const bob = yield* sharness.signInAs("bob");
-      const { conversationId } = yield* send(bob, { message: say("Hello") });
-      const history = yield* messagesOf(server, conversationId);
+      const cursor = yield* currentCursor(server);
+      const opening = yield* send(bob, { message: say("Hello") });
+      const history = yield* messagesOf(server, {
+        conversationId: opening.conversationId,
+        cursor,
+      });
       expect(history).toMatchObject([
         {
           message: {
@@ -155,7 +165,7 @@ it(
         },
       ]);
       expect(
-        yield* messagesOf(yield* sharness.signInAs("bob"), conversationId),
+        yield* messagesOf(yield* sharness.signInAs("bob"), opening),
       ).toEqual(history);
     }).pipe(Effect.provide(FetchHttpClient.layer)),
   ),
@@ -173,15 +183,19 @@ it(
       const first = yield* shared.start(tokens("test-client"));
       const server = yield* shared.connectWith("test-server");
       const client = yield* shared.connectWith("test-client");
-      const { conversationId } = yield* send(client, { message: say("Hello") });
-      const before = yield* messagesOf(server, conversationId);
+      const cursor = yield* currentCursor(server);
+      const opening = yield* send(client, { message: say("Hello") });
+      const before = yield* messagesOf(server, {
+        conversationId: opening.conversationId,
+        cursor,
+      });
       expect(before).toMatchObject([
         { message: { sender: { userId: "client", agentId: "client" } } },
       ]);
       yield* stopProcess(first);
       yield* shared.start(tokens("rotated-client"));
       const rotated = yield* shared.connectWith("rotated-client");
-      expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
+      expect(yield* messagesOf(rotated, opening)).toEqual(before);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
@@ -207,10 +221,10 @@ it(
       const greet = (owner: string) =>
         Effect.gen(function* () {
           const client = yield* sharness.signInAs(owner);
-          const { conversationId } = yield* send(client, {
+          const opening = yield* send(client, {
             message: say("Hello"),
           });
-          return yield* messagesOf(client, conversationId);
+          return yield* messagesOf(client, opening);
         });
       const blocked = [
         { message: { fields: say("Hello") } },

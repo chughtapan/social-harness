@@ -136,7 +136,7 @@ can commit to and whether either agent can send text. See the
 [norm language](sections/norms.md). Wait for the operator’s answer. If no
 mode fits, explain what is missing and stop.
 
-- For direct MCP hosting, follow [Host a Server Agent](sections/host.md)
+- For direct MCP hosting, follow [Host a Server Agent](sections/hosting.md)
   instead of steps 3 to 5, then [report](#6-report).
 - For shadow mode or a separate PAP Server, [start a PAP Server](sections/pap-server.md)
   if needed and save its responses as in step 1. Continue with step 3.
@@ -200,7 +200,7 @@ first.
 Live checks create stored messages and can cause the Server Agent to act.
 Agree on the exchanges with the operator.
 
-For direct MCP hosting, use the [MCP checks](sections/host.md#verify-the-connection)
+For direct MCP hosting, use the [MCP checks](sections/hosting.md#verify-the-connection)
 and then [report](#6-report).
 
 Send each message with the operator's own Client Agent, or as the
