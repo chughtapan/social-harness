@@ -4,8 +4,16 @@ import { Config, Effect, Either, Schema } from "effect";
 import { MessageTypeName, type Norm, NormName } from "./norm.js";
 import { parseNorm } from "./parser.js";
 
+<<<<<<< HEAD
 /** Parses one norm from its source text. */
 export { parseNorm };
+=======
+/** The server parses each norm when it loads the deployment directory. */
+export { parseNorm } from "./parser.js";
+
+/** Both adapters serve the same norms skill. */
+export { type NormsSkill, normsSkill } from "./skill.js";
+>>>>>>> origin/main
 
 /** Agents identify a message type by its norm and its name within that norm. */
 export { MessageTypeRef, type Norm, type NormName } from "./norm.js";

@@ -1,0 +1,85 @@
+---
+title: Management
+---
+
+## Configuration revisions
+
+### RevisionUpdate
+
+An operator reads the configuration from `sharness` and sends back a
+complete directory with the revision ID they read.
+
+With the [management port](/reference/configuration#managementvariables)
+set to `9001`, read the directory at `http://127.0.0.1:9001/revision`.
+Send `Authorization: Bearer KEY` on every request. Replace `KEY` with
+the value of `SHARNESS_MANAGEMENT_KEY`. Anyone with the key can publish.
+A missing or incorrect key returns 401.
+
+- `GET /revision` returns the published [revision](#revision).
+- `PUT /revision` accepts an `application/json` body with the fields below.
+  It returns the new revision once the server is using it.
+- `GET /revisions` returns an array of [revision summaries](#revisionsummary),
+  newest first.
+- `GET /status` returns the [status](#revisionstatus) of the running server.
+
+Use file names relative to the deployment directory. Each value is the
+file's text. The server accepts `.lisp` files directly under `norms/` and
+`.json` files directly under `rules/` and `signatures/`. A rule file name
+starts with its priority, as in `rules/10-limit.json`.
+
+During a reload, new sends wait for earlier sends and closures to finish
+and for the server to prepare the next revision. If these steps take more
+than 60 seconds, the server returns 422 and processes waiting sends under
+the previous revision. MCP event subscriptions stay open.
+
+| PUT response | What to do |
+| --- | --- |
+| 400 | Correct the malformed JSON. |
+| 409 | The parent is stale. Read the published revision again and reconcile your changes. |
+| 413 | Reduce the request body to 4 MiB or less. |
+| 422 | Read `error` for details about invalid fields or a failed reload. The previous revision stays in use. |
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-parent"></a> `parent` | `string` | The revision ID returned by `GET /revision`. |
+| <a id="property-files"></a> `files` | \{\[`key`: `string`\]: `string`; \} | Supply the entire directory. Omitting a file removes it. |
+| <a id="property-note"></a> `note?` | `string` | Up to 2,000 UTF-16 code units. |
+
+***
+
+### RevisionStatus
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-published"></a> `published` | `string` | The latest revision ID saved by the server. |
+| <a id="property-serving"></a> `serving` | `string` | The revision ID the server uses for new messages. |
+| <a id="property-reloadfailure"></a> `reloadFailure` | `string` \| `null` | The last reload error. A successful publication clears it. |
+
+***
+
+### Revision
+
+The first revision has no parent. Its note is the directory's `REVISION`
+or `unknown` if that file is missing or empty.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-revision"></a> `revision` | `string` |
+| <a id="property-parent-1"></a> `parent` | `string` \| `null` |
+| <a id="property-files-1"></a> `files` | [`RevisionUpdate`](/reference/management#revisionupdate)\[`"files"`\] |
+| <a id="property-note-1"></a> `note` | `string` \| `null` |
+
+***
+
+### RevisionSummary
+
+> **RevisionSummary** = `Omit`&lt;[`Revision`](/reference/management#revision), `"files"`&gt; & `Record`&lt;`"created_at_ms"`, `string`&gt;
+
+The decimal string `created_at_ms` gives the publication time in milliseconds
+since the Unix epoch.

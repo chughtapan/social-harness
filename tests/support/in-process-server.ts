@@ -6,7 +6,7 @@ import {
 } from "@modelcontextprotocol/client";
 import { Context, Effect, Layer } from "effect";
 import type { SignedIn } from "./host.js";
-import { mcpHandler } from "../../src/adapters/mcp/index.js";
+import { loadMcpSkill, mcpHandler } from "../../src/adapters/mcp/index.js";
 import {
   Conversations,
   conversationsLayer,
@@ -52,8 +52,9 @@ export const inProcessServer = Effect.fn("inProcessServer")(function* (
   const conversations = Context.get(context, Conversations);
   const store = Context.get(context, EventStore);
   const skill = normsSkill(norms);
+  const mcpSkill = yield* Effect.orDie(loadMcpSkill(skill));
   const handler = yield* Effect.provide(
-    mcpHandler({ issuer, subject: "alice" }, skill),
+    mcpHandler({ issuer, subject: "alice" }, () => mcpSkill),
     context,
   );
   const signInAs = (owner: Owner) =>

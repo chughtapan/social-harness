@@ -79,6 +79,8 @@ export interface MonitoringConfig {
 export interface Monitoring {
   /** Waits until monitoring stops, which happens only if it fails. */
   readonly join: Effect.Effect<void>;
+  /** Waits for pending observations and their writes while delivery is paused. */
+  readonly drain: Effect.Effect<void>;
 }
 /** The server's monitoring. */
 export const Monitoring = Context.GenericTag<Monitoring>("Monitoring");
@@ -112,7 +114,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Monitoring runs until the layer's scope closes. Without signatures, it observes nothing. */
+/** Monitoring runs until the layer's scope closes. */
 export function monitoringLayer(
   norms: readonly Norm[],
   config: MonitoringConfig,
@@ -129,8 +131,9 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
-  if (Records.isEmptyRecord(signatures)) {
-    return Monitoring.of({ join: Effect.never });
+  const hasSignatures = !Records.isEmptyRecord(signatures);
+  if (!hasSignatures && !typeInference) {
+    return Monitoring.of({ join: Effect.never, drain: Effect.void });
   }
   const store = yield* EventStore;
   const historyEnd = yield* retried(store.lastCursor);
@@ -155,9 +158,10 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* Metric.update(monitoringDelay, delaySeconds);
     yield* retried(store.append(alerts));
   });
+  const progress = yield* Effect.makeLatch();
+  const filter = OBSERVED_EVENTS;
+  let cursor: Cursor | undefined = hasSignatures ? undefined : historyEnd;
   const monitoring = Effect.gen(function* () {
-    const filter = OBSERVED_EVENTS;
-    let cursor: Cursor | undefined;
     let page;
     do {
       page = yield* retried(
@@ -168,6 +172,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
       }
       cursor = page.cursor;
     } while (page.hasMore);
+    yield* progress.open;
 
     // A failed subscription resumes after the last event fully processed.
     const events = Stream.suspend(() => store.subscribe({ filter, cursor }));
@@ -176,12 +181,25 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     ) {
       yield* observe(event, true);
       cursor = event.cursor;
+      yield* progress.open;
     });
     const live = Stream.runForEach(events, observeLive);
     yield* retried(live);
   });
   const fiber = yield* Effect.forkScoped(monitoring);
-  return Monitoring.of({ join: Fiber.join(fiber) });
+  const drain = Effect.gen(function* () {
+    for (;;) {
+      // Arm the latch before reading so progress during the query wakes us.
+      yield* progress.close;
+      const page = yield* retried(store.readPage({ filter, cursor }));
+      if (page.entries.length === 0) {
+        return;
+      }
+      yield* progress.await;
+    }
+  });
+  const join = Fiber.join(fiber);
+  return Monitoring.of({ join, drain: Effect.raceFirst(drain, join) });
 });
 
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {

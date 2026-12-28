@@ -51,7 +51,8 @@
               "reference/monitoring/signatures"
             ]
           },
-          "reference/configuration"
+          "reference/configuration",
+          "reference/management"
         ]
       },
       {

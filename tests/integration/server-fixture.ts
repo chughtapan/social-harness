@@ -5,6 +5,7 @@ import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
 import {
   Client,
+  type FetchLike,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { EventsClientExtension } from "@modelcontextprotocol/client/ext/events";
@@ -61,7 +62,8 @@ const CHILD_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
 
 const SHUTDOWN_TIMEOUT = Duration.seconds(5);
 
-const POLL_INTERVAL = Duration.millis(25);
+/** Time between attempts to reach a starting listener. */
+export const POLL_INTERVAL = Duration.millis(25);
 
 const READINESS_TIMEOUT = Duration.seconds(30);
 
@@ -105,10 +107,10 @@ export const sharedServer = Effect.fn("sharedServer")(function* () {
     yield* awaitListening(running, endpoint);
     return running;
   });
-  const signInAs = (owner: string) =>
+  const signInAs = (owner: string, fetch?: FetchLike) =>
     Effect.gen(function* () {
       const presented = yield* bearer(owner);
-      return yield* signIn(endpoint, presented);
+      return yield* signIn(endpoint, presented, fetch);
     });
   return {
     directory,
@@ -237,7 +239,7 @@ class ProcessTestError extends Data.TaggedError("ProcessTestError")<{
 }> {}
 
 /** A free loopback port, released before a child binds it. */
-const reservePort = Effect.async<number, ProcessTestError>((resume) => {
+export const reservePort = Effect.async<number, ProcessTestError>((resume) => {
   const server = createServer();
   server.once("error", (cause) => {
     resume(Effect.fail(failed("could not reserve a port")(cause)));
@@ -378,7 +380,7 @@ const withinReadiness = (running: RunningProcess, problem: string) =>
 
 /** Connects to the server at `endpoint` as the holder of `bearer`. */
 const signIn = Effect.fn("signIn")(
-  function* (endpoint: URL, bearer: Redacted.Redacted) {
+  function* (endpoint: URL, bearer: Redacted.Redacted, fetch?: FetchLike) {
     const events = new EventsClientExtension();
     const mcp = new Client(
       { name: "integration-test", version: "test" },
@@ -387,6 +389,7 @@ const signIn = Effect.fn("signIn")(
     const headers = { Authorization: `Bearer ${Redacted.value(bearer)}` };
     const transport = new StreamableHTTPClientTransport(endpoint, {
       requestInit: { headers },
+      fetch,
     });
     yield* Effect.acquireRelease(
       Effect.tryPromise(() => mcp.connect(transport)),
