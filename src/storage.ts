@@ -23,7 +23,6 @@ import {
   Context,
   Effect,
   Layer,
-  Order,
   type ParseResult,
   PubSub,
   Queue,
@@ -89,7 +88,7 @@ export const PAGE_SIZE = 50;
 
 const DECIMAL_POSITION = /^(?:0|[1-9]\d{0,18})$/u;
 /** Accepts decimal positions in the database’s nonnegative bigint range. */
-export const Cursor = Schema.String.pipe(
+export const Cursor: Schema.Schema<Cursor, string> = Schema.String.pipe(
   Schema.pattern(DECIMAL_POSITION),
   Schema.filter(
     (text): text is Cursor => BigInt(text) <= 9_223_372_036_854_775_807n,
@@ -109,11 +108,6 @@ export type Cursor<E = BaseEvent> = string & {
   readonly stream: Types.Invariant<E>;
 };
 
-/** Orders storage cursors by commit order. */
-const cursorOrder = Order.mapInput(Order.bigint, (cursor: Cursor) =>
-  BigInt(cursor),
-);
-
 const decodeCursor = Schema.decodeSync(Cursor);
 
 /** The cursor before the first event. */
@@ -126,13 +120,9 @@ const StoredFields = Schema.Struct({
    * with that ID in the same conversation. It omits `messageEvent` if the
    * event has no `msgId` or no match.
    */
-  messageEvent: Schema.optionalWith(
-    Schema.Struct({
-      ...ConversationMessageReceivedEvent.fields,
-      cursor: Cursor,
-    }),
-    { nullable: true },
-  ),
+  messageEvent: Schema.optionalWith(ConversationMessageReceivedEvent, {
+    nullable: true,
+  }),
 });
 /** @category Event store */
 type StoredFields = typeof StoredFields.Type;
@@ -143,9 +133,6 @@ type StoredFields = typeof StoredFields.Type;
  * @category Event store
  */
 export interface EventStore {
-  /** Orders cursors by commit order. */
-  readonly cursorOrder: Order.Order<Cursor>;
-
   /**
    * Saves all events in order or none. Returns the cursor of the last
    * inserted event, or undefined for an empty batch.
@@ -160,7 +147,10 @@ export interface EventStore {
     readonly cursor: Cursor;
   }) => Effect.Effect<StoredEvent<T> | undefined, StoreReadError>;
 
-  /** Returns matches after the cursor, up to and including `through` when supplied. */
+  /**
+   * Returns matches after the cursor. The optional `through` cursor marks
+   * the inclusive end of the range and becomes the final page’s cursor.
+   */
   readonly readPage: <T extends keyof EventTypes>(
     params: StoreReadParams<T> & { readonly through?: Cursor },
   ) => Effect.Effect<Page<StoredEvent<T>>, StoreReadError>;
@@ -184,7 +174,7 @@ type StoreReadError = SqlError.SqlError | ParseResult.ParseError;
  *
  * @category Event store
  */
-export type WithCursor<T> = T & { readonly cursor: Cursor };
+export type WithCursor<T> = T & { readonly cursor: Cursor<T> };
 
 /**
  * The store uses each event’s schema from the event registry to decode it.
@@ -195,14 +185,13 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
   StoredFields;
 
 /**
- * Matching events in order. The page ends at its last entry or retains
- * the starting cursor if no events match.
+ * Matching events in order, without gaps or repetitions between pages.
  *
  * @category Event store
  */
 export interface Page<T, E = BaseEvent> {
   entries: readonly T[];
-  /** The place from which the next read resumes. */
+  /** Where the next read resumes, even if this page is empty. */
   cursor: Cursor<E>;
   /** Whether another matching event is available after this page. */
   hasMore: boolean;
@@ -238,7 +227,6 @@ const createEventStore = Effect.fn("createEventStore")(function* (
   const context = { sql, db, registry, appended };
 
   const store: EventStore = {
-    cursorOrder,
     append: (events) => append(context, events),
     readEvent: ({ filter, cursor }) =>
       Effect.map(
@@ -246,11 +234,23 @@ const createEventStore = Effect.fn("createEventStore")(function* (
         (page) => page.entries[0],
       ),
     readPage: ({ filter, cursor = START_CURSOR, through }) => {
-      const range = [gt(events.position, BigInt(cursor))];
-      if (through !== undefined) {
-        range.push(lte(events.position, BigInt(through)));
+      const after = gt(events.position, BigInt(cursor));
+      if (through === undefined) {
+        return readPage(context, filter, cursor, after);
       }
-      return readPage(context, filter, cursor, ...range);
+      if (BigInt(cursor) >= BigInt(through)) {
+        return Effect.succeed({ entries: [], cursor, hasMore: false });
+      }
+      return Effect.map(
+        readPage(
+          context,
+          filter,
+          cursor,
+          after,
+          lte(events.position, BigInt(through)),
+        ),
+        (page) => (page.hasMore ? page : { ...page, cursor: through }),
+      );
     },
     subscribe: (params) => subscribe(context, params),
     lastCursor: lastCursor(db),
@@ -432,8 +432,7 @@ function messageEventOf(db: Database) {
     .select({
       messageEvent: expression`${named.payload} || jsonb_build_object(
         'conversationId', ${named.conversationId},
-        'timestamp', ${named.timestamp},
-        'cursor', ${named.position}::text
+        'timestamp', ${named.timestamp}
       )`,
     })
     .from(named)

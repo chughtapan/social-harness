@@ -19,10 +19,10 @@ defines the types and fields agents and operators see.
 | `cursor` | The place after which a read returns events | `nextCursor`, after, since |
 | `lastCursor` | The cursor at the end of the event store | `latestCursor`, head, end |
 | `eventId` | The stable identity of an event | |
-| page | An ordered collection of events, its cursor and `hasMore` | batch, chunk |
+| page | Up to `PAGE_SIZE` matching events in order, a cursor and `hasMore` | batch, chunk |
 | `hasMore` | Whether another matching event is available after the page | more |
-| `readEvent` | Retrieve the event identified by a cursor | `readAt` |
-| `readPage` | Retrieve a page of matching events after a cursor | `fetchPage` |
+| `readEvent` | The event at a cursor, if it matches the filter | `readAt` |
+| `readPage` | The matching events strictly after a cursor, up to a page at a time | `fetchPage` |
 | append | Save events at the end of the list | write, insert, store |
 | subscribe | Receive matching events after a cursor as they become available | follow, tail, watch, poll |
 | event type | The name of one kind of event, `<component>.<what>`: `firewall.blocked` | kind, tag, topic |

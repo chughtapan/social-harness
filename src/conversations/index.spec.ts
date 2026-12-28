@@ -1,21 +1,24 @@
-/** @file MCP clients compare their replies and event histories with the conversation model. */
+/** @file Checks conversation histories and cursor resumption through MCP and the conversation service. */
 
 import { scopedLive as it } from "@effect/vitest";
-import { Effect, FastCheck as fc, Record } from "effect";
+import { Clock, Effect, FastCheck as fc, Record } from "effect";
 import { expect } from "vitest";
 import type { FirewallRule } from "../firewall/index.js";
 import {
   agent,
   callTool,
+  currentCursor,
   messageFrom,
   readEvents,
   readMessages,
   type ReadParams,
   say,
+  send,
   type SignedIn,
 } from "../../tests/support/host.js";
 import { inProcessServer } from "../../tests/support/in-process-server.js";
 import { ConversationId } from "../messages.js";
+import { PAGE_SIZE } from "../storage.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
     name,
@@ -200,6 +203,7 @@ it.prop(
     Effect.gen(function* () {
       const server = yield* inProcessServer({ norms, rule });
       const connections = yield* signInAll(server);
+      const starts = yield* Effect.all(Record.map(connections, currentCursor));
       const conversations: Conversation[] = [];
       const shown: Shown[] = [];
       for (const { author, target, fields } of steps) {
@@ -234,15 +238,18 @@ it.prop(
         const expected = shown
           .filter(({ readers }) => readers.includes(reader))
           .map(({ event }) => event);
-        const all = yield* read({});
+        const cursor = starts[reader];
+        const all = yield* read({ cursor });
         expect(all.map(({ data }) => data)).toMatchObject(expected);
         const from = resumption % (all.length + 1);
-        expect(yield* read({ cursor: all[from - 1]?.eventId })).toEqual(
-          all.slice(from),
-        );
+        expect(
+          yield* read({ cursor: all[from - 1]?.eventId ?? cursor }),
+        ).toEqual(all.slice(from));
         for (const id of ids) {
           expect(
-            (yield* read({ conversationId: id })).map(({ data }) => data),
+            (yield* read({ conversationId: id, cursor })).map(
+              ({ data }) => data,
+            ),
           ).toMatchObject(
             expected.filter(({ conversationId }) => conversationId === id),
           );
@@ -254,7 +261,7 @@ it.prop(
 
 interface Followed {
   readonly entries: readonly unknown[];
-  readonly cursor?: string;
+  readonly cursor: string;
   readonly reads: number;
 }
 
@@ -265,10 +272,12 @@ it.prop(
     Effect.gen(function* () {
       const connections = yield* signInAll(yield* inProcessServer());
       const { server, first } = connections;
-      const { conversationId } = yield* callTool(first, "send_message", {
+      const startCursor = yield* currentCursor(server);
+      const opening = yield* callTool(first, "send_message", {
         message: say("0"),
       });
-      const start: Followed = { entries: [], reads: 0 };
+      const { conversationId } = opening;
+      const start: Followed = { entries: [], reads: 0, cursor: startCursor };
       const follow = (followed: Followed) =>
         readMessages(server, { conversationId, cursor: followed.cursor }).pipe(
           Effect.map(({ entries, cursor }) => ({
@@ -297,7 +306,7 @@ it.prop(
         ],
         { concurrency: 2 },
       );
-      const { entries } = yield* readMessages(first, { conversationId });
+      const { entries } = yield* readMessages(first, opening);
       expect((yield* follow(followed)).entries).toEqual(entries);
       const texts = entries.map(({ message }) => message.fields.text);
       const sent = sends.map((...[, index]) => String(index + 1));
@@ -334,6 +343,116 @@ it.prop(
   { fastCheck: { numRuns: 15 } },
 );
 
+it("starts an MCP read without a cursor after existing messages", () =>
+  Effect.gen(function* () {
+    const { signInAs } = yield* inProcessServer();
+    const client = yield* signInAs("bob");
+    const server = yield* signInAs("alice");
+    const { conversationId } = yield* send(client, {
+      message: say("already sent"),
+    });
+    const start = yield* callTool(client, "read_events", { conversationId });
+    expect(start).toMatchObject({ events: [], hasMore: false });
+
+    const message = say("new reply");
+    yield* send(server, { conversationId, message });
+    const page = yield* callTool(client, "read_events", {
+      conversationId,
+      cursor: start.cursor,
+    });
+    expect(page.events).toMatchObject([
+      { data: { message: { fields: message } } },
+    ]);
+    const next = yield* callTool(client, "read_events", {
+      conversationId,
+      cursor: page.cursor,
+    });
+    expect(next).toMatchObject({ events: [], hasMore: false });
+  }));
+
+it("returns feedback exactly once when a blocked message fills the page", () =>
+  Effect.gen(function* () {
+    const { conversations } = yield* inProcessServer({ rule });
+    const client = agent("reader");
+    const conversationId = ConversationId.make("blocked");
+    const message = messageFrom(client, say("refused"));
+    const sent = yield* conversations.send(conversationId, message);
+    const read = (cursor: typeof sent.cursor) =>
+      conversations.readEvents(client, {
+        conversationId,
+        cursor,
+        maxEvents: 1,
+      });
+
+    const first = yield* read(sent.cursor);
+    expect(first).toMatchObject({ entries: [{ message }], hasMore: true });
+
+    const second = yield* read(first.cursor);
+    expect(second).toMatchObject({
+      entries: [{ message: { sender: "server", fields: say("Not that.") } }],
+      hasMore: false,
+    });
+    const next = yield* read(second.cursor);
+    expect(next).toMatchObject({ entries: [], hasMore: false });
+  }));
+
+for (const scenario of [
+  "after a message",
+  "on an empty page",
+  "during a wait",
+] as const) {
+  it(`advances past hidden events ${scenario} and resumes exactly once`, () =>
+    Effect.gen(function* () {
+      const { conversations } = yield* inProcessServer();
+      const reader = agent("reader");
+      const conversationId = ConversationId.make("mine");
+      const { cursor } = yield* conversations.readEvents(reader);
+      const first = messageFrom(reader, say("first"), "first");
+      if (scenario === "after a message") {
+        yield* conversations.send(conversationId, first);
+      }
+      const other = agent("other", { userId: "other" });
+      const hidden = conversations.send(
+        ConversationId.make("other"),
+        messageFrom(other, say("private"), "private"),
+      );
+      let page;
+      if (scenario === "during a wait") {
+        // The timeout expires only after the other agent's message commits.
+        const expire = yield* Effect.once(Effect.orDie(hidden));
+        const clock = Object.assign(Clock.make(), {
+          sleep: () => expire,
+        });
+        page = yield* Effect.withClock(
+          conversations.readEvents(reader, { cursor, wait: 1 }),
+          clock,
+        );
+      } else {
+        yield* hidden;
+        page = yield* conversations.readEvents(reader, { cursor });
+      }
+      expect(page.entries).toMatchObject(
+        scenario === "after a message" ? [{ message: first }] : [],
+      );
+      expect(page.hasMore).toBe(false);
+      expect(page.cursor).not.toBe(cursor);
+      expect(page.cursor).toBe(
+        (yield* conversations.readEvents(reader)).cursor,
+      );
+
+      const later = messageFrom(reader, say("later"), "later");
+      yield* conversations.send(conversationId, later);
+      const resumed = yield* conversations.readEvents(reader, {
+        cursor: page.cursor,
+      });
+      expect(resumed.entries).toMatchObject([{ message: later }]);
+      const next = yield* conversations.readEvents(reader, {
+        cursor: resumed.cursor,
+      });
+      expect(next.entries).toEqual([]);
+    }));
+}
+
 it("reports the cursor of the last event in the store", () =>
   Effect.gen(function* () {
     const { conversations, store } = yield* inProcessServer();
@@ -345,21 +464,22 @@ it("reports the cursor of the last event in the store", () =>
       "conversation.closed": {},
     };
     const first = yield* store.readPage({ filter });
-    expect(yield* conversations.lastCursor).toBe(first.cursor);
+    expect(yield* store.lastCursor).toBe(first.cursor);
 
     yield* conversations.close(conversationId, message.sender);
     const last = yield* store.readPage({ filter });
     expect(last.cursor).not.toBe(first.cursor);
-    expect(yield* conversations.lastCursor).toBe(last.cursor);
+    expect(yield* store.lastCursor).toBe(last.cursor);
   }));
 
 it.prop(
-  "returns up to fifty events a page, and the page after a cursor continues where it ended",
+  "limits the number of events on each page, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
       const { store, signInAs } = yield* inProcessServer();
       const reader = yield* signInAs("alice");
+      const cursor = yield* currentCursor(reader);
       const conversationId = ConversationId.make("long");
       const sent = Array.from({ length: count }).map((...[, index]) =>
         messageFrom(agent("one"), say(String(index)), String(index)),
@@ -382,15 +502,17 @@ it.prop(
         })),
       ]);
       const pages: unknown[][] = [];
-      let page = yield* callTool(reader, "read_events");
+      let page = yield* callTool(reader, "read_events", { cursor });
       pages.push(page.events.map(({ data }) => data));
       while (page.hasMore) {
         page = yield* callTool(reader, "read_events", { cursor: page.cursor });
         pages.push(page.events.map(({ data }) => data));
       }
       expect(pages.map((events) => events.length)).toEqual([
-        ...Array.from({ length: Math.floor(count / 50) }).fill(50),
-        ...(count % 50 > 0 || count === 0 ? [count % 50] : []),
+        ...Array.from({ length: Math.floor(count / PAGE_SIZE) }).fill(
+          PAGE_SIZE,
+        ),
+        ...(count % PAGE_SIZE > 0 || count === 0 ? [count % PAGE_SIZE] : []),
       ]);
       expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
     }),

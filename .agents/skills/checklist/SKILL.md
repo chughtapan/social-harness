@@ -53,6 +53,8 @@ and the architecture checker's
 and [rules](https://github.com/chughtapan/safer-architecture-lsp/blob/2ff818e2c9bcb21cee79b890d6d88bf6f889d027/docs/rules.md)
 directly; these items do not restate them.
 
+- [ ] Keep Social Harness internals private. Adapter contracts, tool descriptions,
+  errors and examples describe only what the caller can observe.
 - [ ] Close only what you own. A closed union and an exhaustive switch fit a
   set the system owns: agent states, errors, lifecycle phases, the objects it
   creates. A set that grows with the outside world (provider names, credential

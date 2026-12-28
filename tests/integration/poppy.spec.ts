@@ -7,7 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Schedule, Schema } from "effect";
 import { expect, it } from "vitest";
-import { messagesOf, say, send } from "../support/host.js";
+import { currentCursor, messagesOf, say, send } from "../support/host.js";
 import {
   COMPANY,
   conversationIdOf,
@@ -80,13 +80,14 @@ it(
           return yield* fetched(new Request(`${local}${path}`, request));
         });
 
+      const cursor = yield* currentCursor(server);
       const started = yield* call("POST", "/conversations", {
         id: "opening",
         message: text("Hello"),
       });
       expect(started.status).toBe(201);
       const conversationId = conversationIdOf(started.body);
-      const [opening] = yield* received(server, 1);
+      const [opening] = yield* received(server, cursor, 1);
       expect(opening).toMatchObject({
         conversationId,
         message: { fields: say("Hello") },
@@ -135,6 +136,8 @@ it(
         SHARNESS_ADAPTERS: "mcp,pap",
         SHARNESS_PAP_API_KEY: "shared-server-key",
       });
+      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
+      const cursor = yield* currentCursor(server);
       const endpoint = new URL("/pap/messages", sharness.endpoint);
       const input = {
         conversationId: "shared",
@@ -148,8 +151,9 @@ it(
         status: 200,
         body: { conversationId: "shared", type: "allowed" },
       });
-      const server = yield* sharness.signInAs(SERVER_AGENT_OWNER);
-      expect(yield* messagesOf(server, "shared")).toHaveLength(1);
+      expect(
+        yield* messagesOf(server, { conversationId: "shared", cursor }),
+      ).toHaveLength(1);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
