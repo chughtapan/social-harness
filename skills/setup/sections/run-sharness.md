@@ -15,8 +15,8 @@ both on the platform the operator already uses, beside the PAP Server.
 
 ## Norms
 
-Supply the [deployment directory](configuration.md#directory) with the selected
-norms and [monitoring configuration](configuration.md#monitoring).
+Shadow mode can use the built-in `message` norm alone. For the operator’s
+norms, supply a [deployment directory](configuration.md#directory).
 
 - Mount the directory into the root image and name it in
   `SHARNESS_DIRECTORY`.
@@ -25,7 +25,8 @@ norms and [monitoring configuration](configuration.md#monitoring).
   `SHARNESS_HOST`, `SHARNESS_PORT` and `SHARNESS_ADAPTERS` as the root image
   does: set them to `0.0.0.0`, `4319` and `pap`.
 
-Use the agreed decision provider for inference and any [text rules](norms.md#text-rules).
+If a norm uses [text rules](norms.md#text-rules), configure the
+[decision provider](../../../docs/reference/configuration.mdx#decisionprovidervariables).
 
 Before you deploy a directory, run the root image with `validate-config`
 and the directory. It validates the norms, firewall rules and signatures
@@ -37,30 +38,13 @@ decision provider configuration, pass those variables with `-e` before
 docker run --rm -v <directory>:/server:ro <image> validate-config /server
 ```
 
-## Managed revisions
-
-First confirm the installed runtime supports the management interface.
-For authorized changes run a single harness replica. Set a separate
-`SHARNESS_MANAGEMENT_PORT` and a secret `SHARNESS_MANAGEMENT_KEY`.
-The listener binds to 127.0.0.1. Run the publishing job in the same
-network namespace or use an approved private tunnel. Never expose this
-listener to agent traffic. For dashboard status, supply a separate
-`SHARNESS_STATUS_KEY` with access only to GET /status.
-
-The first startup seeds revision history from the validated directory.
-Subsequent managed starts read the last published snapshot from PostgreSQL.
-Confirm access to GET /revision and GET /status with bearer authentication
-before [publishing](configuration.md#publish). If management is disabled,
-the existing directory startup path remains available. Record unavailable
-publication, inference or scheduling as Blocked even when credentials
-or authorization are missing.
-
 ## On one machine
 
 From the repository root, copy `.env.example` to `.env` if it is missing.
-Replace sample secrets. Mount the deployment directory and set `SHARNESS_DIRECTORY`
+The Compose file passes only the database URL and PAP key to `sharness`.
+For custom norms, mount the deployment directory and set `SHARNESS_DIRECTORY`
 to its path inside the container. Pass that variable and any other overrides,
-including `SHARNESS_INFER_MESSAGE_TYPES`, `SHARNESS_PLAIN_TEXT` and the provider settings, through the
+such as `SHARNESS_PLAIN_TEXT` and decision provider variables, through the
 service’s `environment` in `compose.yaml`. Adding them to `.env` alone has
 no effect.
 
@@ -68,11 +52,13 @@ no effect.
 docker compose up -d postgres sharness
 ```
 
-`sharness` is at `http://localhost:4319`. For the bundled [Grafana](telemetry.md#grafana),
-configure its read-only connection before starting the `grafana` service.
+`sharness` is at `http://localhost:4319`. Add `grafana` to the command for
+the Grafana in [Show events in the operator's telemetry system](telemetry.md).
 
 ## On Railway
 
 The [deployment template](https://railway.com/deploy/Ae6BsT) creates
-`sharness`, PostgreSQL and Grafana in the project you choose. Connect the [chosen dashboard](telemetry.md) to this database.
+`sharness`, PostgreSQL and Grafana in the project you choose. Remove the
+`grafana` service unless
+[Show events in the operator's telemetry system](telemetry.md) calls for it.
 Each credential is in its service's **Variables** tab.

@@ -1,78 +1,49 @@
-# Background installation and review
+# Background review
 
-Launch the first job immediately once the target, permitted evidence and
-scope are clear. Use the agent platform's background task facility. Keep
-the foreground open for decisions and progress. Verify the job ID, workspace,
-access, status and where results appear. Report unavailable facilities and
-failed jobs on the checklist. Never run this on an enforcing deployment.
+Launch the first run on the agent platform. Offer recurring runs separately.
+Explain data access, cost and which changes can go live. If enabled, schedule
+the same prompt every 24 hours unless the operator chooses another interval.
+Verify the first run and any schedule. Record their links, status and next run
+in the [checklist](validation.md). Report launch or scheduling failures.
 
-Offer recurring autonomous review separately. Explain provider usage,
-where data will run and that validated changes can go live within the
-approved shadow scope. If enabled, use the chosen cloud agent, scheduler
-or cron-backed agent runner every 24 hours unless the operator chooses
-another interval. Confirm registration, timezone and next run. Use platform
-job controls and harness revision history. Keep secrets in the job's
-approved environment.
+## First and recurring runs
 
-## Prompt for the first and recurring runs
+Fill in the paths and limits. Give the job access to this skill and its links.
 
-Fill in the deployment, paths and agreed limits. Use this prompt for
-both runs. Give the job access to setup and its references.
-
-> Review the Social Harness shadow deployment <deployment>. Read <checklist>,
-> the approved operator requirements <source>, the serving configuration
-> and authorized evidence <locations>. Stay within <scope and cost limits>.
-> Prepare authorized evidence immediately. If no service is running,
-> report progress and wait for the connection before live checks. Verify
-> shadow mode and explicit publication scope before writing. On the first run,
-> establish initial monitoring. On subsequent runs, review new inputs using
-> the harness's supported interfaces.
+> Review `<shadow deployment>` using `<checklist>`, `<approved evidence>`
+> and `<limits>`. Prepare evidence while setup continues. Establish monitoring
+> on the first run. Review new evidence on later runs. Send progress and
+> unresolved decisions to `<operator session>`.
 >
-> Follow the setup skill's “Coordinate the skills” section. Invoke the
-> installed trace-collection, norm-synthesis and calibration skills as
-> applicable. Respect documented constraints and preferences. Return
-> unresolved business decisions to the operator. Separate agent errors
-> from issues that norms or synthesis can address.
+> Before each publication, confirm shadow mode and permission to publish.
+> [Validate the directory](run-sharness.md#norms) and apply validated changes
+> within scope through the harness’s supported management interface only.
+> Check the serving [revision](configuration.md#directory). Mark missing
+> dependencies blocked. Never change the business agent, enable enforcement
+> or trigger updates from individual alerts.
 >
-> Evaluate candidates and autonomously publish only validated improvements
-> within the authorized shadow scope through the [management interface](configuration.md#publish).
-> Confirm which revision is serving. Verify affected behavior in
-> <dashboard>. Update <checklist> with evidence links, changes, pending
-> decisions and next actions. Report milestones to <operator session>.
-> Never change the business agent, expand scope, enable enforcement or
-> initiate an update in response to an individual alert.
-
-## Coordinate the skills
-
-1. Inspect authorized conversations. If more are needed, ask whether to
-   collect live shadow traffic, run isolated [trace collection](../../trace-collection/SKILL.md)
-   or do both concurrently. Explain data and tool access, time and cost.
-   For isolation give the skill the target, safe environment, permitted
-   actions and output location. Follow its fresh-session instructions.
-   Keep its run.json separate from live evidence.
-2. Invoke [norm synthesis](../../norm-synthesis/SKILL.md) with the approved
-   conversations, policy, preferences, current norms, agent instructions
-   and isolated evaluation access. Business constraints govern the norm.
-   Customer requests are trial inputs. Link its study record, candidate
-   files and outcomes. Ask about unresolved choices. Record agent errors
-   separately. Leave synthesis and evaluation to that skill.
-3. Load validated, in-scope norms and [enable inference](configuration.md#infer-types-from-plain-text)
-   for approved plain text. Verify fresh classifications before calibration.
-   Keep collecting while evidence is insufficient.
-4. [Select signatures](configuration.md#select-signatures). Use approved signatures or invoke the installed calibration skill with
-   reviewed legitimate traffic, observed types, expected load and the
-   agreed alert budget. Exclude attacks, validation and synthetic traffic.
-   Review outputs before publication. If unavailable, record the missing
-   dependency and affected checks. Never invent thresholds or reimplement
-   a specialist's procedures. Verify the resulting [checks](validation.md).
+> 1. If more evidence is needed, ask whether to collect live shadow traffic,
+>    run isolated [trace collection](../../trace-collection/SKILL.md#orchestrator) or do both.
+>    Keep the two sources separate.
+> 2. Run [norm synthesis](../../norm-synthesis/SKILL.md) against the business’s
+>    constraints and preferences. Use customer requests as trial inputs.
+>    Record agent errors separately from issues the norm or synthesis can fix.
+> 3. Load the selected norms. For approved plain text, verify fresh
+>    [inference results](../../../docs/reference/events.mdx#monitoringtypeinferencerunevent)
+>    before calibration.
+> 4. Use approved [signatures](../../../docs/reference/monitoring/signatures.mdx)
+>    or run the installed calibration skill with reviewed legitimate traffic,
+>    expected load and the agreed alert budget. Review its output before
+>    publication. Never invent thresholds.
+>
+> Verify affected [checks](validation.md) in `<dashboard>`. Update the
+> checklist with evidence links, changes and next actions.
 
 ## Resume after a pause
 
-Record the reason and next action. Schedule one platform reminder for
-24 hours later unless the operator specifies another time. Verify its ID
-and due time. Report a scheduling failure explicitly. Use this prompt.
+Record the reason and next action. Schedule one reminder for 24 hours later
+unless the operator chooses another time. Verify its registration and due time.
 
-> Resume Social Harness setup for <deployment> from <checklist>. Review
-> completed checks, why work paused and any changed prerequisites. Show
-> the current state, ask for outstanding decisions and continue from the
-> first unresolved step. Recheck affected items. Keep the agreed scope.
+> Resume `<deployment>` from `<checklist>`. Show what passed, why setup
+> paused and what has changed. Ask for outstanding decisions and continue
+> from the first unresolved step.

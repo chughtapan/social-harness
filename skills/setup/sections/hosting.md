@@ -4,7 +4,7 @@ Use the `mcp` adapter when the Server Agent connects directly to
 `sharness`. Run one replica with PostgreSQL and the operator’s
 [norms](norms.md#norm-files). Set the [server and database variables](../../../docs/reference/configuration.mdx#server-variables)
 and the [MCP variables](../../../docs/reference/configuration.mdx#mcp-variables).
-Apply the [monitoring settings](configuration.md#monitoring) from setup.
+Connect the operator’s [telemetry system](telemetry.md).
 
 ## Local MCP
 
@@ -67,7 +67,7 @@ message from a Client Agent. Have the Server Agent resume from the cursor
 it saved on the first read and answer the message. Verify the reply. Check
 that the firewall blocks a message that violates a norm. Use the
 [MCP tools](../../../docs/adapters/mcp.md) for both agents. Confirm both
-results in the [dashboard](telemetry.md).
+results in the [event store](telemetry.md#events).
 
 ## Offer the server to personal agents
 
