@@ -112,10 +112,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/**
- * Monitoring runs until the layer's scope closes. It can infer message types
- * even when the operator has configured no signatures.
- */
+/** Monitoring runs until the layer's scope closes. */
 export function monitoringLayer(
   norms: readonly Norm[],
   config: MonitoringConfig,
