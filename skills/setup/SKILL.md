@@ -8,7 +8,7 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 ## Guide the operator
 
 For a new installation, show the plan below. If the operator named only
-a project, repository or agent, first ask which instance of their agent
+a project, repository or agent, first ask which deployment of their agent
 to use. In Claude Code, put the plan and question together in the
 `question` field of `AskUserQuestion`. In Codex, use `request_user_input`
 or ask in chat. Wait for the answer before reading project files or
@@ -18,13 +18,13 @@ looking for running services.
 Social Harness Setup
 [........................................]  0 of 5 done
 
-  Find how clients reach your agent ......... Pending
+  Find how Client Agents reach your agent ... Pending
   Agree on coverage and data access ......... Pending
   Connect your agent and dashboard .......... Pending
   Test a request and its reply .............. Pending
   Verify norms, message types and alerts .... Pending
 
-Should I start a new instance of your agent or connect to an existing one?
+Should I start your agent or connect to one already running?
 Which machine or address should I use?
 ```
 
@@ -39,9 +39,12 @@ Keep credentials out of updates.
 
 ## Choose the task
 
-- **Install or resume.** Start a [checklist](sections/post-install-checklist.md) and
-  [survey the deployment](#1-survey). On resume, use the recorded decisions
-  and continue from the first unresolved step.
+- **Install.** Start a [post-install checklist](sections/post-install-checklist.md)
+  and [survey the deployment](#1-survey).
+- **Resume.** Open the existing checklist and check the jobs it links to.
+  In shadow mode, [start the first job](sections/background-jobs.md) if
+  it never ran. Use the operator’s answers to continue from the first
+  unresolved step.
 - **Verify.** Leave the deployment unchanged. For read-only verification,
   inspect [recorded events](sections/telemetry.md#events). For a live check,
   [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
@@ -56,8 +59,8 @@ For a packaged skill, open linked files in the matching
 ### 1. Survey
 
 Limit the survey to the selected projects and deployment. Check the owner
-and remote of each checkout. If settings are missing, ask where to find
-them. Do not read other deployments’ files or process environments.
+and remote of each checkout. Ask where to find missing configuration.
+Do not read other deployments’ files or process environments.
 
 Trace a request and reply. Show the operator
 [who sends what to whom](../../docs/architecture.md#actors). Confirm the
@@ -102,9 +105,11 @@ Live messages are stored and can cause the agent to act. Before sending
 even a baseline message, agree on the exact request and expected outcome
 for each route. Wait for the operator’s answer.
 
-In shadow mode, start the [background run](sections/background-jobs.md) as
-soon as its inputs are authorized. Continue setup while it runs. On pause,
-[arrange a reminder](sections/background-jobs.md#resume-after-a-pause).
+In shadow mode, [start the background job](sections/background-jobs.md)
+for norm synthesis and signature calibration as soon as access is approved.
+Show the operator its status and continue setup while it runs. Offer a
+[recurring review](sections/background-jobs.md#recurring-review). On pause,
+[schedule a reminder](sections/background-jobs.md#resume-after-a-pause).
 If a prerequisite is missing, record what it blocks and how to resolve it.
 Do not offer a stand-in for the agent, model or interface.
 
@@ -119,12 +124,13 @@ Do not offer a stand-in for the agent, model or interface.
 
 For approved plain text in shadow mode, configure the
 [decision provider](../../docs/reference/configuration.mdx#decision-provider-variables)
-separately from the agent’s provider. Enable [type inference](../../docs/reference/configuration.mdx#monitoring-variables)
+separately from the Server Agent’s model provider. Enable
+[message type inference](../../docs/reference/configuration.mdx#monitoring-variables)
 at startup, even before signatures are available. Preserve
 [structured-only deployments](../../docs/reference/configuration.mdx#norm-variables).
 
-Follow [Run Social Harness](sections/run-sharness.md). Connect the operator
-dashboard alongside [existing telemetry](sections/telemetry.md). Ask before
+Follow [Run Social Harness](sections/run-sharness.md). Connect the dashboard
+to the [operator’s telemetry system](sections/telemetry.md). Ask before
 using a different destination. Use the terminal only if no visual interface
 is possible.
 
@@ -239,14 +245,16 @@ Send each message with the operator's own Client Agent, or as the
 
 If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
-dashboard. Link the exchange and checklist. Explain skipped checks,
-remaining work and the next review. Omit keys, passwords and Sessions.
+dashboard. Link the exchange and checklist. Explain skipped checks and
+remaining work. Omit keys, passwords and Sessions.
 
 ```text
 Mode:        <shadow mode | full enforcement>
 Added:       <each thing you added, and where it runs>
 Endpoint:    <the endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>
+Signatures:  <which signatures monitoring uses and which need review>
+Jobs:        <job links, status and next review or reminder>
 Telemetry:   <where the operator sees the events>
 Credentials: <where each key and password is kept>
 Tests:       <checks passed, failed or skipped>
