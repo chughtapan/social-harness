@@ -5,8 +5,8 @@ The demo runs over MCP.
 Run a server on the owner's machine and walk them through it. Explain each
 step as you do it, and let the owner choose what to try.
 
-1. **Choose what to try.** Show the owner the [meeting examples](../../../examples/meetings/norms)
-   and choose the norms to try together.
+1. **Choose what to try.** Show the owner the [meeting examples](../../../examples/meetings/norms).
+   Ask which norms and decision provider to use.
 2. [Start a local server](#start-a-local-server) with the chosen norms.
 3. **Be the Server Agent.** Connect yourself to `/mcp` with the Server
    Agent's token. If your session cannot
@@ -21,14 +21,17 @@ step as you do it, and let the owner choose what to try.
 
 [Build the checkout](../../../CONTRIBUTING.md#local-setup). Copy
 [local.env](../../../examples/meetings/local.env) into a scratch directory
-and the chosen `.lisp` files into its `norms/` folder. Set the PostgreSQL
-URL and a distinct bearer token for each agent.
+and the chosen `.lisp` files unchanged into its `norms/` folder. Set the
+PostgreSQL URL and a distinct bearer token for each agent.
 
-To check [text rules](norms.md#text-rules), set the owner’s Jev key.
-Without a key, remove the provider settings from the scratch `local.env`
-and choose a norm without text rules. If you need to adapt a sample,
-remove field descriptions only from the demo copy and tell the owner
-which checks you omitted.
+For Jev, check `SHARNESS_DECISION_PROVIDER_KEY` before starting. If it’s
+missing, empty or still the sample placeholder, use the owner’s
+`TYPESAFE_API_KEY` as `SHARNESS_DECISION_PROVIDER_KEY`. If neither key is
+available, stop and ask the owner to set one locally. Never print the key.
+
+Offer to run without a provider only when none of the chosen norms use
+[text rules](norms.md#text-rules). If the owner chooses that option,
+remove the provider settings from the scratch `local.env`.
 
 From the scratch directory, start the server with the path to your build.
 
