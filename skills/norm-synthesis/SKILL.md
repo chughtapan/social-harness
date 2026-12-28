@@ -5,190 +5,180 @@ description: Design or revise Social Harness norms from a business’s requireme
 
 # Norm synthesis
 
-A customer’s Client Agent sends a request to the business’s Server Agent.
-A norm describes how they exchange messages. Design the exchange around
-the business’s constraints. Test it with recorded customer requests and
-rank acceptable designs by the business’s preferences.
+A customer’s Client Agent asks a repair shop’s Server Agent for an
+estimate. The shop quotes $30. The customer can decline or approve the
+quote. The shop can confirm the work only after approval.
+
+A norm describes how the agents exchange messages. The shop’s norm
+permits a confirmation only for the price the customer approved.
+If the customer approves $30, the firewall blocks a confirmation for
+$39. If the shop confirms $30 but records $39, only the work order
+reveals the mistake.
+
+For a first draft, follow steps 1 and 2. To evaluate one candidate,
+continue through step 3. To improve a norm, use all five steps.
 
 ## Inputs
 
-- The service, its policy and the operator’s requirements and preferences.
-  Include any current norms and the limits on what you may change.
-- Recorded conversations for the task, with each sender’s messages in
-  order. Use role instructions, blocked attempts and retries when available.
-- The validator, available replay or live trial tools and the approved
-  evaluation budget.
+- The business’s policy and preferences, any existing norms and what
+  you may change.
+- Recorded conversations with each sender’s messages in order. Include
+  role instructions, blocked messages, retries and business records
+  when available.
+- A configuration validator. To compare candidates, you also need
+  replay or live trial tools and a budget.
 
 ## Outputs
 
-A candidate is a set of norms a server loads together. Use the caller’s
-paths and run ID when supplied. Otherwise choose a fresh run ID.
+A **candidate** is a set of norms the server uses together. Return
+links to the recommended candidate directory and `candidates.md`.
 
-Give each candidate a directory at `experiments/<run-id>/<candidate>/`.
-Save one `norms/<name>.lisp` inside it per norm. Keep the study in
-`outputs/<run-id>/`.
+Use any supplied paths and run ID. Otherwise choose a fresh run ID.
+Save each candidate in `experiments/<run-id>/<candidate>/` with one
+`norms/<name>.lisp` per norm.
 
-| Study file | What to record |
+The **study** consists of four files in `outputs/<run-id>/`. Keep all
+four even for a first draft.
+
+| File | What it answers |
 | --- | --- |
-| `task-card.md` | The task, roles, constraints, preferences, information each agent has and sources used. |
-| `analysis.jsonl` | One record per development conversation, including the turns behind each finding. |
-| `candidates.md` | The findings, what each version addresses, validation and trial results, the recommendation and its limits. |
-| `language-log.jsonl` | One entry per constraint the norm language cannot express, with the affected turns and the reason. |
+| `task-card.md` | What does the business require? What does each agent know? |
+| `analysis.jsonl` | What happened in each conversation? Which turns show it? |
+| `candidates.md` | What did you try? What worked? Which candidate do you recommend? |
+| `language-log.jsonl` | Which checks can’t the norm express, and why? |
 
-Link the recommended directory and `candidates.md` in your reply.
+## 1. Find what a norm can fix
 
-## 1. Analyze the conversations
+Use **development tasks** to design and compare candidates. Keep
+**reserved tasks** in a separate workspace for the final evaluation.
+Keep each task and its retries together.
 
-### Separate development from evaluation
+If no tasks were reserved for a new norm, set some aside when the
+remaining tasks still cover every required exchange. Say when no
+independent tasks remain.
 
-Keep reserved tasks out of every workspace used to design norms. If
-none are reserved for a new norm, set aside whole tasks when you can
-still cover each required exchange in development. Keep retries with
-their task. For a field description change, use all attempts supplied
-for revision. Say when no independent tasks remain.
+[Analyze each development conversation](references/trace-analysis.md)
+before looking at grades. What did the agents agree to? Where did they
+stall? Check the business’s policy. A refusal or referral may be the
+right outcome.
 
-### Find what the norm can change
+Count recurring problems. Separate gaps in the exchange from agent
+mistakes, tool failures and errors in the trial.
 
-[Describe the task and analyze each conversation](references/trace-analysis.md)
-before looking at grades. Identify what the agents settled, where they
-stalled and what each knew at that turn. Check earlier behavior against
-policy. A required refusal or handoff can resolve a request.
+## 2. Prepare the starting candidate
 
-Summarize recurring problems and how often they occur. Separate gaps in
-the exchange from agent errors, tool failures and flaws in the trial.
-For example, a norm can require acceptance before a confirmation. Only
-service evidence can show what the business actually booked.
+Start with the existing norms or write a first draft. Explain which
+exchanges it covers and which it leaves out.
 
-## 2. Design a candidate
+### Decide who can send each message
 
-For a first draft, cover the required exchanges. When revising a norm,
-use [Fork-and-Flush](#3-iterate-with-fork-and-flush) from the first trial.
-If only field descriptions may change, preserve the rest of the norm and
-follow [Check field descriptions](references/field-descriptions.md).
-
-### Choose the exchanges
-
-State which findings the candidate addresses and what it leaves out.
 Keep steps that depend on the same facts in one
 [norm instance](../../docs/concepts/norms.md#instances-and-facts).
-For example, keep an offer and the choice of an offered time together.
-An independent inquiry can have its own norm. Check what either agent
-can do by starting another instance or choosing a different norm.
+For the repair shop, one instance covers the whole estimate.
 
-### Write the messages
-
-Use the [norm language](../setup/sections/norms.md). Explain when to
-start each norm in its `:description`. Give messages with different
-permissions separate message types. Add a short Lisp comment where agents
-might confuse two types or need to recover if a reply never arrives.
-
-Group details the sender already knows. Let it supply other facts as it
-learns them. Use references both agents can discover. Keep evaluator-only
-keys and invented ID mappings out of agent inputs.
-
-Use facts and preconditions to enforce order, comparisons to tie a reply
-to a previous value and `:max-per-instance` to limit repetition. Prefer
-types, formats and bounds for exact checks. Describe what belongs in each
-free-form field and [check its text rule](references/field-descriptions.md).
-
-### Validate the whole set
-
-Walk through an ordinary request, a refusal and a retry after a block.
-Check who can speak next and how the exchange ends under the trial’s
-turn rules. Before evaluating each version, run
-`sharness validate-config <candidate>` on the directory containing
-`norms/`. Verify that the output names every candidate norm.
-
-Plain conversations support drafting. Label any structured messages
-you write from them as examples. For a draft alone, report validation
-and what remains unverified. For a single trial, go directly to
-[Evaluate one candidate](#evaluate-one-candidate).
-
-## 3. Iterate with Fork-and-Flush
-
-In [Fork-and-Flush](https://arxiv.org/pdf/2610.07447#page=5), workers
-explore alternatives in parallel. The winner continues alone. At the
-next fork, new workers inherit its files and start with empty chats.
-
-### Plan the rounds
-
-You coordinate the search. Before the first trial, record the constraints,
-ranked preferences, tie-breaks and schedule in `candidates.md`. Set the
-number of rounds, workers per round, evaluations per worker and extra
-evaluations for the winner. Keep the schedule fixed.
-
-One evaluation covers one candidate on the development tasks. Count
-every worker’s evaluations against the budget. Allow for the original
-and the independent evaluation. If fresh sessions or trials are
-unavailable, report which steps you could run and what remains unverified.
-
-### Run each round
-
-1. Fork the starting workspace into separate copies. In the first round,
-   use the supplied inputs. Start fresh sessions in parallel with the
-   same requirements, tasks, settings and initial budget. Each worker
-   independently designs, validates and [evaluates its revisions](#evaluate-one-candidate).
-   It returns the files and results to you.
-2. Wait for all workers to finish that budget. Exclude revisions that
-   violate a constraint. Rank each worker by its best qualifying result.
-   If none qualifies, carry the starting workspace to the next scheduled
-   fork and skip the winner’s turn.
-3. Resume only the winner, with its chat history. Let it use the remaining
-   evaluations for this round. Keep its best qualifying files even if a
-   later revision does worse.
-4. At the next fork, copy the winner’s workspace with its best qualifying
-   version as the starting point. Keep the development results, including
-   losses. Flush the chat by starting fresh sessions. Other branches
-   stay in the study, outside the workers’ copies.
-
-For example, six evaluations can fund two rounds.
-
-| Round | In parallel | After comparison |
+| Sender | Message | What the norm requires |
 | --- | --- | --- |
-| 1 | A and B each evaluate one revision of the original. | B wins. Resume B for one more evaluation. |
-| 2 | C and D each evaluate one revision from separate copies of B’s files. | C wins. Resume C for one more evaluation. |
+| Client | Request an estimate | Give the ticket number from the receipt. |
+| Server | Quote a price | Save the amount in cents as a fact. |
+| Client | Approve or decline | Approval must match the quote. Declining ends the instance. |
+| Server | Confirm work | Require approval and match the approved amount. |
 
-If C’s first revision scored highest, select it even if C’s last revision
-scored lower.
+Give messages with different permissions separate message types. Use
+the [norm language](../setup/sections/norms.md) to express the sequence
+with preconditions and effects. Compare values to saved facts and use
+`:max-per-instance` to limit repetition.
 
-### Evaluate one candidate
+### Choose the fields
 
-Use the same development tasks for every candidate, including the
-original when available. For a revision, make one focused change.
-Evaluate a combination of changes as a separate candidate.
+Group details the sender already knows. Let it supply other values
+later. Use identifiers the agents can discover, such as the ticket
+number. Keep evaluator-only keys out of messages.
 
-- With structured messages, replay the saved attempts. Compare which
-  messages pass and which are blocked. Replay alone leaves task completion
-  unverified.
-- For [live trials](references/live-trials.md), compare each request with
-  and without the firewall. Record what the customer learned and what
-  the service changed.
+Use field types, formats and bounds for exact checks. For free-form text,
+[check each text rule](references/field-descriptions.md). If only field
+descriptions may change, preserve the rest of the norm.
 
-Link each version to its worker, starting files, change and results in
-the study. Record outcomes gained and lost. Trace a loss or stall to
-the first decision or missing fact that prevented progress. Use this
-evidence to choose the next change.
+Explain when to use each norm in its `:description`. Add a short Lisp
+comment where agents might confuse two message types or need to recover
+from a missing reply.
 
-### Compare disclosures
+### Validate the configuration
 
-When structure may change, reduce free-form text after preserving required
-outcomes. For each candidate, count every field path per message type where
-a sender can introduce arbitrary text. Include optional and nested fields
-and count list items once per path. Length limits and descriptions still
-count. Exclude checked formats, fixed choices and values restricted to
-earlier messages. Combining several values into a catch-all field does
-not count as a reduction.
+For every candidate, walk through a normal request, a refusal and a retry
+after a block. Check who can speak next and whether starting another
+instance or choosing a different norm could bypass a required step.
 
-When a field disappears, compare what each agent disclosed on tasks that
-succeeded under both versions. Check whether the same values moved
-elsewhere.
+Run `sharness validate-config <candidate>` on the directory containing
+`norms/`. Confirm that it lists every norm.
 
-## 4. Select and report
+**For a draft alone, stop here.** Report coverage, validation and what
+remains unverified. Label messages you wrote from plain conversations
+as examples.
 
-Across all rounds, choose the best measured candidate that meets the
-constraints. Keep the original if no revision improves it. If none
-qualifies, report the unmet constraints without recommending a change.
+## 3. Choose how to evaluate candidates
 
-Freeze the exact choice before evaluating reserved tasks. If a result
-guides another revision, that task becomes development data. Claim
-coverage only for decisions the agents reached.
+One **evaluation** covers one candidate on all the development tasks.
+Use the same tasks for every candidate. A trial covers one task.
+
+- **Replay** saved structured messages. Compare which messages the
+  firewall allows or blocks. Replay cannot establish task completion.
+- **[Live trials](references/live-trials.md)** compare each request with
+  and without the firewall. Check what the customer learned and what
+  the business did.
+
+When structure may change, preserve required outcomes first. Then
+[compare what the agents disclose](references/field-descriptions.md#compare-disclosures).
+
+For a single evaluation, run it now. Report the evidence and limits,
+then stop.
+
+## 4. Improve the norm with Fork-and-Flush
+
+### How long to run
+
+There is no fixed number of evaluations. Use earlier work on similar
+tasks to estimate how long a single worker kept improving its score.
+Use that estimate to plan the search within the approved budget.
+Allow separately for the starting candidate and the final evaluation
+on reserved tasks, if any.
+
+Before the first trial, [plan the rounds](references/fork-and-flush.md).
+Choose the number of workers and rounds to fit the budget. For example,
+the [paper](https://arxiv.org/pdf/2610.07447#page=6) starts four workers
+together and repeats that step after roughly one third and two thirds
+of the budget have been spent.
+
+Record the schedule, business requirements, ranked preferences and
+tie-breaks in `candidates.md`. Keep the schedule fixed.
+
+### Run the rounds
+
+Evaluate the starting candidate once. Then repeat these steps for each
+scheduled round.
+
+1. **Fork.** Start workers in parallel in fresh chats. Give each a
+   separate copy of the same starting files. Give everyone the same
+   tasks, requirements, configuration and initial budget.
+   Each worker independently writes, validates and evaluates candidates.
+2. **Compare.** Wait for all workers to finish. Exclude candidates
+   that violate a requirement. Rank workers by their best remaining
+   candidate. If none qualifies, skip the winner’s turn and carry the
+   starting files into the next scheduled round.
+3. **Continue.** Resume only the winner, with its chat history, for
+   the rest of the round. Keep its best qualifying candidate even if
+   its last change made things worse.
+4. **Flush.** Restore the winner’s best qualifying candidate. This may
+   be the one it inherited. Give each new worker a copy of the winner’s
+   workspace, including its earlier trials and scores. Leave the chat
+   history behind. Keep other workers’ trials only in the study.
+
+## 5. Choose the best candidate
+
+Compare qualifying candidates across **all rounds**. Use the same ranking
+and tie-breaks. If the original qualifies, replace it only when another
+candidate ranks higher. If none qualifies, report the unmet requirements
+without recommending a change.
+
+Freeze the exact files before evaluating reserved tasks. If you use a
+task to guide another change, it becomes a development task. Report
+only what the agents actually tried and what the evidence establishes.

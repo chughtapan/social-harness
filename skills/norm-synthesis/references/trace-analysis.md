@@ -1,6 +1,6 @@
 # Analyze recorded conversations
 
-Assess how the agents communicated separately from what the service did.
+Assess what the agents said before checking what the business did.
 This procedure adapts the [trace translation skill](https://github.com/huy-cao-huynh/agent-society-trace-translation/blob/7a3e75f7a12eb8cb4e0b27bf8a174ad464c0d23d/.claude/skills/norm-synthesis/SKILL.md)
 to the [Social Harness norm language](../../setup/sections/norms.md).
 
@@ -17,31 +17,38 @@ the sender knew the value.
 
 List the inputs used and any exclusions. Group messages by conversation,
 preserving senders, order and reply references. Set grades, answer
-keys and resulting service state aside while assessing the exchange.
+keys and business records aside while assessing the exchange.
 
 ## Follow each exchange
 
 Append one record to `analysis.jsonl` per development conversation.
 Identify the source and number the turns from zero. Count delivered
 messages, including how many it took to reach explicit agreement and
-how many added no information or commitment. Count blocked attempts
-separately in `refused_messages`. Use `null` for an unknown count or
-for `messages_to_agreement` when no agreement occurred.
+how many added no information or commitment. Use `null` for
+an unknown count or for `messages_to_agreement` when no agreement occurred.
+
+In `refused_messages`, count only messages the firewall blocked. If the
+client declines a quote and the firewall allows that message, count it
+as a delivered message.
 
 Record the ending you observed. Use `agreed` only when both agents
 explicitly commit to the same terms and `declined` for an explicit
-refusal. Some exchanges need no agreement. A price inquiry can end
-with `answered` and a request for human help with `referred`. Use
-`unresolved` if the conversation stops without a clear end. A transfer
-notice alone cannot establish that a human took over.
+refusal. Some exchanges need no agreement. Use `answered` when the
+server supplies the requested information and `referred` when it directs
+the client to someone else. A transfer notice alone cannot establish
+that a human took over. Use `unresolved` when there is no clear ending.
 
-Judge the flow as `good` or `bad`. A customer can get the right answer
-after repeating the same information three times. For each problem,
-cite the relevant turns. Say whether a norm can prevent it (`yes`,
+Use the trace translation skill’s `flow` field to rate the quality of
+the exchange. Use `good` when the agents exchange what they need without
+avoidable confusion or delay. Use `bad` for problems such as a premature
+confirmation or repeatedly asking for a value already supplied, even if
+the customer eventually gets the right answer.
+
+For each problem, cite the turns. Say whether a norm can prevent it (`yes`,
 `partly` or `no`) and why. Reuse the same name for recurring problems.
 
-For example, a customer asks for a price. The business quotes a price
-and then claims the customer accepted it.
+For example, a customer asks what a repair costs. The shop quotes $30
+and then confirms the work before the customer replies.
 
 ```json
 {
@@ -59,9 +66,9 @@ and then claims the customer accepted it.
     {
       "messages": [1, 2],
       "type": "unilateral-commitment",
-      "what": "The desk confirmed the quote before the customer accepted.",
+      "what": "The shop confirmed work before the customer approved the quote.",
       "norm_addressable": "partly",
-      "why": "A norm can block the confirmation. It cannot prevent a tool call."
+      "why": "The firewall can block the confirmation. It cannot prevent a tool call."
     }
   ]
 }
