@@ -1,11 +1,11 @@
 ---
 name: norm-synthesis
-description: Mine candidate Social Harness norms from recorded agent interactions and evaluate whether independent customer and service agents can use them to complete real tasks through the firewall.
+description: Design Social Harness norms for a business and test them with recorded customer requests.
 ---
 
 # Norm synthesis
 
-Give this skill recorded conversations. It drafts Social Harness norms from those traces and tests whether customers can still complete the same tasks through the firewall.
+Design the norm around the business's constraints and preferences. Use recorded customer requests to test it.
 
 ## Inputs
 
@@ -37,7 +37,7 @@ Keep candidate Lisp documents and a single study record. For each candidate, rec
 
 5. Compare the two runs against each success criterion. As soon as a trial saves its evidence, the runner gives an independent grading agent the task criteria and both trajectories. The agent cites delivered turns or state evidence for each paired verdict and marks missing comparisons unverified. The runner saves its verdict. A trial is complete when both are saved. On a grading error or restart, retry grading from the saved evidence while other trials continue.
 
-   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Judge correctness against the guest's goal and current policy. A loss is a candidate regression; inspect the first divergence before attributing it to the norm. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment. A policy-required refusal or handoff can satisfy a task.
+   Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Check whether the service handled each request as the business requires. A policy-required refusal or handoff can satisfy a task. A loss is a candidate regression; inspect the first divergence before attributing it to the norm. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment.
 
    Preserve sender-side refusals, delivered turns, relevant service tool activity and resulting state with private values redacted.
 
