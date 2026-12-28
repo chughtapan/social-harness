@@ -7,10 +7,12 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 ## Guide the operator
 
-For a new installation, send this plan in chat before running commands.
-If the operator gave only an agent or project name, ask whether to start
-a new instance or connect to an existing deployment and where it runs.
-Wait for that answer before the survey.
+For a new installation, show the plan below. If the operator named only
+a project, repository or agent, first ask which instance of their agent
+to use. In Claude Code, put the plan and question together in the
+`question` field of `AskUserQuestion`. In Codex, use `request_user_input`
+or ask in chat. Wait for the answer before reading project files or
+looking for running services.
 
 ```text
 Social Harness Setup
@@ -21,14 +23,18 @@ Social Harness Setup
   Connect your agent and dashboard .......... Pending
   Test a request and its reply .............. Pending
   Verify norms, message types and alerts .... Pending
+
+Should I start a new instance of your agent or connect to an existing one?
+Which machine or address should I use?
 ```
+
+If the operator already specified the deployment, show just the plan in chat.
 
 Assume no prior knowledge. Explain each step as you reach it, mark it
 `Running` and report milestones. Count only verified steps as `Done`.
 When a decision is needed, mark it `Waiting for you`. Explain the choice,
-your recommendation and its costs. Ask with the host’s question tool
-(`AskUserQuestion`, `request_user_input` or equivalent) or in chat if
-unavailable. Record and use the answer before continuing that step.
+your recommendation and its costs. Use the host’s question tool when
+available, or ask in chat. Record and use the answer before continuing.
 Keep credentials out of updates.
 
 ## Choose the task
