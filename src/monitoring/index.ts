@@ -112,7 +112,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Monitoring runs until the layer's scope closes. Without signatures, it observes nothing. */
+/** Monitoring runs until the layer's scope closes. Inference can collect message types before calibration. */
 export function monitoringLayer(
   norms: readonly Norm[],
   config: MonitoringConfig,
@@ -129,22 +129,23 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
-  if (Records.isEmptyRecord(signatures)) {
+  if (!typeInference && Records.isEmptyRecord(signatures)) {
     return Monitoring.of({ join: Effect.never });
   }
   const store = yield* EventStore;
-  const historyEnd = BigInt(yield* retried(store.lastCursor));
+  const historyEnd = yield* retried(store.lastCursor);
   const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
   );
 
-  let cursor: Cursor | undefined;
+  // Only signatures need to rebuild state from historical observations.
+  let cursor: Cursor | undefined = runners.length === 0 ? historyEnd : undefined;
   const observe = Effect.fnUntraced(function* (
     event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
   ) {
     cursor = event.cursor;
-    const isNew = BigInt(event.cursor) > historyEnd;
+    const isNew = BigInt(event.cursor) > BigInt(historyEnd);
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
