@@ -243,13 +243,13 @@ If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
 dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
-End the installation or review with at most four lines in chat. Aim for
-12 words per line. Omit empty lines. Leave details in the checklist.
+Use these four lines as the entire reply. Keep each under 72 visible
+characters. Omit empty lines. Leave paths and details in the checklist.
 
-- **Verified stage** · What passed
-- **Blocked** · What remains unverified and why
+- **Verified** · Stage or result the evidence supports
+- **Blocked** · What is missing and why
 - **Next** · One action
-- Links to the exchange and checklist
+- Link the exchange and checklist by name
 
 For PAP deployments, see the limits of the [proxy](sections/proxy.md)
 and [hook](sections/hook.md#not-checked).

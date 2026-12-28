@@ -11,16 +11,16 @@ On success, this is the entire message to the operator.
 
 **Running** · Reviewing conversations for norms and signatures.
 
-If no other setup step can proceed, wait for the result. Verify the updated
-rows against the linked outputs. Investigate gaps or discrepancies without
-repeating the review.
+If no other step can proceed, wait for completion. Compare the returned
+report with the updated checklist in one focused read. Send discrepancies
+back to the job. For a review alone, relay the verified report as written.
 
 ## Job prompt
 
 > Set up monitoring for `<deployment>` in shadow mode. Follow the operator’s
 > answers and limits in `<checklist>`. Check the owner and remote of each
-> selected checkout and resolve links there. Send `<operator session>` only
-> decisions, blockers and a one-line result with links to the outputs.
+> selected checkout and resolve links there. Interrupt `<operator session>`
+> only for a decision or blocker.
 >
 > 1. Review `<approved conversations>`. If evidence is missing, ask whether
 >    to collect live shadow traffic, run isolated
@@ -51,7 +51,9 @@ repeating the review.
 > Verify the serving [revision](configuration.md#directory) and affected
 > checks in `<dashboard>`. Update the affected checklist rows and
 > [installation record](post-install-checklist.md#installation-record)
-> with evidence and next actions.
+> with evidence and next actions. Verify each updated row against its
+> linked output here in the background. Return just the
+> [operator report](../SKILL.md#6-report) to `<operator session>`.
 
 ## Recurring review
 
