@@ -1,8 +1,46 @@
-# Show events in the operator's telemetry system
+# Connect the operator dashboard
 
-Use the operator's telemetry system. Add the Grafana below only when they have
-none, or when theirs cannot query PostgreSQL: the messages and their results
-are in the database, not in the traces. Tell the operator which you did.
+Offer the operator dashboard by default alongside existing telemetry.
+Confirm where to run it, who may read messages and how to protect access.
+Use the approved dashboard distribution. If unavailable, report it and ask
+before connecting another supported visual destination such as [Grafana](#grafana).
+Keep the missing capability visible. Use terminal inspection only when
+no visual interface is possible.
+
+## Operator dashboard
+
+In an approved distribution containing `deploy/operator`, run
+`uv run --locked uvicorn dashboard:app --host 127.0.0.1 --port 7438`
+from that directory with the settings below. This serves the dashboard
+and its OTLP receiver. Restrict access to the authorized network.
+Use TLS outside loopback. Set `OPERATOR_DATABASE_URL` to a dedicated
+read-only role with SELECT on this deployment's `events` and, when present,
+`sharness_revisions`. Set `OPERATOR_HOSTS` to the allowed host names.
+Set distinct `OPERATOR_PASSWORD` for the operator account and
+`OPERATOR_OTLP_KEY` for the collector through the secret store. Match
+`OTEL_SERVICE_NAME` to the harness. For live status, set `OPERATOR_STATUS_PORT` to the local
+management port and `OPERATOR_STATUS_KEY` to its status-only secret in the
+same network namespace. Never pass management write credentials
+to a browser.
+
+Configure an OTLP/HTTP protobuf exporter with the dashboard base URL and
+an Authorization bearer header using the collector key. With existing
+destinations add this exporter to the collector's traces and metrics
+pipelines alongside the existing exporters. Preserve their routing and
+credentials. If none exist, point the harness directly at the receiver
+with the OTLP endpoint and authorization header. Verify fresh spans and
+metrics in each destination. Keep conversation content in the restricted
+event store.
+
+Open the saved view as the operator. Link counts to conversations, messages,
+recorded deliveries, firewall decisions, feedback, inferred types and alerts.
+Show configured norms, signatures, thresholds and revision history when
+available. Distinguish publication from serving status. Use recorded values
+and timestamps only. Do not assign business meaning to alerts.
+
+For `monitoring.type-inference-run`, match `messageCursor` to the delivered
+event's position. An empty `messageTypes` means no match. No event means
+no recorded result. Show declared message types separately.
 
 ## Traces
 
@@ -119,5 +157,6 @@ each direction, results, each Client Agent's activity and alerts. Give it
 `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and a new
 `GF_SECURITY_ADMIN_PASSWORD`. It is ready when `GET /api/health` reports
 `database: ok`. Sign in as `admin` and open the Social Harness dashboard.
-The dashboard counts messages and results. To show the operator one exchange,
-run the conversation query above in Grafana's Explore view.
+The dashboard counts messages and results. Save a conversation view with an ID
+variable, inference and delivery events and links from alerts and counts.
+Open the saved exchange as the operator.

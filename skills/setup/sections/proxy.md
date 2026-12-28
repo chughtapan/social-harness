@@ -10,7 +10,7 @@ change in `shadow` mode. In `full-enforcement` mode it also runs the
 ## Run the reference
 
 Run `python3 proxy.py` behind TLS termination where it can reach the PAP
-Server and `sharness`. See [Connect](../SKILL.md#4-connect) for routing.
+Server and `sharness`. See [Connect](connection.md#connect) for routing.
 Install the proxy dependencies with Python 3.11 or later.
 
 ```sh

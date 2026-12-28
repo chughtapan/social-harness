@@ -56,3 +56,54 @@ Each `.json` file directly inside `signatures/` is one
 [signature](../../../docs/reference/monitoring/signatures.mdx). Each
 [alert](../../../docs/concepts/monitoring.md#alerts) says which signature
 raised it. For `client-requests.json` it says `client-requests`.
+
+### Infer types from plain text
+
+A norm describes how agents exchange messages. Inference identifies
+which of its message types match a delivered plain-text turn. It neither
+extracts structured field values nor changes what the other agent receives.
+Explain that the decision provider receives the conversation through the
+current message, typed norms and questions about the latest turn. Discuss
+[text rules](norms.md#text-rules) separately.
+
+For plain text, confirm permission, load the selected typed norms and set
+`SHARNESS_INFER_MESSAGE_TYPES=true` with `SHARNESS_PLAIN_TEXT=true`.
+The built-in plain-text norm alone has no application types to classify.
+Use the [supported provider](../../../docs/reference/configuration.mdx#decisionprovidervariables)
+(Jev in the stock CLI). Confirm model, cost and minimum probability.
+Set `SHARNESS_DECISION_PROVIDER_MODEL` and supply
+`SHARNESS_DECISION_PROVIDER_KEY` through the deployment secret store.
+Never substitute an agent subscription for those credentials.
+
+Inference can start with zero signatures on a runtime supporting that
+capability. Verify fresh stored results. If the deployed version requires
+signatures first, report the version gap and obtain the supported runtime.
+Never add a placeholder signature. For structured-only traffic, preserve
+`SHARNESS_PLAIN_TEXT=false` and verify declared types.
+
+### Select signatures
+
+A signature watches for a pattern over time. Agree on the behavior,
+scope, time window and alert budget. Reuse approved files or reviewed
+[calibration outputs](background.md#coordinate-the-skills). Record the
+source of each threshold. Check for firewall rules that consume alerts
+before proposing changes. An alert is recorded on a threshold crossing.
+A signature alone does not block a message.
+
+### Publish
+
+Run `sharness validate-config <directory>` with the deployment's settings.
+Compare accepted norms, rules and signatures with the intended set.
+Resolve errors before activation. Preserve the existing directory startup
+path for an initial install. For managed deployments, use the separate
+authenticated management listener with its bearer secret, never an agent
+endpoint. Read `GET /revision` and inspect `GET /revisions`. Send the
+validated complete file map (relative paths to contents), expected parent
+revision and optional note to `PUT /revision`. On a conflict read the
+current revision and reassess. Never retry a stale overwrite.
+
+Check `GET /status` for the published and serving revisions and reload
+failure. Verify fresh exchanges against the serving revision. A successful
+upload alone proves nothing about activation. If management is unavailable,
+report the missing capability and leave autonomous publication blocked.
+Never restart the business agent or implement revision storage in setup.

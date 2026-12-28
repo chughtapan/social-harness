@@ -1,0 +1,140 @@
+# PAP installation and developer integrations
+
+Use shadow mode. Follow enforcement instructions only under the [developer override](../SKILL.md#developer-override).
+
+## Survey
+
+Identify how the Server Agent connects. A PAP Server handles the Personal
+Agent Protocol (PAP) and verifies the Session that signs each request.
+Skip the PAP Server questions for direct MCP hosting. Ask the operator only
+for details you cannot find in the code or deployment.
+
+| Question | Where to look |
+| --- | --- |
+| How do Client Agents reach the Server Agent? | Look for a PAP Server, a direct MCP connection to `sharness` or an agent that needs hosting. |
+| Does `sharness` already run for this operator? | A `sharness` service, `SHARNESS_*` variables, a proxy with `PROXY_MODE`. Reuse what exists and do only the steps that are missing. |
+| What is the operator's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains. |
+| Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
+| What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and, under `agent.protocols`, the conversations endpoint. |
+| Does it answer a tasks endpoint, and which skills does it list? | `tasks.endpoint` in `poppy.json`, and its response. |
+| Is the PAP Server built on a PAP SDK, and can a change to it be tested and deployed? | Its dependencies, its tests and how a deployment starts. |
+| How does the Server Agent get its instructions, and what does it do with a structured message? | The code that answers a message: the prompt it builds, the files it loads, and whether it reads a message's `data`. |
+
+For an existing PAP Server, save the bytes of `/.well-known/poppy.json`
+and the status and body of a `POST` with no Session to the conversations
+endpoint. If a proxy already enforces norms, take these responses from
+the PAP Server directly with the public `Host` header. Also save a response
+from whatever else the public address serves.
+
+## Compare transports for a developer override
+
+A Server Agent can connect directly to `sharness` over MCP for enforcement.
+For a PAP Server, compare the two modes below. Review [what the hook
+leaves unchecked](hook.md#not-checked) before proposing enforcement.
+
+| | Shadow mode | Full enforcement |
+| --- | --- | --- |
+| A client message | Delivered. `sharness` records the result. | Held until `sharness` gives its result. The Server Agent gets no turn for a blocked one. |
+| A reply | Delivered. `sharness` records the result once a Client Agent reads the reply. | Held until `sharness` allows it. The Server Agent gets a blocked reply's feedback and answers once more. |
+| The sender of a blocked client message | Is not told. | Reads the feedback as the reply. |
+| Client Agents discover | What the PAP Server lists. | The norms as well. |
+| The Server Agent | Does not change. | Reads the norms, and receives and sends structured messages. |
+| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
+| You add | A proxy. | A proxy, and a hook in the PAP Server. |
+
+By default, the built-in `message` norm permits plain text. Set
+`SHARNESS_PLAIN_TEXT=false` to require structured messages. The operator
+must then supply at least one norm.
+
+The proxy sends `sharness` only agent messages with exactly one of `text`
+or `data`. It forwards other messages without recording them in shadow
+mode and refuses them in full enforcement.
+
+## Connect
+
+Run the agreed
+[PAP conversation tests](test-client.md#run-paps-conversation-tests)
+and save the results for the delivery checks.
+
+For full enforcement, prepare the [hook](hook.md) and
+[give the Server Agent its norms](hook.md#the-server-agents-turns)
+before switching traffic. If the PAP Server uses neither supported SDK,
+implement the same checks in the PAP Server.
+
+To return to shadow mode, remove the hook and its changes to the Server
+Agent’s instructions before switching the proxy back to `shadow`.
+
+Configure one [proxy](proxy.md) in front of the PAP Server.
+Set `PROXY_MODE` to `shadow` (only confirmed developers may set `full-enforcement`). You can run the
+reference proxy or adapt it to the operator’s existing reverse proxy.
+[A meeting request in shadow mode](calls-example.md) shows
+which messages the proxy sends to `sharness`.
+
+When switching to full enforcement, start the hooked PAP Server beside
+the running one if possible. Change `PROXY_MODE` and `PROXY_UPSTREAM`
+together so the proxy starts enforcing as it switches to the hooked server.
+
+For an in-place switch, change the proxy mode first, then deploy the hook.
+Until the hook runs, blocked messages can reach the Server Agent and replies
+go unchecked. Deploying the hook first can lose replies because the hook
+needs the proxy to check the first message.
+
+1. Through the proxy's own address, with the public `Host` header, confirm
+   `poppy.json` matches the saved bytes. With enforcement, when the PAP
+   Server named no tasks endpoint, the proxy writes the document again with
+   a `tasks` entry: compare the two as JSON.
+2. Send the public address to the proxy, and keep the `Host` header. With a
+   reverse proxy such as nginx in front, that is one upstream change. On a
+   platform, move the domain from the PAP Server to the proxy. The proxy
+   sends every other request on to the PAP Server as it is, so whatever
+   else the address serves keeps working. It passes no WebSocket and holds
+   each request body in memory: when the address serves a WebSocket or
+   takes large uploads, send the proxy only `/.well-known/poppy.json`, the
+   endpoints named in the `poppy.json` the proxy returns, with the paths
+   under each, and, with enforcement, the paths under `/pap/skills/`.
+3. Leave the PAP Server's configured domain as it is.
+4. With enforcement, leave no way to the endpoints `poppy.json` names except
+   through the proxy: a message that does not pass the proxy is not checked.
+
+To remove a shadow proxy, route the public address back to the PAP Server
+first.
+
+## Check PAP delivery
+
+Send each message with the operator's own Client Agent, or as the
+[test client](test-client.md). Then see each of these yourself.
+
+**Messages still flow.**
+
+- The Client Agent receives the Server Agent's reply to the agreed request.
+- Compare PAP's conversation tests with the saved results. Expect only
+  the [changes for enforcement](test-client.md#run-paps-conversation-tests).
+  Those changes reverse when you return to shadow mode.
+- `poppy.json` matches the PAP Server’s response. Only full enforcement
+  can add a missing `tasks` entry.
+- A `POST` with no Session is refused. In shadow mode the response is the
+  one you saved.
+- Whatever else the public address serves answers as it did.
+- In shadow mode, run the outage check only if the operator approved the
+  interruption. Stop `sharness` and check that the Client Agent still
+  receives its reply. Restart `sharness` even if the check fails.
+
+**The operator's telemetry system shows the exchange.**
+
+- The client message, from the Client Agent's `clientId` and `userId`, then
+  the reply, each followed by its result.
+- Reading the conversation again adds no event.
+
+**With enforcement, the norms hold.**
+
+- The tasks endpoint lists the operator's skills and `norms`, and the `norms`
+  entry's URL returns the skill.
+- Send a client message that violates its norm. The Client Agent reads the
+  feedback as the reply, and nothing from the Server Agent. The telemetry
+  system shows the message blocked, with its feedback.
+- Send the agreed message under one of the operator’s norms. Confirm
+  that the Server Agent acts on it. The Server Agent answers with a
+  message the norm permits, structured where the norm says so, and the
+  telemetry system shows each message allowed. With enforcement, only the
+  hook sends `sharness` a reply, so the reply's events show that the hook is
+  in place.
