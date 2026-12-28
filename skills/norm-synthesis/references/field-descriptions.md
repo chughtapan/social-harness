@@ -16,6 +16,9 @@ the policy and the norm to label which values belong in each field.
 Set ambiguous cases aside. Keep an example of every valid use, even if
 only one conversation shows it.
 
+If the description lists examples, omit one optional detail at a time. Check
+that the value still passes.
+
 Identify who can say what at this step. “Please move the meeting to noon”,
 “I can move it to noon” and “I’ve moved it to noon” describe the same
 change. Only the second offers to make it.
@@ -39,9 +42,10 @@ way. Report any gap outside the requested changes.
 
 Try saved values from the other agent and nearby steps in each field,
 including optional ones. Put a string in a one-item list or take a list
-item as a string where needed. Keep the full text. Look for a single
-misplaced request in an otherwise valid explanation or list. Check for
-legitimate overlap before labeling a value misplaced.
+item as a string where needed. Keep the full text. Add a misplaced
+request to a valid explanation. In a list, try the same request as a
+separate item and inside a valid item. Check for legitimate overlap
+before labeling a value misplaced.
 
 ## Compare wordings
 
