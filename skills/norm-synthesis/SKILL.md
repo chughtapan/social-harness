@@ -39,6 +39,8 @@ Keep candidate Lisp documents and a single study record. For each candidate, rec
 
    Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Judge correctness against the guest's goal and current policy. A loss is a candidate regression; inspect the first divergence before attributing it to the norm. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment. A policy-required refusal or handoff can satisfy a task.
 
+   When you remove a field, check where its values went. For tasks that succeeded under both norms, compare what each agent revealed.
+
    Preserve sender-side refusals, delivered turns, relevant service tool activity and resulting state with private values redacted.
 
 6. When a task stalls, identify the first decision or missing information that prevented progress. Attribute the failure to the norm, an agent, a service tool or the test setup when evidence permits.
