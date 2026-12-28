@@ -43,8 +43,8 @@ import {
   type WithCursor,
 } from "../storage.js";
 
-/** Adapters share the event page limit and cursor types. */
-export { type Cursor, PAGE_SIZE, type WithCursor } from "../storage.js";
+/** Adapters share the event page limit. */
+export { PAGE_SIZE } from "../storage.js";
 
 /** Keep long polls below the one-minute timeout common to clients and proxies. */
 export const MAXIMUM_WAIT_SECONDS = 50;
