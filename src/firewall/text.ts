@@ -92,7 +92,6 @@ export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
 );
 
 interface TextRule {
-  readonly field: string;
   readonly id: string;
   readonly text: string;
 }
@@ -110,7 +109,6 @@ function textRulesFor({ header, content }: ParsedMessage): readonly TextRule[] {
     }
     const subject = type === "array" ? `each item of ${field}` : field;
     rules.push({
-      field,
       id: `${header.norm.name}.${name}.${field}`,
       text: `${subject} must contain only what its description says: ${description}`,
     });
