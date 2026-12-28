@@ -20,7 +20,9 @@ For a review alone, relay the verified report as written.
 
 > Set up monitoring for `<deployment>` in shadow mode. Follow the operator’s
 > answers and limits in `<checklist>`. Check the owner and remote of each
-> selected checkout and resolve links there. Interrupt `<operator session>`
+> selected checkout and resolve links there. Look for skills only in the
+> session’s skill list and the selected checkout’s `skills/` directory.
+> Never search the rest of the machine. Interrupt `<operator session>`
 > only for a decision or blocker.
 >
 > 1. Review `<approved conversations>`. If evidence is missing, ask whether
@@ -38,8 +40,7 @@ For a review alone, relay the verified report as written.
 > 4. Keep the operator’s [signatures](configuration.md#monitoring). For new
 >    or changed thresholds, ask which conversations are legitimate, how many
 >    conversations to expect per hour and how many false alerts are acceptable.
->    Run the `calibration` skill from the session or selected checkout on
->    the reviewed conversations.
+>    Run the `calibration` skill on the reviewed conversations.
 >    Show the operator the proposed signatures and thresholds for review.
 >
 > If a skill, its tools or its inputs are missing, mark the affected step
