@@ -14,13 +14,15 @@ Run a server on the operator's machine. Use the
    provider to use.
 2. [Start a local server](#start-a-local-server) with the chosen norms.
 3. **Be the Server Agent.** Connect yourself to `/mcp` with the Server
-   Agent's token. If your session cannot
-   load a new MCP server, `npx @modelcontextprotocol/inspector --cli` calls
-   its tools from a shell.
+   Agent's token. If your session cannot load a new MCP server,
+   `npx @modelcontextprotocol/inspector --cli` calls its tools from a shell.
+   Call `read_events` without a cursor and save the returned cursor before
+   the Client Agent sends its first message.
 4. **Hand the operator the Client Agent.** Give them a prompt for a separate
    agent session, so they try it themselves. Keep it to the server's URL,
    the Client Agent's token and a task to ask for.
 5. Wait for the request in `read_events` and answer as the Server Agent.
+   Resume from the cursor returned by the previous call, even after a timeout.
    As the agents exchange messages, show the operator what each agent
    received. If the firewall blocks a message, explain the
    [feedback the sender received](../../../docs/concepts/firewall.md#blocked-messages).

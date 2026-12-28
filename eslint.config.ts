@@ -76,7 +76,7 @@ const adapterStoreRules = {
   },
 };
 
-/** Monitoring names only the server's event store and the store's types. */
+/** Monitoring uses the event store, its cursor schema and its types. */
 const monitoringStoreRules = {
   files: ["src/monitoring/**/*.ts"],
   ignores: ["**/*.spec.ts"],
@@ -87,10 +87,10 @@ const monitoringStoreRules = {
         patterns: [
           {
             regex: String.raw`^(\.\./)+storage\.js$`,
-            allowImportNames: ["EventStore"],
+            allowImportNames: ["EventStore", "Cursor"],
             allowTypeImports: true,
             message:
-              "Monitoring uses the server's event store; import `EventStore` and the store's types only.",
+              "Monitoring uses only the event store, its cursor schema and its types.",
           },
         ],
       },

@@ -17,7 +17,7 @@ rows after changes. Never credit replay or isolated results as live proof.
 | Check and required observation | Status | Evidence | Revision | Time | Next action |
 | --- | --- | --- | --- | --- | --- |
 | Integration — confirm the intended agent, provider and model handled a fresh agreed request. Compare the actual reply or state change with the expected outcome. | Pending | | | | |
-| Coverage — exercise every agreed route, authentication and delivery. Record exclusions. Run the applicable [PAP checks](connection.md#check-pap-delivery) or [MCP checks](host.md#verify-the-connection). | Pending | | | | |
+| Coverage — exercise every agreed route, authentication and delivery. Record exclusions. Run the applicable [PAP checks](connection.md#check-pap-delivery) or [MCP checks](hosting.md#verify-the-connection). | Pending | | | | |
 | Shadow — compare both original turns with the copies. Verify unchanged delivery independently of firewall results. Check outages only with explicit approval and restore service afterwards. | Pending | | | | |
 | Evidence — locate approved conversations and any isolated collection output separately. | Pending | | | | |
 | Norms — match selected names and files to the serving revision and synthesis study. | Pending | | | | |

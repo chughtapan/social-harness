@@ -59,7 +59,7 @@ both runs. Give the job access to setup and its references.
 3. Load validated, in-scope norms and [enable inference](configuration.md#infer-types-from-plain-text)
    for approved plain text. Verify fresh classifications before calibration.
    Keep collecting while evidence is insufficient.
-4. Use approved signatures or invoke the installed calibration skill with
+4. [Select signatures](configuration.md#select-signatures). Use approved signatures or invoke the installed calibration skill with
    reviewed legitimate traffic, observed types, expected load and the
    agreed alert budget. Exclude attacks, validation and synthetic traffic.
    Review outputs before publication. If unavailable, record the missing

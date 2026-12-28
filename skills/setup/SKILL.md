@@ -40,7 +40,7 @@ for business details. Ask when sources are unclear or disagree.
 
 Ask short questions throughout, using Claude's `AskUserQuestion`, Codex's
 `request_user_input` or equivalent when available, otherwise ordinary chat.
-Explain each choice, why you recommend it, cost and consequences. Wait for
+Reuse decisions already in the checklist. Explain each choice, why you recommend it, cost and consequences. Wait for
 the answer before dependent work. Resolve the current choice before
 asking a new group of questions. Record and use it. Keep independent work
 moving. Never treat silence as approval or send secrets in chat.
@@ -78,7 +78,7 @@ Reject a request to install in any other mode. Only on an explicit request
 ask interactively whether the requester is a developer requesting an
 override. Only an affirmative answer permits that change. Require no extra
 credentials for this confirmation. Preserve the [PAP developer workflow](sections/connection.md)
-and [direct MCP hosting](sections/host.md) under that override. Never run
+and [direct MCP hosting](sections/hosting.md) under that override. Never run
 the autonomous shadow workflow on an enforcing deployment.
 
 ### Start shadow work as soon as authorized
@@ -88,7 +88,7 @@ As soon as the target, authorized inputs and limits are known, launch the
 traffic, completion of setup or a recurring schedule. Report the job link.
 Ask about [evidence sources](sections/background.md#coordinate-the-skills)
 as needed. Continue integration and operator questions in the foreground.
-Offer periodic review separately. Arrange a reminder on pause.
+Offer periodic review separately. [Arrange a reminder on pause](sections/background.md#resume-after-a-pause).
 
 ## 3. Connect
 
@@ -100,7 +100,7 @@ at startup. If these settings change later, agree on a harness-only
 restart. Publishing files cannot change environment variables. Capture can start before norms are ready
 if plain text is authorized. Keep existing permissions intact.
 
-For PAP follow [Connect](sections/connection.md#connect) in shadow mode.
+For PAP, [start the server](sections/pap-server.md) if needed and follow [Connect](sections/connection.md#connect) in shadow mode.
 Direct MCP hosting can affect delivery. For another interface, including
 a local chat API, explain the proposed integration, get approval and build
 it. Copy the actual request and reply with stable conversation, message and
