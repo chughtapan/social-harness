@@ -1,154 +1,153 @@
 ---
 name: setup
-description: Connect a Server Agent to Social Harness, switch between shadow mode and full enforcement, verify a deployment or run a local demo.
+description: Set up Social Harness for an agent in shadow mode, resume an installation, verify a deployment or run a local demo.
 ---
 
 # Setup
 
-Client Agents exchange messages with the operator’s Server Agent. In
-shadow mode, the firewall checks copies of those messages. In full
-enforcement, it can block a message before the other agent receives it.
-
-Use the [Social Harness checkout](https://github.com/chughtapan/social-harness)
-for the linked documentation, examples and build files. If you started
-from an installed package, use its matching revision.
-
 ## Guide the operator
 
-Assume the operator is new to Social Harness. Introduce the agents
-through a conversation the operator recognizes.
+If the operator named only a project, repository or agent, open with
+“Should I start your agent or connect to one already running?”
+Offer those two choices. Get the machine or address if needed. Wait for
+the answer before reading project files or looking for running services.
 
-> A customer’s assistant, the Client Agent, asks for a meeting. Your
-> scheduling agent, the Server Agent, replies with available times.
+Use `AskUserQuestion` in Claude Code or `request_user_input` in Codex when
+available, otherwise ask in chat. Ask one short question per decision.
+Use action labels and brief options (about 12 words each). Explain your
+recommendation and any cost. Record and use the answer.
 
-Before you begin, explain what will change and show a short plan with
-every step marked `Pending`. Update the display at each step. Here’s an
-example after the survey of a PAP Server.
+For a new installation, show this plan once in chat when the target is
+clear. Keep it out of questions. Use bold status labels and native colors.
 
-```text
-Social Harness Setup
-[########................................]  1 of 5 done
+**Setup** · Trace messages → Agree on access → Connect → Test → Check monitoring
 
-  Find how Client Agents connect ............ Done
-  Choose shadow mode or full enforcement .... Waiting for you
-  Connect your Server Agent ................. Pending
-  Test a request and its reply .............. Pending
-  Review messages and firewall results ...... Pending
-```
+Show the progress bar with the plan and at each milestone, outside questions.
+Record completed plan steps in the checklist. Fill one segment per
+recorded step and restore the bar from the checklist on resume.
 
-Explain why each step matters as you reach it. Introduce terms when
-the operator first needs them.
+Assume no prior knowledge. Explain each new step in **one line** of at
+most 20 words, for example
+“`███ ░░░ ░░░ ░░░ ░░░` **1/5 done** · Let’s agree on which messages
+to copy.” Count only verified steps. Within a step, give at most one such
+update per minute, only for a new result. Surface failures and decisions
+immediately. Use **Waiting for you** when asking in chat.
 
-> In shadow mode, the Social Harness firewall checks copies of the
-> request and reply. In full enforcement, the firewall can block either
-> message before delivery. Which mode would you like to start with?
-
-Mark work in progress `Running`. For long steps, report milestones as
-they happen. Say what you verified and what comes next. If you need the
-operator’s input, mark the step `Waiting for you` and ask for it. Keep
-credentials out of updates.
-
-Count only `Done` steps in the bar. Mark failed or skipped checks
-explicitly and explain what remains unverified. If the plan changes,
-explain why and show the revised plan.
+Send only the plan, decisions, progress and [report](#6-report). Skip
+preambles, tool commentary and reminders of agreed limits. Read only the
+sections and fields needed. Use short, quiet commands one at a time.
+Edit only affected checklist rows. Keep logs and credentials out of chat.
 
 ## Choose the task
 
-- For a demo, follow [Show the operator how it works](sections/demo.md).
-- For read-only verification, inspect existing [events](sections/telemetry.md#events)
-  and [report](#6-report) what you could verify. Skip live requests.
-- For live verification, [survey](#1-survey) the deployment, run the
-  applicable [checks](#5-test) and [report](#6-report) the results. Skip comparisons
-  without a baseline. Leave the configuration unchanged.
-- To connect an agent or change modes, start with the survey.
+- **Install.** Start a [post-install checklist](sections/post-install-checklist.md)
+  and [survey the deployment](#1-survey).
+- **Resume.** Open the checklist and check the jobs it links to. In shadow
+  mode, [start the first job](sections/background-jobs.md) if it never ran.
+  If only the review is due, leave the checkout and evidence checks to that
+  job. Otherwise use the recorded answers to resume the first unresolved step.
+- **Verify.** Leave the deployment unchanged. For read-only verification,
+  inspect [recorded events](sections/telemetry.md#events). For a live check,
+  [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
+  [Report](#6-report) the results and any missing baseline.
+- **Demo.** Follow [Show the operator how it works](sections/demo.md).
 
-## Inputs
-
-- The Server Agent's repository or folder.
-- Access to where it is deployed.
-- The operator's answers in step 2: the mode, and with enforcement the norms.
-
-## Outputs
-
-- `sharness` running beside the Server Agent, connected in one mode.
-- Each exchange shown in the operator's telemetry system.
-- The report in step 6.
+For a packaged skill, open linked files in the matching
+[Social Harness revision](https://github.com/chughtapan/social-harness).
 
 ## Process
 
 ### 1. Survey
 
-Identify how the Server Agent connects. A PAP Server handles the Personal
-Agent Protocol (PAP) and verifies the Session that signs each request.
-Skip the PAP Server questions for direct MCP hosting. Ask the operator only
-for details you cannot find in the code or deployment.
+Limit the survey to the selected projects and deployment. Check the owner
+and remote of each checkout. Ask where to find missing configuration.
+Do not read other deployments’ files or process environments.
 
-| Question | Where to look |
-| --- | --- |
-| How do Client Agents reach the Server Agent? | Look for a PAP Server, a direct MCP connection to `sharness` or an agent that needs hosting. |
-| Does `sharness` already run for this operator? | A `sharness` service, `SHARNESS_*` variables, a proxy with `PROXY_MODE`. Reuse what exists and do only the steps that are missing. |
-| What is the operator's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains. |
-| Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
-| What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and, under `agent.protocols`, the conversations endpoint. |
-| Does it answer a tasks endpoint, and which skills does it list? | `tasks.endpoint` in `poppy.json`, and its response. |
-| Is the PAP Server built on a PAP SDK, and can a change to it be tested and deployed? | Its dependencies, its tests and how a deployment starts. |
-| How does the Server Agent get its instructions, and what does it do with a structured message? | The code that answers a message: the prompt it builds, the files it loads, and whether it reads a message's `data`. |
+Trace a request and reply. Show the operator
+[who sends what to whom](../../docs/architecture.md#actors). Confirm the
+agent, model, provider and exact routes to cover. Identify any bypasses.
+Preserve existing protections, `sharness` and telemetry.
 
-For an existing PAP Server, save the bytes of `/.well-known/poppy.json`
-and the status and body of a `POST` with no Session to the conversations
+#### Existing PAP servers
+
+For a [PAP Server](../../docs/adapters/pap.md#actors), check the domain,
+conversations endpoint, [advertised skills](sections/proxy.md#norm-discovery),
+shared routes and where the proxy can run. For enforcement, check SDK
+support, how the agent receives instructions and how it handles
+[structured messages](sections/hook.md#the-server-agents-turns).
+
+Save the bytes of `/.well-known/poppy.json` and the status and body
+of a `POST` with no Session to the conversations
 endpoint. If a proxy already enforces norms, take these responses from
 the PAP Server directly with the public `Host` header. Also save a response
 from whatever else the public address serves.
 
-### 2. Choose a mode
+### 2. Agree on the installation
 
-A Server Agent can connect directly to `sharness` over MCP for enforcement.
-For a PAP Server, compare the two modes below. Review [what the hook
-leaves unchecked](sections/hook.md#not-checked) before proposing enforcement.
+Offer only shadow mode. If someone explicitly requests another mode,
+ask whether they are a developer requesting an override. Decline unless
+they confirm interactively. No other proof is needed.
 
-| | Shadow mode | Full enforcement |
-| --- | --- | --- |
-| A client message | Delivered. `sharness` records the result. | Held until `sharness` gives its result. The Server Agent gets no turn for a blocked one. |
-| A reply | Delivered. `sharness` records the result once a Client Agent reads the reply. | Held until `sharness` allows it. The Server Agent gets a blocked reply's feedback and answers once more. |
-| The sender of a blocked client message | Is not told. | Reads the feedback as the reply. |
-| Client Agents discover | What the PAP Server lists. | The norms as well. |
-| The Server Agent | Does not change. | Reads the norms, and receives and sends structured messages. |
-| While `sharness` is down | Messages are delivered and not recorded. | A client message is refused with HTTP 503. In place of a reply that cannot be checked, the Client Agent reads a fixed sentence. |
-| You add | A proxy. | A proxy, and a hook in the PAP Server. |
+For PAP, show which [client messages](sections/proxy.md#client-messages)
+and [replies](sections/proxy.md#replies) the proxy copies. For enforcement,
+review [what the hook leaves unchecked](sections/hook.md#not-checked) and
+agree on [what each agent may send](sections/norms.md), including
+[free text](../../docs/concepts/firewall.md#free-text).
 
-By default, the built-in `message` norm permits plain text. Set
-`SHARNESS_PLAIN_TEXT=false` to require structured messages. The operator
-must then supply at least one norm.
+Ask what the business requires, prefers and wants to monitor. Use the
+operator’s answers, documented policy and observed exchanges. Explain
+what will change, which messages will be copied and what the decision
+provider receives for [text rules](sections/norms.md#text-rules) and
+[type inference](../../docs/concepts/monitoring.md#observations).
+Agree on data access, retention and destinations before connecting,
+collecting or sharing data. Ask separately before any disruptive check.
 
-The proxy sends `sharness` only agent messages with exactly one of `text`
-or `data`. It forwards other messages without recording them in shadow
-mode and refuses them in full enforcement.
+Live messages are stored and can cause the agent to act. Before sending
+even a baseline message, agree on the exact request and expected outcome
+for each route. Wait for the operator’s answer.
 
-Explain what you found, what you plan to add and which live checks you
-will run. Tell the operator that `sharness` stores each message it checks and
-what the [decision provider](sections/norms.md#text-rules) will receive.
-Mention the interruption if you plan to test a shadow deployment with
-`sharness` offline.
+In shadow mode, [start the background job](sections/background-jobs.md)
+for norm synthesis and signature calibration as soon as access is approved.
+Continue independent setup steps while it runs. Offer a
+[recurring review](sections/background-jobs.md#recurring-review). On pause,
+[schedule a reminder](sections/background-jobs.md#resume-after-a-pause).
+If a prerequisite is missing, record what it blocks and how to resolve it.
+Do not offer a stand-in for the agent, model or interface.
 
-Propose shadow mode unless the operator asks for enforcement. For enforcement,
-agree on who the Client Agents are, what they can ask for, what the Server Agent
-can commit to and whether either agent can send text. See the
-[norm language](sections/norms.md). Wait for the operator’s answer. If no
-mode fits, explain what is missing and stop.
-
-- For direct MCP hosting, follow [Host a Server Agent](sections/hosting.md)
+- For direct MCP hosting under a developer override, follow [Host a Server Agent](sections/hosting.md)
   instead of steps 3 to 5, then [report](#6-report).
-- For shadow mode or a separate PAP Server, [start a PAP Server](sections/pap-server.md)
+- For PAP, [start a PAP Server](sections/pap-server.md)
   if needed and save its responses as in step 1. Continue with step 3.
+- For another interface, propose the integration and get approval before
+  building it. Continue with step 3.
 
 ### 3. Run `sharness` and connect the telemetry system
 
-Follow [Run Social Harness](sections/run-sharness.md), then
-[Show events in the operator's telemetry system](sections/telemetry.md).
+For approved plain text in shadow mode, configure the
+[decision provider](../../docs/reference/configuration.mdx#decision-provider-variables)
+separately from the Server Agent’s model provider. Enable
+[message type inference](../../docs/reference/configuration.mdx#monitoring-variables)
+at startup, even before signatures are available. Preserve
+[structured-only deployments](../../docs/reference/configuration.mdx#norm-variables).
+
+Follow [Run Social Harness](sections/run-sharness.md). Connect the dashboard
+to the [operator’s telemetry system](sections/telemetry.md). Ask before
+using a different destination. Use the terminal only if no visual interface
+is possible.
 
 ### 4. Connect
 
-Before you connect, write the undo steps. Run the agreed
+Write the undo steps before connecting.
+
+For a custom integration, copy both turns in order through a supported
+adapter. Preserve [sender](../../docs/architecture.md#agent-identity),
+[conversation](../../docs/architecture.md#conversations) and [message IDs](../../docs/reference/messages.mdx#msgid).
+Keep checks off the delivery path. Preserve authentication, streaming,
+retries and the original reply. Report capture failures. Continue with step 5.
+
+#### PAP
+
+Run the agreed
 [PAP conversation tests](sections/test-client.md#run-paps-conversation-tests)
 and save the results for step 5.
 
@@ -160,9 +159,9 @@ implement the same checks in the PAP Server.
 To return to shadow mode, remove the hook and its changes to the Server
 Agent’s instructions before switching the proxy back to `shadow`.
 
-Configure one [proxy](sections/proxy.md) in front of the PAP Server.
-Set `PROXY_MODE` to `shadow` or `full-enforcement`. You can run the
-reference proxy or adapt it to the operator’s existing reverse proxy.
+Configure one [proxy](sections/proxy.md#run-the-reference) in front of
+the PAP Server. Use the agreed mode. You can run the reference proxy or
+adapt it to the operator’s existing reverse proxy.
 [A meeting request in shadow mode](sections/calls-example.md) shows
 which messages the proxy sends to `sharness`.
 
@@ -181,12 +180,10 @@ needs the proxy to check the first message.
    a `tasks` entry: compare the two as JSON.
 2. Send the public address to the proxy, and keep the `Host` header. With a
    reverse proxy such as nginx in front, that is one upstream change. On a
-   platform, move the domain from the PAP Server to the proxy. The proxy
-   sends every other request on to the PAP Server as it is, so whatever
-   else the address serves keeps working. It passes no WebSocket and holds
-   each request body in memory: when the address serves a WebSocket or
-   takes large uploads, send the proxy only `/.well-known/poppy.json`, the
-   endpoints named in the `poppy.json` the proxy returns, with the paths
+   platform, move the domain from the PAP Server to the proxy. Check the
+   [proxy limits](sections/proxy.md#memory-and-limits). For addresses serving
+   WebSockets or large uploads, send the proxy only `/.well-known/poppy.json`,
+   the endpoints named in the `poppy.json` the proxy returns, with the paths
    under each, and, with enforcement, the paths under `/pap/skills/`.
 3. Leave the PAP Server's configured domain as it is.
 4. With enforcement, leave no way to the endpoints `poppy.json` names except
@@ -197,11 +194,17 @@ first.
 
 ### 5. Test
 
-Live checks create stored messages and can cause the Server Agent to act.
-Agree on the exchanges with the operator.
+Use the [agreed request](#2-agree-on-the-installation) on each route.
+Compare the agent’s actual reply or resulting state with the expected
+outcome. Record the [checks](sections/post-install-checklist.md) as each capability
+becomes available.
 
 For direct MCP hosting, use the [MCP checks](sections/hosting.md#verify-the-connection)
 and then [report](#6-report).
+
+For a custom integration, [report](#6-report) after the applicable checks.
+
+#### PAP
 
 Send each message with the operator's own Client Agent, or as the
 [test client](sections/test-client.md). Then see each of these yourself.
@@ -209,9 +212,8 @@ Send each message with the operator's own Client Agent, or as the
 **Messages still flow.**
 
 - The Client Agent receives a reply to a message the norm permits.
-- Compare PAP's conversation tests with the saved results. Expect only
-  the [changes for enforcement](sections/test-client.md#run-paps-conversation-tests).
-  Those changes reverse when you return to shadow mode.
+- Compare [PAP’s conversation tests](sections/test-client.md#run-paps-conversation-tests)
+  with the saved results for the previous mode.
 - `poppy.json` matches the PAP Server’s response. Only full enforcement
   can add a missing `tasks` entry.
 - A `POST` with no Session is refused. In shadow mode the response is the
@@ -229,38 +231,31 @@ Send each message with the operator's own Client Agent, or as the
 
 **With enforcement, the norms hold.**
 
-- The tasks endpoint lists the operator's skills and `norms`, and the `norms`
-  entry's URL returns the skill.
+- Check [norm discovery](sections/proxy.md#norm-discovery) and open the
+  advertised `norms` skill.
 - Send a client message that violates its norm. The Client Agent reads the
   feedback as the reply, and nothing from the Server Agent. The telemetry
   system shows the message blocked, with its feedback.
 - Send the agreed message under one of the operator’s norms. Confirm
   that the Server Agent acts on it. The Server Agent answers with a
   message the norm permits, structured where the norm says so, and the
-  telemetry system shows each message allowed. With enforcement, only the
-  hook sends `sharness` a reply, so the reply's events show that the hook is
-  in place.
-
-If a check fails during setup, fix or undo your change. For verification
-alone, report the failure.
+  telemetry system shows each message allowed. Verify the
+  [hook](sections/hook.md#replies) from the reply’s events.
 
 ### 6. Report
 
-Show the operator the exchanges you verified. Include only applicable items
-and mark skipped checks with the reason. Omit keys, passwords and Sessions.
+If a check failed during setup, fix or undo your change. For verification
+alone, report the failure. Show both turns and their results in the
+dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
-```text
-Mode:        <shadow mode | full enforcement>
-Added:       <each thing you added, and where it runs>
-Endpoint:    <the endpoint Client Agents use>
-Norms:       <the norms sharness holds messages to, and where their files are>
-Telemetry:   <where the operator sees the events>
-Credentials: <where each key and password is kept>
-Tests:       <checks passed, failed or skipped>
-Not checked: <what this mode does not record or hold to the norms>
-Test data:   <what the tests left: messages in the events, the test agent>
-To undo:     <the steps that undo the change>
-```
+Show the bar above these four lines. Keep each under 72 visible
+characters, including expanded links. Omit empty lines. Use paths relative
+to the workspace for local files. Keep other links in the checklist.
+
+- **Verified** · Stage or result the evidence supports
+- **Blocked** · What is missing and why
+- **Next** · One action
+- Two links only · `Exchange` and `Checklist`
 
 For PAP deployments, see the limits of the [proxy](sections/proxy.md)
 and [hook](sections/hook.md#not-checked).
