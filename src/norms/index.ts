@@ -62,11 +62,7 @@ const normEnvironment = Config.all({
   ),
 });
 
-/**
- * A deployment can disable the built-in `message` norm.
- *
- * @category Norm variables
- */
+/** @category Norm variables */
 type NormVariables = Config.Config.Success<typeof normEnvironment>;
 
 const SKILL_NAME = "norms";
