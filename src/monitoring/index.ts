@@ -158,6 +158,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* Metric.update(monitoringDelay, delaySeconds);
     yield* retried(store.append(alerts));
   });
+  const progress = yield* Effect.makeLatch();
   const filter = OBSERVED_EVENTS;
   let cursor: Cursor | undefined = hasSignatures ? undefined : historyEnd;
   const monitoring = Effect.gen(function* () {
@@ -171,6 +172,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
       }
       cursor = page.cursor;
     } while (page.hasMore);
+    yield* progress.open;
 
     // A failed subscription resumes after the last event fully processed.
     const events = Stream.suspend(() => store.subscribe({ filter, cursor }));
@@ -179,6 +181,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     ) {
       yield* observe(event, true);
       cursor = event.cursor;
+      yield* progress.open;
     });
     const live = Stream.runForEach(events, observeLive);
     yield* retried(live);
@@ -186,14 +189,17 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   const fiber = yield* Effect.forkScoped(monitoring);
   const drain = Effect.gen(function* () {
     for (;;) {
+      // Arm the latch before reading so progress during the query wakes us.
+      yield* progress.close;
       const page = yield* retried(store.readPage({ filter, cursor }));
       if (page.entries.length === 0) {
         return;
       }
-      yield* Effect.sleep("25 millis");
+      yield* progress.await;
     }
   });
-  return Monitoring.of({ join: Fiber.join(fiber), drain });
+  const join = Fiber.join(fiber);
+  return Monitoring.of({ join, drain: Effect.raceFirst(drain, join) });
 });
 
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {

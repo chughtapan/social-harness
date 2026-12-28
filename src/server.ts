@@ -4,19 +4,16 @@ import { FileSystem } from "@effect/platform";
 import {
   Config,
   Console,
-  Context,
   Effect,
   Fiber,
   Layer,
   Option,
   Order,
-  Scope,
   Supervisor,
 } from "effect";
 import express, { type Express } from "express";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { EventRegistry } from "./events.js";
-import type { Directory } from "./revisions.js";
 import packageJson from "../package.json" with { type: "json" };
 import { mcpApp } from "./adapters/mcp/index.js";
 import {
@@ -41,14 +38,10 @@ import {
   monitoringLayer,
 } from "./monitoring/index.js";
 import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
+import { type Files, revisionsLayer } from "./revisions.js";
 import { databaseLayer, eventStoreLayer } from "./storage.js";
 
-const NO_DIRECTORY: Directory = {
-  norms: new Map(),
-  rules: new Map(),
-  signatures: new Map(),
-  revision: "unknown",
-};
+const NO_DIRECTORY = { files: {}, revision: "unknown" };
 
 const EVENT_REGISTRY: EventRegistry = {
   ...conversationEventSchemas,
@@ -89,56 +82,42 @@ type ServerVariables = Config.Config.Success<typeof serverEnvironment>;
 export const validateConfig = Effect.fn("validateConfig")(function* (
   path: Option.Option<string>,
 ) {
-  const directory = yield* Option.match(path, {
-    onNone: () =>
-      Effect.gen(function* () {
-        const config = yield* serverConfig;
-        return yield* config.directory;
-      }),
-    onSome: (path) => readDirectory(resolve(path)),
-  });
-  const { norms, firewall } = yield* directoryConfig(directory);
+  const directory = Option.isSome(path)
+    ? readDirectory(resolve(path.value))
+    : (yield* serverConfig).directory;
+  const { files } = yield* directory;
+  const { norms, firewall, signatureNames } = yield* directoryConfig(files);
   return {
     norms: norms.map((norm) => norm.name),
     rules: [...firewall.rules.keys()],
-    signatures: [...directory.signatures.keys()],
+    signatures: [...signatureNames],
   };
 });
 
 /** Runs until the process stops. */
 export const serve = Effect.fn("serve")(function* () {
   const config = yield* serverConfig;
-  const management = yield* managementConfig;
   const storage = eventStoreLayer(EVENT_REGISTRY).pipe(
     Layer.provideMerge(databaseLayer),
   );
   const running = Effect.gen(function* () {
-    // Each revision owns its service scope. Only storage survives a switch.
-    const context = Context.omit(Scope.Scope)(
-      yield* Effect.context<Layer.Layer.Success<typeof storage>>(),
-    );
-    const mcp = config.adapters.includes("mcp")
-      ? yield* mcpApp(config.host, config.port)
-      : undefined;
-    const replayCache = new MemoryReplayCache();
-    const prepare = (directory: Directory) =>
-      prepareGeneration(directory, {
-        adapters: config.adapters,
-        replayCache,
-        mcp,
-      }).pipe(Effect.map((build) => Effect.provide(build, context)));
+    const management = yield* managementConfig;
+    const adapters = yield* connectAdapters(config);
+    const start = (validated: DirectoryConfig) =>
+      startHarness(validated, adapters);
     if (!management) {
       const directory = yield* config.directory;
-      const build = yield* prepare(directory);
-      const generation = yield* build;
-      yield* listen(config, generation.app, directory.revision);
-      return yield* generation.join;
+      const validated = yield* directoryConfig(directory.files);
+      const harness = yield* start(validated);
+      yield* listen(config, harness.app, directory.revision);
+      return yield* harness.join;
     }
     const managed = yield* managedHarness(
-      management,
+      management.key,
       config.directory,
-      prepare,
-    );
+      directoryConfig,
+      start,
+    ).pipe(Effect.provide(revisionsLayer));
     yield* bind(managed.management, "127.0.0.1", management.port);
     yield* listen(config, managed.traffic, managed.revision);
     return yield* managed.join;
@@ -146,32 +125,31 @@ export const serve = Effect.fn("serve")(function* () {
   return yield* Effect.provide(Effect.scoped(running), storage);
 });
 
-const prepareGeneration = Effect.fn("prepareGeneration")(function* (
-  directory: Directory,
-  connections: Connections,
+type DirectoryConfig = Effect.Effect.Success<
+  ReturnType<typeof directoryConfig>
+>;
+
+const startHarness = Effect.fn("startHarness")(function* (
+  { norms, firewall, monitoring }: DirectoryConfig,
+  adapters: Adapters,
 ) {
-  const { norms, firewall, monitoring } = yield* directoryConfig(directory);
   const services = Layer.mergeAll(
     conversationsLayer(norms),
     monitoringLayer(norms, monitoring),
   ).pipe(Layer.provide(firewallLayer(norms, firewall)));
-  const create = Effect.gen(function* () {
-    const operations = yield* Supervisor.track;
-    const app = yield* createAdapters(connections, normsSkill(norms)).pipe(
-      Effect.supervised(operations),
-    );
-    const { join, drain } = yield* Monitoring;
-    // A disconnected client may still have a write running in its adapter.
-    const finish = Effect.gen(function* () {
-      yield* Fiber.awaitAll(yield* operations.value);
-      yield* drain;
-    });
-    return { app, join, drain: finish };
+  const context = yield* Layer.build(services);
+  const operations = yield* Supervisor.track;
+  const app = yield* adapters(normsSkill(norms)).pipe(
+    Effect.provide(context),
+    Effect.supervised(operations),
+  );
+  const monitoringService = yield* Effect.provide(Monitoring, context);
+  // A disconnected client may still have a write running in its adapter.
+  const drain = Effect.gen(function* () {
+    yield* Fiber.awaitAll(yield* operations.value);
+    yield* monitoringService.drain;
   });
-  return Effect.gen(function* () {
-    const context = yield* Layer.build(services);
-    return yield* Effect.provide(create, context);
-  });
+  return { app, join: monitoringService.join, drain };
 });
 
 /** Reports missing or invalid server settings and unreadable configuration files. */
@@ -198,9 +176,21 @@ const serverConfig = Effect.gen(function* () {
 
 type ServerConfig = Effect.Effect.Success<typeof serverConfig>;
 
-const directoryConfig = Effect.fn("directoryConfig")(function* (
-  directory: Directory,
-) {
+const directoryConfig = Effect.fn("directoryConfig")(function* (files: Files) {
+  const directory = {
+    norms: new Map<string, string>(),
+    rules: new Map<string, string>(),
+    signatures: new Map<string, string>(),
+  };
+  for (const [path, text] of Object.entries(files).sort(([a], [b]) =>
+    Order.string(a, b),
+  )) {
+    const slash = path.indexOf("/");
+    const folder = path.slice(0, slash);
+    if (folder === "norms" || folder === "rules" || folder === "signatures") {
+      directory[folder].set(path.slice(slash + 1, path.lastIndexOf(".")), text);
+    }
+  }
   const norms = yield* serverNorms(directory.norms);
   const decisions = yield* decisionConfig;
   const signatureNames = new Set(directory.signatures.keys());
@@ -214,7 +204,7 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
     directory.signatures,
     decisions,
   );
-  return { norms, firewall, monitoring };
+  return { norms, firewall, monitoring, signatureNames };
 });
 
 const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
@@ -226,29 +216,27 @@ const readDirectory = Effect.fn("readDirectory")(function* (directory: string) {
       `${directory} has no REVISION file, so its revision is unknown`,
     );
   }
-  const contents: Directory = {
-    norms: yield* readFiles(directory, "norms", ".lisp"),
-    rules: yield* readFiles(directory, "rules", ".json"),
-    signatures: yield* readFiles(directory, "signatures", ".json"),
-    revision: revision === "" ? NO_DIRECTORY.revision : revision,
+  const files = {
+    ...(yield* readFiles(directory, "norms", ".lisp")),
+    ...(yield* readFiles(directory, "rules", ".json")),
+    ...(yield* readFiles(directory, "signatures", ".json")),
   };
-  return contents;
+  return { files, revision: revision || NO_DIRECTORY.revision };
 });
 
 function readFiles(directory: string, name: string, extension: string) {
   const folder = join(directory, name);
   return Effect.gen(function* () {
     const filesystem = yield* FileSystem.FileSystem;
-    const texts = new Map<string, string>();
+    const texts: Record<string, string> = {};
     if (!(yield* filesystem.exists(folder))) {
       return texts;
     }
     const files = yield* filesystem.readDirectory(folder);
     const named = files.filter((file) => file.endsWith(extension));
-    named.sort(Order.string);
     for (const file of named) {
       const text = yield* filesystem.readFileString(join(folder, file));
-      texts.set(basename(file, extension), text);
+      texts[name + "/" + file] = text;
     }
     return texts;
   }).pipe(
@@ -259,28 +247,30 @@ function readFiles(directory: string, name: string, extension: string) {
   );
 }
 
-interface Connections {
-  readonly adapters: ServerConfig["adapters"];
-  readonly replayCache: MemoryReplayCache;
-  readonly mcp?: Effect.Effect.Success<ReturnType<typeof mcpApp>>;
-}
+type Adapters = Effect.Effect.Success<ReturnType<typeof connectAdapters>>;
 
-// Mount PAP first so MCP’s host and body checks apply only to MCP requests.
-const createAdapters = Effect.fn("createAdapters")(function* (
-  { adapters, mcp, replayCache }: Connections,
-  skill: NormsSkill,
-) {
-  const app = express();
-  if (adapters.includes("pap")) {
-    yield* mountServerEndpoint(app, skill);
-  }
-  if (adapters.includes("pap-client-agents")) {
-    yield* mountClientAgents(app, skill, replayCache);
-  }
-  if (mcp) {
-    app.use(yield* mcp(skill));
-  }
-  return app;
+const connectAdapters = Effect.fn("connectAdapters")(function* ({
+  host,
+  port,
+  adapters,
+}: ServerConfig) {
+  const mcp = adapters.includes("mcp") ? yield* mcpApp(host, port) : undefined;
+  const replayCache = new MemoryReplayCache();
+
+  // Mount PAP first so MCP’s host and body checks apply only to MCP requests.
+  return Effect.fn("createAdapters")(function* (skill: NormsSkill) {
+    const app = express();
+    if (adapters.includes("pap")) {
+      yield* mountServerEndpoint(app, skill);
+    }
+    if (adapters.includes("pap-client-agents")) {
+      yield* mountClientAgents(app, skill, replayCache);
+    }
+    if (mcp) {
+      app.use(yield* mcp(skill));
+    }
+    return app;
+  });
 });
 
 const listen = Effect.fn("listen")(function* (
@@ -295,28 +285,26 @@ const listen = Effect.fn("listen")(function* (
   );
 });
 
+type Listener = ReturnType<Express["listen"]>;
+
 const bind = Effect.fn("bind")(function* (
   app: Pick<Express, "listen">,
   host: string,
   port: number,
 ) {
-  const server = yield* Effect.async<ReturnType<Express["listen"]>, string>(
-    (resume) => {
-      const listener = app.listen(port, host, (error) => {
-        if (error === undefined) {
-          resume(Effect.succeed(listener));
-          return;
-        }
-        const failure = Effect.fail(
-          `The server could not listen on ${host}:${port}. Stop the process that uses the port or choose a different listener port.`,
-        );
-        resume(failure);
-      });
-    },
-  );
-  yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
-      server.close();
-    }),
+  const listening = Effect.async<Listener, string>((resume) => {
+    const server = app.listen(port, host, (error) => {
+      if (error === undefined) {
+        resume(Effect.succeed(server));
+        return;
+      }
+      const failure = Effect.fail(
+        `The server could not listen on ${host}:${port}. Stop the process that uses the port or choose a different listener port.`,
+      );
+      resume(failure);
+    });
+  });
+  yield* Effect.acquireRelease(listening, (server) =>
+    Effect.sync(() => server.close()),
   );
 });

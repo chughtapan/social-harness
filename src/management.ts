@@ -1,270 +1,238 @@
-/** @file Serves configuration history and switches the running harness between revisions. */
+/** @file Publishes validated revisions and switches agent traffic between them. */
 import {
   Cause,
   Config,
   type ConfigError,
-  Deferred,
   Effect,
-  ExecutionStrategy,
   Exit,
+  Fiber,
+  FiberHandle,
+  FiberSet,
   Option,
   Redacted,
-  Runtime,
   Scope,
 } from "effect";
-import express, { type Express } from "express";
+import express, { type Express, type RequestHandler } from "express";
 import { timingSafeEqual } from "node:crypto";
 import {
-  contents,
   decodeUpdate,
-  type Directory,
-  revisions,
+  type Files,
+  type Revision,
+  Revisions,
+  type Update,
 } from "./revisions.js";
 
-/** Management is opt-in and listens only on loopback. */
+const MANAGEMENT_PORT = Config.port("SHARNESS_MANAGEMENT_PORT");
+
+const managementEnvironment = Config.all({
+  /** Listen on 127.0.0.1 at this port. Omit it to load the directory from disk at every startup. */
+  SHARNESS_MANAGEMENT_PORT: MANAGEMENT_PORT,
+  /** Required bearer key for all management requests when the port is set. */
+  SHARNESS_MANAGEMENT_KEY: Config.redacted(
+    Config.nonEmptyString("SHARNESS_MANAGEMENT_KEY"),
+  ),
+});
+
+/**
+ * On first use the server saves the startup directory. Subsequent starts load
+ * the last published revision from PostgreSQL.
+ *
+ * @category Server variables
+ */
+type ManagementVariables = Config.Config.Success<typeof managementEnvironment>;
+
+/** Ignore management credentials unless the listener is enabled. */
 export const managementConfig = Effect.gen(function* () {
-  const port = yield* Config.option(Config.port("SHARNESS_MANAGEMENT_PORT"));
-  if (Option.isNone(port)) {
+  if (Option.isNone(yield* Config.option(MANAGEMENT_PORT))) {
     return undefined;
   }
-  const key = yield* Config.redacted(
-    Config.nonEmptyString("SHARNESS_MANAGEMENT_KEY"),
-  );
-  const statusKey = yield* Config.option(
-    Config.redacted(Config.nonEmptyString("SHARNESS_STATUS_KEY")),
-  );
-  return { port: port.value, key, statusKey: Option.getOrUndefined(statusKey) };
+  const variables: ManagementVariables = yield* managementEnvironment;
+  return {
+    port: variables.SHARNESS_MANAGEMENT_PORT,
+    key: variables.SHARNESS_MANAGEMENT_KEY,
+  };
 }).pipe(Effect.withSpan("managementConfig"));
 
-type ManagementConfig = NonNullable<
-  Effect.Effect.Success<typeof managementConfig>
->;
-
-interface Generation {
-  readonly app: Express;
-  readonly drain: Effect.Effect<void>;
-  readonly join: Effect.Effect<void>;
-}
-
-type StartupError = string | ConfigError.ConfigError;
-type Build = Effect.Effect<Generation, StartupError, Scope.Scope>;
-type Prepare = (directory: Directory) => Effect.Effect<Build, StartupError>;
-
-/** The running process owns both listeners. Only the agent routes change on reload. */
-export const managedHarness = Effect.fn("managedHarness")(function* <R>(
-  config: ManagementConfig,
-  bootstrap: Effect.Effect<Directory, string, R>,
-  prepare: Prepare,
+/** Validate before pausing requests. Keep the old harness alive until publication succeeds. */
+export const managedHarness = Effect.fn("managedHarness")(function* <A, R, B>(
+  key: Redacted.Redacted,
+  bootstrap: Effect.Effect<{ files: Files; revision: string }, string, B>,
+  validate: (files: Files) => Effect.Effect<A, StartupError>,
+  start: (config: A) => Effect.Effect<Harness, StartupError, R | Scope.Scope>,
 ) {
-  const store = yield* revisions();
-  const root = yield* Effect.scope;
-  const run = Runtime.runPromise(yield* Effect.runtime());
-  const failure = yield* Deferred.make<never>();
+  const store = yield* Revisions;
   const saved = yield* store.current;
-  const initial = saved
-    ? contents(saved.files, saved.revision)
-    : yield* bootstrap;
-  let active = yield* start(root, yield* prepare(initial));
-  const first = saved ?? (yield* store.seed(initial));
+  const initial = saved ?? (yield* bootstrap);
+  const config = yield* validate(initial.files);
+  // Close the serving revision after the listeners and their requests.
+  let scope = yield* Scope.make();
+  yield* Effect.addFinalizer((exit) => Scope.close(scope, exit));
+  let active = yield* Scope.extend(start(config), scope);
+  const first =
+    saved ?? (yield* store.publish(null, initial.files, initial.revision));
   if (!first) {
     return yield* Effect.fail(
       "Another process initialized the configuration. Restart sharness.",
     );
   }
   let serving = first.revision;
-  let reloadFailure: string | null = null;
-  const watch = (generation: typeof active) =>
-    supervise(generation, failure, () => active === generation);
-  yield* watch(active);
+  const monitor = yield* FiberHandle.make<unknown, never>();
+  yield* FiberHandle.run(monitor, active.join);
 
-  const { traffic, exclusive } = yield* trafficRouter(() => active.app);
-  const management = managementApp(config);
-  const publication = yield* Effect.makeSemaphore(1);
-  const update = Effect.fn("publishRevision")(function* (body: unknown) {
+  const { traffic, exclusive, drain } = yield* trafficRouter(() => active.app);
+  const publish = Effect.fn("publishRevision")(function* (body: unknown) {
     const change = yield* decodeUpdate(body).pipe(
       Effect.mapError(() => "Invalid parent, files or note."),
     );
     if (change.parent !== serving) {
-      return { status: 409, body: { error: "Stale parent." } };
+      return undefined;
     }
-    const build = yield* prepare(contents(change.files, change.parent));
-    const activate = Effect.gen(function* () {
-      yield* active.drain;
-      const next = yield* start(root, build);
-      const commit = Effect.gen(function* () {
-        const row = yield* store.publish(
-          change.parent,
-          change.files,
-          change.note,
-        );
-        if (!row) {
-          return { status: 409, body: { error: "Stale parent." } };
-        }
-        const previous = active;
-        active = next;
-        serving = row.revision;
-        reloadFailure = null;
-        yield* watch(next);
-        yield* close(previous.scope);
-        return { status: 200, body: row };
-      });
-      const ready = Effect.gen(function* () {
-        yield* next.drain;
-        return yield* Effect.uninterruptible(commit);
-      });
-      return yield* ready.pipe(
-        Effect.ensuring(
-          Effect.suspend(() =>
-            active === next ? Effect.void : close(next.scope),
-          ),
-        ),
-      );
-    });
-    return yield* exclusive(activate).pipe(
-      Effect.timeoutFail({
-        duration: "60 seconds",
-        onTimeout: () => "Reload timed out.",
-      }),
-    );
+    const validated = yield* validate(change.files);
+    return yield* exclusive(Effect.scoped(activate(validated, change)));
   });
 
-  const status = Effect.map(store.published, (published) => ({
-    published,
-    serving,
-    reloadFailure,
-  }));
-  mountReads(
-    management,
-    new Map<string, Effect.Effect<unknown, string>>([
-      ["/revision", store.current],
-      ["/revisions", store.history],
-      ["/status", status],
-    ]),
-  );
-  management.put(
-    "/revision",
-    express.json({ limit: "4mb" }),
-    (request, response) => {
-      const publishing = update(request.body).pipe(
-        Effect.catchAllCause((cause) =>
-          Effect.sync(() => {
-            const error = Option.getOrUndefined(Cause.failureOption(cause));
-            reloadFailure =
-              typeof error === "string"
-                ? error
-                : "Could not activate this revision.";
-            return { status: 422, body: { error: reloadFailure } };
-          }),
-        ),
-        publication.withPermits(1),
+  function activate(validated: A, { parent, files, note }: Update) {
+    return Effect.gen(function* () {
+      const candidate = yield* Effect.acquireRelease(
+        Scope.make(),
+        (child, exit) =>
+          child === scope ? Effect.void : Scope.close(child, exit),
       );
-      return run(
-        Effect.map(publishing, (result) =>
-          response.status(result.status).json(result.body),
-        ),
-      );
-    },
-  );
+      const ready = Effect.gen(function* () {
+        yield* drain;
+        yield* active.drain;
+        const next = yield* Scope.extend(start(validated), candidate);
+        yield* next.drain;
+        return next;
+      });
+      const next = yield* Effect.timeoutFail(ready, {
+        duration: "60 seconds",
+        onTimeout: () => "Reload timed out.",
+      });
+      // After the insert, finish the handoff before admitting requests.
+      const commit = Effect.gen(function* () {
+        const row = yield* store.publish(parent, files, note);
+        if (!row) {
+          return undefined;
+        }
+        const previous = scope;
+        scope = candidate;
+        active = next;
+        serving = row.revision;
+        yield* FiberHandle.run(monitor, next.join);
+        yield* Scope.close(previous, Exit.void);
+        return row;
+      });
+      return yield* Effect.uninterruptible(commit);
+    });
+  }
+
+  const management = yield* managementApp(key, () => serving, publish);
   return {
     traffic,
     management,
     revision: serving,
-    join: Deferred.await(failure),
+    join: FiberHandle.join(monitor),
   };
 });
 
-const close = (scope: Scope.CloseableScope) => Scope.close(scope, Exit.void);
+interface Harness {
+  readonly app: Express;
+  readonly drain: Effect.Effect<void>;
+  readonly join: Effect.Effect<void>;
+}
 
-function managementApp({ key, statusKey }: ManagementConfig) {
+type StartupError = string | ConfigError.ConfigError;
+
+const managementApp = Effect.fn("managementApp")(function* <R>(
+  key: Redacted.Redacted,
+  serving: () => string,
+  publish: (
+    body: unknown,
+  ) => Effect.Effect<Revision | undefined, StartupError, R>,
+) {
+  const store = yield* Revisions;
+  const run = yield* FiberSet.makeRuntimePromise<R>();
   const app = express();
   const expected = Buffer.from("Bearer " + Redacted.value(key));
-  const reader = statusKey
-    ? Buffer.from("Bearer " + Redacted.value(statusKey))
-    : undefined;
   app.use((request, response, next) => {
     response.set("Cache-Control", "no-store");
     const auth = Buffer.from(request.headers.authorization ?? "");
-    const matches = (value: Buffer) =>
-      auth.length === value.length && timingSafeEqual(auth, value);
-    const readOnly = request.method === "GET" && request.path === "/status";
-    if (!matches(expected) && !(readOnly && reader && matches(reader))) {
+    if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) {
       response.sendStatus(401);
       return;
     }
     next();
   });
-  return app;
-}
 
-// A publication takes all permits. Requests already using the old generation finish first.
+  let reloadFailure: string | null = null;
+  const status = Effect.map(store.published, (published) => ({
+    published,
+    serving: serving(),
+    reloadFailure,
+  }));
+  function read(query: Effect.Effect<unknown, string>): RequestHandler {
+    return (...[, response]) =>
+      run(Effect.map(query, (value) => response.json(value)));
+  }
+  app.get("/revision", read(store.current));
+  app.get("/revisions", read(store.history));
+  app.get("/status", read(status));
+
+  const publication = yield* Effect.makeSemaphore(1);
+  app.put("/revision", express.json({ limit: "4mb" }), (request, response) => {
+    const result = publish(request.body).pipe(
+      Effect.matchCause({
+        onFailure: (cause) => {
+          const error = Option.getOrUndefined(Cause.failureOption(cause));
+          reloadFailure =
+            typeof error === "string"
+              ? error
+              : "Could not activate this revision.";
+          return response.status(422).json({ error: reloadFailure });
+        },
+        onSuccess: (revision) => {
+          if (!revision) {
+            return response.status(409).json({ error: "Stale parent." });
+          }
+          reloadFailure = null;
+          return response.json(revision);
+        },
+      }),
+      publication.withPermits(1),
+    );
+    return run(result);
+  });
+  return app;
+});
+
+// Requests share the lock only while registering. Publication holds it through the switch.
 const trafficRouter = Effect.fn("trafficRouter")(function* (
   current: () => Express,
 ) {
   const traffic = express();
-  const permits = Number.MAX_SAFE_INTEGER;
-  const requests = yield* Effect.makeSemaphore(permits);
-  const admission = yield* Effect.makeLatch(true);
-  const run = Runtime.runPromise(yield* Effect.runtime());
+  const requests = yield* FiberSet.make<unknown, never>();
+  const admission = yield* Effect.makeSemaphore(1);
+  const exclusive = admission.withPermits(1);
+  const run = yield* FiberSet.makeRuntimePromise();
   traffic.use((request, response, next) => {
-    const dispatch = Effect.gen(function* () {
+    const dispatch = Effect.async<undefined>((resume) => {
+      function finished() {
+        resume(Effect.succeed(undefined));
+      }
       if (response.destroyed) {
+        finished();
         return;
       }
-      const finished = yield* Deferred.make<undefined>();
-      response.once("close", onClose(finished));
+      response.once("close", finished);
       current()(request, response, next);
-      yield* Deferred.await(finished);
     });
-    return run(admission.whenOpen(requests.withPermits(1)(dispatch)));
+    return run(
+      Effect.gen(function* () {
+        const fiber = yield* exclusive(FiberSet.run(requests, dispatch));
+        yield* Fiber.join(fiber);
+      }),
+    );
   });
-  function exclusive<A, E>(activate: Effect.Effect<A, E>) {
-    return Effect.gen(function* () {
-      yield* admission.close;
-      return yield* requests.withPermits(permits)(activate);
-    }).pipe(Effect.ensuring(admission.open));
-  }
-  return { traffic, exclusive };
+  return { traffic, exclusive, drain: FiberSet.awaitEmpty(requests) };
 });
-function start(root: Scope.Scope, build: Build) {
-  return Effect.gen(function* () {
-    const scope = yield* Scope.fork(root, ExecutionStrategy.sequential);
-    const generation = yield* Scope.extend(build, scope).pipe(
-      Effect.onError(() => close(scope)),
-    );
-    return { ...generation, scope };
-  });
-}
-
-function supervise(
-  generation: Generation & { scope: Scope.CloseableScope },
-  failure: Deferred.Deferred<never>,
-  current: () => boolean,
-) {
-  return generation.join.pipe(
-    Effect.onError((cause) =>
-      Effect.when(Deferred.failCause(failure, cause), current),
-    ),
-    Effect.forkIn(generation.scope),
-  );
-}
-
-function onClose(finished: Deferred.Deferred<undefined>) {
-  return () => {
-    Deferred.unsafeDone(finished, Effect.succeed(undefined));
-  };
-}
-
-function mountReads(
-  management: Express,
-  read: Map<string, Effect.Effect<unknown, string>>,
-) {
-  management.get([...read.keys()], (request, response) => {
-    const query = read.get(request.path);
-    if (!query) {
-      return response.sendStatus(404);
-    }
-    return Effect.runPromise(
-      Effect.map(query, (value) => response.json(value)),
-    );
-  });
-}

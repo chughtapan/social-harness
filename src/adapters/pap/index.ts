@@ -189,7 +189,7 @@ const RESPONSE_STATUS = {
 export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   app: Express,
   skill: NormsSkill,
-  replayCache?: MemoryReplayCache,
+  replayCache: MemoryReplayCache,
 ) {
   const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
   const endpoints = yield* clientAgentEndpoints({

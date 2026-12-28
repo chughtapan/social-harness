@@ -154,36 +154,39 @@ const CONVERSATION_ERRORS = {
   unavailable: "Service temporarily unavailable. Try again.",
 };
 
-/**
- * The application that serves MCP at `/mcp` behind the configured verifier,
- * and serves issuer metadata when available.
- */
+/** Keep the issuer and local token expiry fixed across directory changes. */
 export const mcpApp = Effect.fn("mcpApp")(function* (
   host: string,
   port: number,
 ) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
-  const { issuer, resource, bearerAuth, metadataRouter } =
-    yield* mcpAuthentication(authentication, host, port, subject);
-  return (skill: NormsSkill) =>
-    Effect.gen(function* () {
-      const handler = yield* mcpHandler({ issuer, subject }, skill);
+  const auth = yield* mcpAuthentication(authentication, host, port, subject);
+  return (skill: NormsSkill) => createApp(host, subject, auth, skill);
+});
 
-      const app = createMcpExpressApp({
-        host,
-        allowedHosts: [resource.hostname],
-        allowedOrigins: [resource.hostname],
-      });
-      if (metadataRouter !== undefined) {
-        app.use(metadataRouter);
-      }
-      const authenticate = requireBearerAuth(bearerAuth);
-      const answer = toNodeHandler(handler);
-      app.all("/mcp", authenticate, (request, response) =>
-        answer(request, response, request.body),
-      );
-      return app;
-    });
+const createApp = Effect.fnUntraced(function* (
+  host: string,
+  subject: string,
+  auth: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
+  skill: NormsSkill,
+) {
+  const { issuer, resource, bearerAuth, metadataRouter } = auth;
+  const handler = yield* mcpHandler({ issuer, subject }, skill);
+
+  const app = createMcpExpressApp({
+    host,
+    allowedHosts: [resource.hostname],
+    allowedOrigins: [resource.hostname],
+  });
+  if (metadataRouter !== undefined) {
+    app.use(metadataRouter);
+  }
+  const authenticate = requireBearerAuth(bearerAuth);
+  const answer = toNodeHandler(handler);
+  app.all("/mcp", authenticate, (request, response) =>
+    answer(request, response, request.body),
+  );
+  return app;
 });
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */

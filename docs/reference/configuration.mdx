@@ -4,6 +4,20 @@ title: Configuration
 
 ## Server variables
 
+### ManagementVariables
+
+On first use the server saves the startup directory. Subsequent starts load
+the last published revision from PostgreSQL.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-sharness_management_port"></a> `SHARNESS_MANAGEMENT_PORT` | `number` | Listen on 127.0.0.1 at this port. Omit it to load the directory from disk at every startup. |
+| <a id="property-sharness_management_key"></a> `SHARNESS_MANAGEMENT_KEY` | `Redacted`&lt;`string`&gt; | Required bearer key for all management requests when the port is set. |
+
+***
+
 ### ServerVariables
 
 `sharness` requires a host, port, adapter list and PostgreSQL connection URL.
