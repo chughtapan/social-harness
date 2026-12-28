@@ -1,8 +1,8 @@
 # A meeting request in shadow mode
 
 The Client Agent asks to meet about a thesis outline. The Server Agent
-offers two times. The PAP server delivers both messages as usual and
-sends Social Harness a copy of each in the background.
+offers two times. Both messages are delivered as usual, and the proxy sends
+`sharness` a copy of each with `POST /pap/messages`.
 
 ## Copy of the meeting request
 

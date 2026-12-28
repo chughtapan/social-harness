@@ -6,14 +6,14 @@ title: Configuration
 
 ### ServerVariables
 
-The server reads these settings before it starts any adapters.
+`sharness` requires a host, port, adapter list and PostgreSQL connection URL.
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-sharness_host"></a> `SHARNESS_HOST` | `string` | The address to listen on. |
-| <a id="property-sharness_port"></a> `SHARNESS_PORT` | `number` | The port to listen on. |
+| <a id="property-sharness_port"></a> `SHARNESS_PORT` | `number` | The port to listen on, from 1 to 65535. |
 | <a id="property-sharness_adapters"></a> `SHARNESS_ADAPTERS` | (`"mcp"` \| `"pap"` \| `"pap-client-agents"`)[] | List adapters separated by commas. Each reads its own variables. `pap-client-agents` requires `mcp`. |
 | <a id="property-sharness_directory"></a> `SHARNESS_DIRECTORY` | `undefined` \| `string` | Optional. The server reads `.lisp` files from `norms` and `.json` files from `rules` and `signatures` in this directory. |
 
@@ -21,31 +21,25 @@ The server reads these settings before it starts any adapters.
 
 ### DatabaseVariables
 
-The server stores events in PostgreSQL.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_database_url"></a> `SHARNESS_DATABASE_URL` | `Redacted`&lt;`string`&gt; | A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). |
+| <a id="property-sharness_database_url"></a> `SHARNESS_DATABASE_URL` | `Redacted`&lt;`string`&gt; | Required PostgreSQL connection URL (`postgres://user:password@host:5432/database`). |
 
 ## Norm variables
 
 ### NormVariables
 
-A deployment can disable the built-in `message` norm.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_plain_text"></a> `SHARNESS_PLAIN_TEXT` | `boolean` | Enables the built-in `message` norm by default. |
+| <a id="property-sharness_plain_text"></a> `SHARNESS_PLAIN_TEXT` | `boolean` | Enables the built-in `message` norm by default. If you set this to false, supply at least one norm. |
 
 ## Monitoring variables
 
 ### MonitoringVariables
-
-A deployment can enable type inference for plain text.
 
 #### Properties
 
@@ -57,7 +51,8 @@ A deployment can enable type inference for plain text.
 
 ### McpVariables
 
-Configure the Server Agent's subject and one authentication method.
+The `mcp` adapter requires the Server Agent’s subject and either local
+tokens or OAuth settings.
 
 #### Properties
 
@@ -98,42 +93,40 @@ claims `sub`, `client_id` and `agent_id`.
 
 ### PapClientAgentsVariables
 
-The `pap-client-agents` adapter serves PAP endpoints for Client Agents
-while the Server Agent uses MCP.
+The `pap-client-agents` adapter requires a public URL and a company
+identifier.
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_pap_client_agents_url"></a> `SHARNESS_PAP_CLIENT_AGENTS_URL` | `URL` | The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. |
-| <a id="property-sharness_pap_client_agents_identifier"></a> `SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER` | `string` | The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. |
+| <a id="property-sharness_pap_client_agents_url"></a> `SHARNESS_PAP_CLIENT_AGENTS_URL` | `URL` | The public HTTPS base URL. Client Agents start conversations at `{url}/conversations`. |
+| <a id="property-sharness_pap_client_agents_identifier"></a> `SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER` | `string` | Use the company’s OAuth issuer or `https://` followed by its domain as the Session JWT audience. |
 | <a id="property-sharness_pap_client_agents_allow_local_agents"></a> `SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS` | `boolean` | Default false. For local runs, resolves `.test` agent hostnames to `127.0.0.1` over HTTPS. |
 
 ***
 
 ### PapVariables
 
-The `pap` adapter serves `POST /pap/messages` for an existing PAP server.
-
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | The key the PAP server presents as a bearer token. |
+| <a id="property-sharness_pap_api_key"></a> `SHARNESS_PAP_API_KEY` | `Redacted`&lt;`string`&gt; | For an existing PAP Server, use the `pap` adapter and supply this bearer token. |
 
 ## Decision provider variables
 
 ### DecisionProviderVariables
 
-Without a provider, the default firewall blocks messages that include
-a described string, list or record field.
+Without a provider, the firewall blocks messages that include a string,
+list or record field with a description.
 
 #### Properties
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-sharness_decision_provider_model"></a> `SHARNESS_DECISION_PROVIDER_MODEL` | `string` | Set the model to enable Jev. Omit it to ignore the other provider settings. |
-| <a id="property-sharness_decision_provider_key"></a> `SHARNESS_DECISION_PROVIDER_KEY` | `Redacted`&lt;`string`&gt; | The provider's API key. |
+| <a id="property-sharness_decision_provider_key"></a> `SHARNESS_DECISION_PROVIDER_KEY` | `Redacted`&lt;`string`&gt; | Required when you set `SHARNESS_DECISION_PROVIDER_MODEL`. |
 | <a id="property-sharness_decision_provider_minimum_probability"></a> `SHARNESS_DECISION_PROVIDER_MINIMUM_PROBABILITY` | `number` | Choose a threshold from 0.5 to 1. The firewall blocks the message if the probability of any chosen option falls below it. The default is 0.8. |
 | <a id="property-sharness_decision_provider_timeout_milliseconds"></a> `SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS` | `number` | The timeout covers one batch of questions, including retries. Time spent waiting for a firewall concurrency slot does not count. Set a positive integer in milliseconds. The default is 15000. |
 | <a id="property-sharness_decision_provider_maximum_concurrent_checks"></a> `SHARNESS_DECISION_PROVIDER_MAXIMUM_CONCURRENT_CHECKS` | `number` | Limit concurrent field checks across messages to an integer from 1 to 32. The default is 8. |

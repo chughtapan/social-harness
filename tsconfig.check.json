@@ -24,6 +24,7 @@
     "*.ts",
     "src/**/*.ts",
     "scripts/**/*.ts",
+    "skills/**/*.ts",
     "tests/**/*.ts"
   ],
   "exclude": [

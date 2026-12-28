@@ -29,7 +29,6 @@ import {
   Cursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
-  START_CURSOR,
 } from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -216,7 +215,7 @@ function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
       const checking = checkSubscription(
         principal,
         cursor,
-        maxEvents ?? PAGE_SIZE,
+        maxEvents,
         conversationId,
       );
       return run(checking, { signal });
@@ -244,7 +243,7 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
 function checkSubscription(
   principal: string | null,
   cursor: string | null,
-  maxEvents: number,
+  maxEvents?: number,
   conversationId?: ConversationId,
 ) {
   return Effect.gen(function* () {
@@ -255,11 +254,15 @@ function checkSubscription(
       return { events: [], cursor: lastCursor, hasMore: false };
     }
     const startCursor = yield* Schema.decode(Cursor)(cursor);
-    return yield* readEventResult(
-      subscriber,
-      { conversationId, cursor: startCursor },
-      maxEvents,
-    );
+    const input = { conversationId, cursor: startCursor };
+    const page = yield* readEventResult(subscriber, input);
+    // A subscriber may ask for fewer events than a page holds.
+    const events = page.events.slice(0, maxEvents);
+    if (events.length === page.events.length) {
+      return page;
+    }
+    const lastCursor = events.at(-1)?.eventId ?? startCursor;
+    return { events, cursor: lastCursor, hasMore: true };
   });
 }
 
@@ -267,23 +270,17 @@ function checkSubscription(
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   reader: Participant,
   input: ReadInput,
-  maxEvents: number,
 ) {
   const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);
-  // A subscriber may ask for fewer events than a page holds.
-  const kept = page.entries.slice(0, maxEvents);
-  const cut = kept.length < page.entries.length;
-  const events = kept.map(({ cursor: eventId, ...data }) => {
+  const events = page.entries.map(({ cursor: eventId, ...data }) => {
     const timestamp = new Date(data.timestamp).toISOString();
     return { eventId, timestamp, data };
   });
   return {
     events,
-    cursor: cut
-      ? (kept.at(-1)?.cursor ?? input.cursor ?? START_CURSOR)
-      : page.cursor,
-    hasMore: cut || page.hasMore,
+    cursor: page.cursor,
+    hasMore: page.hasMore,
   } satisfies EventResult<ConversationEvent>;
 });
 
@@ -296,7 +293,7 @@ function registerTools(context: ToolContext) {
     sendMessage(caller, input),
   );
   registerTool(context, "read_events", READ_EVENTS, (input) =>
-    readEventResult(caller, input, PAGE_SIZE),
+    readEventResult(caller, input),
   );
   registerTool(
     context,

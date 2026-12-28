@@ -141,6 +141,11 @@ class ClientMessageLimit
 class AlertRule extends Schema.Class<AlertRule>("AlertRule")({
   /** The signature file's name without `.json`. */
   signature: Schema.NonEmptyTrimmedString,
+  /**
+   * If the signature uses a rolling window, set `blockHours` above
+   * `windowHours` so the observations that triggered the alert expire
+   * before the block ends.
+   */
   blockHours: Schema.Positive,
 }) {
   /** A message at the end of the interval can pass. */

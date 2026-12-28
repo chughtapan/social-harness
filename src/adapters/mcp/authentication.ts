@@ -18,7 +18,8 @@ const serverAgentEnvironment = Config.all({
 });
 
 /**
- * Configure the Server Agent's subject and one authentication method.
+ * The `mcp` adapter requires the Server Agent’s subject and either local
+ * tokens or OAuth settings.
  *
  * @category MCP variables
  */

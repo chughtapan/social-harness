@@ -36,6 +36,7 @@ variable) is fixed by [Reference](docs/reference) and is not listed here.
 | `ConversationState` | A conversation as loaded from its events: its client, whether it is closed, its active instances and the cursor it was loaded up to | status, info, summary, snapshot, bare `Conversation` |
 | active instances | The instances of norms that are under way in a conversation | bare `active` |
 | conversation lock | Lets one send or close run at a time in a conversation | turn |
+| alias | A second ID a PAP server gives a conversation, when its first message was sent before the server's own ID existed | link, mapping, external ID |
 | send | Save the message event, check the message, save the firewall event and, if allowed, the delivered event | decide, accept, handle |
 
 ## Firewall
@@ -111,6 +112,7 @@ operator sees them, so they are fixed.
 | span | The record of one run of an operation, with how long it took | timer, duration metric |
 | metric | A number the server reports about itself that no span holds | feature, aggregate, statistic |
 | delay | The time from an event's timestamp until a reader has handled it | lag, latency, events behind |
+| telemetry system | Where an owner already watches their services: their collector, logs and dashboards, outside Social Harness | monitoring, observability stack, activity |
 
 ## Still to settle
 

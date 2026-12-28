@@ -7,3 +7,8 @@ dist
 .env.*
 spikes
 .nx
+
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__

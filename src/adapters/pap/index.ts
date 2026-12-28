@@ -62,9 +62,9 @@ import {
 import { isSay, type NormsSkill, say } from "../../norms/index.js";
 
 const papClientAgentsEnvironment = Config.all({
-  /** The public HTTPS URL the endpoints are served under. Conversations are at `{url}/conversations`. */
+  /** The public HTTPS base URL. Client Agents start conversations at `{url}/conversations`. */
   SHARNESS_PAP_CLIENT_AGENTS_URL: Config.url("SHARNESS_PAP_CLIENT_AGENTS_URL"),
-  /** The company's identifier, which Session JWTs name as their audience: its OAuth issuer, or `https://` and its domain. */
+  /** Use the company’s OAuth issuer or `https://` followed by its domain as the Session JWT audience. */
   SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER: Config.nonEmptyString(
     "SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER",
   ),
@@ -75,8 +75,8 @@ const papClientAgentsEnvironment = Config.all({
 });
 
 /**
- * The `pap-client-agents` adapter serves PAP endpoints for Client Agents
- * while the Server Agent uses MCP.
+ * The `pap-client-agents` adapter requires a public URL and a company
+ * identifier.
  *
  * @category PAP variables
  */
@@ -85,17 +85,13 @@ type PapClientAgentsVariables = Config.Config.Success<
 >;
 
 const papEnvironment = Config.all({
-  /** The key the PAP server presents as a bearer token. */
+  /** For an existing PAP Server, use the `pap` adapter and supply this bearer token. */
   SHARNESS_PAP_API_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_PAP_API_KEY"),
   ),
 });
 
-/**
- * The `pap` adapter serves `POST /pap/messages` for an existing PAP server.
- *
- * @category PAP variables
- */
+/** @category PAP variables */
 type PapVariables = Config.Config.Success<typeof papEnvironment>;
 
 const ACTIONS = new Map<string, Action>([
@@ -173,6 +169,12 @@ const decodeSubmission = Schema.decodeUnknownOption(
   Schema.parseJson(serverSubmission),
 );
 
+const decodeAlias = Schema.decodeUnknownOption(
+  Schema.parseJson(
+    Schema.Struct({ conversationId: ConversationId, alias: ConversationId }),
+  ),
+);
+
 const INVALID_REQUEST = { status: 400, body: { type: "invalid_request" } };
 
 const RESPONSE_STATUS = {
@@ -236,8 +238,11 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       publicOrigin: url.origin,
       conversationsPath,
     };
+    const skillPaths = [servedSkill.tasksUrl, servedSkill.skillsUrl].map(
+      (skillUrl) => new URL(skillUrl).pathname,
+    );
     const endpoints: ClientAgentEndpoints = {
-      paths: [conversationsPath, ...servedSkill.paths],
+      paths: [conversationsPath, ...skillPaths],
       fetch: (request) => {
         const answering = respondToClient(context, request);
         return run(answering, { signal: request.signal });
@@ -247,19 +252,39 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
   },
 );
 
-/** Serves `POST /pap/messages`, where a PAP server that holds the key submits a message from either agent. */
+/** PAP Servers submit messages and assign aliases. Anyone can read the norms skill. */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
+  skill: NormsSkill,
 ) {
   const pap: PapVariables = yield* papEnvironment;
-  const runtime = yield* Effect.runtime<Conversations>();
-  const run = Runtime.runPromise(runtime);
-  app.post(
-    "/pap/messages",
-    requireApiKey(pap.SHARNESS_PAP_API_KEY),
-    express.text({ type: "application/json" }),
-    (request, response) => run(respondToServer(request, response)),
+  const sql = yield* SqlClient.SqlClient;
+  yield* Effect.mapError(
+    createMissingAliasTable(sql),
+    () => "Could not create the pap_aliases table in PostgreSQL.",
   );
+  const runtime = yield* Effect.runtime<Conversations | SqlClient.SqlClient>();
+  const run = Runtime.runPromise(runtime);
+  const requireKey = requireApiKey(pap.SHARNESS_PAP_API_KEY);
+  const readBody = express.text({ type: "application/json" });
+  app.post("/pap/messages", requireKey, readBody, (request, response) =>
+    run(respondToServer(request, response)),
+  );
+  app.post("/pap/conversations", requireKey, readBody, (request, response) =>
+    run(respondToAlias(request, response)),
+  );
+  const servedSkill = serveSkill(skill, "/pap");
+  const answer = toNodeHandler({
+    fetch: ({ method, url }) => {
+      const { pathname } = new URL(url);
+      const found = answerSkillRequest(servedSkill, method, pathname);
+      return Promise.resolve(found ?? new Response(null, { status: 404 }));
+    },
+  });
+  const answerSkill: RequestHandler = (request, response) =>
+    answer(request, response);
+  app.get(servedSkill.tasksUrl, requireKey, answerSkill);
+  app.get(servedSkill.skillUrl, answerSkill);
 });
 
 /** Malformed JSON gets PAP's `invalid_request` instead of Express's HTML error page. */
@@ -723,28 +748,21 @@ function fieldsOf({ text, data }: MessageContent) {
   return say(text);
 }
 
-/** Advertise the same norms skill as MCP. */
-function serveSkill(
-  { name, description, text }: NormsSkill,
-  rootUrl: string,
-): ServedSkill {
+/**
+ * Advertise the same norms skill as MCP. `rootUrl` is a URL, or a path for a
+ * skill whose `url` is relative to the tasks endpoint that lists it.
+ */
+function serveSkill({ name, description, text }: NormsSkill, rootUrl: string) {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
   const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
   const digest = `sha256:${hash(text, "hex")}`;
   const skill = { name, description, type: "skill-md", url: skillUrl, digest };
   const index = { $schema: SKILL_INDEX_SCHEMA, skills: [skill] };
-  const paths = [new URL(tasksUrl).pathname, new URL(skillsUrl).pathname];
-  return { text, index, tasksUrl, skillUrl, paths };
+  return { text, index, tasksUrl, skillsUrl, skillUrl };
 }
 
-interface ServedSkill {
-  readonly text: string;
-  readonly index: object;
-  readonly tasksUrl: string;
-  readonly skillUrl: string;
-  readonly paths: readonly string[];
-}
+type ServedSkill = ReturnType<typeof serveSkill>;
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */
 function answerSkillRequest(
@@ -820,8 +838,26 @@ const respondToServer = Effect.fnUntraced(function* (
   response.status(answer.status).json(answer.body);
 });
 
+const respondToAlias = Effect.fn("respondToAlias")(function* (
+  request: ExpressRequest,
+  response: ExpressResponse,
+) {
+  const named = Option.getOrUndefined(decodeAlias(request.body));
+  if (named === undefined) {
+    response.status(INVALID_REQUEST.status).json(INVALID_REQUEST.body);
+    return;
+  }
+  const status = yield* Effect.match(
+    addAlias(named.alias, named.conversationId),
+    {
+      onFailure: () => RESPONSE_STATUS.unavailable,
+      onSuccess: (accepted) => (accepted ? 204 : 409),
+    },
+  );
+  response.status(status).end();
+});
+
 const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
-  const conversations = yield* Conversations;
   const submission = Option.getOrUndefined(decodeSubmission(body));
   if (submission === undefined) {
     return INVALID_REQUEST;
@@ -831,7 +867,11 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
   if (fields === undefined) {
     return INVALID_REQUEST;
   }
-  const sending = conversations.send(conversationId, { id, sender, fields });
+  const sending = Effect.gen(function* () {
+    const conversations = yield* Conversations;
+    const named = yield* resolveAlias(conversationId);
+    return yield* conversations.send(named, { id, sender, fields });
+  });
   const result = yield* sending.pipe(
     Effect.map((sent) => ({ ...sent, conversationId })),
     Effect.catchTag("ConversationError", ({ type }) =>
@@ -840,6 +880,37 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
     Effect.orElseSucceed(() => ({ type: "unavailable" }) as const),
   );
   return { status: RESPONSE_STATUS[result.type], body: result };
+});
+
+function createMissingAliasTable(sql: SqlClient.SqlClient) {
+  return sql`CREATE TABLE IF NOT EXISTS pap_aliases (
+    alias text PRIMARY KEY,
+    conversation_id text NOT NULL
+  )`;
+}
+
+/** Accept retries only when the alias still names the same conversation. */
+const addAlias = Effect.fnUntraced(function* (
+  alias: ConversationId,
+  conversationId: ConversationId,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const inserted = yield* sql`INSERT INTO pap_aliases (alias, conversation_id)
+    VALUES (${alias}, ${conversationId}) ON CONFLICT DO NOTHING
+    RETURNING alias`;
+  if (inserted.length > 0) {
+    return true;
+  }
+  return (yield* resolveAlias(alias)) === conversationId;
+});
+
+/** A PAP Server can send either ID after it assigns an alias. */
+const resolveAlias = Effect.fnUntraced(function* (id: ConversationId) {
+  const sql = yield* SqlClient.SqlClient;
+  const [named] = yield* sql<{
+    conversationId: ConversationId;
+  }>`SELECT conversation_id AS "conversationId" FROM pap_aliases WHERE alias = ${id}`;
+  return named?.conversationId ?? id;
 });
 
 const CONVERSATION_ERRORS = {
