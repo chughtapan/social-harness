@@ -306,7 +306,10 @@ interface RevisionStatus {
   readonly published: string;
   /** The revision ID the server uses for new messages. */
   readonly serving: string;
-  /** The `error` from the latest `422` response to `PUT /revision` since startup. A successful publication clears it. */
+  /**
+   * The `error` from the latest `422` response to `PUT /revision` since
+   * startup. A successful publication clears it.
+   */
   readonly reloadFailure: string | null;
 }
 
