@@ -53,9 +53,10 @@ Use **development tasks** to design and compare candidates. Keep
 **reserved tasks** in a separate workspace for the final evaluation.
 Keep each task and its retries together.
 
-If no tasks were reserved for a new norm, set some aside when the
-remaining tasks still cover every required exchange. Say when no
-independent tasks remain.
+Even for a first draft, set aside whole tasks if none were reserved
+and the remaining tasks still cover every required exchange. If each
+task is the only example of a required exchange, use them all and
+report that no independent tasks remain.
 
 [Analyze each development conversation](references/trace-analysis.md)
 before looking at grades. What did the agents agree to? Where did they

@@ -21,15 +21,16 @@ keys and business records aside while assessing the exchange.
 
 ## Follow each exchange
 
-Append one record to `analysis.jsonl` per development conversation.
+Write one line in `analysis.jsonl` per development conversation.
+Use the fields in the example below.
 Identify the source and number the turns from zero. Count delivered
 messages, including how many it took to reach explicit agreement and
 how many added no information or commitment. Use `null` for
 an unknown count or for `messages_to_agreement` when no agreement occurred.
 
-In `refused_messages`, count only messages the firewall blocked. If the
-client declines a quote and the firewall allows that message, count it
-as a delivered message.
+In `refused_messages`, count only messages the firewall blocked. Use
+`null` if the transcript omits firewall results. If the client declines
+a quote and the firewall allows that message, count it as delivered.
 
 Record the ending you observed. Use `agreed` only when both agents
 explicitly commit to the same terms and `declined` for an explicit
