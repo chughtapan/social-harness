@@ -7,14 +7,13 @@ draft norms, even when live trials are excluded. If permission is unclear,
 ask whether to run that review once.
 
 Confirm the start on the platform. If the job cannot start, mark it Blocked.
-On success, this is the entire message to the operator.
-
-**Running** · Reviewing conversations for norms and signatures.
+On success, show just the [setup progress bar](../SKILL.md#guide-the-operator)
+with “Reviewing norms and signatures”. Keep the count unchanged.
 
 If no other step can proceed, wait for completion. Compare the report
 with the updated checklist in one focused read. In Claude Code, use
 `Read` on the checklist only. Send discrepancies back to the job.
-For a review alone, relay the verified report as written.
+For a review alone, put the verified result below the current bar.
 
 ## Job prompt
 
@@ -54,8 +53,8 @@ For a review alone, relay the verified report as written.
 > checks in `<dashboard>`. Update the affected checklist rows and
 > [installation record](post-install-checklist.md#installation-record)
 > with evidence and next actions. Verify each updated row against its
-> linked output here in the background. Return just the
-> [operator report](../SKILL.md#6-report) to `<operator session>`.
+> linked output here in the background. Return the three lines below
+> the bar in the [operator report](../SKILL.md#6-report) to `<operator session>`.
 
 ## Recurring review
 
