@@ -1,28 +1,19 @@
 /** @file Configures and starts the services and adapters for one deployment. */
-import { MemoryReplayCache } from "@datalayer/personal-agent-protocol/server";
 import { FileSystem } from "@effect/platform";
-import {
-  Config,
-  Console,
-  Context,
-  Effect,
-  Fiber,
-  Layer,
-  Option,
-  Order,
-  Supervisor,
-} from "effect";
+import { Config, Console, Context, Effect, Layer, Option, Order } from "effect";
 import express, { type Express } from "express";
+import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import type { EventRegistry } from "./events.js";
 import packageJson from "../package.json" with { type: "json" };
-import { mcpApp } from "./adapters/mcp/index.js";
+import { loadMcpSkill, mcpApp } from "./adapters/mcp/index.js";
 import {
   mountClientAgents,
   mountServerEndpoint,
 } from "./adapters/pap/index.js";
 import {
   conversationEventSchemas,
+  Conversations,
   conversationsLayer,
 } from "./conversations/index.js";
 import { decisionConfig } from "./decision-provider.js";
@@ -31,15 +22,18 @@ import {
   firewallEventSchemas,
   firewallLayer,
 } from "./firewall/index.js";
-import { managedHarness, managementConfig } from "./management.js";
+import {
+  type DirectoryFiles,
+  manageDirectory,
+  managementConfig,
+} from "./management.js";
 import {
   Monitoring,
   monitoringConfig,
   monitoringEventSchemas,
   monitoringLayer,
 } from "./monitoring/index.js";
-import { type NormsSkill, normsSkill, serverNorms } from "./norms/index.js";
-import { type Files, revisionsLayer } from "./revisions.js";
+import { normsSkill, serverNorms } from "./norms/index.js";
 import { databaseLayer, eventStoreLayer } from "./storage.js";
 
 const NO_DIRECTORY = { files: {}, revision: "unknown" };
@@ -103,25 +97,41 @@ export const serve = Effect.fn("serve")(function* () {
   );
   const running = Effect.gen(function* () {
     const management = yield* managementConfig;
-    const adapters = yield* connectAdapters(config);
     const start = (validated: DirectoryConfig) =>
-      startHarness(validated, adapters);
+      startServices(validated, config.adapters.includes("mcp"));
     if (!management) {
       const directory = yield* config.directory;
       const validated = yield* directoryConfig(directory.files);
-      const harness = yield* start(validated);
-      yield* listen(config, harness.app, directory.revision);
-      return yield* harness.join;
+      const services = yield* start(validated);
+      yield* serveAdapters(config, () => services, directory.revision).pipe(
+        Effect.provideService(Conversations, services.conversations),
+      );
+      return yield* services.join;
     }
-    const revisions = yield* Layer.build(revisionsLayer);
-    const managed = yield* managedHarness(
+    const managed = yield* manageDirectory(
       management.key,
       config.directory,
       directoryConfig,
       start,
-    ).pipe(Effect.provide(revisions));
-    yield* bind(managed.management, management.host, management.port);
-    yield* listen(config, managed.traffic, managed.revision);
+    );
+    const { current, withRevision } = managed;
+    // Event reads depend only on the shared store. A subscription can outlive a revision.
+    const conversations = Conversations.of({
+      send: (id, message) =>
+        withRevision(({ conversations }) => conversations.send(id, message)),
+      close: (id, participant) =>
+        withRevision(({ conversations }) =>
+          conversations.close(id, participant),
+        ),
+      state: (id) =>
+        withRevision(({ conversations }) => conversations.state(id)),
+      readEvents: (reader, params) =>
+        current().conversations.readEvents(reader, params),
+    });
+    yield* serveAdapters(config, current, managed.initialRevision).pipe(
+      Effect.provideService(Conversations, conversations),
+    );
+    yield* bind(managed.app, management.host, management.port);
     return yield* managed.join;
   });
   return yield* Effect.provide(Effect.scoped(running), storage);
@@ -131,27 +141,22 @@ type DirectoryConfig = Effect.Effect.Success<
   ReturnType<typeof directoryConfig>
 >;
 
-const startHarness = Effect.fn("startHarness")(function* (
+const startServices = Effect.fn("startServices")(function* (
   { norms, firewall, monitoring }: DirectoryConfig,
-  adapters: Adapters,
+  usesMcp: boolean,
 ) {
   const services = Layer.mergeAll(
     conversationsLayer(norms),
     monitoringLayer(norms, monitoring),
   ).pipe(Layer.provide(firewallLayer(norms, firewall)));
   const context = yield* Layer.build(services);
-  const operations = yield* Supervisor.track;
-  const app = yield* adapters(normsSkill(norms)).pipe(
-    Effect.provide(context),
-    Effect.supervised(operations),
-  );
-  const monitoringService = Context.get(context, Monitoring);
-  // A disconnected client may still have a write running in its adapter.
-  const drain = Effect.gen(function* () {
-    yield* Fiber.awaitAll(yield* operations.value);
-    yield* monitoringService.drain;
-  });
-  return { app, join: monitoringService.join, drain };
+  const skill = normsSkill(norms);
+  return {
+    conversations: Context.get(context, Conversations),
+    ...Context.get(context, Monitoring),
+    skill,
+    mcpSkill: usesMcp ? yield* loadMcpSkill(skill) : undefined,
+  };
 });
 
 /** Defer the directory read until startup knows whether a saved revision exists. */
@@ -178,7 +183,9 @@ const serverConfig = Effect.gen(function* () {
 
 type ServerConfig = Effect.Effect.Success<typeof serverConfig>;
 
-const directoryConfig = Effect.fn("directoryConfig")(function* (files: Files) {
+const directoryConfig = Effect.fn("directoryConfig")(function* (
+  files: DirectoryFiles,
+) {
   const directory = {
     norms: new Map<string, string>(),
     rules: new Map<string, string>(),
@@ -249,37 +256,30 @@ function readFiles(directory: string, name: string, extension: string) {
   );
 }
 
-type Adapters = Effect.Effect.Success<ReturnType<typeof connectAdapters>>;
+type Services = Effect.Effect.Success<ReturnType<typeof startServices>>;
 
-const connectAdapters = Effect.fn("connectAdapters")(function* ({
-  host,
-  port,
-  adapters,
-}: ServerConfig) {
-  const mcp = adapters.includes("mcp") ? yield* mcpApp(host, port) : undefined;
-  const replayCache = new MemoryReplayCache();
-
-  // Mount PAP first so MCP’s host and body checks apply only to MCP requests.
-  return Effect.fn("createAdapters")(function* (skill: NormsSkill) {
-    const app = express();
-    if (adapters.includes("pap")) {
-      yield* mountServerEndpoint(app, skill);
-    }
-    if (adapters.includes("pap-client-agents")) {
-      yield* mountClientAgents(app, skill, replayCache);
-    }
-    if (mcp) {
-      app.use(yield* mcp(skill));
-    }
-    return app;
-  });
-});
-
-const listen = Effect.fn("listen")(function* (
+// Mount PAP first so MCP’s host and body checks apply only to MCP requests.
+const serveAdapters = Effect.fn("serveAdapters")(function* (
   { host, port, adapters }: ServerConfig,
-  app: Express,
+  current: () => Services,
   revision: string,
 ) {
+  const app = express();
+  const skill = () => current().skill;
+  if (adapters.includes("pap")) {
+    yield* mountServerEndpoint(app, skill);
+  }
+  if (adapters.includes("pap-client-agents")) {
+    yield* mountClientAgents(app, skill);
+  }
+  if (adapters.includes("mcp")) {
+    const currentMcpSkill = () => {
+      const { mcpSkill } = current();
+      assert(mcpSkill);
+      return mcpSkill;
+    };
+    app.use(yield* mcpApp(host, port, currentMcpSkill));
+  }
   yield* bind(app, host, port);
   const path = adapters.includes("mcp") ? "/mcp" : "/pap/messages";
   yield* Console.log(

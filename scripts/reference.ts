@@ -37,6 +37,7 @@ const PAGES = {
     "Monitoring events",
   ],
   Storage: ["Event store"],
+  Management: ["Configuration revisions"],
   Configuration: [
     "Server variables",
     "Database variables",

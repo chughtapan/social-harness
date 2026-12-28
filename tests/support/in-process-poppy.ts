@@ -28,7 +28,7 @@ export const inProcessPoppy = Effect.fn("inProcessPoppy")(function* (
   const alice = yield* opened.signInAs("alice");
   const agent = yield* poppyAgent(COMPANY);
   const endpoint = yield* clientAgentEndpoints({
-    skill: opened.skill,
+    skill: () => opened.skill,
     url: new URL(POPPY_URL),
     identifier: COMPANY,
     allowLocalAgents: true,

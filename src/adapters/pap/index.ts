@@ -188,13 +188,11 @@ const RESPONSE_STATUS = {
 /** Serves the endpoints for Client Agents that the `SHARNESS_PAP_CLIENT_AGENTS_*` variables describe. */
 export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   app: Express,
-  skill: NormsSkill,
-  replayCache: MemoryReplayCache,
+  skill: () => NormsSkill,
 ) {
   const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
   const endpoints = yield* clientAgentEndpoints({
     skill,
-    replayCache,
     url: variables.SHARNESS_PAP_CLIENT_AGENTS_URL,
     identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
     allowLocalAgents: variables.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
@@ -235,7 +233,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       requestLocks,
       identifier,
       resolveClient: clientResolver(options),
-      replayCache: options.replayCache ?? new MemoryReplayCache(),
+      replayCache: new MemoryReplayCache(),
       servedSkill,
       publicOrigin: url.origin,
       conversationsPath,
@@ -257,7 +255,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
 /** PAP Servers submit messages and assign aliases. Anyone can read the norms skill. */
 export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
-  skill: NormsSkill,
+  skill: () => NormsSkill,
 ) {
   const pap: PapVariables = yield* papEnvironment;
   const sql = yield* SqlClient.SqlClient;
@@ -337,14 +335,13 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
 interface EndpointsOptions {
-  readonly replayCache?: MemoryReplayCache;
   /** The public HTTPS URL the endpoints are served under. */
   readonly url: URL;
   /** The company's identifier, which Session JWTs name as their audience. */
   readonly identifier: string;
   /** Whether `.test` agent hostnames resolve to `127.0.0.1`. */
   readonly allowLocalAgents: boolean;
-  readonly skill: NormsSkill;
+  readonly skill: () => NormsSkill;
   readonly ca?: string;
 }
 
@@ -721,26 +718,42 @@ function fieldsOf({ text, data }: MessageContent) {
  * Advertise the same norms skill as MCP. `rootUrl` is a URL, or a path for a
  * skill whose `url` is relative to the tasks endpoint that lists it.
  */
-function serveSkill({ name, description, text }: NormsSkill, rootUrl: string) {
+function serveSkill(current: () => NormsSkill, rootUrl: string) {
   const tasksUrl = `${rootUrl}/tasks`;
   const skillsUrl = `${rootUrl}/skills`;
-  const skillUrl = `${skillsUrl}/${name}/SKILL.md`;
+  let skill = current();
+  const skillUrl = `${skillsUrl}/${skill.name}/SKILL.md`;
+  let index = skillIndex(skill, skillUrl);
+  function readIndex() {
+    const next = current();
+    if (skill !== next) {
+      skill = next;
+      index = skillIndex(skill, skillUrl);
+    }
+    return index;
+  }
+  return { current, readIndex, tasksUrl, skillsUrl, skillUrl };
+}
+
+function skillIndex({ name, description, text }: NormsSkill, url: string) {
   const digest = `sha256:${hash(text, "hex")}`;
-  const skill = { name, description, type: "skill-md", url: skillUrl, digest };
-  const index = { $schema: SKILL_INDEX_SCHEMA, skills: [skill] };
-  return { text, index, tasksUrl, skillsUrl, skillUrl };
+  const skill = { name, description, type: "skill-md", url, digest };
+  return { $schema: SKILL_INDEX_SCHEMA, skills: [skill] };
 }
 
 type ServedSkill = ReturnType<typeof serveSkill>;
 
 /** Answers a request for the skill or its index, and returns nothing for any other. */
 function answerSkillRequest(
-  { text, index, tasksUrl, skillUrl }: ServedSkill,
+  { current, readIndex, tasksUrl, skillUrl }: ServedSkill,
   method: string,
   target: string,
 ) {
   if (target === tasksUrl && method === "GET") {
-    return Response.json({ skill_index: index }, { headers: SKILL_CACHING });
+    return Response.json(
+      { skill_index: readIndex() },
+      { headers: SKILL_CACHING },
+    );
   }
   const readsSkill = method === "GET" || method === "HEAD";
   if (target !== skillUrl || !readsSkill) {
@@ -750,7 +763,7 @@ function answerSkillRequest(
     ...SKILL_CACHING,
     "content-type": "text/markdown; charset=utf-8",
   };
-  const body = method === "HEAD" ? null : text;
+  const body = method === "HEAD" ? null : current().text;
   return new Response(body, { headers });
 }
 

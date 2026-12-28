@@ -68,6 +68,18 @@ defines the types and fields agents and operators see.
 | layer | Creates a service. Named `<service>Layer` | factory, module, provider |
 | concurrency limit | The maximum number of simultaneous checks using the decision provider | permits |
 
+## Configuration
+
+| Word | Means | Not |
+| --- | --- | --- |
+| deployment directory | The norm files, rule files and signature files for a deployment | bundle |
+| revision | A saved copy of the deployment directory with an ID | snapshot, version |
+| parent | The revision ID an operator read before editing the directory | base |
+| publish | Save the complete directory as a new revision | push, commit |
+| `published` | The ID of the most recently saved revision | latest, head |
+| `serving` | The ID of the revision the server uses for new messages | active, current |
+| reload | Switch the running server to a new revision | activate, refresh |
+
 ## Norms
 
 | Word | Means | Not |

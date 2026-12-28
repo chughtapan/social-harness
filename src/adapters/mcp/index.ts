@@ -154,28 +154,18 @@ const CONVERSATION_ERRORS = {
   unavailable: "Service temporarily unavailable. Try again.",
 };
 
-/** Keep the issuer and local token expiry fixed across directory changes. */
+/**
+ * The application that serves MCP at `/mcp` behind the configured verifier,
+ * and serves issuer metadata when available.
+ */
 export const mcpApp = Effect.fn("mcpApp")(function* (
   host: string,
   port: number,
+  skill: () => McpSkill,
 ) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
-  const auth = yield* mcpAuthentication(authentication, host, port, subject);
-  return (skill: NormsSkill) => createApp(host, subject, auth, skill);
-});
-
-type Authentication = Effect.Effect.Success<
-  ReturnType<typeof mcpAuthentication>
->;
-
-/** Serves MCP at `/mcp` and issuer metadata when available. */
-const createApp = Effect.fnUntraced(function* (
-  host: string,
-  subject: string,
-  auth: Authentication,
-  skill: NormsSkill,
-) {
-  const { issuer, resource, bearerAuth, metadataRouter } = auth;
+  const { issuer, resource, bearerAuth, metadataRouter } =
+    yield* mcpAuthentication(authentication, host, port, subject);
   const handler = yield* mcpHandler({ issuer, subject }, skill);
 
   const app = createMcpExpressApp({
@@ -197,19 +187,19 @@ const createApp = Effect.fnUntraced(function* (
 /** Identify each caller from the verified connection. The two agents use the same tools. */
 export const mcpHandler = Effect.fn("mcpHandler")(function* (
   serverAgent: ServerAgent,
-  skill: NormsSkill,
+  skill: () => McpSkill,
 ) {
   const runtime = yield* Effect.runtime<Conversations>();
   const run = Runtime.runPromise(runtime);
-  const skills = yield* loadSkillCatalog(skill.text);
   const events = conversationEvents(serverAgent, run);
   return createMcpHandler(({ authInfo }) => {
+    const { catalog, text } = skill();
     const mcp = new McpServer(
       { name: "sharness", version: packageJson.version },
-      { extensions: [events, skills], instructions: INSTRUCTIONS },
+      { extensions: [events, catalog], instructions: INSTRUCTIONS },
     );
     const caller = callerOf(serverAgent, authInfo);
-    registerTools({ mcp, run, caller, skillText: skill.text });
+    registerTools({ mcp, run, caller, skillText: text });
     return mcp;
   });
 });
@@ -220,15 +210,21 @@ interface ServerAgent {
   readonly subject: string;
 }
 
-function loadSkillCatalog(skillText: string) {
-  return Effect.tryPromise({
+/** Load the catalog before publishing so the tool and the extension serve the same text. */
+export const loadMcpSkill = Effect.fn("loadMcpSkill")(function* ({
+  text,
+}: NormsSkill) {
+  const catalog = yield* Effect.tryPromise({
     try: () => {
-      const skillFiles = memorySkillFiles({ "norms/SKILL.md": skillText });
+      const skillFiles = memorySkillFiles({ "norms/SKILL.md": text });
       return SkillCatalog.load(skillFiles, { strict: true });
     },
     catch: () => "Could not load the norms skill.",
   });
-}
+  return { text, catalog };
+});
+
+type McpSkill = Effect.Effect.Success<ReturnType<typeof loadMcpSkill>>;
 
 /** The event subscriptions, shared by every connection. */
 function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {

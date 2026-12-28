@@ -126,16 +126,14 @@
       "reason": "Personal Agent Protocol sessions, server integration and conversation endpoints"
     },
     {
-      "name": "configuration",
+      "name": "management",
       "roots": [
-        "src/management.ts",
-        "src/revisions.ts"
+        "src/management.ts"
       ],
       "entrypoints": [
-        "src/management.ts",
-        "src/revisions.ts"
+        "src/management.ts"
       ],
-      "reason": "Validates and publishes versioned directories and switches the running harness to the published revision"
+      "reason": "Publish configuration revisions and report which revision the server is using"
     }
   ],
   "layers": [

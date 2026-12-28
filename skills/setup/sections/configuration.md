@@ -14,9 +14,11 @@ enforcement, the [hook](hook.md#add-the-reference).
 The standard `OTEL_*` variables configure tracing and metrics.
 
 `sharness` refuses to start if a required variable is missing, a variable
-or a file in its directory is invalid, or the port is in use. It must also reach
+or a file it loads is invalid, or the port is in use. It must also reach
 the database and any configured OAuth issuer. Restart `sharness` after
-changing the environment or directory.
+changing the environment. If you change the directory, restart `sharness`
+unless management is enabled. In that case,
+[publish a revision](../../../docs/reference/management.mdx).
 
 ## Directory
 
@@ -29,8 +31,10 @@ changing the environment or directory.
 | `signatures/` | The [signatures](#monitoring) monitoring runs. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever deploys the directory writes it. |
 
-`sharness` prints the revision when it starts listening. Without `REVISION`
-it logs a warning and starts with the revision unknown.
+By default, `sharness` prints `REVISION` when it starts listening. Without
+`REVISION` it logs a warning and starts with the revision unknown. With
+[management enabled](../../../docs/reference/configuration.mdx#managementvariables),
+it prints the saved revision ID.
 
 ## Firewall
 

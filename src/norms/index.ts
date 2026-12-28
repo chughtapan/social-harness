@@ -4,7 +4,7 @@
 /** Either agent can send plain text with `message.say`. */
 export { isSay, MESSAGE_NORM, say } from "./message-norm.js";
 
-/** A server parses the norms in its directory once, at startup. */
+/** The server parses each norm when it loads the deployment directory. */
 export { parseNorm } from "./parser.js";
 
 /** Both adapters serve the same norms skill. */

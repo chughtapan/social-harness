@@ -181,15 +181,15 @@ on instructions given elsewhere cannot be judged from these.
 
 ## Norm files
 
-At startup, `sharness` parses each `.lisp` file directly inside `norms/`
+`sharness` parses each `.lisp` file directly inside `norms/`
 in the [deployment directory](./configuration.md#directory). It includes the
 [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm)
 unless `SHARNESS_PLAIN_TEXT` is `false`. It refuses to start if
-there are no norms, a file fails to parse or two norms share a name. Those are
-the server's norms until it stops. A message cannot install a norm.
+there are no norms, a file fails to parse or two norms share a name. A message
+cannot install a norm.
 
-After a restart, the firewall checks messages in existing conversations
-against the current norms.
+After a restart or reload, the firewall checks messages in existing
+conversations against the current norms.
 
 A norm adds no notification, timer or host behavior. `elapsed` only blocks a
 message sent too early; the host waits.
