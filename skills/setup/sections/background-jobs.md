@@ -7,10 +7,13 @@ draft norms, even when live trials are excluded. If permission is unclear,
 ask whether to run that review once.
 
 Confirm the start on the platform. If the job cannot start, mark it Blocked.
-For a successful start, say only “**Running** · Reviewing conversations
-for norms and signatures.” If no other setup step can proceed, wait for
-the result. Verify the updated rows against the linked outputs. Investigate
-gaps or discrepancies without repeating the review.
+On success, this is the entire message to the operator.
+
+**Running** · Reviewing conversations for norms and signatures.
+
+If no other setup step can proceed, wait for the result. Verify the updated
+rows against the linked outputs. Investigate gaps or discrepancies without
+repeating the review.
 
 ## Job prompt
 

@@ -13,9 +13,9 @@ Offer those two choices. Get the machine or address if needed. Wait for
 the answer before reading project files or looking for running services.
 
 Use `AskUserQuestion` in Claude Code or `request_user_input` in Codex when
-available, otherwise ask in chat. Ask one short question per decision,
-without a preamble or recap. Use action labels and one line per option
-to explain your recommendation and any cost. Record and use the answer.
+available, otherwise ask in chat. Ask one short question per decision.
+Use action labels and brief options (about 12 words each). Explain your
+recommendation and any cost. Record and use the answer.
 
 For a new installation, show this plan once in chat when the target is
 clear. Keep it out of questions. Use bold status labels and native colors.
@@ -28,9 +28,10 @@ to copy.” Count only verified steps. Within a step, give at most one such
 update per minute, only for a new result. Surface failures and decisions
 immediately. Use **Waiting for you** when asking in chat.
 
-Skip commentary on tools and waits. Read only the sections and fields
-needed. Use quiet commands with one purpose. Keep logs out of chat and
-credentials out of updates. Edit only affected checklist rows.
+Send only the plan, decisions, progress and [report](#6-report). Skip
+preambles, tool commentary and reminders of agreed limits. Read only the
+sections and fields needed. Use short, quiet commands one at a time.
+Edit only affected checklist rows. Keep logs and credentials out of chat.
 
 ## Choose the task
 
@@ -242,8 +243,8 @@ If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
 dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
-End the installation or review with at most four short lines in chat.
-Omit empty lines. Leave details in the checklist.
+End the installation or review with at most four lines in chat. Aim for
+12 words per line. Omit empty lines. Leave details in the checklist.
 
 - **Verified stage** · What passed
 - **Blocked** · What remains unverified and why
