@@ -1,14 +1,14 @@
-# Show events in the owner's telemetry system
+# Show events in the operator's telemetry system
 
-Use the owner's telemetry system. Add the Grafana below only when they have
+Use the operator's telemetry system. Add the Grafana below only when they have
 none, or when theirs cannot query PostgreSQL: the messages and their results
-are in the database, not in the traces. Tell the owner which you did.
+are in the database, not in the traces. Tell the operator which you did.
 
 ## Traces
 
 `sharness` exports OpenTelemetry traces and metrics when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and reads the other standard `OTEL_*`
-variables. Point it at the owner's collector. `OTEL_SERVICE_NAME` defaults to
+variables. Point it at the operator's collector. `OTEL_SERVICE_NAME` defaults to
 `sharness`.
 
 A trace times each `send` and each firewall `check`. It does not carry the
@@ -17,7 +17,7 @@ message, its sender or the result: those are in the events.
 ## Events
 
 `sharness` appends every event to the `events` table of its database. Give
-the owner’s tool read-only access to `events`. Include `pap_aliases` only
+the operator’s tool read-only access to `events`. Include `pap_aliases` only
 when the `pap` adapter runs.
 
 | Column | Holds |
@@ -119,5 +119,5 @@ each direction, results, each Client Agent's activity and alerts. Give it
 `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and a new
 `GF_SECURITY_ADMIN_PASSWORD`. It is ready when `GET /api/health` reports
 `database: ok`. Sign in as `admin` and open the Social Harness dashboard.
-The dashboard counts messages and results. To show the owner one exchange,
+The dashboard counts messages and results. To show the operator one exchange,
 run the conversation query above in Grafana's Explore view.

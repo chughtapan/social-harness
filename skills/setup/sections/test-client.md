@@ -26,7 +26,7 @@ You need Node 24 and a public HTTPS address where you can host two files.
    `.poppy/private-key.jwk` to yourself.
 
 A PAP Server that admits only approved Client Agents refuses the test agent
-with `invalid_session`. Ask the owner to admit its `client_id`, from
+with `invalid_session`. Ask the operator to admit its `client_id`, from
 `.poppy/config.json`, for the test, and to remove it afterwards.
 
 ## Run PAP's conversation tests
@@ -89,9 +89,9 @@ conversation cnv_Kcm7biYum6L9BXHzPuKX6Q
 
 Give the conversation's ID as a last argument to continue it.
 
-A structured message has `data` in place of `text`. This one is a request
-under a `booking` norm of the owner's, and the Server Agent answers with an
-offer:
+A structured message has `data` in place of `text`. Here the Client Agent
+sends a request under the operator’s `booking` norm and the Server Agent
+replies with an offer.
 
 ```sh
 python3 test_client.py <domain> send '{"data": {"norm": "booking", "type": "request", "topic": "Roadmap"}}'
