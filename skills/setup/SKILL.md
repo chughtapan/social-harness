@@ -13,6 +13,45 @@ Use the [Social Harness checkout](https://github.com/chughtapan/social-harness)
 for the linked documentation, examples and build files. If you started
 from an installed package, use its matching revision.
 
+## Guide the owner
+
+Assume the owner is new to Social Harness. Explain who sends what to
+whom and what will change for the owner. Before you begin, show a short
+plan for their task with every step marked `Pending`.
+
+Update the display at each step. Here’s an example after the survey
+of a PAP Server.
+
+```text
+Social Harness Setup
+[########................................]  1 of 5 done
+
+  Find how messages reach your agent ...... Done
+  Choose how to check messages ............ Waiting for you
+  Connect Social Harness .................. Pending
+  Check a request and its reply ........... Pending
+  Show where to review the exchange ....... Pending
+```
+
+Explain why each step matters as you reach it. Introduce terms when
+the owner first needs them.
+
+> A customer’s agent sends a request to yours. In shadow mode, Social
+> Harness checks copies of the request and reply. In full enforcement, it
+> can block either message before it reaches the other agent. Which mode
+> would you like to start with?
+
+Mark work in progress `Running`. For long steps, report milestones as
+they happen. Say what you verified and what comes next. If you need the
+owner’s input, mark the step `Waiting for you` and ask for it. Keep
+credentials out of updates.
+
+Count only `Done` steps in the bar. Mark failed or skipped checks
+explicitly and explain what remains unverified. If the plan changes,
+explain why and show the revised plan.
+
+## Choose the task
+
 - For a demo, follow [Show the owner how it works](sections/demo.md).
 - For read-only verification, inspect existing [events](sections/telemetry.md#events)
   and [report](#6-report) what you could verify. Skip live requests.

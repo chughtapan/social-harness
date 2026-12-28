@@ -2,11 +2,15 @@
 
 The demo runs over MCP.
 
-Run a server on the owner's machine and walk them through it. Explain each
-step as you do it, and let the owner choose what to try.
+Run a server on the owner's machine. Use the
+[progress display](../SKILL.md#guide-the-owner) to walk them through the demo.
 
 1. **Choose what to try.** Show the owner the [meeting examples](../../../examples/meetings/norms).
-   Ask which norms and decision provider to use.
+   Explain what each agent can do under the norm. For example, in
+   `server-offers`, the Server Agent offers meeting times and the Client
+   Agent can accept only times it received. Explain what the decision
+   provider checks and [what it receives](norms.md#text-rules). Ask which
+   norms and decision provider to use.
 2. [Start a local server](#start-a-local-server) with the chosen norms.
 3. **Be the Server Agent.** Connect yourself to `/mcp` with the Server
    Agent's token. If your session cannot
@@ -16,6 +20,9 @@ step as you do it, and let the owner choose what to try.
    agent session, so they try it themselves. Keep it to the server's URL,
    the Client Agent's token and a task to ask for.
 5. Wait for the request in `read_events` and answer as the Server Agent.
+   As the agents exchange messages, show the owner what each agent
+   received. If Social Harness blocks a message, explain the
+   [feedback the sender received](../../../docs/concepts/firewall.md#blocked-messages).
 
 ## Start a local server
 
