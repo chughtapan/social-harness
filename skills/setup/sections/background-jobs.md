@@ -11,9 +11,10 @@ On success, this is the entire message to the operator.
 
 **Running** · Reviewing conversations for norms and signatures.
 
-If no other step can proceed, wait for completion. Compare the returned
-report with the updated checklist in one focused read. Send discrepancies
-back to the job. For a review alone, relay the verified report as written.
+If no other step can proceed, wait for completion. Compare the report
+with the updated checklist in one focused read. In Claude Code, use
+`Read` on the checklist only. Send discrepancies back to the job.
+For a review alone, relay the verified report as written.
 
 ## Job prompt
 
