@@ -370,6 +370,32 @@ it("starts an MCP read without a cursor after existing messages", () =>
     expect(next).toMatchObject({ events: [], hasMore: false });
   }));
 
+it("returns feedback exactly once when a blocked message fills the page", () =>
+  Effect.gen(function* () {
+    const { conversations } = yield* inProcessServer({ rule });
+    const client = agent("reader");
+    const conversationId = ConversationId.make("blocked");
+    const message = messageFrom(client, say("refused"));
+    const sent = yield* conversations.send(conversationId, message);
+    const read = (cursor: typeof sent.cursor) =>
+      conversations.readEvents(client, {
+        conversationId,
+        cursor,
+        maxEvents: 1,
+      });
+
+    const first = yield* read(sent.cursor);
+    expect(first).toMatchObject({ entries: [{ message }], hasMore: true });
+
+    const second = yield* read(first.cursor);
+    expect(second).toMatchObject({
+      entries: [{ message: { sender: "server", fields: say("Not that.") } }],
+      hasMore: false,
+    });
+    const next = yield* read(second.cursor);
+    expect(next).toMatchObject({ entries: [], hasMore: false });
+  }));
+
 for (const scenario of [
   "after a message",
   "on an empty page",
