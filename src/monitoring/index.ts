@@ -29,7 +29,7 @@ import {
 } from "./type-inference.js";
 
 /** Each signature file supplies one entry under the name its alerts carry. */
-export { type SignatureConfig, signatureConfig } from "./signatures.js";
+export { signatureConfig } from "./signatures.js";
 /** Monitoring uses the decision provider to classify plain text. */
 export type { TypeInferenceConfig } from "./type-inference.js";
 
