@@ -5,14 +5,36 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 # Setup
 
+## Guide the operator
+
+For a new installation, make your first reply the plan below. If the
+operator hasn’t specified where to connect, ask which deployment to use
+and wait for the answer before inspecting services or other projects.
+
+```text
+Social Harness Setup
+[........................................]  0 of 5 done
+
+  Find how clients reach your agent ......... Pending
+  Agree on coverage and data access ......... Pending
+  Connect your agent and dashboard .......... Pending
+  Test a request and its reply .............. Pending
+  Verify norms, message types and alerts .... Pending
+```
+
+Assume no prior knowledge. Explain each step as you reach it, mark it
+`Running` and report milestones. Count only verified steps as `Done`.
+When a decision is needed, mark it `Waiting for you`. Explain the choice,
+your recommendation and its costs. Ask with the host’s question tool
+(`AskUserQuestion`, `request_user_input` or equivalent) or in chat if
+unavailable. Record and use the answer before continuing that step.
+Keep credentials out of updates.
+
 ## Choose the task
 
-- **Install.** [Show the plan](#guide-the-operator) before investigating.
-  If the deployment is unclear, ask where to connect before looking beyond
-  the named target. Start a [checklist](sections/validation.md) and
-  [survey the deployment](#1-survey).
-- **Resume.** Reopen the checklist. Use the recorded decisions and
-  continue from the first unresolved step.
+- **Install or resume.** Start a [checklist](sections/validation.md) and
+  [survey the deployment](#1-survey). On resume, use the recorded decisions
+  and continue from the first unresolved step.
 - **Verify.** Leave the deployment unchanged. For read-only verification,
   inspect [recorded events](sections/telemetry.md#events). For a live check,
   [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
@@ -21,30 +43,6 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 For a packaged skill, open linked files in the matching
 [Social Harness revision](https://github.com/chughtapan/social-harness).
-
-## Guide the operator
-
-Assume no prior knowledge. Start with all steps `Pending`.
-Explain each step as you reach it. Update the plan when progress or scope
-changes. After the survey it might look like this.
-
-```text
-Social Harness Setup
-[########................................]  1 of 5 done
-
-  Find how clients reach your agent ......... Done
-  Agree on coverage and data access ......... Waiting for you
-  Connect your agent and dashboard .......... Pending
-  Test a request and its reply .............. Pending
-  Verify norms, message types and alerts .... Pending
-```
-
-Mark work `Running` and report milestones. Count only verified steps as
-`Done`. When a decision is needed, mark it `Waiting for you`. Explain the
-choice, your recommendation and its costs. Ask with the host’s question
-tool (`AskUserQuestion`, `request_user_input` or equivalent) or in chat
-if unavailable. Record and use the answer before continuing that step.
-Keep credentials out of updates.
 
 ## Process
 
@@ -94,7 +92,7 @@ In shadow mode, start the [background run](sections/background.md) as
 soon as its inputs are authorized. Continue setup while it runs. On pause,
 [arrange a reminder](sections/background.md#resume-after-a-pause).
 If a prerequisite is missing, record what it blocks and how to resolve it.
-Keep the agreed agent, model and interface.
+Do not offer a stand-in for the agent, model or interface.
 
 - For direct MCP hosting under a developer override, follow [Host a Server Agent](sections/hosting.md)
   instead of steps 3 to 5, then [report](#6-report).
