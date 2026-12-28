@@ -11,7 +11,7 @@ Give this skill recorded conversations. It drafts Social Harness norms from thos
 
 For trace-collection runs, read run.json. Its saved IntellAgent event describes intent and its execution records what reached the target. In older files, treat request, goal and success as proposal metadata. Credit only decisions supported by delivered turns, tool evidence or resulting state.
 
-Use the existing conversation and tool traces, the service agent's instructions and normal tools, its isolated test environment, and the Social Harness checkout. A customer agent can be a fresh model conversation acting for the guest. Give it the guest's goal and the facts the guest would actually know.
+Use the existing conversation and tool traces, the service agent's instructions and normal tools, its isolated test environment, and the Social Harness checkout. A customer agent can be a fresh model conversation acting for the guest. Give the customer agent only its goal and the facts the customer knew at the start, including facts the customer shared later. Preserve any limits the task sets on when to share them. Leave out other simulator instructions and choices the customer made in response to the service's replies.
 
 ## Outputs
 
