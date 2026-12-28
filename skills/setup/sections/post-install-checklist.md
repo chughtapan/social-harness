@@ -28,3 +28,23 @@ results separately. Neither replays nor isolated runs prove live behavior.
 
 Report the verified stage (Connected, Collecting evidence, Inferring message
 types or Monitoring). Mark setup complete only when all applicable checks pass.
+
+## Installation record
+
+Keep this record in the checklist. Link existing evidence and explain
+skipped checks. Omit keys, passwords and Sessions.
+
+```text
+Mode:        <shadow mode | full enforcement>
+Added:       <each thing you added, and where it runs>
+Endpoint:    <the endpoint Client Agents use>
+Norms:       <the norms sharness holds messages to, and where their files are>
+Signatures:  <which signatures monitoring uses and which need review>
+Jobs:        <job links, status and next review or reminder>
+Telemetry:   <where the operator sees the events>
+Credentials: <where each key and password is kept>
+Tests:       <checks passed, failed or skipped>
+Not checked: <what this mode does not record or hold to the norms>
+Test data:   <what the tests left: messages in the events, the test agent>
+To undo:     <the steps that undo the change>
+```

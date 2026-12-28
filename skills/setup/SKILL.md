@@ -7,44 +7,39 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 ## Guide the operator
 
-For a new installation, show the plan below. If the operator named only
-a project, repository or agent, first ask which deployment of their agent
-to use. In Claude Code, put the plan and question together in the
-`question` field of `AskUserQuestion`. In Codex, use `request_user_input`
-or ask in chat. Wait for the answer before reading project files or
-looking for running services.
+If the operator named only a project, repository or agent, open with
+“Should I start your agent or connect to one already running?”
+Offer those two choices. Get the machine or address if needed. Wait for
+the answer before reading project files or looking for running services.
 
-```text
-Social Harness Setup
-[........................................]  0 of 5 done
+Use `AskUserQuestion` in Claude Code or `request_user_input` in Codex when
+available, otherwise ask in chat. Ask one short question per decision,
+without a preamble or recap. Use action labels and one line per option
+to explain your recommendation and any cost. Record and use the answer.
 
-  Find how Client Agents reach your agent ... Pending
-  Agree on coverage and data access ......... Pending
-  Connect your agent and dashboard .......... Pending
-  Test a request and its reply .............. Pending
-  Verify norms, message types and alerts .... Pending
+For a new installation, show this plan once in chat when the target is
+clear. Keep it out of questions. Use bold status labels and native colors.
 
-Should I start your agent or connect to one already running?
-Which machine or address should I use?
-```
+**Setup** · Trace messages → Agree on access → Connect → Test → Check monitoring
 
-If the operator already specified the deployment, show just the plan in chat.
+Assume no prior knowledge. Explain each new step in **one line** of at
+most 20 words, for example “**1/5 done** · Let’s agree on which messages
+to copy.” Count only verified steps. Within a step, give at most one such
+update per minute, only for a new result. Surface failures and decisions
+immediately. Use **Waiting for you** when asking in chat.
 
-Assume no prior knowledge. Explain each step as you reach it, mark it
-`Running` and report milestones. Count only verified steps as `Done`.
-When a decision is needed, mark it `Waiting for you`. Explain the choice,
-your recommendation and its costs. Use the host’s question tool when
-available, or ask in chat. Record and use the answer before continuing.
-Keep credentials out of updates.
+Skip commentary on tools and waits. Read only the sections and fields
+needed. Use quiet commands with one purpose. Keep logs out of chat and
+credentials out of updates. Edit only affected checklist rows.
 
 ## Choose the task
 
 - **Install.** Start a [post-install checklist](sections/post-install-checklist.md)
   and [survey the deployment](#1-survey).
-- **Resume.** Open the existing checklist and check the jobs it links to.
-  In shadow mode, [start the first job](sections/background-jobs.md) if
-  it never ran. Use the operator’s answers to continue from the first
-  unresolved step.
+- **Resume.** Open the checklist and check the jobs it links to. In shadow
+  mode, [start the first job](sections/background-jobs.md) if it never ran.
+  If only the review is due, leave the checkout and evidence checks to that
+  job. Otherwise use the recorded answers to resume the first unresolved step.
 - **Verify.** Leave the deployment unchanged. For read-only verification,
   inspect [recorded events](sections/telemetry.md#events). For a live check,
   [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
@@ -107,7 +102,7 @@ for each route. Wait for the operator’s answer.
 
 In shadow mode, [start the background job](sections/background-jobs.md)
 for norm synthesis and signature calibration as soon as access is approved.
-Show the operator its status and continue setup while it runs. Offer a
+Continue independent setup steps while it runs. Offer a
 [recurring review](sections/background-jobs.md#recurring-review). On pause,
 [schedule a reminder](sections/background-jobs.md#resume-after-a-pause).
 If a prerequisite is missing, record what it blocks and how to resolve it.
@@ -245,23 +240,15 @@ Send each message with the operator's own Client Agent, or as the
 
 If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
-dashboard. Link the exchange and checklist. Explain skipped checks and
-remaining work. Omit keys, passwords and Sessions.
+dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
-```text
-Mode:        <shadow mode | full enforcement>
-Added:       <each thing you added, and where it runs>
-Endpoint:    <the endpoint Client Agents use>
-Norms:       <the norms sharness holds messages to, and where their files are>
-Signatures:  <which signatures monitoring uses and which need review>
-Jobs:        <job links, status and next review or reminder>
-Telemetry:   <where the operator sees the events>
-Credentials: <where each key and password is kept>
-Tests:       <checks passed, failed or skipped>
-Not checked: <what this mode does not record or hold to the norms>
-Test data:   <what the tests left: messages in the events, the test agent>
-To undo:     <the steps that undo the change>
-```
+End the installation or review with at most four short lines in chat.
+Omit empty lines. Leave details in the checklist.
+
+- **Verified stage** · What passed
+- **Blocked** · What remains unverified and why
+- **Next** · One action
+- Links to the exchange and checklist
 
 For PAP deployments, see the limits of the [proxy](sections/proxy.md)
 and [hook](sections/hook.md#not-checked).

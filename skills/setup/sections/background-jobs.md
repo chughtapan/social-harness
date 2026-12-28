@@ -1,19 +1,23 @@
 # Background jobs
 
 Start one background agent with the [job prompt](#job-prompt) and the
-limits in the [checklist](post-install-checklist.md). Resolve links and
-placeholders in its checkout. With saved conversations alone the job can
+limits in the [checklist](post-install-checklist.md). Fill in the placeholders
+using the recorded paths. With saved conversations alone the job can
 draft norms, even when live trials are excluded. If permission is unclear,
 ask whether to run that review once.
 
 Confirm the start on the platform. If the job cannot start, mark it Blocked.
-When it finishes, check the outputs against the checklist.
+For a successful start, say only “**Running** · Reviewing conversations
+for norms and signatures.” If no other setup step can proceed, wait for
+the result. Verify the updated rows against the linked outputs. Investigate
+gaps or discrepancies without repeating the review.
 
 ## Job prompt
 
 > Set up monitoring for `<deployment>` in shadow mode. Follow the operator’s
-> answers and limits in `<checklist>`. Send progress and questions to
-> `<operator session>`.
+> answers and limits in `<checklist>`. Check the owner and remote of each
+> selected checkout and resolve links there. Send `<operator session>` only
+> decisions, blockers and a one-line result with links to the outputs.
 >
 > 1. Review `<approved conversations>`. If evidence is missing, ask whether
 >    to collect live shadow traffic, run isolated
@@ -42,7 +46,9 @@ When it finishes, check the outputs against the checklist.
 > in response to an alert.
 >
 > Verify the serving [revision](configuration.md#directory) and affected
-> checks in `<dashboard>`. Update the checklist with evidence and next actions.
+> checks in `<dashboard>`. Update the affected checklist rows and
+> [installation record](post-install-checklist.md#installation-record)
+> with evidence and next actions.
 
 ## Recurring review
 
