@@ -11,7 +11,7 @@ For a change limited to field descriptions, keep the rest of the norm intact. Fo
 
 ## Inputs
 
-Start with the conversations, service policy, any existing norm and the workspace's trial setup. Use the requested outcome and constraints. By default, preserve completed tasks first, then reduce the number of delivered messages. Record your assumptions and stay within the trial budget.
+Start with the service policy, any existing norm, the recorded requests and the workspace's trial setup. Identify what the business requires of each agent and how it ranks acceptable outcomes. Record your assumptions and stay within the trial budget.
 
 For trace-collection runs, read `run.json`. Match the target repository and revision. The saved IntellAgent event describes intent and its execution records what reached the target. In older files, treat request, goal and success as proposal metadata. Credit only decisions supported by delivered turns, tool evidence or resulting state.
 
