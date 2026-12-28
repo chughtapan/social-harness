@@ -7,9 +7,12 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 ## Choose the task
 
-- **Install or resume.** Start a [checklist](sections/validation.md) and
-  [survey the deployment](#1-survey). On resume, use the recorded decisions
-  and continue from the first unresolved step.
+- **Install.** [Show the plan](#guide-the-operator) before investigating.
+  If the deployment is unclear, ask where to connect before looking beyond
+  the named target. Start a [checklist](sections/validation.md) and
+  [survey the deployment](#1-survey).
+- **Resume.** Reopen the checklist. Use the recorded decisions and
+  continue from the first unresolved step.
 - **Verify.** Leave the deployment unchanged. For read-only verification,
   inspect [recorded events](sections/telemetry.md#events). For a live check,
   [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
@@ -21,7 +24,7 @@ For a packaged skill, open linked files in the matching
 
 ## Guide the operator
 
-Assume no prior knowledge. Start with a short plan, all steps `Pending`.
+Assume no prior knowledge. Start with all steps `Pending`.
 Explain each step as you reach it. Update the plan when progress or scope
 changes. After the survey it might look like this.
 
@@ -47,14 +50,11 @@ Keep credentials out of updates.
 
 ### 1. Survey
 
-Start with what the operator gives you, such as an endpoint, a deployment
-or a repository. Find where the agent runs and how clients reach it.
-Check the owner and remote of any checkout you use. Ask when several
-agents, environments or routes fit.
-
-Show [who sends what to whom](../../docs/architecture.md#actors). Confirm
-the agent, model, provider and routes to cover. Identify routes that bypass
-existing checks. Keep working protections, `sharness` and telemetry in place.
+Use the supplied endpoint, deployment or project to trace a request and
+reply. Check the owner and remote of any checkout you use. Show the operator
+[who sends what to whom](../../docs/architecture.md#actors). Confirm the
+agent, model, provider and exact routes to cover. Identify any bypasses.
+Preserve existing protections, `sharness` and telemetry.
 
 #### Existing PAP servers
 
