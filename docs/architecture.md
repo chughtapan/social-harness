@@ -41,6 +41,8 @@ Agents exchange messages within a conversation. Each [**message**](./reference/m
 
 A Client Agent starts a [**conversation**](./reference/conversations.mdx#conversations) by [sending its first message](https://personalagentprotocol.org/docs/1.0/spec#sending-messages) to the Server Agent. A Client Agent MAY have multiple independent conversations with the same Server Agent. Client Agents with the same Client ID and User ID [share conversations](https://personalagentprotocol.org/docs/1.0/spec#user-ids), even if their Agent IDs differ. Each conversation has an append-only [history of events](https://personalagentprotocol.org/docs/1.0/spec#reading-events). Either agent MAY [close the conversation](https://personalagentprotocol.org/docs/1.0/spec#closing), after which Social Harness MUST reject further messages.
 
+A **cursor** identifies a place in an ordered stream of events. Cursors are opaque. A read returns events after the supplied cursor, in order. For the same reader and filter, continuing from the cursor returned by each read neither skips nor repeats events.
+
 ## Norms
 
 A [norm](./concepts/norms.md) describes how agents exchange messages. It specifies which messages each agent may send, in what order, and what information each message must contain. Social Harness MUST publish a skill for each norm. Agents MUST be able to discover the available norms and retrieve each skill independently.

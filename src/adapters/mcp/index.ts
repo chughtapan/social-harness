@@ -25,8 +25,9 @@ import packageJson from "../../../package.json" with { type: "json" };
 import {
   ConversationError,
   ConversationEvent,
+  type ConversationReadEventsParams,
   Conversations,
-  Cursor,
+  eventCursor,
   MAXIMUM_WAIT_SECONDS,
   PAGE_SIZE,
 } from "../../conversations/index.js";
@@ -42,9 +43,16 @@ import { mcpAuthentication, mcpConfig } from "./authentication.js";
 
 const SKILL_URI = "skill://norms/SKILL.md";
 
-const INSTRUCTIONS = `Read the server’s norms at ${SKILL_URI} before sending your first message. If only tools are available, pass this URI to read_skill. Use read_events to receive messages and send_message with the conversation ID to reply. A Client Agent can start a conversation by omitting the conversation ID. Close the conversation when finished.`;
+const INSTRUCTIONS = `The server publishes its norms at ${SKILL_URI}, also available through read_skill. A Client Agent can start a conversation by omitting the conversation ID from send_message.
 
-const conversationFilter = { conversationId: Schema.optional(ConversationId) };
+send_message returns a conversation ID and a cursor. The sender can pass both to read_events to read the sent message and any replies.`;
+
+const conversationFilter = {
+  conversationId: Schema.optional(ConversationId).annotations({
+    description:
+      "Without a conversation ID, the read covers all of the agent’s conversations.",
+  }),
+};
 
 const decodeAgentCard = Schema.decodeUnknownSync(AgentCard);
 
@@ -67,25 +75,37 @@ const READ_SKILL = {
 const conversationReference = Schema.Struct({ conversationId: ConversationId });
 
 const sendInput = Schema.Struct({
-  ...conversationFilter,
+  conversationId: Schema.optional(ConversationId).annotations({
+    description: "A Client Agent starts a new conversation when omitted.",
+  }),
   message: MessageFields.annotations({
-    description: "The fields of the Message.",
+    description: "The message content.",
   }),
 });
 
 type SendInput = typeof sendInput.Type;
 
 const SEND_MESSAGE = {
-  description:
-    "The conversation ID confirms that Social Harness accepted the request. Use read_events to see the outcome. A Client Agent can start a conversation by omitting the conversation ID.",
+  description: "Sends a message in a new or existing conversation.",
   inputSchema: standardSchema(sendInput),
-  outputSchema: standardSchema(conversationReference),
+  outputSchema: standardSchema(
+    Schema.Struct({
+      conversationId: ConversationId.annotations({
+        description:
+          "The conversation in which Social Harness accepted the message.",
+      }),
+      cursor: eventCursor.annotations({
+        description: "A read from this cursor includes the sent message.",
+      }),
+    }),
+  ),
 };
 
 const readInput = Schema.Struct({
   ...conversationFilter,
-  cursor: Schema.optional(Cursor).annotations({
-    description: "Omitting the cursor starts at the beginning.",
+  cursor: Schema.optional(eventCursor).annotations({
+    description:
+      "The read resumes after this cursor. Without one, the agent receives only new events.",
   }),
   wait: Schema.optional(
     Schema.Number.pipe(
@@ -93,11 +113,10 @@ const readInput = Schema.Struct({
       Schema.lessThanOrEqualTo(MAXIMUM_WAIT_SECONDS),
     ),
   ).annotations({
-    description: `Wait time in seconds, greater than 0 and at most ${MAXIMUM_WAIT_SECONDS}.`,
+    description:
+      "Maximum time in seconds to wait for an event. By default, the call returns immediately.",
   }),
 });
-
-type ReadInput = typeof readInput.Type;
 
 const readOutput = Schema.Struct({
   events: Schema.Array(
@@ -107,19 +126,24 @@ const readOutput = Schema.Struct({
       data: ConversationEvent,
     }),
   ).pipe(Schema.maxItems(PAGE_SIZE)),
-  cursor: Cursor,
-  hasMore: Schema.Boolean,
+  cursor: eventCursor.annotations({
+    description: "Where the next read resumes.",
+  }),
+  hasMore: Schema.Boolean.annotations({
+    description: "Whether another matching event is available after this page.",
+  }),
 });
 
 const READ_EVENTS = {
-  description: `Returns up to ${PAGE_SIZE} events. Each event carries its payload in data. Save the cursor to resume.`,
+  description: "Returns messages and reports when a conversation ends.",
   inputSchema: standardSchema(readInput),
   outputSchema: standardSchema(readOutput),
   annotations: READ_ONLY,
 };
 
 const CLOSE_CONVERSATION = {
-  description: "Close a conversation. Its history stays readable.",
+  description:
+    "Either participant can close the conversation. A closed conversation accepts no further messages.",
   inputSchema: standardSchema(conversationReference),
   outputSchema: standardSchema(conversationReference),
 };
@@ -210,7 +234,7 @@ function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
     webhookSender: nodeWebhookSender(),
   });
   events.registerEvent("org.social-harness/conversation", {
-    description: "Conversation messages and closures visible to this agent.",
+    description: "Conversation events.",
     inputSchema: standardSchema(Schema.Struct(conversationFilter)),
     payloadSchema: standardSchema(ConversationEvent),
     check: ({ principal, maxEvents, signal }, { conversationId }, cursor) => {
@@ -241,7 +265,6 @@ function callerOf(serverAgent: ServerAgent, authInfo?: AuthInfo): Participant {
   });
 }
 
-/** A subscription without a cursor starts after the last event in the store. */
 function checkSubscription(
   principal: string | null,
   cursor: string | null,
@@ -250,28 +273,20 @@ function checkSubscription(
 ) {
   return Effect.gen(function* () {
     const subscriber = yield* decodePrincipal(principal);
-    if (cursor === null) {
-      const conversations = yield* Conversations;
-      const lastCursor = yield* conversations.lastCursor;
-      return { events: [], cursor: lastCursor, hasMore: false };
-    }
-    const startCursor = yield* Schema.decode(Cursor)(cursor);
-    const input = { conversationId, cursor: startCursor };
-    const page = yield* readEventResult(subscriber, input);
-    // A subscriber may ask for fewer events than a page holds.
-    const events = page.events.slice(0, maxEvents);
-    if (events.length === page.events.length) {
-      return page;
-    }
-    const lastCursor = events.at(-1)?.eventId ?? startCursor;
-    return { events, cursor: lastCursor, hasMore: true };
+    const start =
+      cursor === null ? undefined : yield* Schema.decode(eventCursor)(cursor);
+    return yield* readEventResult(subscriber, {
+      conversationId,
+      cursor: start,
+      maxEvents,
+    });
   });
 }
 
 /** A subscription and a tool read return the same events and stable IDs. */
 const readEventResult = Effect.fn("readMcpEvents")(function* (
   reader: Participant,
-  input: ReadInput,
+  input: ConversationReadEventsParams,
 ) {
   const conversations = yield* Conversations;
   const page = yield* conversations.readEvents(reader, input);
@@ -338,11 +353,11 @@ function sendMessage(
     if (result.type === "blocked" && sender === "server") {
       return yield* new MessageBlocked({ feedback: result.feedback });
     }
-    return { conversationId: sendingIn };
+    return { conversationId: sendingIn, cursor: result.cursor };
   });
 }
 
-/** The firewall blocked the Server Agent's message. */
+/** The Server Agent receives feedback as a tool error. */
 class MessageBlocked extends Data.TaggedError("MessageBlocked")<{
   readonly feedback: readonly string[];
 }> {}
@@ -394,7 +409,7 @@ function failedResult(error: unknown) {
 const defectResult = Effect.fnUntraced(function* (defect: unknown) {
   yield* Effect.logError("A tool call ended unexpectedly", defect);
   return errorResult(
-    "The server could not complete this call. Try again; if it keeps failing, check the server's log.",
+    "The server could not complete this call. Try again later.",
   );
 });
 
