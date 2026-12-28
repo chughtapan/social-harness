@@ -57,7 +57,7 @@ the previous revision. MCP event subscriptions stay open.
 | ------ | ------ | ------ |
 | <a id="property-published"></a> `published` | `string` | The latest revision ID saved by the server. |
 | <a id="property-serving"></a> `serving` | `string` | The revision ID the server uses for new messages. |
-| <a id="property-reloadfailure"></a> `reloadFailure` | `string` \| `null` | The last reload error. A successful publication clears it. |
+| <a id="property-reloadfailure"></a> `reloadFailure` | `string` \| `null` | The `error` from the latest `422` response to `PUT /revision` since startup. A successful publication clears it. |
 
 ***
 
