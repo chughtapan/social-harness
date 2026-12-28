@@ -140,7 +140,8 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   );
 
   // Only signatures need to rebuild state from historical observations.
-  let cursor: Cursor | undefined = runners.length === 0 ? historyEnd : undefined;
+  let cursor: Cursor | undefined =
+    runners.length === 0 ? historyEnd : undefined;
   const observe = Effect.fnUntraced(function* (
     event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
   ) {
