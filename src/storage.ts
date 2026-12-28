@@ -34,15 +34,11 @@ import { AgentCard } from "./identity.js";
 import { type ConversationId, Message } from "./messages.js";
 
 const databaseEnvironment = Config.all({
-  /** A PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
+  /** Required PostgreSQL connection URL (`postgres://user:password@host:5432/database`). */
   SHARNESS_DATABASE_URL: Config.redacted("SHARNESS_DATABASE_URL"),
 });
 
-/**
- * The server stores events in PostgreSQL.
- *
- * @category Database variables
- */
+/** @category Database variables */
 type DatabaseVariables = Config.Config.Success<typeof databaseEnvironment>;
 
 const DATABASE_UNAVAILABLE =
@@ -224,7 +220,7 @@ const createEventStore = Effect.fn("createEventStore")(function* (
  *
  * @category Event store
  */
-type EventFilter<T extends keyof EventTypes> = {
+export type EventFilter<T extends keyof EventTypes> = {
   readonly [K in T]: Partial<Omit<EventTypes[K], "type" | "timestamp">>;
 };
 
@@ -245,6 +241,7 @@ function createMissingTable(sql: SqlClient.SqlClient) {
   )`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_by_type ON events (conversation_id,(payload ->> 'type'),position)`;
+    yield* sql`CREATE INDEX IF NOT EXISTS events_type ON events ((payload ->> 'type'),position)`;
     yield* sql`CREATE INDEX IF NOT EXISTS events_time ON events (occurred_at_ms)`;
   });
 }

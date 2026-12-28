@@ -7,7 +7,7 @@ description: Write and review TypeScript and Effect code in this repository so t
 
 A function body reads from top to bottom as plain statements, the way good
 Python reads, and keeps every compile-time check.
-[`src/conversations.ts`](../../../src/conversations.ts) is the reference.
+[`src/conversations/index.ts`](../../../src/conversations/index.ts) is the reference.
 
 ## One step per line
 

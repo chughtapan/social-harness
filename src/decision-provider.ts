@@ -46,7 +46,7 @@ const MODEL = Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_MODEL");
 const decisionProviderEnvironment = Config.all({
   /** Set the model to enable Jev. Omit it to ignore the other provider settings. */
   SHARNESS_DECISION_PROVIDER_MODEL: MODEL,
-  /** The provider's API key. */
+  /** Required when you set `SHARNESS_DECISION_PROVIDER_MODEL`. */
   SHARNESS_DECISION_PROVIDER_KEY: Config.redacted(
     Config.nonEmptyString("SHARNESS_DECISION_PROVIDER_KEY"),
   ),
@@ -90,8 +90,8 @@ const decisionProviderEnvironment = Config.all({
 });
 
 /**
- * Without a provider, the default firewall blocks messages that include
- * a described string, list or record field.
+ * Without a provider, the firewall blocks messages that include a string,
+ * list or record field with a description.
  *
  * @category Decision provider variables
  */

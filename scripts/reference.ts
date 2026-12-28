@@ -25,7 +25,8 @@ const PAGES = {
   Conversations: ["Conversation operations"],
   Norms: ["Norm definition", "Preconditions", "Effects"],
   "Norm evaluation": ["Instances"],
-  Firewall: ["Firewall rules"],
+  "Firewall/Service": ["Firewall rules"],
+  "Firewall/Rules": ["Rule types"],
   "Monitoring/Observations": ["Observations"],
   "Monitoring/Signatures": ["Signatures"],
   "Decision provider": ["Questions and answers"],
@@ -58,7 +59,10 @@ export function load(app: MarkdownApplication) {
     const sections = new Map<string, Context>();
     for (const [title, categories] of Object.entries(PAGES)) {
       const path = title.toLowerCase().replaceAll(" ", "-");
-      titles.set(path, basename(title));
+      titles.set(
+        path,
+        title === "Firewall/Service" ? "Firewall service" : basename(title),
+      );
       const page = context.createDeclarationReflection(
         Kind.Module,
         undefined,

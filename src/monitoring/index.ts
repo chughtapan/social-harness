@@ -51,11 +51,7 @@ const monitoringEnvironment = Config.all({
   ).pipe(Config.withDefault(false)),
 });
 
-/**
- * A deployment can enable type inference for plain text.
- *
- * @category Monitoring variables
- */
+/** @category Monitoring variables */
 type MonitoringVariables = Config.Config.Success<typeof monitoringEnvironment>;
 
 const decodeSignatures = Schema.decodeUnknown(

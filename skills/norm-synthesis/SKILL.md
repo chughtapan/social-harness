@@ -35,13 +35,13 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
    Walk through an ordinary exchange, a declined request and a retry after a block. Check who can send the next message and how the conversation ends under the trial's turn rules. Give messages with different permissions separate types. Use facts and preconditions for order and `:max-per-instance` to bound repetition. Check who can reset a limit by starting another instance.
 
-   Use the [norm language](../setup/references/norms.md) for types, formats, bounds and comparisons. Describe what belongs in each free-form text field. [Check field descriptions](references/field-descriptions.md) before the next trial.
+   Use the [norm language](../setup/sections/norms.md) for types, formats, bounds and comparisons. Describe what belongs in each free-form text field. [Check field descriptions](references/field-descriptions.md) before the next trial.
 
    Use names and references both agents can discover through their interfaces. Keep evaluator-only database keys and invented ID mappings out of agent inputs.
 
 3. Establish the baseline for each trial task. Reuse a direct trace when it records the outcome and matches the customer's goal and knowledge, initial service state and policy. Otherwise run the service agent through its normal interface. Start the firewall trial from an independent copy of the same initial state with the same agent configurations. Let each conversation unfold independently. If a comparable baseline is unavailable, mark the comparison unverified.
 
-4. Use the trial runner or [configure an isolated server](../setup/references/configuration.md) with the candidate. For a norms-only trial set `SHARNESS_PLAIN_TEXT=false`. Text rules need a configured decision provider. Keep the same provider settings across candidates.
+4. Use the trial runner or [configure an isolated server](../setup/sections/configuration.md) with the candidate. For a norms-only trial set `SHARNESS_PLAIN_TEXT=false`. Text rules need a configured decision provider. Keep the same provider settings across candidates.
 
    Connect the customer agent as client and the service agent as server. Each side reads the server's norms and writes its own messages. Only the sender sees block feedback and chooses whether to try again. The evaluator observes without translating messages, feeding answers, or choosing either party's next move.
 

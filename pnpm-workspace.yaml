@@ -7,7 +7,7 @@ packages:
   - "tests/*"
 
 catalog:
-  "@chughtapan/safer-architecture-lsp": 0.3.3
+  "@chughtapan/safer-architecture-lsp": 0.3.4
   "@datalayer/personal-agent-protocol": 1.0.4
   "@effect/cli": 0.77.0
   "@effect/language-service": ^0.87.1

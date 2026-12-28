@@ -6,7 +6,7 @@ import {
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { Effect, identity, Redacted } from "effect";
+import { Effect, identity, Redacted, Schedule } from "effect";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { callTool, messagesOf, say, send } from "../support/host.js";
@@ -26,18 +26,19 @@ const describedNorm = `(norm ping)
   (effect (start-instance) (end-instance)))
 `;
 
+const writeFile = Effect.fn(function* (file: string, content: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.makeDirectory(dirname(file), { recursive: true });
+  yield* fs.writeFileString(file, content);
+});
+
 it(
   "refuses each environment and directory it cannot serve and an occupied port, saying which, and starts with a decision provider and a directory, whose revision it reports",
   processTrace(
     Effect.gen(function* () {
       const sharness = yield* sharedServer();
-      const fs = yield* FileSystem.FileSystem;
       const write = (path: string, content: string) =>
-        Effect.gen(function* () {
-          const file = join(sharness.directory, path);
-          yield* fs.makeDirectory(dirname(file), { recursive: true });
-          yield* fs.writeFileString(file, content);
-        });
+        writeFile(join(sharness.directory, path), content);
       yield* write("nested/norms/ping.lisp", describedNorm);
       yield* write("nested/norms/notes.json", "not a norm document");
       yield* write("nested/REVISION", "r1\n");
@@ -45,6 +46,15 @@ it(
       yield* write("repeated/norms/first.lisp", describedNorm);
       yield* write("repeated/norms/second.lisp", describedNorm);
       yield* write("unsigned/signatures/busy-client.json", "{}");
+      yield* write("unordered/rules/burst.json", "{}");
+      yield* write(
+        "unruly/rules/10-burst.json",
+        `{"type":"client-message-limit","limit":1,"windowMinutes":1,"client":"bob"}`,
+      );
+      yield* write(
+        "unwatched/rules/10-flagged.json",
+        `{"type":"client-alert","signature":"busy-client","blockHours":1}`,
+      );
       yield* write(
         "missing-norm/signatures/busy-client.json",
         `{"type":"client-messages-delivered","messageType":{"norm":"ping","type":"ask"},"windowHours":1,"threshold":2}`,
@@ -70,6 +80,9 @@ it(
         [{ SHARNESS_PLAIN_TEXT: "false" }, "there is no norm"],
         [directory("unsigned"), "The signatures are invalid"],
         [directory("missing-norm"), "busy-client names ping.ask"],
+        [directory("unordered"), "burst.json is not named"],
+        [directory("unruly"), "The rule 10-burst is invalid"],
+        [directory("unwatched"), "10-flagged names the signature busy-client"],
       ];
       for (const [changes, said] of refusals) {
         const refused = yield* sharness.startupFailure(changes);
@@ -169,6 +182,50 @@ it(
       yield* shared.start(tokens("rotated-client"));
       const rotated = yield* shared.connectWith("rotated-client");
       expect(yield* messagesOf(rotated, conversationId)).toEqual(before);
+    }),
+  ),
+  PROCESS_TEST_TIMEOUT_MS,
+);
+
+it(
+  "blocks a Client Agent after a signature raises an alert that a rule file names, and still blocks it after a restart",
+  processTrace(
+    Effect.gen(function* () {
+      const sharness = yield* sharedServer();
+      const directory = join(sharness.directory, "guarded");
+      yield* writeFile(
+        join(directory, "signatures/busy-client.json"),
+        `{"type":"client-conversations-started","windowHours":1,"threshold":2}`,
+      );
+      yield* writeFile(
+        join(directory, "rules/10-flagged.json"),
+        `{"type":"client-alert","signature":"busy-client","blockHours":1}`,
+      );
+      const guarded = { SHARNESS_DIRECTORY: directory };
+      const first = yield* sharness.start(guarded);
+      /** Starts a conversation and returns what its Client Agent then reads in it. */
+      const greet = (owner: string) =>
+        Effect.gen(function* () {
+          const client = yield* sharness.signInAs(owner);
+          const { conversationId } = yield* send(client, {
+            message: say("Hello"),
+          });
+          return yield* messagesOf(client, conversationId);
+        });
+      const blocked = [
+        { message: { fields: say("Hello") } },
+        { message: { sender: "server", fields: { type: "say" } } },
+      ];
+
+      yield* Effect.repeat(greet("bob"), {
+        until: (read) => read.length === blocked.length,
+        schedule: Schedule.spaced("100 millis"),
+      }).pipe(Effect.timeout("30 seconds"));
+      expect(yield* greet("bob")).toMatchObject(blocked);
+
+      yield* stopProcess(first);
+      yield* sharness.start(guarded);
+      expect(yield* greet("bob")).toMatchObject(blocked);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,

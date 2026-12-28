@@ -1,6 +1,6 @@
 # Check field descriptions
 
-Write each [text rule](../../setup/references/norms.md#text-rules) as a
+Write each [text rule](../../setup/sections/norms.md#text-rules) as a
 constraint on the value an agent sends. A reader should be able to judge
 the value from its description alone. Record requirements the check
 cannot establish, such as whether a fact is new.

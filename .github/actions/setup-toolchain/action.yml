@@ -1,6 +1,6 @@
 name: Set up the toolchain
 description: >-
-  Install pnpm at the package.json `packageManager` version and Node.js at the
+  Install uv, pnpm at the package.json `packageManager` version and Node.js at the
   `.node-version` version, with the pnpm store cached.
 runs:
   using: composite
@@ -10,3 +10,6 @@ runs:
       with:
         node-version-file: .node-version
         cache: pnpm
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: true
