@@ -79,6 +79,8 @@ export interface MonitoringConfig {
 export interface Monitoring {
   /** Waits until monitoring stops, which happens only if it fails. */
   readonly join: Effect.Effect<void>;
+  /** Waits for pending observations and their writes while delivery is paused. */
+  readonly drain: Effect.Effect<void>;
 }
 /** The server's monitoring. */
 export const Monitoring = Context.GenericTag<Monitoring>("Monitoring");
@@ -130,7 +132,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   { signatures, typeInference }: MonitoringConfig,
 ) {
   if (!typeInference && Records.isEmptyRecord(signatures)) {
-    return Monitoring.of({ join: Effect.never });
+    return Monitoring.of({ join: Effect.never, drain: Effect.void });
   }
   const store = yield* EventStore;
   const historyEnd = yield* retried(store.lastCursor);
@@ -145,7 +147,6 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   const observe = Effect.fnUntraced(function* (
     event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
   ) {
-    cursor = event.cursor;
     const isNew = BigInt(event.cursor) > BigInt(historyEnd);
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
@@ -153,11 +154,13 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
       (alertAt) => alertAt(observations, timestamp) ?? [],
     );
     if (!isNew) {
+      cursor = event.cursor;
       return;
     }
     const delaySeconds = (timestamp - event.timestamp) / 1000;
     yield* Metric.update(monitoringDelay, delaySeconds);
     yield* retried(store.append(alerts));
+    cursor = event.cursor;
   });
   // A subscription that failed starts again after the last event observed.
   const events = Stream.suspend(() =>
@@ -165,7 +168,18 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   );
   const monitoring = retried(Stream.runForEach(events, observe));
   const fiber = yield* Effect.forkScoped(monitoring);
-  return Monitoring.of({ join: Fiber.join(fiber) });
+  const drain = Effect.gen(function* () {
+    for (;;) {
+      const page = yield* retried(
+        store.readPage({ filter: OBSERVED_EVENTS, cursor }),
+      );
+      if (page.entries.length === 0) {
+        return;
+      }
+      yield* Effect.sleep("25 millis");
+    }
+  });
+  return Monitoring.of({ join: Fiber.join(fiber), drain });
 });
 
 function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {

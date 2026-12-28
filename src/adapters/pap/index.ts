@@ -189,10 +189,12 @@ const RESPONSE_STATUS = {
 export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
   app: Express,
   skill: NormsSkill,
+  replayCache?: MemoryReplayCache,
 ) {
   const variables: PapClientAgentsVariables = yield* papClientAgentsEnvironment;
   const endpoints = yield* clientAgentEndpoints({
     skill,
+    replayCache,
     url: variables.SHARNESS_PAP_CLIENT_AGENTS_URL,
     identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
     allowLocalAgents: variables.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
@@ -233,7 +235,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
       requestLocks,
       identifier,
       resolveClient: clientResolver(options),
-      replayCache: new MemoryReplayCache(),
+      replayCache: options.replayCache ?? new MemoryReplayCache(),
       servedSkill,
       publicOrigin: url.origin,
       conversationsPath,
@@ -335,6 +337,7 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
 interface EndpointsOptions {
+  readonly replayCache?: MemoryReplayCache;
   /** The public HTTPS URL the endpoints are served under. */
   readonly url: URL;
   /** The company's identifier, which Session JWTs name as their audience. */

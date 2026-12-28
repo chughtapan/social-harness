@@ -137,27 +137,29 @@ const CONVERSATION_ERRORS = {
 export const mcpApp = Effect.fn("mcpApp")(function* (
   host: string,
   port: number,
-  skill: NormsSkill,
 ) {
   const { authentication, serverSubject: subject } = yield* mcpConfig;
   const { issuer, resource, bearerAuth, metadataRouter } =
     yield* mcpAuthentication(authentication, host, port, subject);
-  const handler = yield* mcpHandler({ issuer, subject }, skill);
+  return (skill: NormsSkill) =>
+    Effect.gen(function* () {
+      const handler = yield* mcpHandler({ issuer, subject }, skill);
 
-  const app = createMcpExpressApp({
-    host,
-    allowedHosts: [resource.hostname],
-    allowedOrigins: [resource.hostname],
-  });
-  if (metadataRouter !== undefined) {
-    app.use(metadataRouter);
-  }
-  const authenticate = requireBearerAuth(bearerAuth);
-  const answer = toNodeHandler(handler);
-  app.all("/mcp", authenticate, (request, response) =>
-    answer(request, response, request.body),
-  );
-  return app;
+      const app = createMcpExpressApp({
+        host,
+        allowedHosts: [resource.hostname],
+        allowedOrigins: [resource.hostname],
+      });
+      if (metadataRouter !== undefined) {
+        app.use(metadataRouter);
+      }
+      const authenticate = requireBearerAuth(bearerAuth);
+      const answer = toNodeHandler(handler);
+      app.all("/mcp", authenticate, (request, response) =>
+        answer(request, response, request.body),
+      );
+      return app;
+    });
 });
 
 /** Identify each caller from the verified connection. The two agents use the same tools. */

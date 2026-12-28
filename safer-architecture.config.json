@@ -124,6 +124,18 @@
         "src/adapters/pap/index.ts"
       ],
       "reason": "Personal Agent Protocol sessions, server integration and conversation endpoints"
+    },
+    {
+      "name": "configuration",
+      "roots": [
+        "src/management.ts",
+        "src/revisions.ts"
+      ],
+      "entrypoints": [
+        "src/management.ts",
+        "src/revisions.ts"
+      ],
+      "reason": "Validates and publishes versioned directories and switches the running harness to the published revision"
     }
   ],
   "layers": [
