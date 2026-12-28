@@ -1,99 +1,71 @@
 ---
 name: setup
-description: Connect a Server Agent to Social Harness in shadow mode, resume setup, verify a deployment or run a local demo.
+description: Set up Social Harness for an agent in shadow mode, resume an installation, verify a deployment or run a local demo.
 ---
 
 # Setup
 
-Use the [Social Harness checkout](https://github.com/chughtapan/social-harness)
-for the linked documentation, examples and build files. If you started
-from an installed package, use its matching revision.
+## Choose the task
+
+- **Install or resume.** Start a [checklist](sections/validation.md) and
+  [survey the deployment](#1-survey). On resume, use the recorded decisions
+  and continue from the first unresolved step.
+- **Verify.** Leave the deployment unchanged. For read-only verification,
+  inspect [recorded events](sections/telemetry.md#events). For a live check,
+  [survey](#1-survey) the deployment and run the [agreed checks](#5-test).
+  [Report](#6-report) the results and any missing baseline.
+- **Demo.** Follow [Show the operator how it works](sections/demo.md).
+
+For a packaged skill, open linked files in the matching
+[Social Harness revision](https://github.com/chughtapan/social-harness).
 
 ## Guide the operator
 
-Assume the operator is new to Social Harness. Show what the [agents](../../docs/architecture.md#actors)
-send each other and which messages the [firewall](../../docs/architecture.md#firewall)
-checks in shadow mode. Use the operator’s answers, documented policy and
-observed exchanges. Ask when something is unclear.
-
-Before you begin, explain what will change and show a short plan with
-every step marked `Pending`. Update the display at each step. Here’s an
-example after the survey of a PAP Server.
+Assume no prior knowledge. Start with a short plan, all steps `Pending`.
+Explain each step as you reach it. Update the plan when progress or scope
+changes. After the survey it might look like this.
 
 ```text
 Social Harness Setup
 [########................................]  1 of 5 done
 
-  Find how Client Agents connect ............ Done
+  Find how clients reach your agent ......... Done
   Agree on coverage and data access ......... Waiting for you
-  Connect your Server Agent ................. Pending
+  Connect your agent and dashboard .......... Pending
   Test a request and its reply .............. Pending
   Verify norms, message types and alerts .... Pending
 ```
 
-Explain why each step matters as you reach it. Introduce terms when
-the operator first needs them.
-
-Ask as decisions arise. Use `AskUserQuestion`, `request_user_input` or the
-host’s equivalent when available. Otherwise ask in chat. Explain your
-recommendation, costs and consequences. Record and use each answer before
-proceeding with work that depends on it.
-
-Mark work in progress `Running`. For long steps, report milestones as
-they happen. Say what you verified and what comes next. If you need the
-operator’s input, mark the step `Waiting for you` and ask for it. Keep
-credentials out of updates.
-
-Count only `Done` steps in the bar. Mark failed or skipped checks
-explicitly and explain what remains unverified. If the plan changes,
-explain why and show the revised plan.
-
-## Choose the task
-
-- For a demo, follow [Show the operator how it works](sections/demo.md).
-- For read-only verification, inspect existing [events](sections/telemetry.md#events)
-  and [report](#6-report) what you could verify. Skip live requests.
-- For live verification, [survey](#1-survey) the deployment, run the
-  applicable [checks](#5-test) and [report](#6-report) the results. Skip comparisons
-  without a baseline. Leave the configuration unchanged.
-- To connect an agent or change modes, start a [checklist](sections/validation.md)
-  and survey the deployment. On resume, reopen it and continue from the
-  first unresolved step.
-
-## Inputs
-
-- The Server Agent's repository or folder.
-- Access to where it is deployed.
-- The operator’s decisions in [step 2](#2-agree-on-the-installation).
-
-## Outputs
-
-- `sharness` running beside the Server Agent, connected in one mode.
-- Each exchange shown in the operator's telemetry system.
-- The report in step 6.
+Mark work `Running` and report milestones. Count only verified steps as
+`Done`. When a decision is needed, mark it `Waiting for you`. Explain the
+choice, your recommendation and its costs. Ask with the host’s question
+tool (`AskUserQuestion`, `request_user_input` or equivalent) or in chat
+if unavailable. Record and use the answer before continuing that step.
+Keep credentials out of updates.
 
 ## Process
 
 ### 1. Survey
 
-Check repository remotes where available. Confirm the deployment, agent,
-provider, model and routes to cover. Identify existing protections and
-bypasses. Ask before using a different checkout or deployment. Skip the
-[PAP](../../docs/adapters/pap.md#actors) questions for other interfaces.
+Start with what the operator gives you, such as an endpoint, a deployment
+or a repository. Find where the agent runs and how clients reach it.
+Check the owner and remote of any checkout you use. Ask when several
+agents, environments or routes fit.
 
-| Question | Where to look |
-| --- | --- |
-| How do Client Agents reach the Server Agent? | Look for a PAP Server, a direct MCP connection to `sharness` or an agent that needs hosting. |
-| Does `sharness` already run for this operator? | A `sharness` service, `SHARNESS_*` variables, a proxy with `PROXY_MODE`. Reuse what exists and do only the steps that are missing. |
-| What is the operator's telemetry system? | `OTEL_*` variables, a collector, dashboards and log drains. |
-| Where does the PAP Server run, and can you deploy beside it? | The platform's services, or the machine's units and reverse proxy. |
-| What holds its public address, and what else is served there? | Domains and routes. `/.well-known/poppy.json` there gives `organization.domain` and, under `agent.protocols`, the conversations endpoint. |
-| Does it answer a tasks endpoint, and which skills does it list? | `tasks.endpoint` in `poppy.json`, and its response. |
-| Is the PAP Server built on a PAP SDK, and can a change to it be tested and deployed? | Its dependencies, its tests and how a deployment starts. |
-| How does the Server Agent get its instructions, and what does it do with a structured message? | The code that answers a message: the prompt it builds, the files it loads, and whether it reads a message's `data`. |
+Show [who sends what to whom](../../docs/architecture.md#actors). Confirm
+the agent, model, provider and routes to cover. Identify routes that bypass
+existing checks. Keep working protections, `sharness` and telemetry in place.
 
-For an existing PAP Server, save the bytes of `/.well-known/poppy.json`
-and the status and body of a `POST` with no Session to the conversations
+#### Existing PAP servers
+
+For a [PAP Server](../../docs/adapters/pap.md#actors), check the domain,
+conversations endpoint, [advertised skills](sections/proxy.md#norm-discovery),
+shared routes and where the proxy can run. For enforcement, check SDK
+support, how the agent receives instructions and how it handles
+[structured messages](sections/hook.md#the-server-agents-turns).
+
+Save the bytes of `/.well-known/poppy.json` and the status and body
+of a `POST` with no Session to the conversations
 endpoint. If a proxy already enforces norms, take these responses from
 the PAP Server directly with the public `Host` header. Also save a response
 from whatever else the public address serves.
@@ -110,19 +82,19 @@ review [what the hook leaves unchecked](sections/hook.md#not-checked) and
 agree on [what each agent may send](sections/norms.md), including
 [free text](../../docs/concepts/firewall.md#free-text).
 
-Explain what you found, what you plan to add and which live checks you
-will run. Ask what the business requires, prefers and wants to monitor.
-Agree on permitted conversations, retention, access and telemetry destinations.
-Explain what the decision provider receives for [text rules](sections/norms.md#text-rules)
-and [type inference](../../docs/concepts/monitoring.md#observations).
-Get approval before connecting, collecting or sharing data. Ask separately
-before any disruptive check.
+Ask what the business requires, prefers and wants to monitor. Use the
+operator’s answers, documented policy and observed exchanges. Explain
+what will change, which messages will be copied and what the decision
+provider receives for [text rules](sections/norms.md#text-rules) and
+[type inference](../../docs/concepts/monitoring.md#observations).
+Agree on data access, retention, destinations and live checks before
+connecting, collecting or sharing data. Ask separately before any disruptive check.
 
 In shadow mode, start the [background run](sections/background.md) as
 soon as its inputs are authorized. Continue setup while it runs. On pause,
 [arrange a reminder](sections/background.md#resume-after-a-pause).
-Record missing prerequisites and how to resolve them. Never substitute
-a different agent, model, interface, replay or simulated result.
+If a prerequisite is missing, record what it blocks and how to resolve it.
+Keep the agreed agent, model and interface.
 
 - For direct MCP hosting under a developer override, follow [Host a Server Agent](sections/hosting.md)
   instead of steps 3 to 5, then [report](#6-report).
@@ -146,13 +118,17 @@ is possible.
 
 ### 4. Connect
 
-Before you connect, write the undo steps. For a custom integration, copy
-both turns in order through a supported adapter. Preserve [sender](../../docs/architecture.md#agent-identity),
+Write the undo steps before connecting.
+
+For a custom integration, copy both turns in order through a supported
+adapter. Preserve [sender](../../docs/architecture.md#agent-identity),
 [conversation](../../docs/architecture.md#conversations) and [message IDs](../../docs/reference/messages.mdx#msgid).
 Keep checks off the delivery path. Preserve authentication, streaming,
 retries and the original reply. Report capture failures. Continue with step 5.
 
-For PAP, run the agreed
+#### PAP
+
+Run the agreed
 [PAP conversation tests](sections/test-client.md#run-paps-conversation-tests)
 and save the results for step 5.
 
@@ -208,15 +184,17 @@ For direct MCP hosting, use the [MCP checks](sections/hosting.md#verify-the-conn
 and then [report](#6-report).
 
 For a custom integration, [report](#6-report) after the applicable checks.
-For PAP, send each message with the operator's own Client Agent, or as the
+
+#### PAP
+
+Send each message with the operator's own Client Agent, or as the
 [test client](sections/test-client.md). Then see each of these yourself.
 
 **Messages still flow.**
 
 - The Client Agent receives a reply to a message the norm permits.
-- Compare PAP's conversation tests with the saved results. Expect only
-  the [changes for enforcement](sections/test-client.md#run-paps-conversation-tests).
-  Those changes reverse when you return to shadow mode.
+- Compare [PAP’s conversation tests](sections/test-client.md#run-paps-conversation-tests)
+  with the saved results for the previous mode.
 - `poppy.json` matches the PAP Server’s response. Only full enforcement
   can add a missing `tasks` entry.
 - A `POST` with no Session is refused. In shadow mode the response is the
@@ -234,26 +212,23 @@ For PAP, send each message with the operator's own Client Agent, or as the
 
 **With enforcement, the norms hold.**
 
-- The tasks endpoint lists the operator's skills and `norms`, and the `norms`
-  entry's URL returns the skill.
+- Check [norm discovery](sections/proxy.md#norm-discovery) and open the
+  advertised `norms` skill.
 - Send a client message that violates its norm. The Client Agent reads the
   feedback as the reply, and nothing from the Server Agent. The telemetry
   system shows the message blocked, with its feedback.
 - Send the agreed message under one of the operator’s norms. Confirm
   that the Server Agent acts on it. The Server Agent answers with a
   message the norm permits, structured where the norm says so, and the
-  telemetry system shows each message allowed. With enforcement, only the
-  hook sends `sharness` a reply, so the reply's events show that the hook is
-  in place.
-
-If a check fails during setup, fix or undo your change. For verification
-alone, report the failure.
+  telemetry system shows each message allowed. Verify the
+  [hook](sections/hook.md#replies) from the reply’s events.
 
 ### 6. Report
 
-Show both turns and their results in the dashboard. Link the verified
-exchange and checklist. Give the next steps and review time if applicable.
-Explain skipped checks. Omit keys, passwords and Sessions.
+If a check failed during setup, fix or undo your change. For verification
+alone, report the failure. Show both turns and their results in the
+dashboard. Link the exchange and checklist. Explain skipped checks,
+remaining work and the next review. Omit keys, passwords and Sessions.
 
 ```text
 Mode:        <shadow mode | full enforcement>
