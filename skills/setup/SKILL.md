@@ -7,9 +7,10 @@ description: Set up Social Harness for an agent in shadow mode, resume an instal
 
 ## Guide the operator
 
-For a new installation, make your first reply the plan below. If the
-operator hasn’t specified where to connect, ask which deployment to use
-and wait for the answer before inspecting services or other projects.
+For a new installation, send this plan in chat before running commands.
+If the operator gave only an agent or project name, ask whether to start
+a new instance or connect to an existing deployment and where it runs.
+Wait for that answer before the survey.
 
 ```text
 Social Harness Setup
@@ -85,8 +86,12 @@ operator’s answers, documented policy and observed exchanges. Explain
 what will change, which messages will be copied and what the decision
 provider receives for [text rules](sections/norms.md#text-rules) and
 [type inference](../../docs/concepts/monitoring.md#observations).
-Agree on data access, retention, destinations and live checks before
-connecting, collecting or sharing data. Ask separately before any disruptive check.
+Agree on data access, retention and destinations before connecting,
+collecting or sharing data. Ask separately before any disruptive check.
+
+Live messages are stored and can cause the agent to act. Before sending
+even a baseline message, agree on the exact request and expected outcome
+for each route. Wait for the operator’s answer.
 
 In shadow mode, start the [background run](sections/background.md) as
 soon as its inputs are authorized. Continue setup while it runs. On pause,
@@ -173,10 +178,10 @@ first.
 
 ### 5. Test
 
-Live checks create stored messages and can cause the Server Agent to act.
-Agree on a safe request and expected outcome for each route. Verify the
-actual agent’s reply or resulting state. Record the [checks](sections/validation.md)
-as each capability becomes available.
+Use the [agreed request](#2-agree-on-the-installation) on each route.
+Compare the agent’s actual reply or resulting state with the expected
+outcome. Record the [checks](sections/validation.md) as each capability
+becomes available.
 
 For direct MCP hosting, use the [MCP checks](sections/hosting.md#verify-the-connection)
 and then [report](#6-report).
