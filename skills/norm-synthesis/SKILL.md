@@ -121,8 +121,9 @@ as examples.
 One **evaluation** covers one candidate on all the development tasks.
 Use the same tasks for every candidate. A trial covers one task.
 
-- **Replay** saved structured messages. Compare which messages the
-  firewall allows or blocks. Replay cannot establish task completion.
+- **Replay** saved structured messages. Compare expected and observed
+  firewall results. Count matching tasks, failed tasks and skipped
+  attempts separately. Replay cannot establish task completion.
 - **[Live trials](references/live-trials.md)** compare each request with
   and without the firewall. Check what the customer learned and what
   the business did.
@@ -150,8 +151,9 @@ Each worker can try as many revisions as its share permits.
    worker’s best remaining candidate by the business’s preferences.
    Only the winner continues in the same chat for the rest of the round.
    If none qualifies, start the next round from the same files.
-3. **Flush.** Pass the winner’s best qualifying files, trials and scores
-   to the next round. Leave the chat history behind.
+3. **Flush.** Give each new worker the winner’s best qualifying files
+   and all of that winner’s trials and scores, including changes that
+   scored worse. Leave the chat history behind.
 
 ## 5. Choose the best candidate
 
