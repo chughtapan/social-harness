@@ -31,6 +31,10 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
    Read the development traces. Identify user goals, choices, information exchanged and outcomes. Check the service policy before treating earlier behavior as correct.
 
+   Use [Fork-and-Flush](https://arxiv.org/pdf/2610.07447#page=5) to iterate on the norm. Set the schedule before the first trial. For example, to evaluate six revisions on the development tasks, run two rounds. In each round, two fresh sessions try one revision each in parallel and the winning session tries one more.
+
+   Start the first round from the supplied inputs. For each later round, copy the winning session's workspace, including its norms and development results. Give each fresh session a separate copy without chat history or reserved tasks. Give the sessions the same business requirements, development tasks and initial trial budget.
+
 2. Draft for coverage first. Decide what each agent knows when it sends a message and what the recipient needs to act. Let the sender supply known details together. Leave room for information the sender learns later. Put a short Lisp comment on each message type an agent might confuse with another. Explain when to use it and how to recover if an expected reply never arrives.
 
    Walk through an ordinary exchange, a declined request and a retry after a block. Check who can send the next message and how the conversation ends under the trial's turn rules. Give messages with different permissions separate types. Use facts and preconditions for order and `:max-per-instance` to bound repetition. Check who can reset a limit by starting another instance.
@@ -51,12 +55,16 @@ Keep one study record. Link each candidate to its source turns, version and resu
 
    Record what the customer learned from delivered messages and what the service actually changed. Mark each outcome preserved, lost, gained, or missed in both. Check whether the service handled each request as the business requires. A policy-required refusal or handoff can satisfy a task. For a price inquiry, inspect what the customer understood each amount to cover. For a booking, compare the agreed service, time and price with the saved appointment.
 
+   When you remove a field, check where its values went. For tasks that succeeded under both the previous and revised norms, compare what each agent revealed.
+
    Preserve sender-side refusals, delivered turns, relevant service tool activity and resulting state with private values redacted.
 
 6. When a task stalls or a candidate loses a completed task, find the first decision or missing information that prevented progress. Attribute the failure to the norm, an agent, a service tool or the test setup when evidence permits.
 
-   Use missed outcomes to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. Test the combined candidate against the same criteria.
+   Have each session try a focused change. Repeat steps 3 to 5 for each revision and record which outcomes it gains or loses. If you combine changes, evaluate the combination as a separate revision.
+
+   Wait for all sessions to finish their initial trials. Use the business's preferences to rank revisions that meet its constraints. Let the winning session continue alone with its chat history for the rest of the round. If no revision qualifies, keep the round's starting workspace.
 
    If you can change the message structure, minimize free-form string fields once the candidate preserves the required outcomes. Record the count for each candidate. Count each field path per message type where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
 
-   Apply each change and repeat steps 3 to 5 on the development tasks while the evidence suggests an improvement and the budget permits. Choose the best measured candidate against the original constraints. Freeze it before evaluating the reserved tasks. If a result informs another revision, count that task as development data. Claim coverage only for decisions the agents actually reached.
+   After the last round, choose the best measured candidate across all rounds. Keep the original norm if no revision improves it. Freeze your choice before evaluating the reserved tasks. If a result informs another revision, count that task as development data. Claim coverage only for decisions the agents actually reached.
