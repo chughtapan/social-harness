@@ -39,7 +39,7 @@ the conversation even if the firewall blocks it.
 
 ##### readEvents()
 
-> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`InvalidCursor`](/reference/conversations#invalidcursor) \| `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 Each Client Agent sees only conversations it started. The Server Agent can
 read every conversation. For the same reader and filter, following the returned
@@ -55,7 +55,7 @@ advances past hidden events so subsequent reads do not scan them again.
 
 ###### Returns
 
-`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`InvalidCursor`](/reference/conversations#invalidcursor) \| `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 ##### close()
 
@@ -73,24 +73,6 @@ Either participant can close the conversation. Closing it again has no effect.
 ###### Returns
 
 `Effect.Effect`&lt;`void`, [`OperationError`](/reference/conversations#operationerror)&gt;
-
-##### hasEvent()
-
-> `readonly` **hasEvent**(`reader`: [`Participant`](/reference/messages#participant), `conversationId`: [`ConversationId`](/reference/events#conversationid), `cursor`: [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;): `Effect.Effect`&lt;`boolean`, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
-
-Whether the cursor identifies a visible event in this conversation.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `reader` | [`Participant`](/reference/messages#participant) |
-| `conversationId` | [`ConversationId`](/reference/events#conversationid) |
-| `cursor` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; |
-
-###### Returns
-
-`Effect.Effect`&lt;`boolean`, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 ##### state()
 
@@ -162,6 +144,12 @@ After closure, sends fail with `closed`. The sender can retry an `unavailable` c
 
 ***
 
+### InvalidCursor
+
+The event ID does not identify an event in the requested conversation history.
+
+***
+
 ### ConversationReadEventsParams
 
 Omit `conversationId` to read across all conversations visible to the participant.
@@ -171,7 +159,7 @@ Omit `conversationId` to read across all conversations visible to the participan
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events#conversationid) | - |
-| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; | Reads resume strictly after this opaque cursor. Omission starts from now. |
+| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; \| \{ `eventId`: [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;; \} | Reads resume after this position or event. Without a cursor, the read starts now. |
 | <a id="property-maxevents"></a> `maxEvents?` | `number` | Maximum number of visible events, up to the page limit. |
 | <a id="property-wait"></a> `wait?` | `number` | Wait up to this many seconds for the first visible event. Omit to return at once. |
 

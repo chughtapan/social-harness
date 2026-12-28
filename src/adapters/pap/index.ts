@@ -45,7 +45,6 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
   Conversations,
-  type Cursor,
   eventCursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
@@ -338,6 +337,7 @@ function respondToClient(context: EndpointContext, request: Request) {
     Effect.catchTags({
       PapError: (error) => Effect.succeed(errorResponse(error)),
       SqlError: databaseErrorResponse,
+      InvalidCursor: () => Effect.succeed(errorResponse(invalidCursor())),
       ConversationError: ({ type }) =>
         Effect.succeed(errorResponse(CONVERSATION_ERRORS[type]())),
     }),
@@ -459,7 +459,6 @@ const ownedConversation = Effect.fn("papOwner")(function* (
   return { id, closed: state.closed };
 });
 
-/** Validate the cursor before accepting a send that can wait for events. */
 const answerConversationRequest = Effect.fn("papConversation")(function* (
   context: EndpointContext,
   client: AgentCard,
@@ -468,14 +467,12 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
 ) {
   const conversations = yield* Conversations;
   const { id, action, url } = route;
-  const { cursor, wait } = yield* readQuery(url.searchParams);
-  const returnsEvents = action === "events" || wait > 0;
-  if (returnsEvents && cursor !== START_CURSOR) {
-    if (id === undefined) {
-      return yield* invalidCursor();
-    }
-    yield* requireVisibleCursor(client, id, cursor);
+  const seconds = url.searchParams.get("wait") ?? "0";
+  if (!/^\d+$/u.test(seconds)) {
+    return yield* invalidRequest("wait is a whole number of seconds.");
   }
+  const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
+  const cursor = url.searchParams.get("cursor") ?? START_CURSOR;
   if (action === "events") {
     const page = yield* readEventPage(client, id, cursor, wait);
     return Response.json(page);
@@ -517,46 +514,20 @@ interface ConversationRoute {
   readonly id: ConversationId;
 }
 
-function readQuery(searchParams: URLSearchParams) {
-  return Effect.gen(function* () {
-    const cursor = searchParams.get("cursor") ?? START_CURSOR;
-    const seconds = searchParams.get("wait") ?? "0";
-    if (!isCursor(cursor)) {
-      return yield* invalidCursor();
-    }
-    if (!/^\d+$/u.test(seconds)) {
-      return yield* invalidRequest("wait is a whole number of seconds.");
-    }
-    const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
-    return { cursor, wait };
-  });
-}
-
-/** Fails unless the cursor is that of an event the client can see in the conversation. */
-function requireVisibleCursor(
-  client: AgentCard,
-  conversationId: ConversationId,
-  cursor: Cursor<ConversationEvent>,
-) {
-  return Effect.gen(function* () {
-    const conversations = yield* Conversations;
-    if (!(yield* conversations.hasEvent(client, conversationId, cursor))) {
-      return yield* invalidCursor();
-    }
-  });
-}
-
 function readEventPage(
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: Cursor<ConversationEvent>,
+  cursor: string,
   wait: number,
 ) {
   return Effect.gen(function* () {
     const conversations = yield* Conversations;
+    if (!isCursor(cursor)) {
+      return yield* invalidCursor();
+    }
     const page = yield* conversations.readEvents(client, {
       conversationId,
-      cursor,
+      cursor: cursor === START_CURSOR ? cursor : { eventId: cursor },
       wait,
     });
     const state = yield* conversations.state(conversationId);

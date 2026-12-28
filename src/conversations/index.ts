@@ -163,19 +163,13 @@ export interface Conversations {
     params?: ConversationReadEventsParams,
   ) => Effect.Effect<
     Page<WithCursor<ConversationEvent>, ConversationEvent>,
-    SqlError.SqlError | ParseResult.ParseError
+    InvalidCursor | SqlError.SqlError | ParseResult.ParseError
   >;
   /** Either participant can close the conversation. Closing it again has no effect. */
   readonly close: (
     conversationId: ConversationId,
     participant: Participant,
   ) => Effect.Effect<void, OperationError>;
-  /** Whether the cursor identifies a visible event in this conversation. */
-  readonly hasEvent: (
-    reader: Participant,
-    conversationId: ConversationId,
-    cursor: Cursor<ConversationEvent>,
-  ) => Effect.Effect<boolean, SqlError.SqlError | ParseResult.ParseError>;
   /** An unknown conversation has no `client`. */
   readonly state: (
     id: ConversationId,
@@ -225,11 +219,6 @@ const createConversations = Effect.fn("createConversations")(function* (
     close: (id, participant) =>
       withConversationLock(locks, id, close(context, id, participant)),
     readEvents: (reader, params) => readEvents(store, reader, params),
-    hasEvent: (reader, conversationId, cursor) =>
-      Effect.map(
-        eventsAtCursor(store, reader, parseCursor(cursor)[1], conversationId),
-        (events) => events.some((event) => event.cursor === cursor),
-      ),
     state: (id) => loadConversation(context, id),
   };
   return conversations;
@@ -269,14 +258,23 @@ export class ConversationError extends Data.TaggedError("ConversationError")<{
 }> {}
 
 /**
+ * The event ID does not identify an event in the requested conversation history.
+ *
+ * @category Conversation operations
+ */
+class InvalidCursor extends Data.TaggedError("InvalidCursor") {}
+
+/**
  * Omit `conversationId` to read across all conversations visible to the participant.
  *
  * @category Conversation operations
  */
 export interface ConversationReadEventsParams {
   readonly conversationId?: ConversationId;
-  /** Reads resume strictly after this opaque cursor. Omission starts from now. */
-  readonly cursor?: Cursor<ConversationEvent>;
+  /** Reads resume after this position or event. Without a cursor, the read starts now. */
+  readonly cursor?:
+    | Cursor<ConversationEvent>
+    | { readonly eventId: Cursor<ConversationEvent> };
   /** Maximum number of visible events, up to the page limit. */
   readonly maxEvents?: number;
   /** Wait up to this many seconds for the first visible event. Omit to return at once. */
@@ -395,15 +393,23 @@ const readEvents = Effect.fn("readEvents")(function* (
   }: ConversationReadEventsParams = {},
 ) {
   const snapshot = yield* store.lastCursor;
-  const start = cursor ?? eventEnd(snapshot);
+  const byEventId = typeof cursor === "object";
+  const start = byEventId ? cursor.eventId : (cursor ?? eventEnd(snapshot));
   const filter = visibleEvents(reader, conversationId);
   const limit = Math.max(1, Math.min(maxEvents, PAGE_SIZE));
   const [part, initial] = parseCursor(start);
   let scanned = initial;
   const entries: Array<WithCursor<ConversationEvent>> = [];
-  if (part === "m:") {
-    const pair = yield* eventsAtCursor(store, reader, initial, conversationId);
-    entries.push(...pair.slice(1));
+  if (byEventId || part === "m:") {
+    const stored = yield* store.readEvent({ filter, cursor: initial });
+    const events = stored === undefined ? [] : eventsFor(reader, stored);
+    const index = events.findIndex((event) => event.cursor === start);
+    if (byEventId && index < 0) {
+      return yield* new InvalidCursor();
+    }
+    if (index >= 0) {
+      entries.push(...events.slice(index + 1));
+    }
   }
   const collect = Effect.fnUntraced(function* (through: Cursor) {
     let page;
@@ -435,22 +441,6 @@ const readEvents = Effect.fn("readEvents")(function* (
     hasMore,
   };
 });
-
-function eventsAtCursor(
-  store: EventStore,
-  reader: Participant,
-  cursor: Cursor,
-  conversationId?: ConversationId,
-) {
-  const filter = visibleEvents(reader, conversationId);
-  const lookup = store.readEvent({
-    filter,
-    cursor,
-  });
-  return Effect.map(lookup, (event) =>
-    event === undefined ? [] : eventsFor(reader, event),
-  );
-}
 
 function visibleEvents(reader: Participant, conversationId?: ConversationId) {
   const fields = {
