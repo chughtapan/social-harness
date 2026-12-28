@@ -16,7 +16,9 @@ The standard `OTEL_*` variables configure tracing and metrics.
 `sharness` refuses to start if a required variable is missing, a variable
 or a file in its directory is invalid, or the port is in use. It must also reach
 the database and any configured OAuth issuer. Restart `sharness` after
-changing the environment or directory.
+environment changes. Directory changes require a restart on unmanaged
+deployments. For [managed revisions](run-sharness.md#managed-revisions),
+[publish the directory](#publish) and verify the serving revision.
 
 ## Directory
 
