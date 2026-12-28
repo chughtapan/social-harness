@@ -48,6 +48,7 @@ export const managementConfig = Effect.gen(function* () {
   }
   const variables: ManagementVariables = yield* managementEnvironment;
   return {
+    host: "127.0.0.1",
     port: variables.SHARNESS_MANAGEMENT_PORT,
     key: variables.SHARNESS_MANAGEMENT_KEY,
   };
@@ -61,7 +62,7 @@ export const managedHarness = Effect.fn("managedHarness")(function* <A, R, B>(
   start: (config: A) => Effect.Effect<Harness, StartupError, R | Scope.Scope>,
 ) {
   const store = yield* Revisions;
-  const saved = yield* store.current;
+  const saved = yield* store.latest;
   const initial = saved ?? (yield* bootstrap);
   const config = yield* validate(initial.files);
   // Close the serving revision after the listeners and their requests.
@@ -166,7 +167,7 @@ const managementApp = Effect.fn("managementApp")(function* <R>(
   });
 
   let reloadFailure: string | null = null;
-  const status = Effect.map(store.published, (published) => ({
+  const status = Effect.map(store.latestId, (published) => ({
     published,
     serving: serving(),
     reloadFailure,
@@ -175,7 +176,7 @@ const managementApp = Effect.fn("managementApp")(function* <R>(
     return (...[, response]) =>
       run(Effect.map(query, (value) => response.json(value)));
   }
-  app.get("/revision", read(store.current));
+  app.get("/revision", read(store.latest));
   app.get("/revisions", read(store.history));
   app.get("/status", read(status));
 

@@ -164,10 +164,15 @@ export const mcpApp = Effect.fn("mcpApp")(function* (
   return (skill: NormsSkill) => createApp(host, subject, auth, skill);
 });
 
+type Authentication = Effect.Effect.Success<
+  ReturnType<typeof mcpAuthentication>
+>;
+
+/** Serves MCP at `/mcp` and issuer metadata when available. */
 const createApp = Effect.fnUntraced(function* (
   host: string,
   subject: string,
-  auth: Effect.Effect.Success<ReturnType<typeof mcpAuthentication>>,
+  auth: Authentication,
   skill: NormsSkill,
 ) {
   const { issuer, resource, bearerAuth, metadataRouter } = auth;

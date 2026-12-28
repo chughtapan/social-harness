@@ -50,12 +50,12 @@ const createRevisions = Effect.gen(function* () {
   yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS sharness_initial_revision ON
     sharness_revisions ((parent IS NULL)) WHERE parent IS NULL`;
 
-  const current = sql<Revision>`SELECT revision::text, parent::text, files, note
+  const latest = sql<Revision>`SELECT revision::text, parent::text, files, note
     FROM sharness_revisions r ORDER BY r.revision DESC LIMIT 1`.pipe(
     Effect.map((rows) => rows[0]),
     Effect.mapError(databaseError),
   );
-  const published = sql<{ revision: string }>`SELECT revision::text
+  const latestId = sql<{ revision: string }>`SELECT revision::text
     FROM sharness_revisions r ORDER BY r.revision DESC LIMIT 1`.pipe(
     Effect.map((rows) => rows[0]?.revision),
     Effect.mapError(databaseError),
@@ -75,7 +75,7 @@ const createRevisions = Effect.gen(function* () {
       Effect.mapError(databaseError),
     );
   }
-  return { current, published, history, publish };
+  return { latest, latestId, history, publish };
 });
 
 type HistoryEntry = Omit<Revision, "files"> & Record<"created_at_ms", string>;

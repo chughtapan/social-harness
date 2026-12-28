@@ -4,6 +4,7 @@ import { FileSystem } from "@effect/platform";
 import {
   Config,
   Console,
+  Context,
   Effect,
   Fiber,
   Layer,
@@ -112,13 +113,14 @@ export const serve = Effect.fn("serve")(function* () {
       yield* listen(config, harness.app, directory.revision);
       return yield* harness.join;
     }
+    const revisions = yield* Layer.build(revisionsLayer);
     const managed = yield* managedHarness(
       management.key,
       config.directory,
       directoryConfig,
       start,
-    ).pipe(Effect.provide(revisionsLayer));
-    yield* bind(managed.management, "127.0.0.1", management.port);
+    ).pipe(Effect.provide(revisions));
+    yield* bind(managed.management, management.host, management.port);
     yield* listen(config, managed.traffic, managed.revision);
     return yield* managed.join;
   });
@@ -143,7 +145,7 @@ const startHarness = Effect.fn("startHarness")(function* (
     Effect.provide(context),
     Effect.supervised(operations),
   );
-  const monitoringService = yield* Effect.provide(Monitoring, context);
+  const monitoringService = Context.get(context, Monitoring);
   // A disconnected client may still have a write running in its adapter.
   const drain = Effect.gen(function* () {
     yield* Fiber.awaitAll(yield* operations.value);
@@ -152,7 +154,7 @@ const startHarness = Effect.fn("startHarness")(function* (
   return { app, join: monitoringService.join, drain };
 });
 
-/** Reports missing or invalid server settings and unreadable configuration files. */
+/** Defer the directory read until startup knows whether a saved revision exists. */
 const serverConfig = Effect.gen(function* () {
   const server: ServerVariables = yield* serverEnvironment;
   const adapters = server.SHARNESS_ADAPTERS;
