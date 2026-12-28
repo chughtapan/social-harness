@@ -12,8 +12,8 @@ compare it with the approved limits.
 
 The researchers usually set their budget near the point where a single
 worker stopped improving. [Table 4](https://arxiv.org/pdf/2610.07447#page=16)
-reports median active times of 5 to 107 hours for those runs. The study did
-not test norm synthesis.
+reports median active times of 5 to 107 hours for those runs. The
+study did not test norm synthesis.
 
 Allow separately for evaluating the starting candidate and the final
 choice on reserved tasks. Record the remaining search budget and how
@@ -30,9 +30,10 @@ compute in credits based on token use.
 
 ### Example from an independent implementation
 
-For this example we chose 10,000 credits. The [planner](https://github.com/hetankevin/fork-and-flush/blob/6b78c09783029ba96aecd9ad44346cbd50322a2f/skills/fork-and-flush/scripts/control.py#L16-L42)
-produced the table below with `control.py plan --budget 10000 --unit credits`.
-Choose the budget for your own tasks.
+The paper used 10,000 credits for its job-shop scheduling task.
+Here is how an [independent planner](https://github.com/hetankevin/fork-and-flush/blob/6b78c09783029ba96aecd9ad44346cbd50322a2f/skills/fork-and-flush/scripts/control.py#L16-L42)
+divides that budget. To reproduce the example with the planner, run
+`python3 control.py plan --budget 10000 --unit credits`.
 
 | Round | Credits spent at start | Credits per worker | Extra credits for winner | Credits spent at end |
 | --- | ---: | ---: | ---: | ---: |
@@ -44,9 +45,10 @@ In the first round, the four workers together spend 2,400 credits.
 Only the winner spends the next 900. How many candidates they can
 evaluate depends on the cost of each evaluation.
 
-If only two workers can run at once, start two pairs in turn from
-identical copies of the starting files. Compare all four together.
-Keep the first pair’s work out of the second pair’s files.
+If only two workers can run at once, follow the [planner’s guidance](https://github.com/hetankevin/fork-and-flush/blob/6b78c09783029ba96aecd9ad44346cbd50322a2f/skills/fork-and-flush/references/budgets.md#L101-L106).
+Run two pairs in turn from identical copies of the starting files.
+Keep the first pair’s work out of the second pair’s files. Compare all
+four together.
 
 ## Track the budget
 

@@ -163,8 +163,9 @@ scheduled round.
    Each worker independently writes, validates and evaluates candidates.
 2. **Compare.** Wait for all workers to finish. Exclude candidates
    that violate a requirement. Rank workers by their best remaining
-   candidate. If none qualifies, skip the winner’s turn and carry the
-   starting files into the next scheduled round.
+   candidate. If none qualifies, keep the trials only in the study.
+   Skip the winner’s turn and start the next round with the same
+   files you used to start this one.
 3. **Continue.** Resume only the winner, with its chat history, for
    the rest of the round. Keep its best qualifying candidate even if
    its last change made things worse.
