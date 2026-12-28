@@ -1,24 +1,19 @@
 # Background jobs
 
-Explain that the first job reviews conversations, proposes norms and
-calibrates signatures when there is enough evidence. If permission is
-unclear, ask about one run now. Ask which conversations, trials and
-changes are authorized. Record the answers, business constraints and
-preferences in the [checklist](post-install-checklist.md).
+Start one background agent with the [job prompt](#job-prompt) and the
+limits in the [checklist](post-install-checklist.md). Resolve links and
+placeholders in its checkout. With saved conversations alone the job can
+draft norms, even when live trials are excluded. If permission is unclear,
+ask whether to run that review once.
 
-Start one background agent on the platform with the [job prompt](#job-prompt).
-Resolve links and placeholders in its checkout. Use the evidence available
-now, even if traffic is still being collected.
-
-Confirm the start on the platform. Link the job or its output and record
-its status and next run if scheduled. When it finishes, check the outputs
-and update the checklist. If it cannot start, mark it Blocked and explain why.
+Confirm the start on the platform. If the job cannot start, mark it Blocked.
+When it finishes, check the outputs against the checklist.
 
 ## Job prompt
 
 > Set up monitoring for `<deployment>` in shadow mode. Follow the operator’s
 > answers and limits in `<checklist>`. Send progress and questions to
-> `<operator session>`. Link each output and any blocked step in the checklist.
+> `<operator session>`.
 >
 > 1. Review `<approved conversations>`. If evidence is missing, ask whether
 >    to collect live shadow traffic, run isolated
@@ -35,7 +30,8 @@ and update the checklist. If it cannot start, mark it Blocked and explain why.
 > 4. Keep the operator’s [signatures](configuration.md#monitoring). For new
 >    or changed thresholds, ask which conversations are legitimate, how many
 >    conversations to expect per hour and how many false alerts are acceptable.
->    Run the installed `calibration` skill on the reviewed conversations.
+>    Run the `calibration` skill from the session or selected checkout on
+>    the reviewed conversations.
 >    Show the operator the proposed signatures and thresholds for review.
 >
 > If a skill, its tools or its inputs are missing, mark the affected step
@@ -50,9 +46,8 @@ and update the checklist. If it cannot start, mark it Blocked and explain why.
 
 ## Recurring review
 
-Separately, offer to repeat the job every 24 hours. Explain the cost and
-data access. If accepted, schedule it at the agreed interval with the
-[job prompt](#job-prompt) and these instructions.
+If the operator opts in, schedule the [job](#job-prompt) every 24 hours or
+at their chosen interval. Append these instructions.
 
 > Review new conversations and changes to the agent, norms and traffic
 > since the previous review. Repeat the affected steps within the recorded
