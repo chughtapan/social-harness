@@ -53,17 +53,16 @@ type Say = typeof Say.Type;
 export const isSay = Schema.is(Say, { onExcessProperty: "error" });
 
 const normEnvironment = Config.all({
-  /** Enables the built-in `message` norm by default. */
+  /**
+   * Enables the built-in `message` norm by default. If you set this to
+   * false, supply at least one norm.
+   */
   SHARNESS_PLAIN_TEXT: Config.boolean("SHARNESS_PLAIN_TEXT").pipe(
     Config.withDefault(true),
   ),
 });
 
-/**
- * A deployment can disable the built-in `message` norm.
- *
- * @category Norm variables
- */
+/** @category Norm variables */
 type NormVariables = Config.Config.Success<typeof normEnvironment>;
 
 const SKILL_NAME = "norms";
