@@ -93,7 +93,24 @@ def configuration(db):
     return config
 
 
-def overview(_request):
+def observed_types(db):
+    return db.execute("""
+        WITH types AS (
+          SELECT 'Declared' AS source, payload#>>'{message,fields,norm}' AS norm,
+                 payload#>>'{message,fields,type}' AS kind, position, conversation_id
+          FROM events WHERE payload->>'type'='conversation.message-received'
+          UNION ALL
+          SELECT 'Inferred', t->>'norm', t->>'type', position, conversation_id
+          FROM events CROSS JOIN LATERAL jsonb_array_elements(payload->'messageTypes') AS t
+          WHERE payload->>'type'='monitoring.type-inference-run'
+        )
+        SELECT DISTINCT ON (source,norm,kind) source,norm,kind, conversation_id,
+               position::text AS event, count(*) OVER (PARTITION BY source,norm,kind) AS count
+        FROM types ORDER BY source,norm,kind,position DESC
+    """).fetchall()
+
+
+def overview(request):
     with connect() as db:
         counts = db.execute("""
           SELECT count(DISTINCT conversation_id) AS conversations,
@@ -106,6 +123,8 @@ def overview(_request):
           FROM events
         """).fetchone()
         config = configuration(db)
+        if request.query_params.get("types"):
+            config["observed"] = observed_types(db)
     config.update(serving_status())
     return JSONResponse(
         {"name": NAME, "counts": counts, "telemetry": receiver.snapshot(), "config": config}

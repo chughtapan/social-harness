@@ -178,6 +178,13 @@ function locateMessage() {
     target.scrollIntoView({ block: "center" });
     return;
   }
+  if (event && /^\d+$/.test(event)) {
+    const entry = document.querySelector(`.message [data-position="${event}"]`);
+    if (entry) {
+      reveal(Number(entry.closest(".message").dataset.pos), true);
+      return;
+    }
+  }
   const msg = Number(params.get("msg"));
   if (params.get("q") && $("#within")) {
     $("#within").value = params.get("q");

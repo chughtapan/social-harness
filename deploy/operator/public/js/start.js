@@ -87,8 +87,7 @@ function revision(config) {
       : config.status + " revision " + config.revision,
   ];
   if (config.serving != null) parts.push("Serving revision " + config.serving);
-  if (config.reloadFailure)
-    parts.push("Reload failed · " + config.reloadFailure);
+  if (config.reloadFailure) parts.push("Reload failed");
   return parts.join(" · ");
 }
 function configuration({ config }) {
@@ -96,12 +95,26 @@ function configuration({ config }) {
     heading("Configuration", revision(config)) +
     `
  <section class="files">
+ ${config.reloadFailure ? `<details><summary>Reload failure details</summary><pre>${escapeHTML(config.reloadFailure)}</pre></details>` : ""}
+
  ${["Norms", "Signatures", "Rules"]
    .map((label) => {
      const files = config[label.toLowerCase()];
      return `<h2>${label}</h2>${files.map((file) => `<details><summary>${escapeHTML(file.name)}</summary><pre>${escapeHTML(file.text)}</pre></details>`).join("") || '<p class="noData">No files recorded.</p>'}`;
    })
    .join("")}
+ <h2>Observed message types</h2>
+ ${table(
+   ["Source", "Norm", "Type", "Count", "Latest message"],
+   config.observed.map((t) => [
+     escapeHTML(t.source),
+     escapeHTML(t.norm),
+     escapeHTML(t.kind),
+     formatNumber(t.count),
+     `<a href="${path("conversations", { id: t.conversation_id, event: t.event })}">${escapeHTML(t.conversation_id)} ↗</a>`,
+   ]),
+   "No types recorded.",
+ )}
  <h2>Revision history</h2>
  ${table(
    ["Revision", "Parent", "Published", "Note"],
@@ -210,6 +223,7 @@ async function render() {
       ? "overview"
       : view;
   const args = new URLSearchParams();
+  if (view === "configuration") args.set("types", "1");
   if (detail) args.set("id", params.get("id"));
   else {
     if (params.has("q")) args.set("q", params.get("q"));
