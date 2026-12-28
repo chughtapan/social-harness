@@ -33,7 +33,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(DISTINCT payload #> '{message,sender}') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
+          "rawSql": "SELECT count(DISTINCT payload #> '{message,sender}') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
         }
       ],
       "options": {
@@ -85,7 +85,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(DISTINCT (payload #>> '{message,sender,clientId}', payload #>> '{message,sender,userId}')) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
+          "rawSql": "SELECT count(DISTINCT (payload #>> '{message,sender,clientId}', payload #>> '{message,sender,userId}')) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received' AND jsonb_typeof(payload #> '{message,sender}') = 'object'"
         }
       ],
       "options": {
@@ -137,7 +137,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(DISTINCT conversation_id) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+          "rawSql": "SELECT count(DISTINCT conversation_id) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received'"
         }
       ],
       "options": {
@@ -188,7 +188,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received'"
         }
       ],
       "options": {
@@ -239,7 +239,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'message'"
+          "rawSql": "SELECT count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received'"
         }
       ],
       "options": {
@@ -290,7 +290,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(*) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'alert'"
+          "rawSql": "SELECT count(*) AS value FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'monitoring.alert'"
         }
       ],
       "options": {
@@ -341,7 +341,7 @@
           },
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS \"Incoming\", count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS \"Outgoing\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('message') GROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload #>> '{message,sender}' <> 'server') AS \"Incoming\", count(*) FILTER (WHERE payload #>> '{message,sender}' = 'server') AS \"Outgoing\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'conversation.message-received' GROUP BY 1 ORDER BY 1"
         }
       ],
       "interval": "1m",
@@ -427,7 +427,7 @@
           },
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload->>'type' = 'allowed') AS \"Allowed\", count(*) FILTER (WHERE payload->>'type' = 'blocked') AS \"Blocked\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('allowed', 'blocked') GROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT to_timestamp(floor(occurred_at_ms / greatest($__interval_ms, 1000.0)) * greatest($__interval_ms, 1000.0) / 1000.0) AS \"time\", count(*) FILTER (WHERE payload->>'type' = 'firewall.allowed') AS \"Allowed\", count(*) FILTER (WHERE payload->>'type' = 'firewall.blocked') AS \"Blocked\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('firewall.allowed', 'firewall.blocked') GROUP BY 1 ORDER BY 1"
         }
       ],
       "interval": "1m",
@@ -513,7 +513,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH submissions AS (SELECT conversation_id, occurred_at_ms, payload #> '{message,sender}' AS sender, lead(payload) OVER (PARTITION BY conversation_id ORDER BY position) AS decision, payload #>> '{message,id}' AS id FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('message','allowed','blocked')) SELECT sender->>'agentId' AS \"Agent ID\", sender->>'userId' AS \"User ID\", sender->>'clientId' AS \"Client ID\", count(DISTINCT conversation_id) AS \"Conversations\", count(*) AS \"Messages sent\", count(*) FILTER (WHERE decision->>'type' = 'blocked' AND decision->>'msgId' = id) AS \"Blocked\", to_timestamp(max(occurred_at_ms) / 1000.0) AS \"Last message\" FROM submissions WHERE jsonb_typeof(sender) = 'object' GROUP BY sender ORDER BY max(occurred_at_ms) DESC"
+          "rawSql": "WITH submissions AS (SELECT conversation_id, occurred_at_ms, payload #> '{message,sender}' AS sender, lead(payload) OVER (PARTITION BY conversation_id ORDER BY position) AS decision, payload #>> '{message,id}' AS id FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' IN ('conversation.message-received', 'firewall.allowed', 'firewall.blocked')) SELECT sender->>'agentId' AS \"Agent ID\", sender->>'userId' AS \"User ID\", sender->>'clientId' AS \"Client ID\", count(DISTINCT conversation_id) AS \"Conversations\", count(*) AS \"Messages sent\", count(*) FILTER (WHERE decision->>'type' = 'firewall.blocked' AND decision->>'msgId' = id) AS \"Blocked\", to_timestamp(max(occurred_at_ms) / 1000.0) AS \"Last message\" FROM submissions WHERE jsonb_typeof(sender) = 'object' GROUP BY sender ORDER BY max(occurred_at_ms) DESC"
         }
       ],
       "fieldConfig": {
@@ -597,7 +597,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT to_timestamp(occurred_at_ms / 1000.0) AS \"Time\", payload->>'signature' AS \"Signature\", conversation_id AS \"Conversation\", payload->>'msgId' AS \"Message\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'alert' ORDER BY position DESC LIMIT 100"
+          "rawSql": "SELECT to_timestamp(occurred_at_ms / 1000.0) AS \"Time\", payload->>'signature' AS \"Signature\", conversation_id AS \"Conversation\", payload->>'msgId' AS \"Message\" FROM events WHERE occurred_at_ms BETWEEN $__from AND $__to AND payload->>'type' = 'monitoring.alert' ORDER BY position DESC LIMIT 100"
         }
       ],
       "fieldConfig": {

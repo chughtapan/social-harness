@@ -1,0 +1,51 @@
+[project]
+name = "social-harness-examples"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.28",
+    "personal-agent-protocol[server]==1.0.4",
+    "pyjwt[crypto]>=2",
+    "starlette>=0.46,<2",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14", "ty>=0.0.1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["skills/setup/tests"]
+pythonpath = ["skills/setup/references"]
+
+[tool.ruff]
+line-length = 100
+include = ["*.py", "*.pyi", "pyproject.toml"]
+src = ["skills/setup/references"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "RUF", "PGH",
+    "A", "ARG", "ASYNC", "B", "BLE", "C4", "C90", "DTZ", "EXE",
+    "FA", "FBT", "FLY", "FURB", "G", "ICN", "INT", "ISC", "LOG",
+    "PERF", "PIE", "PLE", "PLR", "PLW", "PT", "PTH", "Q", "RET",
+    "RSE", "S", "SIM", "SLF", "SLOT", "T10", "TID", "TRY002",
+    "TRY201", "TRY203", "TRY400", "TRY401", "YTT",
+]
+
+[tool.ruff.lint.pylint]
+max-args = 6
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.per-file-ignores]
+"skills/setup/tests/*.py" = ["S101", "PLR2004"]
+# These two servers listen behind the owner's TLS terminator.
+"skills/setup/references/pap_server.py" = ["S104"]
+"skills/setup/references/proxy.py" = ["S104"]
+
+[tool.ty.environment]
+extra-paths = ["skills/setup/references"]
