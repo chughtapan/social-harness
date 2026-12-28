@@ -104,8 +104,11 @@ Put details the client knows and the server needs in the first request.
 Allow a lookup by email if the shop accepts it in place of a ticket
 number. Keep evaluator-only keys out of messages.
 
-Use field types, formats and bounds for exact checks. For questions
-and troubleshooting, [define what the text may contain](references/field-descriptions.md).
+Use field types and formats for exact checks. Set a limit only when
+you can point to a business rule or a constraint of the service.
+
+For questions and troubleshooting,
+[define what the text may contain](references/field-descriptions.md).
 Let agents try different checks before naming a cause.
 
 If only field descriptions may change, preserve the rest of the norm.
