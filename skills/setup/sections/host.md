@@ -1,28 +1,28 @@
 # Host a Server Agent
 
 Use the `mcp` adapter when the Server Agent connects directly to
-`sharness`. Run one replica with PostgreSQL and the owner’s
+`sharness`. Run one replica with PostgreSQL and the operator’s
 [norms](norms.md#norm-files). Set the [server and database variables](../../../docs/reference/configuration.mdx#server-variables)
 and the [MCP variables](../../../docs/reference/configuration.mdx#mcp-variables).
-Connect the owner’s [telemetry system](telemetry.md).
+Connect the operator’s [telemetry system](telemetry.md).
 
 ## Local MCP
 
 Use the loopback address and local token format in
 [local.env](../../../examples/meetings/local.env). Give each agent its own token.
-Set `SHARNESS_DIRECTORY` to the owner’s
-[deployment directory](configuration.md#directory). Keep their rules,
-signatures and provider settings. If they require structured messages,
-set `SHARNESS_PLAIN_TEXT=false`.
+Set `SHARNESS_DIRECTORY` to the operator’s
+[deployment directory](configuration.md#directory). Keep their firewall
+rules, signatures and decision provider configuration. If the operator
+requires structured messages, set `SHARNESS_PLAIN_TEXT=false`.
 
 [Build the checkout](../../../CONTRIBUTING.md#local-setup) and run
-`node dist/main.js` with those settings in the environment. Connect both
+`node dist/main.js` with those variables in the environment. Connect both
 agents to the local `/mcp` endpoint with their own tokens and
 [verify the connection](#verify-the-connection).
 
 ## Public MCP
 
-Omit `SHARNESS_MCP_LOCAL_TOKENS`. Configure OAuth with the owner’s identity
+Omit `SHARNESS_MCP_LOCAL_TOKENS`. Configure OAuth with the operator’s identity
 provider. For Auth0, follow the [client registration instructions](host-auth0.md).
 
 - Client Agents connect to `https://<host>/mcp`. That exact URL is
@@ -33,7 +33,7 @@ provider. For Auth0, follow the [client registration instructions](host-auth0.md
 - Agents sign in through their host's MCP sign-in, so the identity provider
   lets MCP hosts register themselves.
 - `SHARNESS_MCP_SERVER_AGENT_SUBJECT` is the token `sub` of the account the Server Agent
-  signs in with. The owner signs in once before the first start so you can
+  signs in with. The operator signs in once before the first start so you can
   read it.
 - The [skill Dockerfile](../Dockerfile) builds an image from the
   [directory](./configuration.md#directory) of norms and signatures. The
@@ -42,7 +42,7 @@ provider. For Auth0, follow the [client registration instructions](host-auth0.md
 If a token gets a `401`, check its issuer and audience. For a `403`, check
 the scope and the `Host` header.
 
-Give the owner a prompt for the Server Agent and one for
+Give the operator a prompt for the Server Agent and one for
 Client Agents. Start from these and rewrite them for the hosts they use and the
 purpose they described.
 
@@ -71,8 +71,8 @@ A personal agent is a person's own assistant. It finds a company through the
 company's `poppy.json` and talks to the Server Agent over the
 [Personal Agent Protocol](https://personalagentprotocol.org) (Poppy), with no
 host and no setup. To the Server Agent it is a Client Agent like any other,
-under the same norms. Ask the owner which company domain will list the server, and
-who serves that domain's files.
+under the same norms. Ask the operator which company domain will list the
+server and who serves that domain's files.
 
 Add `pap-client-agents` to `SHARNESS_ADAPTERS` and set the
 [PAP client agent variables](../../../docs/reference/configuration.mdx#papclientagentsvariables).

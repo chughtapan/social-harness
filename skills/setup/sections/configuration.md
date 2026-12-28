@@ -24,7 +24,7 @@ changing the environment or directory.
 
 | Entry | Contents |
 | --- | --- |
-| `norms/` | The [norm documents](./norms.md#norm-files). |
+| `norms/` | The [norm files](./norms.md#norm-files). |
 | `rules/` | The [firewall rules](#firewall) the deployment adds. |
 | `signatures/` | The [signatures](#monitoring) monitoring runs. |
 | `REVISION` | The directory's revision: any text, such as a commit hash. Whoever deploys the directory writes it. |

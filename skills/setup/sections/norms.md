@@ -14,20 +14,20 @@ This page gives the syntax. The norms in
 
 ## Syntax
 
-A norm document is parenthesized text. Nothing in it is evaluated.
+A norm file contains parenthesized text. Nothing in it is evaluated.
 
 - A **string** is a JSON string literal on one line.
 - A **name** is a lowercase letter followed by lowercase letters, digits or
   hyphens, at most 64 characters.
 - A **number** is written as in JSON. `true` and `false` are booleans.
 - `;` starts a comment that runs to the end of the line. A comment inside a
-  `message` declaration, or between it and the declaration before it, is
+  `message` clause, or between it and the preceding clause, is
   published in the message type's
   [`comment`](../../../docs/concepts/norms.md#message-types). The `comment`
   holds the text of each such comment after its semicolons, one to a line.
   No other comment is published.
 
-A document is one `norm` declaration followed by one `message` declaration
+A norm file contains one `norm` clause followed by one `message` clause
 per message type. Quoted words are literal, `[ x ]` is optional and `{ x }`
 repeats.
 
@@ -138,10 +138,10 @@ A message is blocked at the first of these that applies:
    of the norm.
 2. A required field is missing, a field is not declared, or a value does not
    fit its type. The feedback names every such field.
-3. Its sender is not one the message type allows.
+3. The norm does not permit the sender to send this message type.
 4. It starts an instance while one is active, or does not start one while
    none is.
-5. The instance has accepted `:max-per-instance` messages of its type.
+5. The instance has reached `:max-per-instance` for this message type.
 6. Its precondition does not hold.
 7. It breaks a [text rule](#text-rules).
 
@@ -162,34 +162,34 @@ might go as follows:
 
 ## Text rules
 
-A string, list or record field with a description has a text rule: the
+A description on a string, list or record field defines a text rule. The
 decision provider judges whether the field contains only what its
-description says. A list's description applies to each item. A description on a number or a
-boolean is not judged. A rule's id is
-`<norm>.<message type>.<field>`, and its text is what the sender is given
-when the rule blocks the message.
+description says. A list’s description applies to each item. Descriptions
+on numbers and booleans do not define text rules. A text rule’s ID is
+`<norm>.<message type>.<field>`. When the firewall blocks a message for
+violating a text rule, the sender receives the rule’s text as feedback.
 
 Write a description as what the field contains, such as "The subject of the
 meeting." Where a field has a fixed shape, such as a date, give it a
-`:format` instead: a format is checked exactly and needs no provider.
+`:format` instead. The firewall checks the format exactly without a
+decision provider.
 
-The provider is given the message's fields, which side sent it, the norm's
-name and description, and the names of the facts that are set. A description
-that depends on earlier messages, on other conversations or on instructions
-given elsewhere cannot be judged from these.
+The decision provider receives the message’s fields, the sender’s role,
+the norm’s name and description, and the names of the facts that are set.
+A description that depends on earlier messages, on other conversations or
+on instructions given elsewhere cannot be judged from these.
 
 ## Norm files
 
-The norm documents are in `norms/` in the server's
-[directory](./configuration.md#directory). At startup `sharness` compiles every
-`.lisp` file directly inside it, and the
+At startup, `sharness` parses each `.lisp` file directly inside `norms/`
+in the [deployment directory](./configuration.md#directory). It includes the
 [built-in `message` norm](../../../docs/concepts/norms.md#built-in-message-norm)
 unless `SHARNESS_PLAIN_TEXT` is `false`. It refuses to start if
-there is none, one does not compile, or two name the same norm. Those are
+there are no norms, a file fails to parse or two norms share a name. Those are
 the server's norms until it stops. A message cannot install a norm.
 
-After a restart, every conversation is checked under the documents then in
-the norms directory.
+After a restart, the firewall checks messages in existing conversations
+against the current norms.
 
 A norm adds no notification, timer or host behavior. `elapsed` only blocks a
 message sent too early; the host waits.

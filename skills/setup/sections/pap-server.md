@@ -23,7 +23,7 @@ variables once, when it starts.
 | --- | --- |
 | `PAP_DOMAIN` | The public HTTPS host Client Agents use for the server, such as `agent.example.com`, without a scheme or a path. |
 | `PAP_PORT` | The port the server listens on. |
-| `PAP_NAME` | The name of the owner, published in the discovery document. |
+| `PAP_NAME` | The organization’s name in the discovery document. |
 | `PAP_DESCRIPTION` | What the Server Agent can help with, published in the discovery document. |
 
 The server listens for plain HTTP. Terminate TLS in front of it and route
