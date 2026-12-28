@@ -23,9 +23,13 @@ Keep candidate Lisp documents and a single study record. For each candidate, rec
 
 2. Draft for coverage first. Add a short Lisp comment beside acts that agents could confuse. Explain when to choose each act and how to recover if an expected reply never arrives, using only facts visible to that agent. If a trace suggests unclear wording, test a comment-only revision with fresh agents before attributing the failure to the documentation.
 
-   Use missed outcomes in the direct-versus-firewall comparison to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. Test the combined candidate against the same criteria.
+   Use missed outcomes in the direct-versus-firewall comparison to propose focused changes. Test independent changes in parallel from the same starting norm and record which outcomes each gains or loses. If you combine changes, test the combination against the same criteria.
 
-   Once it preserves the required outcomes, minimize its free-form string fields and rerun those checks. Record the count for each candidate: count each field path per act where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
+   To try [Fork-and-Flush](https://arxiv.org/abs/2610.07447), set checkpoints in advance. At each checkpoint, start fresh sessions from separate copies of the best workspace so far. Include development results and leave out chat history and held-out tasks.
+
+   Give each session the same goal, constraints, development tasks and number of trials. Record all results in the study. Reserve at least one more trial for the session with the best result under those constraints to continue alone. Keep the previous best norm if no revision improves it.
+
+   Once a candidate preserves the required outcomes, minimize its free-form string fields and rerun those checks. Record the count for each candidate: count each field path per act where the sender can introduce arbitrary text, including optional fields, nested fields and string list items (once per path). Length limits and prose guidance still count. Exclude validated formats, fixed choices and fields restricted to previously supplied values. Combining several values into one generic text field does not qualify as a reduction.
 
    Give every string field a `:description` stating exactly what the sender may put there, even when the string has a validated format. For lists of strings, describe each allowed item on the list field. Describe nested strings in the enclosing record description.
 
