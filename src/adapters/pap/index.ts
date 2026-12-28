@@ -45,7 +45,7 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type ConversationEvent,
   Conversations,
-  Cursor,
+  eventCursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
   type WithCursor,
@@ -106,7 +106,7 @@ const decodeAgentCard = Schema.decodeUnknown(AgentCard);
 
 const isIssuedConversationId = Schema.is(IssuedConversationId);
 
-const isCursor = Schema.is(Cursor);
+const isCursor = Schema.is(eventCursor);
 
 const RESPONDER = { handoff: "none", responder: "agent" } as const;
 
@@ -362,6 +362,7 @@ function respondToClient(context: EndpointContext, request: Request) {
     Effect.catchTags({
       PapError: (error) => Effect.succeed(errorResponse(error)),
       SqlError: databaseErrorResponse,
+      InvalidCursor: () => Effect.succeed(errorResponse(invalidCursor())),
       ConversationError: ({ type }) =>
         Effect.succeed(errorResponse(CONVERSATION_ERRORS[type]())),
     }),
@@ -483,7 +484,6 @@ const ownedConversation = Effect.fn("papOwner")(function* (
   return { id, closed: state.closed };
 });
 
-/** Validate the cursor before accepting a send that can wait for events. */
 const answerConversationRequest = Effect.fn("papConversation")(function* (
   context: EndpointContext,
   client: AgentCard,
@@ -492,14 +492,12 @@ const answerConversationRequest = Effect.fn("papConversation")(function* (
 ) {
   const conversations = yield* Conversations;
   const { id, action, url } = route;
-  const { cursor, wait } = yield* readQuery(url.searchParams);
-  const returnsEvents = action === "events" || wait > 0;
-  if (returnsEvents && cursor !== START_CURSOR) {
-    if (id === undefined) {
-      return yield* invalidCursor();
-    }
-    yield* requireVisibleCursor(client, id, cursor);
+  const seconds = url.searchParams.get("wait") ?? "0";
+  if (!/^\d+$/u.test(seconds)) {
+    return yield* invalidRequest("wait is a whole number of seconds.");
   }
+  const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
+  const cursor = url.searchParams.get("cursor") ?? START_CURSOR;
   if (action === "events") {
     const page = yield* readEventPage(client, id, cursor, wait);
     return Response.json(page);
@@ -541,62 +539,30 @@ interface ConversationRoute {
   readonly id: ConversationId;
 }
 
-function readQuery(searchParams: URLSearchParams) {
-  return Effect.gen(function* () {
-    const cursor = searchParams.get("cursor") ?? START_CURSOR;
-    const seconds = searchParams.get("wait") ?? "0";
-    if (!isCursor(cursor)) {
-      return yield* invalidCursor();
-    }
-    if (!/^\d+$/u.test(seconds)) {
-      return yield* invalidRequest("wait is a whole number of seconds.");
-    }
-    const wait = Math.min(Number(seconds), MAXIMUM_WAIT_SECONDS);
-    return { cursor, wait };
-  });
-}
-
-/** Fails unless the cursor is that of an event the client can see in the conversation. */
-function requireVisibleCursor(
-  client: AgentCard,
-  conversationId: ConversationId,
-  cursor: Cursor,
-) {
-  return Effect.gen(function* () {
-    const conversations = yield* Conversations;
-    const precedingCursor = Cursor.make(String(BigInt(cursor) - 1n));
-    const page = yield* conversations.readEvents(client, {
-      conversationId,
-      cursor: precedingCursor,
-    });
-    if (!page.entries.some((event) => event.cursor === cursor)) {
-      return yield* invalidCursor();
-    }
-  });
-}
-
 function readEventPage(
   client: AgentCard,
   conversationId: ConversationId,
-  cursor: Cursor,
+  cursor: string,
   wait: number,
 ) {
   return Effect.gen(function* () {
     const conversations = yield* Conversations;
+    if (!isCursor(cursor)) {
+      return yield* invalidCursor();
+    }
     const page = yield* conversations.readEvents(client, {
       conversationId,
-      cursor,
+      cursor: cursor === START_CURSOR ? cursor : { eventId: cursor },
       wait,
     });
     const state = yield* conversations.state(conversationId);
-    const lastEvent = page.entries.at(-1);
     return {
       conversation_id: conversationId,
       ...RESPONDER,
       working: state.awaitingReply,
       closed: state.closed,
       events: page.entries.map(wireEvent),
-      cursor: lastEvent?.cursor ?? cursor,
+      cursor: page.entries.at(-1)?.cursor ?? cursor,
       has_more: page.hasMore,
     } satisfies ConversationEventPage;
   });
@@ -873,7 +839,11 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
     return yield* conversations.send(named, { id, sender, fields });
   });
   const result = yield* sending.pipe(
-    Effect.map((sent) => ({ ...sent, conversationId })),
+    Effect.map((sent) =>
+      sent.type === "allowed"
+        ? { type: sent.type, conversationId }
+        : { type: sent.type, feedback: sent.feedback, conversationId },
+    ),
     Effect.catchTag("ConversationError", ({ type }) =>
       Effect.succeed({ type }),
     ),

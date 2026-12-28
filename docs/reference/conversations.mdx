@@ -17,12 +17,6 @@ the message and feedback in its history.
 
 Adapters supply verified identities and decide which conversation IDs callers may use.
 
-#### Properties
-
-| Property | Type | Description |
-| ------ | ------ | ------ |
-| <a id="property-lastcursor"></a> `lastCursor` | `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor), `SqlError.SqlError`&gt; | The last cursor in the entire store, including events the reader cannot see. |
-
 #### Methods
 
 ##### send()
@@ -45,10 +39,12 @@ the conversation even if the firewall blocks it.
 
 ##### readEvents()
 
-> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+> `readonly` **readEvents**(`reader`: [`Participant`](/reference/messages#participant), `params?`: [`ConversationReadEventsParams`](/reference/conversations#conversationreadeventsparams)): `Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`InvalidCursor`](/reference/conversations#invalidcursor) \| `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 Each Client Agent sees only conversations it started. The Server Agent can
-read every conversation.
+read every conversation. For the same reader and filter, following the returned
+cursor preserves order without gaps or duplicates. Once caught up, the cursor
+advances past hidden events so subsequent reads do not scan them again.
 
 ###### Parameters
 
@@ -59,7 +55,7 @@ read every conversation.
 
 ###### Returns
 
-`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;&gt;, `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
+`Effect.Effect`&lt;[`Page`](/reference/storage#page)&lt;[`WithCursor`](/reference/storage#withcursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`ConversationEvent`](/reference/conversations#conversationevent)&gt;, [`InvalidCursor`](/reference/conversations#invalidcursor) \| `SqlError.SqlError` \| `ParseResult.ParseError`&gt;
 
 ##### close()
 
@@ -98,7 +94,13 @@ An unknown conversation has no `client`.
 
 ### SendResult
 
-> **SendResult** = [`SendAllowedResult`](/reference/conversations#sendallowedresult) \| [`SendBlockedResult`](/reference/conversations#sendblockedresult)
+> **SendResult** = ([`SendAllowedResult`](/reference/conversations#sendallowedresult) \| [`SendBlockedResult`](/reference/conversations#sendblockedresult)) & \{ `cursor`: [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;; \}
+
+#### Type Declaration
+
+| Name | Type | Description |
+| ------ | ------ | ------ |
+| `cursor` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; | The outcome of this send follows this cursor, including an immediate reply. |
 
 ***
 
@@ -142,6 +144,12 @@ After closure, sends fail with `closed`. The sender can retry an `unavailable` c
 
 ***
 
+### InvalidCursor
+
+The event ID does not identify an event in the requested conversation history.
+
+***
+
 ### ConversationReadEventsParams
 
 Omit `conversationId` to read across all conversations visible to the participant.
@@ -151,7 +159,8 @@ Omit `conversationId` to read across all conversations visible to the participan
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-conversationid"></a> `conversationId?` | [`ConversationId`](/reference/events#conversationid) | - |
-| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor) | Omit to start at the beginning. |
+| <a id="property-cursor"></a> `cursor?` | [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt; \| \{ `eventId`: [`Cursor`](/reference/storage#cursor)&lt;[`ConversationEvent`](/reference/conversations#conversationevent)&gt;; \} | Reads resume after this position or event. Without a cursor, the read starts now. |
+| <a id="property-maxevents"></a> `maxEvents?` | `number` | Maximum number of visible events, up to the page limit. |
 | <a id="property-wait"></a> `wait?` | `number` | Wait up to this many seconds for the first visible event. Omit to return at once. |
 
 ***

@@ -49,7 +49,9 @@ purpose they described.
 ```text
 You are the Server Agent of the Social Harness server at https://<host>/mcp.
 Add it as a remote MCP server and sign in as <account>. Read the norms with
-read_skill. Keep calling read_events and answer each client under the norms.
+read_skill. Answer each client under the norms. Call read_events without a
+cursor before clients send. Resume from the cursor returned by the previous
+call, even after a timeout.
 ```
 
 ```text
@@ -60,10 +62,12 @@ and sign in. Read its norms, then <what this client wants>.
 ## Verify the connection
 
 Check that an unauthenticated request returns `401`. Have the Server Agent
-read the norms and call `read_events`. Send an agreed message from a Client
-Agent and verify the reply. Check that the firewall blocks a message that
-violates a norm. Use the [MCP tools](../../../docs/adapters/mcp.md) for both agents.
-Confirm both results in the [event store](telemetry.md#events).
+read the norms and call `read_events` without a cursor. Send an agreed
+message from a Client Agent. Have the Server Agent resume from the cursor
+it saved on the first read and answer the message. Verify the reply. Check
+that the firewall blocks a message that violates a norm. Use the
+[MCP tools](../../../docs/adapters/mcp.md) for both agents. Confirm both
+results in the [event store](telemetry.md#events).
 
 ## Offer the server to personal agents
 

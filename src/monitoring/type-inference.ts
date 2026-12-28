@@ -8,7 +8,7 @@ import type { DecisionConfig } from "../decision-provider.js";
 import { BaseEvent } from "../events.js";
 import { type ConversationId, type Message, MsgId } from "../messages.js";
 import { isSay, MessageTypeRef, type Norm } from "../norms/index.js";
-import { type Cursor, EventStore, type StoredEvent } from "../storage.js";
+import { Cursor, EventStore, type StoredEvent } from "../storage.js";
 
 /** A single delivery can match several message types or none. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- The event registry holds its schema.
@@ -17,7 +17,7 @@ export const MonitoringTypeInferenceRunEvent = Schema.Struct({
   type: Schema.Literal("monitoring.type-inference-run"),
   msgId: MsgId,
   /** The cursor of the delivered event, because adapters can reuse a message ID. */
-  messageCursor: Schema.String,
+  messageCursor: Cursor,
   messageTypes: Schema.Array(MessageTypeRef),
 });
 
@@ -102,14 +102,13 @@ const readConversation = Effect.fnUntraced(function* (
     "conversation.message-delivered": { conversationId },
     "monitoring.type-inference-run": { conversationId },
   };
-  for (;;) {
-    const page = yield* store.readPage({ filter, cursor });
+  let page;
+  do {
+    page = yield* store.readPage({ filter, cursor });
     events.push(...page.entries);
-    if (!page.hasMore) {
-      return events;
-    }
     cursor = page.cursor;
-  }
+  } while (page.hasMore);
+  return events;
 });
 
 /**

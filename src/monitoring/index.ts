@@ -112,7 +112,10 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   return config;
 });
 
-/** Monitoring runs until the layer's scope closes. Inference can collect message types before calibration. */
+/**
+ * Monitoring runs until the layer's scope closes. It can infer message types
+ * even when the operator has configured no signatures.
+ */
 export function monitoringLayer(
   norms: readonly Norm[],
   config: MonitoringConfig,
@@ -129,7 +132,8 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   norms: readonly Norm[],
   { signatures, typeInference }: MonitoringConfig,
 ) {
-  if (!typeInference && Records.isEmptyRecord(signatures)) {
+  const hasSignatures = !Records.isEmptyRecord(signatures);
+  if (!hasSignatures && !typeInference) {
     return Monitoring.of({ join: Effect.never });
   }
   const store = yield* EventStore;
@@ -139,14 +143,10 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     createSignatureRunner(name, signature),
   );
 
-  // Only signatures need to rebuild state from historical observations.
-  let cursor: Cursor | undefined =
-    runners.length === 0 ? historyEnd : undefined;
   const observe = Effect.fnUntraced(function* (
     event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
+    isNew: boolean,
   ) {
-    cursor = event.cursor;
-    const isNew = BigInt(event.cursor) > BigInt(historyEnd);
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
@@ -159,11 +159,31 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     yield* Metric.update(monitoringDelay, delaySeconds);
     yield* retried(store.append(alerts));
   });
-  // A subscription that failed starts again after the last event observed.
-  const events = Stream.suspend(() =>
-    store.subscribe({ filter: OBSERVED_EVENTS, cursor }),
-  );
-  const monitoring = retried(Stream.runForEach(events, observe));
+  const monitoring = Effect.gen(function* () {
+    const filter = OBSERVED_EVENTS;
+    let cursor: Cursor | undefined = hasSignatures ? undefined : historyEnd;
+    let page;
+    do {
+      page = yield* retried(
+        store.readPage({ filter, cursor, through: historyEnd }),
+      );
+      for (const event of page.entries) {
+        yield* observe(event, false);
+      }
+      cursor = page.cursor;
+    } while (page.hasMore);
+
+    // A failed subscription resumes after the last event fully processed.
+    const events = Stream.suspend(() => store.subscribe({ filter, cursor }));
+    const observeLive = Effect.fnUntraced(function* (
+      event: StoredEvent<keyof typeof OBSERVED_EVENTS>,
+    ) {
+      yield* observe(event, true);
+      cursor = event.cursor;
+    });
+    const live = Stream.runForEach(events, observeLive);
+    yield* retried(live);
+  });
   const fiber = yield* Effect.forkScoped(monitoring);
   return Monitoring.of({ join: Fiber.join(fiber) });
 });
