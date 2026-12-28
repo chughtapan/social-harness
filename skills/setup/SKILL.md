@@ -17,25 +17,21 @@ available, otherwise ask in chat. Ask one short question per decision.
 Use action labels and brief options (about 12 words each). Explain your
 recommendation and any cost. Record and use the answer.
 
-Assume no prior knowledge. For a new installation, show the plan once
-in chat when the target is clear.
-Keep the plan and progress bar out of questions and their options.
+For a new installation, show this plan once in chat when the target is
+clear. Keep it out of questions. Use bold status labels and native colors.
 
-Trace messages → Agree on access → Connect → Test → Check monitoring
+**Setup** · Trace messages → Agree on access → Connect → Test → Check monitoring
 
-Show a one-line progress bar with the plan, on resume, at each step
-change and in the final report. Use the host’s colors and inline code
-for the bar. Explain the current step in plain language.
+Show the progress bar with the plan and at each milestone, outside questions.
+Record completed plan steps in the checklist. Fill one segment per
+recorded step and restore the bar from the checklist on resume.
 
-**Setup** `███ ███ ░░░ ░░░ ░░░` **2/5** · Connecting the dashboard
-
-Start at 0/5 with five empty segments. Fill one segment per verified
-step in the plan. On resume, restore the count from the checklist.
-Only show 5/5 when all applicable checks pass.
-
-Within a step, update the bar at most once a minute and only for a new
-result. Surface failures and decisions immediately. Use **Waiting for you**
-when asking in chat.
+Assume no prior knowledge. Explain each new step in **one line** of at
+most 20 words, for example
+“`███ ░░░ ░░░ ░░░ ░░░` **1/5 done** · Let’s agree on which messages
+to copy.” Count only verified steps. Within a step, give at most one such
+update per minute, only for a new result. Surface failures and decisions
+immediately. Use **Waiting for you** when asking in chat.
 
 Send only the plan, decisions, progress and [report](#6-report). Skip
 preambles, tool commentary and reminders of agreed limits. Read only the
@@ -252,13 +248,13 @@ If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
 dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
-Lead with the [progress bar](#guide-the-operator) and the current state.
-Follow with just these three lines. Keep each under 72 visible characters,
-including expanded links. Use paths relative to the workspace for local
-files. Keep other links in the checklist.
+Show the bar above these four lines. Keep each under 72 visible
+characters, including expanded links. Omit empty lines. Use paths relative
+to the workspace for local files. Keep other links in the checklist.
 
-- What passed and what remains blocked
-- One next action, if needed
+- **Verified** · Stage or result the evidence supports
+- **Blocked** · What is missing and why
+- **Next** · One action
 - Two links only · `Exchange` and `Checklist`
 
 For PAP deployments, see the limits of the [proxy](sections/proxy.md)
