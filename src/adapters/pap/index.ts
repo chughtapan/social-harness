@@ -48,7 +48,6 @@ import {
   eventCursor,
   MAXIMUM_WAIT_SECONDS,
   START_CURSOR,
-  type WithCursor,
 } from "../../conversations/index.js";
 import { AgentCard } from "../../identity.js";
 import {
@@ -561,16 +560,16 @@ function readEventPage(
       ...RESPONDER,
       working: state.awaitingReply,
       closed: state.closed,
-      events: page.entries.map(wireEvent),
+      events: page.entries.map((event) => wireEvent(event.cursor, event)),
       cursor: page.entries.at(-1)?.cursor ?? cursor,
       has_more: page.hasMore,
     } satisfies ConversationEventPage;
   });
 }
 
-function wireEvent(event: WithCursor<ConversationEvent>): PapEvent {
+function wireEvent(eventId: string, event: ConversationEvent): PapEvent {
   const common = {
-    id: event.cursor,
+    id: eventId,
     created_at: new Date(event.timestamp).toISOString(),
   };
   if (event.type === "closed") {
