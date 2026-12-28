@@ -96,6 +96,12 @@ export const revisions = Effect.fn("revisions")(function* () {
   }
   return {
     current,
+    published: sql<{
+      revision: string;
+    }>`SELECT revision::text FROM sharness_revisions r ORDER BY r.revision DESC LIMIT 1`.pipe(
+      Effect.mapError(databaseError),
+      Effect.map((rows) => rows[0]?.revision),
+    ),
     history,
     publish,
     seed: (directory: Directory) =>

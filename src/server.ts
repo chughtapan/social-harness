@@ -169,8 +169,7 @@ const prepareGeneration = Effect.fn("prepareGeneration")(function* (
     return { app, join, drain: finish };
   });
   return Effect.gen(function* () {
-    const scope = yield* Effect.scope;
-    const context = yield* Layer.buildWithScope(services, scope);
+    const context = yield* Layer.build(services);
     return yield* Effect.provide(create, context);
   });
 });
@@ -309,7 +308,7 @@ const bind = Effect.fn("bind")(function* (
           return;
         }
         const failure = Effect.fail(
-          `The server could not listen on ${host}:${port}. Stop the process that uses the port, or set SHARNESS_PORT to another port.`,
+          `The server could not listen on ${host}:${port}. Stop the process that uses the port or choose a different listener port.`,
         );
         resume(failure);
       });

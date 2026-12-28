@@ -36,6 +36,10 @@ export const managementConfig = Effect.gen(function* () {
   return { port: port.value, key, statusKey: Option.getOrUndefined(statusKey) };
 }).pipe(Effect.withSpan("managementConfig"));
 
+type ManagementConfig = NonNullable<
+  Effect.Effect.Success<typeof managementConfig>
+>;
+
 interface Generation {
   readonly app: Express;
   readonly drain: Effect.Effect<void>;
@@ -43,16 +47,12 @@ interface Generation {
 }
 
 type StartupError = string | ConfigError.ConfigError;
-type Prepare = (
-  directory: Directory,
-) => Effect.Effect<
-  Effect.Effect<Generation, StartupError, Scope.Scope>,
-  StartupError
->;
+type Build = Effect.Effect<Generation, StartupError, Scope.Scope>;
+type Prepare = (directory: Directory) => Effect.Effect<Build, StartupError>;
 
 /** The running process owns both listeners. Only the agent routes change on reload. */
 export const managedHarness = Effect.fn("managedHarness")(function* <R>(
-  config: NonNullable<Effect.Effect.Success<typeof managementConfig>>,
+  config: ManagementConfig,
   bootstrap: Effect.Effect<Directory, string, R>,
   prepare: Prepare,
 ) {
@@ -128,8 +128,8 @@ export const managedHarness = Effect.fn("managedHarness")(function* <R>(
     );
   });
 
-  const status = Effect.map(store.current, (row) => ({
-    published: row?.revision,
+  const status = Effect.map(store.published, (published) => ({
+    published,
     serving,
     reloadFailure,
   }));
@@ -175,10 +175,7 @@ export const managedHarness = Effect.fn("managedHarness")(function* <R>(
 
 const close = (scope: Scope.CloseableScope) => Scope.close(scope, Exit.void);
 
-function managementApp({
-  key,
-  statusKey,
-}: NonNullable<Effect.Effect.Success<typeof managementConfig>>) {
+function managementApp({ key, statusKey }: ManagementConfig) {
   const app = express();
   const expected = Buffer.from("Bearer " + Redacted.value(key));
   const reader = statusKey
@@ -228,10 +225,7 @@ const trafficRouter = Effect.fn("trafficRouter")(function* (
   }
   return { traffic, exclusive };
 });
-function start(
-  root: Scope.Scope,
-  build: Effect.Effect<Generation, StartupError, Scope.Scope>,
-) {
+function start(root: Scope.Scope, build: Build) {
   return Effect.gen(function* () {
     const scope = yield* Scope.fork(root, ExecutionStrategy.sequential);
     const generation = yield* Scope.extend(build, scope).pipe(
