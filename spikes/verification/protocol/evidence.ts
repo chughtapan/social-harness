@@ -1,5 +1,6 @@
 /** @file Evaluates Juniper Lane verification evidence and reports Jev findings without private replies. */
 
+import { ProviderProblem } from "./problem.ts";
 import { Effect } from "effect";
 import type {
   DecisionConfig,
@@ -82,7 +83,9 @@ export class Evaluator {
     }).catch(() => {
       if (this.signal.aborted)
         throw new DOMException("Verification stopped.", "AbortError");
-      throw new Error("Jev could not complete the verification check.");
+      throw new ProviderProblem(
+        "Jev could not complete the verification check.",
+      );
     });
     const { value, probabilities } = assessment;
     const score = probabilities[value];

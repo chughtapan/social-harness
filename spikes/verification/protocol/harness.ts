@@ -41,18 +41,12 @@ const fields = {
   outcome: Schema.String,
   reason: Schema.String,
 };
-const issued = Schema.Struct({
-  ...fields,
-  type: Schema.Literal("challenge.issued"),
-});
-const succeeded = Schema.Struct({
-  ...fields,
-  type: Schema.Literal("challenge.succeeded"),
-});
-const failed = Schema.Struct({
-  ...fields,
-  type: Schema.Literal("challenge.failed"),
-});
+function challengeEvent<T extends string>(type: T) {
+  return Schema.Struct({ ...fields, type: Schema.Literal(type) });
+}
+const issued = challengeEvent("challenge.issued");
+const succeeded = challengeEvent("challenge.succeeded");
+const failed = challengeEvent("challenge.failed");
 declare module "../../../dist/events.js" {
   interface EventTypes {
     "challenge.issued": typeof issued.Type;
