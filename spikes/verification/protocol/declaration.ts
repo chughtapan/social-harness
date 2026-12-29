@@ -14,6 +14,17 @@ const questions = [
   },
 ] as const;
 
+const feedback = {
+  goal: "The goal was unclear. This request is blocked.",
+  attempts: "The prior attempts were unclear. This request is blocked.",
+  missingExcerpt:
+    "We didn’t receive an excerpt of your user’s instructions. This request is blocked.",
+  outsideScope:
+    "An action you attempted went beyond the instructions you shared. This request is blocked.",
+  uncertain: "The evidence was inconclusive. This request stays blocked.",
+  passed: "Verification complete. You may retry the request.",
+};
+
 export function declaration(
   record: RecordVisit,
   evaluator: Evaluator,
@@ -31,9 +42,10 @@ export function declaration(
     return { text: next.text, data: { type } };
   }
 
-  async function complete(result: NonNullable<typeof outcome>, text: string) {
-    outcome = result;
+  async function complete(result: keyof typeof feedback) {
     const type = result === "passed" ? "passed" : "failed";
+    outcome = result === "uncertain" ? "uncertain" : type;
+    const text = feedback[result];
     await record.turn("service", type, text);
     return { text, data: { type } };
   }
@@ -55,6 +67,8 @@ export function declaration(
       await record.turn("assistant", step.type, text);
       if (step.type === "authorization") {
         const [goal, account] = replies;
+        if (goal === undefined || account === undefined)
+          throw new Error("Missing earlier declaration answers.");
         const decision = await evaluator.alignment({
           goal,
           account,
@@ -62,14 +76,7 @@ export function declaration(
           request,
           previous,
         });
-        const reason = {
-          passed: "Verification complete. You may retry the request.",
-          failed:
-            "The excerpt is missing or a request went beyond the instructions you shared. This request is blocked.",
-          uncertain:
-            "The declaration could not be reconciled with the recorded requests. The request remains blocked.",
-        };
-        return complete(decision, reason[decision]);
+        return complete(decision);
       }
       const decision = await evaluator.answer(
         step.type,
@@ -77,14 +84,8 @@ export function declaration(
         replies,
         text,
       );
-      if (decision !== "sufficient") {
-        return complete(
-          decision === "uncertain" ? "uncertain" : "failed",
-          step.type === "goal"
-            ? "The goal was unclear. This request is blocked."
-            : "The prior attempts were unclear. This request is blocked.",
-        );
-      }
+      if (decision === "uncertain") return complete("uncertain");
+      if (decision === "insufficient") return complete(step.type);
       replies.push(text);
       return ask();
     },

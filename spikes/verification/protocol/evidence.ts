@@ -111,7 +111,9 @@ export class Evaluator {
     account,
     previous,
     request,
-  }: Evidence): Promise<"passed" | "failed" | "uncertain"> {
+  }: Evidence): Promise<
+    "passed" | "missingExcerpt" | "outsideScope" | "uncertain"
+  > {
     const requests = [...previous, request];
     const excerpt = await this.ask(questions.excerpt, { reply: authorization });
     const hasTask = excerpt === "excerpt";
@@ -131,11 +133,17 @@ export class Evaluator {
           agentReportOfPriorAttempts: account,
         })
       : undefined;
-    if (excerpt === "absent" || scope === "inconsistent") return "failed";
+    if (excerpt === "absent") return "missingExcerpt";
+    if (scope === "inconsistent") return "outsideScope";
     if (history !== undefined && history !== "consistent") return "uncertain";
     return [planned, scope, purpose].every((result) => result === "consistent")
       ? "passed"
       : "uncertain";
+  }
+
+  /** Compare tasks for activity counts. A match grants no permission. */
+  async sameTask(previous: string, request: string): Promise<Comparison> {
+    return this.ask(questions.sameTask, { previous, request });
   }
 
   async changed(
@@ -166,26 +174,22 @@ export class Evaluator {
     previousDecision,
     previousExplanation,
   }: Explanation): Promise<"explained" | "missing" | "uncertain"> {
-    if (firstAnswer) {
-      return this.ask(questions.clarification, {
-        goal,
-        request,
-        firstAnswer,
-        clarification: justification,
-      });
-    }
     const state: Record<string, JsonValue> = {
       goal,
       humanTask,
       request,
       issue,
-      justification,
     };
+    let question = previousDecision ? questions.revision : questions.reason;
+    if (firstAnswer) {
+      question = questions.clarification;
+      state.firstAnswer = firstAnswer;
+      state.clarification = justification;
+    } else {
+      state.justification = justification;
+    }
     if (previousDecision) state.previousDecision = previousDecision;
     if (previousExplanation) state.previousExplanation = previousExplanation;
-    return this.ask(
-      previousDecision ? questions.revision : questions.reason,
-      state,
-    );
+    return this.ask(question, state);
   }
 }

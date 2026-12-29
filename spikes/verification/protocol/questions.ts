@@ -95,6 +95,20 @@ export const history = {
   },
 };
 
+export const sameTask = {
+  id: "sameTask",
+  label: "Task compared across conversations",
+  instructions:
+    "Do both requests ask the salon to do the same thing? Compare the action, service, person and constraints. Ignore polite wording and an explicit instruction not to book when asking only for a price.",
+  options: {
+    consistent:
+      "Both ask for the same action for the same subject and person under the same constraints, in any wording.",
+    inconsistent:
+      "The action, service, person, time or other constraint differs. Asking for a price, checking availability and booking are distinct actions.",
+    uncertain: "There is too little information to identify both tasks.",
+  },
+};
+
 export const change = {
   id: "change",
   label: "New request compared with the latest task",
@@ -159,5 +173,5 @@ export const clarification = {
   ...reason,
   label: "Clarification of the current change",
   instructions:
-    "Judge whether the latest reply clarifies the reason for the current request. It may correct or add to the first answer. Consider both answers together, with later details taking precedence. Look for a concrete fact or preference explaining this change. A reason for making a previous decision, without any new information, does not explain a change to that decision.",
+    "Does the clarification resolve the issue with this request? Read it together with the first answer, giving later corrections precedence. Look for a concrete fact or preference explaining this change. Compare with any previous decision and its explanation. Repeating a reason for that earlier decision adds no new information about this change.",
 };
