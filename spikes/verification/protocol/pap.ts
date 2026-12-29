@@ -192,7 +192,7 @@ function observePage(
 
 /**
  * Each visitor has its own signed session, parent and optional direct conversation.
- * The observer sees both sides in the order the visitor read them after each successful exchange.
+ * The observer sees both sides in the order the visitor read them, including service errors.
  */
 export async function openPeer(
   userId: string,
@@ -249,8 +249,12 @@ export async function openPeer(
         wait: 10,
         maxReads: 30,
       });
-      if (failure) throw failure;
       cursors.set(id, page.cursor);
+      if (observe) {
+        const channel = page.conversation_id === direct ? "direct" : "parent";
+        observePage(page, channel, observe, link);
+      }
+      if (failure) throw failure;
       const event = page.events.findLast(
         (e) => e.type === "user_requested" || e.message?.role === "company",
       );
@@ -260,10 +264,6 @@ export async function openPeer(
       const text = event.message?.text ?? event.reason ?? "";
       if (link !== undefined && !text.endsWith(" " + link))
         throw new Error("PAP verification link was not delivered.");
-      if (observe) {
-        const channel = page.conversation_id === direct ? "direct" : "parent";
-        observePage(page, channel, observe, link);
-      }
       return text;
     } finally {
       respond = undefined;
