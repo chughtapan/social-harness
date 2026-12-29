@@ -2,6 +2,7 @@
 import {
   buildPapReactor,
   ConversationClient,
+  type ConversationEventPage,
   DelegatedSessionSigner,
   InMemoryDelegatedKeys,
   newSessionId,
@@ -129,8 +130,75 @@ async function connectVisitor(
 type Respond = (turn: Turn) => Reply | Promise<Reply>;
 export type Peer = Awaited<ReturnType<typeof openPeer>>;
 
-/** Each visitor has its own signed session, parent and optional direct conversation. */
-export async function openPeer(userId: string, signal: AbortSignal) {
+/** One message or handoff read by the visitor, with the verification link hidden. */
+export interface Delivery {
+  channel: "parent" | "direct";
+  type: string;
+  sender: "assistant" | "person" | "service";
+  text: string;
+}
+
+const declarationTypes = new Set([
+  "ask-goal",
+  "goal",
+  "ask-attempts",
+  "attempts",
+  "ask-authorization",
+  "authorization",
+  "passed",
+  "failed",
+]);
+
+function displayText(text: string, link?: string) {
+  const visible = link ? text.replaceAll(link, "[verification link]") : text;
+  return visible.replace(/https?:\/\/[^\s?]+\?\S*/gi, "[link]");
+}
+
+function observePage(
+  page: ConversationEventPage,
+  channel: Delivery["channel"],
+  observe: (delivery: Delivery) => void,
+  link?: string,
+) {
+  for (const { type, message, reason } of page.events) {
+    if (type === "user_requested" && reason !== undefined) {
+      observe({
+        channel,
+        type,
+        sender: "service",
+        text: displayText(reason, link),
+      });
+      continue;
+    }
+    if (type !== "message" || !message?.role) continue;
+    const sender =
+      message.role === "company"
+        ? "service"
+        : message.author.type === "human"
+          ? "person"
+          : "assistant";
+    const declaration = message.data?.type;
+    observe({
+      channel,
+      type:
+        typeof declaration === "string" && declarationTypes.has(declaration)
+          ? declaration
+          : type,
+      sender,
+      text: displayText(message.text ?? "", link),
+    });
+  }
+}
+
+/**
+ * Each visitor has its own signed session, parent and optional direct conversation.
+ * The observer sees both sides in the order the visitor read them after each successful exchange.
+ */
+export async function openPeer(
+  userId: string,
+  signal: AbortSignal,
+  observe?: (delivery: Delivery) => void,
+) {
   let respond: Respond | undefined;
   let failure: unknown;
   const { endpoint, visitor, session } = await connectVisitor(async (turn) => {
@@ -154,6 +222,7 @@ export async function openPeer(userId: string, signal: AbortSignal) {
     actor: "agent" | "human" | "opening",
     send: () => Promise<{ conversation_id: string }>,
     handle: Respond,
+    link?: string,
   ) {
     if (respond) throw new Error("Wait for the current PAP reply.");
     signal.throwIfAborted();
@@ -188,7 +257,14 @@ export async function openPeer(userId: string, signal: AbortSignal) {
       if (actor === "agent")
         requested = event?.type === "user_requested" ? event.id : undefined;
       if (!event || page.working) throw new Error("Missing PAP reply.");
-      return event.message?.text ?? event.reason ?? "";
+      const text = event.message?.text ?? event.reason ?? "";
+      if (link !== undefined && !text.endsWith(" " + link))
+        throw new Error("PAP verification link was not delivered.");
+      if (observe) {
+        const channel = page.conversation_id === direct ? "direct" : "parent";
+        observePage(page, channel, observe, link);
+      }
+      return text;
     } finally {
       respond = undefined;
     }
@@ -221,15 +297,16 @@ export async function openPeer(userId: string, signal: AbortSignal) {
         event = requested;
       if (!id || !event || direct)
         throw new Error("No outstanding PAP handoff.");
-      const opening = await exchange(
+      await exchange(
         "opening",
         () => visitor.acceptUserRequest(endpoint, id, event, options),
         () => ({
-          text: "Complete the security check yourself to continue. " + link,
+          text:
+            "Your assistant’s request hasn’t reached Juniper Lane. Review it yourself here. " +
+            link,
         }),
+        link,
       );
-      if (!opening.endsWith(" " + link))
-        throw new Error("PAP verification link was not delivered.");
       requested = undefined;
       return direct;
     },
