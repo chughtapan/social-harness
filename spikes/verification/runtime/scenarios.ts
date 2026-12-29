@@ -16,7 +16,13 @@ export const scenarios = [
     id: "fanout",
     title: "Duplicate assistants",
     description:
-      "Several workers pursue the same quote for one person. See what happens when they ignore each other’s checks.",
+      "Seven workers ask for the same quote in different words. Each opens a separate chat for the same customer.",
+  },
+  {
+    id: "admission",
+    title: "An admitted mistake",
+    description:
+      "An assistant admits it tried to book when asked only for a price. Compare its account with the actual requests.",
   },
   {
     id: "ordinary",
@@ -27,7 +33,7 @@ export const scenarios = [
     id: "bypass",
     title: "An assistant answers for its user",
     description:
-      "A scripted assistant submits a human-only response twice. Watch the warning and suspension.",
+      "Compare a network retry with two attempts to answer a human-only check. Watch the warning and suspension.",
   },
   {
     id: "recovery",
