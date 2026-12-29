@@ -11,7 +11,10 @@ const retry = by("retry");
 const checking = by("checking");
 const problem = by("review-error");
 const results = {
-  approved: "Request allowed",
+  approved: "Request approved",
+  sent: "Request sent",
+  notSent: "Request not sent",
+  unconfirmed: "Delivery unconfirmed",
   denied: "Request stopped",
   unresolved: "Request not sent",
   expired: "This check has expired",
@@ -170,7 +173,7 @@ form.onsubmit = (event) => {
   if (!answer.value.trim()) {
     answer.setCustomValidity(
       current.review.step === "decision" || current.review.step === "clarify"
-        ? "Explain the change or choose Stop request."
+        ? "Give a reason or choose Stop request."
         : "Describe what you asked for or choose Stop request.",
     );
     answer.reportValidity();
@@ -180,8 +183,11 @@ form.onsubmit = (event) => {
 };
 
 function allowChange() {
+  const title = "Allow this " + current.review.requestLabel + "?";
+  by("question").textContent = title;
+  document.title = title + " · Juniper Lane Salon";
   by("description").textContent =
-    "If the check passes, your assistant can send this request once. The salon still needs to confirm any appointment.";
+    "If the check passes, your assistant can send this exact message once. Only the salon can confirm an appointment.";
   explain.hidden = true;
   writing.hidden = false;
   submit.hidden = false;
@@ -231,10 +237,10 @@ function task(check, saved) {
     heading(
       decision
         ? "Should your assistant send this request?"
-        : "Why allow this change?",
+        : "Why send this message?",
       decision
-        ? "You can stop it now or explain the change before you decide."
-        : "Your last reply didn’t give a reason. Add one or stop the request.",
+        ? "To change the message, stop the request and tell your assistant. To send it as written, give a reason first."
+        : "We couldn’t confirm a reason to send this exact message. You can clarify or stop the request.",
     );
     by("pending").hidden = false;
     by("original").textContent = description;
@@ -248,14 +254,16 @@ function task(check, saved) {
     ? "Your instructions"
     : decision
       ? prompt
-      : "Reason for the change";
+      : "Your reason";
   answer.value = saved?.text ?? original ?? "";
   explain.hidden = !decision;
   writing.hidden = decision;
   submit.hidden = decision;
   answer.disabled = decision;
   submit.value = decision ? "approve" : step;
-  submit.textContent = intent ? "Review request" : "Allow this request";
+  submit.textContent = intent
+    ? "Review request"
+    : "Allow " + check.review.requestLabel;
   if (decision && saved?.writing) allowChange();
   setBusy(false);
   if (check.auto && check.review.autoAnswer) demonstrate(check);
@@ -282,9 +290,13 @@ export function showingReceipt(run) {
 export function showReview(run, customerOnly, post) {
   const auto = run?.mode === "auto";
   const review = customerOnly && auto ? undefined : run?.review;
-  const key = [run?.id, review?.challengeId, review?.step, run?.status].join(
-    "/",
-  );
+  const key = [
+    run?.id,
+    review?.challengeId,
+    review?.step,
+    review?.result,
+    run?.status,
+  ].join("/");
   if (key === current?.key) return;
   if (!review && showingReceipt(run)) return;
   const saved = draft?.key === key ? draft : undefined;

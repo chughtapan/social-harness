@@ -32,8 +32,8 @@ const prompts = {
   browser: "Complete the browser check",
   intent: "Describe what you asked your assistant to do",
   clarifyIntent: "Clarify your original request",
-  decision: "Deny the request or explain why it should proceed",
-  clarify: "Explain what changed",
+  decision: "Stop this request or give a reason to send it as written",
+  clarify: "Clarify why this message should be sent",
 };
 const localTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium" });
 let current;
@@ -156,6 +156,7 @@ function appendEvidence(event) {
     [
       "uncertain",
       "inconsistent",
+      "different",
       "insufficient",
       "missing",
       "absent",

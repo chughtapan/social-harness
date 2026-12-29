@@ -636,6 +636,7 @@ textarea {
 }
 @media (max-width: 410px) {
   #explain svg { display: none; }
+  #submit { flex-grow: 1.4; }
   .review button { padding-inline: .44rem; font-size: .9rem; }
   .actions { gap: .5rem; }
   .comparison { margin-top: 1rem; }
